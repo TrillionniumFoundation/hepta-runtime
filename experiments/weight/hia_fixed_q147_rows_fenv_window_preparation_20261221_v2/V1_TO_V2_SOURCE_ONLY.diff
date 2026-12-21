@@ -1,0 +1,495 @@
+--- failed_v1/closure_binding.py
++++ source_v2/closure_binding.py
+@@ -6,7 +6,7 @@
+ import sys
+ from io_support import need, read_pin
+ 
+-KEY = "wsp601614-fixed-q147-rows-functional36-20261221-v1"
++KEY = "wsp601614-fixed-q147-rows-fenv-window-functional36-20261221-v2"
+ 
+ 
+ def check_inputs(p):
+--- failed_v1/launch_once.py
++++ source_v2/launch_once.py
+@@ -203,7 +203,7 @@
+                 observations.append(sample)
+                 last_sample=now
+             if stop_reason is None:
+-                if len(sample["members"])>2 or sample["observed_identity_count"]>3:
++                if len(sample["members"])>1 or sample["observed_identity_count"]>1:
+                     stop_reason="unexpected_descendant_cardinality"
+                 elif sample["sampled_CPU_seconds"]+sample["parent_elapsed_CPU_seconds"]>=45:
+                     stop_reason="ordinary_sampled_aggregate_CPU45_limit"
+@@ -269,7 +269,7 @@
+                 acceptance and acceptance.get("passed") and immutable_after and
+                 collection.get("complete_readback") and cpu_total is not None and cpu_total<=45 and
+                 wall is not None and wall<=60 and not cleanup)
+-    result={"schema":"hepta.fixed-q147-rows.launch-result.v1","key":KEY,
++    result={"schema":"hepta.fixed-q147-rows.launch-result.fenv-window-v2","key":KEY,
+             "protocol_sha256":protocol_sha,"passed":passed,"forks":int(pid is not None),
+             "pid":pid,"raw_wait_status":status,
+             "child_returncode":None if status is None else os.waitstatus_to_exitcode(status),
+@@ -282,13 +282,14 @@
+             "cleanup_actions":cleanup,"automatic_retry":False,
+             "unknown_execution_prefix":status is None or
+                 (worker is None and pid is not None) or bool(worker and worker.get("pending") and
++                    worker["pending"].get("native_may_have_started") and
+                     not worker["pending"].get("returned")),
+             "full_collection":collection.get("complete_readback",False),
+             "resource_scope":{"CPU":"45 soft/46 hard per process; sampled parent+descendants<=45 and final parent+wait4<=45",
+               "AS":"1GiB per process; no aggregate cgroup assertion",
+               "FSIZE":"child4MiB, parent32MiB; worker total24MiB, entire retained output32MiB",
+               "wall":"child ordinary55s alarm; parent60s watchdog; outer70s timeout; after-only collection included in observed launcher wall",
+-              "linker":"one version and one link; inherited per-process limits and parent-death guard"},
++              "linker":"zero linker/compiler calls; retained original ELF only"},
+             "full_planner_qualified":False,"live_MCP_supported":False,"quality_admission":False,
+             "production_admission":False}
+     try:
+--- failed_v1/qualify_rows.py
++++ source_v2/qualify_rows.py
+@@ -1,6 +1,6 @@
+ """One bounded fixed-row constructor gate; imports execute no fixtures or targets.
+-The compiler observer counts only assembly/verification/emission/link preparation.
+-The later reference is the independent preserved integer/Fraction implementation.
++The original compiled ELF and p00 reference are immutable retained inputs.
++There is no compiler call. Thirty-five new independent references remain.
+ """
+ from pathlib import Path
+ import ctypes
+@@ -23,7 +23,7 @@
+ TARGET = "hia_fixed_q147_rows_v1"
+ START_CPU = time.process_time_ns()
+ START_WALL = time.monotonic_ns()
+-COUNTS = {"source_text_calls":0, "factory_intents":0, "factory_returns":0,
++COUNTS = {"source_text_calls":0, "factory_intents":0, "factory_returns":0, "saved_reference_reuses":0,
+           "reference_intents":0, "reference_returns":0,
+           "ELF_load_intents":0, "ELF_load_returns":0,
+           "target_intents":0, "target_returns":0,
+@@ -31,78 +31,12 @@
+           "old48_calls":0, "old9093_calls":0, "old18117_calls":0,
+           "actual_checkpoint_calls":0, "Actor_calls":0, "DP_calls":0}
+ ENTRIES = {"assemble":0, "verify":0, "emit":0, "compile":0}
+-ENTRY_CAPS = {"assemble":1, "verify":3, "emit":2, "compile":1}
++ENTRY_CAPS = {"assemble":0, "verify":0, "emit":0, "compile":0}
+ TIMES = {"compile_cpu_ns":0, "compile_wall_ns":0, "factory_cpu_ns":0,
+          "factory_wall_ns":0, "reference_cpu_ns":0, "reference_wall_ns":0,
+-         "target_cpu_ns":0, "target_wall_ns":0}
++         "target_observation_envelope_cpu_ns":0, "target_observation_envelope_wall_ns":0}
+ RUNTIME = {}
+ PENDING = None
+-
+-
+-def compiler_observer(p):
+-    need(sys.getprofile() is None, "no inherited profiler")
+-    base = Path(p["compiler_root"]) / "hepta"
+-    mapping = {(str(base/"hia_agent_assembly.py"),"assemble_program"):"assemble",
+-               (str(base/"hia_program.py"),"verify_program"):"verify",
+-               (str(base/"hia_program_native.py"),"emit_program_machine"):"emit",
+-               (str(base/"hia_program_native.py"),"compile_program_machine"):"compile"}
+-    def observe(frame, event, arg):
+-        if event == "call":
+-            key = mapping.get((frame.f_code.co_filename, frame.f_code.co_name))
+-            if key is not None:
+-                ENTRIES[key] += 1
+-                need(ENTRIES[key] <= ENTRY_CAPS[key], "compiler entry cap: " + key)
+-    sys.setprofile(observe)
+-    return observe
+-
+-
+-def compile_once(p, ev):
+-    from hepta.hia_agent_assembly import assemble_program
+-    from hepta.hia_program_native import emit_program_machine, compile_program_machine
+-    text = read_pin(p["generated_hia"])
+-    need(text.startswith(b"hia-asm.v1 hepta.hia.program.fp64_words_research.v1 "),
+-         "frozen research word-FP source")
+-    commands = []
+-    start_c, start_w = time.process_time_ns(), time.monotonic_ns()
+-    observer = compiler_observer(p)
+-    build = None
+-    try:
+-        ev.event({"phase":"before_one_assembly", "entries":dict(ENTRIES)})
+-        program = assemble_program(text)
+-        ev.put("CORE_PROGRAM.json", program.canonical_bytes)
+-        image = emit_program_machine(program, foreign_buffer_exports=((TARGET,1<<20),))
+-        need(list(image.exports) == [TARGET], "complete public export table")
+-        need(image.implementation_sha256 == p["compiler_implementation_sha256"],
+-             "original compiler implementation")
+-        ev.put("MACHINE_TEXT.bin", image.text_bytes)
+-        ev.put("MACHINE_OBJECT.o", image.object_bytes)
+-        ev.json("EMISSION_RECEIPT.json",
+-                {"exports":list(image.exports), "implementation_sha256":image.implementation_sha256,
+-                 "generated_hia_sha256":digest(text), "entries":dict(ENTRIES)})
+-        ev.event({"phase":"before_one_compile", "entries":dict(ENTRIES)})
+-        build = compile_program_machine(image, program=program, output=ev.root/"fixed_rows.so",
+-                    linker=p["host"]["linker"], timeout_seconds=20, command_log=commands,
+-                    parent_death_guard=True)
+-        ev.json("BUILD_RESULT.json", build)
+-    finally:
+-        need(sys.getprofile() is observer, "compiler observer identity")
+-        sys.setprofile(None)
+-        TIMES["compile_cpu_ns"] = time.process_time_ns()-start_c
+-        TIMES["compile_wall_ns"] = time.monotonic_ns()-start_w
+-        ev.json("COMMAND_LOG.json", commands)
+-    need(ENTRIES == ENTRY_CAPS, "one assembly, three checks, two emits, one wrapper")
+-    need(build["implementation_sha256"] == p["compiler_implementation_sha256"] and
+-         list(build["exports"]) == [TARGET], "complete built export and compiler identity")
+-    need(len(commands) == 2 and commands[0]["argv"][-1] == "--version" and
+-         "-shared" in commands[1]["argv"] and
+-         all(x["status"] == "completed" and x["returncode"] == 0 for x in commands),
+-         "one successful linker identity and one actual link")
+-    need(set(build["binary_inventory"]["unresolved_imports"]) <= {"abort"},
+-         "only explicit trap import; no general math/host callbacks")
+-    os.chmod(ev.root/"fixed_rows.so", 0o600)
+-    raw = ev.adopt("fixed_rows.so")
+-    ev.event({"phase":"build_complete", "ELF_sha256":digest(raw), "entries":dict(ENTRIES)})
+-    return digest(raw)
+ 
+ 
+ def qualify(p, ev, protocol_sha):
+@@ -141,56 +75,67 @@
+     RUNTIME["buffers"] = host
+     def budget():
+         need(time.monotonic_ns()-START_WALL <= 55_000_000_000, "bounded worker wall")
+-    arithmetic = Arithmetic(393120, budget)
++    arithmetic = Arithmetic(391950, budget)
+     RUNTIME["arithmetic"] = arithmetic
+     for ordinal, case in enumerate(cases):
+         with host.case(ordinal, case["wire"], case["trusted"], case["out_bytes"]) as buffers:
+             input_pin = ev.put("%02d.input.frame"%ordinal, buffers.initial_frame())
+-            ev.event({"phase":"before_reference","ordinal":ordinal,
+-                      "next_reference_intent":COUNTS["reference_intents"]+1})
+-            need(COUNTS["reference_intents"] < 36, "36 independent references")
+-            COUNTS["reference_intents"] += 1
+-            start_c,start_w = time.process_time_ns(),time.monotonic_ns()
+-            status, expected = reference(case["wire"], case["trusted"],
+-                                        b"\xa5"*case["out_bytes"], arithmetic)
+-            TIMES["reference_cpu_ns"] += time.process_time_ns()-start_c
+-            TIMES["reference_wall_ns"] += time.monotonic_ns()-start_w
+-            COUNTS["reference_returns"] += 1
++            kind = "retained_p00_reference" if ordinal == 0 else "new_independent_reference"
++            ev.event({"phase":"before_expected_output","ordinal":ordinal,"kind":kind})
++            if ordinal == 0:
++                prior = RUNTIME["prior"]
++                need(buffers.initial_frame() == prior["input_frame"], "same complete prior p00 input")
++                need(COUNTS["saved_reference_reuses"] == 0, "one retained reference reuse")
++                status, expected = 0, prior["expected_body"]
++                COUNTS["saved_reference_reuses"] += 1
++            else:
++                need(COUNTS["reference_intents"] < 35, "35 new independent references")
++                COUNTS["reference_intents"] += 1
++                start_c,start_w = time.process_time_ns(),time.monotonic_ns()
++                status, expected = reference(case["wire"], case["trusted"],
++                                            b"\xa5"*case["out_bytes"], arithmetic)
++                TIMES["reference_cpu_ns"] += time.process_time_ns()-start_c
++                TIMES["reference_wall_ns"] += time.monotonic_ns()-start_w
++                COUNTS["reference_returns"] += 1
+             expected_frame = buffers.expected_frame(expected)
+             expected_pin = ev.put("%02d.expected.frame"%ordinal, expected_frame)
+             need(status == case["status"], "reference refusal/semantic status")
+             need(all(struct.unpack_from("<Q",expected,offset)[0] == value
+                      for offset,value in case["literal_output_words"]),
+                  "predeclared literal expected words")
+-            ev.event({"phase":"reference_complete","ordinal":ordinal,
++            ev.event({"phase":"expected_output_complete","ordinal":ordinal,"kind":kind,
+                       "expected_frame":expected_pin, "reference_status":status})
+             original, original_mxcsr = environment.get()
+             configured, mode, requested_mxcsr = environment.case_environment(original,ordinal)
+             report = {"ordinal":ordinal,"name":case["name"],"expected_return":status,
+                       "input_frame":input_pin,"expected_frame":expected_pin,
++                      "expected_output_kind":kind,
+                       "valid_caller_rounding_mode":mode,"passed":False}
++            call_args = tuple(buffers.argv)
++            need(COUNTS["target_intents"] < 36, "36 separately admitted target cap")
++            ev.event({"phase":"before_target","ordinal":ordinal,
++                      "next_target_intent":COUNTS["target_intents"]+1,
++                      "full_u64_return":True,
++                      "window":"all files, metadata and clocks outside before/native/after"})
+             call_error = None
++            before = after = restored = None
++            before_mxcsr = after_mxcsr = restored_mxcsr = None
++            returned = None
++            PENDING = {"ordinal":ordinal,"name":case["name"],
++                       "native_may_have_started":False,"returned":False}
++            start_c,start_w = time.process_time_ns(),time.monotonic_ns()
+             try:
+                 environment.set(configured)
+                 before,before_mxcsr = environment.get()
++                # Only integer bookkeeping and the preconstructed ffi call are
++                # between the actual two observations. No timer/stat/log call.
+                 need(before_mxcsr == requested_mxcsr, "configured valid caller mode")
+-                PENDING = {"ordinal":ordinal,"name":case["name"],
+-                           "native_may_have_started":True,"returned":False}
+-                ev.event({"phase":"before_target","ordinal":ordinal,
+-                          "next_target_intent":COUNTS["target_intents"]+1,
+-                          "full_u64_return":True})
+-                need(COUNTS["target_intents"] < 36, "36 new target cap")
++                PENDING["native_may_have_started"] = True
+                 COUNTS["target_intents"] += 1
+-                start_c,start_w = time.process_time_ns(),time.monotonic_ns()
+-                returned = int(function(*buffers.argv))
+-                TIMES["target_cpu_ns"] += time.process_time_ns()-start_c
+-                TIMES["target_wall_ns"] += time.monotonic_ns()-start_w
++                returned = int(function(*call_args))
+                 COUNTS["target_returns"] += 1
+                 PENDING["returned"] = True
+                 after,after_mxcsr = environment.get()
+-                report.update(return_u64=returned, high32=returned>>32,
+-                    fenv_before_hex=before.hex(), fenv_after_hex=after.hex(),
+-                    mxcsr_before=before_mxcsr,mxcsr_after=after_mxcsr)
+             except BaseException as error:
+                 call_error = error
+                 report["call_error"] = repr(error)
+@@ -198,36 +143,41 @@
+                 try:
+                     environment.set(original)
+                     restored,restored_mxcsr = environment.get()
+-                    report.update(fenv_original_hex=original.hex(),
+-                        fenv_restored_hex=restored.hex(), mxcsr_original=original_mxcsr,
+-                        mxcsr_restored=restored_mxcsr)
+                 except BaseException as error:
+                     report["restore_error"] = repr(error)
+                     if call_error is None:
+                         call_error = error
+-                # Preserve every actual page before any semantic equality decision.
++                TIMES["target_observation_envelope_cpu_ns"] += time.process_time_ns()-start_c
++                TIMES["target_observation_envelope_wall_ns"] += time.monotonic_ns()-start_w
++                report.update(return_u64=returned,high32=None if returned is None else returned>>32,
++                    fenv_before_hex=None if before is None else before.hex(),
++                    fenv_after_hex=None if after is None else after.hex(),
++                    fenv_original_hex=original.hex(),
++                    fenv_restored_hex=None if restored is None else restored.hex(),
++                    mxcsr_before=before_mxcsr,mxcsr_after=after_mxcsr,
++                    mxcsr_original=original_mxcsr,mxcsr_restored=restored_mxcsr)
++                # Preserve all actual pages before evaluating the acceptance.
+                 actual_frame = buffers.actual_frame()
+                 report["actual_frame"] = ev.put("%02d.actual.frame"%ordinal, actual_frame)
+                 report["whole_three_mappings_equal"] = actual_frame == expected_frame
+-                report["passed"] = bool(call_error is None and
+-                    report.get("return_u64") == status and report.get("high32") == 0 and
+-                    report["whole_three_mappings_equal"] and
+-                    report.get("mxcsr_before") == report.get("mxcsr_after") and
+-                    report.get("mxcsr_restored") == original_mxcsr)
++                report["passed"] = bool(call_error is None and returned == status and
++                    report["high32"] == 0 and report["whole_three_mappings_equal"] and
++                    before_mxcsr == after_mxcsr and restored_mxcsr == original_mxcsr)
+                 ev.lines("CALL_RESULTS.jsonl", report)
+                 ev.event({"phase":"after_target","ordinal":ordinal,"passed":report["passed"],
+                           "returned":COUNTS["target_returns"]})
+             need(report["passed"], "full reference/page/return/fenv case: "+case["name"])
+             PENDING = None
+-    need(COUNTS["reference_intents"] == COUNTS["reference_returns"] ==
+-         COUNTS["target_intents"] == COUNTS["target_returns"] == 36, "complete36 counts")
+-    need(arithmetic.counts["software_RN64_mul_completed"] == 48384 and
+-         arithmetic.counts["software_RN64_add_completed"] == 49392 and
+-         arithmetic.total <= 393120, "exact reference operation count")
++    need(COUNTS["reference_intents"] == COUNTS["reference_returns"] == 35 and
++         COUNTS["target_intents"] == COUNTS["target_returns"] == 36 and
++         COUNTS["saved_reference_reuses"] == 1, "35 new references, one saved,36 target counts")
++    need(arithmetic.counts["software_RN64_mul_completed"] == 48240 and
++         arithmetic.counts["software_RN64_add_completed"] == 49245 and
++         arithmetic.total <= 391950, "exact reference operation count")
+     need(host.allocations == host.closed == 108 and host.readonly_intents ==
+          host.readonly_returns == 72 and not host.close_errors, "all mappings complete/closed")
+     return {"semantic_success_cases":18,"refusal_cases":18,"semantic_states":336,
+-            "semantic_rows":1008,"reference_operation_cap":393120,
++            "semantic_rows":1008,"reference_operation_cap":391950,
+             "reference_operations":dict(arithmetic.counts),"reference_total":arithmetic.total,
+             "reference_max_normalized_numerator_bits":arithmetic.max_numerator_bits,
+             "reference_max_normalized_denominator_bits":arithmetic.max_denominator_bits}
+@@ -245,7 +195,9 @@
+     before,mxcsr = RUNTIME["fenv"].get()
+     RUNTIME["fenv"].require_default_controls(before,mxcsr)
+     ev.json("HOST_PROFILE_BEFORE.json", dict(host, fenv_hex=before.hex(), mxcsr=mxcsr))
+-    elf_sha = compile_once(p,ev)
++    from retained_history import bind
++    RUNTIME["prior"] = bind(p,ev)
++    elf_sha = RUNTIME["prior"]["ELF_sha256"]
+     result = qualify(p,ev,protocol_sha)
+     imported = check_imports(p)
+     after,after_mxcsr = RUNTIME["fenv"].get()
+@@ -261,7 +213,7 @@
+     need(digest(read_file(ev.root/"fixed_rows.so",2<<20,private=True)) == elf_sha,
+          "same ELF after calls")
+     ev.event({"phase":"worker_complete","counts":dict(COUNTS)})
+-    need(ev.event_rows == 153, "exact successful durable event count")
++    need(ev.event_rows == 151, "exact successful durable event count")
+     result.update(passed=True, ELF_sha256=elf_sha, export=TARGET,
+                   compiler_implementation_sha256=p["compiler_implementation_sha256"])
+     return result
+@@ -275,7 +227,7 @@
+     need(p["key"] == KEY and sys.argv[3] == p["worker_root"], "fixed protocol key/output")
+     ev = Evidence(Path(sys.argv[3]),p["worker_output_cap"]-p["terminal_reserve_bytes"],
+                   p["worker_file_limits"])
+-    result = {"schema":"hepta.fixed-q147-rows.functional36.result.v1","passed":False,
++    result = {"schema":"hepta.fixed-q147-rows.functional36.fenv-window-v2","passed":False,
+               "key":KEY,"protocol_sha256":sys.argv[2]}
+     try:
+         result.update(main(p,ev,sys.argv[2]))
+@@ -297,6 +249,10 @@
+             completed_children_CPU_seconds=resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime+
+                 resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime,
+             costs_include_nested_reference_primitives=True,
++            prior_failed_target_returns=1,prior_failed_reference_returns=1,
++            cumulative_target_returns=1+COUNTS["target_returns"],
++            cumulative_reference_returns=1+COUNTS["reference_returns"],
++            target_time_scope="observation envelope, includes fenv setup/reads/restoration",
+             zero_measured_duration_means_below_clock_resolution=True,
+             automatic_retry=False, full_planner_qualified=False, live_MCP_supported=False,
+             quality_admission=False, production_admission=False)
+--- failed_v1/retained_history.py
++++ source_v2/retained_history.py
+@@ -0,0 +1,80 @@
++"""Bind completed failed-prefix bytes; no numerical/reference/ELF execution."""
++import struct
++from io_support import need, read_pin, decode, digest
++
++OLD_KEY="wsp601614-fixed-q147-rows-functional36-20261221-v1"
++OLD_PROTOCOL="8673e20dbad609e0f9644c9e84de55d18c57c460e705b3372194540425c6ec6f"
++ELF_SHA="02ef2d7c2bb244361ff5d1ca060723ac2fe43a78d6cdd960c19e8c8dbea28739"
++FRAME_SHA="383bba85417d1e3af08a397ce6eb1b34f1e4b9ff8794676078098be61ee9deb1"
++
++
++def bind(p, ev):
++    values={key:read_pin(pin) for key,pin in p["retained"].items()}
++    old=decode(values["protocol"])
++    result=decode(values["result"])
++    launch=decode(values["launch"])
++    build=decode(values["build"])
++    claim=decode(values["claim"])
++    terminal=decode(values["terminal"])
++    calls=[decode(x) for x in values["calls"].splitlines()]
++    events=[decode(x) for x in values["events"].splitlines()]
++    need(digest(values["protocol"])==OLD_PROTOCOL and old["key"]==OLD_KEY and
++         result["key"]==launch["key"]==claim["key"]==terminal["key"]==OLD_KEY,
++         "same completed original failed scientific identity")
++    need(result["protocol_sha256"]==launch["protocol_sha256"]==
++         claim["protocol_sha256"]==OLD_PROTOCOL and
++         terminal["launch_result"]["sha256"]==digest(values["launch"]) and
++         terminal["launch_result"]["bytes"]==len(values["launch"]) and
++         terminal["passed"] is False,
++         "old result, launcher and durable claim are one bound terminal")
++    need(not result["passed"] and not launch["passed"] and launch["child_returncode"]==1 and
++         launch["full_collection"] is True and launch["unknown_execution_prefix"] is False and
++         launch["cleanup_actions"]==[], "known ordinary failed terminal, never an unknown replay")
++    need(result["counters"]["reference_intents"]==result["counters"]["reference_returns"]==
++         result["counters"]["target_intents"]==result["counters"]["target_returns"]==1 and
++         result["compiler_entries"]=={"assemble":1,"verify":3,"emit":2,"compile":1},
++         "prior consumed computation remains charged")
++    need(len(calls)==1 and len(events)==12 and
++         [x["event_ordinal"] for x in events]==list(range(12)), "complete prior prefix")
++    call=calls[0]
++    need(call["ordinal"]==0 and call["name"]==p["case_names"][0] and
++         call["return_u64"]==0 and call["high32"]==0 and call["passed"] is False and
++         call["whole_three_mappings_equal"] is True, "only failed measurement, same actual words")
++    need((call["mxcsr_before"],call["mxcsr_after"],call["mxcsr_original"],call["mxcsr_restored"])==
++         (0x1f80,0x1fa0,0x1fa0,0x1fa0), "original sticky-bit failure preserved verbatim")
++    need(values["expected_frame"]==values["actual_frame"] and
++         len(values["expected_frame"])==12352 and digest(values["expected_frame"])==FRAME_SHA,
++         "whole retained p00 reference equals actual; not recalculated")
++    frame=struct.unpack_from("<8Q",values["expected_frame"])
++    need(frame==(0x3146525746494148,0,1848,256,2672,4096,4096,4096) and
++         struct.unpack_from("<8Q",values["input_frame"])==frame, "fixed complete prior p00 frame")
++    need(values["expected_frame"][:8288]==values["input_frame"][:8288] and
++         values["expected_frame"][10960:]==values["input_frame"][10960:] and
++         values["input_frame"][8288:10960]==b"\xa5"*2672,
++         "immutable inputs, canaries and original output sentinel")
++    need(len(values["ELF"])==38432 and digest(values["ELF"])==ELF_SHA,
++         "exact original actual ELF")
++    if "ELF_sha256" in result:
++        need(result["ELF_sha256"]==ELF_SHA, "optional original success-only field")
++    need(build["artifact_sha256"]==ELF_SHA and build["artifact_bytes"]==38432 and
++         build["exports"]==["hia_fixed_q147_rows_v1"] and
++         build["implementation_sha256"]==p["compiler_implementation_sha256"],
++         "old actually compiled kernel, not a new build")
++    original_inputs={x["resolved"]:(x["bytes"],x["sha256"]) for x in old["inputs"]}
++    for pin in p["inputs"]:
++        if pin["role"] in ("source","compiler","generated_hia"):
++            need(original_inputs.get(pin["resolved"])==(pin["bytes"],pin["sha256"]),
++                 "target/source/compiler unchanged from failed round")
++    ev.put("fixed_rows.so",values["ELF"])
++    ev.put("RETAINED_BUILD_RESULT.json",values["build"])
++    ev.json("ELF_REUSE_RECEIPT.json",
++        {"original_key":OLD_KEY,"original_protocol_sha256":OLD_PROTOCOL,
++         "original_ELF_sha256":ELF_SHA,"new_compiler_calls":0,
++         "prior_target_returns":1,"prior_reference_returns":1,
++         "original_qualification_passed":False,"new_p00_reference_reused":True,
++         "complete_originals_library":p["original_failure_library"]})
++    ev.event({"phase":"retained_ELF_and_p00_reference_bound","original_key":OLD_KEY,
++              "ELF_sha256":ELF_SHA})
++    return {"input_frame":values["input_frame"],"expected_frame":values["expected_frame"],
++            "expected_body":values["expected_frame"][8288:10960],"ELF_sha256":ELF_SHA}
++
+--- failed_v1/saved_frame_check.py
++++ source_v2/saved_frame_check.py
+@@ -52,9 +52,9 @@
+     lines=read_file(root/"CALL_RESULTS.jsonl",262144,private=True).splitlines()
+     calls=[decode(x) for x in lines]
+     events=[decode(x) for x in read_file(root/"EVENTS.jsonl",262144,private=True).splitlines()]
+-    need(len(axis)==len(calls)==36 and len(events)==153 and
+-         [x["event_ordinal"] for x in events]==list(range(153)), "complete fixed records")
+-    for phase in ("before_reference","reference_complete","before_target","after_target"):
++    need(len(axis)==len(calls)==36 and len(events)==151 and
++         [x["event_ordinal"] for x in events]==list(range(151)), "complete fixed records")
++    for phase in ("before_expected_output","expected_output_complete","before_target","after_target"):
+         need([x["ordinal"] for x in events if x["phase"]==phase]==list(range(36)),
+              "one ordered durable intent/return per new case")
+     total=0
+@@ -104,31 +104,41 @@
+     counts=result["counters"]
+     need(counts["factory_intents"]==counts["factory_returns"]==1 and
+          counts["ELF_load_intents"]==counts["ELF_load_returns"]==1 and
+-         counts["reference_intents"]==counts["reference_returns"]==
+-         counts["target_intents"]==counts["target_returns"]==36, "all actual entry counts")
+-    need(result["compiler_entries"]=={"assemble":1,"verify":3,"emit":2,"compile":1},
++         counts["reference_intents"]==counts["reference_returns"]==35 and
++         counts["target_intents"]==counts["target_returns"]==36 and
++         counts["saved_reference_reuses"]==1, "all actual entry counts")
++    need(result["compiler_entries"]=={"assemble":0,"verify":0,"emit":0,"compile":0},
+          "actual original compiler entries")
+     need(result["buffer_counts"]=={"allocations":108,"readonly_intents":72,
+          "readonly_returns":72,"closed":108,"close_errors":[]}, "full mapping lifecycle")
+     need(result["fenv_counts"]=={"fegetenv_intents":146,"fegetenv_returns":146,
+          "fesetenv_intents":72,"fesetenv_returns":72}, "complete fenv calls")
+-    need(result["reference_operations"]["software_RN64_mul_completed"]==48384 and
+-         result["reference_operations"]["software_RN64_add_completed"]==49392 and
+-         result["reference_total"]<=393120, "complete exact software reference budget")
+-    build=decode(read_file(root/"BUILD_RESULT.json",262144,private=True))
+-    emission=decode(read_file(root/"EMISSION_RECEIPT.json",65536,private=True))
+-    commands=decode(read_file(root/"COMMAND_LOG.json",2<<20,private=True))
++    need(result["reference_operations"]["software_RN64_mul_completed"]==48240 and
++         result["reference_operations"]["software_RN64_add_completed"]==49245 and
++         result["reference_total"]<=391950, "complete exact software reference budget")
++    build=decode(read_file(root/"RETAINED_BUILD_RESULT.json",262144,private=True))
++    reuse=decode(read_file(root/"ELF_REUSE_RECEIPT.json",65536,private=True))
+     elf=actual["fixed_rows.so"]
+-    need(build["artifact_bytes"]==elf["bytes"] and
+-         build["artifact_sha256"]==result["ELF_sha256"]==elf["sha256"] and
+-         build["exports"]==emission["exports"]==["hia_fixed_q147_rows_v1"] and
+-         build["implementation_sha256"]==emission["implementation_sha256"]==
+-         p["compiler_implementation_sha256"], "real ELF/full exports/original compiler")
+-    need(len(commands)==2 and all(x["returncode"]==0 and x["status"]=="completed"
+-                                  for x in commands), "actual two linker receipts")
++    need(build["artifact_bytes"]==elf["bytes"]==38432 and
++         build["artifact_sha256"]==result["ELF_sha256"]==elf["sha256"]==
++         reuse["original_ELF_sha256"]==
++         "02ef2d7c2bb244361ff5d1ca060723ac2fe43a78d6cdd960c19e8c8dbea28739" and
++         build["exports"]==["hia_fixed_q147_rows_v1"] and
++         build["implementation_sha256"]==p["compiler_implementation_sha256"],
++         "same actual original ELF; zero new compile")
++    need(reuse["new_compiler_calls"]==0 and reuse["original_qualification_passed"] is False and
++         result["cumulative_target_returns"]==37 and result["cumulative_reference_returns"]==36,
++         "original failed native call and original reference remain charged")
++    need(calls[0]["expected_output_kind"]=="retained_p00_reference" and
++         all(c["expected_output_kind"]=="new_independent_reference" for c in calls[1:]),
++         "one retained reference,35 new references")
++    old_expected=read_file(p["retained"]["expected_frame"]["resolved"],12352,
++                           expected=p["retained"]["expected_frame"])
++    need(read_file(root/"00.expected.frame",12352,private=True)==old_expected,
++         "p00 reference reused whole without recalculation")
+     return {"passed":True,"qualification":"saved complete byte equality; no new numerical work",
+             "worker_files":actual,"files":len(actual),"bytes":sum(x["bytes"] for x in actual.values()),
+             "complete_frames":108,"complete_frame_bytes":total,"call_records":36,
+-            "events":153,"actual_native_and_reference_reexecuted":0,
++            "events":151,"actual_native_and_reference_reexecuted":0,
+             "ELF":elf,"only_fixed36_new_cases":True}
+ 
