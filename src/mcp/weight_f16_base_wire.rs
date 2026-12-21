@@ -527,7 +527,9 @@ pub fn bind_complete_tensor_input(
 		.context("missing F16 tensor extent")?;
 	let start = usize::try_from(file_offset)?;
 	let length = usize::try_from(declared_length)?;
-	let end = start.checked_add(length).context("F16 tensor range overflow")?;
+	let end = start
+		.checked_add(length)
+		.context("F16 tensor range overflow")?;
 	if directory.source_bytes != source_bytes
 		|| file_offset < directory.header_bytes
 		|| length != 2 * dimensions.words()
@@ -574,7 +576,9 @@ fn read_u32(bytes: &[u8], offset: usize) -> Result<u32> {
 }
 
 fn read_u128(bytes: &[u8], offset: usize) -> Result<u128> {
-	let word = bytes.get(offset..offset + 16).context("missing FBN2 u128")?;
+	let word = bytes
+		.get(offset..offset + 16)
+		.context("missing FBN2 u128")?;
 	Ok(u128::from_le_bytes(
 		word.try_into().context("FBN2 u128 width")?,
 	))

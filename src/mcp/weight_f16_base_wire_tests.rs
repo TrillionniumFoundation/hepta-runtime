@@ -114,16 +114,18 @@ fn fbn2_full_split_has_no_missing_duplicate_or_locally_reindexed_word() {
 	] {
 		payload[2 * index..2 * index + 2].copy_from_slice(&value.to_le_bytes());
 	}
-	let request = PreparedRequest::new(
-		dimensions,
-		EditMask::FirstColumns { prefix: 7 },
-		&payload,
-	)
-	.unwrap();
+	let request =
+		PreparedRequest::new(dimensions, EditMask::FirstColumns { prefix: 7 }, &payload).unwrap();
 	assert_eq!(request.main_bytes().len(), MAX_MAIN_BYTES);
 	assert_eq!(request.tail_bytes().len(), MAX_TAIL_BYTES);
-	assert_eq!(read_u32(request.tail_bytes(), 4).unwrap(), SPLIT_WORDS as u32);
-	assert_eq!(read_u32(request.tail_bytes(), 8).unwrap(), SPLIT_WORDS as u32);
+	assert_eq!(
+		read_u32(request.tail_bytes(), 4).unwrap(),
+		SPLIT_WORDS as u32
+	);
+	assert_eq!(
+		read_u32(request.tail_bytes(), 8).unwrap(),
+		SPLIT_WORDS as u32
+	);
 	let joined = [
 		&request.main_bytes()[MAIN_HEADER_BYTES..],
 		&request.tail_bytes()[TAIL_HEADER_BYTES..],
@@ -182,19 +184,19 @@ fn fbn2_headers_coverage_reserved_magic_and_trailing_bytes_refuse() {
 	] {
 		let mut main = request.main_bytes().to_vec();
 		let mut tail = request.tail_bytes().to_vec();
-		replace_u32(if packet == 0 { &mut main } else { &mut tail }, offset, value);
+		replace_u32(
+			if packet == 0 { &mut main } else { &mut tail },
+			offset,
+			value,
+		);
 		assert!(PreparedRequest::from_packets(&main, &tail).is_err());
 	}
-	assert!(PreparedRequest::from_packets(
-		&request.main_bytes()[..23],
-		request.tail_bytes(),
-	)
-	.is_err());
-	assert!(PreparedRequest::from_packets(
-		request.main_bytes(),
-		&request.tail_bytes()[..15],
-	)
-	.is_err());
+	assert!(
+		PreparedRequest::from_packets(&request.main_bytes()[..23], request.tail_bytes(),).is_err()
+	);
+	assert!(
+		PreparedRequest::from_packets(request.main_bytes(), &request.tail_bytes()[..15],).is_err()
+	);
 	let mut main = request.main_bytes().to_vec();
 	main.push(0);
 	assert!(PreparedRequest::from_packets(&main, request.tail_bytes()).is_err());
@@ -224,14 +226,7 @@ fn fbn2_full_48_byte_report_has_exact_units_and_no_authority() {
 fn fbn2_refusal_unknown_or_unrecognized_status_discards_even_zero_output() {
 	let request = tiny(EditMask::FirstRows { prefix: 1 });
 	let bytes = output(&request, 6_u128 << 48, 5_u128 << 48);
-	for (abi, core) in [
-		(1, 1),
-		(u32::MAX, 1),
-		(0, 0),
-		(0, 2),
-		(0, 3),
-		(0, u32::MAX),
-	] {
+	for (abi, core) in [(1, 1), (u32::MAX, 1), (0, 0), (0, 2), (0, 3), (0, u32::MAX)] {
 		let status = NativeCallStatus::from_packed_u64((u64::from(abi) << 32) | u64::from(core));
 		for captured_output in [&bytes[..], &[0; OUTPUT_BYTES][..]] {
 			assert!(request
@@ -333,20 +328,13 @@ fn fbn2_complete_source_commits_unrelated_bytes_and_selects_all_tensor_words() {
 		EditMask::None,
 	)
 	.is_err());
-	assert!(bind_complete_tensor_input(
-		&source,
-		&"0".repeat(64),
-		"matrix",
-		EditMask::None,
-	)
-	.is_err());
-	assert!(bind_complete_tensor_input(
-		&source,
-		&full_hash(&source),
-		"absent",
-		EditMask::None,
-	)
-	.is_err());
+	assert!(
+		bind_complete_tensor_input(&source, &"0".repeat(64), "matrix", EditMask::None,).is_err()
+	);
+	assert!(
+		bind_complete_tensor_input(&source, &full_hash(&source), "absent", EditMask::None,)
+			.is_err()
+	);
 }
 
 #[test]
@@ -360,16 +348,23 @@ fn fbn2_complete_source_reuses_full_directory_and_strict_f16_shape_checks() {
 	overlap["unrelated"]["data_offsets"] = json!([4, 8]);
 	for header in [wrong_dtype, wrong_shape, overlap] {
 		let source = pack(&serde_json::to_string(&header).unwrap(), &source_payload());
-		assert!(bind_complete_tensor_input(&source, &full_hash(&source), "matrix", EditMask::None)
-			.is_err());
+		assert!(
+			bind_complete_tensor_input(&source, &full_hash(&source), "matrix", EditMask::None)
+				.is_err()
+		);
 	}
 	let mut trailing = source_fixture();
 	trailing.push(0);
-	assert!(bind_complete_tensor_input(&trailing, &full_hash(&trailing), "matrix", EditMask::None)
-		.is_err());
+	assert!(
+		bind_complete_tensor_input(&trailing, &full_hash(&trailing), "matrix", EditMask::None)
+			.is_err()
+	);
 	let mut bad_payload = source_payload();
 	bad_payload[..2].copy_from_slice(&0x7c00_u16.to_le_bytes());
-	let nonfinite = pack(&serde_json::to_string(&source_header()).unwrap(), &bad_payload);
+	let nonfinite = pack(
+		&serde_json::to_string(&source_header()).unwrap(),
+		&bad_payload,
+	);
 	assert!(bind_complete_tensor_input(
 		&nonfinite,
 		&full_hash(&nonfinite),
@@ -385,8 +380,13 @@ fn fbn2_complete_source_reuses_full_directory_and_strict_f16_shape_checks() {
 		),
 		&source_payload(),
 	);
-	assert!(bind_complete_tensor_input(&duplicate, &full_hash(&duplicate), "matrix", EditMask::None)
-		.is_err());
+	assert!(bind_complete_tensor_input(
+		&duplicate,
+		&full_hash(&duplicate),
+		"matrix",
+		EditMask::None
+	)
+	.is_err());
 }
 
 #[test]
@@ -404,8 +404,14 @@ fn fbn2_single_descriptor_matches_the_unchanged_file_parser() {
 	let tensor = rows.iter().find(|row| row["name"] == "matrix").unwrap();
 	assert_eq!(&memory.tensor, tensor);
 	assert_eq!(memory.source_bytes, source.len() as u64);
-	assert_eq!(memory.header_bytes, report["source"]["header_bytes"].as_u64().unwrap());
-	assert_eq!(memory.header_sha256, report["source"]["header_sha256"].as_str().unwrap());
+	assert_eq!(
+		memory.header_bytes,
+		report["source"]["header_bytes"].as_u64().unwrap()
+	);
+	assert_eq!(
+		memory.header_sha256,
+		report["source"]["header_sha256"].as_str().unwrap()
+	);
 }
 
 #[test]
