@@ -1,0 +1,51 @@
+--- R1/source/cycle_metrics.py
++++ R2/source/cycle_metrics.py
+@@ -16,17 +16,24 @@
+     need(len(values) == 7 * width, "SEVEN_OPTION_METRIC")
+     return tuple(x for c in range(7) for x in values[INVERSE[c]*width:(INVERSE[c]+1)*width])
+ 
+-def classification(logits, target):
++def original_slot_prediction(logits_by_slot, arm):
++    need(arm in ("NOOP", "CYCLE") and len(logits_by_slot) == 7, "ORIGINAL_SLOT_PREDICTION")
++    slot = max(range(7), key=lambda i: logits_by_slot[i])
++    return slot, slot if arm == "NOOP" else ORDER[slot]
++
++def classification(logits, target, prediction):
+     maximum = max(logits)
++    need(0 <= prediction < 7 and logits[prediction] == maximum, "CANONICAL_MAXIMUM_CLASS")
+     exp = [math.exp(x-maximum) for x in logits]
+     normalizer = math.fsum(exp)
+     probs = [x/normalizer for x in exp]
+-    prediction = max(range(7), key=lambda i: logits[i])
+     ranks = sorted(logits, reverse=True)
+     return {"prediction_canonical": prediction, "correct": prediction == target,
+             "cross_entropy_F64_from_saved_F32_logits": maximum-logits[target]+math.log(normalizer),
+             "brier_sum_classes": math.fsum((p-int(i==target))**2 for i,p in enumerate(probs)),
+-            "top1_top2_margin": ranks[0]-ranks[1], "probabilities_F64": probs}
++            "top1_top2_margin": ranks[0]-ranks[1], "probabilities_F64": probs,
++            "exact_maximum_tie_classes_canonical": [i for i,x in enumerate(logits) if x == maximum],
++            "tie_break": "LOWEST_ORIGINAL_SLOT_THEN_MAP_TO_CANONICAL"}
+ 
+ def diff(a, b):
+     need(len(a) == len(b) and len(a) > 0, "PAIRED_METRIC_SHAPE")
+@@ -54,8 +61,10 @@
+         left = floats(a["tensors"]["price_logits"])
+         right_slot = floats(b["tensors"]["price_logits"])
+         right = canonical_options(right_slot,1)
+-        metrics = {"NOOP": classification(left,a["target_class"]),
+-                   "CYCLE": classification(right,a["target_class"])}
++        left_prediction = original_slot_prediction(left,"NOOP")
++        right_prediction = original_slot_prediction(right_slot,"CYCLE")
++        metrics = {"NOOP": classification(left,a["target_class"],left_prediction[1]),
++                   "CYCLE": classification(right,a["target_class"],right_prediction[1])}
+         for arm,result in metrics.items():
+             correct[arm] += int(result["correct"])
+             hist[arm][result["prediction_canonical"]] += 1
+@@ -75,6 +84,7 @@
+         act_a = floats(a["tensors"]["act_input"]); act_b = floats(b["tensors"]["act_input"])
+         per_row.append({"old32_index": i, "row_id": a["row_id"], "input_id": a["input_id"],
+             "target_class_canonical": a["target_class"], "raw_classification": metrics,
++            "original_slot_predictions": {"NOOP": left_prediction[0], "CYCLE": right_prediction[0]},
+             "alignment_contrasts": contrasts, "pooled_cls_drift": diff(act_b[:768],act_a[:768]),
+             "price_four_statistics_drift": diff(act_b[768:],act_a[768:]),
+             "action_logits_drift": diff(floats(b["tensors"]["action_logits"]),floats(a["tensors"]["action_logits"])),
