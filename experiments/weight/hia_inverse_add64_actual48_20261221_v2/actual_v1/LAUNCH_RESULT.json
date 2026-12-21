@@ -1,0 +1,50 @@
+{
+  "automatic_retry": false,
+  "budget_violation": null,
+  "claim": {
+    "bytes": 697,
+    "sha256": "b2c657b83f7b27760e2e87983c26e50da5ee3faae72f018af27cefdabfcc5bc5"
+  },
+  "collection_error": {
+    "message": "[Errno 2] No such file or directory: '/workspace/scratch/601614ff46a5/hia_v57_recovery/inverse_add_execution_v1/scientific/CASE_INPUTS.json'",
+    "traceback": "Traceback (most recent call last):\n  File \"/workspace/scratch/601614ff46a5/hia_v57_recovery/inverse_add_execution_preparation_v1/source/launch_once.py\", line 245, in main\n    cases = io.decode(io.read_file(out/\"CASE_INPUTS.json\", protocol[\"output_limits\"][\"CASE_INPUTS.json\"], private=True))\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/601614ff46a5/hia_v57_recovery/inverse_add_execution_preparation_v1/source/io_support.py\", line 34, in read_file\n    before = path.lstat()\n             ^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 847, in lstat\n    return self.stat(follow_symlinks=False)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 840, in stat\n    return os.stat(self, follow_symlinks=follow_symlinks)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/601614ff46a5/hia_v57_recovery/inverse_add_execution_v1/scientific/CASE_INPUTS.json'\n",
+    "type": "FileNotFoundError"
+  },
+  "deliberate_crash_or_fault_injection": false,
+  "error": null,
+  "exit_code": 1,
+  "observed_live_descendants_after_wait": [],
+  "ordinary_cleanup_signals": [],
+  "passed": false,
+  "protocol_sha256": "89ba6ac7d84fc07c4508fe15f474fb17fff98419be6f3dce905fae36753cc662",
+  "raw_wait_status": 256,
+  "resource": {
+    "aggregate_cpu_seconds": 0.794048317,
+    "collection_uses_remaining_parent_limits_not_new_child_budget": true,
+    "collection_wall_is_observed_not_continuous_hard_alarm": true,
+    "collection_wall_seconds": 0.05408797700000001,
+    "execution_wall_seconds": 0.73360313,
+    "parent_cpu_includes_module_startup": true,
+    "parent_cpu_seconds": 0.231795317,
+    "sampling": {
+      "maximum_simultaneously_observed_descendants": 2,
+      "sample_count": 29,
+      "sampled_descendant_cpu_seconds": 0.54,
+      "sampled_live_rss_bytes": 40259584,
+      "sampled_output_bytes": 250919
+    },
+    "sampling_is_not_continuous_hardware_accounting": true,
+    "total_wall_before_terminal_seconds": 0.787691107,
+    "wait4_child_cpu_seconds": 0.562253,
+    "wait4_maxrss_kib": 40448,
+    "wall_starts_at_module_entry_external_tool_retains_startup": true
+  },
+  "saved_case_review": {
+    "passed": false
+  },
+  "schema": "hepta.wsp.inverse-add64-48.supervisor.v1",
+  "scientific_key": "wsp601614-hia-inverse-add64-48-20261221-v1",
+  "unknown_execution_prefix": true,
+  "worker_pid": 3,
+  "worker_started": true
+}
