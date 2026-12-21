@@ -1,0 +1,43 @@
+--- v1
++++ v2
+@@ -26,8 +26,8 @@
+ 
+ def main():
+     started=time.monotonic();cpu=time.process_time()
+-    out=HERE/'execution_v1';out.mkdir()
+-    save(out/'CLAIM.json',dict(key='wsp4f65-host6-independent-saved-byte-audit-20261221-v1',
++    out=HERE/'execution_v2';out.mkdir()
++    save(out/'CLAIM.json',dict(key='wsp4f65-host6-independent-saved-byte-audit-20261221-v2',
+                               source_sha256=sha(pathlib.Path(__file__).read_bytes()),
+                               read_only=True,native_calls=0,automatic_retry=False))
+     p_raw=(FROZEN/'PROTOCOL_FROZEN.json').read_bytes();p=json.loads(p_raw)
+@@ -54,7 +54,8 @@
+             original[item['path'].removeprefix('host_execution_v1/')]=raw
+     need(sum(x['bytes'] for x in manifest['files'])==1008312,'complete raw byte count')
+     actual_local={str(f.relative_to(RUN)) for f in RUN.rglob('*') if f.is_file()}
+-    need(actual_local==set(original),'no missing or unmanifested local run files')
++    need(actual_local==set(original)-{'HOST_DEPLOYMENT.json'},'exact 62 run files plus separately archived deployment record')
++    need(len(actual_local)==62 and 'HOST_DEPLOYMENT.json' in original,'declared archive scope')
+     parent=json.loads(original['LAUNCH_RESULT.json']);claim=json.loads(original['ONCE_CLAIM.json'])
+     result=json.loads(original['worker/RESULT.json']);launch=json.loads(original['CHILD_LAUNCH.json'])
+     for record in (parent,claim,result):
+@@ -141,7 +142,8 @@
+     report=dict(review_status='PASS_SAVED_HOST6_EXECUTION_ONLY',protocol_sha256=sha(p_raw),
+         execution_key=p['execution_key'],original_parent_sha256=sha(original['LAUNCH_RESULT.json']),
+         original_result_sha256=sha(original['worker/RESULT.json']),original_archive_sha256=sha(archive),
+-        original_files_verified=63,original_raw_bytes_verified=1008312,local_frozen_pins_verified=len(pins),
++        original_files_verified=63,original_execution_directory_files=62,
++        additional_archived_deployment_records=1,original_raw_bytes_verified=1008312,local_frozen_pins_verified=len(pins),
+         remote_seven_host_pins='Bound by prior host probe and retained worker before/after closure checks; not independently re-read from desktop in this posterior.',
+         all_36_guarded_buffers_checked=True,guarded_buffer_bytes_checked=guard_bytes,
+         cases=case_reports,original_counts=result['counts'],
+@@ -154,7 +156,8 @@
+         actual_artifact_four_native_and_owner_chain_qualified=False,
+         independent_cpu_seconds=time.process_time()-cpu,independent_wall_seconds=time.monotonic()-started,
+         timing_excludes_interpreter_startup_and_final_report_fsync=True,
+-        memory_alignment_runtime_assertions_not_inferred_from_saved_bytes=True)
++        memory_alignment_runtime_assertions_not_inferred_from_saved_bytes=True,
++        previous_review_failure='execution_v1 retained: inventory assumed all 63 archive files were inside run directory. Actual scope is 62 run files plus one deployment record. Zero native/model/output checks before that failure; failed reviewer CPU not measured.')
+     save(out/'VERIFIED_INPUTS.json',{'frozen':pins,'actual':manifest['files']})
+     rec=save(out/'INDEPENDENT_EXECUTION_REVIEW.json',report)
+     print(json.dumps({'report':rec,'status':report['review_status'],'cpu':report['independent_cpu_seconds'],

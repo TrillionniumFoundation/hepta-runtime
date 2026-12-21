@@ -1,0 +1,472 @@
+{
+  "case_order": [
+    "box_positive",
+    "box_empty",
+    "box_nonfinite",
+    "r4_exact_radius",
+    "r4_above_radius",
+    "r4_header_refusal"
+  ],
+  "cases": [
+    {
+      "expected": {
+        "bytes": 101312,
+        "path": "inputs/box_positive.expected",
+        "sha256": "daf51623a9ecc8cf0c7edaca3db03e95493f3fbeb00527b421c99cfa1e40b755"
+      },
+      "expected_status": 0,
+      "header": {
+        "bytes": 256,
+        "path": "inputs/box_positive.header",
+        "sha256": "5b3dfad31c4b7246b1abfa752faf795d368445dcaca14a46b8a4e0028469b04f"
+      },
+      "id": "box_positive",
+      "kernel": "box",
+      "output_bytes": 101312,
+      "output_mode": "box_full",
+      "physical_rows": 42,
+      "sentinel": "a5",
+      "wire": {
+        "bytes": 2944,
+        "path": "inputs/box_positive.wire",
+        "sha256": "b23da054a251828ec636a06f18eb72b8800dc90ac2f37aba178078826be11ad4"
+      }
+    },
+    {
+      "expected": {
+        "bytes": 8,
+        "path": "inputs/box_empty.expected",
+        "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+      },
+      "expected_status": 8,
+      "header": {
+        "bytes": 256,
+        "path": "inputs/box_empty.header",
+        "sha256": "62f4a9ae5df62aea9b9b3bd53746abe2b322ad391398011eabcd9f00851b2689"
+      },
+      "id": "box_empty",
+      "kernel": "box",
+      "output_bytes": 101312,
+      "output_mode": "box_empty",
+      "physical_rows": 1,
+      "sentinel": "a5",
+      "wire": {
+        "bytes": 320,
+        "path": "inputs/box_empty.wire",
+        "sha256": "502116b3cfee1e5c82d378e52c6affb0dfe46bc5733c6f8a4477649f14ea01bb"
+      }
+    },
+    {
+      "expected": {
+        "bytes": 101312,
+        "path": "inputs/box_nonfinite.expected",
+        "sha256": "8676f83a28f58459421c7d35a788c4b9a0c9c60d1eef71a3435c48ee8cc091b8"
+      },
+      "expected_status": 4,
+      "header": {
+        "bytes": 256,
+        "path": "inputs/box_nonfinite.header",
+        "sha256": "14268be8aba4c17634431c9e8d0a2e1ab78ba5416ca7187767ad1a9e4b4d24ba"
+      },
+      "id": "box_nonfinite",
+      "kernel": "box",
+      "output_bytes": 101312,
+      "output_mode": "sentinel",
+      "physical_rows": 1,
+      "sentinel": "a5",
+      "wire": {
+        "bytes": 320,
+        "path": "inputs/box_nonfinite.wire",
+        "sha256": "ee4d1c123afbeff8f55a5b418ce88d6beb69e5127bb069cf1e6625013606aa2c"
+      }
+    },
+    {
+      "expected": {
+        "bytes": 2048,
+        "path": "inputs/r4_exact_radius.expected",
+        "sha256": "3dba18e10f7755db658ddd5386b9e4eea9668b8fdd8d1e20a836eeec2d6a03a9"
+      },
+      "expected_status": 0,
+      "header": {
+        "bytes": 256,
+        "path": "inputs/r4_exact_radius.header",
+        "sha256": "f498f2ad6a67f93bb3e0d82a2bb304d9c9595a6bb946d337b3ba07917ce90c65"
+      },
+      "id": "r4_exact_radius",
+      "kernel": "r4",
+      "output_bytes": 2048,
+      "output_mode": "r4_full",
+      "physical_rows": 196,
+      "sentinel": "r4-pattern",
+      "wire": {
+        "bytes": 6528,
+        "path": "inputs/r4_exact_radius.wire",
+        "sha256": "68b4d003b36674ccc72f698b1007e187376b160742ef0e68c6fd061d7342d232"
+      },
+      "within": true
+    },
+    {
+      "expected": {
+        "bytes": 2048,
+        "path": "inputs/r4_above_radius.expected",
+        "sha256": "62f796fd8e9023b214fad21c8c077aad9293969a27a53f6d6bb4697fe333ffea"
+      },
+      "expected_status": 0,
+      "header": {
+        "bytes": 256,
+        "path": "inputs/r4_above_radius.header",
+        "sha256": "38a035fc6f8255d9abecc4e4b07e5fdaaaa7fc535a9a191e70e00585de6adf8a"
+      },
+      "id": "r4_above_radius",
+      "kernel": "r4",
+      "output_bytes": 2048,
+      "output_mode": "r4_full",
+      "physical_rows": 196,
+      "sentinel": "r4-pattern",
+      "wire": {
+        "bytes": 6528,
+        "path": "inputs/r4_above_radius.wire",
+        "sha256": "1334077333d59526c585ff2e639ec56ef0d6c376c31bd9f825b9e70bcb2d52e8"
+      },
+      "within": false
+    },
+    {
+      "expected": {
+        "bytes": 2048,
+        "path": "inputs/r4_header_refusal.expected",
+        "sha256": "2dbc5ab6cabd6d3dcfe6db6bbc58a2430cf3a39da366bef38dd473bb20cf4c48"
+      },
+      "expected_status": 1,
+      "header": {
+        "bytes": 256,
+        "path": "inputs/r4_header_refusal.header",
+        "sha256": "9e595bda2171b3f904dbf6c8b99597d7de76ebfa6a25df409326609a2aff0b7e"
+      },
+      "id": "r4_header_refusal",
+      "kernel": "r4",
+      "output_bytes": 2048,
+      "output_mode": "sentinel",
+      "physical_rows": 196,
+      "sentinel": "r4-pattern",
+      "wire": {
+        "bytes": 6528,
+        "path": "inputs/r4_header_refusal.wire",
+        "sha256": "f5d499f650a31896b40fa87538da1e44d851b6dbeaab6cc52834f267f7f150a3"
+      }
+    }
+  ],
+  "control_qualification": [
+    {
+      "bytes": 8535,
+      "path": "support/pure_controls.json",
+      "sha256": "271a9b95f312784b84732fbe70f209e9aae9e1ade199e60ac6ac665db7f9bcc9"
+    },
+    {
+      "bytes": 1203,
+      "path": "support/pure_protocol.json",
+      "sha256": "a6f533479e9412b9b761e9d667958eb9e0c65b6d2e80a1ac875b17a3b5e6235c"
+    },
+    {
+      "bytes": 787,
+      "path": "support/resource_controls.json",
+      "sha256": "328dd77f006e02fd4efade2a189d7aba5316a8ba9a24b0824c670d64b083af23"
+    },
+    {
+      "bytes": 627,
+      "path": "support/resource_protocol.json",
+      "sha256": "3d42ecb51d84df0b030e3ffd86924427ea78c13e9d8a2f50eeddc863d1d433cd"
+    },
+    {
+      "bytes": 9754,
+      "path": "support/control_source.py",
+      "sha256": "930fb8cc6f2c7aa0d1cf61ef8befb1bbf2902d6f5203ac95cd781b39b85bb2aa"
+    },
+    {
+      "bytes": 5178,
+      "path": "support/resource_source.py",
+      "sha256": "f716c4cceba8813a545e2472d1d45714414bef984969a3d2c940951e571a2d54"
+    }
+  ],
+  "counter_caps": {
+    "elf_load_returned": 2,
+    "elf_load_started": 2,
+    "fenv_get_returned": 18,
+    "fenv_get_started": 18,
+    "fenv_set_returned": 6,
+    "fenv_set_started": 6,
+    "libc_handles": 1,
+    "native_returned": 6,
+    "native_started": 6
+  },
+  "cpu_affinity": [
+    47
+  ],
+  "execution_key": "wsp4f65-e6-box-r4-desktop-host-20261221-v1",
+  "execution_root": "/home/qian-qi/.local/state/hepta-research/wsp4f65-e6-native-owner-20261221-v1/host_execution_v1",
+  "failure_policy": "retain every intent and raw result; no retry; first failing case stops later calls",
+  "files": [
+    {
+      "bytes": 9489,
+      "path": "ELF_STATIC_READ.txt",
+      "sha256": "fbdb61104dd957f8a356e33e683da4d3169b3f2e3e39685d370755bb853d9b19"
+    },
+    {
+      "bytes": 1932,
+      "path": "METHOD_ZH.md",
+      "sha256": "4c7e7a4a2e60a8304f021072753b8d6386fe78d26cd0423e94c54326af293f2c"
+    },
+    {
+      "bytes": 7031,
+      "path": "OLD_SYNTHETIC_ORIGINS.json",
+      "sha256": "802128ec31b6570053ed5642a77875451df4a5a910ef92cc7dfe858092923786"
+    },
+    {
+      "bytes": 435,
+      "path": "PREEXECUTION_SOURCE_REVISION.json",
+      "sha256": "61cb4f78198905ed9025dcdf004388e91ddf8a81197f594eedb02d2239362d8b"
+    },
+    {
+      "bytes": 3289,
+      "path": "host_worker.py",
+      "sha256": "661725e8797649c196210443ba6edaaa75beb754234c926b557942eb1249bcdc"
+    },
+    {
+      "bytes": 8,
+      "path": "inputs/box_empty.expected",
+      "sha256": "af5570f5a1810b7af78caf4bc70a660f0df51e42baf91d4de5b2328de0e83dfc"
+    },
+    {
+      "bytes": 256,
+      "path": "inputs/box_empty.header",
+      "sha256": "62f4a9ae5df62aea9b9b3bd53746abe2b322ad391398011eabcd9f00851b2689"
+    },
+    {
+      "bytes": 320,
+      "path": "inputs/box_empty.wire",
+      "sha256": "502116b3cfee1e5c82d378e52c6affb0dfe46bc5733c6f8a4477649f14ea01bb"
+    },
+    {
+      "bytes": 101312,
+      "path": "inputs/box_nonfinite.expected",
+      "sha256": "8676f83a28f58459421c7d35a788c4b9a0c9c60d1eef71a3435c48ee8cc091b8"
+    },
+    {
+      "bytes": 256,
+      "path": "inputs/box_nonfinite.header",
+      "sha256": "14268be8aba4c17634431c9e8d0a2e1ab78ba5416ca7187767ad1a9e4b4d24ba"
+    },
+    {
+      "bytes": 320,
+      "path": "inputs/box_nonfinite.wire",
+      "sha256": "ee4d1c123afbeff8f55a5b418ce88d6beb69e5127bb069cf1e6625013606aa2c"
+    },
+    {
+      "bytes": 101312,
+      "path": "inputs/box_positive.expected",
+      "sha256": "daf51623a9ecc8cf0c7edaca3db03e95493f3fbeb00527b421c99cfa1e40b755"
+    },
+    {
+      "bytes": 256,
+      "path": "inputs/box_positive.header",
+      "sha256": "5b3dfad31c4b7246b1abfa752faf795d368445dcaca14a46b8a4e0028469b04f"
+    },
+    {
+      "bytes": 2944,
+      "path": "inputs/box_positive.wire",
+      "sha256": "b23da054a251828ec636a06f18eb72b8800dc90ac2f37aba178078826be11ad4"
+    },
+    {
+      "bytes": 2048,
+      "path": "inputs/r4_above_radius.expected",
+      "sha256": "62f796fd8e9023b214fad21c8c077aad9293969a27a53f6d6bb4697fe333ffea"
+    },
+    {
+      "bytes": 256,
+      "path": "inputs/r4_above_radius.header",
+      "sha256": "38a035fc6f8255d9abecc4e4b07e5fdaaaa7fc535a9a191e70e00585de6adf8a"
+    },
+    {
+      "bytes": 6528,
+      "path": "inputs/r4_above_radius.wire",
+      "sha256": "1334077333d59526c585ff2e639ec56ef0d6c376c31bd9f825b9e70bcb2d52e8"
+    },
+    {
+      "bytes": 2048,
+      "path": "inputs/r4_exact_radius.expected",
+      "sha256": "3dba18e10f7755db658ddd5386b9e4eea9668b8fdd8d1e20a836eeec2d6a03a9"
+    },
+    {
+      "bytes": 256,
+      "path": "inputs/r4_exact_radius.header",
+      "sha256": "f498f2ad6a67f93bb3e0d82a2bb304d9c9595a6bb946d337b3ba07917ce90c65"
+    },
+    {
+      "bytes": 6528,
+      "path": "inputs/r4_exact_radius.wire",
+      "sha256": "68b4d003b36674ccc72f698b1007e187376b160742ef0e68c6fd061d7342d232"
+    },
+    {
+      "bytes": 2048,
+      "path": "inputs/r4_header_refusal.expected",
+      "sha256": "2dbc5ab6cabd6d3dcfe6db6bbc58a2430cf3a39da366bef38dd473bb20cf4c48"
+    },
+    {
+      "bytes": 256,
+      "path": "inputs/r4_header_refusal.header",
+      "sha256": "9e595bda2171b3f904dbf6c8b99597d7de76ebfa6a25df409326609a2aff0b7e"
+    },
+    {
+      "bytes": 6528,
+      "path": "inputs/r4_header_refusal.wire",
+      "sha256": "f5d499f650a31896b40fa87538da1e44d851b6dbeaab6cc52834f267f7f150a3"
+    },
+    {
+      "bytes": 100736,
+      "path": "installation/box.so",
+      "sha256": "fcd3c164e66bd7ddeef2285dda172c2789ad6d5a0c61486bbe57e5d3c0a3447c"
+    },
+    {
+      "bytes": 50936,
+      "path": "installation/r4.so",
+      "sha256": "107fb9f351f9858162cc3024171357cc6322ced4006c85711c12e81a15595851"
+    },
+    {
+      "bytes": 6453,
+      "path": "launch_host_once.py",
+      "sha256": "0afc1f7f04f8165007cadb3dd1bb8268b0c9dbfea41883fa833d6bee24f79e11"
+    },
+    {
+      "bytes": 2618,
+      "path": "source/host_terminal.py",
+      "sha256": "b1e13b9815930a5a1bb06d12a02a942c2ee2585b8eaa9b5e5cb0968cb2d494e9"
+    },
+    {
+      "bytes": 2565,
+      "path": "source/io_support.py",
+      "sha256": "5d0fa5342ee20e04feefdc7343128314e0524554b299a6e5aa91dee9b0881d98"
+    },
+    {
+      "bytes": 6370,
+      "path": "source/native_driver.py",
+      "sha256": "92726fc08aa014ad5cad0049324391da2bb4467c929ab6a0be0889d6e6955530"
+    },
+    {
+      "bytes": 9754,
+      "path": "support/control_source.py",
+      "sha256": "930fb8cc6f2c7aa0d1cf61ef8befb1bbf2902d6f5203ac95cd781b39b85bb2aa"
+    },
+    {
+      "bytes": 8535,
+      "path": "support/pure_controls.json",
+      "sha256": "271a9b95f312784b84732fbe70f209e9aae9e1ade199e60ac6ac665db7f9bcc9"
+    },
+    {
+      "bytes": 1203,
+      "path": "support/pure_protocol.json",
+      "sha256": "a6f533479e9412b9b761e9d667958eb9e0c65b6d2e80a1ac875b17a3b5e6235c"
+    },
+    {
+      "bytes": 787,
+      "path": "support/resource_controls.json",
+      "sha256": "328dd77f006e02fd4efade2a189d7aba5316a8ba9a24b0824c670d64b083af23"
+    },
+    {
+      "bytes": 627,
+      "path": "support/resource_protocol.json",
+      "sha256": "3d42ecb51d84df0b030e3ffd86924427ea78c13e9d8a2f50eeddc863d1d433cd"
+    },
+    {
+      "bytes": 5178,
+      "path": "support/resource_source.py",
+      "sha256": "f716c4cceba8813a545e2472d1d45714414bef984969a3d2c940951e571a2d54"
+    }
+  ],
+  "frozen_root": "/home/qian-qi/.local/state/hepta-research/wsp4f65-e6-native-owner-20261221-v1/host_frozen",
+  "host_files": [
+    {
+      "bytes": 8014048,
+      "nlink": 1,
+      "path": "/usr/bin/python3.12",
+      "sha256": "665275d9e92ca17f6d04903b20c235ff1071d121c0a920ce1e08b6f234c7091a"
+    },
+    {
+      "bytes": 18182,
+      "nlink": 1,
+      "path": "/usr/lib/python3.12/ctypes/__init__.py",
+      "sha256": "0782592567ad71097198a3afe985ac3e2ea0b9b5e75452402c9460c89a86318a"
+    },
+    {
+      "bytes": 137968,
+      "nlink": 1,
+      "path": "/usr/lib/python3.12/lib-dynload/_ctypes.cpython-312-x86_64-linux-gnu.so",
+      "sha256": "54f3e2b3b871c8fdee6376371779133f03d2d70cb803642dff1fa2ecc536eaec"
+    },
+    {
+      "bytes": 236616,
+      "nlink": 1,
+      "path": "/usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2",
+      "sha256": "bc3a160bc03c5b3d03f8eefada00cc99cb9dee5b0c1057565551b667e087df64"
+    },
+    {
+      "bytes": 2125328,
+      "nlink": 1,
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "sha256": "097407f53c91508039447fce0de01efeb60360abaa6508a47ec9023ff1d63514"
+    },
+    {
+      "bytes": 47672,
+      "nlink": 1,
+      "path": "/usr/lib/x86_64-linux-gnu/libffi.so.8.1.4",
+      "sha256": "00f593fe192f2851b8ce23b25cec2488d769beb5a8f63e8c9e563071e1075153"
+    },
+    {
+      "bytes": 952616,
+      "nlink": 1,
+      "path": "/usr/lib/x86_64-linux-gnu/libm.so.6",
+      "sha256": "9f251faba7797b5ff70da47a84169d1d1d3f31516660f55cf301bb5647222416"
+    }
+  ],
+  "host_pin_scope": "Observed interpreter, ctypes, loader/libc/libm/libffi; not a full OS reproducibility proof",
+  "kernels": {
+    "box": {
+      "export": "hia_f64_dyadic128_f32_box_project_v2",
+      "file": {
+        "bytes": 100736,
+        "path": "installation/box.so",
+        "sha256": "fcd3c164e66bd7ddeef2285dda172c2789ad6d5a0c61486bbe57e5d3c0a3447c"
+      }
+    },
+    "r4": {
+      "export": "hia_full196_f64_radius4_v1",
+      "file": {
+        "bytes": 50936,
+        "path": "installation/r4.so",
+        "sha256": "107fb9f351f9858162cc3024171357cc6322ced4006c85711c12e81a15595851"
+      }
+    }
+  },
+  "minimum_free_bytes": 16777216,
+  "nice": 19,
+  "parent_address_space_bytes": 268435456,
+  "parent_cpu_seconds": 10,
+  "python_executable": "/usr/bin/python3.12",
+  "readiness": {
+    "actual_artifact_stage_authorized_by_this_protocol": false,
+    "requires_independent_review": true
+  },
+  "schema": "hepta.e6-owner.desktop-host-functional-protocol.v1",
+  "scope": {
+    "MCP_calls": 0,
+    "actual_model_inputs": 0,
+    "assembler_calls": 0,
+    "compiler_calls": 0,
+    "model_calls": 0,
+    "new_candidates": 0,
+    "new_reference_evaluations": 0,
+    "owner_calls": 0
+  },
+  "worker_address_space_bytes": 1073741824,
+  "worker_cpu_seconds": 30,
+  "worker_maximum_file_bytes": 16777216,
+  "worker_wall_seconds": 45
+}

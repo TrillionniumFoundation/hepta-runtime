@@ -1,0 +1,23 @@
+--- reviewer_v1
++++ reviewer_v2
+@@ -2,8 +2,8 @@
+ import hashlib,json,os,stat,struct,sys,time,traceback
+ from pathlib import Path
+ BASE=Path('/home/qian-qi/.local/state/hepta-research/wsp4f65-e6-native-owner-20261221-v1')
+-F=BASE/'frozen'; E=BASE/'execution_v1'; W=E/'worker'; OUT=BASE/'independent_posterior_v1'
+-KEY='wsp4f65-independent-e6-owner-posterior-20261221-v1'
++F=BASE/'frozen'; E=BASE/'execution_v1'; W=E/'worker'; OUT=BASE/'independent_posterior_v2'
++KEY='wsp4f65-independent-e6-owner-posterior-20261221-v2'
+ PS='e1c52821ac3b34e58d77057ccecda09379746d14bb660493fbf44a18db1d5d3f'
+ MS='a2862f872d8ea0f9f8bd8341988348809a9de2ee2aa77697cfca4201788c36be'
+ seen={};checks={};start=time.monotonic();cpu=time.process_time()
+@@ -156,7 +156,8 @@
+  assert obj(F/'inputs/UPSTREAM_ORIGINAL46686.json')['passed'] is True
+  assert obj(F/'inputs/E6_ORIGINAL_TERMINAL.json')['success'] is True
+  old_parent=obj(F/'inputs/E6_ORIGINAL_PROCESS_RECEIPT.json');assert old_parent['scientific_completed'] is True and old_parent['success'] is True and old_parent['child_exit_code']==0
+- assert historical['scientific_completed'] is True and historical['completed_cases']==177
++ assert historical['scientific_completed'] is True and historical['support_cases']==177 and historical['support_states']==76984
++ assert type(historical['completed_cases']) is list and len(historical['completed_cases'])==len(set(historical['completed_cases']))==177
+  checks.update(MCP_requests=6,MCP_wire_writes=7,normal_EOF=True,cached_quality_rejection_retained=True,exact_R3_restoration=True,new_quality_calls=0,source_derived_Rust_parses=14,source_derived_Rust_Q_norms=7,source_derived_Rust_square_terms=1029)
+  save('VERIFIED_INPUT_PINS.json',seen)
+  for path,x in list(seen.items()):pin(Path(path),x)
