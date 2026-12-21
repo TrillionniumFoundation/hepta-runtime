@@ -32,8 +32,8 @@ FROZEN_RETAINED = (
     "authoring/public_hia_service_current/tools/generate_hia_mcp_service_sealed_config.py",
     "native/public_hia_service_current_sources.json",
 )
-BASELINE_PIN = {'bytes': 1723, 'sha256': 'c4bb469b77ee0ead202d5a08a6aeebdb27689d7b41875b807f45bd813eb9004d'}
-INPUTS_PIN = {'bytes': 3580, 'sha256': '2346a17292dc5ffc880b526ee1c9dcc1b95c183d93c449a48b30b8d416a5484d'}
+BASELINE_PIN = {'bytes': 3496, 'sha256': '066e6adb00a750613bb6b456b0a9e219be8bbf9dcd6d7012636e4541922496ff'}
+INPUTS_PIN = {'bytes': 5765, 'sha256': 'bcd7b253b05930c84562b9de9ebae5cbf7a1663e8bb657053bdda2313a8d64dc'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -45,7 +45,7 @@ MIGRATION = "native/migration.json"
 BUILDER = "scripts/public_nine_build.py"
 ENTRY = "scripts/hia_native_runtime_mcp_build.py"
 REGISTRY = "scripts/hia_native_compact_dispatch_registry.py"
-CHANGED = ()
+CHANGED = ('authoring/current_service_helper_g3/SOURCE_INVERSE.json', 'authoring/current_service_helper_g3/qualify_service_helper_images_g3.py', 'authoring/current_service_helper_g3/run_source_controls.py', 'authoring/worker_terminal_failure_v1/HOSTED_CI.md', 'scripts/public_current_service_helper_g3.py', 'scripts/public_hia_service_build.py', 'tests/test_hia_current_service_helper_g3.py')
 PRIMARY_RETAINED = (BINDING, MAP, OWNER, PREPARE, README, MIGRATION, *CHANGED)
 EXTRA_RETAINED = ()
 RETAINED = PRIMARY_RETAINED

@@ -1,23 +1,33 @@
-# Full-string pending component source successor
+# Pending component and helper child environment source successor
 
 This successor binds ten explicit HIA component inputs for the full-string
-pending transition. Its complete predecessor is Runtime
+pending transition and seven reviewed source updates: helper environment
+handling, its controls and inverses, and the published Worker matrix documentation. Its complete predecessor is Runtime
 `8e967256058165e388d79595d3e76fa8c9833fa4`, tree
 `111b43fc5f689d7039b4b7b090b186fd35cdf072`, with 3321 bound HIA sources.
 
-`BASELINE.json` and six retained complete files preserve the predecessor binding,
-additions map, source owner, preparation program, native README and migration
-state. Each keeps its exact Git blob, mode, byte length and digest. No previously
-bound HIA input is replaced by a new reviewed body. The v1 successor, its five
+`BASELINE.json` and thirteen retained complete files preserve the predecessor
+binding, additions map, source owner, preparation program, native README,
+migration state, all six replaced helper sources and the prior Worker CI documentation. Each keeps its exact Git
+blob, mode, byte length and digest. The seven reviewed replacements have complete
+forward and inverse source transforms. The v1 successor, its five
 Worker transformations, frozen Hepta relation and every older preparation tuple
 remain unchanged.
 
-The new complete binding has 3343 sources: 3321 predecessor members, ten component
-inputs and twelve author/retained files. Component inputs comprise the HIA source
+The new complete binding has 3350 sources: 3321 predecessor members, ten component
+inputs and nineteen author/retained files. Component inputs comprise the HIA source
 and composition, source author and pseudo input, original Rust oracle template,
 preparation/execution/comparison tools, README and exact qualification receipts.
 Component execution stays scoped to its recorded compiler/source; registration
 does not qualify a linked Rust consumer, installed runtime or newer compiler.
+
+Helper actor and helper subprocesses release only the admitted parent compiler
+directory's V4/V5 output selections in a copied environment. The parent
+environment and unrelated selections remain unchanged. Foreign selections,
+changed admission and path aliases are refused before spawning. Both original
+600-second construction deadlines and the compiler foreign-output guard remain
+unchanged. The 176 existing helper controls and three new environment controls
+run as one strict 179-test suite; this is not native helper qualification.
 
 Every v1 integration-author function and check is retained, with only explicit
 successor-schema and predecessor-count label changes within functions. The
