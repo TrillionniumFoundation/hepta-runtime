@@ -1,0 +1,389 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_f16_base_norm
+fn load32_r(s:readbuf,p:usize) -> (u64) effects(read,trap) entry(entry)
+block entry(s:readbuf,p:usize)
+  one:usize = const() {"value":1}
+  two:usize = const() {"value":2}
+  three:usize = const() {"value":3}
+  p1:usize = int.add.wrap(p,one)
+  p2:usize = int.add.wrap(p,two)
+  p3:usize = int.add.wrap(p,three)
+  b0:u8 = buffer.load(s,p)
+  b1:u8 = buffer.load(s,p1)
+  b2:u8 = buffer.load(s,p2)
+  b3:u8 = buffer.load(s,p3)
+  a0:u64 = int.cast(b0) {"mode":"checked"}
+  a1:u64 = int.cast(b1) {"mode":"checked"}
+  a2:u64 = int.cast(b2) {"mode":"checked"}
+  a3:u64 = int.cast(b3) {"mode":"checked"}
+  sh8:u64 = const() {"value":8}
+  sh16:u64 = const() {"value":16}
+  sh24:u64 = const() {"value":24}
+  x1:u64 = int.shl.checked(a1,sh8)
+  x2:u64 = int.shl.checked(a2,sh16)
+  x3:u64 = int.shl.checked(a3,sh24)
+  y1:u64 = bit.or(a0,x1)
+  y2:u64 = bit.or(y1,x2)
+  answer:u64 = bit.or(y2,x3)
+  ret(answer)
+end
+fn load16_r(s:readbuf,p:usize) -> (u64) effects(read,trap) entry(entry)
+block entry(s:readbuf,p:usize)
+  one:usize = const() {"value":1}
+  p1:usize = int.add.wrap(p,one)
+  b0:u8 = buffer.load(s,p)
+  b1:u8 = buffer.load(s,p1)
+  a0:u64 = int.cast(b0) {"mode":"checked"}
+  a1:u64 = int.cast(b1) {"mode":"checked"}
+  sh8:u64 = const() {"value":8}
+  upper:u64 = int.shl.checked(a1,sh8)
+  answer:u64 = bit.or(a0,upper)
+  ret(answer)
+end
+fn load16_m(s:mutbuf,p:usize) -> (u64) effects(read,trap) entry(entry)
+block entry(s:mutbuf,p:usize)
+  one:usize = const() {"value":1}
+  p1:usize = int.add.wrap(p,one)
+  b0:u8 = buffer.load(s,p)
+  b1:u8 = buffer.load(s,p1)
+  a0:u64 = int.cast(b0) {"mode":"checked"}
+  a1:u64 = int.cast(b1) {"mode":"checked"}
+  sh8:u64 = const() {"value":8}
+  upper:u64 = int.shl.checked(a1,sh8)
+  answer:u64 = bit.or(a0,upper)
+  ret(answer)
+end
+fn store16_m(s:mutbuf,p:usize,x:u64) -> () effects(write,trap) entry(entry)
+block entry(s:mutbuf,p:usize,x:u64)
+  one:usize = const() {"value":1}
+  p1:usize = int.add.wrap(p,one)
+  sh8:u64 = const() {"value":8}
+  upper:u64 = int.shr.checked(x,sh8)
+  low:u8 = int.cast(x) {"mode":"wrap"}
+  high:u8 = int.cast(upper) {"mode":"wrap"}
+  _ = buffer.store(s,p,low)
+  _ = buffer.store(s,p1,high)
+  ret()
+end
+fn store32_m(s:mutbuf,p:usize,x:u64) -> () effects(write,trap) entry(entry)
+block entry(s:mutbuf,p:usize,x:u64)
+  two:usize = const() {"value":2}
+  p2:usize = int.add.wrap(p,two)
+  sh16:u64 = const() {"value":16}
+  upper:u64 = int.shr.checked(x,sh16)
+  _ = call(s,p,x) {"function":"store16_m"}
+  _ = call(s,p2,upper) {"function":"store16_m"}
+  ret()
+end
+fn add_square(o:mutbuf,base:u64,c:u64,t:u64) -> (bool) effects(read,write,trap) entry(entry)
+block entry(o:mutbuf,base:u64,c:u64,t:u64)
+  zero:u64 = const() {"value":0}
+  jump loop(o,base,c,t,zero,zero)
+block loop(o1:mutbuf,b1:u64,c1:u64,t1:u64,j1:u64,carry1:u64)
+  count1:u64 = const() {"value":8}
+  more1:bool = compare.lt(j1,count1)
+  branch more1 select_digit(o1,b1,c1,t1,j1,carry1) finish(carry1)
+block select_digit(o2:mutbuf,b2:u64,c2:u64,t2:u64,j2:u64,carry2:u64)
+  sixteen2:u64 = const() {"value":16}
+  bitpos2:u64 = int.mul.wrap(j2,sixteen2)
+  right2:bool = compare.ge(bitpos2,t2)
+  branch right2 right_test(o2,b2,c2,t2,j2,carry2,bitpos2) left_test(o2,b2,c2,t2,j2,carry2,bitpos2)
+block right_test(o3:mutbuf,b3:u64,c3:u64,t3:u64,j3:u64,carry3:u64,pos3:u64)
+  gap3:u64 = int.sub.wrap(pos3,t3)
+  limit3:u64 = const() {"value":64}
+  safe3:bool = compare.lt(gap3,limit3)
+  branch safe3 right_digit(o3,b3,c3,j3,carry3,gap3,t3) zero_digit(o3,b3,c3,j3,carry3,t3)
+block right_digit(o4:mutbuf,b4:u64,c4:u64,j4:u64,carry4:u64,gap4:u64,t4:u64)
+  value4:u64 = int.shr.checked(c4,gap4)
+  mask4:u64 = const() {"value":65535}
+  digit4:u64 = bit.and(value4,mask4)
+  jump update(o4,b4,c4,t4,j4,carry4,digit4)
+block left_test(o5:mutbuf,b5:u64,c5:u64,t5:u64,j5:u64,carry5:u64,pos5:u64)
+  gap5:u64 = int.sub.wrap(t5,pos5)
+  limit5:u64 = const() {"value":16}
+  safe5:bool = compare.lt(gap5,limit5)
+  branch safe5 left_digit(o5,b5,c5,t5,j5,carry5,gap5) zero_digit(o5,b5,c5,j5,carry5,t5)
+block left_digit(o6:mutbuf,b6:u64,c6:u64,t6:u64,j6:u64,carry6:u64,gap6:u64)
+  value6:u64 = int.shl.checked(c6,gap6)
+  mask6:u64 = const() {"value":65535}
+  digit6:u64 = bit.and(value6,mask6)
+  jump update(o6,b6,c6,t6,j6,carry6,digit6)
+block zero_digit(o7:mutbuf,b7:u64,c7:u64,j7:u64,carry7:u64,t7:u64)
+  digit7:u64 = const() {"value":0}
+  jump update(o7,b7,c7,t7,j7,carry7,digit7)
+block update(o8:mutbuf,b8:u64,c8:u64,t8:u64,j8:u64,carry8:u64,digit8:u64)
+  two8:u64 = const() {"value":2}
+  offset8:u64 = int.mul.wrap(j8,two8)
+  address8:u64 = int.add.wrap(b8,offset8)
+  p8:usize = int.cast(address8) {"mode":"checked"}
+  old8:u64 = call(o8,p8) {"function":"load16_m"}
+  sum8:u64 = int.add.wrap(old8,digit8)
+  value8:u64 = int.add.wrap(sum8,carry8)
+  mask8:u64 = const() {"value":65535}
+  low8:u64 = bit.and(value8,mask8)
+  shift8:u64 = const() {"value":16}
+  nextcarry8:u64 = int.shr.checked(value8,shift8)
+  _ = call(o8,p8,low8) {"function":"store16_m"}
+  one8:u64 = const() {"value":1}
+  next8:u64 = int.add.wrap(j8,one8)
+  jump loop(o8,b8,c8,t8,next8,nextcarry8)
+block finish(carry9:u64)
+  zero9:u64 = const() {"value":0}
+  ok9:bool = compare.eq(carry9,zero9)
+  ret(ok9)
+end
+fn consume_word(o:mutbuf,word:u64,unedited:bool) -> (bool) effects(read,write,trap) entry(entry)
+block entry(o:mutbuf,word:u64,unedited:bool)
+  shift:u64 = const() {"value":10}
+  mask:u64 = const() {"value":31}
+  upper:u64 = int.shr.checked(word,shift)
+  exponent:u64 = bit.and(upper,mask)
+  finite:bool = compare.ne(exponent,mask)
+  branch finite decode(o,word,unedited,exponent) invalid()
+block decode(o1:mutbuf,w1:u64,u1:bool,e1:u64)
+  mask1:u64 = const() {"value":1023}
+  fraction1:u64 = bit.and(w1,mask1)
+  hidden1:u64 = const() {"value":1024}
+  normal_m1:u64 = int.add.wrap(fraction1,hidden1)
+  zero1:u64 = const() {"value":0}
+  one1:u64 = const() {"value":1}
+  normal1:bool = compare.ne(e1,zero1)
+  mantissa1:u64 = select(normal1,normal_m1,fraction1)
+  normal_shift1:u64 = int.sub.wrap(e1,one1)
+  shift1:u64 = select(normal1,normal_shift1,zero1)
+  c1:u64 = int.mul.wrap(mantissa1,mantissa1)
+  two1:u64 = const() {"value":2}
+  t1:u64 = int.mul.wrap(shift1,two1)
+  ok1:bool = call(o1,zero1,c1,t1) {"function":"add_square"}
+  branch ok1 second(o1,u1,c1,t1) invalid()
+block second(o2:mutbuf,u2:bool,c2:u64,t2:u64)
+  branch u2 add_unedited(o2,c2,t2) valid()
+block add_unedited(o3:mutbuf,c3:u64,t3:u64)
+  base3:u64 = const() {"value":16}
+  ok3:bool = call(o3,base3,c3,t3) {"function":"add_square"}
+  ret(ok3)
+block invalid()
+  no:bool = const() {"value":false}
+  ret(no)
+block valid()
+  yes:bool = const() {"value":true}
+  ret(yes)
+end
+fn bounded_sum(o:mutbuf,base:u64) -> (bool) effects(read,trap) entry(entry)
+block entry(o:mutbuf,base:u64)
+  twelve:u64 = const() {"value":12}
+  fourteen:u64 = const() {"value":14}
+  low:u64 = int.add.wrap(base,twelve)
+  high:u64 = int.add.wrap(base,fourteen)
+  pl:usize = int.cast(low) {"mode":"checked"}
+  ph:usize = int.cast(high) {"mode":"checked"}
+  l:u64 = call(o,pl) {"function":"load16_m"}
+  h:u64 = call(o,ph) {"function":"load16_m"}
+  sixteen:u64 = const() {"value":16}
+  zero:u64 = const() {"value":0}
+  lok:bool = compare.lt(l,sixteen)
+  hok:bool = compare.eq(h,zero)
+  ok:bool = bool.and(lok,hok)
+  ret(ok)
+end
+fn subset_ok(o:mutbuf) -> (bool) effects(read,trap) entry(entry)
+block entry(o:mutbuf)
+  eight:u64 = const() {"value":8}
+  jump loop(o,eight)
+block loop(o1:mutbuf,left1:u64)
+  zero1:u64 = const() {"value":0}
+  more1:bool = compare.gt(left1,zero1)
+  branch more1 digit(o1,left1) equal()
+block digit(o2:mutbuf,left2:u64)
+  one2:u64 = const() {"value":1}
+  j2:u64 = int.sub.wrap(left2,one2)
+  two2:u64 = const() {"value":2}
+  a2:u64 = int.mul.wrap(j2,two2)
+  sixteen2:u64 = const() {"value":16}
+  b2:u64 = int.add.wrap(a2,sixteen2)
+  p2:usize = int.cast(a2) {"mode":"checked"}
+  q2:usize = int.cast(b2) {"mode":"checked"}
+  total2:u64 = call(o2,p2) {"function":"load16_m"}
+  subset2:u64 = call(o2,q2) {"function":"load16_m"}
+  same2:bool = compare.eq(total2,subset2)
+  branch same2 loop(o2,j2) different(total2,subset2)
+block different(total3:u64,subset3:u64)
+  ok3:bool = compare.gt(total3,subset3)
+  ret(ok3)
+block equal()
+  yes:bool = const() {"value":true}
+  ret(yes)
+end
+fn matrix_word(a:readbuf,b:readbuf,split:u64,index:u64) -> (u64) effects(read,trap) entry(entry)
+block entry(a:readbuf,b:readbuf,split:u64,index:u64)
+  in_first:bool = compare.lt(index,split)
+  branch in_first first(a,index) second(b,split,index)
+block first(a1:readbuf,i1:u64)
+  two1:u64 = const() {"value":2}
+  header1:u64 = const() {"value":24}
+  step1:u64 = int.mul.wrap(i1,two1)
+  raw1:u64 = int.add.wrap(header1,step1)
+  p1:usize = int.cast(raw1) {"mode":"checked"}
+  word1:u64 = call(a1,p1) {"function":"load16_r"}
+  ret(word1)
+block second(b2:readbuf,s2:u64,i2:u64)
+  local2:u64 = int.sub.wrap(i2,s2)
+  two2:u64 = const() {"value":2}
+  header2:u64 = const() {"value":16}
+  step2:u64 = int.mul.wrap(local2,two2)
+  raw2:u64 = int.add.wrap(header2,step2)
+  p2:usize = int.cast(raw2) {"mode":"checked"}
+  word2:u64 = call(b2,p2) {"function":"load16_r"}
+  ret(word2)
+end
+fn wsp_f16_base_norm(main:readbuf,tail:readbuf,out:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(main:readbuf,tail:readbuf,out:mutbuf)
+  main_len:usize = buffer.len(main)
+  tail_len:usize = buffer.len(tail)
+  out_len:usize = buffer.len(out)
+  main_min:usize = const() {"value":24}
+  tail_min:usize = const() {"value":16}
+  output_bytes:usize = const() {"value":48}
+  main_ok:bool = compare.ge(main_len,main_min)
+  tail_ok:bool = compare.ge(tail_len,tail_min)
+  output_ok:bool = compare.eq(out_len,output_bytes)
+  input_ok:bool = bool.and(main_ok,tail_ok)
+  shape_ok:bool = bool.and(input_ok,output_ok)
+  branch shape_ok header(main,tail,out) unknown(out)
+block header(a1:readbuf,b1:readbuf,o1:mutbuf)
+  header_offset0:usize = const() {"value":0}
+  header_offset4:usize = const() {"value":4}
+  header_offset8:usize = const() {"value":8}
+  header_offset12:usize = const() {"value":12}
+  header_offset16:usize = const() {"value":16}
+  header_offset20:usize = const() {"value":20}
+  magic1:u64 = call(a1,header_offset0) {"function":"load32_r"}
+  m1:u64 = call(a1,header_offset4) {"function":"load32_r"}
+  d1:u64 = call(a1,header_offset8) {"function":"load32_r"}
+  kind1:u64 = call(a1,header_offset12) {"function":"load32_r"}
+  prefix1:u64 = call(a1,header_offset16) {"function":"load32_r"}
+  reserved1:u64 = call(a1,header_offset20) {"function":"load32_r"}
+  tail_magic1:u64 = call(b1,header_offset0) {"function":"load32_r"}
+  tail_reserved1:u64 = call(b1,header_offset12) {"function":"load32_r"}
+  expected_magic1:u64 = const() {"value":843989574}
+  expected_tail1:u64 = const() {"value":843207750}
+  zero1:u64 = const() {"value":0}
+  max_dim1:u64 = const() {"value":768}
+  max_kind1:u64 = const() {"value":2}
+  main_magic_ok1:bool = compare.eq(magic1,expected_magic1)
+  tail_magic_ok1:bool = compare.eq(tail_magic1,expected_tail1)
+  main_reserved_ok1:bool = compare.eq(reserved1,zero1)
+  tail_reserved_ok1:bool = compare.eq(tail_reserved1,zero1)
+  mpos1:bool = compare.gt(m1,zero1)
+  dpos1:bool = compare.gt(d1,zero1)
+  mlim1:bool = compare.le(m1,max_dim1)
+  dlim1:bool = compare.le(d1,max_dim1)
+  kind_ok1:bool = compare.le(kind1,max_kind1)
+  magics1:bool = bool.and(main_magic_ok1,tail_magic_ok1)
+  reserved_ok1:bool = bool.and(main_reserved_ok1,tail_reserved_ok1)
+  dimensions_m1:bool = bool.and(mpos1,mlim1)
+  dimensions_d1:bool = bool.and(dpos1,dlim1)
+  dimensions1:bool = bool.and(dimensions_m1,dimensions_d1)
+  protocol1:bool = bool.and(magics1,reserved_ok1)
+  shape1:bool = bool.and(dimensions1,kind_ok1)
+  all_ok1:bool = bool.and(protocol1,shape1)
+  branch all_ok1 limits(a1,b1,o1,m1,d1,kind1,prefix1) unknown(o1)
+block limits(a2:readbuf,b2:readbuf,o2:mutbuf,m2:u64,d2:u64,k2:u64,p2:u64)
+  zero2:u64 = const() {"value":0}
+  one2:u64 = const() {"value":1}
+  two2:u64 = const() {"value":2}
+  by_row2:bool = compare.eq(k2,one2)
+  by_col2:bool = compare.eq(k2,two2)
+  row_bound2:u64 = select(by_row2,m2,zero2)
+  prefix_bound2:u64 = select(by_col2,d2,row_bound2)
+  prefix_ok2:bool = compare.le(p2,prefix_bound2)
+  n2:u64 = int.mul.wrap(m2,d2)
+  max_words2:u64 = const() {"value":589824}
+  count_ok2:bool = compare.le(n2,max_words2)
+  ok2:bool = bool.and(prefix_ok2,count_ok2)
+  branch ok2 lengths(a2,b2,o2,m2,d2,k2,p2,n2) unknown(o2)
+block lengths(a3:readbuf,b3:readbuf,o3:mutbuf,m3:u64,d3:u64,k3:u64,p3:u64,n3:u64)
+  chunk3:u64 = const() {"value":294912}
+  small3:bool = compare.lt(n3,chunk3)
+  head3:u64 = select(small3,n3,chunk3)
+  rest3:u64 = int.sub.wrap(n3,head3)
+  two3:u64 = const() {"value":2}
+  main_fixed3:u64 = const() {"value":24}
+  tail_fixed3:u64 = const() {"value":16}
+  main_body3:u64 = int.mul.wrap(head3,two3)
+  tail_body3:u64 = int.mul.wrap(rest3,two3)
+  main_raw3:u64 = int.add.wrap(main_fixed3,main_body3)
+  tail_raw3:u64 = int.add.wrap(tail_fixed3,tail_body3)
+  expected_main3:usize = int.cast(main_raw3) {"mode":"checked"}
+  expected_tail3:usize = int.cast(tail_raw3) {"mode":"checked"}
+  actual_main3:usize = buffer.len(a3)
+  actual_tail3:usize = buffer.len(b3)
+  main_exact3:bool = compare.eq(actual_main3,expected_main3)
+  tail_exact3:bool = compare.eq(actual_tail3,expected_tail3)
+  pos_start3:usize = const() {"value":4}
+  pos_count3:usize = const() {"value":8}
+  start3:u64 = call(b3,pos_start3) {"function":"load32_r"}
+  count3:u64 = call(b3,pos_count3) {"function":"load32_r"}
+  start_ok3:bool = compare.eq(start3,head3)
+  count_ok3:bool = compare.eq(count3,rest3)
+  lengths_ok3:bool = bool.and(main_exact3,tail_exact3)
+  coverage_ok3:bool = bool.and(start_ok3,count_ok3)
+  ok3:bool = bool.and(lengths_ok3,coverage_ok3)
+  branch ok3 initialize(a3,b3,o3,m3,d3,k3,p3,n3,head3) unknown(o3)
+block initialize(a4:readbuf,b4:readbuf,o4:mutbuf,m4:u64,d4:u64,k4:u64,p4:u64,n4:u64,h4:u64)
+  zero_byte4:u8 = const() {"value":0}
+  _ = buffer.fill(o4,zero_byte4)
+  zero4:u64 = const() {"value":0}
+  jump words(a4,b4,o4,m4,d4,k4,p4,n4,h4,zero4,zero4,zero4)
+block words(a5:readbuf,b5:readbuf,o5:mutbuf,m5:u64,d5:u64,k5:u64,p5:u64,n5:u64,h5:u64,i5:u64,r5:u64,c5:u64)
+  more5:bool = compare.lt(i5,n5)
+  branch more5 inspect(a5,b5,o5,m5,d5,k5,p5,n5,h5,i5,r5,c5) bounds(o5,m5,d5,k5,p5)
+block inspect(a6:readbuf,b6:readbuf,o6:mutbuf,m6:u64,d6:u64,k6:u64,p6:u64,n6:u64,h6:u64,i6:u64,r6:u64,c6:u64)
+  word6:u64 = call(a6,b6,h6,i6) {"function":"matrix_word"}
+  one6:u64 = const() {"value":1}
+  two6:u64 = const() {"value":2}
+  row_kind6:bool = compare.eq(k6,one6)
+  col_kind6:bool = compare.eq(k6,two6)
+  row_prefix6:bool = compare.lt(r6,p6)
+  col_prefix6:bool = compare.lt(c6,p6)
+  row_edit6:bool = bool.and(row_kind6,row_prefix6)
+  col_edit6:bool = bool.and(col_kind6,col_prefix6)
+  edited6:bool = bool.or(row_edit6,col_edit6)
+  unedited6:bool = bool.not(edited6)
+  ok6:bool = call(o6,word6,unedited6) {"function":"consume_word"}
+  branch ok6 advance(a6,b6,o6,m6,d6,k6,p6,n6,h6,i6,r6,c6) unknown(o6)
+block advance(a7:readbuf,b7:readbuf,o7:mutbuf,m7:u64,d7:u64,k7:u64,p7:u64,n7:u64,h7:u64,i7:u64,r7:u64,c7:u64)
+  one7:u64 = const() {"value":1}
+  zero7:u64 = const() {"value":0}
+  next_i7:u64 = int.add.wrap(i7,one7)
+  next_c7:u64 = int.add.wrap(c7,one7)
+  next_r7:u64 = int.add.wrap(r7,one7)
+  row_end7:bool = compare.eq(next_c7,d7)
+  new_c7:u64 = select(row_end7,zero7,next_c7)
+  new_r7:u64 = select(row_end7,next_r7,r7)
+  jump words(a7,b7,o7,m7,d7,k7,p7,n7,h7,next_i7,new_r7,new_c7)
+block bounds(o8:mutbuf,m8:u64,d8:u64,k8:u64,p8:u64)
+  zero8:u64 = const() {"value":0}
+  sixteen8:u64 = const() {"value":16}
+  total_ok8:bool = call(o8,zero8) {"function":"bounded_sum"}
+  unedited_ok8:bool = call(o8,sixteen8) {"function":"bounded_sum"}
+  subset8:bool = call(o8) {"function":"subset_ok"}
+  width8:bool = bool.and(total_ok8,unedited_ok8)
+  ok8:bool = bool.and(width8,subset8)
+  branch ok8 metadata(o8,m8,d8,k8,p8) unknown(o8)
+block metadata(o9:mutbuf,m9:u64,d9:u64,k9:u64,p9:u64)
+  pm9:usize = const() {"value":32}
+  pd9:usize = const() {"value":36}
+  pk9:usize = const() {"value":40}
+  pp9:usize = const() {"value":44}
+  _ = call(o9,pm9,m9) {"function":"store32_m"}
+  _ = call(o9,pd9,d9) {"function":"store32_m"}
+  _ = call(o9,pk9,k9) {"function":"store32_m"}
+  _ = call(o9,pp9,p9) {"function":"store32_m"}
+  valid9:u32 = const() {"value":1}
+  ret(valid9)
+block unknown(o10:mutbuf)
+  zero10:u8 = const() {"value":0}
+  _ = buffer.fill(o10,zero10)
+  invalid10:u32 = const() {"value":2}
+  ret(invalid10)
+end

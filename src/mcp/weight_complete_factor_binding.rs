@@ -249,7 +249,7 @@ pub fn bind_complete_factor_input<'a>(
 	explicit_cap: AbsoluteSquaredCap,
 ) -> Result<BoundFactorInput<'a>> {
 	let source_size = u64::try_from(source.len())?;
-	if source_size < 8 || source_size > MAX_SOURCE_BYTES {
+	if !(8..=MAX_SOURCE_BYTES).contains(&source_size) {
 		bail!("complete checkpoint bytes must retain the original 2 GiB source cap");
 	}
 	let dimensions = validate_pairing(pairing)?;

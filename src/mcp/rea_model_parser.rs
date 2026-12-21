@@ -656,7 +656,7 @@ pub(super) fn inspect_complete_tensor_pair(
 ) -> Result<CompleteByteTensorPair> {
 	const MAX_COMPLETE_SOURCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
 	let source_bytes = u64::try_from(source.len())?;
-	if source_bytes < 8 || source_bytes > MAX_COMPLETE_SOURCE_BYTES || names[0] == names[1] {
+	if !(8..=MAX_COMPLETE_SOURCE_BYTES).contains(&source_bytes) || names[0] == names[1] {
 		bail!("complete factor source requires distinct tensors and the unchanged 2 GiB cap");
 	}
 	let mut cursor = Cursor::new(source);
@@ -678,6 +678,44 @@ pub(super) fn inspect_complete_tensor_pair(
 		header_sha256: directory.header_sha256.clone(),
 		first: selected(names[0])?,
 		second: selected(names[1])?,
+	})
+}
+
+/// One descriptor from complete immutable bytes. This is not filesystem,
+/// provider, runtime or native-call admission.
+pub(super) struct CompleteByteTensor {
+	pub(super) source_bytes: u64,
+	pub(super) header_bytes: u64,
+	pub(super) header_sha256: String,
+	pub(super) tensor: Value,
+}
+
+/// Select one tensor only after the original entire directory has passed.
+/// The source retains every unrelated row and payload boundary check.
+pub(super) fn inspect_complete_tensor(source: &[u8], name: &str) -> Result<CompleteByteTensor> {
+	const MAX_COMPLETE_SOURCE_BYTES: u64 = 2 * 1024 * 1024 * 1024;
+	let source_bytes = u64::try_from(source.len())?;
+	if !(8..=MAX_COMPLETE_SOURCE_BYTES).contains(&source_bytes)
+		|| name.is_empty()
+		|| name.len() > 4096
+	{
+		bail!("complete tensor requires the original source cap and one bounded name");
+	}
+	let mut cursor = Cursor::new(source);
+	let directory = parse(&mut cursor, source_bytes)?;
+	if directory.format != "safetensors" || directory.byte_order != "little" {
+		bail!("complete tensor input requires original little-endian safetensors");
+	}
+	let tensor = directory
+		.tensors
+		.iter()
+		.find(|tensor| tensor.name == name)
+		.context("selected complete tensor is absent")?;
+	Ok(CompleteByteTensor {
+		source_bytes,
+		header_bytes: directory.header_bytes,
+		header_sha256: directory.header_sha256.clone(),
+		tensor: serde_json::to_value(tensor)?,
 	})
 }
 

@@ -29,6 +29,8 @@ use tokio::io::{AsyncReadExt, AsyncSeekExt};
 
 #[path = "weight_complete_factor_binding.rs"]
 pub mod complete_factor_binding;
+#[path = "weight_f16_base_wire.rs"]
+pub mod f16_base_wire;
 #[path = "rea_model_parser.rs"]
 mod parser;
 #[path = "rea_model_session.rs"]
