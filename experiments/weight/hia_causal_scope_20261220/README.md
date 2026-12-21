@@ -83,10 +83,22 @@ All 18 distinct functional cases passed on the real archived evidence, including
 
 This standalone verifier preserves the old five-field identity and correctly rejects substituting the new Laya dependency binding. It does not execute the live read_cohort entrypoint, recreate the historical journal's full execution-context request digest, recompute norm budgets, call a model or admit a new checkpoint. It checks pinned historical journal links and aligns saved budget metadata with the original request. Scope, quality and production admission remain false. The actual owner integration point is the read_cohort-backed EvaluationSubject in the separately pinned b87cdd research source; that source is not present in this branch's main-derived owner implementation.
 
+## Separate original-owner integration
+
+The opt-in native owner extension is published on its exact `b87cddaffb3afe1d7c9d854a77f9d74af7e6a0d8` baseline in a separate [integration commit 4af0b72](https://github.com/TrillionniumFoundation/hepta-runtime/tree/4af0b72f7e221ea0d6e3ca8f0b3bd8c0fef25bbc/experiments/weight/native_owner_complete_subject_20261220_ef9a). It is deliberately not represented as a source change in this main-derived experiment branch.
+
+The new Rust module exposes `cohort::evaluation::complete_subject(id)` while preserving the old v1 subject and transaction behavior. It verifies the unique complete member/patch set against the retained native header, reconstructs every full TensorPatch with the original preparer, checks retained target bytes, and uses the original streaming inverse with `output=None` to reconstruct the complete source SHA.
+
+Exactly one selected test passed against two real archived owner artifacts, each with two members and 49 edited F32 elements; four in-memory metadata-negative checks are included in that test. The 2,854 other library tests were filtered and not executed. This is separate from the standalone crate's 18 cases. The successful attempt took 80.2466 seconds including the cached library build, under an observed 8-GiB/one-CPU cgroup, with 4.7045-GiB peak child RSS. The publication retains the three earlier build OOMs and both independent static and execution reviews.
+
+The fixture calls the isolated `complete_with_state` core, which executes the original `evaluation_subject_with_state`, `read_cohort` and `open_pinned` paths. It does not call the configured wrapper or a live MCP service. The original `cfg(test)` descriptor parser is exercised in process; the production isolated worker is not. The unchanged 64-MiB snapshot cap and 17,592-byte fixture do not qualify whole-checkpoint handling for the 643,835,514-byte Laya base.
+
+The original evidence and pinned sources remained unchanged. No model forward, training, new patch/restore transaction or HIA call occurred in this owner test. Norm-budget computation and the full historical journal request digest were not requalified. Old five-field identities are preserved; the new source closure is recorded separately. `behavior_evaluated`, `scope_admitted` and `production_eligible` remain false.
+
 ## Model quality and deployment
 
 A passing scope plan is a necessary precondition only. It always reports `model_quality_proven=false` and `production_eligible=false`. The existing model owner remains responsible for exact byte patching, readback and restoration. Independent evaluation remains responsible for model quality and end-to-end utility.
 
-The accompanying [HCSN fixed-body study and actual Laya audit](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/1f61a274498d7ee15244cdfa140c55f8865310f4/research/wsp_causal_scope_hcsn_20261220) in hepta-private-ci found that all 12 nonzero direct/Adam candidates lowered test accuracy relative to their original checkpoint. Converged gradient controls attained the same quadratic optimum as the closed-form solution on fit/development data. That negative result is not converted into a successful model repair.
+The accompanying [HCSN fixed-body study and actual Laya audit](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/a360c226b1a4169e42d6fbe031fdcba921692f15/research/wsp_causal_scope_hcsn_20261220) in hepta-private-ci found that all 12 nonzero direct/Adam candidates lowered test accuracy relative to their original checkpoint. Converged gradient controls attained the same quadratic optimum as the closed-form solution on fit/development data. That negative result is not converted into a successful model repair.
 
 No live trading weights, broker state, market feed or training service were changed by this component.
