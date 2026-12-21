@@ -1,0 +1,341 @@
+{
+  "arithmetic_executed_by_review": 0,
+  "automatic_retry": false,
+  "child_count_limit": 1,
+  "key": "wsp601614-saved-cut-mtc-afteronly-20261221-v1",
+  "mathematical_review": [
+    "Signed I1074 binary64 decode is exact; numeric predecessor rank merges signed zeros correctly.",
+    "M=abs(I(prev(q))+I(q)); T=abs(I(q)); C=0 for product and 2*abs(I(prefix)) for bias.",
+    "Product N changes sign with H and D=2*abs(I(H)); bias N=S-2I(prefix), D=2^1075.",
+    "q parity fixes RNE endpoint closure, including both zero words; canonical zero numerator sign is nonnegative.",
+    "Strict 2^508 domain and abs(H)<=1 imply all five unsigned slots fit 1664 bits.",
+    "Only retained raw bytes and a new integer implementation are used; no native loader, old reference, projection, solver or model computation."
+  ],
+  "metadata_review_CPU_ns": 90934372,
+  "pin_bytes": 34476634,
+  "pin_count": 39,
+  "protocol_sha256": "85f02dfe9911cb98a02335a774e505e2e861f899e225bf19610e35bed0fc2314",
+  "request_sha256": "2e73b351a576a5c79366d7c3c9acca2666960cf85bad84cce08d28c99c71bd53",
+  "reviewed_sources_in_full": [
+    "independent_dyadic",
+    "launcher",
+    "support",
+    "worker"
+  ],
+  "scope": "one independent arithmetic validation of the saved 9093 cuts; not new model quality or global planner qualification",
+  "status": "ROOT_REVIEWED_READY_FOR_ONE_AFTER_ONLY_EXECUTION",
+  "whole_pins": [
+    {
+      "bytes": 5666,
+      "metadata_and_whole_hash_passed": true,
+      "name": "independent_dyadic",
+      "path": "/workspace/scratch/601614ff46a5/hia_cut_mtc_afteronly_preparation_v1/source/independent_dyadic.py",
+      "section": "sources",
+      "sha256": "8ae45adea83ef03878aa67fe7e33c1c4ba50c8148ada041d44dedc80cd8ce66c"
+    },
+    {
+      "bytes": 12096,
+      "metadata_and_whole_hash_passed": true,
+      "name": "launcher",
+      "path": "/workspace/scratch/601614ff46a5/hia_cut_mtc_afteronly_preparation_v1/source/run_once.py",
+      "section": "sources",
+      "sha256": "bdc16f0350da691d9776c6c96896d410818593f65bbd56a4f2ccbbd8a0779d03"
+    },
+    {
+      "bytes": 5973,
+      "metadata_and_whole_hash_passed": true,
+      "name": "support",
+      "path": "/workspace/scratch/601614ff46a5/hia_cut_mtc_afteronly_preparation_v1/source/support.py",
+      "section": "sources",
+      "sha256": "13cc33f509d94e56c24db2a2ae0a4573034fd37ce93adbe607713526936e289b"
+    },
+    {
+      "bytes": 12755,
+      "metadata_and_whole_hash_passed": true,
+      "name": "worker",
+      "path": "/workspace/scratch/601614ff46a5/hia_cut_mtc_afteronly_preparation_v1/source/check_saved_cuts.py",
+      "section": "sources",
+      "sha256": "172e0fedefb804fab967ce7ce38041bc3bd1b82541609645c3d55dd6d5384992"
+    },
+    {
+      "bytes": 13363368,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_00",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+      "section": "host_files",
+      "sha256": "ffa91f4fb142089dcfe1b2b874ce8641ef1a6f55c2505b8a81ca687ed7b8e796"
+    },
+    {
+      "bytes": 2805,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_01",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/decimal.py",
+      "section": "host_files",
+      "sha256": "c3e37c55ef72b3dd6cb7b466a907b966467b6a9c58d85302193e64cbb5fd53d0"
+    },
+    {
+      "bytes": 9349,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_02",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/hashlib.py",
+      "section": "host_files",
+      "sha256": "6dbdebf270868b391080e21dc9687eddfaf321c965ad979f68d3f5c423c613ab"
+    },
+    {
+      "bytes": 14020,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_03",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/json/__init__.py",
+      "section": "host_files",
+      "sha256": "d5d41e2c29049515d295d81a6d40b4890fbec8d8482cfb401630f8ef2f77e4d5"
+    },
+    {
+      "bytes": 82496,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_04",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/lib-dynload/_struct.cpython-312-x86_64-linux-gnu.so",
+      "section": "host_files",
+      "sha256": "39c483065ae183f3faa414455eb05744302d43fd2cd1d01ac7e52e113343f0bf"
+    },
+    {
+      "bytes": 24664,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_05",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/lib-dynload/resource.cpython-312-x86_64-linux-gnu.so",
+      "section": "host_files",
+      "sha256": "1067111cdd70f6bcfb3654e024805cb55c6706be44d1f1d4f7e0c7ec0c990466"
+    },
+    {
+      "bytes": 40858,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_06",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/os.py",
+      "section": "host_files",
+      "sha256": "6f3888d1a5bd4f1333116dd75ca8f1d2d951e38c8c8426179417aea097a1eef0"
+    },
+    {
+      "bytes": 51052,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_07",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py",
+      "section": "host_files",
+      "sha256": "10ba48ae8063cfe7589436041d0d4628c05f427c7709cf8e75e486f8930cc32c"
+    },
+    {
+      "bytes": 2495,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_08",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/signal.py",
+      "section": "host_files",
+      "sha256": "0363c964c90ac0b3e515de5749205e6e6454051a1211058375d84d91eab6071a"
+    },
+    {
+      "bytes": 5485,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_09",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/stat.py",
+      "section": "host_files",
+      "sha256": "052af0327eae6941b69b05c088b3e748f79995635f80ac4cc7125eb333eb4c77"
+    },
+    {
+      "bytes": 257,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_10",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/struct.py",
+      "section": "host_files",
+      "sha256": "9c231f9497caf513a22dee8f790b07f969b0e45854a0bdd6dd84b492e08c2856"
+    },
+    {
+      "bytes": 46393,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_11",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/traceback.py",
+      "section": "host_files",
+      "sha256": "2c44af2848836d9af0c7b3547469695cd22586c64274d362eafcf466af284bd6"
+    },
+    {
+      "bytes": 90763,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_12",
+      "path": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/zipfile/__init__.py",
+      "section": "host_files",
+      "sha256": "6190320a1e64275b0b5d8f30eefa620ea6c95a3c2428f10a32140ae477efd32a"
+    },
+    {
+      "bytes": 1995216,
+      "metadata_and_whole_hash_passed": true,
+      "name": "platform_13",
+      "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+      "section": "host_files",
+      "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde"
+    },
+    {
+      "bytes": 2352192,
+      "metadata_and_whole_hash_passed": true,
+      "name": "calls",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/CALLS.bin",
+      "section": "inputs",
+      "sha256": "dbe06759dba83dc4bee66f570f1ed51341c40dbc53ee21a2a0dd5dc459dfa792"
+    },
+    {
+      "bytes": 406,
+      "metadata_and_whole_hash_passed": true,
+      "name": "completion",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/COMPLETION.json",
+      "section": "inputs",
+      "sha256": "e3c48c909be5dd7094a6204d36efb0f46eb98207f78a8510774e5db9f8886bcd"
+    },
+    {
+      "bytes": 3637312,
+      "metadata_and_whole_hash_passed": true,
+      "name": "frames_00",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/FRAMES00.bin",
+      "section": "inputs",
+      "sha256": "d58f648e3c5ee74232b3601e2b13179e8e5e036deec93122dfc9b902c6a6e7ff"
+    },
+    {
+      "bytes": 3637312,
+      "metadata_and_whole_hash_passed": true,
+      "name": "frames_01",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/FRAMES01.bin",
+      "section": "inputs",
+      "sha256": "007834a7fd5149f85cea493eaf0cc358e0a2d8646adbb83849b4d86cfce51c10"
+    },
+    {
+      "bytes": 3637312,
+      "metadata_and_whole_hash_passed": true,
+      "name": "frames_02",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/FRAMES02.bin",
+      "section": "inputs",
+      "sha256": "c9e620dc6e9075b71750e8d413a24671ff5d183342ab1ca743618fbd0b13f147"
+    },
+    {
+      "bytes": 3637312,
+      "metadata_and_whole_hash_passed": true,
+      "name": "frames_03",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/FRAMES03.bin",
+      "section": "inputs",
+      "sha256": "e2f12b8246af4732605f4b3f970fe4ee1377950505e999d2ac49731229e2a3d5"
+    },
+    {
+      "bytes": 1600240,
+      "metadata_and_whole_hash_passed": true,
+      "name": "frames_04",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/FRAMES04.bin",
+      "section": "inputs",
+      "sha256": "db383275a5b013a339fea277155d2a94acc8a0b414bb1b6365fbd615cc47bd77"
+    },
+    {
+      "bytes": 2401,
+      "metadata_and_whole_hash_passed": true,
+      "name": "launch",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/LAUNCH_RESULT.json",
+      "section": "inputs",
+      "sha256": "66db6bb9b29e99dffbe643de0457bb18930c3b0cc359f8df32fb8071dcddbf96"
+    },
+    {
+      "bytes": 4069,
+      "metadata_and_whole_hash_passed": true,
+      "name": "manifest",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/ACTUAL_FILE_MANIFEST.json",
+      "section": "inputs",
+      "sha256": "cc3148035676506aa472d6afaf01d593d89840233c1c2c899703c62a1c7ee752"
+    },
+    {
+      "bytes": 138,
+      "metadata_and_whole_hash_passed": true,
+      "name": "old_host_after",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/HOST_PROFILE_AFTER.json",
+      "section": "inputs",
+      "sha256": "2c8c1f8d7ce3cb600250d3d85ed68802846224621f014e66a8cc5937402c1ad2"
+    },
+    {
+      "bytes": 416,
+      "metadata_and_whole_hash_passed": true,
+      "name": "old_host_before",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/HOST_PROFILE_BEFORE.json",
+      "section": "inputs",
+      "sha256": "5a034bd1140667c661c944225465484550b1950597b9cfc8a76e88bd9575f46f"
+    },
+    {
+      "bytes": 32726,
+      "metadata_and_whole_hash_passed": true,
+      "name": "old_input_after",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/INPUT_BYTE_CHECK_AFTER.json",
+      "section": "inputs",
+      "sha256": "9ee5ec0d6b61ea7fb640084fae867949bd0fd82eb85bc18fa6f57ff6dff6f9c6"
+    },
+    {
+      "bytes": 32726,
+      "metadata_and_whole_hash_passed": true,
+      "name": "old_input_before",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/INPUT_BYTE_CHECK_BEFORE.json",
+      "section": "inputs",
+      "sha256": "9ee5ec0d6b61ea7fb640084fae867949bd0fd82eb85bc18fa6f57ff6dff6f9c6"
+    },
+    {
+      "bytes": 4428,
+      "metadata_and_whole_hash_passed": true,
+      "name": "pack",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/PACK_MANIFEST.json",
+      "section": "inputs",
+      "sha256": "e9e4e44c890dcfffdbe9095616772234ed39d6a3aa030dda16469f24f1c92ab0"
+    },
+    {
+      "bytes": 7819,
+      "metadata_and_whole_hash_passed": true,
+      "name": "prior_actual_report",
+      "path": "/workspace/scratch/601614ff46a5/hia_midagg_real9093_preparation_v2/actual_v2_closeout/Hepta_HIA_Real9093_Cut95_Aggregate_Actual_V2_Report_ZH.md",
+      "section": "inputs",
+      "sha256": "e59c513dbf6377ea114461b2958ec9f23629e545e63027c162bebd74ee51bd74"
+    },
+    {
+      "bytes": 2522,
+      "metadata_and_whole_hash_passed": true,
+      "name": "prior_byte_review",
+      "path": "/workspace/scratch/601614ff46a5/hia_midagg_real9093_preparation_v2/actual_v2_closeout/ACTUAL_FULL_BYTE_REVIEW.json",
+      "section": "inputs",
+      "sha256": "12c48e92db551edbfa7996388379791c6991becdcdaff6be64f3254d6db8a9ce"
+    },
+    {
+      "bytes": 818,
+      "metadata_and_whole_hash_passed": true,
+      "name": "prior_library_receipt",
+      "path": "/workspace/scratch/601614ff46a5/hia_midagg_real9093_preparation_v2/actual_v2_closeout/LIBRARY_RETENTION.json",
+      "section": "inputs",
+      "sha256": "9ea054682effbc121ddce71599c5a675b1dd5ad8c27ac7f3633b193b18c2c547"
+    },
+    {
+      "bytes": 102691,
+      "metadata_and_whole_hash_passed": true,
+      "name": "prior_protocol",
+      "path": "/workspace/scratch/601614ff46a5/hia_midagg_real9093_preparation_v2/source/PROTOCOL_FROZEN.json",
+      "section": "inputs",
+      "sha256": "27d6b6f7e588d862da2a64354477559909e08f12f51037700cea3ddb88297872"
+    },
+    {
+      "bytes": 7750,
+      "metadata_and_whole_hash_passed": true,
+      "name": "result",
+      "path": "/tmp/wsp601614-real9093-cut95-aggregate-execution-20261221-v2/worker/RESULT.json",
+      "section": "inputs",
+      "sha256": "5dfac97758818a2150b948194feb619afaba1c82d8357f84e5113fb178727e6c"
+    },
+    {
+      "bytes": 9167,
+      "metadata_and_whole_hash_passed": true,
+      "name": "semantic_cut_source",
+      "path": "/workspace/scratch/601614ff46a5/hia_midagg_qualification_reuse_v2/source/generate_midpoint_cut.py",
+      "section": "inputs",
+      "sha256": "5fd250370e5dc69baef9eb575eda2a8d443e92a9ac3517fe1e4054a8de69063d"
+    },
+    {
+      "bytes": 1166,
+      "metadata_and_whole_hash_passed": true,
+      "name": "semantic_layout_source",
+      "path": "/workspace/scratch/601614ff46a5/hia_midagg_qualification_reuse_v2/source/layout.py",
+      "section": "inputs",
+      "sha256": "d70f00b515843ba928cab151cd1e99d493a196a74716e259165ece5aed201a55"
+    }
+  ]
+}
