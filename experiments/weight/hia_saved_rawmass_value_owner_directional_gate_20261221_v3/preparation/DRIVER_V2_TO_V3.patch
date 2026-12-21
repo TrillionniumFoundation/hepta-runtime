@@ -1,0 +1,61 @@
+--- V2/run_functional_once.py
++++ V3/run_functional_once.py
+@@ -16,12 +16,12 @@
+ from pathlib import Path
+ 
+ sys.dont_write_bytecode = True
+-KEY = 'wsp601614-real24-value-owner-native-test-20261220-v1'
+-ROOT = Path('/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-20261220-v1')
++KEY = 'wsp601614-real24-value-owner-directional-native-test-20261221-v1'
++ROOT = Path('/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-test-path-fix-20261221-v1')
+ CONTROL = ROOT / 'functional_run_v1'
+ CLAIM = ROOT / 'FUNCTIONAL_TEST_CLAIM_V1.json'
+ TEST = 'mcp::weight_artifact::f64_gzip::tests::real24_value_owner_native_functional_gate_once'
+-IMPLEMENTATION = '9753638303b3a70c6b32fe4ff6b0eca3f22dd20bf3c45ac35f1613cbc08ff678'
++IMPLEMENTATION = '9573c412241ad341b166d24a754659de182bcd1bbcbedba56a6bd9a10309e27a'
+ MAX_LOG = 1 << 20
+ MAX_FILES = 510
+ MAX_RAW = 14 << 20
+@@ -300,14 +300,14 @@
+     os.umask(0o077)
+     require(len(sys.argv) == 3, 'protocol path and SHA required')
+     pp = Path(sys.argv[1])
+-    require(pp == ROOT / 'FUNCTIONAL_PROTOCOL_V2.json' and pp.resolve() == pp, 'frozen protocol location')
++    require(pp == ROOT / 'FUNCTIONAL_PROTOCOL_V3.json' and pp.resolve() == pp, 'frozen protocol location')
+     st = pp.lstat()
+     require(stat.S_ISREG(st.st_mode) and st.st_nlink == 1 and st.st_uid == os.getuid() and
+             stat.S_IMODE(st.st_mode) == 0o600 and st.st_size <= 131072, 'private protocol metadata')
+     raw = pp.read_bytes()
+     require(len(raw) <= 131072 and sha(raw) == sys.argv[2], 'complete protocol identity')
+     protocol = parse(raw)
+-    require(protocol['schema'] == 'hepta.real24-owner.functional-protocol.v2' and protocol['key'] == KEY,
++    require(protocol['schema'] == 'hepta.real24-owner.functional-protocol.v3' and protocol['key'] == KEY,
+             'frozen protocol/key')
+     require(Path(__file__).resolve() == Path(protocol['driver']['path']), 'frozen driver location')
+     pinned(protocol['driver'])
+@@ -325,7 +325,7 @@
+     resource.setrlimit(resource.RLIMIT_AS, (1 << 30, 1 << 30))
+     resource.setrlimit(resource.RLIMIT_FSIZE, (32 << 20, 32 << 20))
+     before = cgroup()
+-    outcome = {'schema': 'hepta.real24-owner.functional-launch.v2', 'key': KEY, 'passed': False,
++    outcome = {'schema': 'hepta.real24-owner.functional-launch.v3', 'key': KEY, 'passed': False,
+                'errors': [], 'test_dispatch_intents': 0, 'test_started_returned': False,
+                'new_Cargo_build_value_Actor_DP_training': 0, 'automatic_retry': False,
+                'MCP_transport_exercised': False, 'actual_crash_recovery_claimed': False,
+@@ -382,6 +382,7 @@
+         after_inputs = [pinned(x)[1] for x in protocol['inputs']]
+         require(originals == after_fixed and input_before == after_inputs, 'full original file identity preserved')
+         write('INPUT_POSTCHECK.json', {'fixed': after_fixed, 'inputs': after_inputs, 'all_complete_bytes_unchanged': True})
++        outcome['directional_metadata'] = actual['directional_metadata']
+         outcome['actual_returned_native_patches'] = 5
+         outcome['actual_native_intents'] = 6
+         outcome['one_synthetic_unreturned_inverse'] = True
+@@ -410,7 +411,7 @@
+                        new_cgroup_processes_remaining=remaining,
+                        collection_scope='alarm cancelled after test/postchecks; bounded collection retains outer 100-second runtime envelope')
+         launch_pin = write('LAUNCH_RESULT.json', outcome)
+-    completion = {'schema': 'hepta.real24-owner.functional-completion.v2', 'passed': False,
++    completion = {'schema': 'hepta.real24-owner.functional-completion.v3', 'passed': False,
+                   'launch_result': launch_pin, 'functional_passed': outcome['passed'], 'collection_complete': False,
+                   'automatic_retry': False, 'new_Cargo_build_value_Actor_DP_training': 0}
+     try:
