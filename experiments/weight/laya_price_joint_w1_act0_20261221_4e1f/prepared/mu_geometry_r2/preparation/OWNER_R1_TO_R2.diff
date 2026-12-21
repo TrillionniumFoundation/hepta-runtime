@@ -1,0 +1,21 @@
+--- mu_geometry_R1_owner.py
++++ mu_geometry_R2_owner.py
+@@ -76,10 +76,16 @@
+    result=json.loads((out/"RESULT.json").read_bytes());need(type(result)is dict,"RESULT_OBJECT")
+    complete=json.loads((out/"COMPLETE.json").read_bytes());need(complete["status"]=="COMPLETE" and complete["result"]["sha256"]==sha((out/"RESULT.json").read_bytes()),"WORKER_COMPLETE_PIN")
+   except BaseException as e:parse_error={"type":type(e).__name__,"message":str(e)}
++  # Finish source/terminal verification and hash all worker outputs before the final cost sample.
++  existing=[{"path":str(p.relative_to(out)),"bytes":p.stat().st_size,"sha256":sha(p.read_bytes())} for p in sorted(out.rglob("*")) if p.is_file()]
++  own=resource.getrusage(resource.RUSAGE_SELF);ch=resource.getrusage(resource.RUSAGE_CHILDREN)
++  cpu=own.ru_utime+own.ru_stime+ch.ru_utime+ch.ru_stime;elapsed=time.monotonic()-started
++  if cpu>r["CPU_soft_seconds"]:reason=reason or "FINAL_POST_VERIFICATION_CPU_CAP"
++  if elapsed>r["wall_seconds"]:reason=reason or "FINAL_POST_VERIFICATION_WALL_CAP"
++  if ch.ru_maxrss*1024>r["RSS_bytes"]:reason=reason or "FINAL_WORKER_RSS_CAP"
+   ok=code==0 and reason is None and identity_error is None and parse_error is None and result.get("status")=="COMPLETE_MEAN_GEOMETRY_ONLY" and (out/"COMPLETE.json").is_file()
+-  terminal={"schema":"wsp.price-mean-geometry-owner.v1","status":"COMPLETE" if ok else "INCOMPLETE_NO_AUTOMATIC_RETRY","exit_code":code,"stop_reason":reason,"identity_recheck_error":identity_error,"terminal_parse_error":parse_error,"CPU_seconds_combined":cpu,"wall_seconds":time.monotonic()-started,"worker_peak_rss_observed_bytes":maxrss,"worker_peak_rss_wait_bytes":ch.ru_maxrss*1024,"counts":result.get("counts") if result else None,"automatic_retry":False,"event_key":contract["event_key"]}
++  terminal={"schema":"wsp.price-mean-geometry-owner.v1","status":"COMPLETE" if ok else "INCOMPLETE_NO_AUTOMATIC_RETRY","exit_code":code,"stop_reason":reason,"identity_recheck_error":identity_error,"terminal_parse_error":parse_error,"CPU_seconds_combined":cpu,"wall_seconds":elapsed,"worker_peak_rss_observed_bytes":maxrss,"worker_peak_rss_wait_bytes":ch.ru_maxrss*1024,"counts":result.get("counts") if result else None,"automatic_retry":False,"event_key":contract["event_key"]}
+   # Include the actual terminal and self-excluded manifest bytes before claiming success.
+-  existing=[{"path":str(p.relative_to(out)),"bytes":p.stat().st_size,"sha256":sha(p.read_bytes())} for p in sorted(out.rglob("*")) if p.is_file()]
+   terminal["timing_excludes_final_receipt_and_manifest_serialization"] = True
+   terminal["HIA_native_calls"] = 0
+   terminal["incomplete_counts_not_assumed_zero"] = True

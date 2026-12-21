@@ -1,0 +1,163 @@
+{
+  "cache_provenance": {
+    "all_active_X_rows": "Original32 PRICE only",
+    "arrays": {
+      "C_FROM_OLD32.npy": {
+        "bytes": 43136,
+        "path": "inputs/C_FROM_OLD32.npy",
+        "sha256": "af15efa80114e1ed434cece80c63d6fb7e26d62bb64a8b9acd5f2112d1a9a837"
+      },
+      "MU_BAR_FROM_OLD32.npy": {
+        "bytes": 6272,
+        "path": "inputs/MU_BAR_FROM_OLD32.npy",
+        "sha256": "33aa535a9a217c7984a0dd5a5c9e1335d9da3b8bea8604691f97154632a73f4d"
+      },
+      "MU_BY_OPTION_FROM_OLD32.npy": {
+        "bytes": 43136,
+        "path": "inputs/MU_BY_OPTION_FROM_OLD32.npy",
+        "sha256": "9d7f728159ecf2e4668501a92f77b1e8584345055763c02ad0bf6b825c6f58de"
+      },
+      "W0_C_FROM_OLD32.npy": {
+        "bytes": 43136,
+        "path": "inputs/W0_C_FROM_OLD32.npy",
+        "sha256": "798c38e4ef2223353fcf530d289301018bdda0bec532098dee24ae557d4aa1df"
+      }
+    },
+    "copy_operations": "Exact original .npy members; no NumPy import or array conversion in preparation",
+    "labels_consumed_by_new_geometry": false,
+    "original_ACT40_geometry_is_not_reexecuted": true,
+    "original_complete_archive": {
+      "bytes": 4788230,
+      "library_file_id": "libfile_fde3_f-49756b1a0b14819191183ac2fec6108c_8da960a3c0b48191a74898256d846263",
+      "sha256": "72f6012c213000ef1f4653cfb279c201833d384e2a4be7f6cd20fd48aed4c81a"
+    },
+    "original_npz_sha256": "0c29c90f5ac24de35f8d36922d8e5180986c1caa2163a4698b0a34377d43eeab",
+    "original_result_sha256": "c0f32fc8f95fbcc1d6d5e31b2ef45a3e9fa7a091ef8be86be9edfd0b434f0b4d",
+    "schema": "wsp.price.mu-geometry.cache-provenance.v1",
+    "source_code": {
+      "core": "3df26adc77a5a2860e889d78ca7eb90c809d1b926807db98c7b697328aa17858",
+      "producer": "ab98394ee7f8a729a9086a76a90865075a1990f1ff1917dacae049abb1ed28cc"
+    }
+  },
+  "event_key": "wsp4e1f-price-mu-only-state-geometry-20261221-v1",
+  "failure_policy": "First event only. Preserve failure/partial/UNKNOWN counts, never retry or change threshold after observation.",
+  "input_manifest": {
+    "bytes": 13040,
+    "path": "preparation/INPUT_MANIFEST.private.json",
+    "sha256": "08fd6fa34d8a519a6e70e306a14e229249f794dbde44e6e2f9746dc9e13d4fd7"
+  },
+  "limits": [
+    "F64 thresholded geometry is not an exact-real or all-F32 proof.",
+    "Option means confound option wording, position and cohort composition.",
+    "Within-option state energy is not supervised predictive information.",
+    "No ACT anchor or output safety claim is obtained by dropping the hard280 constraint.",
+    "Old exposed32 are not held-out or fresh data."
+  ],
+  "mathematics": {
+    "C": "Exact saved old32 per-option means minus their grand mean",
+    "D": "-T @ retained_pseudoinverse(R)",
+    "R": "C - unit_mu @ (unit_mu.T @ C), or C if mu=0",
+    "T": "Exact saved W0 @ C from the original geometry event",
+    "W0": "Original F32 base + original F32 B/A lifted to F64; scale1, rows0..3; not merged F32 words",
+    "energy_is_not_predictive_information": true,
+    "factor_rank_upper_bound": 6,
+    "family": "New full-W1 research family; no old rank2/mask/admission inheritance",
+    "mu": "Exact saved old32 grand mean",
+    "option_energy": "||T + alpha D C||_F^2; multiply by32 for repeated cohort total",
+    "parent_center": "Original stored full effective parent F32 W1 lifted to F64",
+    "state_E": "All224 old32 within-option centered X columns using the exact saved per-option means",
+    "state_energy": "||W0 E + alpha D E||_F^2"
+  },
+  "planned_counts": {
+    "ACT0_compensation": 0,
+    "GELU": 0,
+    "HIA_kernel": 0,
+    "actual_SVD": 1,
+    "actual_geometry_families": 1,
+    "candidate_checkpoint_writes": 0,
+    "encoder": 0,
+    "explicit_algorithmic_RNG": 0,
+    "gradient_updates": 0,
+    "input_file_body_bytes_hashed": 11409478,
+    "input_full_hash_passes": 2,
+    "label_optimization": 0,
+    "model_graph": 0,
+    "old32_X_loads": 32,
+    "other480_reads": 0,
+    "parent_death_guard_syscalls": 1,
+    "runtime_file_body_bytes_hashed": 131348158,
+    "runtime_full_hash_passes": 2,
+    "runtime_state_snapshots": 3,
+    "source_full_hash_passes": 2,
+    "synthetic_SVD": 4,
+    "synthetic_cases": 4
+  },
+  "resources": {
+    "AS_bytes": 1073741824,
+    "CPU_hard_seconds": 31,
+    "CPU_soft_seconds": 30,
+    "RSS_bytes": 536870912,
+    "RSS_gate": "periodic observation plus reaped peak; not a hard cgroup cap",
+    "cgroup_claim": false,
+    "minimum_free_bytes": 268435456,
+    "nice_minimum": 15,
+    "outer_timeout_seconds": 90,
+    "output_bytes": 8388608,
+    "per_file_bytes": 4194304,
+    "single_affinity_CPU": true,
+    "wall_seconds": 60
+  },
+  "runtime": {
+    "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "execution_context": "Same stored local NumPy2.3.5 image profile; not Colab or Pocket Torch execution",
+    "libc_path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+    "original_checker_AST_sha256": "ff4c106acdf93d6dd6b6b5d3b7a09c11363eb052f102a4a9e65322a3beb3f99e",
+    "profile": {
+      "bytes": 52660,
+      "path": "preparation/NUMERIC_PROFILE.original.json",
+      "sha256": "847b893c21fad5e17cb47c37ca1c148888931f72223727a1c8debf2ca0b4754b"
+    },
+    "thread_env": {
+      "BLIS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    }
+  },
+  "schema": "wsp.price.mu-only-state-geometry.contract.v1",
+  "scope": "Original32 PRICE geometry only; no hard280 ACT X constraint, no model/480/label scoring or ACT0 compensation",
+  "selection": {
+    "ACT0_radius": null,
+    "W1_radius": null,
+    "alpha": null,
+    "gradient_steps": null,
+    "no_candidate_is_selected_or_written": true
+  },
+  "source_manifest": {
+    "bytes": 507,
+    "path": "preparation/SOURCE_MANIFEST.json",
+    "sha256": "453b64477e9b30a5ee68e7ba128621756296578df6436cde518460f57782d5fa"
+  },
+  "status": "PREPARED_ONLY_NOT_EXECUTABLE",
+  "svd": {
+    "additional_SVD_or_default_pinv_forbidden": true,
+    "full_matrices": false,
+    "paired_sign_convention": "largest absolute entry of each retained left vector nonnegative",
+    "rank_cap": 6,
+    "reference_smax_C": 5.420005195683869,
+    "threshold": "128 * 2^-52 * max(R.shape) * max(smax(R), prior_smax(C))",
+    "threshold_factor": 128.0
+  },
+  "synthetic": {
+    "absolute_fact_tolerance": 1e-10,
+    "already_executed": false,
+    "cases": [
+      "mean_orthogonal_reachable",
+      "fully_mean_protected",
+      "zero_mean_constraint",
+      "mean_induced_unreachable_component"
+    ]
+  }
+}

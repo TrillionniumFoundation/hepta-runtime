@@ -1,0 +1,11 @@
+# 几何R2：执行前的资源计时边界修订
+
+R1与R2都尚未执行；实际SVD、人工SVD、NumPy/Torch导入、模型和候选数均0。当前待审几何目录是mu_geometry_r2，原mu_geometry保持R1历史。原方法与后续joint_f32_static理论不变。
+
+R1在最终源/终态复核和全部输出哈希前采样CPU及wall。R2在这些操作完成后重新采样并检查CPU、wall及reaped RSS，然后才形成成功终态。最后terminal/manifest的序列化与写入仍明确排除，另有外层90秒兜底；不把该小片段冒称完全包含到进程退出。
+
+core、worker、78输入、数值profile、阈值、1实际+4人工SVD、30/31CPU、60wall/90outer、AS1GiB/RSS512MiB和8MiB输出预算均不变。只改owner与派生pin/静态审阅/diff。相同event key未曾dispatch，后续只能首次执行一次。
+
+恢复方法：先解开R1完整准备包（SHA9e70443470194a8c8d978a7ce3a29f82d9bd28767093a84da80609d659ae3bfd），将原mu_geometry整目录复制为mu_geometry_r2；再覆盖本delta中同名已明确派生文件。依FREEZE_MU_GEOMETRY_R2.json核对全部文件SHA后才可进入release流程。不要运行任何旧owner来完成恢复。
+
+当前R2合同SHA ef8b1451b142d63f2e2ba61fb7929128679701107f86f0498f744e138b75e72d；owner SHA0769981247f97fde7032f59868bc9740518f389dea4fae270687c8c9367935f8。没有ROOT_RELEASE或PROTOCOL_FROZEN，后续joint F32本身仍没有完整driver或冻结alpha/半径，明确不可执行。
