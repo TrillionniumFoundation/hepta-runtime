@@ -17,8 +17,8 @@ permissions:
   contents: read
 
 env:
-  # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '21328c9acefd6edc105cf92106026b15758ca11c'
+  # Use the same reviewed Hepta source as the audited source-pair workflow.
+  HEPTA_SOURCE_SHA: '2d69147fba56a459417a461ac4fb9e2bdcd40bf3'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -63,6 +63,11 @@ jobs:
           git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-common-stage/runtime-tree.txt"
           git -C hia-source rev-parse HEAD > "$RUNNER_TEMP/hia-common-stage/hepta-commit.txt"
           git -C hia-source rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-common-stage/hepta-tree.txt"
+
+      - name: Require the exact shared catalog before compilation
+        run: |
+          set -euo pipefail
+          cmp -- src/mcp/hia_tool_catalog.json hia-source/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json
 
       - name: Install qualification Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
