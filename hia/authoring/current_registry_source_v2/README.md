@@ -1,4 +1,4 @@
-# Pending component, helper environment and Worker source successor
+# Pending, retirement query, helper environment and Worker source successor
 
 This successor binds ten explicit HIA component inputs for the full-string
 pending transition, the published Worker source-profile module, and eleven
@@ -15,7 +15,7 @@ replacements have complete forward and inverse source transforms. The v1
 successor, its five Worker transformations, frozen Hepta relation and every
 older preparation tuple remain unchanged.
 
-The new complete binding has 3355 sources: 3321 predecessor members, eleven
+The new complete binding has 3370 sources: 3321 predecessor members, twenty-six
 reviewed additions and twenty-three author/retained files. The ten component
 inputs comprise the HIA source and composition, source author and pseudo input,
 original Rust oracle template, preparation/execution/comparison tools, README
@@ -66,3 +66,9 @@ Complete-runtime native, cold, installed, production, historical-transfer,
 whole-runtime and old-stack-removal flags remain false. Existing binaries keep
 their own identities. The v2 consumer needs its own exact-source Rust matrix,
 redb regressions, binary and service qualification.
+
+The additional fifteen retirement-query v2 inputs retain the current and legacy
+query predicates, their generated HIA source, author inputs and exact native
+observations. All 3355 previously bound source paths remain in the domain. The
+533 native calls are private query-component observations; they do not register
+process_retire_unobserved or qualify its filesystem/controller lifecycle.
