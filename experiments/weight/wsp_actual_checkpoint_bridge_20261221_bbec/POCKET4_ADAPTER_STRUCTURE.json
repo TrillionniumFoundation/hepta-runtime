@@ -1,0 +1,184 @@
+{
+  "scope": "stored factors only; no forward pass or deployment",
+  "parent": {
+    "sha256": "52adec4b889f2898d554877e3534f3121503f88850920868e9adc5b6547a7a73",
+    "bytes": 9572,
+    "tensor_count": 4,
+    "stored_f32_parameters": 2313
+  },
+  "candidate": {
+    "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+    "bytes": 9988,
+    "tensor_count": 6,
+    "stored_f32_parameters": 2379
+  },
+  "shared_tensor_count": 4,
+  "added_tensor_names": [
+    "model.act_head.2.A",
+    "model.act_head.2.B"
+  ],
+  "shared_f32_bits_changed": 2214,
+  "shared_numerical_values_changed": 2214,
+  "added_f32_parameters": 66,
+  "modules": [
+    {
+      "module": "model.act_head.2",
+      "factor_rank": 1,
+      "present_in_parent": false,
+      "parent_unscaled_BA": {
+        "shape": [
+          2,
+          64
+        ],
+        "frobenius_norm": 0.0,
+        "max_absolute": 0.0,
+        "singular_values": [
+          0.0,
+          0.0
+        ],
+        "numerical_rank": 0,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 0
+      },
+      "candidate_unscaled_BA": {
+        "shape": [
+          2,
+          64
+        ],
+        "frobenius_norm": 0.0013765276374831568,
+        "max_absolute": 0.000294114677581829,
+        "singular_values": [
+          0.0013765276374831565,
+          1.5442406799755275e-19
+        ],
+        "numerical_rank": 1,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 128
+      },
+      "difference_unscaled_BA": {
+        "shape": [
+          2,
+          64
+        ],
+        "frobenius_norm": 0.0013765276374831568,
+        "max_absolute": 0.000294114677581829,
+        "singular_values": [
+          0.0013765276374831565,
+          1.5442406799755275e-19
+        ],
+        "numerical_rank": 1,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 128
+      }
+    },
+    {
+      "module": "model.scorer.1",
+      "factor_rank": 2,
+      "present_in_parent": true,
+      "parent_unscaled_BA": {
+        "shape": [
+          4,
+          768
+        ],
+        "frobenius_norm": 0.0007304054243212537,
+        "max_absolute": 5.446096788264045e-05,
+        "singular_values": [
+          0.0007294672385273788,
+          3.7008536760459324e-05,
+          5.869864999562958e-19,
+          1.731603771058713e-20
+        ],
+        "numerical_rank": 2,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 3072
+      },
+      "candidate_unscaled_BA": {
+        "shape": [
+          4,
+          768
+        ],
+        "frobenius_norm": 0.006451160664110439,
+        "max_absolute": 0.0004224255927286688,
+        "singular_values": [
+          0.006433286756147075,
+          0.0004798910577917805,
+          1.7609770487996722e-18,
+          1.6381681930810886e-19
+        ],
+        "numerical_rank": 2,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 3072
+      },
+      "difference_unscaled_BA": {
+        "shape": [
+          4,
+          768
+        ],
+        "frobenius_norm": 0.006038992989792293,
+        "max_absolute": 0.00037004758266832817,
+        "singular_values": [
+          0.006012985293594454,
+          0.0005248744942638461,
+          0.0001948100358347117,
+          7.061634770605394e-08
+        ],
+        "numerical_rank": 4,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 3072
+      }
+    },
+    {
+      "module": "model.scorer.3",
+      "factor_rank": 1,
+      "present_in_parent": true,
+      "parent_unscaled_BA": {
+        "shape": [
+          1,
+          768
+        ],
+        "frobenius_norm": 0.00029004993107274615,
+        "max_absolute": 3.688263247354079e-05,
+        "singular_values": [
+          0.00029004993107274615
+        ],
+        "numerical_rank": 1,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 768
+      },
+      "candidate_unscaled_BA": {
+        "shape": [
+          1,
+          768
+        ],
+        "frobenius_norm": 0.002225649953447326,
+        "max_absolute": 0.0002972279362071645,
+        "singular_values": [
+          0.002225649953447326
+        ],
+        "numerical_rank": 1,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 768
+      },
+      "difference_unscaled_BA": {
+        "shape": [
+          1,
+          768
+        ],
+        "frobenius_norm": 0.0019524193524842236,
+        "max_absolute": 0.0002603453037336237,
+        "singular_values": [
+          0.0019524193524842236
+        ],
+        "numerical_rank": 1,
+        "relative_rank_cutoff": 1e-10,
+        "nonzero_coordinates": 768
+      }
+    }
+  ],
+  "convention": "B@A in F64 after exact F32 widening. Runtime scale is not assumed.",
+  "limitations": [
+    "No base tensor norms, activations or prediction quality inferred.",
+    "Added ACT module compared to zero effective contribution, not fictitious stored parent factors.",
+    "Numerical matrix rank is not a claim of circuit understanding."
+  ]
+}
