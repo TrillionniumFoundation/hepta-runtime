@@ -1,0 +1,71 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hepta scope8 dependency binding v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model_family",
+    "nodes",
+    "graph_u64_decimal",
+    "parameter_nodes",
+    "cache_nodes",
+    "claim_nodes"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hepta.weight.dependency-binding.v1"
+    },
+    "model_family": {
+      "enum": [
+        "laya",
+        "fit53",
+        "hcsnq001"
+      ]
+    },
+    "nodes": {
+      "type": "array",
+      "minItems": 1,
+      "maxItems": 8,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z][A-Za-z0-9_]{0,63}$"
+      }
+    },
+    "graph_u64_decimal": {
+      "type": "string",
+      "pattern": "^(0|[1-9][0-9]{0,19})$",
+      "description": "Exact uint64 decimal string. Adapter also checks <= 18446744073709551615 and excludes unused nodes. Never a JSON number."
+    },
+    "parameter_nodes": {
+      "type": "object",
+      "maxProperties": 4096,
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 7
+      },
+      "minProperties": 1
+    },
+    "cache_nodes": {
+      "type": "object",
+      "maxProperties": 4096,
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 7
+      }
+    },
+    "claim_nodes": {
+      "type": "object",
+      "maxProperties": 4096,
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 7
+      },
+      "minProperties": 1
+    }
+  }
+}

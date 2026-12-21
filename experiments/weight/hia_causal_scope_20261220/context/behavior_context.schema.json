@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Hepta typed behavior context v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "model_family",
+    "checkpoint",
+    "loader_code_sha256",
+    "tensor_map_sha256",
+    "representation_sha256",
+    "reset_law_sha256",
+    "observation_law_sha256",
+    "action_map_sha256",
+    "objective_sha256",
+    "numeric_profile_sha256",
+    "data_manifest_sha256",
+    "dependency_binding_sha256"
+  ],
+  "properties": {
+    "schema": {
+      "const": "hepta.weight.behavior-context.v1"
+    },
+    "model_family": {
+      "enum": [
+        "laya",
+        "fit53",
+        "hcsnq001"
+      ]
+    },
+    "checkpoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kind",
+        "sha256",
+        "components",
+        "edited_component"
+      ],
+      "properties": {
+        "kind": {
+          "enum": [
+            "single_file",
+            "component_manifest"
+          ]
+        },
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        },
+        "components": {
+          "type": "object",
+          "maxProperties": 256,
+          "additionalProperties": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$"
+          }
+        },
+        "edited_component": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "description": "Adapter additionally validates complete composite SHA, edited component membership, and permitted source-to-target component replacement."
+    },
+    "loader_code_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "tensor_map_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "representation_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "reset_law_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "observation_law_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "action_map_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "objective_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "numeric_profile_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "data_manifest_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    },
+    "dependency_binding_sha256": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{64}$"
+    }
+  }
+}
