@@ -1,0 +1,151 @@
+{
+  "blocking_findings": [],
+  "execution_key": "wsp-f32box-native-functional-20261221-4f65-v1",
+  "generated_source_sha256": "d0a5a69f58ad38e3e699d26cd43c75e8b3cd4240d7a2a3692d4c16d996d40323",
+  "protocol_sha256": "1a08537347b56fc885d65c38d2a865c276d4b1e951ab6c2a36fef23e08ae8360",
+  "resolved_findings": [
+    {
+      "finding": "Initial wording incorrectly allowed negative maxF64 eta despite numerical nonnegativity.",
+      "resolution": "Initial document and correction diff retained; final method accepts +maxF64 eta and rejects negative maxF64 eta."
+    }
+  ],
+  "review_completed_utc": "2026-12-21T06:23:26.699593+00:00",
+  "review_status": "PASS",
+  "reviewed_driver_sha256": "5fd222c182105e05c21fb6d5e1fad4835de296df40f3b6efd9650b7cbb6a0b59",
+  "reviewed_launcher_sha256": "027e4978c1314f057721d7e3bd563e349b1e8319a1206415ffebfd08d52d0452",
+  "reviewer": "/root/pocket4_checkpoint",
+  "reviewer_activity": {
+    "checkpoint_artifacts_created": 0,
+    "frozen_coordinate_expectations_recomputed": 1183,
+    "full196_artificial_center_controls": 2,
+    "model_calls": 0,
+    "native_calls": 0,
+    "new_unexposed_samples": 0,
+    "saved_B49_scalar_compatibility_coordinates": 49,
+    "synthetic_rejection_reference_cases": 18,
+    "synthetic_valid_reference_cases": 38,
+    "training_calls": 0
+  },
+  "schema": "hepta.f32box.independent-preexecution-review.v1",
+  "scope": "Static mathematical/source/driver review and independent verification of the complete frozen functional expectations; native execution remains pending.",
+  "scope_limits": [
+    "Not an executed native PASS; actual assembly, emission, link, ELF load, 39 return pairs and outputs must still be checked.",
+    "R4 is an external host Fraction check of the independent reference and all196 coordinates, not native R4 qualification.",
+    "Existing B49 candidate remains rejected; compatibility does not authorize model quality, NDU or deployment.",
+    "Fenv acceptance checks MXCSR and x87 control word only; full snapshots are retained without a blanket full-FENV claim.",
+    "CPU and memory limits are per process plus sampled group observation, not a kernel cumulative cgroup guarantee.",
+    "Exactly one reviewed39-call key and original budgets; no models, training, new candidates, blind inputs, or additional search."
+  ],
+  "supporting_artifact_root": "/workspace/scratch/4f65de059a71/pocket4_audit/native_hia_box_review",
+  "supporting_artifacts": [
+    {
+      "bytes": 2425,
+      "path": "CORE_STATIC_REVIEW.json",
+      "private": false,
+      "sha256": "b6c087eb3e3a4cf243fd9ee978a033ad0f2419144d3fe147d5329a51e6f03756"
+    },
+    {
+      "bytes": 19379,
+      "path": "FROZEN_INPUT_REVIEW.json",
+      "private": false,
+      "sha256": "8007cd35ca0b8f9c3bd99f5e2d6f9a666142126be55a6767342e2635c857d7dd"
+    },
+    {
+      "bytes": 456,
+      "path": "GEOMETRY_AND_LAUNCHER_REVIEW.json",
+      "private": false,
+      "sha256": "fc531b06e5831aa3b1c42d8f1aa0e60981c320ff8709ded2c286fd97fa51ef61"
+    },
+    {
+      "bytes": 17006,
+      "path": "INDEPENDENT_REFERENCE_CASES.json",
+      "private": false,
+      "sha256": "9fc1c968d92df812a86c4aaa6e752a398da834533ad385aab9dac79779dc73a1"
+    },
+    {
+      "bytes": 1039,
+      "path": "INDEPENDENT_REFERENCE_RESULT.json",
+      "private": false,
+      "sha256": "574840a154a1c90efab49bb58585d07297668756c6aae78253aa092a83301e6b"
+    },
+    {
+      "bytes": 3728,
+      "path": "MATHEMATICAL_PRE_REVIEW_ZH.md",
+      "private": false,
+      "sha256": "59eb4ffebeaf8f5a1f3d2f2dcb53e2fdc208cbade00aa82afc5d1a3546dc79f3"
+    },
+    {
+      "bytes": 7856,
+      "path": "METHOD_FIRST_REVIEWED.md",
+      "private": false,
+      "sha256": "fe189a583321ae7ad89186fc9fbe4a83059ece3601546d3a9f76b59e4a6adfc8"
+    },
+    {
+      "bytes": 101312,
+      "path": "expected_native_private/case000.expected.private",
+      "private": true,
+      "sha256": "3146ba4b953e2ee32bae1fc2f6e1dd051be8bb698022095484c8f1c91b1acf7b"
+    },
+    {
+      "bytes": 101312,
+      "path": "expected_native_private/case001.expected.private",
+      "private": true,
+      "sha256": "4472b5f7e193a2ce82d6fdf3c32dca01bd69f9c6fccd1a4f14003ad0658b3fb5"
+    },
+    {
+      "bytes": 101312,
+      "path": "expected_native_private/case038.expected.private",
+      "private": true,
+      "sha256": "37a8a436f4190fc5ce67b75e95615d5a1c587e6120c1c694bf715225cd329ad3"
+    },
+    {
+      "bytes": 4351,
+      "path": "independent_reference.py",
+      "private": false,
+      "sha256": "732c1350f32ac5e8ad6001040a33781d12cfde77f7d9ab3944c6ec05cf0d984f"
+    },
+    {
+      "bytes": 3842,
+      "path": "independent_wire_reference.py",
+      "private": false,
+      "sha256": "9720fd16d37a11c3a47442fff89544d2020345f4417049be994f6ed25c412bc7"
+    },
+    {
+      "bytes": 6653,
+      "path": "qualify_independent_reference.py",
+      "private": false,
+      "sha256": "7b03a49e0efd3905f83b2a7b1613c1e73e42bce721c6b8f2085d0831a73f516a"
+    },
+    {
+      "bytes": 6358,
+      "path": "review_frozen_inputs.py",
+      "private": false,
+      "sha256": "a1a81cf97560a428916836ea793975b2890ef38c4347b0216f502147f4069e94"
+    }
+  ],
+  "verified": {
+    "F32_word_bit0_ties_even": true,
+    "actual_B49_49_words_match_old_rejected_candidate": true,
+    "all_fixed_cases_expected_codes_and_complete_bytes_checked": 39,
+    "coordinates_checked": 1183,
+    "create_only_claim_and_independent_review_pin_before_unique_fork": true,
+    "eta_negative_zero_accepted": true,
+    "exact_F64_endpoints_without_host_float_arithmetic": true,
+    "exact_query_grid_match_floor_equals_ceil_numerically": true,
+    "finite_domain_and_nonfinite_rejection": true,
+    "full196_independent_R_separate_from_parent_L2": true,
+    "host_file_pins": 6,
+    "input_validation_precedes_output_writes": true,
+    "last_write_completion_magic_and_scratch_tail_zero": true,
+    "no_box_ball_optimum_claim": true,
+    "no_reference_fallback_in_native_worker": true,
+    "old_helper_signed_zero_words_preserved": true,
+    "old_patch_ABI_untouched": true,
+    "parent_centered_box_nearest_point_only": true,
+    "preserved_private_source_copies": 7,
+    "rejection_cases": 36,
+    "source_and_input_file_pins": 209,
+    "stop_first_failure_and_no_retry": true,
+    "valid_cases": 3
+  }
+}
