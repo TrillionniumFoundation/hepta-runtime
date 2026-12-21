@@ -1,0 +1,311 @@
+{
+  "schema": "hia-midpoint-rank-new-functional-plan-v1",
+  "status": "SOURCE_ONLY_DRAFT_NOT_AN_EXECUTION_REQUEST",
+  "fixed_new_target_cases": 40,
+  "cut_cases": 24,
+  "aggregate_cases": 16,
+  "call_caps_if_later_frozen": {
+    "new_targets": 40,
+    "new_references": 40,
+    "old_row_targets": 0,
+    "old_inverse_targets": 0,
+    "old_H26_targets": 0,
+    "helper_targets": 0,
+    "real_saved_state_evaluations": 0,
+    "Actor": 0,
+    "DP": 0,
+    "training": 0
+  },
+  "no_target_import_generation_or_execution_yet": true,
+  "new_program": {
+    "expected_function_definitions": 13,
+    "expected_complete_exports": [
+      "ip_bitlen64",
+      "wsp_midpoint_cut26",
+      "wsp_rank_aggregate"
+    ],
+    "export_set_requires_actual_compiler_check": true
+  },
+  "cases_cut": [
+    [
+      "n00",
+      "product",
+      "+0",
+      "+1",
+      "closed N=-1, D=2^1075"
+    ],
+    [
+      "n01",
+      "product",
+      "-0",
+      "-1",
+      "closed N=+1, LE, D=2^1075"
+    ],
+    [
+      "n02",
+      "product",
+      "+minsub",
+      "+1",
+      "open N=1"
+    ],
+    [
+      "n03",
+      "product",
+      "-minsub",
+      "+1",
+      "open N=-3"
+    ],
+    [
+      "n04",
+      "product",
+      "+minnormal",
+      "+1",
+      "closed N=2^53-1"
+    ],
+    [
+      "n05",
+      "product",
+      "+1",
+      "+1",
+      "closed N=2^1075-2^1021"
+    ],
+    [
+      "n06",
+      "product",
+      "+1",
+      "-1",
+      "same magnitude, negative N and LE"
+    ],
+    [
+      "n07",
+      "product",
+      "+minsub",
+      "+minsub",
+      "open N=1, D=2"
+    ],
+    [
+      "n08",
+      "bias",
+      "+1",
+      "+1",
+      "closed N=-2^1021"
+    ],
+    [
+      "n09",
+      "bias",
+      "nextafter(+1,+inf)",
+      "+1",
+      "open N=2^1022"
+    ],
+    [
+      "n10",
+      "bias",
+      "largest positive word below2^508",
+      "same magnitude negative prefix",
+      "complete high-limb add/carry"
+    ],
+    [
+      "n11",
+      "bias",
+      "+1",
+      "+2",
+      "constant magnitude larger than midpoint"
+    ],
+    [
+      "n12",
+      "product",
+      "-minsub",
+      "-0",
+      "constant full domain"
+    ],
+    [
+      "n13",
+      "product",
+      "+minsub",
+      "+0",
+      "constant empty"
+    ],
+    [
+      "n14",
+      "refusal",
+      "input63B",
+      null,
+      "status1; output/work unchanged"
+    ],
+    [
+      "n15",
+      "refusal",
+      "output543B",
+      null,
+      "status1; output/work unchanged"
+    ],
+    [
+      "n16",
+      "refusal",
+      "workspace1039B",
+      null,
+      "status1; output/work unchanged"
+    ],
+    [
+      "n17",
+      "refusal",
+      "wrong magic",
+      null,
+      "status2; output/work unchanged"
+    ],
+    [
+      "n18",
+      "refusal",
+      "mode2",
+      null,
+      "status2; output/work unchanged"
+    ],
+    [
+      "n19",
+      "refusal",
+      "nonfinite threshold",
+      null,
+      "status3; output/work unchanged"
+    ],
+    [
+      "n20",
+      "refusal",
+      "threshold exactly2^508",
+      null,
+      "status3; output/work unchanged"
+    ],
+    [
+      "n21",
+      "refusal",
+      "product |H|>1",
+      null,
+      "status4; output/work unchanged"
+    ],
+    [
+      "n22",
+      "refusal",
+      "bias prefix exactly2^508",
+      null,
+      "status4; output/work unchanged"
+    ],
+    [
+      "n23",
+      "refusal",
+      "domain lower>upper",
+      null,
+      "status5; output/work unchanged"
+    ]
+  ],
+  "cases_aggregate": [
+    [
+      "a00",
+      "single rank, sole target",
+      "unchanged domain; absent witnesses"
+    ],
+    [
+      "a01",
+      "both candidate actions allowed for all states",
+      "unchanged domain; no false strict witness"
+    ],
+    [
+      "a02",
+      "lower half-lines including repeated equal cut",
+      "strict tightening only, first tie witness retained"
+    ],
+    [
+      "a03",
+      "upper half-lines including repeated equal cut",
+      "strict tightening only, first tie witness retained"
+    ],
+    [
+      "a04",
+      "two nonempty local intervals with crossed aggregate bounds",
+      "global empty with zero empty_count"
+    ],
+    [
+      "a05",
+      "local empty then later stricter nonempty intervals",
+      "empty list retained and later bounds/witnesses still update"
+    ],
+    [
+      "a06",
+      "illegal target with fixed legal competitor",
+      "mask-selected constant local intervals"
+    ],
+    [
+      "a07",
+      "both complement orientations; inner strict subset of outer",
+      "winning/complement computed inside original domain"
+    ],
+    [
+      "a08",
+      "maximum319 ordered states, signed-zero numeric rank",
+      "all rows retained; count319; 52-empty-family contract remains outside this target"
+    ],
+    [
+      "a09",
+      "initial buffer below minimum",
+      "status1; no writes"
+    ],
+    [
+      "a10",
+      "state count0",
+      "status2; no writes"
+    ],
+    [
+      "a11",
+      "dependent record lengths inconsistent",
+      "status3; no writes"
+    ],
+    [
+      "a12",
+      "last state repeats prior ordinal",
+      "status4 after full prefix validation; still no writes"
+    ],
+    [
+      "a13",
+      "allowed masks violate inclusion",
+      "status4; no writes"
+    ],
+    [
+      "a14",
+      "fixed competitor invalid or target",
+      "status4; no writes"
+    ],
+    [
+      "a15",
+      "winning strict middle interval",
+      "status4; no writes"
+    ]
+  ],
+  "proposed_resources_not_admitted": {
+    "child_cpu_soft_seconds": 30,
+    "child_cpu_hard_seconds": 31,
+    "child_wall_seconds": 45,
+    "parent_observation_wall_seconds": 55,
+    "address_space_bytes": 1073741824,
+    "worker_raw_bytes": 8388608,
+    "parent_archive_bytes": 33554432
+  },
+  "retention_plan": {
+    "compression_required": false,
+    "maximum_input_page_bytes": 12288,
+    "maximum_output_page_bytes": 12288,
+    "maximum_workspace_page_bytes": 4096,
+    "maximum_eight_before_after_reference_buffer_objects_per_case_bytes": 73728,
+    "forty_case_buffer_upper_bytes": 2949120,
+    "retain_complete_canaries": true,
+    "retain_complete_u64_returns": true,
+    "retain_all_reference_and_failure_bytes": true,
+    "build_text_ELF_logs_and_metadata_caps_to_freeze_after_authorized_text_generation": true
+  },
+  "remaining_before_execution": [
+    "root/peer source review",
+    "exact fixture factory and bytes",
+    "one separately admitted source_text emission",
+    "complete retained compiler and current host metadata",
+    "all physical artifact caps",
+    "frozen worker/parent/protocol/request",
+    "root unique admission and dispatch"
+  ]
+}
