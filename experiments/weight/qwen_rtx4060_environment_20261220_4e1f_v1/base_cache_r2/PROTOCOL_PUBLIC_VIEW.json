@@ -1,0 +1,78 @@
+{
+  "complete_copy_policy": "Only newly downloaded successful segments are removed after exact full original model SHA. All earlier event segments, failed partials and receipts remain read-only. One complete model is assembled.",
+  "event_key": "wsp4e1f-qwen-public-base-cache-20261221-r2",
+  "execution_job_id": "1a2967176c5-d253-1c9d",
+  "execution_status": "running at retained observation; full-file success is not yet claimed",
+  "limits": {
+    "AS_bytes": 536870912,
+    "CPU_soft_hard": [
+      180,
+      181
+    ],
+    "NOFILE": 128,
+    "file_bytes": 2147483648,
+    "initial_free_bytes": 8589934592,
+    "outer_timeout_seconds": 9300,
+    "per_attempt_wall_seconds": 300,
+    "remaining_free_bytes": 2147483648,
+    "socket_timeout_seconds": 60,
+    "supervisor_RSS_bytes": 536870912,
+    "wall_acceptance_seconds": 9000
+  },
+  "model": {
+    "bytes": 1746942600,
+    "filename": "model.safetensors-00001-of-00001.safetensors",
+    "sha256": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+    "url": "https://huggingface.co/Qwen/Qwen3.5-0.8B/resolve/2fc06364715b967f1860aea9cf38778875588b17/model.safetensors-00001-of-00001.safetensors"
+  },
+  "network": {
+    "HTTP_retry_statuses": [
+      408,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "attempt_acceptance_wall_seconds": 300,
+    "attempts_per_segment": 3,
+    "concurrency": 4,
+    "event_wall_seconds": 9000,
+    "maximum_initial_requests": 564,
+    "maximum_new_body_bytes": 4712346060,
+    "new_segments": 188,
+    "redirects_per_initial_request": 5,
+    "reused_segments": 21,
+    "segment_bytes": 8388608,
+    "shared_verified_SSL_context": true,
+    "socket_seconds": 60,
+    "strict_partial_content": true
+  },
+  "numeric_framework_imports": 0,
+  "private_paths": "retained in private execution evidence",
+  "recovery_history": {
+    "failure": "Two fixed per-segment transport attempts exhausted, TLS handshake/read timeout; all receipts and partials retained.",
+    "numeric_calls": 0,
+    "prior_CPU_seconds": 21.366417564000002,
+    "prior_event": "wsp4e1f-qwen-public-base-cache-20261220-v1",
+    "prior_failed": true,
+    "prior_job": "1a2965e542e-d253-1b37",
+    "prior_wall_seconds": 457.5133302882314,
+    "reconcile_readonly_job": "1a2966aaa8c-d253-1c17",
+    "remaining_segments": 188,
+    "reuse_complete_bytes": 176160768,
+    "reuse_complete_segments": 21,
+    "reused_inputs_are_read_only": true
+  },
+  "retry_whole_event": false,
+  "schema": "hepta.qwen.immutable.base.segment.cache.protocol.v2",
+  "scientific_calls": 0,
+  "scope": "Public immutable checkpoint byte recovery only. Prior complete ranges are read-only, not copied or redownloaded; original failed event is not restarted. No framework import, tensor deserialization, model/GPU execution, gradient or quality evaluation.",
+  "source_protocol_sha256": "f4e819e70b23b37cec7a6b8c8bf34e04ce596d1521960c036d562e1e206c2626",
+  "source_sha256": "d5186c033cc5a5384c1ea2f664d0c7069cf969ed2890599839a4a6e4a8a8fa79",
+  "source_storage_counts": {
+    "BF16": 873436192,
+    "F32": 2592
+  },
+  "status": "FROZEN_ONCE"
+}
