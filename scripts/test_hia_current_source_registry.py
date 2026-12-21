@@ -72,7 +72,7 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
         result = author.generate(HIA)
         self.assertEqual(result["status"], "SOURCE_SUCCESSOR_REPLAY_PASS")
         self.assertEqual(result["predecessor_source_count"], 3321)
-        self.assertEqual(result["current_source_count"], 3343)
+        self.assertEqual(result["current_source_count"], 3355)
         self.assertTrue(result["whole_predecessor_binding_inverse_exact"])
         self.assertTrue(result["whole_predecessor_map_inverse_exact"])
         self.assertTrue(result["original_registration_unchanged"])
