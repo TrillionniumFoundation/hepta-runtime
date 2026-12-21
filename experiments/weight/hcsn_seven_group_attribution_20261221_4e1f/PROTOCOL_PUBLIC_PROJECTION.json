@@ -1,0 +1,264 @@
+{
+  "RNG": 0,
+  "affinity_policy": "retain inherited allowed set; cgroup CPUQuota100 unchanged",
+  "anchor_group_masks": [
+    0,
+    127,
+    1,
+    2,
+    4,
+    8,
+    16,
+    32,
+    64,
+    126,
+    125,
+    123,
+    119,
+    111,
+    95,
+    63
+  ],
+  "arms": [
+    "raw",
+    "anchor",
+    "add_input",
+    "add_cell_bias",
+    "add_gain_logits",
+    "add_links",
+    "add_initial",
+    "add_readout",
+    "add_offset",
+    "leave_input",
+    "leave_cell_bias",
+    "leave_gain_logits",
+    "leave_links",
+    "leave_initial",
+    "leave_readout",
+    "leave_offset"
+  ],
+  "cell_updates": 15308800,
+  "compiler_version_stdout_identity": {
+    "bytes": 196,
+    "sha256": "4fdff2578428e9c5c08ddd7a0d3079c1a106b1cdaa46e73e46f7cd32b0fb9cad"
+  },
+  "data_inputs": [
+    {
+      "bytes": 862639,
+      "name": "PRIOR_FOUR_ARM_FEATURES_LOGITS.private.bin",
+      "sha256": "a4d55f63304c9115fcb510b9ebe6b224ff076fde54b6d0f4cb7d4cd96bfe1e2b"
+    },
+    {
+      "bytes": 240715,
+      "name": "development_inputs.bin",
+      "sha256": "ea7433fb6da645255eabed3b2ef3540fdb44fcc0e01ddad47335bb6cbd8430d6"
+    },
+    {
+      "bytes": 1526,
+      "name": "trained_anchored_folded.hcsnq",
+      "sha256": "0ceae27ca0dab28d059612fc88d395475e543f349c71c4122eafb3f1204e3f26"
+    },
+    {
+      "bytes": 59816,
+      "name": "trained_anchored_folded.torch_logits.bin",
+      "sha256": "8572e98e2d0d3eb1fa79b4421b91ac9fbd926018ee5b30cc78415d5621c352cc"
+    },
+    {
+      "bytes": 1526,
+      "name": "trained_raw.hcsnq",
+      "sha256": "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299"
+    },
+    {
+      "bytes": 59816,
+      "name": "trained_raw.torch_logits.bin",
+      "sha256": "fd39bbf532769494bf90e38c403e59051c1e5b54415d508e361f314def079505"
+    }
+  ],
+  "decode_calls_max": 16,
+  "draft_pin": {
+    "bytes": 14119,
+    "path": "preparation/PROTOCOL_PREPARED.private.json",
+    "sha256": "3b2bb5c95ef3d2ec623cb736d0ba1b565f000e8841cdd3d4859784e6b8f8fedb"
+  },
+  "driver_wall_seconds": 200,
+  "encode_calls_max": 16,
+  "execution_host": "desktop",
+  "execution_key": "wsp4e1f-hcsn-seven-group-attribution-20261221-r1",
+  "forbidden": [
+    "automatic_retry",
+    "production_weights_write",
+    "services_restart",
+    "new_labels",
+    "parameter_selection",
+    "extra_forward"
+  ],
+  "forwards": 23920,
+  "full_factorial_or_Shapley_claimed": false,
+  "full_frozen_protocol_pin": {
+    "bytes": 14408,
+    "sha256": "63feef136f401f5b96d4959880b764895516e0fe4b4a6bcb1916b4ca186b46dc"
+  },
+  "group_layout": [
+    {
+      "end_exclusive": 20,
+      "first_parameter": 0,
+      "name": "input"
+    },
+    {
+      "end_exclusive": 28,
+      "first_parameter": 20,
+      "name": "cell_bias"
+    },
+    {
+      "end_exclusive": 44,
+      "first_parameter": 28,
+      "name": "gain_logits"
+    },
+    {
+      "end_exclusive": 68,
+      "first_parameter": 44,
+      "name": "links"
+    },
+    {
+      "end_exclusive": 76,
+      "first_parameter": 68,
+      "name": "initial"
+    },
+    {
+      "end_exclusive": 156,
+      "first_parameter": 76,
+      "name": "readout"
+    },
+    {
+      "end_exclusive": 166,
+      "first_parameter": 156,
+      "name": "offset"
+    }
+  ],
+  "host_scope": "Explicit root-authorized desktop target. Old preflight metadata declares this host but remains launch_unknown; it is not claimed to be a successful qualification. New owner must enforce actual source/tool/cgroup/resource guards, and outer h job receipt must bind desktop.",
+  "law_steps": 1913600,
+  "limits": {
+    "cleanup_seconds": 5,
+    "disk_poll_seconds": 0.5,
+    "minimum_free_bytes_before": 1073741824,
+    "minimum_free_bytes_during": 536870912,
+    "monitored_inner_CPU_seconds": 120,
+    "monitored_owned_tree_bytes": 33554432,
+    "pipe_poll_seconds": 0.1,
+    "retained_log_bytes_per_stream": 1048576
+  },
+  "linear_cost_estimate_not_measurement": {
+    "factor": 4,
+    "independent_budget_unchanged": true,
+    "scientific_CPU_seconds": 14.923567999999998
+  },
+  "method": {
+    "bytes": 6718,
+    "path": "METHOD_ZH.md",
+    "sha256": "5ef00a22f52ad742d00b5b98da0c4c40316f5378dfda2c23cf47c39ccec524e2"
+  },
+  "no_extra_rng_training_or_hyperparameter_choice": true,
+  "official_test_candidate_list_changed": false,
+  "official_test_used": false,
+  "one_event_attempt_only": true,
+  "optimizer_calls": 0,
+  "original_fourarm_cpu": {
+    "compile_CPU_seconds": 1.576173,
+    "complete_owner_CPU_seconds": 5.603904851999999,
+    "scientific_CPU_seconds": 3.7308919999999994,
+    "scientific_wall_seconds": 4.053235062863678
+  },
+  "outer_cgroup": {
+    "CPUQuotaPercent": 100,
+    "KillMode": "control-group",
+    "KillSignal": "SIGKILL",
+    "MemoryMax": 1073741824,
+    "RuntimeMax_seconds": 210,
+    "h_owner_wall_seconds": 240
+  },
+  "owner_resource_closure_note": "Final full source/input/output hashes and tree observation precede actual owner CPU/wall acceptance. One-core/1GiB cgroup still bounds descendants; final serialization and outer packing are explicitly separate costs.",
+  "preexecution_engineering_revision": {
+    "original_draft_sha256": "a8eb63842f47bf779608610059ab4a588d764f28d9ea3d490ef6f0e2c05773a4",
+    "scientific_calls_before_revision": 0,
+    "sole_scientific_source_change": "Replace three expect conversions with fixed byte arrays; identical bound-index panic semantics; no arithmetic/arm/threshold change.",
+    "version": 2
+  },
+  "prelaunch_bounds": {
+    "compressed_bytes": 4194304,
+    "members": 64,
+    "uncompressed_bytes": 8388608
+  },
+  "prior_declared_host_evidence": {
+    "bytes": 3520,
+    "path": "inherited/PRIOR_DECLARED_HOST_PROBE_RECEIPTS.private.json",
+    "sha256": "789d6f6a672c0f6f8632553ad8df461ce6d6f25d99e15ae4eb27750418fe4710"
+  },
+  "prior_reference_word_checks": 53820,
+  "projection_only": true,
+  "quality_admission": false,
+  "reference_tolerances": {
+    "anchor_max": 0.0002,
+    "anchor_rms": 3e-05,
+    "argmax_disagreements": 0,
+    "correct_counts": [
+      1135,
+      1357
+    ],
+    "raw_max": 3e-05,
+    "raw_rms": 4e-06
+  },
+  "release_allowed_changes": [
+    "status",
+    "scientific_execution_authorized",
+    "root_release_pin",
+    "draft_pin"
+  ],
+  "reporting": {
+    "14_hybrids_added_to_official_test": false,
+    "all_sixteen_arms": true,
+    "correct_denominator": 1495,
+    "failures_preserved": true,
+    "group_context_gaps": 7,
+    "p_values_or_posthoc_selection": false,
+    "paired_matrix_shape": [
+      16,
+      16
+    ],
+    "prior_data_exposed": true
+  },
+  "root_release_pin": {
+    "bytes": 877,
+    "path": "preparation/ROOT_RELEASE.json",
+    "sha256": "fd73f10ec6ae10be14781b216f6d928c950faf07da595f89aec0598e73d716ac"
+  },
+  "same_dynamics_count_unit": "pair_rows, each full retained state/output comparison",
+  "same_dynamics_word_checks": 5980,
+  "samples": 1495,
+  "schema": "hcsn.seven-group.attribution.protocol.v1",
+  "scientific_data_is_previous_dev": true,
+  "scientific_execution_authorized": true,
+  "source_commit": "dd25ea192c1be82044066706d38d894f74865ee6",
+  "source_manifest": {
+    "bytes": 925,
+    "path": "preparation/SOURCE_MANIFEST.json",
+    "sha256": "79f114ac4a0e0db190f27925942bb47bd430afe8f247f50685fe47cb73e581fc"
+  },
+  "status": "APPROVED_ONCE",
+  "successful_native_outputs": {
+    "feature_logit_file_bytes": 3445999,
+    "model_files": 16,
+    "reference_bit_tolerance": 0,
+    "same_dynamic_pair_rows": [
+      1495,
+      1495,
+      1495,
+      1495
+    ]
+  },
+  "support_identity": {
+    "bytes": 9276,
+    "sha256": "98f043cbb522ab24159c0d979841b65838b056f3ae26522c74f5e0406dcc6ee9"
+  },
+  "ticks": 80,
+  "unit_name": "hepta-wsp4e1f-hcsn-seven-group-attribution-20261221-r1.service"
+}

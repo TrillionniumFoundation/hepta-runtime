@@ -1,0 +1,96 @@
+{
+  "schema": "hepta.hcsn.seven-group.independent-static-review.v1",
+  "reviewer": "/root/ndu_edit_theory",
+  "decision": "NO_BLOCKING_ISSUE_IN_DECLARED_STATIC_SCOPE",
+  "source_root": "/home/agent/wsp_hcsn_seven_group_attribution_preparation_20261221_r1",
+  "reviewed_protocol": {
+    "path": "preparation/PROTOCOL_PREPARED.private.json",
+    "bytes": 14119,
+    "sha256": "3b2bb5c95ef3d2ec623cb736d0ba1b565f000e8841cdd3d4859784e6b8f8fedb"
+  },
+  "source_pins": [
+    {
+      "path": "source/group_attribution.rs",
+      "bytes": 17437,
+      "sha256": "1f8eddaed15736b56158f536ddd47681e5a7ac54c9c074a2c71cb42f506ca104"
+    },
+    {
+      "path": "source/hcsn_qvi.rs",
+      "bytes": 18313,
+      "sha256": "dd67a32894130ac8ea3eac4e6252ba662015fcd0bce209b972b763ed056fed28"
+    },
+    {
+      "path": "source/run_once.py",
+      "bytes": 10788,
+      "sha256": "317b05efbb9d88bb96a7c5ea9bc503b110fa5f2d853fb92372386ff264d834ca"
+    },
+    {
+      "path": "source/bounded_support.py",
+      "bytes": 9276,
+      "sha256": "98f043cbb522ab24159c0d979841b65838b056f3ae26522c74f5e0406dcc6ee9"
+    },
+    {
+      "path": "source/launch_remote_once.py",
+      "bytes": 5320,
+      "sha256": "73bc02d364b6c16e54b55505ec0c9bdd3510bcb4d4cf9092d003fd7def76f822"
+    }
+  ],
+  "method": {
+    "path": "METHOD_ZH.md",
+    "bytes": 6718,
+    "sha256": "5ef00a22f52ad742d00b5b98da0c4c40316f5378dfda2c23cf47c39ccec524e2"
+  },
+  "review_coverage": [
+    "All five scientific/execution source files read. Original hcsn_qvi.rs was fully read in the immediately preceding replay review; its exact SHA was rechecked here and step/law_step call sites reread. The other four new files and full current METHOD/protocol were read after exact Library restoration.",
+    "Seven half-open ranges cover all166 parameters exactly once. Header198+166*8=1526. Anchor masks match fixed raw/anchor/seven-add/seven-leave order; actual stored gain logits and combined links are transplanted without transformation.",
+    "All16 complete model byte artifacts are saved, checked by decode/encode, and tied to parent group bytes before the first forward. Each sequence initializes the corresponding full model and uses the unchanged original dynamics.",
+    "Both reference arms compare1495*(8+10)=26910 original F64 words each to prior fourarm arms0/3. Separate TorchF32 tolerance, argmax and correct-count gates remain. Bad hybrid accuracy is retained rather than rejected as execution failure.",
+    "Four dynamics-invariant readout/offset pairs compare complete final boundary/active/age/escape plus features/events/mass/minimum per row.5980 denotes pair-rows, not raw words or full trajectory replay.",
+    "23920 full forwards,1913600 Model::step/law_step calls and15308800 cell updates are coherent: law_step receives all8cells once per timestep. Partial-forward internal counts remain lower/upper bounds; absent terminal after hard kill is explicitly unknown.",
+    "Fixed A_g/L_g/context-gap formulas are correct for higher-is-better correct-count and negativeCE. Mobius interpretation is endpoint aggregate interaction, not full Shapley or a uniquely identified pairwise mechanism.1495 exposed rows are the observational units.",
+    "All16 results, ordered16x16 paired counts, raw features/logits and model compositions are retained. Finite aggregate check precedes JSON numeric serialization; failed numeric/parity gates do not grant quality admission.",
+    "run_once pins original input/source/tool identities and completed prior fourarm result, requires matching release/draft/event, checks actual unified cgroup memory/quota, and uses create-only output identity. No test path or test roster mutation occurs.",
+    "Child stdout/stderr retention limits are enforced while draining to EOF; command receipts preserve attempted/started/completed status. Source/input/output hashing and final tree observation precede final owner CPU/wall/resource acceptance.120CPU/200driver/90science/60build/30version limits remain.",
+    "Launcher owns one separately bounded systemd user unit with1core/1GiB/210s/KillModecontrol-group/Restartno. Its output root and archive use create-only identities. Lost outer observation must reconcile that same unit, never restart or infer zero science.",
+    "Preparation status remains unauthorized. This review is not a release, compile result, runtime qualification, or model-quality result."
+  ],
+  "blocking_findings": [],
+  "nonblocking_findings": [
+    {
+      "id": "N01",
+      "scope": "Report completeness only",
+      "detail": "METHOD promises per-class recall; current RESULT serializes confusion matrix, label_counts and macro recall, not an explicit per-class recall vector. Every per-class value is exactly reconstructible from retained counts. The final descriptive report should show that derived vector or narrow the wording; no model rerun is necessary."
+    },
+    {
+      "id": "N02",
+      "scope": "Count label only",
+      "detail": "Protocol retains legacy key same_dynamics_word_checks=5980 but immediately declares unit pair_rows, and source uses same_dynamics_pair_rows_expected. Reports should consistently say5980 pair-row comparisons; do not label5980 individual words or full trajectories."
+    }
+  ],
+  "limits": [
+    "Remote staging, actual Rust/Python runtime identity, complete toolchain closure, actual cgroup enforcement and final outer termination are not observed by static review and remain execution gates.",
+    "No dev/model tensor payload or official test data was read for this review; input identity is the supplied pinned protocol, with runtime payload verification deferred to the original owner.",
+    "Full retained trajectory identity is not tested by same_dynamics; it compares the complete final state and retained aggregate outputs. The original source byte identity and semantic separation justify the intended readout-only invariant.",
+    "Current protocol3b2bb5c9 includes explicit desktop declaration; the earlier1ecd... message is not substituted for current bytes.",
+    "No inference about generalization, NDU improvement, weights-only superiority, or standalone correctness of analytic physics follows from this attribution design."
+  ],
+  "operations": {
+    "source_full_reads": 5,
+    "method_and_protocol_full_reads": 2,
+    "source_and_metadata_hashes": true,
+    "compiler": 0,
+    "framework_imports": 0,
+    "model_construct": 0,
+    "model_forward": 0,
+    "DP": 0,
+    "optimizer": 0,
+    "intervention_artifact_generation": 0,
+    "official_test_payload_reads": 0
+  },
+  "recovery": {
+    "original_local_read_attempt": "transport disconnected before process creation",
+    "restored_source_provider": "wsp_literature original LibraryR2 package",
+    "scientific_rerun": false
+  }
+}
+
