@@ -1,0 +1,18 @@
+--- v1/row_cases.py
++++ v2/row_cases.py
+@@ -114,11 +114,11 @@
+                            [_assert_row(0, PRODUCTS_OFFSET + 8, ONE),
+                             _assert_row(0, PREFIXES_OFFSET + 16, 0)]))
+     q, s = _base()
+-    q[0], q[48] = ONE, HALF_ULP_ONE
+-    s[0][0][0] = ONE
++    q[0], q[1], q[48] = ONE, SIGN | ONE, HALF_ULP_ONE
++    s[0][0][0:2] = [ONE, ONE]
+     cases.append(_positive(NAMES[14], q, s,
+-                           [_assert_row(0, PREFIXES_OFFSET + 48 * 8, ONE),
+-                            (output_state_offset(0) + 24, ONE)]))
++                           [_assert_row(0, PREFIXES_OFFSET + 48 * 8, 0),
++                            (output_state_offset(0) + 24, HALF_ULP_ONE)]))
+     q, s = _base()
+     q[:48], q[48] = [ONE] * 48, SIGN | ONE
+     s[0][0][:] = [ONE if k % 2 == 0 else SIGN | ONE for k in range(48)]

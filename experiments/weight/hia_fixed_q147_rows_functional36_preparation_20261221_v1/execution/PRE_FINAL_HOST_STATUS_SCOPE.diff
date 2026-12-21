@@ -1,0 +1,12 @@
+--- unexecuted_draft_v0/qualify_rows.py
++++ final/qualify_rows.py
+@@ -250,7 +250,8 @@
+     imported = check_imports(p)
+     after,after_mxcsr = RUNTIME["fenv"].get()
+     RUNTIME["fenv"].require_default_controls(after,after_mxcsr)
+-    need(after_mxcsr == mxcsr, "original complete MXCSR at successful end")
++    need((after_mxcsr & 0xFFC0) == (mxcsr & 0xFFC0),
++         "default controls at host boundaries; whole target-call MXCSR checked per case")
+     need(RUNTIME["fenv"].counts() == {"fegetenv_intents":146,"fegetenv_returns":146,
+           "fesetenv_intents":72,"fesetenv_returns":72}, "complete fenv count")
+     ev.json("HOST_PROFILE_AFTER.json", {"fenv_hex":after.hex(),"mxcsr":after_mxcsr,
