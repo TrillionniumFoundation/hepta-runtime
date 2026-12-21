@@ -10,6 +10,7 @@ native execution observation or portable subjects manifest is manufactured.
 from __future__ import annotations
 
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha1
 import importlib.util
 from pathlib import Path
@@ -23,6 +24,58 @@ PATH = Path(__file__).with_name("hia_arm64_subject_export.py")
 SPEC = importlib.util.spec_from_file_location("hia_arm_subject_export_control", PATH)
 export = importlib.util.module_from_spec(SPEC)
 exec(compile(PATH.read_bytes(), str(PATH), "exec"), export.__dict__)
+
+
+class ProducerProgressControls(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.path = Path(temporary.name) / "progress.jsonl"
+        self.progress = export.ProducerProgress(self.path, "arm64-apple-macos13")
+
+    def test_parallel_lanes_keep_complete_ordered_observations(self):
+        def lane(index):
+            for stage in ("fixture_started", "candidate_imported", "object_emitted", "fixture_complete"):
+                self.progress.record(stage, lane=index, fixture="fixed_fixture")
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            list(executor.map(lane, range(export.LANES)))
+        rows = [export.document(raw) for raw in self.path.read_bytes().splitlines()]
+        self.assertEqual([row["sequence"] for row in rows], list(range(1, 13)))
+        times = [int(row["elapsed_ns"]) for row in rows]
+        self.assertEqual(times, sorted(times))
+        self.assertGreaterEqual(times[0], 0)
+        for row in rows:
+            self.assertEqual(set(row), {"schema", "target", "stage", "sequence",
+                                        "elapsed_ns", "lane", "fixture"})
+            self.assertEqual(row["schema"], "hepta.runtime.arm64-producer-progress.v1")
+            self.assertEqual(row["target"], "arm64-apple-macos13")
+        self.assertEqual(self.progress.bytes, self.path.stat().st_size)
+
+    def test_free_form_data_and_other_lanes_are_refused_before_write(self):
+        for stage, fields in (("/private/request", {}), ([], {}),
+                              ("fixture_started", {"lane": True}),
+                              ("fixture_started", {"lane": export.LANES}),
+                              ("fixture_started", {"fixture": "/private/token"}),
+                              ("fixture_started", {"fixture": "x" * 65})):
+            with self.subTest(stage=stage, fields=fields), self.assertRaisesRegex(RuntimeError, "closed progress"):
+                self.progress.record(stage, **fields)
+        self.assertEqual(self.path.read_bytes(), b"")
+
+    def test_event_bound_preserves_the_existing_observations(self):
+        for _ in range(export.ProducerProgress.MAX_EVENTS):
+            self.progress.record("lane_started", lane=0)
+        original = self.path.read_bytes()
+        self.assertLessEqual(len(original), export.ProducerProgress.MAX_BYTES)
+        with self.assertRaisesRegex(RuntimeError, "event bound"):
+            self.progress.record("target_complete")
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_changed_progress_is_not_appended_or_replaced(self):
+        self.progress.record("target_started")
+        self.path.write_bytes(b"changed observation\n")
+        with self.assertRaisesRegex(RuntimeError, "progress file changed"):
+            self.progress.record("source_verified")
+        self.assertEqual(self.path.read_bytes(), b"changed observation\n")
 
 
 def worker_metadata():
@@ -410,7 +463,8 @@ class FullSourceControls(unittest.TestCase):
                        "e3ff51605c1bb3cdfce11f734d9b73096b1fa20b",
                        "efbeb39027b18b8ac28270306b69e5f94f89b881",
                        "f066ca67032d79335116abbe2d049a420a5e37f8",
-                       "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631"):
+                       "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
+                       "33b52a51611db690e2693d859ec829313391d093"):
             self.assertEqual(export.selected_hepta_source(commit), commit)
 
     def test_unreviewed_or_implicit_source_cannot_select_a_pair(self):
@@ -422,6 +476,7 @@ class FullSourceControls(unittest.TestCase):
                        "efbeb390", "EFBEB39027B18B8AC28270306B69E5F94F89B881",
                        "f066ca67", "F066CA67032D79335116ABBE2D049A420A5E37F8",
                        "7404591a", "7404591AE8CBC57EA5BBDC1E36BD3ACA1FF4A631",
+                       "33b52a51", "33B52A51611DB690E2693D859EC829313391D093",
                        "96cf8b3f1d0a24d6eb5bc63300ad2d38eed0f043"):
             with self.subTest(commit=commit):
                 with self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
@@ -435,7 +490,8 @@ class FullSourceControls(unittest.TestCase):
                        "e3ff51605c1bb3cdfce11f734d9b73096b1fa20b",
                        "efbeb39027b18b8ac28270306b69e5f94f89b881",
                        "f066ca67032d79335116abbe2d049a420a5e37f8",
-                       "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631")
+                       "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
+                       "33b52a51611db690e2693d859ec829313391d093")
         for selected, actual in ((selected, actual) for selected in reviewed
                                  for actual in reviewed if selected != actual):
             with self.subTest(selected=selected, actual=actual):

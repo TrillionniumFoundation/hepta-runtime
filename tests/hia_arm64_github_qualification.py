@@ -23,7 +23,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HEPTA_SOURCE = "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631"
+HEPTA_SOURCE = "33b52a51611db690e2693d859ec829313391d093"
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
 TARGET = "arm64-apple-macos13"
 TARGETS = (TARGET, "aarch64-linux-android")
@@ -36,13 +36,13 @@ DIAGNOSTIC_FILES = ("report.json",) + tuple(
     for target in ("macos", "android")
     for name in ("owned-return.json", "owner-receipt.json", "producer.stdout.json",
                  "producer.stderr.log", "owner-receipt.json.stderr.log",
-                 "installation.stdout", "installation.stderr")
+                 "installation.stdout", "installation.stderr", "progress.jsonl")
 )
 EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "5202adef71ecadf242565e95e0df53583905926446cb6d903345ca8f4cbe5ce5",
+        EXPORTER: "fcf301efe401c2d3233e509b886561c0a92dac4d24e58b4e2296b5f5f4e7ddad",
         "tests/hia_native_helper_mcp_integration.py": "4b49b8d8e98855b743c50de042d15e2d72140a224edf6fe722cf3f5e5aeb8006",
         "tests/hia_complete_pipeline_mcp_integration.py": "ac74351f0db5ebf12e536d3fc9023231c145188acf8a26ddf66a1b60c4866a6c",
     },

@@ -120,9 +120,9 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631`](https://github.com/TrillionniumFoundation/Hepta/commit/7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631).
-Runtime embeds its exact 451,039-byte default catalog:
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+[`33b52a51611db690e2693d859ec829313391d093`](https://github.com/TrillionniumFoundation/Hepta/commit/33b52a51611db690e2693d859ec829313391d093).
+Runtime embeds its exact 451,075-byte default catalog:
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -135,15 +135,28 @@ selected installation. See [current source-pair qualification](HIA_SOURCE_PAIR_I
 
 ### Catalog behavior and retained observations
 
-All twelve caller input schemas retain their original JSON values. The
-complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
-descriptions for that finite route; those definitions remain intact. The current
-scalar-call execution increment added the evaluate/adopt descriptions and optional
-execution marker with mutual exclusion from the selfhost execution marker.
-The current increment adds the scalar-call Core equivalence method and its
-baseline/claim/checker constraints in three verification result branches. The
-preceding 440,719-byte EBE catalog remains an exact retained-owner view; its
-original scalar and complete-source selections remain observable.
+The current increment adds only the explicit `hia-asm.v2` format to ordinary
+`hia_candidate` import. The other eleven input schemas, every result schema,
+tool description and annotation retain the exact prior values. The new surface
+syntax normalizes to the existing Core representation and canonical
+`hia-asm.v1` output; it does not select an optimizer or grant execution
+authority. The separate `c703-native-v1` family does not accept v2.
+
+The preceding 451,039-byte `6b6800…5e18` catalog is retained byte for byte as
+`hia_tool_catalog_retained_6b68_v1.json`. Only an already bound original owner
+may use that view. It keeps its original Typed, complete-source, scalar-call
+execution and Core-equivalence result observations. It does not admit fresh
+requests or v2 input, and does not transfer a historical qualification to this
+source pair.
+
+The earlier complete-source increment from `967184…e771` to `4a5af01c…98abf`
+added three descriptions for that finite route; those definitions remain intact.
+The scalar-call execution increment added the evaluate/adopt descriptions and
+optional execution marker with mutual exclusion from the selfhost execution
+marker. The subsequent `6b6800…5e18` increment added the scalar-call Core
+equivalence method and its baseline/claim/checker constraints in three
+verification result branches. The 440,719-byte EBE catalog remains an exact
+retained-owner view with its original scalar and complete-source selections.
 See [the explicit scalar-call profile](HIA_SCALAR_CALL_EXECUTION_MCP.md) and
 [its administrator example](../config/hia-worker-scalar-call-execution.example.json).
 Only `hia_emit` and `hia_verify` result schemas gain the explicit

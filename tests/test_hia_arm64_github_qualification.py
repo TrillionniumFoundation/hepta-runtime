@@ -195,11 +195,15 @@ class ProducerDiagnosticControls(unittest.TestCase):
         raw = b'{"status":"OWNED_PROCESS_TIMED_OUT","timed_out":true}\r\n'
         name = "targets/macos/owned-return.json"
         route.create(self.export / name, raw)
+        progress_name = "targets/macos/progress.jsonl"
+        progress = b'{"schema":"hepta.runtime.arm64-producer-progress.v1","stage":"candidate_imported"}\n'
+        route.create(self.export / progress_name, progress)
         before = (self.export / name).stat()
         with patch.object(route.subprocess, "run", side_effect=AssertionError("no process launch")), \
                 patch.object(route.subprocess, "check_output", side_effect=AssertionError("no command")):
             result = self.retain()
         self.assertEqual((self.output / name).read_bytes(), raw)
+        self.assertEqual((self.output / progress_name).read_bytes(), progress)
         self.assertEqual(result["files"][name], {
             "state": "retained", "bytes": len(raw), "sha256": route.digest(raw)})
         self.assertEqual(result["files"]["targets/android/owned-return.json"], {"state": "missing"})
@@ -216,7 +220,8 @@ class ProducerDiagnosticControls(unittest.TestCase):
         sentinel = b"synthetic-private-request-must-not-be-copied"
         for name in (".private/ssh-private-key", "requests/macos.json",
                      "targets/macos/owner-receipt.json.request.json",
-                     "targets/macos/runtime-config.json", "targets/other/owned-return.json"):
+                     "targets/macos/runtime-config.json", "targets/macos/lane-0/calls.jsonl",
+                     "targets/other/owned-return.json"):
             route.create(self.export / name, sentinel)
         result = self.retain()
         self.assertEqual(result["retained_files"], 0)

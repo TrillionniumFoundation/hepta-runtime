@@ -17,7 +17,7 @@ and finishes with the original strict `RetainedScalarSubjects` consumer.
 ## Current source selection
 
 The active ARM workflow and driver select Hepta
-`7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631`, together with the exact Runtime
+`33b52a51611db690e2693d859ec829313391d093`, together with the exact Runtime
 candidate commit recorded by the run. This matches the common, audited and
 explicit product routes described in
 [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
@@ -40,7 +40,8 @@ The operator explicitly selects one of these complete Hepta revisions:
 | `e3ff51605c1bb3cdfce11f734d9b73096b1fa20b` | Retained source pairing with its own export requirements |
 | `efbeb39027b18b8ac28270306b69e5f94f89b881` | Retained integrated pairing with its own qualification |
 | `f066ca67032d79335116abbe2d049a420a5e37f8` | Retained integrated pairing with its own qualification |
-| `7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631` | Current active pairing, requiring a fresh complete export |
+| `7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631` | Retained integrated pairing with its own qualification |
+| `33b52a51611db690e2693d859ec829313391d093` | Current active pairing, requiring a fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
@@ -163,6 +164,15 @@ artifact readbacks, final Worker terminal observations and source rechecks
 are inside the target's single original 180-second owner. The two target
 owners are independent original invocations. An incomplete target is not
 retried under another key or granted more time by this driver.
+
+Each target retains a diagnostic `progress.jsonl` with at most 128 events
+and 64 KiB. Its three lanes serialize bounded unbuffered appends and record
+only closed stage/target names, a lane index, constrained fixture identifiers
+and monotonic elapsed time. Symlinked, nonordinary, differently owned, multiply linked or unexpected-length
+progress files are refused. The log contains no source, request parameters, private
+paths or results. It adds no retries and changes none of the eleven subjects,
+868 cases, source checks, deadlines or terminal requirements. A final progress
+event cannot qualify a producer or device.
 
 The process owner's local ECHILD result is not used to infer that remote
 workers ended. The driver also compares the complete durable Runtime job

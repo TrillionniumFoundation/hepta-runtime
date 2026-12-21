@@ -4,8 +4,8 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631`. This exact source contains the default 451,039-byte catalog
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
+`33b52a51611db690e2693d859ec829313391d093`. This exact source contains the default 451,075-byte catalog
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
@@ -21,7 +21,15 @@ Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
 historical runs retain their original identity and catalog. The active source
 pin advances with the catalog transition; no old pass qualifies the new pair.
-The preceding `ebe67b7b…d82d106` catalog stays available only for observation of
+The preceding 451,039-byte `6b6800…5e18` catalog stays available only for
+observation of already retained original owners. It preserves their original
+Typed, complete-source, scalar-call and Core-equivalence result schemas, and
+continues to reject `hia-asm.v2`. The current catalog changes only ordinary
+import's explicit format enum; canonical assembly output remains `hia-asm.v1`.
+No other input or result schema changes in this increment. The separate
+`c703-native-v1` contract is unchanged and rejects v2.
+
+The earlier `ebe67b7b…d82d106` catalog stays available only for observation of
 already retained original owners, including its original scalar-call execution
 and complete-source profiles. Its proof schema does not acquire the new scalar
 Core equivalence method. The earlier `4a5af01c…98abf` view retains complete-source
@@ -56,8 +64,9 @@ unchanged.
 
 The current Hepta pin includes complete-source candidate selection, optional
 complete discovery-resource reads, and the independently checked ARM stack-fault
-normalization. Its catalog additionally describes the actual scalar-call Core
-equivalence checker in all three verification result branches. Runtime retains
+normalization. Its catalog preserves the actual scalar-call Core equivalence
+checker in all three verification result branches and explicitly admits the v2
+assembly surface through ordinary import. Runtime retains
 the exact earlier catalog bytes for old owners and binds new established results
 to the selected scalar-call profile and pinned solver identity.
 

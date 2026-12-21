@@ -124,8 +124,38 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
-    def _without_scalar_call_equivalence(self, actual):
+    def _without_hia_asm_v2(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] == "hia_candidate":
+            formats = actual["inputSchema"]["properties"]["change"]["oneOf"][0][
+                "properties"]["format"]["enum"]
+            self.assertEqual(formats, [
+                "hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1"])
+            formats.remove("hia-asm.v2")
+        return actual
+
+    def test_asm_v2_changes_only_current_ordinary_import(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b68_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451039)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(set(current), set(prior))
+        for name, original in prior.items():
+            with self.subTest(tool=name):
+                restored = self._without_hia_asm_v2(current[name])
+                restored.pop("title")
+                self.assertEqual(canonical(restored), canonical(original))
+        c703 = next(tool for tool in registered_tools("c703-native-v1")
+                    if tool["name"] == "hia_candidate")
+        formats = c703["inputSchema"]["properties"]["change"]["oneOf"][0][
+            "properties"]["format"]["enum"]
+        self.assertNotIn("hia-asm.v2", formats)
+
+    def _without_scalar_call_equivalence(self, actual):
+        actual = self._without_hia_asm_v2(actual)
         if actual["name"] != "hia_verify":
             return actual
         method = "independent_scalar_call_core_equivalence"
@@ -226,9 +256,10 @@ class BuildContractProfileTests(unittest.TestCase):
         from hia_mcp_catalog import catalog_path
         # The current family adds the keyed slot snapshot and the explicit
         # scoped scalar-call checker method to its reviewed output schema.
+        # Only the current ordinary import also admits explicit hia-asm.v2.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18",
+            "default": "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

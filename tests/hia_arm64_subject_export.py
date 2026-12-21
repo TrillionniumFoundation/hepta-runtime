@@ -40,6 +40,7 @@ HEPTA_SOURCES = frozenset({
     "efbeb39027b18b8ac28270306b69e5f94f89b881",
     "f066ca67032d79335116abbe2d049a420a5e37f8",
     "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
+    "33b52a51611db690e2693d859ec829313391d093",
 })
 PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
 SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
@@ -137,6 +138,61 @@ def create_file(path, raw):
         stream.write(raw)
         stream.flush()
         os.fsync(stream.fileno())
+
+
+class ProducerProgress:
+    """Bounded phase observations survive an original-owner timeout.
+
+    Records contain only closed phase names, fixed fixture identifiers and
+    elapsed time. They never carry requests, configuration, results or authority.
+    """
+
+    MAX_EVENTS = 128
+    MAX_BYTES = 64 << 10
+    STAGES = frozenset({
+        "target_started", "source_verified", "owners_verified", "lane_started",
+        "discovery_complete", "fixture_started", "context_created", "source_uploaded",
+        "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
+        "business_workers_retained", "fixture_complete", "lane_complete",
+        "terminal_inventory_started", "terminal_inventory_complete",
+        "source_rechecked", "target_complete",
+    })
+
+    def __init__(self, path, target):
+        require(target in ("arm64-apple-macos13", "aarch64-linux-android"),
+                "closed progress target required")
+        self.path, self.target = path, target
+        self.started = time.monotonic_ns()
+        self.events = self.bytes = 0
+        self.lock = Lock()
+        create_file(path, b"")
+
+    def record(self, stage, *, lane=None, fixture=None):
+        require(type(stage) is str and stage in self.STAGES
+                and (lane is None or type(lane) is int and 0 <= lane < LANES)
+                and (fixture is None or type(fixture) is str
+                     and re.fullmatch("[A-Za-z_][A-Za-z0-9_]{0,63}", fixture)),
+                "closed progress phase, lane and fixture identifiers required")
+        with self.lock:
+            require(self.events < self.MAX_EVENTS, "producer progress event bound exceeded")
+            row = {"schema": "hepta.runtime.arm64-producer-progress.v1",
+                   "target": self.target, "stage": stage, "sequence": self.events + 1,
+                   "elapsed_ns": str(time.monotonic_ns() - self.started)}
+            if lane is not None:
+                row["lane"] = lane
+            if fixture is not None:
+                row["fixture"] = fixture
+            raw = wire(row)
+            require(self.bytes + len(raw) <= self.MAX_BYTES, "producer progress byte bound exceeded")
+            descriptor = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+            with os.fdopen(descriptor, "ab", buffering=0) as stream:
+                info = os.fstat(stream.fileno())
+                require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
+                        and info.st_nlink == 1 and info.st_size == self.bytes,
+                        "producer progress file changed")
+                require(stream.write(raw) == len(raw), "producer progress write incomplete")
+            self.events += 1
+            self.bytes += len(raw)
 
 
 def put_bundle(root, name, raw):
@@ -433,8 +489,9 @@ def fixture_workload(fixture):
 
 
 def produce_fixture(support, session, transport, config, pins, selection, fixture, fixture_bytes,
-                    bundle, output, journal):
+                    bundle, output, journal, *, progress, lane_index):
     name = fixture["name"]
+    progress.record("fixture_started", lane=lane_index, fixture=name)
     directory = output / name
     directory.mkdir(mode=0o700)
     raw_core = fixture_bytes[name + ".core.json"]
@@ -444,12 +501,15 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     frozen, budget = support.freeze_observed_context(session, fixture_workload(fixture),
         state_root=config["hia_worker"]["state_root"], label=name,
         objective=objective, budget={"max_total_wall_ms": CONTEXT_WALL_MS})
+    progress.record("context_created", lane=lane_index, fixture=name)
     source = session.artifact(raw_core.decode("utf-8"))
     require(source["sha256"] == digest(raw_core), "ordinary artifact upload changed exact fixture bytes")
+    progress.record("source_uploaded", lane=lane_index, fixture=name)
     imported = session.client.result("hia_candidate", session.arguments(change={
         "kind": "import", "format": "core-json", "source": source}))
     import_call = deepcopy(session.client.records[-1])
     candidate = imported["candidate"]
+    progress.record("candidate_imported", lane=lane_index, fixture=name)
     admitted = session.verify(candidate)
     admission_call = deepcopy(session.client.records[-1])
     require(admitted.get("hosted_scalar_object_owner_profile") == PROFILE
@@ -460,11 +520,13 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
             and admitted["checks"][0]["claim"] == "core_admission"
             and admitted["checks"][0]["status"] == "proved",
             "actual Core admission failed or selected a machine-proof claim")
+    progress.record("core_admitted", lane=lane_index, fixture=name)
     emitted = session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
     emission_call = deepcopy(session.client.records[-1])
     budget["emission_observed_unix_ns"] = str(time.time_ns())
     require(int(budget["emission_observed_unix_ns"]) - int(budget["context_created_unix_ns"])
             <= CONTEXT_WALL_MS * 1000000, "original fixture context budget expired before object publication")
+    progress.record("object_emitted", lane=lane_index, fixture=name)
     # Finish the original mutating requests before readback; readback still has
     # to finish inside the original per-target process-owner qualification.
     require(session.read(source) == raw_core, "original raw source readback differs from the exact fixture")
@@ -473,6 +535,7 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     receipt = session.read(emitted["build_receipt"])
     obj = session.read(emitted["native_artifact"])
     verification = session.read(admitted["verification_receipt"])
+    progress.record("readback_complete", lane=lane_index, fixture=name)
     create_file(directory / "verification-receipt.json", verification)
     create_file(directory / "context-budget.json", wire(budget))
     create_file(directory / "original-business-calls.json", wire([import_call, admission_call, emission_call]))
@@ -484,6 +547,7 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
         support, transport, config, emission_call, pins, directory, journal, "emit-worker")
     require(len({row["owner_id"] for row in (import_binding, admission_binding, emit_binding)}) == 3,
             "three distinct original business requests lost their own workers")
+    progress.record("business_workers_retained", lane=lane_index, fixture=name)
     prefix = "targets/" + selection["label"] + "/" + name + "/"
     row = {"name": name, "target": selection["target"],
         "raw_core": existing_ref(bundle, "fixtures/" + name + ".core.json", raw_core),
@@ -498,6 +562,7 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
             ("worker_request", "emit-request.json", emit_stdin),
             ("worker_report", "emit-report.json", emit_stdout)):
         row[key] = put_bundle(bundle, prefix + filename, raw)
+    progress.record("fixture_complete", lane=lane_index, fixture=name)
     return row, {"name": name, "context": frozen["context"], "source": source,
         "candidate": candidate, "import": import_binding, "core_admission": admission_binding,
         "emit": emit_binding, "verification_receipt_sha256": digest(verification),
@@ -584,6 +649,8 @@ def produce_target(argv):
     hepta_source = selected_hepta_source(request["sources"]["hepta"]["commit"])
     runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
+    progress = ProducerProgress(output / "progress.jsonl", request["selection"]["target"])
+    progress.record("target_started")
     support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
     environment = common.preserved_environment(os.environ)
     sources = {"runtime": support.source_identity(runtime_source, request["sources"]["runtime"]["commit"]),
@@ -604,6 +671,7 @@ def produce_target(argv):
             and digest(wire(source_map)) == request["source_manifest_sha256"]
             and read_original(bundle / "source-manifest.json") == wire(source_map),
             "complete producer source manifest differs from the original target request")
+    progress.record("source_verified")
     config_raw = read_original(Path(request["config_path"]))
     require(digest(config_raw) == request["config_sha256"], "original Runtime configuration changed")
     config = document(config_raw)
@@ -625,6 +693,7 @@ def produce_target(argv):
             and "native_helpers_manifest" not in config["hia_worker"]
             and "native_helpers_sha256" not in config["hia_worker"],
             "target must select exactly the six original Core-only host owners")
+    progress.record("owners_verified")
     require(not list((Path(config["state_dir"]) / "jobs").glob("*.json")),
             "target producer requires a new controller namespace, never a retry of an unknown run")
     workload, fixture_bytes = fixtures(), fixture_files()
@@ -652,6 +721,7 @@ def produce_target(argv):
                         cwd=runtime_source, env=environment, timeout=QUALIFICATION_SECONDS)
 
     def lane(index):
+        progress.record("lane_started", lane=index)
         rows, bindings = [], []
         selected = lanes[index]
         lane_output, lane_config = selected["output"], selected["config"]
@@ -672,10 +742,12 @@ def produce_target(argv):
                 with discovery_lock:
                     session = Session(client, prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
                     validate_discovery(session, pins, selection)
+                progress.record("discovery_complete", lane=index)
                 report["tools_list"] = listing
                 for fixture in workload[index::LANES]:
                     row, binding = produce_fixture(support, session, transport, lane_config, pins, selection,
-                        fixture, fixture_bytes, bundle, lane_output, journal)
+                        fixture, fixture_bytes, bundle, lane_output, journal,
+                        progress=progress, lane_index=index)
                     rows.append(row)
                     bindings.append(binding)
                 report["status"] = "CAPTURED"
@@ -695,6 +767,7 @@ def produce_target(argv):
                     report["status"] = "HOLD"
             create_file(lane_output / "capture.json", wire(report))
         require(report["status"] == "CAPTURED", "producer Runtime did not close successfully")
+        progress.record("lane_complete", lane=index)
         return rows, bindings, client.records
 
     # Separate streams, controller ownership and request-key namespaces, with
@@ -707,7 +780,9 @@ def produce_target(argv):
             "original target did not produce exactly the eleven portable fixtures")
     for selected, group in zip(lanes, groups):
         selected["calls"] = group[2]
+    progress.record("terminal_inventory_started")
     inventory = retain_terminal_inventory(support, open_transport, lanes, pins, output)
+    progress.record("terminal_inventory_complete")
     after_identity, after_map = full_source_manifest(hepta, hepta_source)
     require(after_identity == source_identity and after_map == source_map
             and support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
@@ -718,6 +793,7 @@ def produce_target(argv):
             and read_original(Path(request["cold_report"])) == cold_raw
             and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
             "original source, binary, configuration or six-owner inputs changed during target production")
+    progress.record("source_rechecked")
     report = {"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
         "request_sha256": digest(request_raw), "sources": sources, "qualification_sources": qualification_sources,
         "source_manifest_sha256": request["source_manifest_sha256"], "installation": pins,
@@ -728,6 +804,7 @@ def produce_target(argv):
         "target_native_calls": 0, "machine_proof_selected": False, "subjects_published": False}
     raw_report = wire(report)
     create_file(output / "capture.json", raw_report)
+    progress.record("target_complete")
     sys.stdout.buffer.write(wire({"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
                                  "report_sha256": digest(raw_report)}))
     sys.stdout.buffer.flush()

@@ -5,7 +5,7 @@
 The additional `hia-arm64-retained-subjects.yml` workflow connects the existing
 Linux ordinary-MCP exporter to the unchanged macOS retained-subject consumer.
 It selects Runtime's exact event head and Hepta
-`7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631`. It runs on a branch named
+`33b52a51611db690e2693d859ec829313391d093`. It runs on a branch named
 `qualification/hia-arm64-*`, a matching pull request, or an explicit dispatch.
 It does not cancel or replace existing product, Worker, proof or device gates.
 
@@ -22,9 +22,11 @@ Apple SDK path and version are observed; its full tree is not claimed hashed.
 
 ## Original sources and budgets
 
-The wrapper pins the original exporter, support drivers, cold replay, Linux
-process owner, retained reader, Mac consumer and capture implementation. None
-is changed by this workflow. Both full Git trees are compared with every
+The wrapper pins the reviewed exporter, support drivers, cold replay, Linux
+process owner, retained reader, Mac consumer and capture implementation. The
+exporter's bounded progress observations are a source change; its workload,
+acceptance rules and original owner budgets remain unchanged. Both full Git
+trees are compared with every
 tracked blob and mode before and after the route. Catalog bytes must match.
 Untracked source/import files are rejected. Only Git metadata and Runtime's
 normal `target` directory are excluded. An `assume-unchanged` flag cannot hide
@@ -77,7 +79,7 @@ raw pre/post loaded-code/mapping/call observations.
 The Linux diagnostic artifact also retains the original producer return,
 owner receipt, producer stdout/stderr, supervisor stderr and installation
 stdout/stderr for the fixed `macos` and `android` targets. Collection runs after
-the original exporter returns, including failure, and reads at most 15 fixed
+the original exporter returns, including failure, and reads at most 17 fixed
 files of at most 1 MiB each. Empty original streams are retained. Missing,
 oversized, changed or nonordinary files are recorded as unavailable; they are
 never replaced with partial output or read again. Private SSH/controller state,
@@ -85,6 +87,15 @@ configuration files and supervisor request environments are outside this list.
 The new destination is disjoint from the original output, and retained bytes
 keep their original hashes. `OBSERVATIONS_RETAINED` grants no producer or device
 qualification and does not restart or signal any process.
+
+Each target's additional `progress.jsonl` records at most 128 events and
+64 KiB. A lock serializes the three lanes; each bounded append is written
+unbuffered to an owned, ordinary, single-link file. Only closed stage/target
+names, the lane index, a constrained fixture identifier and monotonic elapsed
+time are recorded. Source text, call parameters, results, private paths and
+request environments are excluded. The final `target_complete` event is
+diagnostic only and cannot replace the original owner, Worker terminals or
+portable-subject consumer.
 
 The first workflow run at Runtime `30e6f0f1c6c49c1aa311a12eaa8dbaa09835404e`
 ([run 50561927902](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50561927902))
@@ -94,6 +105,15 @@ That run's artifact contained only the top-level export failure, so it does
 not establish whether the owner hit its deadline, a child failed, or cleanup
 was refused. The additional custody step closes that diagnostic omission for
 future original runs; the failed run remains a failed run.
+
+The later Runtime `20bc44abc8402470189c71130c65c74b4d5ddbb5`
+[run 50666514964](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50666514964)
+retained the actual failing owner: the first macOS-target producer reached
+`QUALIFICATION_TIMEOUT` at its unchanged 180-second bound, returned -9 and
+completed cleanup in 53,396,924 ns. Its original streams were empty. The
+Android producer had not started, and no target-device instruction executed.
+The new bounded progress file identifies the stage of a future failure; it
+does not revise that original outcome or establish that the timeout is fixed.
 
 Native PASS covers this source/run's scalar objects: complete final Mach-O
 text equality, loaded bytes before/after calls, actual RX mapping permissions,
@@ -114,6 +134,8 @@ synthetic metadata for source/file/run identity, changed limits or workload,
 missing terminals, absolute deadline, late/nonzero returns and exact failure
 stream retention. Additional diagnostic controls check closed file selection,
 unchanged source bytes, missing or oversized originals, unsafe links, changed
-reads without retries and source/run mismatch. They emit no ARM objects and
+reads without retries and source/run mismatch. Progress controls verify
+parallel ordering, closed fields, the byte/event bounds and refusal of
+unexpected-length files. They emit no ARM objects and
 establish no device PASS.
 Both real jobs must still reach their own successful original terminals.
