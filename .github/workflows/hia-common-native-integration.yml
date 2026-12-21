@@ -3,14 +3,32 @@ name: HIA common candidate native integration
 on:
   push:
     branches:
+      - main
       - 'codex/hia-native-helper-runtime-*'
       - 'codex/hia-three-loop-*'
   pull_request:
     paths:
-      - 'src/mcp/hia_*'
+      # Shared Runtime owners and all active selectors belong to this source pair.
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_scalar_call_mcp_integration.py'
+      - 'tests/hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/test_hia_explicit_product_integration.py'
       - '.github/workflows/hia-common-native-integration.yml'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
+      - '.github/workflows/hia-arm64-retained-subjects.yml'
   workflow_dispatch:
 
 permissions:
@@ -18,7 +36,7 @@ permissions:
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '2d69147fba56a459417a461ac4fb9e2bdcd40bf3'
+  HEPTA_SOURCE_SHA: '7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -91,6 +109,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
+          python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/existing-dev-source-tests.log"
 
       - name: Install pinned Runtime toolchain
         run: |

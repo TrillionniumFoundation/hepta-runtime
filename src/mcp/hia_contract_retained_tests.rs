@@ -12,6 +12,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	for unknown in [
 		"0".repeat(64),
 		"f".repeat(64),
+		RETAINED_61325_SHA256.to_uppercase(),
 		RETAINED_EF881_SHA256.to_uppercase(),
 		RETAINED_4A5_SHA256.to_uppercase(),
 		RETAINED_EBE_SHA256.to_uppercase(),
@@ -20,6 +21,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	}
 	#[cfg(hia_c703_native_contract)]
 	{
+		assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_967184_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_4A5_SHA256).is_err());
@@ -72,6 +74,66 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 			tool["outputSchema"]
 		);
 	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hia_retained_61325_keeps_original_read_contract_and_capability_boundary() {
+	assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
+	assert_eq!(RETAINED_61325_BYTES.len(), 226542);
+	assert_eq!(sha256(RETAINED_61325_BYTES), RETAINED_61325_SHA256);
+	let current_sha = catalog_sha256();
+	let retained = ContractView::for_legacy_observation(RETAINED_61325_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.sha256(), RETAINED_61325_SHA256);
+	assert_eq!(retained.catalog().tools.len(), 11);
+	assert!(!retained.permits_typed_workspace_profiles());
+	assert!(!retained.permits_complete_pipeline_profiles());
+	assert!(!retained.permits_scalar_call_profiles());
+	let arguments = json!({
+		"catalog_sha256":RETAINED_61325_SHA256,
+		"artifact":reference(), "max_bytes":65536
+	});
+	retained.validate_input("hia_read", &arguments).unwrap();
+	let response = json!({
+		"contract_version":CONTRACT_VERSION, "request_id":"original-read",
+		"status":"completed", "result":{
+			"artifact":reference(), "content":"original bytes",
+			"encoding":"utf8", "next_cursor":null
+		}
+	});
+	retained.validate_output("hia_read", &response).unwrap();
+	assert!(retained
+		.validate_input(
+			"hia_slot_status",
+			&json!({
+				"catalog_sha256":RETAINED_61325_SHA256,
+				"request_key":"new-slot", "target_slot":"new-slot"
+			})
+		)
+		.is_err());
+	assert!(retained
+		.validate_input(
+			"hia_candidate",
+			&json!({
+				"catalog_sha256":RETAINED_61325_SHA256, "context":profile(),
+				"request_key":"new-workspace",
+				"change":{"kind":"import","format":"core-workspace-json.v1","source":reference()}
+			})
+		)
+		.is_err());
+	for view in [retained, ContractView::current()] {
+		assert!(view
+			.validate_input(
+				"hia_describe",
+				&json!({
+					"section":"manifest", "observation_catalog_sha256":RETAINED_61325_SHA256
+				})
+			)
+			.is_err());
+	}
+	assert_eq!(catalog_sha256(), current_sha);
+	assert_eq!(catalog().tools.len(), TOOLS.len());
 }
 
 #[test]

@@ -173,7 +173,33 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 		assert_eq!(trace_rows(&trace).len(), 1);
 
 		record.ssh_target = "never-connect.invalid".into();
+		for (directory, mode) in [
+			(
+				"/changed-job-root/jobs/original-job",
+				ExecutionMode::Isolated,
+			),
+			(
+				"/frozen-job-root/jobs/original-job",
+				ExecutionMode::Operator,
+			),
+		] {
+			record.remote_job_dir = directory.into();
+			record.execution_mode = mode;
+			save_record(&record).unwrap();
+			let before = std::fs::read(&path).unwrap();
+			assert!(crate::native::observe_request(request())
+				.await
+				.unwrap_err()
+				.to_string()
+				.contains("host binding changed"));
+			assert_eq!(trace_rows(&trace).len(), 1);
+			assert_eq!(JOB_SEQUENCE.load(Ordering::Relaxed), sequence);
+			assert_eq!(std::fs::read(&path).unwrap(), before);
+		}
+		record.remote_job_dir = "/frozen-job-root/jobs/original-job".into();
+		record.execution_mode = ExecutionMode::Isolated;
 		save_record(&record).unwrap();
+		assert_eq!(std::fs::read(&path).unwrap(), original);
 		let mut duplicate = record.clone();
 		duplicate.id = "duplicate-job".into();
 		duplicate.unit = "hepta-runtime-job-duplicate-job".into();

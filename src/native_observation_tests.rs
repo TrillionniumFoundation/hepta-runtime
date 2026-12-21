@@ -15,6 +15,8 @@ const PRIVATE_ERROR: &str = "fixture-private-token-and-SSH-stderr";
 #[derive(Clone, Copy)]
 enum Case {
 	Complete,
+	TransientRead,
+	TransientThenFinalNonceChanged,
 	PageTimeout,
 	PageCorruption,
 	MultiplePageFailures,
@@ -84,6 +86,7 @@ async fn fixture(
 	});
 	let exact = serde_json::to_vec(&original).unwrap();
 	let calls = Arc::new(Calls::default());
+	let interrupted = AtomicUsize::new(0);
 	let stdout: Arc<Vec<u8>> = Arc::new((0..ORIGINAL_BYTES).map(|i| (i % 251) as u8).collect());
 	let observe = |params: ProcessStartParams| {
 		assert_eq!(serde_json::to_vec(&params).unwrap(), exact);
@@ -95,14 +98,16 @@ async fn fixture(
 				match case {
 					Case::FinalLookupMissing => return Ok(None),
 					Case::FinalLookupError => bail!(PRIVATE_ERROR),
-					Case::FinalNonceChanged => {
+					Case::FinalNonceChanged | Case::TransientThenFinalNonceChanged => {
 						envelope["status"]["launch_nonce"] = json!("b".repeat(32))
 					}
 					Case::FinalPublicationInvalid => {
 						envelope["status"]["output_durable"] = json!(false)
 					}
 					Case::FinalStatusUnavailable => {
-						envelope["status"]["state"] = json!("status_unavailable")
+						// Exact ordinary-owner status when its read cannot be observed.
+						envelope["status"] = json!({"job_id":JOB,"state":"status_unavailable",
+							"outcome":"unknown","status_authoritative":false,"automatic_retry":false})
 					}
 					Case::FinalJobChanged => {
 						envelope["job"]["id"] = json!("replacement");
@@ -125,7 +130,19 @@ async fn fixture(
 			params.limit.unwrap(),
 		));
 		let stdout = stdout.clone();
+		let interrupt = matches!(
+			case,
+			Case::TransientRead | Case::TransientThenFinalNonceChanged
+		) && offset == 0
+			&& interrupted.fetch_add(1, Ordering::SeqCst) == 0;
 		async move {
+			if interrupt {
+				return Err(std::io::Error::new(
+					std::io::ErrorKind::ConnectionReset,
+					PRIVATE_ERROR,
+				)
+				.into());
+			}
 			if (matches!(case, Case::PageTimeout) && offset == 65_536)
 				|| (matches!(case, Case::MultiplePageFailures) && offset == 32_768)
 			{
@@ -222,6 +239,42 @@ async fn last_page_timeout_retains_completed_window_cost_and_safe_cause() {
 }
 
 #[tokio::test]
+async fn transient_read_recovery_preserves_the_original_terminal_witness() {
+	let (result, calls, original) = fixture(Case::TransientRead).await;
+	let output = result.unwrap().unwrap();
+	assert!(output.matches_request(&original).unwrap());
+	assert_eq!(output.job_id(), JOB);
+	assert_eq!(output.observation_timing().page_reads, 6);
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
+	assert_eq!(calls.pages.lock().unwrap().len(), 6);
+	let (stdout, stderr) = output.into_streams();
+	assert_eq!(
+		stdout,
+		(0..ORIGINAL_BYTES)
+			.map(|i| (i % 251) as u8)
+			.collect::<Vec<_>>()
+	);
+	assert!(stderr.is_empty());
+}
+
+#[tokio::test]
+async fn recovered_read_never_overrides_a_changed_final_publication() {
+	let (result, calls, _) = fixture(Case::TransientThenFinalNonceChanged).await;
+	let error = result.err().unwrap();
+	let failure = error.downcast_ref::<Failure>().unwrap();
+	assert_eq!(
+		(failure.stage, failure.cause),
+		(Stage::FinalPublication, Cause::PublicationChanged)
+	);
+	assert_eq!(
+		(failure.page_reads_attempted, failure.validated_page_reads),
+		(6, 5)
+	);
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
+	assert_eq!(calls.pages.lock().unwrap().len(), 6);
+}
+
+#[tokio::test]
 async fn corrupted_page_never_admits_bytes_or_skips_the_failed_range() {
 	let (result, calls, _) = fixture(Case::PageCorruption).await;
 	let error = result.err().unwrap();
@@ -306,7 +359,7 @@ async fn final_publication_and_job_changes_are_distinguished_and_still_rejected(
 		(
 			Case::FinalStatusUnavailable,
 			Stage::FinalPublication,
-			Cause::PublicationChanged,
+			Cause::Unavailable,
 		),
 		(
 			Case::FinalPublicationInvalid,

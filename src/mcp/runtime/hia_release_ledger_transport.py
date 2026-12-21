@@ -1,7 +1,7 @@
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
 """Fixed private SSH transport. No business job or owner is allocated here."""
-import hashlib,json,os,signal,stat,subprocess,sys,time
+import hashlib,json,os,selectors,signal,stat,subprocess,sys,time
 MAX_CONFIG=65536
 MAX_HELPER=1048576
 MAX_OUTPUT=65536
@@ -68,6 +68,78 @@ def _original_request(r):
     if _canonical(request)!=r["request_json"].encode("utf-8"):raise ValueError("noncanonical original owner request")
     return request
 
+def _bounded_exchange(child,payload,deadline):
+    """Move exact request/result bytes without collecting an unbounded pipe.
+
+    Keep the original leader unreaped until both output EOFs are observed.
+    If an inherited pipe outlives that leader, the caller can still retire its
+    original process group before reaping it. Cleanup uses the same deadline.
+    """
+    io_deadline=deadline-0.25
+    output={"stdout":bytearray(),"stderr":bytearray()}
+    offset=0
+    try:
+        with selectors.DefaultSelector() as selected:
+            for name in ("stdin","stdout","stderr"):
+                stream=getattr(child,name)
+                os.set_blocking(stream.fileno(),False)
+                selected.register(stream,selectors.EVENT_WRITE if name=="stdin" else selectors.EVENT_READ,name)
+            while selected.get_map():
+                remaining=io_deadline-time.monotonic()
+                if remaining<=0:raise TimeoutError("original private helper pipe deadline expired")
+                for key,_ in selected.select(remaining):
+                    if time.monotonic()>=io_deadline:
+                        raise TimeoutError("original private helper pipe deadline expired")
+                    stream,name=key.fileobj,key.data
+                    if name=="stdin":
+                        try:
+                            count=os.write(stream.fileno(),payload[offset:offset+65536])
+                        except BlockingIOError:
+                            continue
+                        except BrokenPipeError as exc:
+                            raise ValueError("original private helper input was not completely delivered") from exc
+                        if count<=0:raise ValueError("original private helper input made no progress")
+                        offset+=count
+                        if offset==len(payload):
+                            selected.unregister(stream)
+                            stream.close()
+                    else:
+                        retained=output[name]
+                        try:
+                            chunk=os.read(stream.fileno(),min(65536,MAX_OUTPUT-len(retained)+1))
+                        except BlockingIOError:
+                            continue
+                        if not chunk:
+                            selected.unregister(stream)
+                            stream.close()
+                        elif len(retained)+len(chunk)>MAX_OUTPUT:
+                            raise ValueError("bounded private helper "+name+" response exceeded")
+                        else:
+                            retained.extend(chunk)
+        remaining=io_deadline-time.monotonic()
+        if remaining<=0:raise TimeoutError("original private helper exit deadline expired")
+        child.wait(timeout=remaining)
+        if time.monotonic()>=io_deadline:
+            raise TimeoutError("original private helper exit deadline expired")
+        return bytes(output["stdout"]),bytes(output["stderr"])
+    finally:
+        for stream in (child.stdin,child.stdout,child.stderr):
+            try:stream.close()
+            except OSError:pass
+
+def _retire_original_helper(child,deadline):
+    # Do not poll first: an exited, unreaped leader still reserves the PGID
+    # of any original descendants that hold an inherited output pipe open.
+    if child is None or child.returncode is not None:return
+    try:os.killpg(child.pid,signal.SIGKILL)
+    except OSError:pass
+    remaining=deadline-time.monotonic()
+    if remaining>0:
+        try:child.wait(timeout=remaining)
+        except (OSError,subprocess.TimeoutExpired):pass
+    # Failed or unobserved cleanup never produces a transport result, grants
+    # launch authority, or extends the original owner's operation budget.
+
 def run(r):
     started=time.monotonic()
     if not isinstance(r,dict) or r.get("operation") not in ("capture_config","invoke_bound","observe_original"):
@@ -97,8 +169,8 @@ def run(r):
         remaining=deadline-time.monotonic()
         if remaining<=0.25:raise TimeoutError("original private helper has no remaining cleanup budget")
         child=subprocess.Popen(["/usr/bin/python3","-I","-S","-B","-c",_CHILD],
-            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,start_new_session=True)
-        out,err=child.communicate(payload,timeout=max(0.001,deadline-time.monotonic()-0.25))
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=0,start_new_session=True)
+        out,err=_bounded_exchange(child,payload,deadline)
         if time.monotonic()>=deadline:raise TimeoutError("original private helper deadline expired after output")
         if len(out)>MAX_OUTPUT or len(err)>MAX_OUTPUT:raise ValueError("bounded private helper response exceeded")
         if child.returncode!=0:
@@ -109,18 +181,11 @@ def run(r):
             "child_exit_code":child.returncode,"child_reaped":True,"deadline_seconds":float(r["timeout_seconds"]),
             "worker_process_started":False,"process_launch_authorized":False}
     finally:
-        if child is not None and child.poll() is None:
-            try:os.killpg(child.pid,signal.SIGKILL)
-            except ProcessLookupError:pass
-            remaining=deadline-time.monotonic()
-            if remaining>0:
-                try:child.wait(timeout=remaining)
-                except subprocess.TimeoutExpired:pass
-            # Unobserved cleanup leaves the original owner retained. No caller
-            # may treat this transport exception as permission to launch again.
+        _retire_original_helper(child,deadline)
 def main():
     raw=sys.stdin.buffer.read(131073)
     if not raw or len(raw)>131072:raise ValueError("bounded private transport input required")
     value=run(_loads(raw))
     sys.stdout.buffer.write(_canonical(value))
 if __name__=="__main__":main()
+
