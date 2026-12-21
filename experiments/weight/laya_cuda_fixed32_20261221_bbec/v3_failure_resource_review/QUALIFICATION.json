@@ -1,0 +1,292 @@
+{
+  "actual_base_manifest_source_sha256": "b5a1b89d1cb7240c2a2bbad9746d93b56fe1a9f78ecf626479ecf1ca08e4398a",
+  "artifact_cap_bytes": 33554432,
+  "cases": [
+    {
+      "name": "actual_v3_soft_hard_32MiB",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": false,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [
+          "model.safetensors",
+          "tokenizer/tokenizer.json"
+        ],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": false,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": 33554432,
+        "observed_rlimit_fsize_soft": 33554432,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "name": "exact_required_boundary",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": false,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": true,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": 643835514,
+        "observed_rlimit_fsize_soft": 643835514,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "name": "one_byte_below_required",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": false,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [
+          "model.safetensors"
+        ],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": false,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": 643835514,
+        "observed_rlimit_fsize_soft": 643835513,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "name": "adequate_finite_profile_keeps_artifact_32MiB",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": false,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": true,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": 1073741824,
+        "observed_rlimit_fsize_soft": 1073741824,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "name": "small_soft_large_hard_is_not_raised",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": false,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [
+          "model.safetensors",
+          "tokenizer/tokenizer.json"
+        ],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": false,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": 1073741824,
+        "observed_rlimit_fsize_soft": 33554432,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "name": "small_soft_unlimited_hard_is_not_raised",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": false,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [
+          "model.safetensors",
+          "tokenizer/tokenizer.json"
+        ],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": false,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": -1,
+        "observed_rlimit_fsize_soft": 33554432,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "name": "observed_unlimited_soft_hard",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": false,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": true,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": -1,
+        "observed_rlimit_fsize_soft": -1,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "name": "artifact_limit_unavailable",
+      "passed": true,
+      "result": {
+        "artifact_cap_blocked": true,
+        "artifact_cap_bytes": 33554432,
+        "blocked_base_files": [
+          "encoder/config.json",
+          "model.safetensors",
+          "tokenizer/tokenizer.json"
+        ],
+        "declared_base_file_bytes": {
+          "encoder/config.json": 1938,
+          "model.safetensors": 643835514,
+          "rl_agent_config.json": 472,
+          "tokenizer/tokenizer.json": 34363188,
+          "tokenizer/tokenizer_config.json": 502
+        },
+        "eligible_for_file_sizes": false,
+        "file_bytes_downloaded": 0,
+        "infinity_sentinel": -1,
+        "model_forwards": 0,
+        "observed_rlimit_fsize_hard": 1024,
+        "observed_rlimit_fsize_soft": 1024,
+        "required_single_file_bytes": 643835514,
+        "resource_limits_modified": false,
+        "schema": "hepta.laya.file-resource-preflight.v1",
+        "separate_router_policy_approval_still_required": true
+      }
+    },
+    {
+      "expected_rejection": "Inconsistent observed soft/hard limits",
+      "name": "inconsistent_soft_hard",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Inconsistent observed soft/hard limits",
+      "name": "unlimited_soft_finite_hard",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Invalid observed file limit",
+      "name": "invalid_negative",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Invalid observed file limit",
+      "name": "bool_is_not_limit",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Invalid observed file limit",
+      "name": "float_is_not_limit",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Observed soft and hard file limits required",
+      "name": "missing_hard_limit",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Evidence artifact cap remains 32 MiB",
+      "name": "changed_artifact_budget",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Positive exact base file size required",
+      "name": "bool_is_not_base_size",
+      "passed": true
+    },
+    {
+      "expected_rejection": "Exact five-file base declaration required",
+      "name": "missing_pinned_base_file",
+      "passed": true
+    }
+  ],
+  "cases_passed": 17,
+  "cloud_calls": 0,
+  "cpu_seconds": 0.095010037,
+  "dependencies_installed": 0,
+  "frozen_v3_body_sha256": "89293b187fb400f314b28f78cf4edec1c0e037830a20c555c9c717f63752243b",
+  "helper_sha256": "934d8b2fe468148721e11529c98f5db18dd9d8c1438f4c41898ff5217990379b",
+  "model_forwards": 0,
+  "passed": true,
+  "proposal_body_sha256": "148b29f968117ffbaf108c62ac5fce48f3628cb4ce36bd230b5f0fe74f783485",
+  "proposal_patch_sha256": "66d4a1b2028710a52b2abf6227fecf4f22b5175815c044d6aac868213f44a3fa",
+  "qualified_router_profile_available": false,
+  "ready_for_cloud_launch": false,
+  "required_single_file_bytes": 643835514,
+  "resource_limits_modified": false,
+  "schema": "hepta.laya.file-resource-preflight.qualification.v1",
+  "scope": "Input-size admission only; no loader/import/numeric/model qualification",
+  "v3_modified": false,
+  "wall_seconds": 0.09552770899608731
+}

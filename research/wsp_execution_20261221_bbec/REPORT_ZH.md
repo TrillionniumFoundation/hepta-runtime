@@ -8,6 +8,8 @@
 
 证据支持“用解析结构减少搜索，并以闭式解快速解决明确的局部权重问题”。证据没有显示直接编辑已普遍优于训练，也没有产生经过独立未来市场评价的交易收益改善。本轮 Tiny7 的 CE 闭式编辑小幅改善 Brier，完整训练改善更大；实际 Q147 单坐标编辑域全部保持策略不变，候选被拒绝并逐字恢复。联合147参数回归能够改变策略，却在这批世界上降低价值；数值求解正确和拟合损失降低均不足以保障端到端收益。
 
+新增共同安全优势诊断找到50/177个根的双law严格正一步替代，尚未证明同一组Q147权重可实现。最新公开WSP的13份结果独立重算也已完成，显示强推理基线可在这些记录中接近发布补丁的质量。实际Colab验证在基础文件下载阶段被正式文件预算拒绝，0模型前向，失败与资源释放均已完整留存。
+
 已完成实现及结果位于同一研究分支：
 
 - [原生 Q147 行构造](../../experiments/weight/hia_fixed_q147_rows_actual_20261221_bbec)
@@ -53,6 +55,14 @@ Configured parent 为 9,572 B，SHA256：
 
 出处：[R13](https://github.com/TrillionniumFoundation/hepta-runtime/blob/6f1cce25c/research/wsp_r13_actual_checkpoint_continuation_20261221/REPORT_ZH.md)；[Phase B](https://github.com/TrillionniumFoundation/hepta-runtime/blob/b668336c34cf3e861e803c9448a631c3dde533a9/experiments/weight/laya_price_readout_20261220_4e1f/phase_b_fixed14_20261221_r2/completed/PHASE_B_COMPLETE_REPORT_ZH.md)。
 
+### 3.1 新CUDA验证：Colab实际失败与资源契约
+
+本轮按用户算力优先级实际分配一次Colab T4，执行固定32条PRICE训练输入的独立CUDA epoch准备。原计划为32 NOOP、32 CYCLE及两次首行重复；原始token、父子adapter、完整loader、六factor身份、norm门、FP32及全状态检查均固定。实际在下载完整基座时触发运行器32MiB的 `RLIMIT_FSIZE`，基础权重需要643,835,514B，模型未加载、forward为0。这是资源契约失败，没有产生质量结果。
+
+四个依赖阶段成功；下载阶段返回1。完整driver及子进程CPU为28.823297840秒、driver wall32.964881989秒。Router已COLLECTED，科学结果失败；运行时于纽约14:31:13.936494释放。原V2仅PLANNED且effects为空，历史状态保留。完整失败包10,601,602B、668成员及独立资源审阅包150,198B均已保存Library。
+
+审阅当前正式配置发现，最大128MiB文件预算仍不足以容纳基座；artifact预算被同时用于限制输入文件写入。新增V4草案在pip前读取限制并明确拒绝，17项纯资格全部通过，但 `ready_for_cloud_launch=false`。没有修改或绕过资源上限。另行检查用户已有RTX4060的现成环境，为新独立数值协议准备；尚未完成新的模型前向。详见[完整实际失败与预检来源](../../experiments/weight/laya_cuda_fixed32_20261221_bbec/v3_failure_resource_review/README_ZH.md)。
+
 ## 4. 最新 WSP 成果与本轮复现
 
 [Sparks / Weight-Space Programming](https://rikiyat.github.io/blog/weight-space-programming/) 展示了模型借助代码、前向工具和参数文件实施局部改写。作者 Qwen 数字不能当成本轮自己的评测；工具调用、搜索时长、模型版本、精度和上下文预算都属于方法的一部分。GPT 读取少量权重并猜测语义不等于完成因果定位。
@@ -87,6 +97,23 @@ Configured parent 为 9,572 B，SHA256：
 
 [零工具权重阅读审计](https://arxiv.org/abs/2611.08070)发现标签排列和熟悉数据集先验会误导语义解释；该探索同时承认未作直接前向核验。Agent的语义假设需要变成可执行干预和反证对照，才能作为电路定位证据。
 
+
+### 4.2 12月16日公开实验记录的独立重算
+
+固定Nicole Koenigstein官方仓库commit `085ba35473ddb312bf22af09c1561553bcc93bb7` 的13份结果JSON，执行独立精确汇总；输入2,505,057B逐文件SHA/Git blob绑定。三个四样本数据集共1,440问题、34,560索引排列与官方评分逐问题一致。15项合成资格先通过，源码及协议先推Git；唯一重算exit0，完整子进程CPU0.497946秒、wall0.518183838秒。没有模型重放或新编辑搜索。
+
+| 已保存条件 | MATH正确率 | 平均生成tokens |
+|---|---:|---:|
+| 原模型thinking | 7.60% | 30,928.818 |
+| 原模型不thinking | 45.10% | 3,825.819 |
+| 发布权重补丁thinking | 50.00% | 21,861.175 |
+| 匹配随机方向thinking | 8.80% | 30,683.989 |
+| 原模型四次一致性选择 | 50.7167% | 8,243.140 |
+| 发布补丁四次一致性选择 | 63.20% | 73,193.129 |
+
+原模型一致性相对发布补丁单次的配对正确率差为+0.7167个百分点、问题级标准误1.7342个百分点；不能据这组记录判定质量显著领先。原始thinking的截断比例为93.1%，仅与该设置比较会混淆生成控制和权重编辑。GSM原模型一致性65.0568%/3,028.701tokens，对比发布补丁65.7955%/11,812.015tokens，差值也小于问题级标准误。IFEval预算基线正确率稍高但token也稍多，没有同时节约两者。
+
+这要求Hepta比较纳入合理的预算、停止和聚合基线。公开记录只有一个模型和每条件一个种子，不同条件的thinking、token预算与样本数不同；四次一致性是对原已存回答的离线重排，并非本轮新交互。提示token和完整GPU成本不在这些字段中，不能据此得到货币NDU。完整 `claims.py` 及原作者权重搜索未重放。[本轮精确结果、配对统计与全部限制](../../experiments/weight/wsp_radar_saved_reaggregation_20261221_bbec/results/REPORT_ZH.md)。
 
 ## 5. Tiny7：已完整保留的独立复跑
 
@@ -423,6 +450,23 @@ V_{\pi,\ell}-V_{0,\ell}=(I-P_{\pi,\ell})^{-1}\delta_{\pi,\ell}\ge0.
 
 尚需连接的是：已认证的F64 CommitPlan、模型owner/version lease、完整原Actor与双law质量收据，以及驻留调用的版本读取。现有safetensors patch接受F32/F16/BF16，不能把F64 gzip伪装为该接口；现有HIA code-slot rollback选回retained generation并递增epoch，而Q147逆向事务创建内容等于父件的新generation，两者须显式映射。`seal`只封存研究候选，不构成质量接受或生产发布。
 
+### 9.2 E6共同安全动作：实际空间与实现缺口
+
+新增冻结后诊断直接用原始两law转移、已存E6精确价值和固定终止排序计算一步优势。原JSON binary64转成Fraction，再按原行概率和精确归一化，continuation费用保留在 `p*(V_child-fee)` 中。177世界、76,984状态的153,968个E6动作残差均精确为0；全部354图验证为有穷DAG。仅读取保存结果，0Actor、0拟合、0DP、0候选和owner写入。
+
+| 原数据角色 | 有共同安全真替代的状态 | 有双law严格正替代的状态 | 有双严格替代的根 |
+|---|---:|---:|---:|
+| 16 fit世界 | 1,029 | 983 | 3 |
+| 16 validation世界 | 1,273 | 1,253 | 4 |
+| 145已曝光audit世界 | 11,794 | 11,547 | 43 |
+| 全177世界 | 14,096 | 13,783 | 50 |
+
+safe集合大小1/2/3分别有62,888/9,018/5,078状态。原493个双方oracle最优动作冲突状态中，172仍有共同安全替代、164有双严格替代。因此oracle冲突不足以排除共同改进。按已存E6正占用率筛选，每law只有344个到达状态有双严格替代；全域正优势数量不能当作根收益。
+
+若一个可实现策略在所有状态选择两law共同非负优势动作，则在当前DAG、当前任务费用下，可用非负策略传播式推出相对E6的期望价值不降。严格根改进还需候选路径到达正优势状态。该条件未证明共享Q147的可实现性，也未补齐相对R3的地板；F32落盘、完整4×48 F64 GEMV、mask、first-max tie和原guard必须随后实测。期望优势条件不自动保障CVaR或非线性递归NDU。
+
+唯一诊断完整CPU16.36357847秒、wall16.515222807秒，峰值RSS34,928KiB；source/protocol先以b2a4656d发布。2,087,998B的新诊断ZIP和中文报告均已保存Library，原1254输入正文由固定索引绑定此前177完整包。[实际诊断](../../experiments/weight/q147_e6_safe_actions_20261221_bbec/results/Q147_E6_A_SAFE_POSTFREEZE_RESULTS_ZH.md)与[共同安全编辑理论](../../experiments/weight/q147_e6_safe_actions_20261221_bbec/theory/Q147_E6_Common_Safe_Edit_Theory_ZH.md)分别保留实际结果及适用条件。
+
 ## 10. 真实Q147完整2×2：已执行、全部拒绝
 
 [完整结果和全部13臂](../../experiments/weight/q147_restricted_joint_2x2_20261221_bbec/results/README.zh.md)已发布于提交 `7a283b88c1e8f035974d7906bce0cf32895d31fc`；执行前源码为 `c9d6e393a23fabfec7113e8857b0a6a95a6cb77a`。本轮真实执行177世界、76,984状态、双law，按原完整4×48 head运算顺序、mask和tie重新计算三基线，未用旧价值缓存作比较。
@@ -457,6 +501,16 @@ J只在同一target内比较。闭式解确实更低，但raw Adam的平均策�
 科学进程CPU340.057555秒、wall343.781365秒。原进程在完成fit、validation、audit和所选parent完整Actor绑定后，仅在汇总Fraction字符串时触发Python4,300十进制位限制，returncode=1和原失败文件保留。单独报告恢复复制5份输入、以有界50,000位调用未改的summarize，CPU3.516491578秒，0 fit/Actor/DP；恢复RESULT SHA为 `466c45fde485d0f7be024ca466619328ba028a356ca475c2edc4ba4180bea14f`。这不是一次无错误的原进程，也不是重跑科学实验。
 
 四个拟合候选平均调用次数也全部增加。在相同非负每调用价格、非负离线摊销下，平均净效用进一步降低。费用价格和生产owner尚未注册，研究价值与实际交易NDU仍须分别报告。
+
+### 10.3 最新已保存主线结果：全Q规划仍须同时过尾部风险门
+
+本轮另行读取19:33 UTC保存的 `Hepta_WSP_Research_and_Implementation_20261221_0b80_ZH.md` v0，文件SHA为 `69682fcdda725fd9ac377574fc6b700179958043db282e2c9ec1ef5f1aef5c68`。下述为该研究线已完成的结果，本进程没有重复运行或将其计入本轮算力。
+
+该线对完整241已曝光世界采用允许checkpoint和公开历史构造联合终点/continuation规划joint-C。平均根值相对E6在learned/independent上提高约0.123505/0.128018，independent仍有859个负状态，两个law各70根CVaR95恶化。另一次事先冻结的新64确认，均值提高约0.126905/0.126523，但independent出现两个负OOD根、300个负状态，CVaR各21根恶化。四种语义候选的完整质量门均拒绝。该方法使用完整有限图，不能写成原4324网络的静态权重补丁。
+
+一个原PMF案例解释了均值与尾部的分离：答错概率从0.356966降到0.176315，累计任务费从0.05增到0.17；均值0.236068升至0.477370，CVaR95损失却从1.05升至1.17。最差5%均落于失败原子，降低错误频率没有抵消该尾部原子中的费用增加。该线对保存PMF的独立Fraction公式核对证明本例所有非零全回合混合概率仍使尾部恶化；这不等于排除权重插值或逐状态风险规划。[原始精确案例](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/f53bcaba29b65087c9fcf2f8fc4faba33a0ffd95/research/wsp_risk_control_planning_20261221_0b80)。
+
+同一报告已实际完成正式v8标量选择器和隔离80B F32 safetensors的原生MCP patch/restore；可信server-side质量注册、F64整模型owner及生产原子采用仍未完成。本研究的F64 owner增强应复用这些已经存在的事务能力，补足证据身份、驻留epoch和强制质量绑定。[最新主线报告](https://chatgpt.com/library?file_id=libfile_fde3_f-d21db38cf018819199fc94770663c8b8_8da960a3c0b48191a74898256d846263&account_id=personal)。
 
 ## 11. 发布、保留与剩余问题
 
