@@ -162,6 +162,30 @@ class ParentScopeTests(unittest.TestCase):
             probe.observe_parent_zero(pin, props, config, mock.Mock())
         pin.observe_terminal.assert_not_called()
 
+    def test_stopped_parent_requires_original_kernel_removal_and_inactive_manager(self):
+        _, config, props = fixtures()
+        inactive = dict(props, ActiveState="inactive", SubState="dead", ControlGroup="", InvocationID="")
+        removed = {"state": "removed_original_kernel_object"}
+        pin = types.SimpleNamespace(parent_invocation="b" * 32,
+                                    observe_terminal=mock.Mock(return_value=removed))
+        callback = mock.Mock()
+        observed = probe.observe_parent_removed(pin, inactive, config, callback)
+        self.assertEqual(observed, {"original_cgroup": removed, "manager_representation": "synthesized_inactive"})
+        pin.observe_terminal.assert_called_once_with(record=callback)
+        self.assertEqual(probe.observe_parent_removed(pin, dict(inactive, InvocationID="b" * 32),
+            config, callback)["manager_representation"], "inactive_original_invocation")
+        pin.observe_terminal.return_value = {"state": "retained_empty_original", "events": {"populated": "0"}}
+        with self.assertRaises(probe.Refusal):
+            probe.observe_parent_removed(pin, inactive, config, callback)
+        for key, value in (("InvocationID", "c" * 32), ("ControlGroup", "/replacement.slice"),
+                           ("ActiveState", "active"), ("SubState", "active"), ("LoadState", "not-found"),
+                           ("FragmentPath", "/run/foreign.slice"), ("SourcePath", "/foreign"),
+                           ("DropInPaths", "/foreign.conf"), ("Transient", "yes")):
+            pin.observe_terminal.reset_mock()
+            with self.subTest(key=key), self.assertRaises(probe.Refusal):
+                probe.observe_parent_removed(pin, dict(inactive, **{key: value}), config, callback)
+            pin.observe_terminal.assert_not_called()
+
     def test_complete_parent_properties_refuse_omission_duplicate_and_nonzero_exit(self):
         _, config, props = fixtures()
         raw = "".join(key + "=" + value + "\n" for key, value in props.items()).encode()
@@ -198,7 +222,8 @@ class ParentScopeTests(unittest.TestCase):
         self.assertNotEqual(first, second)
 
     def test_driver_requires_live_binding_two_zero_reads_and_original_cleanup(self):
-        for scenario in ("zero", "removed", "replacement", "preexisting", "cleanup-live", "cleanup-replaced"):
+        for scenario in ("zero", "removed", "replacement", "preexisting", "cleanup-live", "cleanup-replaced",
+                         "cleanup-retained", "cleanup-foreign"):
             ready_base, config, parent_props = fixtures()
             original, _, _, _, _, service_props = legacy.fixtures()
             record, boundary = ready_base["context"], ready_base["cgroup_boundary"]
@@ -218,6 +243,8 @@ class ParentScopeTests(unittest.TestCase):
                     raise probe.Refusal("original parent still live or replaced")
                 observed = {"state": "retained_empty_original", "events": {"populated": "0"}}
                 if scenario == "removed":
+                    observed = {"state": "removed_original_kernel_object"}
+                if len(parent_reads) == 4 and scenario != "cleanup-retained":
                     observed = {"state": "removed_original_kernel_object"}
                 record({"actual_fixture_read": observed})
                 return observed
@@ -256,7 +283,8 @@ class ParentScopeTests(unittest.TestCase):
                         return parent_props if scenario == "preexisting" else dict(parent_props,
                             ActiveState="inactive", SubState="dead", ControlGroup="", InvocationID="")
                     if name == "parent-after-stop":
-                        return {"LoadState": "not-found"}
+                        return dict(parent_props, ActiveState="inactive", SubState="dead", ControlGroup="",
+                                    InvocationID="c" * 32 if scenario == "cleanup-foreign" else "")
                     if name in ("parent-live", "parent-live-bound"):
                         self.assertFalse((output / "ORIGINAL_BOUND.json").exists())
                     if scenario == "replacement" and name in ("parent-retained", "parent-before-cleanup"):
@@ -286,9 +314,12 @@ class ParentScopeTests(unittest.TestCase):
                 self.assertTrue(all(report[name] is False for name in probe.flags()))
                 names = [call.args[3] for call in execute.call_args_list]
                 if scenario == "zero":
-                    self.assertEqual(parent.observe_terminal.call_count, 3)
+                    self.assertEqual(parent.observe_terminal.call_count, 4)
                     self.assertEqual(len(report["parent_terminal_observations"]), 2)
                     self.assertIn("parent_cleanup_observation", report)
+                    self.assertIn("parent_removal_observation", report)
+                    self.assertEqual(report["original_parent_after_cleanup"]["manager_representation"],
+                                     "synthesized_inactive")
                     self.assertTrue(report["actual_owned_parent_zero_population_observed"])
                     self.assertTrue(report["original_parent_cleanup_complete"])
                     self.assertLess(names.index("stop-owned-unit"), names.index("stop-owned-parent"))
@@ -303,6 +334,11 @@ class ParentScopeTests(unittest.TestCase):
                     self.assertNotIn("original_parent_cleanup_complete", report)
                     self.assertEqual(len(report["parent_terminal_observations"]), 2)
                     self.assertIn("parent_cleanup_observation", report)
+                elif scenario in ("cleanup-retained", "cleanup-foreign"):
+                    self.assertIn("stop-owned-parent", names)
+                    self.assertNotIn("original_parent_cleanup_complete", report)
+                    self.assertTrue(report["actual_owned_parent_zero_population_observed"])
+                    self.assertEqual(parent.observe_terminal.call_count, 4 if scenario == "cleanup-retained" else 3)
                 else:
                     self.assertNotIn("actual_owned_parent_zero_population_observed", report)
 

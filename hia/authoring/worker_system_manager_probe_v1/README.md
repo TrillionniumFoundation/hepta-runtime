@@ -310,7 +310,7 @@ invocation check. A live, replaced or unreadable parent is never stopped.
 
 The original 8-second supervisor deadline, 20-second service limit, 25-second
 driver observation deadline, output bounds and 50 source controls remain.
-Fifteen additional offline parent controls cover the new identity and zero-read
+Sixteen additional offline parent controls cover the new identity and zero-read
 refusal boundaries. The dedicated workflow runs both suites and retains their
 complete logs. A successful component still does not exercise the selected
 Worker's original owner protocol or the full eight-case Worker gate; all nine
@@ -329,3 +329,29 @@ check independently requires absent configuration, absent prior activation,
 and an actual absent cgroup path. Existing, active, configured, transient,
 replaced and unreadable scopes remain refusals. The original failed run and
 its four complete stdout/stderr streams remain retained.
+
+### Original zero-population result and stopped-parent cleanup
+
+The exact [ea46 run](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50866804929)
+passed 50 original and 15 parent controls. Its original sealed image executed
+and returned 37. Two terminal reads and the separate pre-stop cleanup read
+all observed `populated=0` on the same live-opened parent directory and events
+objects, under the same parent invocation. The complete source and host-policy
+comparisons also passed. The run remains FAILED: after a successful parent
+stop, the read-only manager query synthesized another inactive slice with
+empty InvocationID, and the original cleanup predicate refused it. The raw
+artifact is `17466452992`, SHA-256
+`4fc4673a5c60baea04ed9001cda80342a696cf36faf11d0bcca350c352f652ea`.
+
+The corrected cleanup retains all three actual zero-population requirements.
+After stopping the bound, empty parent, it additionally observes the still-held
+original directory and events descriptors. Their exact identity, the original
+directory's deleted link, events ENODEV and exact-path ENOENT must establish
+`removed_original_kernel_object`. An empty manager InvocationID is accepted
+only as a synthesized inactive representation, never as a replacement for the
+original kernel object. The manager must still be inactive, unconfigured and
+have empty ControlGroup; a foreign nonempty invocation is refused. A retained
+empty kernel object is insufficient for this cleanup stage. The complete
+post-stop sample is recorded separately before evaluating its removal result.
+The offline full-driver controls include a retained object and a foreign
+manager after stop, and preserve failures and all nine false flags.

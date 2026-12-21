@@ -555,6 +555,25 @@ def observe_parent_zero(pinned, props, config, record):
     return observed
 
 
+def observe_parent_removed(pinned, props, config, record):
+    # A read-only show can synthesize the inactive slice after the original
+    # activation was collected. It cannot replace the still-held kernel object.
+    expected = {"Id": config["owned_parent_slice"], "LoadState": "loaded",
+        "ActiveState": "inactive", "SubState": "dead", "ControlGroup": "",
+        "StopWhenUnneeded": "no", "FragmentPath": "", "SourcePath": "",
+        "DropInPaths": "", "Transient": "no"}
+    parent_slice_path(config)
+    require(all(props.get(key) == value for key, value in expected.items())
+            and props.get("InvocationID") in ("", pinned.parent_invocation),
+            "stopped parent manager state is active, configured or replaced")
+    observed = pinned.observe_terminal(record=record)
+    require(observed["state"] == "removed_original_kernel_object",
+            "stopped original parent kernel object was not removed")
+    return {"original_cgroup": observed,
+            "manager_representation": ("synthesized_inactive" if props["InvocationID"] == ""
+                                       else "inactive_original_invocation")}
+
+
 def record_parent_terminal_observation(output, report, snapshot):
     raw = json.dumps(snapshot, sort_keys=True, indent=2).encode() + b"\n"
     require(len(raw) <= 32768, "complete parent observation exceeds fixed bound")
@@ -573,6 +592,16 @@ def record_parent_cleanup_observation(output, report, snapshot):
     filename = "parent-cgroup-cleanup.json"
     save(output / filename, snapshot)
     report["parent_cleanup_observation"] = {"file": filename, "bytes": len(raw),
+        "sha256": sha(raw), "observation": snapshot}
+
+
+def record_parent_removal_observation(output, report, snapshot):
+    require("parent_removal_observation" not in report, "unexpected extra parent removal observation")
+    raw = json.dumps(snapshot, sort_keys=True, indent=2).encode() + b"\n"
+    require(len(raw) <= 32768, "complete parent removal observation exceeds fixed bound")
+    filename = "parent-cgroup-after-stop.json"
+    save(output / filename, snapshot)
+    report["parent_removal_observation"] = {"file": filename, "bytes": len(raw),
         "sha256": sha(raw), "observation": snapshot}
 
 
@@ -1230,13 +1259,10 @@ def driver(runtime, expected, output, *, owned_parent=False):
                                      output, report, "stop-owned-parent", timeout=12)
                     require(row["exit"] == 0 and not row["timed_out"], "original parent stop failed")
                     after_parent = show_parent(config, output, report, "parent-after-stop")
-                    require(after_parent.get("LoadState") == "not-found" or
-                            (after_parent.get("Id") == config["owned_parent_slice"]
-                             and after_parent.get("InvocationID") == parent_pinned.parent_invocation
-                             and after_parent.get("ActiveState") == "inactive"
-                             and after_parent.get("ControlGroup") == ""),
-                            "original parent remains active or was replaced")
                     report["parent_after_cleanup"] = after_parent
+                    removal_record = lambda value: record_parent_removal_observation(output, report, value)
+                    report["original_parent_after_cleanup"] = observe_parent_removed(
+                        parent_pinned, after_parent, config, removal_record)
                     report["original_parent_cleanup_complete"] = True
                 except BaseException as error:
                     report["cleanup_errors"].append("owned parent cleanup: " + repr(error))
