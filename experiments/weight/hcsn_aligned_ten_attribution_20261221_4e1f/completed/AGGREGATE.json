@@ -1,0 +1,136 @@
+{
+  "all_five_adds_below_raw": true,
+  "all_five_leaves_below_teacher": true,
+  "baselines": [
+    {
+      "correct": 1135,
+      "cross_entropy": 0.8831986418328502,
+      "name": "raw"
+    },
+    {
+      "correct": 1357,
+      "cross_entropy": 0.2814154164290695,
+      "name": "anchor"
+    }
+  ],
+  "cost": {
+    "max_children_RSS_bytes_linux": 159866880,
+    "owner_CPU_seconds": 0.40988754899999996,
+    "reaped_children_CPU_seconds": 12.146946,
+    "total_CPU_seconds": 12.556833549,
+    "wall_seconds": 14.578333438839763
+  },
+  "counterpart_correct": [
+    897,
+    1104,
+    461,
+    295,
+    239,
+    143,
+    738,
+    206,
+    443,
+    156
+  ],
+  "counts": {
+    "RNG_calls": 0,
+    "cached_model_forwards": 0,
+    "cached_score_rows": 17940,
+    "cell_updates": 10524800,
+    "comparison_pair_rows": 49335,
+    "forward_calls": 16445,
+    "gauge_search_calls": 0,
+    "head_only_feature_word_checks": 23920,
+    "head_only_feature_word_mismatches": 0,
+    "law_steps": 1315600,
+    "model_decode_calls": 11,
+    "model_encode_calls": 11,
+    "optimizer_calls": 0,
+    "teacher_feature_word_checks": 11960,
+    "teacher_logit_checks": 14950,
+    "training_steps": 0
+  },
+  "input_regime": "Old exposed1495 development, no training or new test; original seven-group and576 weight-distance decisions were already exposed before this event.",
+  "new_arms": [
+    {
+      "correct": 1357,
+      "cross_entropy": 0.2814154164290694,
+      "macro_recall_present_classes": 0.9065246760408051,
+      "name": "aligned_anchor"
+    },
+    {
+      "correct": 933,
+      "cross_entropy": 1.1225893105930402,
+      "macro_recall_present_classes": 0.6254096485951325,
+      "name": "add_cell_bias"
+    },
+    {
+      "correct": 1126,
+      "cross_entropy": 0.8853716329722984,
+      "macro_recall_present_classes": 0.7521447727899341,
+      "name": "add_gain_logits"
+    },
+    {
+      "correct": 333,
+      "cross_entropy": 3.269331142188509,
+      "macro_recall_present_classes": 0.2163947790560694,
+      "name": "add_links"
+    },
+    {
+      "correct": 619,
+      "cross_entropy": 1.9948885873322793,
+      "macro_recall_present_classes": 0.41975233100233106,
+      "name": "add_initial"
+    },
+    {
+      "correct": 137,
+      "cross_entropy": 65.82405390804205,
+      "macro_recall_present_classes": 0.08863373185953831,
+      "name": "add_readout"
+    },
+    {
+      "correct": 263,
+      "cross_entropy": 26.888658155865897,
+      "macro_recall_present_classes": 0.18269230769230768,
+      "name": "leave_cell_bias"
+    },
+    {
+      "correct": 993,
+      "cross_entropy": 1.5048172125432921,
+      "macro_recall_present_classes": 0.6651474421635712,
+      "name": "leave_gain_logits"
+    },
+    {
+      "correct": 165,
+      "cross_entropy": 56.6772749225871,
+      "macro_recall_present_classes": 0.10715542521994134,
+      "name": "leave_links"
+    },
+    {
+      "correct": 447,
+      "cross_entropy": 19.526773490546045,
+      "macro_recall_present_classes": 0.28774193548387095,
+      "name": "leave_initial"
+    },
+    {
+      "correct": 156,
+      "cross_entropy": 31.928240626708774,
+      "macro_recall_present_classes": 0.1,
+      "name": "leave_readout"
+    }
+  ],
+  "new_holdout": false,
+  "official_test_reads": 0,
+  "old_development_rows": 1495,
+  "original_completed_archive": {
+    "bytes": 6710045,
+    "library_file_id": "libfile_fde3_f-862bf68a51fc8191abd1cab13e5eaa2f_8da960a3c0b48191a74898256d846263",
+    "members": 84,
+    "sha256": "8d1e2e12f628c0fef0494c779c35a56c30a831e04ffe515883f0f9ffddfa339f"
+  },
+  "prepared_source_commit": "433d2b707a556a5a60fe0aec8ffda3020624abd3",
+  "prior_failures_and_revisions": "R1 header-only superseded before dispatch; R2 executed once. Read-only archive transfer SSH failures retained separately; no scientific retry.",
+  "quality_admission": false,
+  "schema": "hcsn.aligned-ten.completed.aggregate.v1",
+  "status": "COMPLETE"
+}
