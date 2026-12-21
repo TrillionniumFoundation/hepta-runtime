@@ -10,6 +10,8 @@
 
 新增共同安全优势诊断找到50/177个根的双law严格正一步替代，尚未证明同一组Q147权重可实现。最新公开WSP的13份结果独立重算也已完成，显示强推理基线可在这些记录中接近发布补丁的质量。实际Colab验证在基础文件下载阶段被正式文件预算拒绝，0模型前向，失败与资源释放均已完整留存。
 
+进一步完成的F64研究owner在28个冻结案例中达到全部预期结果，含并发CAS、完整模型lease、进程终止恢复与真实劣化候选拒绝；它仍未接入生产worker。对Laya保存上界的新精确推导表明，在固定原H和理想合并W3范围内，即使取消W3单层限制，原全局预算也不足以纠正31条原错误训练行中的任何一条。这分别补足执行机制与停止无效搜索的依据，没有新增质量采用结论。
+
 已完成实现及结果位于同一研究分支：
 
 - [原生 Q147 行构造](../../experiments/weight/hia_fixed_q147_rows_actual_20261221_bbec)
@@ -22,6 +24,8 @@
 - [HIA49×49实际六系统](../../experiments/weight/hia_ridge49_20261221_bbec)
 - [HIA原生Q32 NDU数值路径](../../experiments/weight/hia_ndu_q32_path_20261221_bbec/RESULT_ZH.md)
 - [四方向实际存储几何](../../experiments/weight/q147_e6_alpha_geometry_20261221_bbec/results/README.zh.md)
+- [F64完整模型owner的28案例实际资格](../../experiments/weight/research_f64_owner_20261221_bbec/results/RESEARCH_F64_OWNER_QUALIFICATION_RESULTS_ZH.md)
+- [W3原全局预算的新增精确界](../../experiments/weight/laya_w3_budget_frontier_20261221_bbec/results/RESULT_ZH.md)
 
 ## 2. Pocket4 当前状态与权重
 
@@ -76,6 +80,16 @@ Configured parent 为 9,572 B，SHA256：
 另一事件已经对当前真实9988B adapter执行11次正式MCP模型工具调用，修改scorer.3.B的单个F32字，再通过原生逆补丁逐字恢复完整9988B。隔离generation为0→1→2，原snapshot和源文件不变。候选因没有自身科学质量与NDU定价被客户端拒绝，server_enforced_quality_gate=false，0模型forward。这个真实文件事务能力已存在；F64整Actor、可信质量注册及驻留版本接线仍是不同问题。[实际adapter往返](https://github.com/TrillionniumFoundation/hepta-runtime/blob/7771c16975141de0769036582182255dce990163/experiments/weight/pocket4_real_adapter_roundtrip_20261221_0b80/README.md)。
 
 在线数据还有独立设备问题：15:09–15:16 EST，execution服务持续auto-restart。只读完整账本发现恢复checkpoint后一笔已接收、PreSubmitted订单缺少成交或合法取消终态，与恢复拒绝条件相符；日志缺少成交不证明实际上未成交。未查询券商当前经济状态、未运行完整恢复重放，也未修改订单、账本或服务。权重编辑不能补造这些事实。[只读账本定位](https://github.com/TrillionniumFoundation/hepta-private-ci/blob/d02476ce7671783849a7e57464abe9c14af0da1c/research/wsp_pocket4_restart_lifecycle_20261221_0b80/README.zh.md)。
+
+### 3.3 新推导：取消W3单层门仍没有新增分类可达空间
+
+在上一节已经独立核验的原理想固定H问题上，本轮新增精确有理数预算投影。31条原错误训练行各自的必要W3半径下界为原半径的44.0613–47.2206倍；取消0.005单层门后，保留0.0025全局门及固定W1/ACT，只允许W3移动23.3447倍。全部31行仍严格排除，正确数上界保持1/32。若只想增加这些行的正确分类，在同一理想族内追加W3拟合或换求解器已无作用。
+
+推导使用保存的margin m与上界 u=m+q，在半径kR₀内有margin≤m+kq；逐行必要倍数取max(−m/q)，零宽度与first-index tie单列。对原全局残余平方半径G²，以整数/有理数比较m²和q²G²/R₀²，浮点平方根只用于展示。固定倍数0、1、2、4、8、16、32的正确数上界均1/32；64、128仅得到未排除上界32/32，既超出原全局门，也不证明共享矩阵可同时实现。
+
+唯一执行仅读取四份已保存原件111,312B，核对32行、192pair和原正确行7，新增0模型/H读取、0forward/fit/DP。源码先发布52dfc195；12固定小例、22断言及两个独立审阅先于实际运行。子进程CPU0.222583秒、完整wall0.270065265秒，外层计量CPU另0.005979951秒。完整RESULT为164,364B，SHA `b8e08366000f694a950d6da639e49eeaf896e695d04ef3c1cb35792adc3648e9`。
+
+这个结论只排除新增正确分类，不排除CE/Brier校准变化。它限定于原捕获H、同一父中心及范数坐标、理想实数合并W3，不能覆盖未合并F32 LoRA的任意因子舍入、W1/encoder干预、新输入或交易收益。实际有效矩阵范数也不能自动控制任意因子的中间舍入。完整encoder的固定输入干预因此仍有必要。[逐行结果、证明及原件](../../experiments/weight/laya_w3_budget_frontier_20261221_bbec/results/RESULT_ZH.md)；[完整归档](https://chatgpt.com/library?file_id=libfile_fde3_f-27995c9da43c81919115c6f5692eb74e_8da960a3c0b48191a74898256d846263&account_id=personal)。
 
 ## 4. 最新 WSP 成果与本轮复现
 
@@ -456,13 +470,21 @@ V_{\pi,\ell}-V_{0,\ell}=(I-P_{\pi,\ell})^{-1}\delta_{\pi,\ell}\ge0.
 | Verify | 完整实际forward、双law精确价值、原保护/R4/box、完整成本分账 | 未曝光未来环境和生产NDU定价 |
 | Recover | 隔离研究owner generation 0→1→2及父文件逐字恢复 | 生产持久owner与进程/主机故障恢复资格 |
 
-### 9.1 已有恢复能力与 F64 接线缺口
+### 9.1 F64研究owner：完整模型、证据准入与恢复已实际连接
 
 [逐函数接线审计及来源绑定](../../experiments/weight/native_wsp_wiring_20261221_bbec/NATIVE_WSP_WIRING_REVIEW_ZH.md)覆盖40件源码身份。固定F32线性头的 `weight_guard` 已运行实际前向，并按strict gain/约束决定接受或自动逆向恢复；`weight_guard_journal` 已有同请求持久日志恢复实现。此次为源码审查，没有把其中SIGKILL测试源码当成本轮新执行。驻留worker也已有参数检查、激活干预、临时候选前向、参数恢复及研究候选封存。
 
 另对已有Q147实际事务的24件保存输入作了独立字节回查：完整gzip第0/2代均为162,016B且逐字相同；196个F64 head words与各代gzip一致；仅flat coordinate56正向变化，Belief49 words始终不变；generation为0→1→2。CPU0.076922225秒、wall0.086115663秒，新增0 native/Actor/DP/fit。它确认隔离研究owner的真实回滚，不等于运行中生产Actor或在途请求已切回同一版本。
 
-尚需连接的是：已认证的F64 CommitPlan、模型owner/version lease、完整原Actor与双law质量收据，以及驻留调用的版本读取。现有safetensors patch接受F32/F16/BF16，不能把F64 gzip伪装为该接口；现有HIA code-slot rollback选回retained generation并递增epoch，而Q147逆向事务创建内容等于父件的新generation，两者须显式映射。`seal`只封存研究候选，不构成质量接受或生产发布。
+上述审计之后，本轮已完成一个受控本地Python研究owner，调用不变的HIA F64 patch/inverse ELF。owner内部读取安装时冻结科学证据，禁止请求自带accepted/callback/证据路径/profile/阈值；同一request的持久journal连接真实CommitPlan、完整模型版本、CAS和恢复。源码先以1e88f2a3发布。28/28冻结案例达到预期，47子进程中34正常退出、13按预定位置SIGKILL；28份完成native收据与3份未知调用意图分别保留，不声称内核恰好执行一次。
+
+真实四个Q147拟合候选均为REJECTED_UNCHANGED、epoch0、零native；parent no-op仅保留而不洗掉原质量失败。四臂validation16的负状态I/L分别为541/533、543/535、864/854、832/822；原R4都通过、required-path失败数都为0，结构失败各16世界。UNPRICED继续保留。正向事务资格使用独立合成配置和已存在E6，仅验证机制，不能当作模型改进。
+
+实际机制包括相同请求重放不重复forward、冲突payload拒绝、两个进程只能一个CAS发布、ABA陈旧epoch拒绝、旧lease在0→1→2始终读取完整parent，以及跨重启的epoch1 E6完整lease。10个恢复案例均回到同一162,016B完整parent、196个F64 head words和原Belief49；恢复后的epoch为2。13个故障点覆盖意图、native、rename与fsync，未知inverse在原PID/start_ticks仍活着时阻止恢复，终止后仅允许有界第二次尝试。已有inverse PLAN可直接复用，无再次forward/inverse。
+
+整次子进程及被等待后代CPU67.729807秒、wall75.539337708秒，外层计量CPU另1.026020968秒；不能用28次短内核总wall1.596ms冒充完整事务成本。事后仅回读1,408个索引成员、28个active模型和168个存储副本，27个原输入摘要未变。报告脚本的首次路径别名错误另存，修正只重新读取保存文件，没有重跑资格。
+
+这关闭了本地研究owner的可信安装证据、完整模型lease、同请求journal和进程恢复接线。生产worker读取lease、正式MCP路由、动态新候选的可信评价服务、NDU价格与摊销、优化器状态迁移仍未连接；受控文件系统下的安装证据不构成恶意同UID条件下的生产鉴权。SIGKILL资格也不等于物理断电验证。现有safetensors patch接受F32/F16/BF16，不能把F64 gzip伪装为该接口；`seal`仍只是研究候选封存。[全部案例与边界](../../experiments/weight/research_f64_owner_20261221_bbec/results/RESEARCH_F64_OWNER_QUALIFICATION_RESULTS_ZH.md)；[完整1,486成员归档](https://chatgpt.com/library?file_id=libfile_fde3_f-1b29dac5e6088191a833e07f60f22b01_8da960a3c0b48191a74898256d846263&account_id=personal)。
 
 ### 9.2 E6共同安全动作：实际空间与实现缺口
 
@@ -567,7 +589,7 @@ J只在同一target内比较。闭式解确实更低，但raw Adam的平均策�
 
 此处原全状态/根/尾部不退化门是各研究协议的明确验收条件，不等同于用户NDU的通用定义。后续新目标需显式注册UtilityProfile、贡献轴、风险上限、价格与owner，不可把未知成本填零，也不回改旧失败。
 
-尚缺的是当前Laya的独立新encoder干预结果与未来行情；跨世界质量和完整保护同时通过的新编辑；完整F64 Actor/多law模型与现有生产owner、驻留版本、定价及工具注册的整合。已有固定F32线性头的guarded patch/失败自动恢复与代码slot CAS，应明确复用其实际能力，不把它们误写为尚未实现；它们也不能直接替代F64整模型owner。涵盖Agent、采集、失败及验证的可比较总成本仍须补齐。已知失败没有因no-op或数值实现通过而重新被认定合格。
+尚缺的是当前Laya的独立新encoder干预结果与未来行情；跨世界质量和完整保护同时通过的新编辑；已实现研究F64 owner与生产worker驻留版本、NDU定价及正式工具注册的整合。已有固定F32线性头的guarded patch/失败自动恢复、代码slot CAS，以及本轮28案例通过的完整F64研究owner，应复用其实际能力。涵盖Agent、采集、失败及验证的可比较总成本仍须补齐。已知失败没有因no-op或数值实现通过而重新被认定合格。
 
 自动审批曾拒绝直接更新默认main，后续持续发布到研究分支，没有绕过该拒绝。本轮未创建定时续研任务，也未把长计算作业当成主动研究时长；不声称已经连续完成20小时或全部原目标闭合。
 
