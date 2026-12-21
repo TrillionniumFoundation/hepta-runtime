@@ -5106,7 +5106,7 @@ const RETIREMENT_LEGACY_START_SHA256: &str =
 const RETIREMENT_CURRENT_START_SHA256: &str =
 	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
 const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
-	"ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5";
+	"97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc";
 const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
 // Retained v2 fences preserve their qualified consumer identity. These pins
 // authorize only re-sync of an existing fence, never new management requests.
@@ -5122,6 +5122,12 @@ const RETIREMENT_PRE_DIAGNOSTIC_START_SHA256: &str =
 	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
 const RETIREMENT_PRE_DIAGNOSTIC_CLOSURE_SHA256: &str =
 	"136ec808a18b97a338237b15a7a3c801731f4a7f1214591006332c48f6ffde67";
+// Before the terminal development-v2 compiler profile was added. Only an
+// existing immutable fence may retain this exact former consumer tuple.
+const RETIREMENT_PRE_TERMINAL_V2_START_SHA256: &str =
+	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
+const RETIREMENT_PRE_TERMINAL_V2_CLOSURE_SHA256: &str =
+	"ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5";
 
 fn retirement_digest_hex(bytes: &[u8]) -> String {
 	let mut hex = String::with_capacity(64);
@@ -5241,10 +5247,17 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 			let retained_pre_diagnostic = ack.reused_retirement
 				&& start == RETIREMENT_PRE_DIAGNOSTIC_START_SHA256
 				&& closure == RETIREMENT_PRE_DIAGNOSTIC_CLOSURE_SHA256;
+			let retained_pre_terminal_v2 = ack.reused_retirement
+				&& start == RETIREMENT_PRE_TERMINAL_V2_START_SHA256
+				&& closure == RETIREMENT_PRE_TERMINAL_V2_CLOSURE_SHA256;
 			if ack.schema == "hepta.process-retire-unobserved-result.v2"
 				&& ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
 				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
-				&& (current || retained_previous || retained_transport || retained_pre_diagnostic)
+				&& (current
+					|| retained_previous
+					|| retained_transport
+					|| retained_pre_diagnostic
+					|| retained_pre_terminal_v2)
 				&& ack.matches_original(record)
 			{
 				return value;
