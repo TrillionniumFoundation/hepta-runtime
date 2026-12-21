@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -62,6 +63,26 @@ def git(root: Path, *args: str) -> str:
 
 
 class ActivePairControls(unittest.TestCase):
+    def test_current_worker_profile_matches_the_active_pair_and_keeps_historical_selection(self):
+        profiles = runpy.run_path(str(
+            ROOT / "hia/authoring/worker_terminal_failure_v1/source_profiles.py"))
+        selected = profiles["selected"](profiles["CURRENT"])
+        historical = profiles["selected"](profiles["HISTORICAL"])
+        assignments = [node for node in ast.parse(
+            (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()).body
+            if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "HEPTA_SOURCE"]
+        self.assertEqual(selected["core"], ast.literal_eval(assignments[0].value))
+        self.assertNotEqual(selected["core"], historical["core"])
+        for name, profile, flag in (
+            ("hia-worker-terminal-native.yml", selected, "current"),
+            ("hia-worker-hosted-comparison.yml", historical, "historical-e813"),
+        ):
+            source = (ROOT / ".github/workflows" / name).read_text()
+            self.assertEqual(re.findall(r"^          ref: ([0-9a-f]{40})$", source, re.MULTILINE),
+                             [profile["core"]])
+            self.assertIn("--source-profile " + flag + " ", source)
+
     def test_profile_sources_and_examples_are_checked_inside_the_existing_source_gate(self):
         source = WORKFLOW.read_text()
         for event in ("push", "pull_request"):

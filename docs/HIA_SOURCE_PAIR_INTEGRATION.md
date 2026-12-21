@@ -29,6 +29,18 @@ the default MCP catalog remains byte-identical. Runtime checks all Worker
 example profile selectors against this source before either explicit product
 route proceeds.
 
+## Current Worker custody qualification
+
+The automatic Worker matrix selects this same Core commit and the exact Runtime
+event commit through the explicit current compiler profile. It rebuilds B0 and
+all three native compiler generations, verifies the captured Core bridge source
+manifest, and executes the original eight sealed Worker custody controls.
+Ubuntu 22.04 and Ubuntu 24.04 keep independent actual results and unchanged unit
+and seal requirements. The historical e813 comparison remains separately pinned.
+See [Worker source and environment qualification](../hia/authoring/worker_terminal_failure_v1/HOSTED_CI.md)
+for the exact compiler images, scope and original evidence. A new profile or a
+matching policy image does not transfer an earlier Worker pass.
+
 ## Original owners and qualification
 
 Earlier Runtime revisions selected Hepta

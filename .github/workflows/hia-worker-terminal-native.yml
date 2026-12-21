@@ -62,11 +62,11 @@ jobs:
           path: runtime
           persist-credentials: false
 
-      - name: Checkout the fixed development HIA compiler and ledger
+      - name: Checkout the exact paired HIA compiler and ledger
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: e8135d70116bd9894dd738e5cf7aca4a6b6cdca9
+          ref: d7618dafbc7d1b4e132bc8c53f0c44967fd70195
           path: Hepta
           persist-credentials: false
 
@@ -98,6 +98,7 @@ jobs:
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --hepta "$GITHUB_WORKSPACE/Hepta" \
             --expected-runtime "$EXPECTED_RUNTIME" \
+            --source-profile current \
             --output "$RUNNER_TEMP/hia-worker-terminal"
 
       - name: Retain complete qualification and environment evidence
