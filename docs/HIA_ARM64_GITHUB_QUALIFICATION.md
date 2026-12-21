@@ -31,6 +31,18 @@ identifies `macos-15` as ARM64. The job independently requires observed
 `hw.optional.arm64 == 1`, and runner OS/architecture metadata. The existing
 Apple SDK path and version are observed; its full tree is not claimed hashed.
 
+### Independent Ubuntu 22.04 producer and Mac consumer
+
+The same workflow body accepts a closed `ubuntu_22_04` boolean for the
+independent source-pair caller. Direct events retain Ubuntu 24.04. Each reused
+call has one producer; its Mac job depends only on that producer and consumes
+only its published artifact ID in the same run. No producer matrix or unrelated
+Ubuntu 24.04 dependency delays the 22.04 call's Mac consumer. All original
+source, cold, binary, 22-subject, 868-case, 180/3 and 90-second controls remain.
+The Linux evidence records the exact Ubuntu version, image and kernel, with the
+matching Jammy or Noble LLVM 20 source and unchanged required signing key.
+These platform results remain independent and do not transfer qualification.
+
 ## Original sources and budgets
 
 The wrapper pins the reviewed exporter, support drivers, cold replay, Linux

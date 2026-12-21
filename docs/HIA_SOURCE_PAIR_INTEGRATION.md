@@ -41,6 +41,34 @@ See [Worker source and environment qualification](../hia/authoring/worker_termin
 for the exact compiler images, scope and original evidence. A new profile or a
 matching policy image does not transfer an earlier Worker pass.
 
+## Independent Ubuntu 22.04 qualification
+
+`hia-ubuntu2204-source-pair.yml` calls the original common, audited, explicit
+product and ARM workflows from the same Runtime commit. A closed boolean selects
+Ubuntu 22.04; each original direct workflow still defaults to Ubuntu 24.04.
+The four calls have no dependency on each other or on the older platform jobs.
+The audited final gate still requires both original routes on its selected
+platform. Every original timeout, sample, source/binary binding, owner, recovery
+condition and evidence gate remains in the reused body.
+
+Each call records the actual Ubuntu version, runner image and kernel in its
+existing evidence directory. Ubuntu 22.04 uses LLVM 20's Jammy package source;
+Ubuntu 24.04 retains Noble. Both retain the same required signing-key fingerprint,
+Clang major, Python and Rust selections. The actual OS codename must match the
+closed platform selection before dependencies are installed.
+
+The ARM call has one Linux producer and its own Mac consumer. The consumer
+starts after that producer succeeds and downloads only its immutable artifact
+ID from the same run; an unrelated Ubuntu 24.04 producer cannot keep it pending.
+The original 22 subjects, 868 cases per target, 180/3 producer owners and
+90-second native consumer remain unchanged.
+
+This is separate environment evidence. A pass on Ubuntu 22.04 does not qualify
+Ubuntu 24.04 or another source pair. The [runner-image retirement notice](https://github.com/actions/runner-images/issues/14254)
+sets the deprecated Ubuntu 22.04 image's retirement to April 17, 2027. Actual
+results and retained environment identities determine the demonstrated scope;
+the added caller grants no installation, production or whole-stack qualification.
+
 ## Original owners and qualification
 
 Earlier Runtime revisions selected Hepta

@@ -83,6 +83,31 @@ class ActivePairControls(unittest.TestCase):
                              [profile["core"]])
             self.assertIn("--source-profile " + flag + " ", source)
 
+    def test_ubuntu22_calls_original_bodies_with_an_independent_arm_dependency(self):
+        source = (ROOT / ".github/workflows/hia-ubuntu2204-source-pair.yml").read_text()
+        workflows = ("hia-common-native-integration.yml", "hia-audited-candidate-integration.yml",
+                     "hia-explicit-product-integration.yml", "hia-arm64-retained-subjects.yml")
+        self.assertNotIn("    needs:", source)
+        self.assertEqual(source.count("      ubuntu_22_04: true"), len(workflows))
+        self.assertIn("cancel-in-progress: false", source)
+        for name in workflows:
+            self.assertEqual(source.count("    uses: ./.github/workflows/" + name), 1)
+            body = (ROOT / ".github/workflows" / name).read_text()
+            self.assertIn("      ubuntu_22_04:\n", body)
+            self.assertIn("        type: boolean\n        required: false\n        default: false", body)
+            self.assertIn("runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}", body)
+            self.assertIn("HIA_LLVM_CODENAME: ${{ inputs.ubuntu_22_04 && 'jammy' || 'noble' }}", body)
+            self.assertIn('test "$VERSION_CODENAME" = "$HIA_LLVM_CODENAME"', body)
+            self.assertIn("hosted-platform.txt", body)
+            self.assertIn("6084F3CF814B57C1CF12EFD515CF4D18AF4F7421", body)
+        arm = (ROOT / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        producer = arm.split("  linux-producer:\n", 1)[1].split("  macos-consumer:\n", 1)[0]
+        consumer = arm.split("  macos-consumer:\n", 1)[1]
+        self.assertNotIn("    strategy:", producer)
+        self.assertIn("    needs: linux-producer\n", consumer)
+        self.assertIn("    runs-on: macos-15\n", consumer)
+        self.assertIn("artifact-ids: ${{ needs.linux-producer.outputs.artifact_id }}", consumer)
+
     def test_profile_sources_and_examples_are_checked_inside_the_existing_source_gate(self):
         source = WORKFLOW.read_text()
         for event in ("push", "pull_request"):
@@ -161,6 +186,7 @@ class ActivePairControls(unittest.TestCase):
             ("hia-common-native-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-audited-candidate-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-source-pair-integration.yml", "hepta_source_sha:"),
+            ("hia-ubuntu2204-source-pair.yml", "hepta_source_sha:"),
             ("hia-explicit-product-integration.yml", "HEPTA_SOURCE_SHA:"),
         ):
             lines = (ROOT / ".github/workflows" / name).read_text().splitlines()

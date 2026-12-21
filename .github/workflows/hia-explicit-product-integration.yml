@@ -69,7 +69,13 @@ on:
       - 'scripts/source_byte_boundary.py'
       - 'scripts/qualification_path_fence.py'
   workflow_dispatch: {}
-  workflow_call: {}
+  workflow_call:
+    inputs:
+      ubuntu_22_04:
+        description: Run the unchanged qualification on the independent Ubuntu 22.04 lane
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -81,6 +87,7 @@ env:
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
   PYTHONDONTWRITEBYTECODE: '1'
+  HIA_LLVM_CODENAME: ${{ inputs.ubuntu_22_04 && 'jammy' || 'noble' }}
 
 defaults:
   run:
@@ -90,7 +97,7 @@ defaults:
 jobs:
   product-integration:
     name: Exact pair ${{ matrix.route }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -152,11 +159,19 @@ jobs:
         id: dependencies
         run: |
           set -euo pipefail
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_CODENAME" = "$HIA_LLVM_CODENAME"
+          printf '%s\n' "ID=$ID" "VERSION_ID=$VERSION_ID" "VERSION_CODENAME=$VERSION_CODENAME" \
+            "ImageOS=${ImageOS-}" "ImageVersion=${ImageVersion-}" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" \
+            > "$RUNNER_TEMP/hia-consumer-stage/hosted-platform.txt"
+          uname -a >> "$RUNNER_TEMP/hia-consumer-stage/hosted-platform.txt"
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
           fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
           test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
           sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
-          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/%s/ llvm-toolchain-%s-20 main\n' \
+            "$HIA_LLVM_CODENAME" "$HIA_LLVM_CODENAME" | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
           sudo apt-get update
           sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
           printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
