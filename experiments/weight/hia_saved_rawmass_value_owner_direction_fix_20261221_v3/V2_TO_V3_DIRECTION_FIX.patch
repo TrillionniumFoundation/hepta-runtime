@@ -1,0 +1,124 @@
+--- v2/weight_saved_rawmass_value_gate.rs
++++ v3/weight_saved_rawmass_value_gate.rs
+@@ -243,6 +243,26 @@
+ 	integer(archived, "complete_actual_files", 168)?;
+ 	integer(archived, "new_scientific_calls", 0)?;
+ 	Ok(())
++}
++
++// The raw numerator is T(W)-W, without a direction-dependent sign flip.
++// Lower potentials require nonnegative numerators; upper potentials require
++// nonpositive numerators. Zero is valid in both directions.
++fn check_residual_counts(summary: &Value, states: u64, direction: u64) -> Result<()> {
++	require(matches!(direction, 1 | 2), "known potential direction")?;
++	integer(summary, "direction", direction)?;
++	integer(summary, "mathematically_refused_rows", 0)?;
++	integer(summary, "first_refused_row", u64::MAX)?;
++	let positive = summary.get("positive_numerators").and_then(Value::as_u64)
++		.context("positive numerator count is u64")?;
++	let negative = summary.get("negative_numerators").and_then(Value::as_u64)
++		.context("negative numerator count is u64")?;
++	let zero = summary.get("zero_numerators").and_then(Value::as_u64)
++		.context("zero numerator count is u64")?;
++	let total = positive.checked_add(negative).and_then(|n| n.checked_add(zero))
++		.context("numerator count sum overflow")?;
++	require(total == states, "complete numerator count partition")?;
++	integer(summary, if direction == 1 { "negative_numerators" } else { "positive_numerators" }, 0)
+ }
+ 
+ fn check_graphs(raw: &BTreeMap<String, Vec<u8>>, docs: &BTreeMap<String, Value>) -> Result<()> {
+@@ -309,8 +329,10 @@
+ 		for (name, value) in [("DONE",1), ("states",n), ("attempted_rows",n),
+ 			("completed_rows",n), ("direction",if mode == "lower" {1} else {2}),
+ 			("magnitude_limbs",66), ("grid_shift",2148)] { integer(summary, name, value)?; }
+-		for name in ["mathematically_refused_rows", "negative_numerators", "source_qualified",
+-			"whole_DAG_qualified", "NDU_admitted", "production"] { integer(summary, name, 0)?; }
++		check_residual_counts(summary, n, if mode == "lower" { 1 } else { 2 })?;
++		for name in ["source_qualified", "whole_DAG_qualified", "NDU_admitted", "production"] {
++			integer(summary, name, 0)?;
++		}
+ 		let e = shape["edges"].as_u64().context("graph edge count")?;
+ 		integer(summary, "edges", e)?;
+ 		states = states.checked_add(n).context("row sum overflow")?;
+@@ -449,3 +471,61 @@
+ 		"source_modified":false, "incumbent_pointer_modified":false
+ 	}))
+ }
++
++// Called only by the one explicitly ignored owner integration test. These
++// fixed metadata cases invoke no HIA, model, value, solver or file consumer.
++#[cfg(test)]
++pub(super) fn qualify_directional_residual_counts() -> Result<Value> {
++	let row = |positive: u64, negative: u64, zero: u64, direction: u64| json!({
++		"direction":direction, "positive_numerators":positive,
++		"negative_numerators":negative, "zero_numerators":zero,
++		"mathematically_refused_rows":0, "first_refused_row":u64::MAX
++	});
++	let mut cases: Vec<(&str, Value, u64, u64, bool)> = vec![
++		("lower_positive", row(3,0,0,1), 3, 1, true),
++		("upper_negative", row(0,3,0,2), 3, 2, true),
++		("lower_reverse_sign", row(0,3,0,1), 3, 1, false),
++		("upper_reverse_sign", row(3,0,0,2), 3, 2, false),
++		("lower_all_zero", row(0,0,3,1), 3, 1, true),
++		("upper_all_zero", row(0,0,3,2), 3, 2, true),
++		("lower_positive_and_zero", row(2,0,1,1), 3, 1, true),
++		("upper_negative_and_zero", row(0,2,1,2), 3, 2, true),
++		("lower_mixed_signs", row(1,1,1,1), 3, 1, false),
++		("upper_mixed_signs", row(1,1,1,2), 3, 2, false),
++		("incomplete_count", row(2,0,0,1), 3, 1, false),
++		("excess_count", row(4,0,0,1), 3, 1, false),
++		("count_sum_overflow", row(u64::MAX,0,1,1), 3, 1, false),
++		("direction_mismatch", row(3,0,0,2), 3, 1, false),
++		("unknown_direction", row(0,0,3,3), 3, 3, false),
++	];
++	for (name, field, value) in [
++		("negative_integer_count", "positive_numerators", json!(-1)),
++		("string_count", "positive_numerators", json!("3")),
++		("floating_count", "positive_numerators", json!(3.0)),
++		("null_count", "positive_numerators", Value::Null),
++		("unexpected_first_refusal", "first_refused_row", json!(0)),
++		("nonzero_refusal_count", "mathematically_refused_rows", json!(1)),
++	] {
++		let mut input = row(3,0,0,1); input[field] = value;
++		cases.push((name, input, 3, 1, false));
++	}
++	let mut missing = row(3,0,0,1);
++	missing.as_object_mut().context("fixed metadata fixture object")?.remove("zero_numerators");
++	cases.push(("missing_count", missing, 3, 1, false));
++	require(cases.len() == 22, "fixed directional metadata case count")?;
++	let mut reports = Vec::new();
++	let mut accepted = 0u64;
++	for (name, input, states, direction, expected) in cases {
++		let observed = check_residual_counts(&input, states, direction);
++		require(observed.is_ok() == expected, name)?;
++		if observed.is_ok() { accepted += 1; }
++		reports.push(json!({"name":name, "input":input, "states":states,
++			"expected_direction":direction, "expected_accept":expected,
++			"actual_accept":observed.is_ok(), "error":observed.err().map(|e|format!("{e:#}"))}));
++	}
++	require(accepted == 6, "fixed six accepted directional metadata cases")?;
++	Ok(json!({"schema":"hepta.real24-owner.directional-residual-count-qualification.v1",
++		"passed":true, "cases":reports, "accepted":accepted, "rejected":16,
++		"new_native_or_value_or_model_or_DP_calls":0,
++		"scope":"fixed metadata predicate, not a rerun of the original 24 value graphs"}))
++}
+--- v2/functional_gate_append.rs
++++ v3/functional_gate_append.rs
+@@ -262,6 +262,8 @@
+ }
+ 
+ async fn real24_gate_cases(c:&Real24GateContext)->Result<Value>{
++	let directional=super::super::super::weight_saved_rawmass_value_gate::qualify_directional_residual_counts()?;
++	real24_gate_write(&c.root.join("00_DIRECTIONAL_COUNT_GATE.json"),&directional).await?;
+ 	let mut records=Vec::new();let mut calls=0u64;
+ 	let(known,state,contract)=real24_gate_arm(c,"known-loss",false).await?;
+ 	real24_gate_write(&c.root.join("01_KNOWN_LOSS_INTENT.json"),&json!({
+@@ -357,6 +359,8 @@
+ 	if calls!=5 || records.len()!=10{bail!("fixed functional gate totals");}
+ 	Ok(json!({"schema":"hepta.real24-owner-native-functional-result.v1","passed":true,"cases":records,
+ 		"expected_actual_patch_calls":5,"observed_completed_patch_calls":calls,
++		"directional_count_cases":22,"directional_count_accepted":6,"directional_count_rejected":16,
++		"directional_count_report_sha256":digest(&serde_json::to_vec(&directional)?),
+ 		"value_consumer_completed_known_loss":2,"value_consumer_unknown_evidence":1,
+ 		"consumer_owner_or_generation_mismatch_refusals":2,
+ 		"completed_reconciliation_native_calls":0,"unknown_inverse_reconciliation_native_calls":0,
