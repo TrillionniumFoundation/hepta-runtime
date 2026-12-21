@@ -1,0 +1,15 @@
+--- r1/src/mcp/weight_joint196_tools_tests.rs
++++ r2/src/mcp/weight_joint196_tools_tests.rs
+@@ -34,10 +34,10 @@
+         "source_non_q_raw_sha256":"3".repeat(64),"target_non_q_raw_sha256":"3".repeat(64),
+         "fixed_upstream_sha256":"4".repeat(64),"fixed_belief_sha256":belief,
+         "design_sha256":"5".repeat(64),"problem_sha256":"6".repeat(64),"protocol_sha256":"7".repeat(64),
+-        "constraint_bindings":["reference_value_comparison","protected_path_comparison","target_action_comparison","belief_trust","parent_radius"].iter().map(|f|json!({
++        "constraint_bindings":(["reference_value_comparison","protected_path_comparison","target_action_comparison","belief_trust","parent_radius"].iter().map(|f|json!({
+             "family":f,"manifest_sha256":"b".repeat(64),"compiler_sha256":"c".repeat(64),"rows":10,
+             "input_design_sha256":"5".repeat(64),"arithmetic_contract_sha256":"d".repeat(64)
+-        })).collect::<Vec<_>>(),
++        })).collect::<Vec<_>>()),
+         "state_witnesses":[{"state_key":"synthetic-target","hidden_row_sha256":"e".repeat(64),
+             "legal_mask":63,"required_action":1,"role":"target","law_manifest_sha256":"a".repeat(64),"path_evidence_sha256":"f".repeat(64)}],
+         "squared_q_step":{"numerator_hex":"1","denominator_hex":"1"},
