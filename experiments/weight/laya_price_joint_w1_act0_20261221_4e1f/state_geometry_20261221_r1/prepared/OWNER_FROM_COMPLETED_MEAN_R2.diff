@@ -1,0 +1,39 @@
+--- completed_mean_r2/owner.py
++++ state_preservation_r1/owner.py
+@@ -1,4 +1,4 @@
+-"""One bounded local owner for the mean-only PRICE geometry audit."""
++"""One bounded local owner for the state-preserving PRICE geometry audit."""
+ from pathlib import Path
+ import argparse,hashlib,json,os,resource,signal,stat,subprocess,sys,time,traceback
+ PROCESS_START=time.monotonic()-(time.clock_gettime(time.CLOCK_BOOTTIME)-int(Path('/proc/self/stat').read_text().rsplit(')',1)[1].split()[19])/os.sysconf('SC_CLK_TCK'))
+@@ -22,7 +22,7 @@
+ def main():
+  p=argparse.ArgumentParser();p.add_argument("--protocol",required=True);p.add_argument("--protocol-sha256",required=True);a=p.parse_args()
+  root=Path(a.protocol).parent;protocol=pin(Path(a.protocol),a.protocol_sha256)
+- need(protocol["status"]=="ROOT_RELEASED_ONE_MU_GEOMETRY_EVENT" and protocol["execution_authorized"] is True,"ROOT_AUTHORIZATION")
++ need(protocol["status"]=="ROOT_RELEASED_ONE_STATE_GEOMETRY_EVENT" and protocol["execution_authorized"] is True,"ROOT_AUTHORIZATION")
+  contract=pin(root/protocol["contract"]["path"],protocol["contract"]["sha256"])
+  release=pin(root/protocol["release"]["path"],protocol["release"]["sha256"])
+  need(release["event_key"]==contract["event_key"] and release["contract_sha256"]==protocol["contract"]["sha256"] and release["execution_authorized"] is True,"ROOT_RELEASE_BINDING")
+@@ -36,8 +36,8 @@
+  if hasattr(os,"sched_setaffinity"):os.sched_setaffinity(0,{min(os.sched_getaffinity(0))})
+  try:os.nice(15)
+  except PermissionError:pass
+- out=root/"run";out.mkdir(mode=0o700);save(out/"OWNER_INTENT.json",{"event_key":contract["event_key"],"protocol_sha256":a.protocol_sha256,"contract_sha256":protocol["contract"]["sha256"],"parent_pid":os.getpid(),"automatic_retry":False,"scope":"OLD32_MU_GEOMETRY_ONLY_NO_MODEL_OR_480"})
+- cmd=[sys.executable,"-I","-B",str(root/"source/mu_geometry_worker.py"),"--contract",str(root/protocol["contract"]["path"]),"--contract-sha256",protocol["contract"]["sha256"],"--output",str(out),"--parent",str(os.getpid())]
++ out=root/"run";out.mkdir(mode=0o700);save(out/"OWNER_INTENT.json",{"event_key":contract["event_key"],"protocol_sha256":a.protocol_sha256,"contract_sha256":protocol["contract"]["sha256"],"parent_pid":os.getpid(),"automatic_retry":False,"scope":"OLD32_STATE_PRESERVATION_ONLY_NO_MODEL_OR_480"})
++ cmd=[sys.executable,"-I","-B",str(root/"source/state_geometry_worker.py"),"--contract",str(root/protocol["contract"]["path"]),"--contract-sha256",protocol["contract"]["sha256"],"--output",str(out),"--parent",str(os.getpid())]
+  started=PROCESS_START
+  process=None;reason=None;maxrss=0
+  try:
+@@ -83,8 +83,8 @@
+   if cpu>r["CPU_soft_seconds"]:reason=reason or "FINAL_POST_VERIFICATION_CPU_CAP"
+   if elapsed>r["wall_seconds"]:reason=reason or "FINAL_POST_VERIFICATION_WALL_CAP"
+   if ch.ru_maxrss*1024>r["RSS_bytes"]:reason=reason or "FINAL_WORKER_RSS_CAP"
+-  ok=code==0 and reason is None and identity_error is None and parse_error is None and result.get("status")=="COMPLETE_MEAN_GEOMETRY_ONLY" and (out/"COMPLETE.json").is_file()
+-  terminal={"schema":"wsp.price-mean-geometry-owner.v1","status":"COMPLETE" if ok else "INCOMPLETE_NO_AUTOMATIC_RETRY","exit_code":code,"stop_reason":reason,"identity_recheck_error":identity_error,"terminal_parse_error":parse_error,"CPU_seconds_combined":cpu,"wall_seconds":elapsed,"worker_peak_rss_observed_bytes":maxrss,"worker_peak_rss_wait_bytes":ch.ru_maxrss*1024,"counts":result.get("counts") if result else None,"automatic_retry":False,"event_key":contract["event_key"]}
++  ok=code==0 and reason is None and identity_error is None and parse_error is None and result.get("status")=="COMPLETE_STATE_PRESERVATION_GEOMETRY_ONLY" and (out/"COMPLETE.json").is_file()
++  terminal={"schema":"wsp.price-state-geometry-owner.v1","status":"COMPLETE" if ok else "INCOMPLETE_NO_AUTOMATIC_RETRY","exit_code":code,"stop_reason":reason,"identity_recheck_error":identity_error,"terminal_parse_error":parse_error,"CPU_seconds_combined":cpu,"wall_seconds":elapsed,"worker_peak_rss_observed_bytes":maxrss,"worker_peak_rss_wait_bytes":ch.ru_maxrss*1024,"counts":result.get("counts") if result else None,"automatic_retry":False,"event_key":contract["event_key"]}
+   # Include the actual terminal and self-excluded manifest bytes before claiming success.
+   terminal["timing_excludes_final_receipt_and_manifest_serialization"] = True
+   terminal["HIA_native_calls"] = 0

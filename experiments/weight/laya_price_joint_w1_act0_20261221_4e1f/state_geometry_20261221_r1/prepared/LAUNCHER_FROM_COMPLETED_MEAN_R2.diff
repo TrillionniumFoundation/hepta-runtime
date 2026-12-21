@@ -1,0 +1,11 @@
+--- completed_mean_r2/launcher.py
++++ state_preservation_r1/launcher.py
+@@ -22,7 +22,7 @@
+     contract = json.loads(raw); r = contract["resources"]
+     need(str(Path(sys.executable).resolve()) == contract["runtime"]["executable"], "EXECUTABLE")
+     need(hashlib.sha256(Path(owner).read_bytes()).hexdigest() == owner_sha, "OWNER_SHA")
+-    need(Path(owner).resolve() == (p.parent/"source/mu_geometry_owner.py").resolve(), "OWNER_PATH")
++    need(Path(owner).resolve() == (p.parent/"source/state_geometry_owner.py").resolve(), "OWNER_PATH")
+     targets = {
+         "RLIMIT_CPU": (r["CPU_soft_seconds"], r["CPU_hard_seconds"]),
+         "RLIMIT_AS": (r["AS_bytes"], r["AS_bytes"]),

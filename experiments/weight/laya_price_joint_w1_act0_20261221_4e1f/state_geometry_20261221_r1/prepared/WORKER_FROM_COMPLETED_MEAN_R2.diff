@@ -1,0 +1,96 @@
+--- completed_mean_r2/worker.py
++++ state_preservation_r1/worker.py
+@@ -1,9 +1,13 @@
+-"""One mean-only W1 geometry event. No model graph, labels or other480."""
++"""One state-preserving W1 geometry event. No model graph, label objective or other480."""
+ from pathlib import Path
+ import argparse, ast, ctypes, hashlib, io, json, math, os, resource, signal, struct, sys, time, traceback, types
+ 
+ COUNTS = {
+     "actual_SVD_started": 0, "actual_SVD_completed": 0,
++    "actual_A_SVD_started": 0, "actual_A_SVD_completed": 0,
++    "actual_R_SVD_started": 0, "actual_R_SVD_completed": 0,
++    "synthetic_A_SVD_started": 0, "synthetic_A_SVD_completed": 0,
++    "synthetic_R_SVD_started": 0, "synthetic_R_SVD_completed": 0,
+     "synthetic_SVD_started": 0, "synthetic_SVD_completed": 0,
+     "synthetic_cases_completed": 0,
+     "runtime_full_hash_passes_completed": 0, "runtime_file_body_bytes_hashed": 0,
+@@ -110,7 +114,7 @@
+     resource.setrlimit(resource.RLIMIT_FSIZE, (r["per_file_bytes"],r["per_file_bytes"]))
+     started, cpu_started = time.monotonic(), time.process_time()
+     phase, failure = "VERIFY_INPUTS", None
+-    result = {"schema":"wsp.price.train-mean-geometry.v1","event_key":contract["event_key"],
++    result = {"schema":"wsp.price.train-state-preservation-geometry.v1","event_key":contract["event_key"],
+               "contract_sha256":args.contract_sha256,"selected_alpha":None,
+               "selected_radius":None,"production_admission":False,"quality_admission":False}
+     try:
+@@ -130,10 +134,10 @@
+         def snapshot(name):
+             x = check(np, profile); COUNTS["runtime_state_snapshots"] += 1; save(out/name,x)
+         snapshot("RUNTIME_BEFORE.json")
+-        core = types.ModuleType("_frozen_mu_geometry_core")
+-        exec(compile(sources["source/mu_geometry_core.py"],"<frozen_mu_geometry_core>","exec"),core.__dict__)
++        core = types.ModuleType("_frozen_state_geometry_core")
++        exec(compile(sources["source/state_geometry_core.py"],"<frozen_state_geometry_core>","exec"),core.__dict__)
+         phase = "FOUR_FIXED_COORDINATE_FACTS"
+-        save(out/"SYNTHETIC_PHASE_INTENT.json",{"planned_SVD":4,"counts_before":dict(COUNTS),"incomplete_attempts_not_assumed_zero":True})
++        save(out/"SYNTHETIC_PHASE_INTENT.json",{"planned_SVD":8,"counts_before":dict(COUNTS),"incomplete_attempts_not_assumed_zero":True})
+         cases = core.qualify(np, COUNTS, contract["svd"]["threshold_factor"])
+         save(out/"SYNTHETIC_QUALIFICATION.json",{"cases":cases,"counts":dict(COUNTS)})
+         snapshot("RUNTIME_BEFORE_ACTUAL.json")
+@@ -168,11 +172,11 @@
+         A0=factor("model.scorer.1.A",(2,768)); B0=factor("model.scorer.1.B",(4,2))
+         K=np.zeros((768,2),dtype=np.float64);K[:4]=B0
+         W0=base+core.mm(np,K,A0,COUNTS,"actual")  # original ideal scale exactly1
+-        phase = "ONE_ACTUAL_MU_GEOMETRY_SVD"
+-        save(out/"ACTUAL_GEOMETRY_INTENT.json",{"planned_SVD":1,"counts_before":dict(COUNTS),"incomplete_attempts_not_assumed_zero":True})
+-        findings, arrays = core.analyze(np,cache["C"],cache["mu"],cache["T"],W0,parent,E,
++        phase = "TWO_ACTUAL_STATE_GEOMETRY_SVDS"
++        save(out/"ACTUAL_GEOMETRY_INTENT.json",{"planned_SVD":2,"counts_before":dict(COUNTS),"incomplete_attempts_not_assumed_zero":True})
++        findings, factor_arrays, state_arrays = core.analyze(np,cache["C"],cache["mu"],cache["T"],W0,parent,E,
+                                         COUNTS,"actual",contract["svd"]["threshold_factor"],
+-                                        contract["svd"]["reference_smax_C"])
++                                        contract["svd"]["reference_smax_C"],contract["svd"]["A_rank_cap"])
+         COUNTS["actual_geometry_families_completed"] = 1
+         findings["state_decomposition"] = {
+             "definition":"X_ij=mu_bar+C_j+E_ij; E uses all32 within each fixed option",
+@@ -181,8 +185,20 @@
+             "within_option_E_column_mean_residual_norm":core.sq(np,np.mean(E.T.reshape(32,7,768),axis=0))**0.5,
+             "labels_consumed":False,"option_text_and_position_still_confounded":True,
+             "predictive_information_or_quality_claimed":False}
+-        need(COUNTS["actual_SVD_started"]==COUNTS["actual_SVD_completed"]==1,"ACTUAL_SVD_COUNT")
+-        need(COUNTS["synthetic_SVD_started"]==COUNTS["synthetic_SVD_completed"]==4,"SYNTHETIC_SVD_COUNT")
++        need(COUNTS["actual_SVD_started"]==COUNTS["actual_SVD_completed"]==2,"ACTUAL_SVD_COUNT")
++        need(COUNTS["synthetic_SVD_started"]==COUNTS["synthetic_SVD_completed"]==8,"SYNTHETIC_SVD_COUNT")
++        need(COUNTS["actual_A_SVD_completed"]==COUNTS["actual_R_SVD_completed"]==1,"ONE_A_ONE_R_SVD")
++        need(COUNTS["synthetic_A_SVD_completed"]==COUNTS["synthetic_R_SVD_completed"]==4,"SYNTHETIC_A_R_SVD")
++        need(COUNTS["actual_matrix_products_completed"]<=16,"ACTUAL_MM_BOUND")
++        need(COUNTS["synthetic_matrix_products_completed"]==56,"SYNTHETIC_MM_COUNT")
++        mean_only=json.loads(inputs["inputs/PREVIOUS_MEAN_ONLY_RESULT.json"])
++        need(mean_only["status"]=="COMPLETE_MEAN_GEOMETRY_ONLY","PREVIOUS_RESULT_STATUS")
++        findings["previous_mean_only_reference"]={
++            "result_sha256":sha(inputs["inputs/PREVIOUS_MEAN_ONLY_RESULT.json"]),
++            "increment_Frobenius":mean_only["findings"]["increment_Frobenius"],
++            "within_option_state_change_relative_to_original":mean_only["findings"]["within_option_state_change_relative_to_original"],
++            "within_option_state_energy_polynomial":mean_only["findings"]["within_option_state_energy_polynomial"],
++            "no_recomputation_or_selection":True}
+         encoded(findings)
+         phase = "RECHECK_INPUTS_AND_RUNTIME"
+         snapshot("RUNTIME_AFTER.json")
+@@ -194,9 +210,13 @@
+         need(COUNTS["input_file_body_bytes_hashed"]==contract["planned_counts"]["input_file_body_bytes_hashed"],"INPUT_HASH_BYTE_COUNT")
+         need(COUNTS["runtime_file_body_bytes_hashed"]==contract["planned_counts"]["runtime_file_body_bytes_hashed"],"RUNTIME_HASH_BYTE_COUNT")
+         phase = "SAVE_GEOMETRY_NOT_A_CHECKPOINT"
+-        with (out/"MU_GEOMETRY.private.npz").open("xb") as f:
+-            np.savez_compressed(f,**arrays)
+-        result.update({"status":"COMPLETE_MEAN_GEOMETRY_ONLY","findings":findings,
++        need(sum(a.nbytes for a in factor_arrays.values())<=contract["output_layout"]["factor_data_max_bytes"],"FACTOR_EXTENT")
++        need(sum(a.nbytes for a in state_arrays.values())<=contract["output_layout"]["state_data_bytes"],"STATE_EXTENT")
++        with (out/"STATE_GEOMETRY_FACTORS.private.npz").open("xb") as f:
++            np.savez(f,**factor_arrays)
++        with (out/"STATE_GEOMETRY_STATE.private.npz").open("xb") as f:
++            np.savez(f,**state_arrays)
++        result.update({"status":"COMPLETE_STATE_PRESERVATION_GEOMETRY_ONLY","findings":findings,
+                        "synthetic_cases":cases,"cache_provenance":contract["cache_provenance"],
+                        "rounding_and_thresholded_geometry_not_exact_feasibility":True})
+     except BaseException as e:
