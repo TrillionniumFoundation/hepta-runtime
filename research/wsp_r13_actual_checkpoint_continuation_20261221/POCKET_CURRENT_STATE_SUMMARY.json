@@ -1,5 +1,7 @@
 {
+  "broker_socket_or_order_calls": 0,
   "control": {
+    "at_ms": 1797869422118,
     "current_blockers": [
       "TRAINING_AND_FORWARD_WINDOW_DO_NOT_FIT"
     ],
@@ -10,35 +12,94 @@
       "RUNNING": 0
     },
     "last_candidate_id": "8fe51f354c8a75001b0948c3588cab7d62dcb54c90f932f32e7bf9eb1505bf5a",
+    "pending_evaluations": 0,
     "state": "HOLD_NEW_TRAINING_FORWARD_WINDOW",
     "training_data_refresh_performed": false,
+    "viable_pending_evaluations": 0,
     "waiting_stage": "NEW_TRAINING_FORWARD_WINDOW_PREFLIGHT"
   },
   "ended": {
-    "New_York": "2026-12-21T07:53:24.258986-05:00",
-    "UTC": "2026-12-21T12:53:24.258986+00:00"
+    "New_York": "2026-12-21T11:10:33.077093-05:00",
+    "UTC": "2026-12-21T16:10:33.077093+00:00"
   },
-  "forward_state": "NO_FORWARD_TRIAL",
-  "future_observations": 0,
-  "input_time_probe_counts": {
-    "INPUT_UNAVAILABLE": 24
-  },
-  "input_time_probe_scope": "24 overlapping operational input time windows, not 24 independent sources or efficacy samples",
+  "input_probe_scope": "Overlapping operational time-window probes; not independent sources or efficacy samples.",
   "latest_adapter": {
     "bytes": 9988,
+    "full_sha256_computed": true,
     "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
     "stat_stable": true
   },
+  "latest_candidate": {
+    "adapter_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+    "candidate_id": "8fe51f354c8a75001b0948c3588cab7d62dcb54c90f932f32e7bf9eb1505bf5a",
+    "created_at_ms": 1793830627075,
+    "parent_id": "76d6b1bf3d1b00505277c88a6d93159f3f17fe2511a65f21fc99647cf56b8ff6",
+    "status": "REQUIRES_INDEPENDENT_FUTURE_EVALUATION"
+  },
+  "latest_candidate_is_not_proof_of_selected_deployment": true,
+  "latest_registration": {
+    "candidate_id": "8fe51f354c8a75001b0948c3588cab7d62dcb54c90f932f32e7bf9eb1505bf5a",
+    "checked_at_ms": 1793879520349,
+    "evaluation_role": "ORIGINAL",
+    "future_observations": 0,
+    "job_id": "c216bbf84a164b52050b719f352e5c5e4f4feab18de2015af1cfd1ed00aab286",
+    "parent_id": "76d6b1bf3d1b00505277c88a6d93159f3f17fe2511a65f21fc99647cf56b8ff6",
+    "reason": "NO_CONTINUOUS_OPEN_WINDOW_FITS",
+    "receipt_publication_verified": true,
+    "registration_is_performance_result": false,
+    "state": "NO_FORWARD_TRIAL",
+    "training_state": "COMPLETED",
+    "trial_allocated": false
+  },
+  "mature_count_note": "NOT_PRESENT_IN_THIS_CURRENT_STATUS; earlier values are not a new measurement",
+  "mature_field_presence": {
+    "mature_rows": false,
+    "new_mature_rows": false
+  },
   "model_calls": 0,
-  "new_mature_label_counts": "NOT_PRESENT_IN_CURRENT_REFRESH",
-  "orders_or_network_queries": 0,
-  "original_snapshot_bytes": 84798,
-  "original_snapshot_sha256": "667ffe75ce5262a74ea0eecd3e51a3ac1b525508505641326091850c3e6b2034",
-  "schema": "hepta.wsp.pocket-small-current-state-summary.v1",
+  "original_snapshot_bytes": 5118,
+  "original_snapshot_sha256": "b4648bbb68f0d87eb5475502f420c42a86b7de9c76407ca4d2707360582048ac",
+  "resource_scope": "Only current_blockers from original status. Raw PSI/current GPU admission not measured in this narrow read.",
+  "schema": "hepta.pocket.current-state-public-summary.v1",
   "snapshot_atomic": false,
+  "source_readiness": {
+    "at_ms": 1797869431289,
+    "counts": {
+      "INPUT_UNAVAILABLE": 24
+    },
+    "latest_quote_age_ms": 4101078299,
+    "latest_source_quote_ms": 1793768352990,
+    "probe_count": 24,
+    "published_at_ms": 1797869431325,
+    "reasons": [
+      "INSUFFICIENT_COMPLETE_HISTORY_SPAN",
+      "LATEST_AUTHORITATIVE_QUOTE_NOT_FRESH",
+      "INSUFFICIENT_ENDPOINT_AND_PATH_COVERAGE"
+    ],
+    "rule": {
+      "endpoint_tolerance_ms": 5000,
+      "horizon_ms": 300000,
+      "input_grace_ms": 60000,
+      "input_probes": 24,
+      "maximum_missing": 4,
+      "minimum_usable": 20,
+      "path_gap_max_ms": 30000,
+      "schema": "heptatrader.quote-readiness.v1",
+      "source_ttl_ms": 5000,
+      "spacing_ms": 60000,
+      "statistics_scope": "OVERLAPPING_OPERATIONAL_COVERAGE_NOT_PERFORMANCE"
+    },
+    "schema": "heptatrader.quote-readiness-status.v1",
+    "source_asof_ms": 1797869341289,
+    "source_revalidation_pending": true,
+    "source_verified_at_ms": 1797869341289,
+    "state": "HOLD_NEW_FUSION_WINDOW",
+    "unusable": 24,
+    "usable": 0
+  },
   "started": {
-    "New_York": "2026-12-21T07:53:24.240221-05:00",
-    "UTC": "2026-12-21T12:53:24.240221+00:00"
+    "New_York": "2026-12-21T11:10:33.073488-05:00",
+    "UTC": "2026-12-21T16:10:33.073488+00:00"
   },
   "training_or_registration_calls": 0
 }
