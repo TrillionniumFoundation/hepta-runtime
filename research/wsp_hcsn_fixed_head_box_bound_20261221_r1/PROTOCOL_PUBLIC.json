@@ -1,0 +1,116 @@
+{
+  "F64_execution_certificate": false,
+  "arithmetic": "exact dyadic Fractions parsed using integer IEEE bit fields; no binary64 operations on model parameters",
+  "automatic_retry": false,
+  "claim_scope": "Conditional exact-real affine-head statement on the full prescribed box; actual feature membership and F64 evaluation are outside this event.",
+  "cost_scope": "Owner and fully reaped child CPU, final hashes and directory enumeration included. Worker prefix is not added again. Final bounded terminal serialization and external launcher excluded.",
+  "event_key": "wsp-hcsn-head-box-dominance-20261221-r1",
+  "executable_protocol": false,
+  "expected_actual_counts": {
+    "absolute_weight_difference_terms": 2880,
+    "class_certificates": 40,
+    "head_combinations": 4,
+    "head_words_decoded": 180,
+    "models_head_decoded": 2,
+    "ordered_pair_bounds": 360
+  },
+  "feature_box_absolute_bound": 2,
+  "forbidden_new_calls": {
+    "RNG": 0,
+    "candidate_writes": 0,
+    "feature_logit_label_or_test_reads": 0,
+    "gradient": 0,
+    "head_forward": 0,
+    "law_or_value_DP": 0,
+    "model_forward": 0,
+    "optimizer": 0
+  },
+  "formula": "L_jk=b_j-b_k-2*sum_i(abs(W_ij-W_ik))",
+  "head_combinations": [
+    "raw_W_raw_b",
+    "raw_W_teacher_b",
+    "teacher_W_raw_b",
+    "teacher_W_teacher_b"
+  ],
+  "head_schema": {
+    "bias_half_open_range": [
+      1446,
+      1526
+    ],
+    "body_words_decoded": 0,
+    "head_half_open_range": [
+      806,
+      1526
+    ],
+    "head_words_per_model": 90,
+    "header_bytes": 198,
+    "original_model_bytes": 1526,
+    "row_major_weight_half_open_range": [
+      806,
+      1446
+    ]
+  },
+  "inputs": {
+    "aligned_teacher": {
+      "bytes": 1526,
+      "sha256": "cb17a50eafffad41c2d691807d0d231c18ba6d5045ca8d8ca18cab7d4623f1be"
+    },
+    "raw": {
+      "bytes": 1526,
+      "sha256": "143327a76405958b17ccf3ea6f7c3db50b5f4f9efca4c7f339104562a7b39299"
+    }
+  },
+  "label_or_feature_input": false,
+  "limits": {
+    "CPU_seconds": 10,
+    "address_space_bytes": 268435456,
+    "single_output_file_bytes": 2097152,
+    "total_output_bytes": 8388608,
+    "wall_seconds": 20,
+    "worker_CPU_hard_seconds": 10,
+    "worker_CPU_soft_seconds": 9,
+    "worker_wall_seconds": 17
+  },
+  "original_protocol": {
+    "bytes": 6808,
+    "sha256": "fcf950e46afc49c715f2c755096814fe316bdcece492e86cc20b24e194cc83ec"
+  },
+  "root_release": {
+    "bytes": 574,
+    "sha256": "4fca96d71b6e1eb0f1a42a6a26f7349345d814153670ff9de74fe7f2e59c9718"
+  },
+  "root_static_review": {
+    "bytes": 1544,
+    "sha256": "4e1d10a8244f2db0f56c7fadebf96a8a1d63a3f9d825ef2448dba713b368d996"
+  },
+  "schema": "hcsn.head_box.protocol.public.v1",
+  "secondary_tie_rule": "first-index maximum: L_jk>0 for k<j, L_jk>=0 for k>j",
+  "source_pins": [
+    {
+      "bytes": 8066,
+      "name": "bounded_support.py",
+      "sha256": "513ad468c4963e85e0d46284732612a4eb608689459acb193d756bec9cb7d1ee"
+    },
+    {
+      "bytes": 4133,
+      "name": "head_box_core.py",
+      "sha256": "073964dc90638663e70a82ba8f552aa0349ebd282c1a2afaca17e711d566fccb"
+    },
+    {
+      "bytes": 3334,
+      "name": "head_input_contract.py",
+      "sha256": "38f367766674c7b58af8e9b2755a783d3cb7f427c134dabbc7ee2e3ae15c1a73"
+    },
+    {
+      "bytes": 8215,
+      "name": "owner_once.py",
+      "sha256": "24dcdbafe4c00499ee10b7bd386e24390bea372f4aa8416ca5f535563270e118"
+    },
+    {
+      "bytes": 5050,
+      "name": "worker_once.py",
+      "sha256": "32224b364cf1651f7ea7a37d9ec58a7c9a1155ae33ef6cfd6800fc75c8aaaa2e"
+    }
+  ],
+  "strict_rule": "all nine L_jk > 0"
+}
