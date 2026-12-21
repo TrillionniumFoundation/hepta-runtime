@@ -1,0 +1,56 @@
+name: HIA system-manager component experiment
+
+on:
+  push:
+    branches: ['diagnostic/hia-system-manager-component-20261221-a79e']
+    paths:
+      - '.github/workflows/hia-worker-system-manager-component.yml'
+      - 'hia/authoring/worker_system_manager_probe_v1/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  component:
+    name: Ubuntu 24 system-manager component feasibility only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact reviewed experiment source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: runtime
+          persist-credentials: false
+
+      - name: Component source and refusal controls
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B runtime/hia/authoring/worker_system_manager_probe_v1/source_tests.py 2>&1 | tee "$RUNNER_TEMP/hia-system-manager-source.log"
+
+      - name: Execute one isolated system-manager component
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 -B runtime/hia/authoring/worker_system_manager_probe_v1/diagnose.py driver \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --expected-runtime "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/hia-system-manager-component"
+
+      - name: Retain complete component evidence including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: system-manager-component-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/hia-system-manager-component
+            ${{ runner.temp }}/hia-system-manager-source.log
+          if-no-files-found: warn
+          retention-days: 14

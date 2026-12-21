@@ -1,0 +1,795 @@
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""One hosted system-manager component experiment; never Worker qualification.
+
+Only ``driver`` creates a transient unit, and only on a GitHub-hosted Ubuntu
+24.04 runner. The unit keeps the original non-root UID/GID. No host policy,
+installed service, production launch route, or original qualification changes.
+"""
+from __future__ import annotations
+
+import argparse
+import errno
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import selectors
+import signal
+import socket
+import stat
+import struct
+import subprocess
+import sys
+import time
+import traceback
+import types
+import uuid
+
+
+HERE = "hia/authoring/worker_system_manager_probe_v1/diagnose.py"
+BASE_RUNTIME = "20d53862ccc10effe84612f248a9514c752c30e2"
+ENTRY = "src/mcp/runtime/hia_worker_entry.py"
+ENTRY_SHA256 = "b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1"
+UNCHANGED = {
+    ENTRY: ENTRY_SHA256,
+    "src/mcp/runtime/hia_worker_terminal.py":
+        "a86957f5c0e77ffd80cd461bd5f134d7e817a4a8262b20dbb58e7042728f4444",
+    "src/mcp/runtime/jobs.rs":
+        "47f8ea422f4ce2c1a1e0eddb4805b69178add310b1acf6188ee45ef06037284f",
+    ".github/workflows/hia-worker-terminal-native.yml":
+        "13a8740261e33ec840c8a466f03d33cfd4e8f32850edc60c8f30fe964c814a17",
+}
+FRAME = b"HRSMPV1\n"
+END = b"HRSMEND\n"
+ERR = b"HRSMERR\n"
+ACK = b"K"
+NATIVE_EXIT = 37
+SUPERVISOR_SECONDS = 8.0
+UNIT_SECONDS = 20
+MAX_LOG = 4 << 20
+UNIT_PROPERTIES = (
+    "Description", "LoadState", "ActiveState", "SubState", "Result",
+    "MainPID", "ExecMainPID", "ExecMainCode", "ExecMainStatus", "InvocationID",
+    "ControlGroup", "User", "Group", "PrivateUsers", "ProtectControlGroups",
+    "NoNewPrivileges", "Delegate", "KillMode", "TimeoutStopUSec",
+    "RemainAfterExit", "Restart", "PrivateNetwork", "RestrictAddressFamilies",
+    "CapabilityBoundingSet", "AmbientCapabilities", "RuntimeMaxUSec",
+)
+
+
+class Refusal(RuntimeError):
+    pass
+
+
+def require(value, message):
+    if not value:
+        raise Refusal(message)
+
+
+def flags():
+    return {name: False for name in (
+        "worker_qualified", "original_user_manager_route_qualified",
+        "original_owner_protocol_exercised", "installed_lane_qualified",
+        "cold_qualified", "default_route_enabled", "whole_stack_qualified",
+        "host_security_policy_changed", "persistent_service_installed")}
+
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def read_bytes(path, maximum=1 << 20):
+    with open(path, "rb", buffering=0) as stream:
+        raw = stream.read(maximum + 1)
+    require(len(raw) <= maximum, "complete read exceeds fixed bound: " + str(path))
+    return raw
+
+
+def save(path, value):
+    raw = json.dumps(value, sort_keys=True, indent=2).encode() + b"\n"
+    temporary = path.with_name(path.name + ".tmp")
+    with open(temporary, "xb", buffering=0) as stream:
+        require(stream.write(raw) == len(raw), "incomplete evidence write")
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+    fd = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        os.fsync(fd)
+    finally:
+        os.close(fd)
+
+
+def save_raw(path, raw):
+    with open(path, "xb", buffering=0) as stream:
+        require(stream.write(raw) == len(raw), "incomplete raw evidence write")
+        os.fsync(stream.fileno())
+    return {"file": path.name, "bytes": len(raw), "sha256": sha(raw), "complete": True}
+
+
+def remaining(deadline):
+    result = deadline - time.monotonic()
+    require(result > 0, "original component deadline expired")
+    return result
+
+
+def native_fixture():
+    """Fixed x86-64 ELF: report native PID/IDs, wait for ACK, write end, exit 37.
+
+    It makes no forks, filesystem writes, network calls, or privileged calls.
+    The RX load segment and non-executable stack match the retained tiny ELF
+    mechanism. Keeping it alive until ACK permits actual /proc/PID/exe reads.
+    """
+    body = bytearray(b"\x48\x83\xec\x60")  # reserve 96 writable stack bytes
+    jumps = []
+
+    def mov(reg, value):
+        body.extend(bytes([reg]) + struct.pack("<I", value))
+
+    def store(offset):
+        body.extend(b"\x48\x89\x44\x24" + bytes([offset]))
+
+    def fail_unless_equal():
+        body.extend(b"\x0f\x85\x00\x00\x00\x00")
+        jumps.append(len(body) - 4)
+
+    def write(fd, offset, count):
+        mov(0xB8, 1)
+        mov(0xBF, fd)
+        body.extend(b"\x48\x8d\x74\x24" + bytes([offset]))
+        mov(0xBA, count)
+        body.extend(b"\x0f\x05\x48\x83\xf8" + bytes([count]))
+        fail_unless_equal()
+
+    for offset, text in ((0, FRAME), (56, ERR), (64, END)):
+        body.extend(b"\x48\xb8" + text)
+        store(offset)
+    for offset, number in enumerate((39, 110, 102, 107, 104, 108), 1):
+        mov(0xB8, number)
+        body.extend(b"\x0f\x05")
+        store(offset * 8)
+    write(1, 0, 56)
+    write(2, 56, 8)
+    mov(0xB8, 0)
+    mov(0xBF, 0)
+    body.extend(b"\x48\x8d\x74\x24\x50")
+    mov(0xBA, 1)
+    body.extend(b"\x0f\x05\x48\x83\xf8\x01")
+    fail_unless_equal()
+    body.extend(b"\x80\x7c\x24\x50" + ACK)
+    fail_unless_equal()
+    write(1, 64, 8)
+    mov(0xB8, 60)
+    mov(0xBF, NATIVE_EXIT)
+    body.extend(b"\x0f\x05\x0f\x0b")
+    failure = len(body)
+    mov(0xB8, 60)
+    mov(0xBF, 88)
+    body.extend(b"\x0f\x05\x0f\x0b")
+    for position in jumps:
+        body[position:position + 4] = struct.pack("<i", failure - position - 4)
+    size = 176 + len(body)
+    return (b"\x7fELF\x02\x01\x01\x00" + bytes(8)
+            + struct.pack("<HHIQQQIHHHHHH", 2, 62, 1, 0x4000B0, 64, 0, 0,
+                          64, 56, 2, 0, 0, 0)
+            + struct.pack("<IIQQQQQQ", 1, 5, 0, 0x400000, 0x400000,
+                          size, size, 4096)
+            + struct.pack("<IIQQQQQQ", 0x6474E551, 6, 0, 0, 0, 0, 0, 16)
+            + body)
+
+
+def mapping(raw):
+    rows = [tuple(int(part) for part in row.split()) for row in raw.splitlines()]
+    require(rows and all(len(row) == 3 and row[2] > 0 for row in rows),
+            "invalid complete namespace identity mapping")
+    require(len(set(rows)) == len(rows), "duplicate namespace mapping")
+    return sorted(rows)
+
+
+def cgroup_path(raw):
+    rows = [line[3:] for line in raw.splitlines() if line.startswith("0::")]
+    require(len(rows) == 1, "one original cgroup-v2 membership required")
+    path = rows[0]
+    require(path.startswith("/") and path != "/" and
+            all(part not in ("", ".", "..") for part in path[1:].split("/")),
+            "noncanonical original cgroup path")
+    return path
+
+
+def context(pid):
+    root = Path("/proc") / str(pid)
+    wanted = {"Uid", "Gid", "Groups", "NoNewPrivs", "Seccomp", "CapEff",
+              "CapPrm", "CapInh", "CapBnd", "CapAmb"}
+    status = {}
+    for row in read_bytes(root / "status").decode("ascii").splitlines():
+        key, _, value = row.partition(":")
+        if key in wanted:
+            require(key not in status, "duplicate kernel status field")
+            status[key] = value.strip()
+    require(set(status) == wanted, "incomplete kernel status")
+    return {
+        "pid": pid,
+        "start_ticks": read_bytes(root / "stat").rsplit(b")", 1)[1].split()[19].decode(),
+        "status": status,
+        "namespaces": {name: os.readlink(root / "ns" / name)
+                       for name in ("user", "mnt", "net", "pid", "cgroup")},
+        "uid_map": read_bytes(root / "uid_map", 4096).decode("ascii"),
+        "gid_map": read_bytes(root / "gid_map", 4096).decode("ascii"),
+        "apparmor_label": read_bytes(root / "attr/current", 4096).decode().strip(),
+        "cgroup_path": cgroup_path(read_bytes(root / "cgroup", 4096).decode("ascii")),
+    }
+
+
+def host_policy():
+    paths = {
+        "apparmor_enabled": "/sys/module/apparmor/parameters/enabled",
+        "restrict_unprivileged_userns": "/proc/sys/kernel/apparmor_restrict_unprivileged_userns",
+        "unprivileged_userns_clone": "/proc/sys/kernel/unprivileged_userns_clone",
+        "memfd_noexec": "/proc/sys/vm/memfd_noexec",
+    }
+    result = {}
+    for name, path in paths.items():
+        try:
+            result[name] = read_bytes(path, 4096).decode("ascii").strip()
+        except FileNotFoundError:
+            result[name] = None
+    return result
+
+
+def verify_context(record, original, uid, gid, unit):
+    status = record["status"]
+    require(status["Uid"].split() == [str(uid)] * 4
+            and status["Gid"].split() == [str(gid)] * 4, "original UID/GID changed")
+    require(status["NoNewPrivs"] == "1" and status["Seccomp"] == "2",
+            "actual no-new-privileges or address-family filtering absent")
+    require(all(int(status[name], 16) == 0
+                for name in ("CapEff", "CapPrm", "CapInh", "CapBnd", "CapAmb")),
+            "executed component retains capabilities")
+    require(mapping(record["uid_map"]) == sorted([(0, 0, 1), (uid, uid, 1)])
+            and mapping(record["gid_map"]) == sorted([(0, 0, 1), (gid, gid, 1)]),
+            "PrivateUsers minimal identity mapping differs")
+    for name in ("user", "mnt", "net"):
+        require(record["namespaces"][name] != original["namespaces"][name],
+                "actual private namespace absent: " + name)
+    require(record["namespaces"]["cgroup"] == original["namespaces"]["cgroup"],
+            "original external cgroup namespace changed")
+    require(record["cgroup_path"].endswith("/" + unit), "component escaped its original unit")
+    require(bool(record["apparmor_label"]), "AppArmor label unavailable")
+
+
+def open_cgroup(path):
+    fd = os.open("/sys/fs/cgroup", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        for part in path[1:].split("/"):
+            child = os.open(part, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC,
+                            dir_fd=fd)
+            os.close(fd)
+            fd = child
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
+
+
+def events(fd):
+    stream = os.open("cgroup.events", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=fd)
+    try:
+        raw = os.read(stream, 4097)
+        require(len(raw) <= 4096, "complete cgroup events exceed bound")
+    finally:
+        os.close(stream)
+    pairs = [line.split() for line in raw.decode("ascii").splitlines()]
+    require(all(len(pair) == 2 for pair in pairs), "malformed cgroup events")
+    value = dict(pairs)
+    require(len(value) == len(pairs) and value.get("populated") in ("0", "1"),
+            "ambiguous cgroup population")
+    return {"raw": raw.decode("ascii"), "sha256": sha(raw), **value}
+
+
+def cgroup_boundary(path):
+    fd = open_cgroup(path)
+    try:
+        info = os.fstat(fd)
+        fdinfo = read_bytes(f"/proc/self/fdinfo/{fd}", 4096).decode("ascii")
+        ids = [row.split(":", 1)[1].strip() for row in fdinfo.splitlines()
+               if row.startswith("mnt_id:")]
+        require(len(ids) == 1, "cgroup descriptor mount identity unavailable")
+        mountinfo = read_bytes("/proc/self/mountinfo", 2 << 20).decode("ascii")
+        rows = [row for row in mountinfo.splitlines() if row.split()[0] == ids[0]]
+        require(len(rows) == 1, "cgroup mount record unavailable")
+        left, right = rows[0].split(" - ", 1)
+        fields = left.split()
+        record = {"path": path, "device": info.st_dev, "inode": info.st_ino,
+                  "mount_id": int(ids[0]), "mountinfo": rows[0],
+                  "filesystem": right.split()[0], "mount_options": fields[5].split(","),
+                  "statvfs_flags": os.fstatvfs(fd).f_flag, "events": events(fd)}
+        try:
+            writer = os.open("cgroup.procs", os.O_WRONLY | os.O_CLOEXEC | os.O_NOFOLLOW,
+                             dir_fd=fd)
+        except OSError as error:
+            record["write_open_errno"] = error.errno
+        else:
+            os.close(writer)  # Never write a PID or alter membership, even on failure.
+            record["write_open_errno"] = None
+        return record
+    finally:
+        os.close(fd)
+
+
+def verify_boundary(record):
+    require(record["filesystem"] == "cgroup2", "actual hierarchy is not cgroup v2")
+    require("ro" in record["mount_options"] and "rw" not in record["mount_options"]
+            and record["statvfs_flags"] & os.ST_RDONLY,
+            "actual cgroup mount is writable despite requested unit property")
+    require(record["write_open_errno"] in (errno.EROFS, errno.EACCES, errno.EPERM),
+            "actual cgroup write-open was not refused")
+    require(record["events"]["populated"] == "1", "original supervisor cgroup is empty")
+
+
+def frame_values(raw, child_pid, parent_pid, uid, gid):
+    require(len(raw) == 56 and raw[:8] == FRAME, "native birth frame differs")
+    values = struct.unpack("<6Q", raw[8:])
+    require(values == (child_pid, parent_pid, uid, uid, gid, gid),
+            "actual native PID/UID/GID differs from the original owner")
+    return dict(zip(("pid", "parent_pid", "uid", "euid", "gid", "egid"), values))
+
+
+def parse_show(raw, allow_absent=False):
+    values = {}
+    for row in raw.decode("utf-8").splitlines():
+        key, separator, value = row.partition("=")
+        require(separator and key not in values, "ambiguous complete systemd properties")
+        values[key] = value
+    if not (allow_absent and values.get("LoadState") == "not-found"):
+        require(set(values) == set(UNIT_PROPERTIES), "incomplete systemd property set")
+    return values
+
+
+def unit_command(config, runtime, output):
+    uid, gid = config["uid"], config["gid"]
+    require(type(uid) is int and type(gid) is int and uid > 0 and gid > 0,
+            "component owner must be an original non-root identity")
+    properties = [
+        "Type=exec", "Description=" + config["description"],
+        "User=" + str(uid), "Group=" + str(gid), "PrivateUsers=yes",
+        "ProtectControlGroups=yes", "NoNewPrivileges=yes", "Delegate=no",
+        "KillMode=control-group", "TimeoutStopSec=10s", "RemainAfterExit=yes", "Restart=no",
+        "PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX AF_NETLINK",
+        "CapabilityBoundingSet=", "AmbientCapabilities=", "RestrictSUIDSGID=yes",
+        "RuntimeMaxSec=" + str(UNIT_SECONDS) + "s", "UMask=0077",
+        "WorkingDirectory=" + str(output), "StandardOutput=journal", "StandardError=journal",
+    ]
+    command = ["/usr/bin/sudo", "-n", "/usr/bin/systemd-run", "--system", "--quiet",
+               "--unit", config["unit"], "--setenv=GITHUB_ACTIONS=true",
+               "--setenv=RUNNER_ENVIRONMENT=github-hosted", "--setenv=ImageOS=ubuntu24"]
+    for prop in properties:
+        command += ["--property", prop]
+    return command + ["--", "/usr/bin/python3", "-I", "-S", "-B", str(runtime / HERE),
+                      "supervisor", "--config", str(output / "CONFIG.json")]
+
+
+def verify_unit(props, config, supervisor):
+    expected = {
+        "Description": config["description"], "LoadState": "loaded", "ActiveState": "active",
+        "SubState": "exited", "Result": "success", "MainPID": "0",
+        "ExecMainPID": str(supervisor["pid"]), "ExecMainCode": "1", "ExecMainStatus": "0",
+        "User": str(config["uid"]), "Group": str(config["gid"]), "PrivateUsers": "yes",
+        "ProtectControlGroups": "yes", "NoNewPrivileges": "yes", "Delegate": "no",
+        "KillMode": "control-group", "TimeoutStopUSec": "10s", "RemainAfterExit": "yes",
+        "Restart": "no", "PrivateNetwork": "yes", "RuntimeMaxUSec": str(UNIT_SECONDS) + "s",
+        "CapabilityBoundingSet": "", "AmbientCapabilities": "",
+        "ControlGroup": supervisor["context"]["cgroup_path"],
+        "InvocationID": supervisor["invocation_id"],
+    }
+    require(all(props.get(key) == value for key, value in expected.items()),
+            "original system-manager unit identity or loaded boundary differs")
+    require(set(props["RestrictAddressFamilies"].split()) == {"AF_UNIX", "AF_NETLINK"},
+            "loaded address-family boundary differs")
+    require(re.fullmatch("[0-9a-f]{32}", props["InvocationID"]) is not None,
+            "original system-manager invocation identity unavailable")
+
+
+def bind_invocation(props, config, original=None, *, allow_initial=False):
+    """Bind once; later observations and cleanup may never adopt a replacement."""
+    require(props.get("LoadState") == "loaded"
+            and props.get("Description") == config["description"]
+            and props.get("User") == str(config["uid"])
+            and props.get("Group") == str(config["gid"]),
+            "original experiment unit owner is unavailable")
+    observed = props.get("InvocationID")
+    require(type(observed) is str and re.fullmatch("[0-9a-f]{32}", observed) is not None,
+            "original experiment invocation identity is unavailable")
+    if original is None:
+        require(allow_initial, "refuse cleanup without an original bound invocation")
+        return observed
+    require(observed == original, "original system-manager invocation changed")
+    return original
+
+
+def load_entry(runtime):
+    raw = read_bytes(runtime / ENTRY)
+    require(sha(raw) == ENTRY_SHA256, "original sealed-image helper bytes changed")
+    module = types.ModuleType("_original_worker_entry_component")
+    exec(compile(raw, str(runtime / ENTRY), "exec", dont_inherit=True), module.__dict__)
+    return module
+
+
+def supervisor(config_path):
+    hosted_admission()
+    config = json.loads(read_bytes(config_path))
+    output = config_path.parent
+    runtime = Path(config["runtime"])
+    report = {"schema": "hia.system-manager.component-supervisor.v1", **flags(),
+              "status": "FAILED", "pid": os.getpid(),
+              "invocation_id": os.environ.get("INVOCATION_ID"), "cleanup_errors": []}
+    deadline = time.monotonic() + SUPERVISOR_SECONDS
+    image = native_fixture()
+    report["image"] = {"bytes": len(image), "sha256": sha(image)}
+    selected = None
+    child = None
+    communication_complete = False
+    stdout = bytearray()
+    stderr = bytearray()
+    try:
+        report["context"] = context(os.getpid())
+        verify_context(report["context"], config["original_context"],
+                       config["uid"], config["gid"], config["unit"])
+        report["cgroup_boundary"] = cgroup_boundary(report["context"]["cgroup_path"])
+        verify_boundary(report["cgroup_boundary"])
+        try:
+            network = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+        except OSError as error:
+            report["inet_socket_errno"] = error.errno
+        else:
+            network.close()
+            report["inet_socket_errno"] = None
+        require(report["inet_socket_errno"] in (errno.EAFNOSUPPORT, errno.EPERM, errno.EACCES),
+                "actual address-family restriction did not refuse AF_INET")
+        entry = load_entry(runtime)
+        image_fd = entry._hr_seal(image)
+        try:
+            anchor = os.open(output, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW)
+        except BaseException:
+            os.close(image_fd)
+            raise
+        selected = entry.HiaCapturedWorkerEntry(image_fd, anchor, None, sha(image),
+                                                sha(image), None, deadline)
+        info = os.fstat(image_fd)
+        report["sealed_capture"] = {"device": info.st_dev, "inode": info.st_ino,
+            "uid": info.st_uid, "gid": info.st_gid, "mode": stat.S_IMODE(info.st_mode),
+            "seals": fcntl.fcntl(image_fd, fcntl.F_GET_SEALS),
+            "bytes": info.st_size, "sha256": sha(os.pread(image_fd, len(image) + 1, 0)),
+            "anchor_device": os.fstat(anchor).st_dev, "anchor_inode": os.fstat(anchor).st_ino}
+        require(report["sealed_capture"]["uid"] == config["uid"]
+                and report["sealed_capture"]["gid"] == config["gid"]
+                and report["sealed_capture"]["mode"] == 0o500
+                and report["sealed_capture"]["seals"] == 15, "original sealed image differs")
+        selected.prepare_launch_diagnostic()
+
+        def before_exec():
+            fcntl.fcntl(selected.image, fcntl.F_SETFD, fcntl.FD_CLOEXEC)
+            selected.capture_child_launch_diagnostic()
+            remaining(deadline)
+
+        remaining(deadline)
+        try:
+            child = subprocess.Popen([selected.executable], stdin=subprocess.PIPE,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, bufsize=0,
+                pass_fds=selected.inherited, preexec_fn=before_exec,
+                start_new_session=True, env={"LC_ALL": "C"})
+        except BaseException as error:
+            report["original_launch_diagnostic"] = selected.launch_diagnostic(error)
+            raise
+        remaining(deadline)
+        with selectors.DefaultSelector() as selector:
+            selector.register(child.stdout, selectors.EVENT_READ, stdout)
+            selector.register(child.stderr, selectors.EVENT_READ, stderr)
+            while len(stdout) < 56:
+                ready = selector.select(remaining(deadline))
+                require(ready, "native birth frame deadline expired")
+                for key, _ in ready:
+                    raw = os.read(key.fd, 4096)
+                    require(raw, "native stream closed before complete birth frame")
+                    key.data.extend(raw)
+                    require(len(stdout) <= 56 and len(stderr) <= 8, "unexpected native prefix bytes")
+        report["native_frame"] = frame_values(bytes(stdout), child.pid, os.getpid(),
+                                               config["uid"], config["gid"])
+        report["native_context"] = context(child.pid)
+        verify_context(report["native_context"], config["original_context"],
+                       config["uid"], config["gid"], config["unit"])
+        require(report["native_context"]["namespaces"] == report["context"]["namespaces"]
+                and report["native_context"]["cgroup_path"] == report["context"]["cgroup_path"],
+                "native process left the observed supervisor isolation")
+        exe = os.open(f"/proc/{child.pid}/exe", os.O_RDONLY | os.O_CLOEXEC)
+        try:
+            executed = os.fstat(exe)
+            actual = os.pread(exe, len(image) + 1, 0)
+            report["executed_image"] = {"device": executed.st_dev, "inode": executed.st_ino,
+                "uid": executed.st_uid, "gid": executed.st_gid, "bytes": len(actual),
+                "sha256": sha(actual), "seals": fcntl.fcntl(exe, fcntl.F_GET_SEALS),
+                "link": os.readlink(f"/proc/{child.pid}/exe")}
+            require((executed.st_dev, executed.st_ino) == (info.st_dev, info.st_ino)
+                    and actual == image and fcntl.fcntl(exe, fcntl.F_GET_SEALS) == 15,
+                    "actual native executable is not the original sealed inode and full bytes")
+        finally:
+            os.close(exe)
+        require(not os.path.exists(f"/proc/{child.pid}/fd/{image_fd}"),
+                "image descriptor survived the original close-on-exec boundary")
+        tail, errors = child.communicate(input=ACK, timeout=remaining(deadline))
+        stdout.extend(tail)
+        stderr.extend(errors)
+        communication_complete = True
+        report["native_exit"] = child.returncode
+        report["original_wait_complete"] = True
+        remaining(deadline)
+        require(bytes(stdout) == FRAME + struct.pack("<6Q", child.pid, os.getpid(),
+                    config["uid"], config["uid"], config["gid"], config["gid"]) + END
+                and bytes(stderr) == ERR and child.returncode == NATIVE_EXIT,
+                "complete actual native output or original exit differs")
+        report["status"] = "COMPONENT_EXECUTED"
+    except BaseException as error:
+        report["error"] = {"type": type(error).__name__, "message": str(error),
+                           "errno": getattr(error, "errno", None)}
+        if isinstance(error, subprocess.TimeoutExpired):
+            report["timed_out"] = True
+        (output / "supervisor-traceback.txt").write_text(traceback.format_exc())
+    finally:
+        if child is not None and not communication_complete:
+            if child.poll() is None:
+                try:
+                    os.killpg(child.pid, signal.SIGKILL)
+                except BaseException as error:
+                    report["cleanup_errors"].append("kill original child: " + repr(error))
+            try:
+                tail, errors = child.communicate(timeout=2.0)
+                stdout.extend(tail)
+                stderr.extend(errors)
+                communication_complete = True
+                report["original_wait_complete"] = True
+                report["native_exit"] = child.returncode
+            except BaseException as error:
+                report["cleanup_errors"].append("reap/drain original child: " + repr(error))
+                if isinstance(error, subprocess.TimeoutExpired):
+                    stdout.extend(error.output or b"")
+                    stderr.extend(error.stderr or b"")
+        if selected is not None:
+            try:
+                selected.close()
+            except BaseException as error:
+                report["cleanup_errors"].append("close original capture: " + repr(error))
+        if report["cleanup_errors"]:
+            report["status"] = "FAILED"
+        report["stdout"] = save_raw(output / "native.stdout.bin", bytes(stdout))
+        report["stderr"] = save_raw(output / "native.stderr.bin", bytes(stderr))
+        report["stdout"]["complete"] = communication_complete
+        report["stderr"]["complete"] = communication_complete
+        report["finished_monotonic"] = time.monotonic()
+        report["deadline_monotonic"] = deadline
+        save(output / "SUPERVISOR.json", report)
+    return 0 if report["status"] == "COMPONENT_EXECUTED" else 1
+
+
+def command(argv, output, report, name, timeout=5):
+    started = time.monotonic()
+    process = None
+    stdout = stderr = b""
+    complete = False
+    row = {"name": name, "argv": argv, "timeout_seconds": timeout, "timed_out": False,
+           "cleanup_errors": []}
+    try:
+        process = subprocess.Popen(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                                   stderr=subprocess.PIPE, start_new_session=True)
+        stdout, stderr = process.communicate(timeout=timeout)
+        complete = True
+    except BaseException as error:
+        row["error"] = {"type": type(error).__name__, "message": str(error)}
+        row["timed_out"] = isinstance(error, subprocess.TimeoutExpired)
+        if process is not None:
+            if process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except BaseException as cleanup:
+                    row["cleanup_errors"].append("kill: " + repr(cleanup))
+            try:
+                stdout, stderr = process.communicate(timeout=2)
+                complete = True
+            except BaseException as cleanup:
+                row["cleanup_errors"].append("reap/drain: " + repr(cleanup))
+                if isinstance(cleanup, subprocess.TimeoutExpired):
+                    stdout, stderr = cleanup.output or b"", cleanup.stderr or b""
+    finally:
+        row.update(exit=process.returncode if process is not None else None,
+                   elapsed_seconds=time.monotonic() - started,
+                   stdout=save_raw(output / (name + ".stdout.bin"), stdout),
+                   stderr=save_raw(output / (name + ".stderr.bin"), stderr))
+        row["stdout"]["complete"] = row["stderr"]["complete"] = complete
+        report.setdefault("commands", []).append(row)
+    require(complete and not row["cleanup_errors"] and "error" not in row,
+            "original command failed or timed out: " + name)
+    require(len(stdout) <= MAX_LOG and len(stderr) <= MAX_LOG, "complete command output exceeds bound")
+    return row, stdout
+
+
+def show(unit, output, report, name):
+    row, raw = command(["/usr/bin/systemctl", "--system", "show", unit, "--no-pager",
+                        "--property=" + ",".join(UNIT_PROPERTIES)], output, report, name)
+    props = parse_show(raw, allow_absent=True)
+    require(not row["timed_out"] and (row["exit"] == 0 or props["LoadState"] == "not-found"),
+            "original system-manager observation unavailable")
+    return props
+
+
+def bind_sources(runtime, expected):
+    require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete source commit required")
+    actual = subprocess.check_output(["git", "-C", str(runtime), "rev-parse", "HEAD"], timeout=5).decode().strip()
+    require(actual == expected, "exact experiment source checkout differs")
+    result = {}
+    for relative in (*UNCHANGED, HERE):
+        raw = read_bytes(runtime / relative)
+        original = subprocess.check_output(["git", "-C", str(runtime), "show", expected + ":" + relative], timeout=5)
+        require(raw == original and (relative not in UNCHANGED or sha(raw) == UNCHANGED[relative]),
+                "original source or unchanged gate differs: " + relative)
+        result[relative] = {"bytes": len(raw), "sha256": sha(raw)}
+    return result
+
+
+def hosted_admission():
+    require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 required")
+    require(os.environ.get("GITHUB_ACTIONS") == "true"
+            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted"
+            and os.environ.get("ImageOS") == "ubuntu24", "only the explicit ephemeral hosted runner is admitted")
+    release = dict(line.split("=", 1) for line in read_bytes("/etc/os-release", 16384).decode().splitlines()
+                   if "=" in line)
+    require(release.get("ID", "").strip('"') == "ubuntu"
+            and release.get("VERSION_ID", "").strip('"') == "24.04", "Ubuntu 24.04 required")
+    require(os.getuid() == os.geteuid() > 0 and os.getgid() == os.getegid() > 0,
+            "driver must keep its original unprivileged UID/GID")
+
+
+def driver(runtime, expected, output):
+    hosted_admission()
+    runtime = runtime.resolve(strict=True)
+    output = output.absolute()
+    runner_temp = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
+    require(output.parent.resolve(strict=True) == runner_temp, "new output must be directly in the ephemeral runner temp")
+    output.mkdir(mode=0o700, exist_ok=False)
+    report = {"schema": "hia.system-manager.component-driver.v1", "status": "FAILED", **flags(),
+              "base_runtime": BASE_RUNTIME, "expected_runtime": expected, "kernel": os.uname().release,
+              "image_os": os.environ["ImageOS"], "image_version": os.environ.get("ImageVersion"),
+              "github_run_id": os.environ.get("GITHUB_RUN_ID"), "cleanup_errors": []}
+    config = None
+    launched = False
+    invocation = None
+    started_wall = time.time()
+    try:
+        report["sources_before"] = bind_sources(runtime, expected)
+        report["host_policy_before"] = host_policy()
+        require(report["host_policy_before"]["apparmor_enabled"] == "Y"
+                and report["host_policy_before"]["restrict_unprivileged_userns"] == "1",
+                "original Ubuntu AppArmor userns restrictions must remain enabled")
+        token = uuid.uuid4().hex
+        unit = "hia-system-manager-component-" + token + ".service"
+        config = {"schema": "hia.system-manager.component-config.v1", "uid": os.getuid(),
+                  "gid": os.getgid(), "unit": unit, "description": "Hepta component experiment " + token,
+                  "runtime": str(runtime), "original_context": context(os.getpid())}
+        report["config"] = config
+        save(output / "CONFIG.json", config)
+        initial = show(unit, output, report, "unit-before")
+        require(initial["LoadState"] == "not-found", "random experiment unit already exists")
+        launch = unit_command(config, runtime, output)
+        # A timeout is an uncertain launch; the unique owned unit still needs cleanup.
+        launched = True
+        row, _ = command(launch, output, report, "launch", timeout=8)
+        require(row["exit"] == 0 and not row["timed_out"], "component transient-unit launch failed")
+        deadline = time.monotonic() + 25
+        count = 0
+        while True:
+            remaining(deadline)
+            props = show(unit, output, report, "unit-observation-" + str(count))
+            count += 1
+            if invocation is None:
+                invocation = bind_invocation(props, config, allow_initial=True)
+                report["bound_invocation_id"] = invocation
+            else:
+                bind_invocation(props, config, invocation)
+            if props["SubState"] == "exited" or props["ActiveState"] in ("failed", "inactive"):
+                break
+            time.sleep(min(0.05, remaining(deadline)))
+        report["unit_after_execution"] = props
+        observed = json.loads(read_bytes(output / "SUPERVISOR.json"))
+        report["supervisor"] = observed
+        require(observed["status"] == "COMPONENT_EXECUTED" and observed["original_wait_complete"] is True
+                and not observed["cleanup_errors"], "component supervisor did not complete actual execution")
+        verify_unit(props, config, observed)
+        fd = open_cgroup(observed["context"]["cgroup_path"])
+        try:
+            info = os.fstat(fd)
+            origin = observed["cgroup_boundary"]
+            require((info.st_dev, info.st_ino) == (origin["device"], origin["inode"]),
+                    "original cgroup physical identity changed")
+            first = events(fd)
+            last_props = show(unit, output, report, "unit-retained")
+            verify_unit(last_props, config, observed)
+            second = events(fd)
+            report["original_cgroup_after_exit"] = {"first": first, "second": second,
+                                                    "device": info.st_dev, "inode": info.st_ino}
+            require(first["populated"] == second["populated"] == "0",
+                    "original unit still contains live work")
+        finally:
+            os.close(fd)
+        report["sources_after"] = bind_sources(runtime, expected)
+        require(report["sources_after"] == report["sources_before"], "experiment source bytes changed")
+        report["host_policy_after"] = host_policy()
+        require(report["host_policy_after"] == report["host_policy_before"], "host policy changed during component execution")
+        report["status"] = "COMPONENT_PASSED"
+    except BaseException as error:
+        report["error"] = {"type": type(error).__name__, "message": str(error),
+                           "errno": getattr(error, "errno", None)}
+        (output / "driver-traceback.txt").write_text(traceback.format_exc())
+    finally:
+        if launched:
+            try:
+                props = show(config["unit"], output, report, "unit-before-cleanup")
+                if props["LoadState"] != "not-found":
+                    bind_invocation(props, config, invocation)
+                    row, _ = command(["/usr/bin/sudo", "-n", "/usr/bin/systemctl", "--system",
+                                      "stop", config["unit"]], output, report, "stop-owned-unit", timeout=12)
+                    require(row["exit"] == 0 and not row["timed_out"], "original unit stop failed")
+                    after = show(config["unit"], output, report, "unit-after-stop")
+                    if after["LoadState"] != "not-found":
+                        bind_invocation(after, config, invocation)
+                        row, _ = command(["/usr/bin/sudo", "-n", "/usr/bin/systemctl", "--system",
+                                          "reset-failed", config["unit"]], output, report, "reset-owned-unit")
+                        require(row["exit"] == 0 and not row["timed_out"], "original unit reset failed")
+                        after = show(config["unit"], output, report, "unit-after-reset")
+                        if after["LoadState"] != "not-found":
+                            bind_invocation(after, config, invocation)
+                    require(after["LoadState"] == "not-found" or
+                            (after["ActiveState"] == "inactive" and after["MainPID"] == "0"),
+                            "original component unit remains active")
+                    report["unit_after_cleanup"] = after
+                report["original_unit_cleanup_complete"] = True
+            except BaseException as error:
+                report["cleanup_errors"].append(repr(error))
+            for name, selection in (("unit-journal", ["--unit", config["unit"]]),
+                                    ("kernel-journal", ["--dmesg"])):
+                try:
+                    row, _ = command(["/usr/bin/sudo", "-n", "/usr/bin/journalctl", "--boot",
+                        "--no-pager", "--output=short-monotonic", "--since=@" + str(int(started_wall)),
+                        "--until=@" + str(int(time.time()) + 1), *selection], output, report, name)
+                    require(row["exit"] == 0 and not row["timed_out"], "bounded journal observation failed")
+                except BaseException as error:
+                    report["cleanup_errors"].append(name + ": " + repr(error))
+        if "host_policy_before" in report:
+            try:
+                report["host_policy_after"] = host_policy()
+                require(report["host_policy_after"] == report["host_policy_before"],
+                        "host policy changed during component execution or cleanup")
+            except BaseException as error:
+                report["cleanup_errors"].append("host policy observation: " + repr(error))
+        if report["cleanup_errors"] or not report.get("original_unit_cleanup_complete", False):
+            report["status"] = "FAILED"
+        save(output / "REPORT.json", report)
+        print(json.dumps({"status": report["status"], "report": str(output / "REPORT.json"), **flags()}))
+    return 0 if report["status"] == "COMPONENT_PASSED" else 1
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="mode", required=True)
+    outer = sub.add_parser("driver")
+    outer.add_argument("--runtime", type=Path, required=True)
+    outer.add_argument("--expected-runtime", required=True)
+    outer.add_argument("--output", type=Path, required=True)
+    inner = sub.add_parser("supervisor")
+    inner.add_argument("--config", type=Path, required=True)
+    args = parser.parse_args()
+    if args.mode == "supervisor":
+        return supervisor(args.config)
+    return driver(args.runtime, args.expected_runtime, args.output)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
