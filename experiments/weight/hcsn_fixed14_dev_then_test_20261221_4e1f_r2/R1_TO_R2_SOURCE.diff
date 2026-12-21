@@ -1,0 +1,217 @@
+--- R1/replay_owner.py
++++ R2/replay_owner.py
+@@ -40,14 +40,16 @@
+     return {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+ 
+ 
+-def identity(path, maximum=16 * 1024 * 1024):
++def identity(path, maximum=16 * 1024 * 1024, forbidden_inode=None):
+     before = path.lstat()
+     need(stat.S_ISREG(before.st_mode) and before.st_size <= maximum, "bounded regular pin")
++    need((before.st_dev, before.st_ino) != forbidden_inode, "sealed-test inode cannot alias a source, gate, or pre-dev input")
+     digest = hashlib.sha256()
+     size = 0
+     with path.open("rb") as f:
+         opened = os.fstat(f.fileno())
+         need((opened.st_dev, opened.st_ino) == (before.st_dev, before.st_ino), "pin open identity")
++        need((opened.st_dev, opened.st_ino) != forbidden_inode, "sealed-test alias rejected before body read")
+         while True:
+             block = f.read(1024 * 1024)
+             if not block:
+@@ -62,8 +64,8 @@
+     return {"bytes": size, "sha256": digest.hexdigest()}
+ 
+ 
+-def check_pin(row):
+-    found = identity(Path(row["path"]), row.get("maximum_read_bytes", max(row["bytes"], 16 * 1024 * 1024)))
++def check_pin(row, forbidden_inode=None):
++    found = identity(Path(row["path"]), row.get("maximum_read_bytes", max(row["bytes"], 16 * 1024 * 1024)), forbidden_inode)
+     need(found == {"bytes": row["bytes"], "sha256": row["sha256"]}, "PIN:" + row["path"])
+     return found
+ 
+@@ -77,11 +79,11 @@
+     resource.setrlimit(resource_id, (soft, hard))
+ 
+ 
+-def check_dev_gate(root, arms):
++def check_dev_gate(root, arms, sealed_inode):
+     gate_path = root / "run/DEV_GATE_PASSED.json"
+     result_path = root / "run/DEV_RESULT.json"
+-    gate_pin = identity(gate_path, 65536)
+-    result_pin = identity(result_path, 1024 * 1024)
++    gate_pin = identity(gate_path, 65536, sealed_inode)
++    result_pin = identity(result_path, 1024 * 1024, sealed_inode)
+     gate = json.loads(gate_path.read_bytes())
+     result = json.loads(result_path.read_bytes())
+     need(gate.get("schema") == "hcsn.dev.before.test.gate.v1" and gate.get("passed") is True
+@@ -104,7 +106,7 @@
+          and counts["raw_dynamics_words_compared"] == 1495 * (len(arms) - 2) * 36258
+          and counts["decoded_models"] == counts["exact_encoded_models"] == len(arms),
+          "dev counts gate")
+-    need(identity(gate_path, 65536) == gate_pin and identity(result_path, 1024 * 1024) == result_pin,
++    need(identity(gate_path, 65536, sealed_inode) == gate_pin and identity(result_path, 1024 * 1024, sealed_inode) == result_pin,
+          "dev gate stable read")
+     return {"gate": gate_pin, "result": result_pin, "passed": True}
+ 
+@@ -137,7 +139,7 @@
+             "test_rows_or_labels_parsed_by_owner": 0}
+ 
+ 
+-def run_with_grant(protocol, root, support, started, cpu_start, record):
++def run_with_grant(protocol, root, support, started, cpu_start, record, sealed_inode):
+     """One scientific child; one conditional grant, never a second launch."""
+     limits = protocol["limits"]
+     directory = root / "execution/replay"
+@@ -194,14 +196,14 @@
+                 gate = root / "run/DEV_GATE_PASSED.json"
+                 if error is None and not gate_observed and gate.is_file():
+                     gate_observed = True  # A failed or partially written gate is not retried.
+-                    record["development_gate"] = check_dev_gate(root, protocol["arms"])
++                    record["development_gate"] = check_dev_gate(root, protocol["arms"], sealed_inode)
+                     put(directory / "DEV_GATE_ACCEPTED.json", record["development_gate"])
+                     record["official_test_body_read_attempts"] += 1
+                     record["official_test_copy"] = pin_and_copy_test(protocol, root)
+                     put(directory / "OPAQUE_TEST_COPY.json", record["official_test_copy"])
+                     # Recheck immutable science sources/models after dev and before test.
+                     for pin in protocol["pins"]:
+-                        check_pin(pin)
++                        check_pin(pin, sealed_inode)
+                     need(time.monotonic() - started < protocol["driver_wall_seconds"]
+                          and time.monotonic() - began < protocol["replay_wall_seconds"]
+                          and support.cgroup_cpu_usecs() - cpu_start < limits["monitored_inner_CPU_seconds"] * 1000000,
+@@ -317,12 +319,21 @@
+               "fitting": 0, "RNG": 0, "test_granted": False, "official_test_final_pin": None}
+     support = None
+     cpu_start = None
++    sealed_inode = None
+     outcome = 1
+     try:
+         need(not (root / "run").exists() and not (root / "build").exists() and not (root / "verified_test_once").exists(),
+              "one create-only event")
++        need(root.resolve(strict=True) == root and sealed_path.resolve(strict=True) == sealed_path,
++             "canonical event and sealed-test paths; no symlinked path aliases")
++        seal_stat = sealed_path.lstat()  # Metadata only; no test body read or parsing.
++        need(stat.S_ISREG(seal_stat.st_mode) and seal_stat.st_size == protocol["sealed_official_test"]["bytes"],
++             "opaque sealed-test metadata")
++        sealed_inode = (seal_stat.st_dev, seal_stat.st_ino)
++        result["sealed_test_metadata_before_dev"] = {"device": seal_stat.st_dev, "inode": seal_stat.st_ino,
++                                                     "bytes": seal_stat.st_size, "body_read": False}
+         support_pin = protocol["support_identity"]
+-        need(identity(root / "source/bounded_support.py") == support_pin, "inherited bounded support")
++        need(identity(root / "source/bounded_support.py", forbidden_inode=sealed_inode) == support_pin, "inherited bounded support")
+         sys.path.insert(0, str(root / "source"))
+         import bounded_support as support
+         unified = [r[3:] for r in Path("/proc/self/cgroup").read_text().splitlines() if r.startswith("0::")]
+@@ -342,10 +353,10 @@
+         need(int(memory["MemAvailable"].split()[0]) * 1024 >= 1024 * 1024 * 1024, "host memory reserve")
+         result["resource_identity"] = {"cgroup": unified[0], "memory_max": memory_max, "cpu_max": cpu_max,
+                                        "affinity": affinity, "compiler_version_call": "not repeated; exact compiler pinned and old qualification retained"}
+-        check_pin(protocol["root_release"])
++        check_pin(protocol["root_release"], sealed_inode)
+         for pin in protocol["pins"]:
+             need(pin["path"] != protocol["sealed_official_test"]["path"], "sealed test excluded from all pre-dev body reads")
+-            check_pin(pin)
++            check_pin(pin, sealed_inode)
+         need((root / "inputs/ARMS_FROZEN.tsv").read_text() == "".join(n + "\t" + n + ".hcsnq\n" for n in arms), "roster bytes")
+         (root / "build").mkdir()
+         put(execution / "STARTED.json", result)
+@@ -360,7 +371,7 @@
+         result["full_replay_processes_attempted"] += 1
+         record = {}
+         result["replay"] = record
+-        run_with_grant(protocol, root, support, started, cpu_start, record)
++        run_with_grant(protocol, root, support, started, cpu_start, record, sealed_inode)
+         result["test_granted"] = record.get("test_granted", False)
+         need(record.get("exit_code") == 0 and record.get("error") is None and record.get("all_logs_retained") is True,
+              "full replay terminal failure")
+@@ -383,7 +394,8 @@
+         for pin in protocol["pins"] + [protocol["root_release"]]:
+             row = {"path": pin["path"], "passed": False}
+             try:
+-                row["actual"] = check_pin(pin)
++                need(sealed_inode is not None, "seal metadata unavailable; final body hash not attempted")
++                row["actual"] = check_pin(pin, sealed_inode)
+                 row["passed"] = True
+             except BaseException as error:
+                 row["error"] = repr(error)
+@@ -393,6 +405,7 @@
+             result["status"] = "FAILED"
+             outcome = 1
+         try:
++            need(sealed_inode is not None, "seal metadata unavailable; final payload hash not attempted")
+             copy = root / "verified_test_once/pendigits.tes"
+             if copy.exists():
+                 expected = protocol["sealed_official_test"]
+@@ -403,7 +416,7 @@
+             payloads = []
+             for path in sorted(root.rglob("*")):
+                 if path.is_file() and path.name not in ("OWNER_RESULT.json", "PAYLOAD_MANIFEST.json"):
+-                    payloads.append({"path": path.relative_to(root).as_posix(), **identity(path)})
++                    payloads.append({"path": path.relative_to(root).as_posix(), **identity(path, forbidden_inode=sealed_inode)})
+             put(execution / "PAYLOAD_MANIFEST.json", {"files": payloads, "owner_and_manifest_self_excluded": True})
+             if support is not None:
+                 result["final_disk_observation"] = support.disk_observation(root)
+@@ -423,6 +436,19 @@
+         result["wall_seconds"] = time.monotonic() - started
+         result["max_children_RSS_bytes_linux"] = children.ru_maxrss * 1024
+         result["timing_boundary"] = "owner entry through final identity and payload manifest; excludes final owner JSON and outer service launcher"
++        # Gate the same measured endpoints that are actually recorded, rather
++        # than only an earlier reading before final timing assembly.
++        endpoint_errors = []
++        if result["wall_seconds"] >= protocol["driver_wall_seconds"]:
++            endpoint_errors.append("FINAL_RECORDED_WALL_LIMIT")
++        if result["total_reaped_CPU_seconds"] >= protocol["limits"]["monitored_inner_CPU_seconds"]:
++            endpoint_errors.append("FINAL_RECORDED_REAPED_CPU_LIMIT")
++        if result.get("whole_cgroup_CPU_seconds_through_manifest", 0) >= protocol["limits"]["monitored_inner_CPU_seconds"]:
++            endpoint_errors.append("FINAL_RECORDED_CGROUP_CPU_LIMIT")
++        result["recorded_endpoint_limit_errors"] = endpoint_errors
++        if endpoint_errors:
++            result["status"] = "FAILED"
++            outcome = 1
+         put(execution / "OWNER_RESULT.json", result)
+         print(json.dumps({"status": result["status"], "test_granted": result["test_granted"],
+                           "builds_attempted": result["builds_attempted"],
+--- R1/replay_checks.rs
++++ R2/replay_checks.rs
+@@ -9,6 +9,9 @@
+     let mut k = 0;
+     for i in 1..10 { if x[i] > x[k] { k = i; } }
+     k
++}
++fn json_number(x: f64) -> String {
++    if x.is_finite() { x.to_string() } else { "null".into() }
+ }
+ 
+ pub struct Journal { file: File, sequence: u64 }
+@@ -215,21 +218,24 @@
+         need(self.reference_argmax_disagreements == 0, "exact first-index dev prediction gate")
+     }
+     pub fn json(&self, name: &str) -> String {
+-        let mean = |x: f64| if self.rows == 0 { "null".into() } else { (x / self.rows as f64).to_string() };
++        let mean = |x: f64| if self.rows == 0 { "null".into() } else { json_number(x / self.rows as f64) };
+         let class_counts: [usize; 10] = std::array::from_fn(|i| self.confusion[i].iter().sum());
+         let present = class_counts.iter().filter(|x| **x > 0).count();
+         let recall = if present == 0 { "null".into() } else {
+-            ((0..10).filter(|i| class_counts[*i] > 0).map(|i| self.confusion[i][i] as f64 / class_counts[i] as f64).sum::<f64>() / present as f64).to_string()
++            json_number((0..10).filter(|i| class_counts[*i] > 0).map(|i| self.confusion[i][i] as f64 / class_counts[i] as f64).sum::<f64>() / present as f64)
+         };
++        let diagnostic_nulls_present = [self.ce, self.brier, self.mass, self.minimum, self.events,
++            self.maximum_reference_error, self.maximum_reference_error_over_bound].iter().any(|x| !x.is_finite());
+         format!(concat!("{{\"name\":{},\"rows\":{},\"correct\":{},\"accuracy\":{},\"cross_entropy\":{},",
+             "\"brier_sum_over_classes_mean_rows\":{},\"macro_recall_present_classes\":{},",
+             "\"label_counts\":{:?},\"prediction_counts\":{:?},\"confusion\":{:?},",
+             "\"first_index_tie_rows\":{},\"maximum_mass_error\":{},\"minimum_probability\":{},",
+             "\"total_expected_events\":{},\"reference_evaluated_rows\":{},",
+             "\"reference_argmax_disagreements\":{},\"maximum_reference_error\":{},",
+-            "\"maximum_reference_error_over_bound\":{}}}"),
++            "\"maximum_reference_error_over_bound\":{},\"nonfinite_diagnostics_serialized_as_null\":{}}}"),
+             crate::replay_io::json_string(name), self.rows, self.correct, mean(self.correct as f64), mean(self.ce), mean(self.brier), recall,
+-            class_counts, self.predictions, self.confusion, self.ties, self.mass, self.minimum, self.events,
+-            self.reference_rows, self.reference_argmax_disagreements, self.maximum_reference_error, self.maximum_reference_error_over_bound)
+-    }
+-}
++            class_counts, self.predictions, self.confusion, self.ties, json_number(self.mass), json_number(self.minimum), json_number(self.events),
++            self.reference_rows, self.reference_argmax_disagreements, json_number(self.maximum_reference_error),
++            json_number(self.maximum_reference_error_over_bound), diagnostic_nulls_present)
++    }
++}
