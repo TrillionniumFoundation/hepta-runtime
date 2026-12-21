@@ -163,8 +163,12 @@ def download_base(payload,work,evidence,deadline):
                 while True:
                     remaining(deadline,30);chunk=response.read(min(1024*1024,entry['size']-count+1))
                     if not chunk:break
-                    count+=len(chunk);need(count<=entry['size'],'Pinned download byte cap')
-                    digest.update(chunk);stream.write(chunk)
+                    need(count+len(chunk)<=entry['size'],'Pinned download byte cap')
+                    need(stream.write(chunk)==len(chunk),'Complete download chunk write');stream.flush()
+                    count+=len(chunk);digest.update(chunk)
+                    with (evidence/'BASE_DOWNLOAD_PROGRESS.jsonl').open('ab') as progress:
+                        progress.write(canonical({'name':name,'prefix_bytes':count,'prefix_sha256':digest.hexdigest(),
+                            'complete_file_claimed':False,'utc':stamp()}));progress.flush();os.fsync(progress.fileno())
                 stream.flush();os.fsync(stream.fileno())
             need(count==entry['size'] and digest.hexdigest()==entry['sha256'],'Pinned full download SHA/length')
             target.chmod(0o400);receipt['complete']=True
@@ -172,6 +176,24 @@ def download_base(payload,work,evidence,deadline):
             receipt.update(actual_bytes=count,sha256=digest.hexdigest(),wall_seconds=time.monotonic()-start,automatic_retries=0)
             records.append(receipt);save(evidence/'BASE_DOWNLOADS.json',records)
     return base
+
+
+def download_main(control_path):
+    """A supervised stdlib-only process; no Torch import or model work."""
+    control=unique_json(Path(control_path).read_bytes());work=Path(control['work']);evidence=work/'evidence'
+    payload=unique_json((work/'PAYLOAD.json').read_bytes())
+    start,cpu=time.monotonic(),time.process_time();result={'complete':False,'Torch_imported':False,'automatic_retries':0}
+    def stop(_signum,_frame):raise TimeoutError('Supervised base download deadline/termination')
+    signal.signal(signal.SIGTERM,stop);signal.signal(signal.SIGALRM,stop)
+    signal.setitimer(signal.ITIMER_REAL,max(1,remaining(control['deadline'],3)))
+    try:
+        download_base(payload,work,evidence,control['deadline']);result['complete']=True
+    except BaseException as error:
+        result['failure']={'type':type(error).__name__,'message':str(error)};raise
+    finally:
+        signal.setitimer(signal.ITIMER_REAL,0)
+        result.update(Torch_imported='torch' in sys.modules,wall_seconds=time.monotonic()-start,cpu_seconds=time.process_time()-cpu)
+        save(evidence/'DOWNLOAD_WORKER_STATUS.json',result)
 
 
 def worker_main(control_path):
@@ -204,7 +226,8 @@ def worker_main(control_path):
             'tokenizers':tokenizers.__version__,'huggingface-hub':huggingface_hub.__version__,
             'safetensors':safetensors.__version__,'laya':laya.__version__}
         need(versions==protocol['private_packages'],'All private numerical/package versions')
-        need(str(torch.__version__)==control['provider_torch']['version'] and
+        provider_distribution_version=importlib.metadata.version('torch')
+        need(provider_distribution_version==control['provider_torch']['version'] and
             str(Path(torch.__file__).resolve())==control['provider_torch']['origin'],'Provider Torch retained')
         need(torch.version.cuda and not torch.version.hip and torch.cuda.is_available() and torch.cuda.device_count()==1,'One NVIDIA CUDA device')
         properties=torch.cuda.get_device_properties(0)
@@ -229,6 +252,7 @@ def worker_main(control_path):
             need(len(raw)==pin['bytes'] and sha(raw)==pin['sha256'],'Unchanged pinned Laya source: '+name)
         runtime={'python':sys.version,'executable':sys.executable,'platform':platform.platform(),
             'torch':str(torch.__version__),'torch_origin':str(Path(torch.__file__).resolve()),
+            'torch_distribution_version':provider_distribution_version,
             'cuda':torch.version.cuda,'cudnn':torch.backends.cudnn.version(),'packages':versions,
             'device_name':properties.name,'capability':[7,5],'gpu_total_bytes':properties.total_memory,
             'float32_matmul_precision':torch.get_float32_matmul_precision(),
@@ -396,19 +420,26 @@ def cloud_main(protocol,payload_b64,program_source):
         provider={'version':dist.version,'origin':str(Path(dist.locate_file('torch/__init__.py')).resolve())}
         need(Path(provider['origin']).is_file(),'Existing provider Torch required')
         save(evidence/'PROVIDER_TORCH_BEFORE.json',provider)
-        install_private(protocol,work,evidence,deadline)
-        download_base(payload,work,evidence,deadline)
-        remaining(deadline,30)
-        worker=work/'worker.py';worker.write_text(program_source+'\nif __name__ == "__main__":\n    worker_main(sys.argv[1])\n')
+        worker=work/'worker.py';worker.write_text(program_source+'\nif __name__ == "__main__":\n    (download_main if sys.argv[1] == "download" else worker_main)(sys.argv[2])\n')
         control={'work':str(work),'deadline':deadline,'provider_torch':provider}
         save(work/'WORKER_CONTROL.json',control)
+        install_private(protocol,work,evidence,deadline)
+        download_env=os.environ.copy();download_env.pop('PYTHONPATH',None)
+        download_env.update(PYTHONDONTWRITEBYTECODE='1',PYTHONNOUSERSITE='1')
+        try:
+            child_stage([sys.executable,str(worker),'download',str(work/'WORKER_CONTROL.json')],download_env,evidence,'base_download_worker',deadline)
+        finally:
+            partial=[{'name':str(p.relative_to(work/'base')),'observed_bytes':p.stat().st_size,
+                'hash_not_recomputed_by_driver':True} for p in sorted((work/'base').rglob('*')) if p.is_file()]
+            save(evidence/'BASE_FILES_AFTER_DOWNLOAD_PROCESS.json',partial)
+        remaining(deadline,30)
         env=os.environ.copy();env.update(PYTHONDONTWRITEBYTECODE='1',PYTHONNOUSERSITE='1',
             CUBLAS_WORKSPACE_CONFIG=':4096:8',NVIDIA_TF32_OVERRIDE='0',TORCH_COMPILE_DISABLE='1',
             OMP_NUM_THREADS='2',OPENBLAS_NUM_THREADS='1',MKL_NUM_THREADS='2',NUMEXPR_NUM_THREADS='1',
             USE_TF='0',USE_FLAX='0',TOKENIZERS_PARALLELISM='false',HF_HUB_OFFLINE='1',
             TRANSFORMERS_OFFLINE='1',HF_HUB_DISABLE_TELEMETRY='1',HF_HOME=str(work/'hf_offline'))
         env.pop('PYTHONPATH',None)
-        child_stage([sys.executable,str(worker),str(work/'WORKER_CONTROL.json')],env,evidence,'scientific_worker',deadline)
+        child_stage([sys.executable,str(worker),'science',str(work/'WORKER_CONTROL.json')],env,evidence,'scientific_worker',deadline)
         worker_result=unique_json((evidence/'WORKER_STATUS.private.json').read_bytes())
         need(worker_result['passed'],'Worker complete invariants')
         result['passed']=True;result['status']='COMPLETE_DESCRIPTIVE_ONLY'

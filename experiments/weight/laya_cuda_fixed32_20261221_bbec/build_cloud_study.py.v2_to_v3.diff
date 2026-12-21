@@ -1,0 +1,21 @@
+--- prepared_v2/build_cloud_study.py
++++ prepared_v3/build_cloud_study.py
+@@ -15,7 +15,7 @@
+ 
+ def main(output_name):
+     start,cpu=time.monotonic(),time.process_time();root=Path(__file__).resolve().parent
+-    need(output_name in ('prepared_v1','prepared_v2'),'Explicit bounded preparation directory')
++    need(output_name in ('prepared_v1','prepared_v2','prepared_v3'),'Explicit bounded preparation directory')
+     out=root/output_name;out.mkdir(exist_ok=False)
+     original=(root/'PAYLOAD.private.json').read_bytes();payload=json.loads(original)
+     need(zlib.decompress(base64.b64decode((root/'PAYLOAD.private.b64').read_bytes()))==original,'Original compressed payload identity')
+@@ -75,7 +75,8 @@
+         'private_packages':{'transformers':'5.20.2','tokenizers':'0.23.1','numpy':'2.3.5',
+             'huggingface-hub':'1.31.0','safetensors':'0.8.0','laya':'0.3.28'},
+         'dependency_policy':'Private target; resolver wheel hashes locked before install; no-deps hash install; prohibit Torch/CUDA replacement; laya no-deps',
+-        'base_acquisition':'Single download attempt per exact five-file pinned HF revision; SHA/length caps; unchanged loader re-verifies full snapshot',
++        'base_acquisition':'Supervised stdlib child under the same driver deadline; single download attempt per exact five-file HF revision; prefix receipts and SHA/length caps; unchanged loader re-verifies full snapshot',
++        'provider_torch_identity':'Same distribution.version API before/after and exact module origin; runtime torch.__version__ recorded independently',
+         'input_payload_schema':payload['schema'],'binding':payload['binding'],
+         'parent_adapter_sha256':sha(base64.b64decode(payload['parent_b64'])),
+         'original_payload_sha256':sha(original),'payload_json_bytes':len(p_raw),'payload_json_sha256':sha(p_raw),
