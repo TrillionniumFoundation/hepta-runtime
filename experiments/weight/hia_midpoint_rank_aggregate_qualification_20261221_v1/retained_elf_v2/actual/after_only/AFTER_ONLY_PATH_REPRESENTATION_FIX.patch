@@ -1,0 +1,47 @@
+--- retain_actual_v2.py
++++ retain_actual_v2_after_path_fix.py
+@@ -4,7 +4,7 @@
+ B=Path(__file__).resolve().parent
+ A=B/'actual_v2'; W=A/'worker'
+ R=Path('/workspace/scratch/601614ff46a5/wsp_root_v63')
+-C=B/'actual_v2_closeout'; C.mkdir(mode=0o700)
++C=B/'actual_v2_closeout'; C.mkdir(mode=0o700,exist_ok=True)
+ start_wall,start_cpu=time.monotonic_ns(),time.process_time_ns()
+ def load(p): return json.loads(p.read_bytes())
+ def pin(p):
+@@ -34,8 +34,12 @@
+ assert result['protocol_sha256']==pin(B/'driver/PROTOCOL_FROZEN.json')['sha256']==launch['protocol_sha256']
+ before=load(W/'INPUT_BYTE_CHECK_BEFORE.json');after=load(W/'INPUT_BYTE_CHECK_AFTER.json')
+ assert before==after and len(before)==230
+-planned={x['path']:(x['bytes'],x['sha256']) for x in p['inputs']}
+-assert len(planned)==230
++assert len(p['inputs'])==230
++for intended,observed in zip(p['inputs'],before):
++    assert observed['path']==intended.get('resolved',intended['path'])
++    assert observed['role']==intended['role']
++    assert (observed['bytes'],observed['sha256'])==(intended['bytes'],intended['sha256'])
++planned={x.get('resolved',x['path']):(x['bytes'],x['sha256']) for x in p['inputs']}
+ assert {x['path']:(x['bytes'],x['sha256']) for x in before}==planned
+ imports=load(W/'IMPORTED_SOURCE_CLOSURE.json');assert len(imports)==22
+ for e in imports:
+@@ -79,7 +83,7 @@
+ actual=sorted(q for q in A.rglob('*') if q.is_file());claim=sorted(q for q in (B/'CLAIM_V2').rglob('*') if q.is_file())
+ assert len(actual)==32 and len(claim)==2
+ review={'schema':'hepta.midagg40.retained-elf.actual-byte-review.v2','status':'PASSED_AFTER_ONLY','key':result['key'],
+- 'new_reference_or_target_calls':0,'actual_file_count':len(actual),'actual_bytes':sum(q.stat().st_size for q in actual),
++ 'new_reference_or_target_calls':0,'prior_after_only_failure':'attempt1 used literal-path dictionary instead of the frozen resolved path; libffi alias has unchanged size/SHA; all 230 ordered rows now matched by role/resolved path/size/SHA','actual_file_count':len(actual),'actual_bytes':sum(q.stat().st_size for q in actual),
+  'claim_file_count':len(claim),'manifest_payload_count':29,'manifest_payload_bytes':m['bytes'],'input_pin_rows':230,
+  'imported_closure_rows':22,'new_compiler_package_imports':0,'full_frame_stream_bytes_each':513024,
+  'full_frame_stream_sha256':pin(W/'NATIVE_FRAMES.bin')['sha256'],'cases':case_records,'events':167,'phase_counts':phases,
+@@ -97,7 +101,10 @@
+  (B/'retention/LIBRARY_CREATE_ORIGINAL.json','retained_preparation/LIBRARY_CREATE_ORIGINAL.json'),
+  (B/'driver/PREPARATION_LIBRARY_RETENTION.json','retained_preparation/PREPARATION_LIBRARY_RETENTION.json'),
+  (failure,'prior_failed_v1/'+failure.name),(review_path,'after_only/'+review_path.name),
+- (Path(__file__),'after_only/retain_actual_v2.py')]
++ (Path(__file__),'after_only/retain_actual_v2_after_path_fix.py'),
++ (B/'retain_actual_v2.py','after_only/retain_actual_v2_original.py'),
++ (C/'AFTER_ONLY_REVIEW_ATTEMPT1_TOOL_ORIGINAL.json','after_only/AFTER_ONLY_REVIEW_ATTEMPT1_TOOL_ORIGINAL.json'),
++ (C/'AFTER_ONLY_PATH_REPRESENTATION_FIX.patch','after_only/AFTER_ONLY_PATH_REPRESENTATION_FIX.patch')]
+ archive_rows=[{'name':n,'source':str(q),**pin(q)} for q,n in entries]
+ archive=C/'Hepta_HIA_Midpoint_Aggregate40_Retained_ELF_V2_Actual_Full_Originals_20261221.private.zip'
+ am={'schema':'hepta.complete-originals.manifest.v1','key':result['key'],

@@ -1,0 +1,91 @@
+{
+  "ELF_bytes": 71696,
+  "ELF_sha256": "d2297490ebea69fbda179a3ebbdbbf2072c5af1690281a0583608806de6a1712",
+  "claims": "Exact retained bytes; fixed standard libc clearing is part of the trusted runtime. No executed40 result yet.",
+  "direct_exported_helper_calls": 0,
+  "exports": [
+    "ip_bitlen64",
+    "wsp_midpoint_cut26",
+    "wsp_rank_aggregate"
+  ],
+  "foreign_buffer_exports": [
+    [
+      "wsp_midpoint_cut26",
+      1040
+    ],
+    [
+      "wsp_rank_aggregate",
+      10400
+    ]
+  ],
+  "loaded_libc": {
+    "bytes": 1995216,
+    "direct_helper_probe_calls": 0,
+    "mapped_segments": [
+      {
+        "device": "00:1b",
+        "inode": 9223372036855307341,
+        "offset": "00000000",
+        "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+        "permissions": "r--p",
+        "range": "7f329bea5000-7f329becd000"
+      },
+      {
+        "device": "00:1b",
+        "inode": 9223372036855307341,
+        "offset": "00028000",
+        "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+        "permissions": "r-xp",
+        "range": "7f329becd000-7f329c030000"
+      },
+      {
+        "device": "00:1b",
+        "inode": 9223372036855307341,
+        "offset": "0018b000",
+        "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+        "permissions": "r--p",
+        "range": "7f329c030000-7f329c086000"
+      },
+      {
+        "device": "00:1b",
+        "inode": 9223372036855307341,
+        "offset": "001e0000",
+        "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+        "permissions": "r--p",
+        "range": "7f329c086000-7f329c08a000"
+      },
+      {
+        "device": "00:1b",
+        "inode": 9223372036855307341,
+        "offset": "001e4000",
+        "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+        "permissions": "rw-p",
+        "range": "7f329c08a000-7f329c08c000"
+      }
+    ],
+    "path": "/usr/lib/x86_64-linux-gnu/libc.so.6",
+    "scope": "pinned loaded libc file and ordinary loader trust; no general symbol-refinement proof",
+    "sha256": "c66a84daaeb6dc9e981282f22685037ba36914860f749c45dff6ab4273f4ffde"
+  },
+  "maximum_one_fill_bytes": 10400,
+  "memset_calls_implied_by_complete_successful_source_paths": 46,
+  "native_external_imports": [
+    "abort",
+    "memset"
+  ],
+  "native_memset_calls_instrumented": false,
+  "new_compiler_commands": 0,
+  "prior_aggregate_CPU_seconds": 2.091395097,
+  "prior_compiler_entries": {
+    "assemble": 1,
+    "compile": 1,
+    "emit": 2,
+    "verify": 3
+  },
+  "prior_key": "wsp601614-hia-midpoint-cut-aggregate40-20261221-v1",
+  "prior_normal_pre_target_failure": true,
+  "prior_passed": false,
+  "prior_protocol_sha256": "bb3bc3a982845c5db87d59021c4c853cc893baf8c94ddcbab8852e594c858d38",
+  "schema": "hepta.midagg40.retained-build-binding.v2",
+  "source_fill_sites": 6
+}
