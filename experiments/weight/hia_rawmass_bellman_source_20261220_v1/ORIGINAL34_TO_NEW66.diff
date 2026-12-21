@@ -1,0 +1,228 @@
+--- qualified_source/limb_primitives.py
++++ new_unqualified/limb_primitives66.py
+@@ -1,5 +1,5 @@
+-"""Emit bounded 34-limb HIA integer helpers. This module does not execute HIA."""
+-LIMBS = 34
++"""Emit bounded 66-limb HIA integer helpers. This module does not execute HIA."""
++LIMBS = 66
+ VALUE_BYTES = LIMBS * 8
+ CAPACITY_BITS = LIMBS * 64
+ 
+@@ -26,11 +26,11 @@
+ 
+ 
+ def emit_primitives(b):
+-    c = b.fn('limb_clear34', [('mem', 'mutbuf'), ('dst', 'usize')], ['write', 'trap'])
++    c = b.fn('limb_clear66', [('mem', 'mutbuf'), ('dst', 'usize')], ['write', 'trap'])
+     b.op('buffer.fill_range', [c['mem'], c['dst'], b.const(VALUE_BYTES), b.const(0, 'u8')])
+     b.ret(b.const(0, 'u32')); b.end()
+ 
+-    c = b.fn('limb_copy34', [('mem', 'mutbuf'), ('dst', 'usize'), ('src', 'usize')], ['read', 'write', 'trap'])
++    c = b.fn('limb_copy66', [('mem', 'mutbuf'), ('dst', 'usize'), ('src', 'usize')], ['read', 'write', 'trap'])
+     b.jump('loop', list(c.values()) + [b.const(0)])
+     spec = [('mem', 'mutbuf'), ('dst', 'usize'), ('src', 'usize'), ('i', 'usize')]
+     c = b.block('loop', spec)
+@@ -42,7 +42,7 @@
+     b.block('done', []); b.ret(b.const(0, 'u32')); b.end()
+ 
+     for kind in ('add', 'sub'):
+-        c = b.fn('limb_' + kind + '34', [('mem', 'mutbuf'), ('dst', 'usize'), ('left', 'usize'), ('right', 'usize')], ['read', 'write', 'trap'])
++        c = b.fn('limb_' + kind + '66', [('mem', 'mutbuf'), ('dst', 'usize'), ('left', 'usize'), ('right', 'usize')], ['read', 'write', 'trap'])
+         b.jump('loop', list(c.values()) + [b.const(0), b.const(0, 'u64')])
+         spec = [('mem', 'mutbuf'), ('dst', 'usize'), ('left', 'usize'), ('right', 'usize'), ('i', 'usize'), ('carry', 'u64')]
+         c = b.block('loop', spec)
+@@ -59,7 +59,7 @@
+         b.jump('loop', [c['mem'], c['dst'], c['left'], c['right'], b.add(c['i'], b.const(1)), carry])
+         c = b.block('done', [('carry', 'u64')]); b.ret(b.cast(c['carry'], 'u32')); b.end()
+ 
+-    c = b.fn('limb_compare34', [('mem', 'mutbuf'), ('left', 'usize'), ('right', 'usize')], ['read', 'trap'])
++    c = b.fn('limb_compare66', [('mem', 'mutbuf'), ('left', 'usize'), ('right', 'usize')], ['read', 'trap'])
+     b.jump('loop', list(c.values()) + [b.const(LIMBS)])
+     spec = [('mem', 'mutbuf'), ('left', 'usize'), ('right', 'usize'), ('i', 'usize')]
+     c = b.block('loop', spec)
+@@ -73,7 +73,7 @@
+     b.ret(selected(b, b.cmp('lt', c['left'], c['right']), b.const(1, 'u32'), b.const(2, 'u32')))
+     b.block('equal', []); b.ret(b.const(0, 'u32')); b.end()
+ 
+-    c = b.fn('limb_shift_left34', [('mem', 'mutbuf'), ('dst', 'usize'), ('shift', 'usize')], ['read', 'write', 'trap'])
++    c = b.fn('limb_shift_left66', [('mem', 'mutbuf'), ('dst', 'usize'), ('shift', 'usize')], ['read', 'write', 'trap'])
+     c = b.guard(b.cmp('lt', c['shift'], b.const(CAPACITY_BITS)), 7, c)
+     quotient = b.binary('int.shr.checked', c['shift'], b.const(6))
+     remainder = b.binary('bit.and', c['shift'], b.const(63))
+@@ -119,40 +119,3 @@
+     b.jump('write_loop', [c[k] for k in ('mem', 'dst', 'q', 'r', 'i')])
+     b.block('done', []); b.ret(b.const(0, 'u32')); b.end()
+ 
+-    for name, fraction_bits, exponent_bits in [('f32_magnitude34', 23, 8), ('f64_magnitude34', 52, 11)]:
+-        c = b.fn(name, [('mem', 'mutbuf'), ('dst', 'usize'), ('word', 'u64')], ['read', 'write', 'trap'])
+-        c = checked_call(b, 'limb_clear34', [c['mem'], c['dst']], c)
+-        exponent = b.binary('bit.and', b.binary('int.shr.checked', c['word'], b.const(fraction_bits, 'u64')), b.const((1 << exponent_bits) - 1, 'u64'))
+-        fraction = b.binary('bit.and', c['word'], b.const((1 << fraction_bits) - 1, 'u64'))
+-        normal = b.cmp('ne', exponent, b.const(0, 'u64'))
+-        magnitude = selected(b, normal, b.binary('bit.or', fraction, b.const(1 << fraction_bits, 'u64')), fraction)
+-        shift = selected(b, normal, b.binary('int.sub.wrap', exponent, b.const(1, 'u64')), b.const(0, 'u64'))
+-        store_word(b, c['mem'], c['dst'], magnitude)
+-        result = b.call('limb_shift_left34', [c['mem'], c['dst'], b.cast(shift, 'usize')])
+-        b.ret(result); b.end()
+-
+-    c = b.fn('limb_abs_difference34', [('mem', 'mutbuf'), ('dst', 'usize'), ('left', 'usize'), ('right', 'usize'), ('same_sign', 'bool')], ['read', 'write', 'trap'])
+-    b.branch(c['same_sign'], 'same', [c[k] for k in ('mem', 'dst', 'left', 'right')], 'opposite', [c[k] for k in ('mem', 'dst', 'left', 'right')])
+-    spec = [('mem', 'mutbuf'), ('dst', 'usize'), ('left', 'usize'), ('right', 'usize')]
+-    c = b.block('opposite', spec); b.ret(b.call('limb_add34', list(c.values())))
+-    c = b.block('same', spec)
+-    relation = b.call('limb_compare34', [c['mem'], c['left'], c['right']])
+-    swap = b.cmp('eq', relation, b.const(1, 'u32'))
+-    left = selected(b, swap, c['right'], c['left']); right = selected(b, swap, c['left'], c['right'])
+-    b.ret(b.call('limb_sub34', [c['mem'], c['dst'], left, right])); b.end()
+-
+-    c = b.fn('limb_times100', [('mem', 'mutbuf'), ('dst', 'usize'), ('src', 'usize'), ('tmp', 'usize')], ['read', 'write', 'trap'])
+-    c = checked_call(b, 'limb_copy34', [c['mem'], c['dst'], c['src']], c)
+-    c = checked_call(b, 'limb_shift_left34', [c['mem'], c['dst'], b.const(6)], c)
+-    for shift in (5, 2):
+-        c = checked_call(b, 'limb_copy34', [c['mem'], c['tmp'], c['src']], c)
+-        c = checked_call(b, 'limb_shift_left34', [c['mem'], c['tmp'], b.const(shift)], c)
+-        c = checked_call(b, 'limb_add34', [c['mem'], c['dst'], c['dst'], c['tmp']], c)
+-    b.ret(b.const(0, 'u32')); b.end()
+-
+-    c = b.fn('limb_times_gamma', [('mem', 'mutbuf'), ('dst', 'usize'), ('src', 'usize'), ('small', 'usize'), ('tmp', 'usize')], ['read', 'write', 'trap'])
+-    c = checked_call(b, 'limb_copy34', [c['mem'], c['dst'], c['src']], c)
+-    c = checked_call(b, 'limb_shift_left34', [c['mem'], c['dst'], b.const(53)], c)
+-    c = checked_call(b, 'limb_times100', [c['mem'], c['small'], c['src'], c['tmp']], c)
+-    c = checked_call(b, 'limb_sub34', [c['mem'], c['dst'], c['dst'], c['small']], c)
+-    b.ret(b.const(0, 'u32')); b.end()
+--- qualified_source/kkt_primitives.py
++++ new_unqualified/rawmass_signed66.py
+@@ -1,116 +1,46 @@
+ """Reconstructed v2 signed integer generators; no HIA or fixture execution."""
+-from limb_primitives import checked_call,selected,bit_as_word,word_at,store_word
+-from kkt_layout import MAG_BYTES,MAG_LIMBS,SIGNED_BYTES
++from limb_primitives66 import checked_call,selected,bit_as_word,word_at,store_word
++from rawmass_layout import MAG_BYTES,MAG_LIMBS,SIGNED_BYTES
+ 
+ def sign_at(b,at):return b.add(at,b.const(MAG_BYTES))
+ 
+ def emit_copy_and_sign(b):
+-    c=b.fn('kkt_copy_signed',[('mem','mutbuf'),('dst','usize'),('src','usize')],['read','write','trap'])
++    c=b.fn('bellman_copy_signed',[('mem','mutbuf'),('dst','usize'),('src','usize')],['read','write','trap'])
+     c['sign']=b.load(c['mem'],sign_at(b,c['src']))
+-    c=checked_call(b,'limb_copy34',[c['mem'],c['dst'],c['src']],c)
++    c=checked_call(b,'limb_copy66',[c['mem'],c['dst'],c['src']],c)
+     store_word(b,c['mem'],sign_at(b,c['dst']),c['sign']);b.ret(b.const(0,'u32'));b.end()
+-    c=b.fn('kkt_read_signed',[('g','readbuf'),('mem','mutbuf'),('dst','usize'),('src','usize')],['read','write','trap'])
++    c=b.fn('bellman_read_signed',[('g','readbuf'),('mem','mutbuf'),('dst','usize'),('src','usize')],['read','write','trap'])
+     short=[(k,v.typ) for k,v in c.items()];spec=short+[('i','usize')]
+     b.jump('loop',list(c.values())+[b.const(0)]);c=b.block('loop',spec)
+-    b.branch(b.cmp('lt',c['i'],b.const(35)),'body',list(c.values()),'done',[])
++    b.branch(b.cmp('lt',c['i'],b.const(67)),'body',list(c.values()),'done',[])
+     c=b.block('body',spec);store_word(b,c['mem'],word_at(b,c['dst'],c['i']),b.load(c['g'],word_at(b,c['src'],c['i'])))
+     b.jump('loop',[c[k] for k,_ in short]+[b.add(c['i'],b.const(1))])
+     b.block('done',[]);b.ret(b.const(0,'u32'));b.end()
+-    c=b.fn('kkt_mag_zero',[('mem','mutbuf'),('at','usize')],['read','trap'])
++    c=b.fn('bellman_mag_zero',[('mem','mutbuf'),('at','usize')],['read','trap'])
+     spec=[('mem','mutbuf'),('at','usize'),('i','usize')];b.jump('loop',list(c.values())+[b.const(0)])
+     c=b.block('loop',spec);b.branch(b.cmp('lt',c['i'],b.const(MAG_LIMBS)),'body',list(c.values()),'zero',[])
+     c=b.block('body',spec);z=b.cmp('eq',b.load(c['mem'],word_at(b,c['at'],c['i'])),b.const(0,'u64'))
+     b.branch(z,'loop',[c['mem'],c['at'],b.add(c['i'],b.const(1))],'nonzero',[])
+     b.block('zero',[]);b.ret(b.const(1,'u32'));b.block('nonzero',[]);b.ret(b.const(0,'u32'));b.end()
+-    c=b.fn('kkt_set_sign',[('mem','mutbuf'),('dst','usize'),('sign','u64')],['read','write','trap'])
+-    z=b.call('kkt_mag_zero',[c['mem'],c['dst']])
++    c=b.fn('bellman_set_sign',[('mem','mutbuf'),('dst','usize'),('sign','u64')],['read','write','trap'])
++    z=b.call('bellman_mag_zero',[c['mem'],c['dst']])
+     store_word(b,c['mem'],sign_at(b,c['dst']),selected(b,b.cmp('eq',z,b.const(1,'u32')),b.const(0,'u64'),c['sign']))
+     b.ret(b.const(0,'u32'));b.end()
+-    c=b.fn('kkt_signed_compare',[('mem','mutbuf'),('left','usize'),('right','usize')],['read','trap'])
++    c=b.fn('bellman_signed_compare',[('mem','mutbuf'),('left','usize'),('right','usize')],['read','trap'])
+     c['ls']=b.load(c['mem'],sign_at(b,c['left']));c['rs']=b.load(c['mem'],sign_at(b,c['right']))
+     spec=[(k,v.typ) for k,v in c.items()]
+     b.branch(b.cmp('eq',c['ls'],c['rs']),'same',list(c.values()),'different',[c['ls']])
+     c=b.block('different',[('ls','u64')]);b.ret(selected(b,b.cmp('eq',c['ls'],b.const(1,'u64')),b.const(1,'u32'),b.const(2,'u32')))
+-    c=b.block('same',spec);rel=b.call('limb_compare34',[c['mem'],c['left'],c['right']])
++    c=b.block('same',spec);rel=b.call('limb_compare66',[c['mem'],c['left'],c['right']])
+     reverse=b.all(b.cmp('eq',c['ls'],b.const(1,'u64')),b.cmp('ne',rel,b.const(0,'u32')))
+     b.ret(selected(b,reverse,b.binary('int.sub.wrap',b.const(3,'u32'),rel),rel));b.end()
+-    c=b.fn('kkt_signed_sum',[('mem','mutbuf'),('dst','usize'),('left','usize'),('right','usize'),('flip','u64')],['read','write','trap'])
++    c=b.fn('bellman_signed_sum',[('mem','mutbuf'),('dst','usize'),('left','usize'),('right','usize'),('flip','u64')],['read','write','trap'])
+     c['ls']=b.load(c['mem'],sign_at(b,c['left']));c['rs']=b.binary('bit.xor',b.load(c['mem'],sign_at(b,c['right'])),c['flip'])
+     spec=[(k,v.typ) for k,v in c.items()]
+     b.branch(b.cmp('eq',c['ls'],c['rs']),'same',list(c.values()),'opposite',list(c.values()))
+-    c=b.block('same',spec);c=checked_call(b,'limb_add34',[c['mem'],c['dst'],c['left'],c['right']],c)
+-    b.ret(b.call('kkt_set_sign',[c['mem'],c['dst'],c['ls']]))
+-    c=b.block('opposite',spec);rel=b.call('limb_compare34',[c['mem'],c['left'],c['right']]);small=b.cmp('eq',rel,b.const(1,'u32'))
++    c=b.block('same',spec);c=checked_call(b,'limb_add66',[c['mem'],c['dst'],c['left'],c['right']],c)
++    b.ret(b.call('bellman_set_sign',[c['mem'],c['dst'],c['ls']]))
++    c=b.block('opposite',spec);rel=b.call('limb_compare66',[c['mem'],c['left'],c['right']]);small=b.cmp('eq',rel,b.const(1,'u32'))
+     c['big']=selected(b,small,c['right'],c['left']);c['small']=selected(b,small,c['left'],c['right']);c['sign']=selected(b,small,c['rs'],c['ls'])
+-    c=checked_call(b,'limb_sub34',[c['mem'],c['dst'],c['big'],c['small']],c)
+-    b.ret(b.call('kkt_set_sign',[c['mem'],c['dst'],c['sign']]));b.end()
+-
+-def emit_right_shift(b):
+-    c=b.fn('kkt_shift_right_exact',[('mem','mutbuf'),('dst','usize'),('shift','usize')],['read','write','trap'])
+-    c=b.guard(b.cmp('lt',c['shift'],b.const(2176)),7,c)
+-    c['q']=b.binary('int.shr.checked',c['shift'],b.const(6));c['r']=b.binary('bit.and',c['shift'],b.const(63))
+-    short=[(k,v.typ) for k,v in c.items()];spec=short+[('i','usize')]
+-    b.jump('validate',list(c.values())+[b.const(0)]);c=b.block('validate',spec)
+-    b.branch(b.cmp('lt',c['i'],c['q']),'whole',list(c.values()),'partial',[c[k] for k,_ in short])
+-    c=b.block('whole',spec);c=b.guard(b.cmp('eq',b.load(c['mem'],word_at(b,c['dst'],c['i'])),b.const(0,'u64')),7,c)
+-    b.jump('validate',[c[k] for k,_ in short]+[b.add(c['i'],b.const(1))])
+-    c=b.block('partial',short);mask=b.binary('int.sub.wrap',b.binary('int.shl.checked',b.const(1,'u64'),b.cast(c['r'],'u64')),b.const(1,'u64'))
+-    low=b.binary('bit.and',b.load(c['mem'],word_at(b,c['dst'],c['q'])),mask)
+-    c=b.guard(b.cmp('eq',low,b.const(0,'u64')),7,c);b.jump('write',[c[k] for k,_ in short]+[b.const(0)])
+-    c=b.block('write',spec);b.branch(b.cmp('lt',c['i'],b.const(MAG_LIMBS)),'source',list(c.values()),'done',[])
+-    c=b.block('source',spec);c['src']=b.add(c['i'],c['q'])
+-    b.branch(b.cmp('lt',c['src'],b.const(MAG_LIMBS)),'in_range',list(c.values()),'zero',[c[k] for k,_ in spec])
+-    c=b.block('zero',spec);store_word(b,c['mem'],word_at(b,c['dst'],c['i']),b.const(0,'u64'))
+-    b.jump('write',[c[k] for k,_ in short]+[b.add(c['i'],b.const(1))])
+-    ext=spec+[('src','usize')];c=b.block('in_range',ext)
+-    c['low']=b.binary('int.shr.checked',b.load(c['mem'],word_at(b,c['dst'],c['src'])),b.cast(c['r'],'u64'))
+-    join=b.all(b.cmp('gt',c['r'],b.const(0)),b.cmp('lt',b.add(c['src'],b.const(1)),b.const(MAG_LIMBS)))
+-    b.branch(join,'high',list(c.values()),'store',[c[k] for k,_ in spec]+[c['low']])
+-    c=b.block('high',ext+[('low','u64')]);hi=b.load(c['mem'],word_at(b,c['dst'],b.add(c['src'],b.const(1))))
+-    hi=b.binary('int.shl.checked',hi,b.cast(b.binary('int.sub.wrap',b.const(64),c['r']),'u64'))
+-    b.jump('store',[c[k] for k,_ in spec]+[b.binary('bit.or',c['low'],hi)])
+-    c=b.block('store',spec+[('value','u64')]);store_word(b,c['mem'],word_at(b,c['dst'],c['i']),c['value'])
+-    b.jump('write',[c[k] for k,_ in short]+[b.add(c['i'],b.const(1))])
+-    b.block('done',[]);b.ret(b.const(0,'u32'));b.end()
+-
+-def emit_small_multiply(b):
+-    c=b.fn('kkt_mul_u32',[('mem','mutbuf'),('dst','usize'),('src','usize'),('factor','u64')],['read','write','trap'])
+-    c=b.guard(b.cmp('le',c['factor'],b.const(0xffffffff,'u64')),7,c)
+-    short=[(k,v.typ) for k,v in c.items()];spec=short+[('i','usize'),('carry','u64')]
+-    b.jump('loop',list(c.values())+[b.const(0),b.const(0,'u64')]);c=b.block('loop',spec)
+-    b.branch(b.cmp('lt',c['i'],b.const(MAG_LIMBS)),'body',list(c.values()),'done',[c['carry']])
+-    c=b.block('body',spec);word=b.load(c['mem'],word_at(b,c['src'],c['i']))
+-    lo=b.binary('bit.and',word,b.const(0xffffffff,'u64'));hi=b.binary('int.shr.checked',word,b.const(32,'u64'))
+-    p0=b.binary('int.add.wrap',b.binary('int.mul.wrap',lo,c['factor']),c['carry'])
+-    p1=b.binary('int.add.wrap',b.binary('int.mul.wrap',hi,c['factor']),b.binary('int.shr.checked',p0,b.const(32,'u64')))
+-    value=b.binary('bit.or',b.binary('bit.and',p0,b.const(0xffffffff,'u64')),b.binary('int.shl.checked',p1,b.const(32,'u64')))
+-    store_word(b,c['mem'],word_at(b,c['dst'],c['i']),value)
+-    b.jump('loop',[c[k] for k,_ in short]+[b.add(c['i'],b.const(1)),b.binary('int.shr.checked',p1,b.const(32,'u64'))])
+-    c=b.block('done',[('carry','u64')]);b.ret(b.cast(c['carry'],'u32'));b.end()
+-    c=b.fn('kkt_mul_h69',[('mem','mutbuf'),('dst','usize'),('src','usize'),('hword','u64'),('hbuf','usize'),('tmp','usize')],['read','write','trap'])
+-    c=checked_call(b,'f64_magnitude34',[c['mem'],c['hbuf'],c['hword']],c)
+-    c=checked_call(b,'kkt_shift_right_exact',[c['mem'],c['hbuf'],b.const(1005)],c)
+-    c=checked_call(b,'limb_clear34',[c['mem'],c['dst']],c)
+-    for digit in range(3):
+-        word=b.load(c['mem'],c['hbuf'] if digit<2 else b.add(c['hbuf'],b.const(8)))
+-        factor=b.binary('bit.and',b.binary('int.shr.checked',word,b.const(32*(digit%2),'u64')),b.const(0xffffffff,'u64'))
+-        c=checked_call(b,'kkt_mul_u32',[c['mem'],c['tmp'],c['src'],factor],c)
+-        c=checked_call(b,'limb_shift_left34',[c['mem'],c['tmp'],b.const(32*digit)],c)
+-        c=checked_call(b,'limb_add34',[c['mem'],c['dst'],c['dst'],c['tmp']],c)
+-    sign=b.binary('bit.xor',b.load(c['mem'],sign_at(b,c['src'])),b.binary('int.shr.checked',c['hword'],b.const(63,'u64')))
+-    b.ret(b.call('kkt_set_sign',[c['mem'],c['dst'],sign]));b.end()
+-
+-def emit_scaled_f32(b):
+-    c=b.fn('kkt_scaled_f32',[('mem','mutbuf'),('dst','usize'),('D','usize'),('word','u64')],['read','write','trap'])
+-    mag=b.binary('bit.and',c['word'],b.const(0x7fffffff,'u64'))
+-    c=b.guard(b.all(b.cmp('le',c['word'],b.const(0xffffffff,'u64')),b.cmp('le',mag,b.const(0x40000000,'u64'))),7,c)
+-    exp=b.binary('bit.and',b.binary('int.shr.checked',c['word'],b.const(23,'u64')),b.const(255,'u64'))
+-    fraction=b.binary('bit.and',c['word'],b.const(0x7fffff,'u64'));normal=b.cmp('ne',exp,b.const(0,'u64'))
+-    c['mantissa']=selected(b,normal,b.binary('bit.or',fraction,b.const(1<<23,'u64')),fraction)
+-    c['shift']=selected(b,normal,b.binary('int.sub.wrap',b.const(150,'u64'),exp),b.const(149,'u64'))
+-    c=checked_call(b,'kkt_mul_u32',[c['mem'],c['dst'],c['D'],c['mantissa']],c)
+-    c=checked_call(b,'kkt_shift_right_exact',[c['mem'],c['dst'],b.cast(c['shift'],'usize')],c)
+-    b.ret(b.call('kkt_set_sign',[c['mem'],c['dst'],b.binary('int.shr.checked',c['word'],b.const(31,'u64'))]));b.end()
+-
+-def emit_kkt_primitives(b):
+-    emit_copy_and_sign(b);emit_right_shift(b);emit_small_multiply(b);emit_scaled_f32(b)
++    c=checked_call(b,'limb_sub66',[c['mem'],c['dst'],c['big'],c['small']],c)
++    b.ret(b.call('bellman_set_sign',[c['mem'],c['dst'],c['sign']]));b.end()
