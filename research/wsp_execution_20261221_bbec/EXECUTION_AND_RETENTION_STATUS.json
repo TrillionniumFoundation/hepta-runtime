@@ -1,11 +1,11 @@
 {
-  "schema": "hepta.wsp.execution-retention-status.v1",
+  "schema": "hepta.wsp.execution-retention-status.v2",
   "date": "2026-12-21",
   "timezone": "America/New_York",
   "repository": "TrillionniumFoundation/hepta-runtime",
   "branch": "research/wsp_execution_20261221_bbec",
-  "execution_environment": "offline",
-  "new_local_execution_available": false,
+  "execution_environment": "recovered; active disk-backed execution",
+  "new_local_execution_available": true,
   "main_write": "automatic approval review rejected direct update to main; no retry; new research branch used",
   "completed_and_published": [
     {
@@ -23,6 +23,22 @@
     {
       "commit": "95304265a6f3d5e0ccfdd071a24ea96c1b4d0a7e",
       "work": "Actual checkpoint bridge with rejection and byte-exact rollback"
+    },
+    {
+      "commit": "1042b7d884523dc67ec90c5ca2531a998693a3b8",
+      "work": "Original Tiny7 observed projection and actual Laya binding"
+    },
+    {
+      "commit": "495b37bf80009f56e8dc755c451ab576fc13a1f9",
+      "work": "New independent Tiny7 source and protocol published before fitting"
+    },
+    {
+      "commit": "412ba314526cf42cf0598180889936efff69ec12",
+      "work": "Native F64 division and fixed LDLT solver with six actual frozen candidates"
+    },
+    {
+      "commit": "9fa1ee940fce1f6ae237634e02f492ce80084aa7",
+      "work": "All 45 independent replay results, full forward verification, figure and exact CSV bytes"
     }
   ],
   "library_saved_evidence": [
@@ -35,27 +51,99 @@
       "filename": "Hepta_Native_Q147_Bridge_20261221_Private_Evidence.zip",
       "bytes": 24544151,
       "sha256": "925890b5174e116318fb3cbf13447b81819b7208fd86e893c7db9f5f77788e61"
+    },
+    {
+      "filename": "Hepta_HIA_Allowed_Intervals_Replay_20261221_bbec.private.zip",
+      "bytes": 2408004,
+      "sha256": "0cd86422db405771d40dc44dd182f53cd5fb8d2419a5c13131f994d66177feb0"
+    },
+    {
+      "filename": "Hepta_Tiny7_Independent_Replay_20261221_bbec.private.zip",
+      "bytes": 38823482,
+      "sha256": "25b49e744c73f1d622a4e39488a6db9b65cf1351b482b4e99308625a7d5e21ca",
+      "library_file_id": "libfile_fde3_f-20f2d9495ea88191b07980464824c073_8da960a3c0b48191a74898256d846263",
+      "version": 1
+    },
+    {
+      "filename": "Hepta_HIA_Ridge33_20261221_Private_Evidence.zip",
+      "bytes": 1667737,
+      "sha256": "a699b02013278fe7ceaa816fae9bac871d65713c8cd7f43314f2dc6121881f2f"
+    },
+    {
+      "filename": "Hepta_Pocket4_Checkpoint_Audit_20261221_bbec.private.zip",
+      "bytes": 2620101,
+      "sha256": "f282ebdc35b3ceda89e6d8484d15e3d5459890f6dae635ad1b48099243e506d3"
     }
   ],
-  "tiny7": {
-    "real_fit_complete": true,
-    "test_complete": true,
-    "independent_review_complete": true,
-    "public_artifact_kind": "observed output projection; not original raw artifact",
-    "complete_raw_package_uploaded": false,
-    "source_byte_recovery_pending": true,
-    "library_failure": "failed on source file upload: exec-server HTTP 502",
-    "model_or_logit_reconstruction_attempted": false
-  },
   "native_ridge33": {
-    "source_written": false,
-    "compiled": false,
-    "executed": false,
-    "blocker": "fixed profile does not expose F64 division; execution environment offline"
+    "source_written": true,
+    "compiled": true,
+    "executed": true,
+    "compiler_or_profile_changed": false,
+    "division_valid_quotients": 4115,
+    "division_calls": 26,
+    "ridge_synthetic_calls": 30,
+    "actual_frozen_problems": 6,
+    "full_f32_parameter_identity_matches": 6,
+    "actual_native_cpu_seconds": 0.008514101,
+    "upstream_statistics_still_host_generated": true,
+    "universal_solver_or_production_adoption_claimed": false
   },
   "all_original_objectives_closed": false,
   "continuous_twenty_hour_execution_claimed": false,
   "production_weights_changed": false,
   "trades_placed": false,
-  "scheduled_research_tasks_created": false
+  "scheduled_research_tasks_created": false,
+  "tiny7_original": {
+    "real_fit_complete": true,
+    "test_complete": true,
+    "independent_review_complete": true,
+    "public_artifact_kind": "observed output projection; not original raw artifact",
+    "complete_raw_package_uploaded": false,
+    "source_byte_recovery_pending": false,
+    "library_failure": "failed on source file upload: exec-server HTTP 502",
+    "model_or_logit_reconstruction_attempted": false,
+    "original_source_or_raw_outputs_recovered": false,
+    "original_protocol_and_input_data_recovered_byte_exactly": true,
+    "current_retention": "original projection retained; no substitute presented as original raw outputs"
+  },
+  "tiny7_independent_replay": {
+    "source_sha256": "3452d0e72ccf0c2aabfea559327bd275efdafb96f03477144fa357b87fdc1af9",
+    "frozen_sha256": "d825d09015ff9afaa68b3889157d14c834f7928e4a3e0571ba6d3908baf93770",
+    "evaluation_complete_sha256": "e51cb81041647d81b7384a249a0d57dbba2bbb7e0ff2ec1053e077cc4399a308",
+    "candidates": 45,
+    "seeds": 3,
+    "independent_forward_rows": 414720,
+    "independent_forward_bits_match": true,
+    "complete_raw_package_uploaded": true,
+    "historical_test_previously_exposed": true,
+    "new_future_holdout": false,
+    "selected": [
+      "head_ce",
+      "head_ce",
+      "full_brier"
+    ]
+  },
+  "fixed_repo_inputs": {
+    "hepta_private_ci": "11ce5c38852a9186db80ffa31c2b8f8c23655600",
+    "hepta_runtime_main": "f3b7c04cc1471d53b688aa3bfeaecffad89eff44",
+    "heptatrader": "ffec655e69c610e0c4af41c00e3565e84edeb940"
+  },
+  "pocket4_latest_readonly_observation_interval_new_york": [
+    "2026-12-21T13:17:59-05:00",
+    "2026-12-21T13:22:15-05:00"
+  ],
+  "pocket4_source_tail_scope": "latest verified source quote in readiness; revalidation pending; no raw quote rescan",
+  "joint_q147_2x2": {
+    "state": "preparation and independent design review; no fit yet",
+    "worlds": 177,
+    "states": 76984,
+    "data_previously_exposed": true,
+    "legacy_guard_and_new_regularization_centres_must_remain_distinct": true,
+    "current_epoch_baselines_required": true
+  },
+  "native_ridge49": {
+    "state": "isolated implementation in progress",
+    "real_input_solve_done": false
+  }
 }
