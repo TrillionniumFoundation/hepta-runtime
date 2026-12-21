@@ -1,0 +1,22 @@
+--- R1/source/factorial_owner.py
++++ R2/source/factorial_owner.py
+@@ -9,7 +9,7 @@
+ import time
+ import traceback
+ 
+-EVENT = 'wsp4e1f-hcsn-aligned128-factorial-20261221-v1'
++EVENT = 'wsp4e1f-hcsn-aligned128-factorial-20261221-v2'
+ 
+ def need(ok, reason):
+     if not ok: raise ValueError(reason)
+--- R1/source/launch_once.py
++++ R2/source/launch_once.py
+@@ -18,7 +18,7 @@
+     need(hashlib.sha256(raw).hexdigest()==sys.argv[2],'protocol SHA')
+     p=json.loads(raw)
+     need(p.get('scientific_execution_authorized') is True,'prepared protocol cannot run')
+-    need(p['event_key']=='wsp4e1f-hcsn-aligned128-factorial-20261221-v1','fixed event key')
++    need(p['event_key']=='wsp4e1f-hcsn-aligned128-factorial-20261221-v2','fixed event key')
+     root=Path(p['event_root']);need(root.resolve(strict=True)==root,'canonical root')
+     need(p['unit_name']=='hepta-'+p['event_key']+'.service','unique unit identity')
+     need(p['outer_cgroup']=={'CPUQuotaPercent':100,'MemoryMax':1073741824,'RuntimeMax_seconds':190,
