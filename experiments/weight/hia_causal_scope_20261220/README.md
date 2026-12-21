@@ -11,6 +11,7 @@ This addition prevents an Agent from spending an edit budget on parameters that 
 | native | HIA source, deterministic generator, builder, exact compiler-source restoration and native receipts | Actually built and executed on Linux x86-64 |
 | context | Typed host adapter, JSON schemas, tests, real binding integration and independent experiment reviews | 33 tests on the independent host oracle and the same 33 tests on actual HIA |
 | laya | Source-bound checkpoint/tensor/graph identities, metric correction and mathematical review | Real graph and component identity verified; complete evaluation context remains incomplete |
+| owner_projection | Rust verifier of the original archived native owner patch/restore pair and complete edited-member handoff | 18 distinct actual-evidence functional cases passed; not a live service call |
 
 The native kernel implements the influence computation. Python supplies the current compiler bootstrap, model-context adapter, build orchestration and independent tests. This is a research component for HeptaRuntime; it does not claim that the running Rust MCP service has a fully wired new model loader or that the entire subsystem is HIA self-hosted.
 
@@ -74,10 +75,18 @@ For Laya, source-to-target validation can replace the adapter component while pr
 
 The real saved Laya package lacks five complete evaluation identities and is intentionally rejected. Four actual HIA calls confirm the real graph's effect scope. No synthetic test identity is substituted for a missing real identity.
 
+## Actual archived owner projection
+
+The [owner_projection](owner_projection/README.md) crate verifies the original private Belief49 owner evidence, recovered through the official Library helper and pinned by its complete archive SHA. It derives all members and edits from both the real request and retained patches, rather than accepting a caller-supplied subset. The two actual owner records each contain two members and 49 edited F32 words; source, candidate and restored files are checked in full.
+
+All 18 distinct functional cases passed on the real archived evidence, including omitted/added members, mismatched descriptors, source/target/inverse/parent disagreement, five-identity mismatches and duplicate JSON fields. The repeat after source-layout formatting is the same set, not 36 distinct cases. Original evidence files remained byte-identical. The public package includes only generic source, locked dependencies, input hashes and sanitized receipts.
+
+This standalone verifier preserves the old five-field identity and correctly rejects substituting the new Laya dependency binding. It does not execute the live read_cohort entrypoint, recreate the historical journal's full execution-context request digest, recompute norm budgets, call a model or admit a new checkpoint. It checks pinned historical journal links and aligns saved budget metadata with the original request. Scope, quality and production admission remain false. The actual owner integration point is the read_cohort-backed EvaluationSubject in the separately pinned b87cdd research source; that source is not present in this branch's main-derived owner implementation.
+
 ## Model quality and deployment
 
 A passing scope plan is a necessary precondition only. It always reports `model_quality_proven=false` and `production_eligible=false`. The existing model owner remains responsible for exact byte patching, readback and restoration. Independent evaluation remains responsible for model quality and end-to-end utility.
 
-The accompanying HCSN fixed-body study in hepta-private-ci found that all 12 nonzero direct/Adam candidates lowered test accuracy relative to their original checkpoint. Converged gradient controls attained the same quadratic optimum as the closed-form solution on fit/development data. That negative result is not converted into a successful model repair.
+The accompanying [HCSN fixed-body study and actual Laya audit](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/1f61a274498d7ee15244cdfa140c55f8865310f4/research/wsp_causal_scope_hcsn_20261220) in hepta-private-ci found that all 12 nonzero direct/Adam candidates lowered test accuracy relative to their original checkpoint. Converged gradient controls attained the same quadratic optimum as the closed-form solution on fit/development data. That negative result is not converted into a successful model repair.
 
 No live trading weights, broker state, market feed or training service were changed by this component.
