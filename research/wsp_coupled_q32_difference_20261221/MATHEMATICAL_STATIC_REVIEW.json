@@ -1,0 +1,128 @@
+{
+  "schema": "hepta.ndu.coupled_q32_difference.static_review.v1",
+  "status": "PASS_WITH_EXPLICIT_DOMAIN",
+  "reviewer": "/root/wsp_literature",
+  "review_kind": "Independent symbolic rederivation of the parent proposal, followed by full-document and fixed-source static review; not a machine proof or execution test",
+  "reviewed_document": {
+    "name": "Hepta_NDU_Coupled_Q32_Difference_20261221_ZH.md",
+    "bytes": 14094,
+    "sha256": "0b1d111a73e6fedebf0cfbbbe68b5ea98fc6ba76a1fab8c61e39c85874788f38"
+  },
+  "source_repository": "TrillionniumFoundation/hepta-private-ci",
+  "source_commit": "7e6060e2290d126527565933ba74a50836990ed0",
+  "source_pins_file": {
+    "name": "SOURCE_PINS.json",
+    "sha256": "69c60fb44a2cbd14faddabc849215ba35634f66167071d339d8ea10ba0d3229f"
+  },
+  "checks": [
+    {
+      "id": "SOURCE_DOMAIN",
+      "status": "PASS",
+      "reason": "Both I and I+eta, and both continuations, must be in the same legal L<H i64 interval; 0<=D<=S is an original precondition."
+    },
+    {
+      "id": "SIGNED_CLIP_IDENTITY",
+      "status": "PASS",
+      "reason": "Overlap is geometric length, not lattice-point count. sign(b-a) times that nonnegative length is the actual candidate-minus-baseline difference."
+    },
+    {
+      "id": "TRAPEZOID_PLATEAU",
+      "status": "PASS",
+      "reason": "For d,w>0, the plateau is [min(L-p,H-q),max(L-p,H-q)] with height min(d,w); L-p lies on it. d=0 is identically zero."
+    },
+    {
+      "id": "PROJECTED_MAXIMIZER",
+      "status": "PASS",
+      "reason": "Projecting L-p onto nonempty interval J gives a maximizer, by monotonicity before and after the plateau."
+    },
+    {
+      "id": "ENDPOINT_MINIMUM",
+      "status": "PASS",
+      "reason": "Unimodality gives the minimum at a J endpoint; no false global-concavity claim is used."
+    },
+    {
+      "id": "INTEGER_ATTAINABILITY",
+      "status": "PASS",
+      "reason": "Each integer clip increment is 0 or 1, hence each g increment is -1,0,1. The path between attained extrema contains every intervening integer."
+    },
+    {
+      "id": "STRICT_SIGN_GATE",
+      "status": "PASS",
+      "reason": "For d,w>0, overlap is positive exactly for L-q<I<H-p; the stated inclusive integer endpoint tests are necessary and sufficient."
+    },
+    {
+      "id": "RNE_LATTICE_CONTRACTION",
+      "status": "PASS",
+      "reason": "D<S produces image increments smaller than one threshold spacing. D=S is handled separately using x=U integer. Arbitrary real translation by one is not assumed nonexpansive."
+    },
+    {
+      "id": "RNE_NONINTEGER_PHASE",
+      "status": "PASS",
+      "reason": "Integer e within [z-1,z+1] is floor(z) or ceil(z) when z is not integral. The document does not assert both values occur on every restricted U domain."
+    },
+    {
+      "id": "RNE_INTEGER_PHASE",
+      "status": "PASS",
+      "reason": "Integer translation away from ties preserves the nearest point. At ties, even m preserves parity and odd m reverses it, yielding m+1 or m-1. Negative ties use mathematical floor."
+    },
+    {
+      "id": "RNE_ENVELOPE",
+      "status": "PASS",
+      "reason": "Intersecting [ceil(z)-1,floor(z)+1] with [0,delta] gives the envelope, including delta=0 and m=0."
+    },
+    {
+      "id": "I128_RANGE",
+      "status": "PASS",
+      "reason": "Validated products are at most 2^95 and D*delta<2^96; auxiliary differences and shifts fit below 2^65 in magnitude. Widening precedes subtraction and absolute value."
+    },
+    {
+      "id": "DEPENDENCE_AND_ROOT_SCOPE",
+      "status": "PASS",
+      "reason": "Full integer attainability requires all points of J and fixed offsets. Holes or additional dependence may leave only an outer set. Local strictness is not automatic root improvement."
+    },
+    {
+      "id": "MANUAL_EXAMPLES",
+      "status": "PASS",
+      "reason": "The displayed examples were checked by hand with exact integer/half-integer arithmetic, not executed or enumerated."
+    }
+  ],
+  "required_conditions": [
+    "Nonempty contiguous integer J with both instant calls legal.",
+    "Fixed shared D,L,H and fixed U,Uprime,eta.",
+    "D in [0,2^32], L<H, original scalar words in i64.",
+    "Both U and U+delta legal for the nonnegative phase increment section.",
+    "i128 helper differences: eta and delta need not fit i64.",
+    "Changed policy/time/reset/fees/law/terminal semantics require a new correspondence."
+  ],
+  "scope_clarifications_added_to_parent_outline": [
+    "J explicitly intersects both instant legality intervals.",
+    "Finite plateau formula is limited to d>0; d=0 is identically zero.",
+    "floor/ceil is a candidate set, not a universal two-value attainment claim.",
+    "e<=delta uses the Q32 integer lattice.",
+    "Widened arithmetic bounds are stated."
+  ],
+  "blocking_findings": [],
+  "new_execution_counts": {
+    "models": 0,
+    "forward_calls": 0,
+    "optimizers": 0,
+    "native_kernels": 0,
+    "hia_exports": 0,
+    "fixtures": 0,
+    "numerical_enumeration": 0,
+    "interval_or_phase_implementation_calls": 0
+  },
+  "permitted_work_performed": [
+    "Read pinned source and prior proof",
+    "Manually derive algebra and boundary cases",
+    "Write proof and review",
+    "Hash/copy bytes for preservation"
+  ],
+  "limits": [
+    "No implemented screening API",
+    "No native refinement proof",
+    "No new candidate/root-value calculation/quality improvement",
+    "File digests serve preservation identity only"
+  ]
+}
+

@@ -1,0 +1,136 @@
+{
+  "source_report_sha256": "07873865479d661e5a87348eb90f41e04752b99878506d2391bc481b00f98aed",
+  "source_commit": "6b1b53aa45ec3bcc7827a2a0ca056b55845c07ad",
+  "source_url": "https://github.com/TrillionniumFoundation/hepta-runtime/tree/6b1b53aa45ec3bcc7827a2a0ca056b55845c07ad/experiments/weight/hcsn_fixed14_dev_then_test_20261221_4e1f_r3/completed",
+  "data": [
+    {
+      "original_name": "raw/raw",
+      "dev_correct": 1135,
+      "test_correct": 2522,
+      "test_rows": 3498,
+      "label": "Raw baseline",
+      "group": "reference",
+      "accuracy_percent": 72.09834190966266
+    },
+    {
+      "original_name": "raw body／anchored head",
+      "dev_correct": 295,
+      "test_correct": 749,
+      "test_rows": 3498,
+      "label": "Raw body + teacher head",
+      "group": "direct",
+      "accuracy_percent": 21.41223556317896
+    },
+    {
+      "original_name": "完整anchored teacher",
+      "dev_correct": 1357,
+      "test_correct": 3071,
+      "test_rows": 3498,
+      "label": "Full trained teacher",
+      "group": "teacher",
+      "accuracy_percent": 87.79302458547741
+    },
+    {
+      "original_name": "闭式stitch OLS",
+      "dev_correct": 925,
+      "test_correct": 2111,
+      "test_rows": 3498,
+      "label": "Closed-form OLS stitch",
+      "group": "direct",
+      "accuracy_percent": 60.34877072612922
+    },
+    {
+      "original_name": "stitch diagonal",
+      "dev_correct": 520,
+      "test_correct": 1166,
+      "test_rows": 3498,
+      "label": "Diagonal stitch",
+      "group": "direct",
+      "accuracy_percent": 33.333333333333336
+    },
+    {
+      "original_name": "配对置乱stitch",
+      "dev_correct": 144,
+      "test_correct": 335,
+      "test_rows": 3498,
+      "label": "Permuted-pair stitch control",
+      "group": "control",
+      "accuracy_percent": 9.576901086335049
+    },
+    {
+      "original_name": "同目标feature GD10",
+      "dev_correct": 374,
+      "test_correct": 985,
+      "test_rows": 3498,
+      "label": "Feature MSE GD: 10 steps",
+      "group": "gradient",
+      "accuracy_percent": 28.158947970268724
+    },
+    {
+      "original_name": "同目标feature GD100",
+      "dev_correct": 649,
+      "test_correct": 1569,
+      "test_rows": 3498,
+      "label": "Feature MSE GD: 100 steps",
+      "group": "gradient",
+      "accuracy_percent": 44.85420240137221
+    },
+    {
+      "original_name": "同目标feature GD1000",
+      "dev_correct": 888,
+      "test_correct": 2013,
+      "test_rows": 3498,
+      "label": "Feature MSE GD: 1,000 steps",
+      "group": "gradient",
+      "accuracy_percent": 57.54716981132076
+    },
+    {
+      "original_name": "label ridge",
+      "dev_correct": 1087,
+      "test_correct": 2397,
+      "test_rows": 3498,
+      "label": "Label ridge",
+      "group": "direct",
+      "accuracy_percent": 68.52487135506003
+    },
+    {
+      "original_name": "label CE GD10",
+      "dev_correct": 1137,
+      "test_correct": 2514,
+      "test_rows": 3498,
+      "label": "Label CE GD: 10 steps",
+      "group": "gradient",
+      "accuracy_percent": 71.8696397941681
+    },
+    {
+      "original_name": "label CE GD100",
+      "dev_correct": 1142,
+      "test_correct": 2514,
+      "test_rows": 3498,
+      "label": "Label CE GD: 100 steps",
+      "group": "gradient",
+      "accuracy_percent": 71.8696397941681
+    },
+    {
+      "original_name": "label CE GD1000",
+      "dev_correct": 1184,
+      "test_correct": 2620,
+      "test_rows": 3498,
+      "label": "Label CE GD: 1,000 steps",
+      "group": "gradient",
+      "accuracy_percent": 74.89994282447113
+    },
+    {
+      "original_name": "HIA Q23 OLS",
+      "dev_correct": 925,
+      "test_correct": 2111,
+      "test_rows": 3498,
+      "label": "HIA Q23 OLS",
+      "group": "direct",
+      "accuracy_percent": 60.34877072612922
+    }
+  ],
+  "new_model_calls": 0,
+  "new_scoring_calls": 0,
+  "scope": "Display of existing fixed 14-arm aggregate counts. Exposed TEST. No new held-out claim."
+}
