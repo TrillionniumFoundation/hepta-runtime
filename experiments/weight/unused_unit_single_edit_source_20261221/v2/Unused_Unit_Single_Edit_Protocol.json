@@ -1,0 +1,53 @@
+{
+  "schema": "wsp_unused_unit_single_edit_design_v2",
+  "status": "FROZEN_DESIGN_NO_SCIENCE",
+  "source_commit": "e715f507416315e7fb7b8b4b0f06beec2a093b93",
+  "task": "river_tomorrow",
+  "variant": "named",
+  "seed": 0,
+  "train_rows": 32,
+  "test_rows": 2172,
+  "base": "sole A from frozen author reconstruction, exact artifact digest to be bound before consuming train activations",
+  "architecture": [
+    10,
+    18,
+    8,
+    2
+  ],
+  "support": [
+    "W[1][7,:]",
+    "b[1][7]",
+    "W[2][:,7]"
+  ],
+  "maximum_changed_values": 21,
+  "target": "first originally misclassified training row in frozen split order; zero errors means no edit and no solver",
+  "protection": "every originally correct training row",
+  "direction": "s=+1 for target label1, else -1; outgoing weights [-s/2,s/2]",
+  "target_margin": "2^-20",
+  "proposal": "one highs-ds LP minimizing L-infinity radius of 19 incoming+bias values, radius<=4",
+  "guard": "protected class0 has weak original margin cap; protected class1 cap subtracts min(half its original positive margin,2^-20)",
+  "options": {
+    "time_limit": 2,
+    "maxiter": 500,
+    "primal_feasibility_tolerance": 1e-09,
+    "dual_feasibility_tolerance": 1e-09
+  },
+  "storage": "19 values RN32 once and exact F64 lifts; outgoing ±0.5 exact; all other words unchanged",
+  "rejection": "any target/retention/storage/domain failure rejects the one candidate; no clipping, neighbor repair, retry or test-based selection",
+  "test": "same2172 only after candidate frozen; report all paired regressions; no new-holdout claim",
+  "scope": "separate label-using Hepta direct-edit adaptation, not original author method or strict WeightCode protocol; existing three arms unchanged",
+  "execution": "not authorized by this design alone; complete source/runtime/finite request still required",
+  "new_model_calls": 0,
+  "new_solver_calls": 0,
+  "new_LLM_calls": 0,
+  "predecessor_design_sha256": "d9d9c959bb6335cfe9a606d02c9bc895682516d167b6fa151e0f7758a24436f0",
+  "implementation_requirements": {
+    "propose_record_sink": "Required durable callback (phase, independent record snapshot), called before linprog; failure stops without retry.",
+    "solver_exception": "Preserve assembled LP, attempt/return counts, elapsed time, warnings and exception; checkpoint then re-raise.",
+    "rounding_domain": "Save all 19 returned F32 words and reject nonfinite or magnitude above 4 before any Fraction residual.",
+    "actual_storage_gate": "Bind original proposal F32 words, integer-lift and byte-compare all 19 actual incoming F64 words, including signed zero; no gate F32 cast.",
+    "model_structure": "Both W/b sequences have exactly three native-F64 ndarray layers of shapes 18x10,8x18,2x8 and 18,8,2; compare all 368 words.",
+    "actual_forward_inputs": "Old/new logits finite F64 32x2; labels 32 binary integers; target first original error.",
+    "future_caller": "Bind baseline artifact, durable record sink, saved proposal words, edited readback and same actual forward; source-only does not dispatch."
+  }
+}
