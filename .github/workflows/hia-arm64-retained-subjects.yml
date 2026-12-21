@@ -111,15 +111,15 @@ jobs:
           python -I -B tests/test_hia_arm64_subject_export.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/original-export-controls.log"
           python -I -B tests/test_hia_arm64_github_qualification.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/transfer-controls.log"
 
-      - name: Build exact current Runtime with pinned toolchain
+      - name: Build exact current release Runtime with pinned toolchain
         run: |
           set -euo pipefail
           rustup toolchain install 1.95.0 --profile minimal
           rustup default 1.95.0
           rustc --version > "$RUNNER_TEMP/hia-arm-linux-evidence/rustc.txt"
           cargo --version > "$RUNNER_TEMP/hia-arm-linux-evidence/cargo.txt"
-          cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-build.log"
-          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-binary.sha256"
+          cargo build --locked --release --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-build.log"
+          sha256sum target/release/hepta-runtime > "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-binary.sha256"
 
       - name: Run original source-only cold replay under its 180/3 owner
         working-directory: ${{ github.workspace }}/hepta-source
@@ -134,10 +134,10 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          runtime_sha=$(sha256sum target/debug/hepta-runtime | cut -d ' ' -f 1)
+          runtime_sha=$(sha256sum target/release/hepta-runtime | cut -d ' ' -f 1)
           cold_sha=$(sha256sum "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" | cut -d ' ' -f 1)
           python -I -B tests/hia_arm64_subject_export.py \
-            --runtime "$GITHUB_WORKSPACE/runtime-source/target/debug/hepta-runtime" \
+            --runtime "$GITHUB_WORKSPACE/runtime-source/target/release/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
             --expected-runtime-binary-sha256 "$runtime_sha" \

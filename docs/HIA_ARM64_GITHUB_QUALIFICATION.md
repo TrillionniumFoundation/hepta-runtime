@@ -11,8 +11,19 @@ It does not cancel or replace existing product, Worker, proof or device gates.
 
 | Job | Actual work | Required evidence |
 | --- | --- | --- |
-| Linux producer, `ubuntu-24.04` | Exact Runtime build, source-only cold replay, ordinary MCP six-owner exporter | Both original producers publish all 22 objects, 868 cases per target, all original Worker terminals confirmed |
+| Linux producer, `ubuntu-24.04` | Exact Runtime release build, source-only cold replay, ordinary MCP six-owner exporter | Both original producers publish all 22 objects, 868 cases per target, all original Worker terminals confirmed |
 | macOS consumer, `macos-15` | Observe ARM64 hardware/SDK, check identical sources, consume the original objects | Original external terminal within 90 seconds; unchanged native consumer passes all 11 macOS objects and 868 cases |
+
+The producer builds `hepta-runtime` with `cargo build --locked --release
+--all-features --bin hepta-runtime` and uses only the resulting
+`target/release/hepta-runtime`. The existing release profile in `Cargo.toml`
+selects optimization level 3, LTO and one code generation unit. The workflow
+retains the build log and actual binary SHA-256; the exporter receives that
+same expected digest and checks the actual executable bytes. This profile
+selection keeps all 22 subjects, three MCP lanes, both original 180/3 target
+owners and the 868 cases per target. It establishes no performance or native
+execution result until that exact source pair completes the original gates.
+Earlier debug-binary failures retain their own source and binary identities.
 
 GitHub's [standard runner documentation](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 identifies `macos-15` as ARM64. The job independently requires observed
