@@ -1,0 +1,80 @@
+--- qualified52/original52_launch_once.py
++++ project26/launch_once.py
+@@ -13,7 +13,7 @@
+ import time
+ import traceback
+ 
+-KEY = "wsp601614-hia-integer-projection52-20261221-v1"
++KEY = "wsp601614-hia-project26-56-20261221-v1"
+ 
+ def require(ok, message):
+     if not ok:
+@@ -95,7 +95,7 @@
+     data = io_path.read_bytes()
+     require(len(data) == pin["bytes"] and hashlib.sha256(data).hexdigest() == pin["sha256"],
+             "IO helper before import")
+-    spec = importlib.util.spec_from_file_location("integer_supervisor_io", io_path)
++    spec = importlib.util.spec_from_file_location("project26_supervisor_io", io_path)
+     require(spec is not None and spec.loader is not None, "IO helper loader")
+     io = importlib.util.module_from_spec(spec)
+     sys.modules[spec.name] = io
+@@ -237,30 +237,31 @@
+                 limits["all_output_bytes"] - 3*262144, "final metadata reserve")
+         require(len((root / "stdout.bin").read_bytes()) <= limits["stream_bytes"] and
+                 len((root / "stderr.bin").read_bytes()) <= limits["stream_bytes"], "final stream limits")
+-        result = io.decode(io.read_file(root/"scientific/RESULT.json", 262144, private=True))
+-        cases = io.decode(io.read_file(root/"scientific/CASE_INPUTS.json", 65536, private=True))
++        out = root / "scientific"
++        result = io.decode(io.read_file(out/"RESULT.json", protocol["output_limits"]["RESULT.json"], private=True))
++        cases = io.decode(io.read_file(out/"CASE_INPUTS.json", protocol["output_limits"]["CASE_INPUTS.json"], private=True))
+         def records(name):
+-            raw = io.read_file(root/"scientific"/name, 262144, private=True)
++            raw = io.read_file(out/name, protocol["output_limits"][name], private=True)
+             require(raw.endswith(b"\n"), "complete record tail")
+             return [io.decode(line) for line in raw.splitlines()]
+         actual, reference = records("CALL_RESULTS.jsonl"), records("REFERENCE_RESULTS.jsonl")
+-        require(len(cases) == len(actual) == len(reference) == 52, "52 complete original records")
+-        for i, (case, got, ref) in enumerate(zip(cases, actual, reference)):
+-            require(got["ordinal"] == ref["ordinal"] == i and
+-                    got["name"] == ref["name"] == case["name"] and
+-                    got["actual_value"] == got["expected_value"] == ref["value"] == case["expected"] and
+-                    got["actual_word_hex"] == got["expected_word_hex"] == ref["word_hex"] ==
+-                        f'{case["expected"]:016x}' and got["full_u64_equal"] is True,
+-                    "whole original return/literal/reference binding")
+-            require(got["argument_words"] == [f"{x:016x}" for x in case["args"]],
+-                    "every original scalar argument")
+-        require(result["scientific_key"] == KEY and result["passed"] is True and
+-                result["counts"]["target_returns"] == result["counts"]["reference_returns"] == 52 and
+-                result["counts"]["private_helper_calls"] == 0 and
+-                result["poisoned_outputs"] == [], "original worker success")
++        events = records("EVENTS.jsonl")
++        frames = {k:io.read_file(out/name, protocol["output_limits"][name], private=True)
++                  for k,name in (("input","INPUT_FRAMES.bin"),
++                                 ("reference","REFERENCE_FRAMES.bin"),
++                                 ("native","NATIVE_FRAMES.bin"))}
++        checker_pin = protocol["drivers"]["saved_frame_check"]
++        io.read_pin(checker_pin)
++        checker_spec = importlib.util.spec_from_file_location("project26_saved_frame_check", checker_pin["path"])
++        require(checker_spec is not None and checker_spec.loader is not None, "saved-byte checker loader")
++        checker = importlib.util.module_from_spec(checker_spec)
++        require(checker_spec.name not in sys.modules, "single saved-byte checker import")
++        sys.modules[checker_spec.name] = checker
++        checker_spec.loader.exec_module(checker)
++        require(result["scientific_key"] == KEY, "original worker identity")
++        semantic = checker.check(cases, actual, reference, frames, events, result, require)
++        semantic["result_sha256"] = collection["files"]["scientific/RESULT.json"]["sha256"]
+         collection["all_bytes_verified"] = True
+-        semantic = {"passed":True, "complete_saved_cases":52, "new_reference_or_target_calls":0,
+-                    "result_sha256":collection["files"]["scientific/RESULT.json"]["sha256"]}
+     except BaseException as exc:
+         collection_error = {"type":type(exc).__name__, "message":str(exc)[:4000],
+                             "traceback":traceback.format_exc()[-12000:]}
+@@ -270,7 +271,7 @@
+               os.waitstatus_to_exitcode(status) == 0 and not live and child_cpu is not None and
+               child_cpu + parent_cpu <= limits["cpu_soft_seconds"] and
+               total_wall_before_terminal <= limits["parent_wall_seconds"] and semantic["passed"])
+-    launch = {"schema":"hepta.wsp.integer-projection52.supervisor.v1",
++    launch = {"schema":"hepta.wsp.project26-56.supervisor.v1",
+         "scientific_key":KEY, "protocol_sha256":sys.argv[2], "passed":passed,
+         "claim":claim_pin, "worker_started":proc is not None,
+         "worker_pid":None if proc is None else proc.pid,

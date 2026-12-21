@@ -1,0 +1,324 @@
+--- qualified52/original52_qualify_integer_projection.py
++++ project26/qualify_project26.py
+@@ -1,4 +1,4 @@
+-"""One fixed 52-case qualification; not executed by source preparation."""
++"""One fixed new 56-case borrowed-byte qualification; source preparation does not run it."""
+ from __future__ import annotations
+ import hashlib
+ import importlib.util
+@@ -8,12 +8,16 @@
+ import resource
+ import signal
+ import stat
++import struct
+ import sys
+ import time
+ import traceback
+ 
+-EXPECTED_KEY = "wsp601614-hia-integer-projection52-20261221-v1"
+-EXPORTS = ("wsp_div24_u128", "wsp_f32_project64")
++EXPECTED_KEY = "wsp601614-hia-project26-56-20261221-v1"
++EXPORTS = ("ip_bitlen64", "ip_pack_positive_grid", "wsp_f32_project26")
++TARGET = "wsp_f32_project26"
++FOREIGN = ((TARGET, 1040),)
++PROFILE = "hepta.hia.program.direct-linux-x86_64-borrowed-bytes.v1"
+ U64 = (1 << 64) - 1
+ 
+ def boot(condition, why):
+@@ -64,12 +68,16 @@
+              "linker_process_intents":0,
+              "reference_intents":0, "reference_returns":0,
+              "target_intents":0, "target_returns":0,
+-             "private_helper_calls":0, "target_libraries_loaded":0}
++             "private_helper_calls":0, "target_libraries_loaded":0,
++             "fixture_factory_intents":0, "fixture_factory_returns":0,
++             "reference_bisection_comparisons":0, "reference_workspace_bigint_divmod":0}
++    buffers = None
+     command_log = []
+     timers = {"assembly_cpu_ns":0, "assembly_wall_ns":0,
+               "explicit_emit_cpu_ns":0, "explicit_emit_wall_ns":0,
+               "compile_including_internal_emit_cpu_ns":0,
+               "compile_including_internal_emit_wall_ns":0,
++              "fixture_factory_cpu_ns":0, "fixture_factory_wall_ns":0,
+               "reference_cpu_ns":0, "reference_wall_ns":0,
+               "target_cpu_ns":0, "target_wall_ns":0}
+     success = False
+@@ -174,44 +182,50 @@
+             timers["assembly_cpu_ns"] = time.process_time_ns() - cpu
+             timers["assembly_wall_ns"] = time.monotonic_ns() - wall
+             calls["assembly_returns"] += 1
+-            need(verified.scalar_entrypoints == frozenset(EXPORTS), "two target exports")
++            need(verified.scalar_entrypoints == frozenset(EXPORTS[:2]),
++                 "two implicit scalar helpers; external helper calls remain zero")
+             evidence.put("PROGRAM_CORE.json", verified.canonical_bytes)
+             document = verified.as_dict()
+-            need(document["schema"] == "hepta.hia.program.v8", "frozen primitive schema")
+-            need(len(document["functions"]) == 6, "six total Core functions")
++            need(document["schema"] == "hepta.hia.program.v9", "frozen primitive schema")
++            need(len(document["functions"]) == 11, "eleven total Core functions")
+             blocks = [b for fn in document["functions"] for b in fn["blocks"]]
+-            need(len(blocks) == 55 and sum(len(b["ops"]) for b in blocks) == 242,
++            need(len(blocks) == 103 and sum(len(b["ops"]) for b in blocks) == 504,
+                  "frozen source shape")
+             wall, cpu = time.monotonic_ns(), time.process_time_ns()
+-            image = machine.emit_program_machine(verified)
++            image = machine.emit_program_machine(verified, foreign_buffer_exports=FOREIGN)
+             timers["explicit_emit_cpu_ns"] = time.process_time_ns() - cpu
+             timers["explicit_emit_wall_ns"] = time.monotonic_ns() - wall
+-            need(image.exports == EXPORTS and image.foreign_buffer_exports == (),
+-                 "complete object export set")
++            need(image.exports == EXPORTS and image.foreign_buffer_exports == FOREIGN and
++                 image.profile == PROFILE, "complete object export set and borrowed-byte profile")
+             evidence.put("MACHINE_TEXT.bin", image.text_bytes)
+             evidence.put("MACHINE_OBJECT.o", image.object_bytes)
+             evidence.event({"kind":"before_shared_compile", "object_sha256":image.sha256})
+             calls["compile_intents"] += 1
+             wall, cpu = time.monotonic_ns(), time.process_time_ns()
+             built = machine.compile_program_machine(
+-                image, program=verified, output=output / "INTEGER_PROJECTION.so",
++                image, program=verified, output=output / "PROJECT26.so",
+                 kind="shared", linker=linker, command_log=command_log,
+                 parent_death_guard=True, timeout_seconds=35)
+             timers["compile_including_internal_emit_cpu_ns"] = time.process_time_ns() - cpu
+             timers["compile_including_internal_emit_wall_ns"] = time.monotonic_ns() - wall
+             calls["compile_returns"] += 1
+-            artifact_path = output / "INTEGER_PROJECTION.so"
++            artifact_path = output / "PROJECT26.so"
+             before_mode = artifact_path.stat().st_mode & 0o777
+             before_elf = io.read_file(artifact_path, 1 << 20)
+             need(io.digest(before_elf) == built["artifact_sha256"], "original linker artifact bytes")
+             evidence.event({"kind":"restrict_own_artifact_mode", "before":before_mode,
+                             "after":0o600, "sha256":io.digest(before_elf)})
+             artifact_path.chmod(0o600)
+-            raw_elf = evidence.adopt("INTEGER_PROJECTION.so")
++            raw_elf = evidence.adopt("PROJECT26.so")
+             need(raw_elf == before_elf, "mode restriction retains all original ELF bytes")
+             need(built["artifact_sha256"] == io.digest(raw_elf) and
+                  built["artifact_bytes"] == len(raw_elf) and built["exports"] == list(EXPORTS),
+                  "actual compiled artifact binding")
++            need(built["foreign_buffer_exports"] == [[TARGET,1040]] and
++                 built["profile"] == PROFILE and
++                 built["binary_inventory"]["dynamic_exports"] == list(EXPORTS) and
++                 built["binary_inventory"]["unresolved_imports"] == ["abort","memset"],
++                 "complete new ABI and two ordinary libc imports")
+             need(built["claims"]["native_execution_qualified"] is False and
+                  built["claims"]["backend_refinement_proved"] is False, "build is not qualification")
+             need(len(command_log) == 2 and calls["linker_process_intents"] == 2 and
+@@ -224,77 +238,128 @@
+         for module, name, original in reversed(original_functions):
+             setattr(module, name, original)
+         original_functions.clear()
+-        reference = load_exact_module("integer_projection_reference", protocol["reference_source"])
+-        literals = load_exact_module("integer_projection_literals", protocol["case_source"])
+-        cases = []
+-        for name, args, expected in literals.DIVISION_CASES:
+-            cases.append({"group":"division", "name":name, "entry":EXPORTS[0],
+-                          "args":tuple(args), "expected":expected})
+-        for row in literals.PROJECTION_CASES:
+-            name, n, d, exponent, negative, closed, direction, lo, hi, interval = row
+-            control = exponent + 512 | negative << 11 | closed << 12 | direction << 13
+-            expected = 1 if interval is None else interval[1] << 32 | interval[0]
+-            cases.append({"group":"projection", "name":name, "entry":EXPORTS[1],
+-                          "args":(n,d,control,lo,hi), "expected":expected})
+-        for name, args, expected in literals.RAW_PROJECTION_REFUSALS:
+-            cases.append({"group":"input_refusal", "name":name, "entry":EXPORTS[1],
+-                          "args":tuple(args), "expected":expected})
+-        need(len(cases) == 52 and [sum(c["group"] == g for c in cases)
+-             for g in ("division", "projection", "input_refusal")] == [16,31,5],
+-             "fixed52 matrix")
++        layout = load_exact_module("layout", protocol["layout_source"])
++        need(tuple(layout.EXPECTED_EXPORTS) == EXPORTS and
++             tuple(layout.FOREIGN_BUFFER_EXPORTS) == FOREIGN, "frozen layout export identity")
++        reference = load_exact_module("project26_reference", protocol["reference_source"])
++        literals = load_exact_module("project26_literals", protocol["case_source"])
++        host = load_exact_module("project26_host_buffers", protocol["drivers"]["host_buffers"])
++        need(host.FRAME_BYTES == 12352 and host.PAGE == 4096 and host.OFFSET == 32,
++             "full raw framing contract")
++        evidence.event({"kind":"before_fixture_factory", "ordinal":0})
++        calls["fixture_factory_intents"] += 1
++        wall, cpu = time.monotonic_ns(), time.process_time_ns()
++        cases = literals.cases()
++        timers["fixture_factory_cpu_ns"] = time.process_time_ns() - cpu
++        timers["fixture_factory_wall_ns"] = time.monotonic_ns() - wall
++        calls["fixture_factory_returns"] += 1
++        need(len(cases) == 56 and len({c["id"] for c in cases}) == 56 and
++             [sum(c["kind"] == g for c in cases) for g in ("semantic","preflight_refusal")] == [40,16],
++             "new fixed56 matrix")
++        need([c["id"] for c in cases[:16]] ==
++             ["below_one_borrow_" + str(i) for i in range(1,17)], "sixteen wide borrow ratios")
++        public_cases = []
+         for case in cases:
+-            need(all(type(x) is int and 0 <= x <= U64 for x in case["args"]) and
+-                 type(case["expected"]) is int and 0 <= case["expected"] <= U64,
+-                 "complete u64 inputs and expected output")
+-        evidence.json("CASE_INPUTS.json", cases)
++            need(type(case["wire"]) is bytes and 0 < len(case["wire"]) <= 481 and
++                 type(case["output_bytes"]) is int and 0 < case["output_bytes"] <= 64 and
++                 type(case["work_bytes"]) is int and 0 < case["work_bytes"] <= 1040 and
++                 type(case["expected_core_status"]) is int and 0 <= case["expected_core_status"] <= 7,
++                 "bounded raw vectors and complete return expectation")
++            public_cases.append({k:v for k,v in case.items() if k != "wire"} |
++                                {"wire_hex":case["wire"].hex()})
++        evidence.json("CASE_INPUTS.json", public_cases)
++        buffers = host.HostBuffers(need)
+         evidence.event({"kind":"before_target_library_load", "sha256":io.digest(raw_elf)})
+-        library = ctypes.CDLL(str(output / "INTEGER_PROJECTION.so"),
+-                              mode=os.RTLD_LOCAL | os.RTLD_NOW)
++        library = ctypes.CDLL(str(output / "PROJECT26.so"), mode=os.RTLD_LOCAL | os.RTLD_NOW)
+         calls["target_libraries_loaded"] += 1
+-        functions = {}
+-        for name, arity in zip(EXPORTS, (4,5)):
+-            fn = getattr(library, name)
+-            fn.argtypes = [ctypes.c_uint64] * arity
+-            fn.restype = ctypes.c_uint64
+-            functions[name] = fn
++        fn = getattr(library, TARGET)
++        fn.argtypes = [ctypes.c_void_p,ctypes.c_uint64] * 3
++        fn.restype = ctypes.c_uint64
+         for ordinal, case in enumerate(cases):
+             need(calls["reference_intents"] == ordinal and calls["target_returns"] == ordinal,
+-                 "no skipped/repeated case")
+-            name, args = case["entry"], case["args"]
+-            evidence.event({"kind":"before_reference", "ordinal":ordinal, "name":case["name"]})
++                 "no skipped or repeated case")
++            evidence.event({"kind":"before_reference", "ordinal":ordinal, "name":case["id"]})
+             calls["reference_intents"] += 1
+             wall, cpu = time.monotonic_ns(), time.process_time_ns()
+-            want = (reference.div24_u128 if name == EXPORTS[0] else reference.project64)(*args)
+-            r_cpu, r_wall = time.process_time_ns() - cpu, time.monotonic_ns() - wall
++            want = reference.reference(case["wire"], case["output_bytes"], case["work_bytes"])
++            r_cpu, r_wall = time.process_time_ns()-cpu, time.monotonic_ns()-wall
+             timers["reference_cpu_ns"] += r_cpu
+             timers["reference_wall_ns"] += r_wall
+             calls["reference_returns"] += 1
+-            evidence.lines("REFERENCE_RESULTS.jsonl", {"ordinal":ordinal, "name":case["name"],
+-                "value":want, "word_hex":f"{want:016x}", "literal_expected":case["expected"],
+-                "cpu_ns":r_cpu, "wall_ns":r_wall})
+-            need(want == case["expected"], "independent reference matches predeclared literal")
+-            evidence.event({"kind":"before_target", "ordinal":ordinal, "entry":name,
+-                            "argument_words":[f"{x:016x}" for x in args]})
+-            calls["target_intents"] += 1
+-            wall, cpu = time.monotonic_ns(), time.process_time_ns()
+-            got = functions[name](*args)
+-            n_cpu, n_wall = time.process_time_ns() - cpu, time.monotonic_ns() - wall
+-            timers["target_cpu_ns"] += n_cpu
+-            timers["target_wall_ns"] += n_wall
+-            calls["target_returns"] += 1
+-            evidence.lines("CALL_RESULTS.jsonl", {"ordinal":ordinal, "name":case["name"],
+-                "group":case["group"], "entry":name, "argument_words":[f"{x:016x}" for x in args],
+-                "actual_value":got, "actual_word_hex":f"{got:016x}",
+-                "expected_value":want, "expected_word_hex":f"{want:016x}",
+-                "full_u64_equal":got == want, "cpu_ns":n_cpu, "wall_ns":n_wall})
+-            need(got == want, "native complete u64 return")
++            calls["reference_bisection_comparisons"] += want["bisection_comparisons"]
++            calls["reference_workspace_bigint_divmod"] += want["workspace_bigint_divmod"]
++            # Preserve the complete independent return before any literal assertion.
++            evidence.lines("REFERENCE_RESULTS.jsonl", {"ordinal":ordinal, "name":case["id"],
++                "core_status":want["core_status"],
++                "output_hex":None if want["output"] is None else want["output"].hex(),
++                "workspace_hex":None if want["workspace"] is None else want["workspace"].hex(),
++                "bisection_comparisons":want["bisection_comparisons"],
++                "workspace_bigint_divmod":want["workspace_bigint_divmod"],
++                "cpu_ns":r_cpu,"wall_ns":r_wall})
++            need(want["core_status"] == case["expected_core_status"], "literal Core status")
++            if case["kind"] == "semantic":
++                need(type(want["output"]) is bytes and len(want["output"]) == 64 and
++                     type(want["workspace"]) is bytes and len(want["workspace"]) == 1040,
++                     "complete successful reference bytes")
++                h = struct.unpack("<8Q", want["output"])
++                lower, upper = case["expected_interval"]
++                need(h[:3] == (layout.OUTPUT_MAGIC,1,1) and h[3] == (upper << 32 | lower)
++                     and h[7] == 0, "reference matches frozen literal interval")
++            else:
++                need(want["output"] is None and want["workspace"] is None,
++                     "preflight refusal has no writes")
++            need(calls["reference_bisection_comparisons"] <= 1280 and
++                 calls["reference_workspace_bigint_divmod"] <= 40, "bounded reference work")
++            with buffers.case(ordinal, case["wire"], case["output_bytes"], case["work_bytes"]) as memory:
++                original_frame = memory.original_frame()
++                reference_frame = memory.expected_frame(want)
++                evidence._write("INPUT_FRAMES.bin", original_frame, append=True)
++                evidence._write("REFERENCE_FRAMES.bin", reference_frame, append=True)
++                evidence.event({"kind":"before_target", "ordinal":ordinal, "entry":TARGET,
++                    "ffi_argument_words":[f"{v:016x}" for v in memory.argv],
++                    "input_frame_sha256":io.digest(original_frame),
++                    "expected_frame_sha256":io.digest(reference_frame)})
++                calls["target_intents"] += 1
++                wall, cpu = time.monotonic_ns(), time.process_time_ns()
++                got = fn(*memory.argv)
++                n_cpu, n_wall = time.process_time_ns()-cpu, time.monotonic_ns()-wall
++                timers["target_cpu_ns"] += n_cpu
++                timers["target_wall_ns"] += n_wall
++                calls["target_returns"] += 1
++                native_frame = memory.actual_frame()
++                evidence._write("NATIVE_FRAMES.bin", native_frame, append=True)
++                equal = native_frame == reference_frame
++                evidence.lines("CALL_RESULTS.jsonl", {"ordinal":ordinal, "name":case["id"],
++                    "group":case["kind"], "entry":TARGET,
++                    "ffi_argument_words":[f"{v:016x}" for v in memory.argv],
++                    "actual_u64":got, "actual_u64_hex":f"{got:016x}",
++                    "wrapper_status":got >> 32, "core_status":got & 0xffffffff,
++                    "expected_core_status":want["core_status"],
++                    "frame_offset":ordinal * host.FRAME_BYTES, "frame_bytes":host.FRAME_BYTES,
++                    "input_frame_sha256":io.digest(original_frame),
++                    "reference_frame_sha256":io.digest(reference_frame),
++                    "native_frame_sha256":io.digest(native_frame), "all_pages_equal":equal,
++                    "input_unchanged":native_frame[64:64+host.PAGE] == original_frame[64:64+host.PAGE],
++                    "cpu_ns":n_cpu, "wall_ns":n_wall})
++                need(got == want["core_status"] and got >> 32 == 0,
++                     "complete u64: wrapper zero and exact Core status")
++                need(equal, "all output/workspace bytes, input and complete surrounding pages")
++            need(not buffers.close_errors, "normal release of own live mappings")
+             evidence.event({"kind":"target_verified", "ordinal":ordinal})
+-        need(calls == {"assembly_intents":1, "assembly_returns":1,
++        expected_counts = {"assembly_intents":1, "assembly_returns":1,
+              "verify_intents":3, "verify_returns":3, "emit_intents":2, "emit_returns":2,
+              "compile_intents":1, "compile_returns":1, "linker_process_intents":2,
+-             "reference_intents":52, "reference_returns":52,
+-             "target_intents":52, "target_returns":52,
+-             "private_helper_calls":0, "target_libraries_loaded":1}, "complete fixed counts")
++             "reference_intents":56, "reference_returns":56,
++             "target_intents":56, "target_returns":56,
++             "private_helper_calls":0, "target_libraries_loaded":1,
++             "fixture_factory_intents":1, "fixture_factory_returns":1}
++        need(all(calls[k] == v for k,v in expected_counts.items()), "complete fixed invocation counts")
++        need(buffers.counts() == {"allocations":168, "readonly_intents":56,
++             "readonly_returns":56, "closed_mappings":168, "close_errors":[]},
++             "complete host mapping and readonly counts")
++        need(all(evidence.objects[name]["bytes"] == 691712 for name in
++             ("INPUT_FRAMES.bin","REFERENCE_FRAMES.bin","NATIVE_FRAMES.bin")),
++             "three complete fixed raw streams")
+         for pin in protocol["all_input_pins"]:
+             io.read_pin(pin)
+         imported = []
+@@ -307,8 +372,8 @@
+                 imported.append({"module":name, "path":path,
+                                  "sha256":source_by_path[path]["sha256"]})
+         evidence.json("IMPORTED_SOURCE_CLOSURE.json", imported)
+-        io.read_file(output / "INTEGER_PROJECTION.so", 1 << 20, private=True,
+-                     expected=evidence.objects["INTEGER_PROJECTION.so"])
++        io.read_file(output / "PROJECT26.so", 1 << 20, private=True,
++                     expected=evidence.objects["PROJECT26.so"])
+         need(not any(k.startswith("HEPTA_HIA_") for k in os.environ), "no selector mutation")
+         evidence.recheck()
+         success = True
+@@ -326,14 +391,17 @@
+             except BaseException as exc:
+                 success = False
+                 error = error or {"type":type(exc).__name__, "message":str(exc)[:4000]}
+-        result = {"schema":"hepta.wsp.integer-projection52.functional.v1",
++        result = {"schema":"hepta.wsp.project26-56.functional.v1",
+             "scientific_key":EXPECTED_KEY, "passed":success, "error":error, "counts":calls,
+             "timing":dict(timers, worker_cpu_ns=time.process_time_ns()-start_cpu,
+                           worker_wall_ns=time.monotonic_ns()-start_wall),
+             "timing_scope":"instrumented synchronous calls overlap worker phase; worker phase starts after bootstrap; supervisor wait4 retains whole child lifetime",
+             "input_preflight_completed":len(source_checks),
+             "finite_cases_only":True, "universal_machine_refinement_proved":False,
+-            "general_26_limb_projection_implemented":False,
++            "bounded_26_limb_projection_source_implemented":True,
++            "bounded_26_limb_finite_cases_qualified":success,
++            "all_domain_machine_refinement_proved":False,
++            "host_buffer_counts":None if buffers is None else buffers.counts(),
+             "live_provider_activated":False, "model_or_dp_calls":0,
+             "intent_without_return_is_unknown_not_a_completed_call":True,
+             "evidence_before_result":dict(evidence.objects),
