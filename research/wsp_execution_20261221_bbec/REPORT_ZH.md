@@ -415,6 +415,14 @@ V_{\pi,\ell}-V_{0,\ell}=(I-P_{\pi,\ell})^{-1}\delta_{\pi,\ell}\ge0.
 | Verify | 完整实际forward、双law精确价值、原保护/R4/box、完整成本分账 | 未曝光未来环境和生产NDU定价 |
 | Recover | 隔离研究owner generation 0→1→2及父文件逐字恢复 | 生产持久owner与进程/主机故障恢复资格 |
 
+### 9.1 已有恢复能力与 F64 接线缺口
+
+[逐函数接线审计及来源绑定](../../experiments/weight/native_wsp_wiring_20261221_bbec/NATIVE_WSP_WIRING_REVIEW_ZH.md)覆盖40件源码身份。固定F32线性头的 `weight_guard` 已运行实际前向，并按strict gain/约束决定接受或自动逆向恢复；`weight_guard_journal` 已有同请求持久日志恢复实现。此次为源码审查，没有把其中SIGKILL测试源码当成本轮新执行。驻留worker也已有参数检查、激活干预、临时候选前向、参数恢复及研究候选封存。
+
+另对已有Q147实际事务的24件保存输入作了独立字节回查：完整gzip第0/2代均为162,016B且逐字相同；196个F64 head words与各代gzip一致；仅flat coordinate56正向变化，Belief49 words始终不变；generation为0→1→2。CPU0.076922225秒、wall0.086115663秒，新增0 native/Actor/DP/fit。它确认隔离研究owner的真实回滚，不等于运行中生产Actor或在途请求已切回同一版本。
+
+尚需连接的是：已认证的F64 CommitPlan、模型owner/version lease、完整原Actor与双law质量收据，以及驻留调用的版本读取。现有safetensors patch接受F32/F16/BF16，不能把F64 gzip伪装为该接口；现有HIA code-slot rollback选回retained generation并递增epoch，而Q147逆向事务创建内容等于父件的新generation，两者须显式映射。`seal`只封存研究候选，不构成质量接受或生产发布。
+
 ## 10. 真实Q147完整2×2：已执行、全部拒绝
 
 [完整结果和全部13臂](../../experiments/weight/q147_restricted_joint_2x2_20261221_bbec/results/README.zh.md)已发布于提交 `7a283b88c1e8f035974d7906bce0cf32895d31fc`；执行前源码为 `c9d6e393a23fabfec7113e8857b0a6a95a6cb77a`。本轮真实执行177世界、76,984状态、双law，按原完整4×48 head运算顺序、mask和tie重新计算三基线，未用旧价值缓存作比较。
