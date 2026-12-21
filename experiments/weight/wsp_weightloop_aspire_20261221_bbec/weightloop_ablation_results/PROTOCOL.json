@@ -1,0 +1,30 @@
+{
+  "upstream_commit": "cbd76b57e6ecfc0be0fda3c797146cb06e82f7be",
+  "seeds": [
+    17,
+    101,
+    211,
+    307,
+    401
+  ],
+  "feedback": 75,
+  "query": 150,
+  "width": 128,
+  "folds": 3,
+  "scenario": "author_demo_two_planted_output_coefficients",
+  "arms": [
+    "unchanged",
+    "author_weightloop",
+    "norm_matched_random",
+    "analytic_mse",
+    "adam_80",
+    "adam_800"
+  ],
+  "static_menu": "11 MSE-only settings from anchors(False)+fixed_extra(False)",
+  "selection": "same fold-mean pair_loss minimization subject to nondecreasing fold-mean BU10",
+  "adam": "author static_reference.fit, LR 0.03, moments 0.9/0.999, 80 or 800 updates per fit",
+  "matching": "same feedback IDs, fold IDs, writable output coordinates, and static MSE menu; runtime and optimization costs are reported, not claimed equal",
+  "random": "one seeded isotropic output edit with the norm of the selected author edit; no candidate search",
+  "query_policy": "no query input or outcome used in proposal/selection; save every final checkpoint before query forward",
+  "llm_calls": 0
+}
