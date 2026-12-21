@@ -83,7 +83,16 @@ def main():
             relative = f"state/weight-artifacts-v1/{artifact}/{filename}"
             save(destination / filename, inputs[relative])
     config = root / "runtime.private.json"
-    save(config, {"state_dir": str(state), "controller_workspace_roots": [str(root)], "hosts": {}})
+    # RuntimeConfig requires a host entry even for controller-local readback.
+    # Reuse the existing EOF fixture's disabled host; this task has no host calls.
+    save(config, {
+        "state_dir": str(state), "controller_workspace_roots": [str(root)],
+        "hosts": {"fixture": {
+            "ssh_target": "unused-never-contacted",
+            "remote_state_dir": str(root / "unused"),
+            "allow_execute": False, "allow_write": False,
+        }},
+    })
     binary, binary_sha, binary_stat = pin_binary(args.binary.resolve(), root)
     need(binary_sha == args.binary_sha256, "exact independent production binary")
     save(root / "PROTOCOL_FROZEN.json", {
@@ -92,6 +101,7 @@ def main():
         "input_pins_sha256": digest(args.input_pins.read_bytes()),
         "driver_sha256": digest(Path(__file__).read_bytes()),
         "client_sha256": digest((CLIENT_ROOT / "mcp_fixture_client.py").read_bytes()),
+        "runtime_config_sha256": digest(config.read_bytes()),
         "tool_calls": 5, "model_calls": 0, "patch_restore_calls": 0,
         "fixture_is_previously_exposed": True, "production_installation": False,
     })

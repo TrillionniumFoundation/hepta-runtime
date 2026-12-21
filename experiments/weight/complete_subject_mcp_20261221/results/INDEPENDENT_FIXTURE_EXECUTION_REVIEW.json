@@ -1,0 +1,78 @@
+{
+  "binary_sha256": "b1132f8442f0aa67090390ec38098f0c0677d12c54e60fdbd8770a0a28e2f43e",
+  "blocking_findings": [],
+  "driver_sha256": "d4919a476de960dff12ffbecdc595d0a1f9488f5ddeed51f24fd9a27362c738f",
+  "evidence": [
+    {
+      "bytes": 534,
+      "path": "experiments/weight/complete_subject_mcp_20261221/results/MCP_ATTEMPT_1.json",
+      "sha256": "3b84e2541e6cec42192ddfab37b111971dc1f92c58bca5ae63af73cf32c212be"
+    },
+    {
+      "bytes": 733,
+      "path": "experiments/weight/complete_subject_mcp_20261221/results/MCP_ATTEMPT_1_TERMINAL.json",
+      "sha256": "d51b1ec180197d834dd3299557481709f6b6af47f7313e6850e3c8da60dd025e"
+    },
+    {
+      "bytes": 963,
+      "path": "experiments/weight/complete_subject_mcp_20261221/results/MCP_ATTEMPT_2.json",
+      "sha256": "e94ccd2fba2d4464fc3c713e908d20d81ee945d48d222837816da751e368926b"
+    },
+    {
+      "bytes": 730,
+      "path": "experiments/weight/complete_subject_mcp_20261221/results/MCP_ATTEMPT_2_TERMINAL.json",
+      "sha256": "c880890b8012172ec753360f4c4024cafd15c404cb9bda2deb1b7e759e053376"
+    },
+    {
+      "bytes": 953,
+      "path": "experiments/weight/complete_subject_mcp_20261221/results/BUILD_RESULT.json",
+      "sha256": "01543aa25cb07a4a07f213152625fbbac0c74b19045e1ff4d59a48d21121ee2a"
+    },
+    {
+      "bytes": 732,
+      "path": "experiments/weight/complete_subject_mcp_20261221/results/BUILD_TERMINAL.json",
+      "sha256": "f139748000614599bc48faa62a5ffce90a43650f0d96b91d57be6d8c7d7ef972"
+    },
+    {
+      "bytes": 10042,
+      "path": "experiments/weight/complete_subject_mcp_20261221/run_actual_readback.py",
+      "sha256": "d4919a476de960dff12ffbecdc595d0a1f9488f5ddeed51f24fd9a27362c738f"
+    },
+    {
+      "bytes": 31049,
+      "path": "src/mcp/runtime/config.rs",
+      "sha256": "15885ac1fcc1d7b214f2940a1b69f2825906d9827fa6082ed78dcc88d08deb1f"
+    },
+    {
+      "bytes": 4459,
+      "path": "experiments/weight/mcp_eof_lifecycle_20261217/mcp_fixture_client.py",
+      "sha256": "5c0dd909b9cd0f214387725294150d93496e79d790f6f72dfe9a889dcdfd5351"
+    }
+  ],
+  "fixture_diff_review": [
+    "Only driver fixture changed from empty hosts to one disabled fixture host (allow_execute=false, allow_write=false, unused-never-contacted), plus config SHA in frozen protocol.",
+    "Existing RuntimeConfig explicitly rejects empty hosts; its validator and MCP route Rust sources have no working-tree diff from the already reviewed commit.",
+    "The disabled host matches the established controller-local fixture pattern. Requests remain limited to tools/list and five complete-subject tool requests; no host operation was added.",
+    "Owner-derived state path and artifact-only closed request schema remain unchanged; fixture does not relax the configuration validator or owner checks."
+  ],
+  "limitations": [
+    "Reviewer read retained result/terminal files and the exact driver/client source; did not rerun MCP or independently execute/hash the remote binary.",
+    "First empty-host cause is consistent with the preserved old fixture and unchanged validator; its raw private MCP stderr was not included in the local aggregate result files reviewed here.",
+    "process_spawn_count_measured=false is retained; the test does not establish a whole-runtime spawn bound.",
+    "The existing 64 MiB evaluation cap still does not admit the 643835514-byte full Laya base. This qualification covers the two small retained B49 artifacts only."
+  ],
+  "new_MCP_runs_by_reviewer": 0,
+  "new_model_calls_by_reviewer": 0,
+  "prior_static_review_preserved": true,
+  "recorded_execution_review": [
+    "The same binary SHA appears in build result and both MCP attempts. First failed attempt and terminal receipt remain preserved.",
+    "Second result records three complete readbacks (two artifacts plus identical repeat), two negative requests, complete original two-member/49-coordinate checks and original five identities.",
+    "Success is assigned only after normal EOF/client reader join, no journal, original and copied byte verification and pinned-binary recheck.",
+    "Second terminal is exit 0, succeeded, complete/durable/untruncated output, no timeout, no cancellation; stderr byte count is zero.",
+    "Readback and quality are correctly separated: scope_admitted=false, quality_admitted=false, production_installation=false; new model/training/patch-restore counts remain zero."
+  ],
+  "reviewed_at_utc": "2026-12-21T05:52:36.590979+00:00",
+  "reviewer": "/root/pocket4_checkpoint",
+  "schema": "hepta.complete-subject-fixture-execution-independent-review.v1",
+  "status": "PASS_WITH_STATED_SCOPE"
+}

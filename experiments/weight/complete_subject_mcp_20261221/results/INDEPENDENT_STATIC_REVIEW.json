@@ -1,0 +1,58 @@
+{
+  "schema": "hepta.independent.complete-subject-review.v1",
+  "reviewed_commit": "36bc4b35d24ecd324e8cb9392bed89af12832e8f",
+  "base_commit": "4af0b72f7e221ea0d6e3ca8f0b3bd8c0fef25bbc",
+  "review_type": "independent static source and qualification-driver review",
+  "changed_files": 4,
+  "insertions": 240,
+  "verdict": "NO_BLOCKING_FINDINGS_IN_REVIEWED_CHANGE",
+  "build_and_binary_execution_performed_by_reviewer": false,
+  "checks": [
+    {
+      "area": "owner and request schema",
+      "result": "PASS",
+      "evidence": "SubjectParams exposes artifact_id only and denies unknown fields. Configured runtime state is the sole source. Existing ServerHandler owner_binding.resolve and request audit run before dispatch."
+    },
+    {
+      "area": "retained artifact verification",
+      "result": "PASS",
+      "evidence": "complete_subject_json delegates to complete_subject. Existing v1 readback, private owned single-link files, manifest identity, descriptor equality, unique complete member set, target full hash, inverse source full hash, changed-byte count, and unchanged descriptor metadata remain in the call chain."
+    },
+    {
+      "area": "model quality and effects",
+      "result": "PASS",
+      "evidence": "Projection returns behavior_evaluated=false, scope_admitted=false, production_eligible=false. No patch/restore transaction or forward/optimizer/adoption call is added; ordinary request audit writes are documented."
+    },
+    {
+      "area": "result bounds",
+      "result": "PASS",
+      "evidence": "Existing 64MiB evaluation snapshot cap retained; new serialized response rejected above MAX_RESULT_BYTES (8MiB)."
+    },
+    {
+      "area": "negative qualification verdict",
+      "result": "PASS",
+      "evidence": "Missing artifact must return isError; extra-field transport exception must mention the exact unknown state_dir field. Unexpected ValueError/transport timeout does not become success."
+    },
+    {
+      "area": "EOF and output completion",
+      "result": "PASS",
+      "evidence": "Existing client sends EOF after awaited request responses, waits returncode0, joins stdout reader, uses no signal fallback. Final result passed=true set only after successful EOF, unchanged model/manifest/original inputs and executed binary checks."
+    },
+    {
+      "area": "Python syntax",
+      "result": "PASS",
+      "evidence": "ast.parse passed for driver and existing client; no runtime claimed."
+    }
+  ],
+  "limitations": [
+    "Remote Rust build, targeted tests and actual production MCP qualification remain the parent agent's execution responsibility.",
+    "Qualification uses previously exposed B49 artifacts (2 members,49 edits) and is a functional readback test, not prospective efficacy.",
+    "The 643835514-byte real Laya base is larger than the 64MiB cohort evaluation cap. This addition is not full-model Laya qualification.",
+    "The driver validates all 12 input entries by bytes/hash but assumes the supplied INPUT_PINS file is the intended checked-in protocol; use the exact repo file and record its hash as written by the driver.",
+    "Production wrapper checks member indices and offsets; full dtype/shape checks are present in the existing targeted Rust owner test, not duplicated in this driver."
+  ],
+  "files": {
+    "experiments/weight/complete_subject_mcp_20261221/run_actual_readback.py": "8234122b47a005dde61dcffdbd90fda0c754f25a7eb47d483403df143c0ed83d",
+    "experiments/weight/mcp_eof_lifecycle_20261217/mcp_fixture_client.py": "5c0dd909b9cd0f214387725294150d93496e79d790f6f72dfe9a889dcdfd5351"
+  }
+}
