@@ -1,0 +1,88 @@
+{
+  "event_key": "wsp4e1f-qwen-public-base-cache-20261221-r3",
+  "limits": {
+    "AS_bytes": 536870912,
+    "CPU_soft_hard": [
+      180,
+      181
+    ],
+    "NOFILE": 128,
+    "file_bytes": 2147483648,
+    "initial_free_bytes": 8589934592,
+    "outer_timeout_seconds": 9300,
+    "per_attempt_wall_seconds": 300,
+    "remaining_free_bytes": 2147483648,
+    "socket_timeout_seconds": 60,
+    "supervisor_RSS_bytes": 536870912,
+    "wall_acceptance_seconds": 9000
+  },
+  "model": {
+    "bytes": 1746942600,
+    "filename": "model.safetensors-00001-of-00001.safetensors",
+    "sha256": "04b1c301231dd422b8860db31311ab2721511346a32cb1e079c4c4e5f1fe4696",
+    "url": "https://huggingface.co/Qwen/Qwen3.5-0.8B/resolve/2fc06364715b967f1860aea9cf38778875588b17/model.safetensors-00001-of-00001.safetensors"
+  },
+  "network": {
+    "HTTP_retry_statuses": [
+      408,
+      429,
+      500,
+      502,
+      503,
+      504
+    ],
+    "attempt_acceptance_wall_seconds": 300,
+    "attempts_per_segment": 3,
+    "concurrency": 8,
+    "event_wall_seconds": 9000,
+    "maximum_initial_requests": 465,
+    "maximum_new_body_bytes": 3881873769,
+    "new_segments": 155,
+    "redirects_per_initial_request": 5,
+    "reused_segments": 54,
+    "segment_bytes": 8388608,
+    "shared_verified_SSL_context": true,
+    "socket_seconds": 60,
+    "strict_partial_content": true,
+    "transport_exhaustion_policy": "Record exhausted segment and continue all other fixed segments; full model accepted only if every range and final original SHA pass."
+  },
+  "numeric_framework_imports": 0,
+  "reconciliation_sha256": "ab7475a2f8d633092c0a4167d341b4622619111803b0b3a537627746d88adfac",
+  "recovery_history": {
+    "prior_events": [
+      {
+        "CPU_seconds": 21.366417564000002,
+        "error": "<urlopen error _ssl.c:984: The handshake operation timed out>",
+        "event_key": "wsp4e1f-qwen-public-base-cache-20261220-v1",
+        "result_sha256": "0edbc537eec51f32bfe936e186f153964b4e0d2625ffe195fe6cb7f8953c0b17",
+        "wall_seconds": 457.5133302882314
+      },
+      {
+        "CPU_seconds": 10.572321869,
+        "error": "TRUNCATED_SEGMENT",
+        "event_key": "wsp4e1f-qwen-public-base-cache-20261221-r2",
+        "result_sha256": "a436a7c107be2e0319864b0749cd2ce6aabb923d1cc71cc90d5c48662fcbe1ae",
+        "wall_seconds": 612.0457039638422
+      }
+    ],
+    "reconcile_CPU_seconds": 3.2028950579999997,
+    "reconcile_job": "1a2967de5be-d253-1d52",
+    "reconcile_wall_seconds": 3.685891046654433,
+    "remaining_segments": 155,
+    "reuse_complete_bytes": 452984832,
+    "reuse_complete_segments": 54,
+    "reused_inputs_are_read_only": true
+  },
+  "retry_whole_event": false,
+  "revision_reason": "Treat an early EOF after correct immutable Content-Range/length headers as a transport failure with bounded retries. Retain failed prefixes. Continue other fixed ranges after exhausted transient retries. Header/identity/full-SHA violations still fail closed. Reuse every verified previous complete range read-only; no scientific change.",
+  "schema": "hepta.qwen.immutable.base.segment.cache.protocol.v3",
+  "scientific_calls": 0,
+  "scope": "Public immutable checkpoint byte recovery only. Prior complete ranges are read-only, not copied or redownloaded; original failed event is not restarted. No framework import, tensor deserialization, model/GPU execution, gradient or quality evaluation.",
+  "source_protocol_sha256": "1536c98b6a541203ab26966d6ca987bd971b1dcf628786b8d779412ae5cff168",
+  "source_sha256": "980fe71b3edfdf4a45b78b817381b63edcb388c21c3f1d5bcaaf46538c8be4a0",
+  "source_storage_counts": {
+    "BF16": 873436192,
+    "F32": 2592
+  },
+  "status": "FROZEN_ONCE"
+}
