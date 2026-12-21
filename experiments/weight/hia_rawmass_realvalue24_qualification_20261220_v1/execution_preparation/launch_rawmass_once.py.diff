@@ -1,0 +1,209 @@
+--- retained/launch_rawmass_once.py
++++ launch_saved_potentials_once.py
+@@ -1,8 +1,8 @@
+-"""Create-only launcher for one reviewed 36-call synthetic raw-mass Bellman potential gate.
++"""Create-only launcher for one reviewed 24-call saved-value raw-mass potential bridge.
+ 
+ The group CPU watchdog is sampled, not a kernel cumulative CPU quota.  A pass
+ also requires final observed group CPU <= 30 s.  RLIMIT_CPU and RLIMIT_AS are
+-per-process limits.  No retry, alternate key, adaptive fixtures or model work.
++per-process limits.  No retry, alternate key, adaptive potentials or model work.
+ """
+ from pathlib import Path
+ import ctypes
+@@ -45,14 +45,9 @@
+         pin_read(ROOT, pin)
+     for pin in p["source_files"]:
+         pin_read(Path(p["source_root"]), pin)
+-    for pin in p["compiler_files"]:
+-        pin_read(Path(p["compiler_root"]), pin)
+-    source_only = stable_read(p["source_only_protocol"]["path"], 65536)
+-    need((len(source_only), sha(source_only)) ==
+-         (p["source_only_protocol"]["bytes"], p["source_only_protocol"]["sha256"]),
+-         "original source-only protocol unchanged")
++    need(p["compiler_calls"] == 0 and p["retained_ELF_only"] is True, "no new compiler/target build")
+     for pin in p["bound_files"]:
+-        value = stable_read(pin["path"], 131072)
++        value = stable_read(pin["path"], 4 << 20)
+         need((len(value), sha(value)) == (pin["bytes"], pin["sha256"]), "bound file " + pin["path"])
+     for name, pin in p["host_files"].items():
+         value = stable_read(pin["path"], 32 << 20)
+@@ -87,8 +82,8 @@
+ 
+ 
+ def sample_tree(worker_pid, hz, identities, worker_unreaped=True):
+-    # clang_capture starts link guards in new sessions. Follow PPID ancestry
+-    # across sessions; retained PID/start pairs keep known orphans observable.
++    # Follow PPID ancestry across sessions. No descendants are permitted in this
++    # no-build worker; retained PID/start pairs keep any observed orphan accountable.
+     snapshot, count = proc_snapshot()
+     owned = {
+         pid for pid, row in snapshot.items()
+@@ -167,12 +162,12 @@
+     need(output.is_absolute() and output.resolve() == output, "absolute canonical run root")
+     # This create-only marker shares this independently owned research volume.
+     # Its loss never authorizes another execution; retained tool/Git/Library records remain binding.
+-    durable = ROOT.parent / "rawmass_execution_claim_v1"
++    durable = ROOT.parent / "real_value_potential_execution_claim_v1"
+     need(not durable.exists() and not durable.is_symlink(), "persistent key already claimed; read-only reconcile")
+     durable.mkdir(mode=0o700, exist_ok=False)
+     claim = {
+-        "schema": "hepta-rawmass-bellman-persistent-claim-v1",
+-        "execution_key": "wsp601614-rawmass-bellman-functional36-20261220-v1",
++        "schema": "hepta-rawmass-real-value24-persistent-claim-v1",
++        "execution_key": "wsp601614-rawmass-saved-potentials-threeworld24-20261220-v1",
+         "expected_protocol_sha256": protocol_sha256, "temporary_output_path": str(output),
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -186,7 +181,7 @@
+         os.close(directory)
+     output.mkdir(mode=0o700, exist_ok=False)
+     save(output, "CLAIM.json", {
+-        "schema": "hepta-rawmass-bellman-one-shot-claim-v1",
++        "schema": "hepta-rawmass-real-value24-one-shot-claim-v1",
+         "expected_protocol_sha256": protocol_sha256,
+         "argv": sys.argv, "pid": os.getpid(),
+         "started_utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+@@ -209,7 +204,7 @@
+         raw = stable_read(protocol_path, 131072)
+         need(sha(raw) == protocol_sha256, "frozen protocol SHA")
+         p = parse(raw)
+-        need(p["execution_key"] == "wsp601614-rawmass-bellman-functional36-20261220-v1", "one execution key")
++        need(p["execution_key"] == "wsp601614-rawmass-saved-potentials-threeworld24-20261220-v1", "one execution key")
+         need(str(ROOT) == p["preparation_root"] and str(output) == p["execution_root"]
+              and str(durable) == p["durable_claim_root"], "frozen preparation/output/persistent roots")
+         need(Path(protocol_path) == ROOT / "PROTOCOL_FROZEN.json", "protocol location")
+@@ -224,13 +219,13 @@
+         immutable_check(p)
+         free_bytes = os.statvfs(output).f_bavail * os.statvfs(output).f_frsize
+         durable_free = os.statvfs(durable).f_bavail * os.statvfs(durable).f_frsize
+-        need(free_bytes >= 32 << 20, "32MiB temporary output floor")
++        need(free_bytes >= 64 << 20, "64MiB temporary output floor")
+         need(durable_free >= 1 << 20, "1MiB persistent receipt floor")
+         request_raw = stable_read(ROOT / "REQUEST_FROZEN.json", 16384)
+         request = parse(request_raw)
+         expected_argv = [
+             p["host_files"]["timeout"]["path"], "--signal=KILL", "55s",
+-            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_rawmass_once.py"),
++            p["host_files"]["python"]["path"], "-I", "-S", str(ROOT / "launch_saved_potentials_once.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output),
+         ]
+         need(request["execution_key"] == p["execution_key"]
+@@ -247,7 +242,8 @@
+         save(output, "REQUEST_AND_INPUTS.json", {
+             "request_sha256": sha(request_raw), "request": request,
+             "protocol_sha256": sha(raw), "free_bytes_before": free_bytes,
+-            "source_and_compiler_files_verified": len(p["source_files"]) + len(p["compiler_files"]),
++            "source_files_verified": len(p["source_files"]),
++            "retained_ELF_only": True, "new_compile_calls": 0,
+             "persistent_free_bytes_before": durable_free,
+             "driver_files_verified": len(p["driver_files"]),
+             "host_files_verified": sorted(p["host_files"]),
+@@ -258,14 +254,14 @@
+         # the one child to set its reviewed limits, then the parent lowers its own.
+         resource.setrlimit(resource.RLIMIT_CPU, (10, 30))
+         resource.setrlimit(resource.RLIMIT_AS, (256 << 20, 1 << 30))
+-        resource.setrlimit(resource.RLIMIT_FSIZE, (8 << 20, 8 << 20))
++        resource.setrlimit(resource.RLIMIT_FSIZE, (1 << 20, 1 << 20))
+         resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
+         stdout_fd = os.open(output / "worker.stdout", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+         stderr_fd = os.open(output / "worker.stderr", os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+         parent_pid = os.getpid()
+         child_argv = [
+             p["host_files"]["python"]["path"], "-I", "-S",
+-            str(ROOT / "qualify_rawmass.py"),
++            str(ROOT / "qualify_saved_potentials.py"),
+             str(ROOT / "PROTOCOL_FROZEN.json"), protocol_sha256, str(output / "worker"),
+         ]
+         environment = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+@@ -322,10 +318,10 @@
+                 append(output, {"phase": "group_sample", **sample})
+                 last_event = now
+             if stop_reason is None:
+-                if len(sample["members"]) > 2:
+-                    stop_reason = "unexpected_more_than_worker_plus_one_live_descendant"
+-                elif sample["observed_identity_count"] > 3:
+-                    stop_reason = "unexpected_more_than_worker_plus_two_linker_identities"
++                if len(sample["members"]) > 1:
++                    stop_reason = "unexpected_child_in_no_build_worker"
++                elif sample["observed_identity_count"] > 1:
++                    stop_reason = "unexpected_descendant_identity_in_no_build_worker"
+                 elif sample["sampled_CPU_seconds"] >= 30:
+                     stop_reason = "sampled_group_CPU_threshold_30s"
+                 elif now - fork_at >= 45:
+@@ -374,7 +370,7 @@
+         and actual_cpu_admitted and group_wall is not None and group_wall <= 45
+     )
+     result = {
+-        "schema": "hepta.rawmass-bellman.launch-result.v1",
++        "schema": "hepta.rawmass-real-value24.launch-result.v1",
+         "execution_key": None if p is None else p.get("execution_key"),
+         "protocol_sha256": protocol_sha256, "passed": passed,
+         "unique_fork_started": int(pid is not None), "child_pid": pid,
+@@ -386,14 +382,14 @@
+         "sampled_RSS_sum_peak_bytes": peak_sample_rss,
+         "actual_observed_CPU_within_30s": actual_cpu_admitted,
+         "resource_scope": {
+-            "RLIMIT_CPU": "30s per process; inherited by linker children",
+-            "RLIMIT_AS": "1GiB per child process; not an aggregate cgroup cap",
+-            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure including cross-session linkers; snapshot and scheduling uncertainty",
++            "RLIMIT_CPU": "30s scientific child; no further child permitted",
++            "RLIMIT_AS": "1GiB scientific child process; not a cgroup cap",
++            "group_CPU_watchdog": "30s sampled threshold at nominal50ms over PPID closure, unexpected descendants cause failure; snapshot and scheduling uncertainty",
+             "group_CPU_pass_condition": "worker and wait4 completed CPU observations both <=30s",
+-            "group_wall": "45s from unique fork, including link and all 36 cases",
++            "group_wall": "45s from unique fork, including all source checks, potential construction,24references/24targets",
+             "memory_peaks": "wait4/process maxima and sampled RSS sum; no cgroup peak claimed",
+             "launcher": "10s own hard CPU, 256MiB AS after fork; separate from scientific child group",
+-            "outer_timeout": "55s SIGKILL, with child/linker parent-death guards",
++            "outer_timeout": "55s SIGKILL; unique child uses parent-death guard",
+         },
+         "failure": failure, "stop_reason": stop_reason,
+         "native_count_source": "worker durable intents/returns; no inference of success from process exit alone",
+@@ -414,7 +410,7 @@
+         "stored_sample_interval_seconds": 1,
+         "atomic_snapshot": False, "samples": samples,
+         "observed_pid_start_identities": [{"pid": pid, "start_ticks": start} for pid,start in sorted(known_identities)],
+-        "normal_linker_terminal_scope": "worker command receipts; empty sampled tree does not establish all unseen child terminals",
++        "normal_descendant_scope": "no new worker descendants allowed; sampled absence does not establish unseen child terminals",
+     })
+     if p is not None:
+         try:
+@@ -427,7 +423,7 @@
+     save(output, "LAUNCH_RESULT.json", result)
+     # The small claim-directory mirror is additional local evidence, not a
+     # guarantee against loss of this whole volume or a substitute for Library.
+-    mirror = {"schema": "hepta.rawmass-bellman.persistent-terminal-mirror.v1",
++    mirror = {"schema": "hepta.rawmass-real-value24.persistent-terminal-mirror.v1",
+               "passed": False, "files": [], "full_native_archive_retained": False}
+     try:
+         if worker is not None:
+@@ -445,9 +441,9 @@
+     except BaseException as error:
+         mirror["error"] = repr(error)
+     save(output, "PERSISTENT_TERMINAL_MIRROR.json", mirror)
+-    completion = {"schema": "hepta.rawmass-bellman.completion.v1", "passed": False,
++    completion = {"schema": "hepta.rawmass-real-value24.completion.v1", "passed": False,
+                   "functional_and_resource_passed": result["passed"], "terminal_mirror_passed": mirror["passed"],
+-                  "output_limit_bytes": 8 << 20, "final_receipt_reserve_bytes": 131072,
++                  "output_limit_bytes": 32 << 20, "final_receipt_reserve_bytes": 131072,
+                   "scope": "execution and claim roots only; frozen source packet is separate",
+                   "files": [], "bytes_before_completion": 0}
+     try:
+@@ -457,9 +453,9 @@
+                 need(not path.is_symlink(), "no output symlinks")
+                 if path.is_dir():
+                     continue
+-                value = stable_read(path, 8 << 20)
++                value = stable_read(path, 1 << 20)
+                 total += len(value)
+-                need(total <= (8 << 20) - 131072 and len(completion["files"]) < 512,
++                need(total <= (32 << 20) - 131072 and len(completion["files"]) < 256,
+                      "complete output envelope with final receipt reserve")
+                 completion["files"].append({"root": label, "path": str(path.relative_to(directory)),
+                                             "bytes": len(value), "sha256": sha(value)})
+@@ -482,3 +478,4 @@
+     need(len(sys.argv) == 4, "protocol path SHA and unique run root")
+     raise SystemExit(main(*sys.argv[1:]))
+ 
++
