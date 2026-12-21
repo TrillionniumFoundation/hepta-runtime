@@ -1,0 +1,168 @@
+{
+  "container_plan": {
+    "candidate": {
+      "bytes": 9988,
+      "path": "inputs/direct_unprotected.safetensors",
+      "sha256": "c62fbeb499eac5cee1b5a85c39ae7ef11ebc330a3777777672d9498f61857fda"
+    },
+    "container_bytes": 9988,
+    "forward_expected": {
+      "bytes": 21820,
+      "path": "inputs/forward.expected.bin",
+      "sha256": "d564997990f2daa1bebeaf727acbf0c69099540672fbe522719839851e2010cf"
+    },
+    "forward_packet": {
+      "bytes": 21948,
+      "path": "inputs/forward.packet.bin",
+      "sha256": "308fccaddbea293b9042f2d3303219a9d3ffcc3fca66d411a87f91f67a1dae41"
+    },
+    "model_calls_planned": 0,
+    "native_calls_in_preparation": 0,
+    "native_calls_planned": 2,
+    "output_bytes": 21820,
+    "packet_identity_header_semantics": "source and candidate full SHA256, host verified; kernel does not validate these64bytes",
+    "payload_bytes": 9516,
+    "preparation_operations": "integer decoding, exact word comparison and serialization only",
+    "quality_admission": false,
+    "record_count": 769,
+    "record_table": {
+      "bytes": 12304,
+      "path": "inputs/record_table.bin",
+      "sha256": "fce1e9841326746eb458c9fcae629bfc2b9976f233c6fdcf231354dae39b6531"
+    },
+    "reference_evaluate_calls_in_preparation": 0,
+    "schema": "hepta.price.existing-F32-byte-plan.v1",
+    "source": {
+      "bytes": 9988,
+      "path": "inputs/source.safetensors",
+      "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
+    },
+    "tensor_count": 6,
+    "tensors": [
+      {
+        "changed_words": 0,
+        "dtype": "F32",
+        "name": "model.act_head.2.A",
+        "payload_end_bytes": 256,
+        "payload_start_bytes": 0,
+        "shape": [
+          1,
+          64
+        ],
+        "words": 64
+      },
+      {
+        "changed_words": 0,
+        "dtype": "F32",
+        "name": "model.act_head.2.B",
+        "payload_end_bytes": 264,
+        "payload_start_bytes": 256,
+        "shape": [
+          2,
+          1
+        ],
+        "words": 2
+      },
+      {
+        "changed_words": 0,
+        "dtype": "F32",
+        "name": "model.scorer.1.A",
+        "payload_end_bytes": 6408,
+        "payload_start_bytes": 264,
+        "shape": [
+          2,
+          768
+        ],
+        "words": 1536
+      },
+      {
+        "changed_words": 0,
+        "dtype": "F32",
+        "name": "model.scorer.1.B",
+        "payload_end_bytes": 6440,
+        "payload_start_bytes": 6408,
+        "shape": [
+          4,
+          2
+        ],
+        "words": 8
+      },
+      {
+        "changed_words": 768,
+        "dtype": "F32",
+        "name": "model.scorer.3.A",
+        "payload_end_bytes": 9512,
+        "payload_start_bytes": 6440,
+        "shape": [
+          1,
+          768
+        ],
+        "words": 768
+      },
+      {
+        "changed_words": 1,
+        "dtype": "F32",
+        "name": "model.scorer.3.B",
+        "payload_end_bytes": 9516,
+        "payload_start_bytes": 9512,
+        "shape": [
+          1,
+          1
+        ],
+        "words": 1
+      }
+    ],
+    "unchanged_header_bytes": 472,
+    "unchanged_header_sha256": "2ea59a5afa3e755e3eb4f05ab2dc4c8bac8b1ecaf371e110ed0343c95295a0d4",
+    "word_count": 2379
+  },
+  "event_key": "wsp4e1f-price-existing-direct-f32-apply-undo-20261221-r1",
+  "kernel": {
+    "bytes": 30240,
+    "qualified_source_commit": "1f2cbd06cb4cd49be79d98b8694bdb0c0289ad7f",
+    "sha256": "3ac3e57db0fef9554afe123319bd879af4c007f5bf0b7c5283dea2fe99f77ec5",
+    "symbol": "hia_f32_scatter_undo_v1"
+  },
+  "original_protocol_sha256": "0216bc87677477c1b6eabfb1515726bdf207953ae7b9fb17026296a250a483d6",
+  "original_status": "FROZEN_REQUIRES_SEPARATE_RELEASE",
+  "planned_model_calls": 0,
+  "planned_native_calls": 2,
+  "planned_reference_calls": 2,
+  "private_runtime_and_input_paths_omitted": true,
+  "resources": {
+    "AS_bytes": 268435456,
+    "CPU_affinity": [
+      0
+    ],
+    "RSS_observed_acceptance_bytes": 134217728,
+    "cgroup_claim": false,
+    "cleanup_seconds": 5,
+    "file_bytes": 1048576,
+    "outer_KILL_by_seconds": 45,
+    "outer_TERM_seconds": 40,
+    "output_max_files": 40,
+    "output_total_bytes": 4194304,
+    "owner_and_worker_CPU_soft_hard_seconds": [
+      10,
+      11
+    ],
+    "owner_wait_seconds": 30,
+    "worker_nice_minimum": 15,
+    "worker_wall_seconds": 20
+  },
+  "schema": "hepta.price.existing-native-F32.public-protocol-projection.v1",
+  "source_files": {
+    "apply_existing_price_once.py": {
+      "bytes": 15156,
+      "sha256": "e8f83dc2c9137b82c3e28b4df7b2a530d63de7f96277c687c71d1b28b0bfd236"
+    },
+    "existing_price_owner.py": {
+      "bytes": 9669,
+      "sha256": "a63f3a111cc228b56cc9e66d36adf74d021964a465321b911238487238b37428"
+    },
+    "f32_reference.py": {
+      "bytes": 4297,
+      "sha256": "9860f33697ccc55f14245e881d2f6c455108bd8618256c009b4f465d25898a69"
+    }
+  }
+}
