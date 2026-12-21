@@ -1,0 +1,157 @@
+{
+  "environment": {
+    "agent_inference_cost": null,
+    "device": "cpu",
+    "energy_measured": false,
+    "new_future_holdout": false,
+    "numpy": "2.3.5",
+    "old_logs_reconstructed": false,
+    "original_source_restored": false,
+    "original_source_sha256": "6362418ca07a3fbedde30a0513b39d4573bb63ea2f7db752703e29963e650fb8",
+    "python": "3.12.16 (main, Dec  8 2026, 22:30:23) [Clang 23.1.3 ]",
+    "replay_id": "tiny7-independent-replay-after-executor-loss-v1",
+    "replay_source_sha256": "3452d0e72ccf0c2aabfea559327bd275efdafb96f03477144fa357b87fdc1af9",
+    "test_previously_exposed": true,
+    "threads": 1,
+    "torch": "2.5.1+cpu"
+  },
+  "passed": 16,
+  "path": "/workspace/library-files/.scratch/bbec3217471b/recovery/root/tiny7_residual_wsp/replay_qualification/qualification_001",
+  "protocol_sha256": "912083b1007ac024026519b67a0b7c32297debf1e63d1ddda6a6d16baeb58553",
+  "real_dataset_fit_executed": false,
+  "replay_id": "tiny7-independent-replay-after-executor-loss-v1",
+  "source_sha256": "3452d0e72ccf0c2aabfea559327bd275efdafb96f03477144fa357b87fdc1af9",
+  "synthetic_only": true,
+  "tests": [
+    {
+      "evidence": {
+        "max_abs_error": 6.938893903907228e-18
+      },
+      "name": "ce_negative_logit_gradient",
+      "pass": true
+    },
+    {
+      "evidence": {
+        "max_abs_error": 5.204170427930421e-18
+      },
+      "name": "brier_negative_logit_gradient",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "ridge_normal_equations",
+      "pass": true
+    },
+    {
+      "evidence": {
+        "max_abs_error": 3.552713678800501e-15
+      },
+      "name": "same_j_gradient",
+      "pass": true
+    },
+    {
+      "evidence": {
+        "adam_j": 2.071359355676682,
+        "ridge_j": 2.0713589890059123,
+        "zero_j": 3.35887472561602
+      },
+      "name": "same_j_solver_comparison",
+      "pass": true
+    },
+    {
+      "evidence": {
+        "bytes": 4444,
+        "parameter_content_sha256": "750ccc78b81edd50fada239364c6fdc083d603e1549ac359b345af8f3d18ac78",
+        "roundtrip_f32_bitwise": true,
+        "sha256": "16f00f9efdba98898eb56f11c041d12860f9f74e72fa1293f47ae224a7131276",
+        "tensor_names": [
+          "fc1.bias",
+          "fc1.weight",
+          "fc2.bias",
+          "fc2.weight"
+        ]
+      },
+      "name": "safetensors_f32_bitwise",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "nonfinite_tensor_rejected",
+      "pass": true
+    },
+    {
+      "evidence": {
+        "actual_delta_logits_frobenius": 0.07014041401657438,
+        "brier": {
+          "actual_logits_bound": 1.446307903647688e-05,
+          "beta": 2.5,
+          "bound_slack": 6.313784134926934e-05,
+          "e_z_correction": 2.020039170924111e-09,
+          "expansion_residual": -1.6940658945086007e-21,
+          "head_only_bound": 1.4461058997305958e-05,
+          "numeric_bound_pass_1e_minus_10": true,
+          "observed_loss_change": -4.867476231279246e-05
+        },
+        "ce": {
+          "actual_logits_bound": -0.00012147100920540978,
+          "beta": 0.5,
+          "bound_slack": 9.644731418373531e-06,
+          "e_z_correction": 6.7619488643958575e-09,
+          "expansion_residual": 2.710505431213761e-20,
+          "head_only_bound": -0.0001214777711542742,
+          "numeric_bound_pass_1e_minus_10": true,
+          "observed_loss_change": -0.0001311157406237833
+        },
+        "e_z_frobenius": 1.0435710403081159e-06,
+        "e_z_max_abs": 2.3796755619157062e-07,
+        "numeric_evidence_only_not_formal_fp_certificate": true
+      },
+      "name": "actual_f32_logit_smooth_bounds",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "e_z_expansion_identity",
+      "pass": true
+    },
+    {
+      "evidence": {
+        "absorbed_sse": 1.7541523789077473e-14,
+        "naive_sse": 0.9589682315183574,
+        "selected_neuron": 1
+      },
+      "name": "schur_absorbs_duplicate_hidden_unit",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "stable_metric_extreme_logits",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "paired_noop_identity",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "frozen_manifest_tamper_rejected",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "synthetic_all_fifteen_arms_frozen",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "head_continuation_body_bitwise_frozen",
+      "pass": true
+    },
+    {
+      "evidence": null,
+      "name": "continuations_share_epoch_permutation",
+      "pass": true
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+{
+  "schema": "hepta.wsp.tiny7.matched-residual-study.v1",
+  "study_id": "tiny7-residual-wsp-20261221-bbec-v1",
+  "data_sha256": "3fb0a0bf21bd6c17e78bbc6125a2a505b7e645d950983f00db18d4591b2b6038",
+  "source_model": "research_laya_price_year_gpu.py: Linear(24,32), Tanh, Linear(32,7)",
+  "historical_checkpoint_recovered": false,
+  "new_baseline_is_not_live_laya_checkpoint": true,
+  "source_data_revised_not_contemporaneous": true,
+  "data_previously_researched": true,
+  "split": {
+    "train_label_maturity_strictly_before_utc": "2026-08-01T00:00:00+00:00",
+    "validation_anchor_at_or_after_utc": "2026-08-01T01:00:00+00:00",
+    "validation_label_maturity_strictly_before_utc": "2026-09-01T00:00:00+00:00",
+    "test_anchor_at_or_after_utc": "2026-09-01T01:00:00+00:00",
+    "label_horizon_ms": 300000,
+    "expected_counts": {"train": 55652, "validation": 5731, "test": 9216, "removed": 13},
+    "test_selection": "All candidates for all seeds frozen before test scoring. Chronological within-study evaluation of previously researched historical data, not future-market evidence."
+  },
+  "seeds": [20261221, 20261222, 20261223],
+  "baseline_training": {"device": "cpu", "dtype": "float32", "threads": 1, "optimizer": "AdamW", "learning_rate": 0.003, "weight_decay": 0.001, "epochs_max": 12, "batch_size": 1024, "clip_gradient_norm": 1.0, "patience": 3, "selection": "validation Brier improvement > 1e-7, earlier ties", "normalization": "training-only mean/sample-std, min std 1e-3, clamp [-6,6]"},
+  "residual_edit": {"lambda": 0.01, "statistics_dtype": "float64", "stored_dtype": "float32", "ce_eta": 1.0, "brier_eta": 0.4, "bias_penalized": true, "adam_quadratic_steps": 1000, "adam_quadratic_lr": 0.01, "adam_betas": [0.9, 0.999], "adam_eps": 1e-8, "shared_statistics": true, "objective": "J(D)=||H D-R||_F^2/(2n)+lambda*||D||_F^2/2; R fixed at baseline, no body BP"},
+  "continuation_training": {"arms": ["head_ce", "head_brier", "full_ce", "full_brier"], "learning_rate": 0.003, "weight_decay": 0.001, "epochs_max": 12, "batch_size": 1024, "clip_gradient_norm": 1.0, "patience": 3, "same_epoch_permutations_across_arms": true, "selection": "same baseline and validation Brier rule; include epoch zero baseline"},
+  "controls": ["noop", "train_class_prior", "ce_permuted_labels", "ce_norm_matched_random", "brier_norm_matched_random", "aspire_naive_neuron_drop", "aspire_schur_absorption"],
+  "schur": {"release_neurons": 1, "selection": "minimum training logit reconstruction SSE over 32 hidden neurons, labels unused", "compensation": "minimum-norm least-squares using float64 Gram eigensystem; cutoff 1e-12 relative largest eigenvalue; report rank and stored error", "bias_retained": true, "keep_architecture_width": 32, "program_new_behavior": false},
+  "selection": {"primary": "Brier", "nll_must_not_exceed_parent": true, "minimum_improvement": 1e-7, "single_candidate_per_seed_before_test": true, "tie_order": "declared insertion order, earlier wins", "production_adoption": false},
+  "metrics": ["Brier, sum over seven classes", "stable cross entropy", "source clipped NLL", "accuracy", "macro recall", "confusion matrix", "ECE 15 equal-width bins"],
+  "costs": "Shared preprocessing/representation/statistics separated from per-arm construction, continuation fitting, selection, storage and test. Baseline and Agent design are not free; Agent inference cost unmeasured/null. CPU only; no GPU or energy claims.",
+  "forbidden_effects": ["production weight replacement", "broker access", "orders", "live training guard changes"],
+  "planned_stored_outputs": ["all candidate safetensors", "train/validation history", "frozen candidate manifest", "test logits/labels/indices private", "aggregate results", "cost ledger"]
+}
