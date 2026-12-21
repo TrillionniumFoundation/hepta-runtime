@@ -15,7 +15,7 @@ replacements have complete forward and inverse source transforms. The v1
 successor, its five Worker transformations, frozen Hepta relation and every
 older preparation tuple remain unchanged.
 
-The new complete binding has 3370 sources: 3321 predecessor members, twenty-six
+The new complete binding has 3371 sources: 3321 predecessor members, twenty-seven
 reviewed additions and twenty-three author/retained files. The ten component
 inputs comprise the HIA source and composition, source author and pseudo input,
 original Rust oracle template, preparation/execution/comparison tools, README
@@ -72,3 +72,37 @@ query predicates, their generated HIA source, author inputs and exact native
 observations. All 3355 previously bound source paths remain in the domain. The
 533 native calls are private query-component observations; they do not register
 process_retire_unobserved or qualify its filesystem/controller lifecycle.
+
+## Explicit 03b2 compiler profile with fresh physical custody
+
+`native/public_hia_service_compiler_03b2_v3.json` is a new named compiler input
+produced by the original `public_hia_service_compiler.py --author-profile`
+entry. Select it through the existing `--compiler-profile` argument to
+`authoring/current_service_helper_g3/qualify_service_helper_images_g3.py`.
+Supply the exact published Runtime commit/tree, exact Core
+`03b2e88c5c4b512d72331cc9870909ef59ea5556` /
+`fba47fd1fb257411a68c8f3f0ae3f29716151ae4`, and the explicit cold report,
+`--g3-baseline` and `--g3-generations` directories recorded in that profile.
+The reference baseline must be freshly built for the same published Runtime
+tuple. The selector has no implicit fallback to a different compiler profile.
+
+The new input retains the v2 compiler schema, `cold-b3-and-recursive-bool-g3.v1`
+mode, 627843-byte compiler image, three 1 MiB arenas, original 180/3 cold budget
+and original 20/10/3 native-owner budgets. Its new cold report passed all eleven
+checks; the modular and recursive chains completed all 124 and 160 native
+calls. The unchanged profile author independently admitted their complete
+source, receipts, owned mutable bytes and actual physical identities.
+
+The earlier `public_hia_service_compiler_03b2_v2.json` and its historical
+references remain separate. Restoring archived bytes cannot restore deleted
+original backing inodes; the original physical-identity refusal is retained.
+The new profile binds freshly constructed objects and does not relabel the
+old qualification. All 3370 previous bound paths and the complete 3321-source
+predecessor inverse are preserved.
+
+This is compiler-input readiness. The original helper gates still require
+two 600-second stages, all eight fresh images, 328 policy observations, 490
+observation rows, 36 admission controls, twelve actual differentials, four
+invalid requests, cancellation and output-owner closure. No helper image
+profile, route registration, whole-graph qualification or old-stack removal
+is authorized by adding this compiler profile.
