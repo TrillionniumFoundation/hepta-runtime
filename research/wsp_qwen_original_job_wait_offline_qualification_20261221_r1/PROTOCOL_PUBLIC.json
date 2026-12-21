@@ -1,0 +1,122 @@
+{
+  "allowed_finalization_fields": [
+    "status",
+    "root_release_pin",
+    "draft_pin"
+  ],
+  "complete_private_protocol": {
+    "bytes": 6840,
+    "sha256": "952a53e65af87452a7e233948398d49c857030dcf519baf3a282a848575ea1be"
+  },
+  "controller_observation": {
+    "RUN_return_gate": "Observed stdout/stderr <=512KiB, definitely reaped, no explicit integrity error; complete reply identity/state/attempts consistent; stale RUN state never overwrites authoritative terminal. Unknown/nonzero alone may be reconciled by same-job status.",
+    "accepted_active_states": [
+      "queued",
+      "dispatched",
+      "running",
+      "cancel_requested",
+      "unknown"
+    ],
+    "cadence_seconds": 30,
+    "cloud_science_seconds": 3600,
+    "collection": "Original min(D,now+300); no extra time grant; final collection deadline preserved",
+    "combined_observation_cap": 256,
+    "deadline": "D=min(cell_start+3900,slot_deadline-120); observation stop at D-120; never reset on local CLI return",
+    "dispatch_count_rule": "queued may have 0 only before a completed run return and before observing claim; all other admitted states require exactly1; no second submit/run",
+    "each_CLI_stdout_stderr_bytes": 524288,
+    "failures_count_against_caps": true,
+    "helper_allowed_formal_verbs": [
+      "status",
+      "read"
+    ],
+    "host_AS_bytes": 2147483648,
+    "host_CPU_hard_seconds": 601,
+    "host_CPU_seconds": 600,
+    "host_file_count": 65536,
+    "host_output_bytes": 4294967296,
+    "host_single_file_bytes": 134217728,
+    "host_wall_seconds": 16440,
+    "identity_fields": [
+      "job_id",
+      "payload_sha256",
+      "code_sha256",
+      "endpoint",
+      "kernel_id",
+      "session_id",
+      "remote_dir"
+    ],
+    "integration_status": "Prepared module and caller diff only; future full host protocol/source pin update and separate cloud authorization still required",
+    "local_reap_after_verified_terminal": "min(20 seconds,D-100-now); actual local_child_reaped must be true",
+    "local_run_CLI_seconds": 3650,
+    "normal_read_also_refreshes": true,
+    "observation_timeout": "min(60,D-120-now); local status after verified read capped30; remaining<=1 starts no call",
+    "one_immediate_status_on_first_run_return": true,
+    "only_known_content_error_exception": {
+      "action": "Count original failed read, disable stream, next scheduled fresh status for the same job; all identity/resource and absolute-deadline gates remain",
+      "exact_response": {
+        "code": "contents_non_success_response",
+        "error": "IntegrityError"
+      },
+      "exit_code": 2,
+      "local_error": null,
+      "parse_error": null,
+      "verb": "read"
+    },
+    "parallel_status_for_each_read": false,
+    "read_cap": 256,
+    "scientific_and_owner_qualification_unchanged": true,
+    "slot_total_CLI_cap": 1200,
+    "slot_wall_seconds": 16200,
+    "status_cap": 128,
+    "terminal_states": [
+      "succeeded",
+      "failed",
+      "cancelled",
+      "timed_out"
+    ],
+    "unit_wall_seconds": 16600,
+    "unresolved_original_job": "Preserve UNKNOWN; existing caller may cancel owned job once at deadline/resource/identity failure; local termination alone is not cloud stop proof"
+  },
+  "event_key": "wsp-qwen-original-job-wait-offline-4e1f-20261221-v1",
+  "input_manifest_sha256": "454d1132996847642e0dfed6094a8188b7ff5dd142930358f4addf9f07389a80",
+  "offline_fixture": {
+    "CPU_hard_seconds": 11,
+    "CPU_soft_seconds": 10,
+    "acceptance": [
+      "All ten fixed cases pass",
+      "One synthetic submit and run per fixture; zero actual provider operations",
+      "Before/after source and preserved input hashes match",
+      "No created prior output directory",
+      "Process exit 0 and final CPU/wall/output gates all pass; RESULT status alone is insufficient"
+    ],
+    "actual_model_calls": 0,
+    "actual_provider_calls": 0,
+    "address_space_bytes": 268435456,
+    "cases": [
+      "run_returned_running_then_terminal",
+      "stream_failure_status_fallback",
+      "local_cli_error_but_authoritative_terminal",
+      "absolute_deadline_no_reset",
+      "wrong_payload_rejected",
+      "terminal_before_local_cli_returns",
+      "run_log_cap_cannot_be_hidden_by_timeout",
+      "run_identity_conflict_not_repaired_by_status",
+      "actual_read033_content_error_status_recovery",
+      "same_content_error_in_status_not_exempt"
+    ],
+    "create_only": true,
+    "fake_clock": true,
+    "full_process_outer_cost_required": true,
+    "lower_only_resource_limits": true,
+    "single_file_bytes": 2097152,
+    "source": "source/qualify_wait_fake_once.py",
+    "total_output_bytes": 8388608,
+    "wall_seconds": 20
+  },
+  "prior_scientific_failure": "Preserved; not changed by offline qualification",
+  "projection_only": true,
+  "root_release_sha256": "5d5c8c2e4d6207e52c509f032da325079ad12ff74f96e8b6eab1ace9c3ac1a0f",
+  "schema": "hepta.qwen.original_job_wait.public_protocol_projection.v1",
+  "scope": "One local ten-case fakeCLI regression only. This protocol never authorizes cloud allocation, provider invocation, model execution, grading, or R2 replay.",
+  "source_manifest_sha256": "0d348697d83cc13f975bc96d1bb1dfcb417728c4bc5dc2b86c3bc02eec174335"
+}
