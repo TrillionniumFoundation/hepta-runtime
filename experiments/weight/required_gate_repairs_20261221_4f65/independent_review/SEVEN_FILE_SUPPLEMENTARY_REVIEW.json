@@ -1,0 +1,275 @@
+{
+  "schema": "hepta.runtime.seven-file-repair-independent-review.v1",
+  "status": "STATIC_PASS_TARGETED_BUILD_AND_TEST_RESULTS_SEPARATE",
+  "reviewed_at_new_york": "2026-12-21T03:01:29.800806-05:00",
+  "baseline_commit": "c6cefc305ee2255522d67ebf297d83c9c4f84e4f",
+  "source_manifest_sha256": "465e70a2efcf39ee87f6b3c68130b481a022f70daca11d584385bae4935e9b7c",
+  "validation_driver_sha256": "243d221bfc0438b29d957b5b43f5307acdcf0e6261c72a738fd23117865269e8",
+  "snapshot": {
+    "files": 1078,
+    "bytes_rehashed": 23960215,
+    "all_pins_match": true,
+    "rust_overlay_count": 7,
+    "already_published_ancillary_overlay_count": 2
+  },
+  "reviewed_rust_overlay": [
+    {
+      "after_sha256": "abd1faa7234c9fa2e9695fadbf5ae49c0b7b6a76c20cbe15425437f4205bff3e",
+      "before_sha256": "c7142c3ad85166e5c0a0c41213034053cc12277ffadb05ae9c4c713d77d5cf8c",
+      "bytes": 18666,
+      "path": "src/mcp/rea_model.rs",
+      "role": "new_rust_repair"
+    },
+    {
+      "after_sha256": "67f8f3bc49d3d9ae70ede8a07d55dc76219340c383e77c3c72a6361435fab06a",
+      "before_sha256": "035168a263cd774094e7b90b080c06080afc5867f955269d91382017f9d4110b",
+      "bytes": 7318,
+      "path": "src/mcp/rea_model_tests.rs",
+      "role": "new_rust_repair"
+    },
+    {
+      "after_sha256": "56cf088fed776960c350da7ccdb49d2c25820e30395d63253734fb0bfbf819c3",
+      "before_sha256": "7abd426b562fc6a7dcffa5003b309767dcbfecdeb691bd60e8105e3dfde65976",
+      "bytes": 4736,
+      "path": "src/mcp/runtime/request_archive_codec_tests.rs",
+      "role": "new_rust_repair"
+    },
+    {
+      "after_sha256": "3676ad62ca3f1e8da067085e71e06ff1ff8ee50aaa3cd24874320882ee4f19fc",
+      "before_sha256": "e8d3e539cbf87040e52cd8fe8fe5ccf35b8f9adc293100fd96fa72c2c2c5b94c",
+      "bytes": 202946,
+      "path": "src/mcp/server.rs",
+      "role": "new_rust_repair"
+    },
+    {
+      "after_sha256": "638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7",
+      "before_sha256": "6711d1caeeb9bae5ea136b2bbe1fd358a981924c7797915078bdb091edc43673",
+      "bytes": 31500,
+      "path": "src/mcp/weight_artifact_cohort.rs",
+      "role": "new_rust_repair"
+    },
+    {
+      "after_sha256": "2bc393c8f2c175e12bfb314522a9e57f026698014c9ca7b35505f15aa6079932",
+      "before_sha256": "d2168d3505e57b6c180726bfd3a5fab7fc06308f9f18df2573aecb56ffcca5c5",
+      "bytes": 7892,
+      "path": "src/mcp/weight_artifact_evaluation.rs",
+      "role": "new_rust_repair"
+    },
+    {
+      "after_sha256": "af6ae1db0e67fc774dd39d2e039b1c932bec69c6c0228548dc616830b58ffd61",
+      "before_sha256": "b30fa8e72f7edd9fd8d0cd0e5b327da0fbd65d645d37332433ce5369795af552",
+      "bytes": 19238,
+      "path": "src/mcp/weight_saved_head.rs",
+      "role": "new_rust_repair"
+    }
+  ],
+  "core8": [
+    {
+      "path": "src/mcp/weight_artifact_f64_gzip.rs",
+      "sha256": "dacb6b04e711c8363d8c76304f6256e0c47e8d9d46da9eb14ef93bd6fb4a0226"
+    },
+    {
+      "path": "src/mcp/weight_artifact_f64_gzip_codec.rs",
+      "sha256": "482dd527a53e7a0465a803d3b8c8b411d38ee964d1d5e4d7d7dae0cb6eb513d3"
+    },
+    {
+      "path": "src/mcp/weight_artifact_f64_gzip_kernel.rs",
+      "sha256": "46870326fbd1c5cb7bebcbf6981f23a2c1489b833da1f1fa90183e023a9096c3"
+    },
+    {
+      "path": "src/mcp/weight_artifact.rs",
+      "sha256": "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2"
+    },
+    {
+      "path": "src/mcp/weight_artifact_cohort.rs",
+      "sha256": "638ef4bbfad384cf11dad21030fd01736922c83fc4d0b7495523d00dd2f8cdd7"
+    },
+    {
+      "path": "src/mcp/weight_artifact_hia_patch.rs",
+      "sha256": "9ffcb2375db1ebba524f1f82d4b25637b81d647a1639645685cf8b860936f7a1"
+    },
+    {
+      "path": "src/mcp/rea_files.rs",
+      "sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11"
+    },
+    {
+      "path": "Cargo.lock",
+      "sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631"
+    }
+  ],
+  "checks": {
+    "fixed_64KiB_buffer_length_and_all_prefix_read_hash_logic_unchanged": true,
+    "new_future_size_test_does_not_construct_or_poll_IO_future": true,
+    "prior_four_source_pins_preserved_and_server_difference_is_rustfmt_only": true,
+    "new_type_path_is_cohort_saved_head_evaluation": true,
+    "same_artifact_id_only_MCP_request_and_complete_readback_logic": true,
+    "owner_confinement_permissions_snapshot_limit_inverse_verification_unchanged": true,
+    "readback_quality_and_production_flags_stay_false": true,
+    "no_larger_stack_or_RUST_MIN_STACK_override": true,
+    "driver_uses_new_source_and_target_offline_locked_and_zero_test_retries": true,
+    "driver_filters_new_evaluation_module_and_affected_model_guard_journal_codec_gzip_tests": true,
+    "driver_explicitly_does_not_claim_full_matrix_or_release_qualification": true
+  },
+  "identity_boundaries": {
+    "guard_named_source_entries": [
+      {
+        "path": "src/mcp/weight_guard.rs",
+        "baseline_sha256": "4defa1534a686ec5618b2c28f9cf5bf2e43b30c2835023799bd62e27d188ddde",
+        "proposed_sha256": "4defa1534a686ec5618b2c28f9cf5bf2e43b30c2835023799bd62e27d188ddde",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/weight_norm.rs",
+        "baseline_sha256": "0d961762d4257716546f6702c7f02a7a4d62cf3439726ef3af53ee4ccc0b8328",
+        "proposed_sha256": "0d961762d4257716546f6702c7f02a7a4d62cf3439726ef3af53ee4ccc0b8328",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/weight_forward.rs",
+        "baseline_sha256": "dadb00544ecbb080bc1d480b2aa9165900d25c135627dad8b04b02a39037a161",
+        "proposed_sha256": "dadb00544ecbb080bc1d480b2aa9165900d25c135627dad8b04b02a39037a161",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/weight_tensor.rs",
+        "baseline_sha256": "318efe7eae126cc567457eaf42b9269bef5fcadbdebb52c988bd8bd437c6bad9",
+        "proposed_sha256": "318efe7eae126cc567457eaf42b9269bef5fcadbdebb52c988bd8bd437c6bad9",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/weight_artifact.rs",
+        "baseline_sha256": "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2",
+        "proposed_sha256": "1227afbc79779480b06207e6171d88226cf3da76675680c65c8ec0825e11d0d2",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/weight_config.rs",
+        "baseline_sha256": "13c2a3c98298ca270e73c8181c52107bbf6ac1a9ad34e2b9e725f8957177b9f5",
+        "proposed_sha256": "13c2a3c98298ca270e73c8181c52107bbf6ac1a9ad34e2b9e725f8957177b9f5",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/rea_files.rs",
+        "baseline_sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11",
+        "proposed_sha256": "a4c920dd16647f3a61cbf1f9e68b9510ae123d2d7b2a8fd6b72f13ec147f0d11",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/rea_model.rs",
+        "baseline_sha256": "c7142c3ad85166e5c0a0c41213034053cc12277ffadb05ae9c4c713d77d5cf8c",
+        "proposed_sha256": "abd1faa7234c9fa2e9695fadbf5ae49c0b7b6a76c20cbe15425437f4205bff3e",
+        "changed": true
+      },
+      {
+        "path": "src/mcp/rea_evidence.rs",
+        "baseline_sha256": "6586a51457a711ede1ce44c64a61f77b39d9fecffa460260d35951bbd53e7b18",
+        "proposed_sha256": "6586a51457a711ede1ce44c64a61f77b39d9fecffa460260d35951bbd53e7b18",
+        "changed": false
+      },
+      {
+        "path": "src/mcp/weight_guard_journal.rs",
+        "baseline_sha256": "5fa9401a36da620e7fb2f2d78c383d8348f7c157739f97ff6a5f116b1f27b78c",
+        "proposed_sha256": "5fa9401a36da620e7fb2f2d78c383d8348f7c157739f97ff6a5f116b1f27b78c",
+        "changed": false
+      },
+      {
+        "path": "Cargo.toml",
+        "baseline_sha256": "bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f",
+        "proposed_sha256": "bf00111f6ec88df9df4d0d1d14c125a64ce4f6bdc6724ba20e70498f56dcae7f",
+        "changed": false
+      },
+      {
+        "path": "Cargo.lock",
+        "baseline_sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+        "proposed_sha256": "1509860cac0e7f26e6a845edfec1c87ae3bd92380ecaa357457e5263e861d631",
+        "changed": false
+      }
+    ],
+    "guard_journal_effect": "canonical_request includes named rea_model SHA; same request/roots/state now derives a different wgj1 intent-derived journal ID. Historical journals are retained and are not same-record reconciliation under this build.",
+    "cohort_five_file_implementation": {
+      "baseline": "5234a3e70de72e20b13fb8542daf562c63662f729a8576e6d244ac69d29da7e1",
+      "proposed": "443e46192abb002d31c0968d90acadce06b48e6122c5086fe009b4be3b9f99d8"
+    },
+    "gzip_eight_file_implementation": {
+      "baseline": "eec1da5c3eca108f6096e5da3ee58577b3f89055dbc9b971d888ba9cb97f2025",
+      "proposed": "63724ac4a1af735bad4280d2143364716f7b486a5e1380d3c62486ac42fffc02"
+    },
+    "saved_head_and_Q147_implementation": {
+      "weight_saved_head.rs": {
+        "baseline": {
+          "files": [
+            "weight_saved_head.rs",
+            "weight_saved_head_batch.rs",
+            "weight_saved_head_screen.rs",
+            "weight_saved_head_kernel.rs",
+            "weight_saved_head_data.rs",
+            "weight_artifact_cohort.rs",
+            "weight_artifact_hia_patch.rs"
+          ],
+          "sha256": "85baf7993e37e29479d5294fcf015fb096470164b4f392cb4972a29c23901c66"
+        },
+        "proposed": {
+          "files": [
+            "weight_saved_head.rs",
+            "weight_saved_head_batch.rs",
+            "weight_saved_head_screen.rs",
+            "weight_saved_head_kernel.rs",
+            "weight_saved_head_data.rs",
+            "weight_artifact_cohort.rs",
+            "weight_artifact_hia_patch.rs"
+          ],
+          "sha256": "cfb1d894b2a6ca3bcd6f7efe96f9929762e0bc85870dd48b63032a91f5895191"
+        },
+        "changed": true
+      },
+      "weight_q147_kkt.rs": {
+        "baseline": {
+          "files": [
+            "weight_q147_kkt.rs",
+            "weight_q147_kkt_data.rs",
+            "weight_q147_kkt_kernel.rs",
+            "weight_q147_kkt_problem.json",
+            "weight_q147_kkt_witness.json",
+            "weight_artifact_cohort.rs",
+            "weight_artifact_hia_patch.rs"
+          ],
+          "sha256": "cae94f53d57f6661891024cf275adb0933cb6c31ba0b39bfae7aeffd42595345"
+        },
+        "proposed": {
+          "files": [
+            "weight_q147_kkt.rs",
+            "weight_q147_kkt_data.rs",
+            "weight_q147_kkt_kernel.rs",
+            "weight_q147_kkt_problem.json",
+            "weight_q147_kkt_witness.json",
+            "weight_artifact_cohort.rs",
+            "weight_artifact_hia_patch.rs"
+          ],
+          "sha256": "4774ca913d7e4ccc9e64086a3947808bb140148eee250ebed41fff323f6a103c"
+        },
+        "changed": true
+      }
+    },
+    "all_existing_receipts_retain_their_original_implementation_identities": true,
+    "named_source_scopes_are_not_full_binary_execution_closures": true
+  },
+  "limitations": [
+    "This supplementary review does not execute Rust, nextest, compiler, MCP, HIA, models or trading actions.",
+    "The future size assertion is a direct layout regression guard; it is not a proof of every surrounding call stack size.",
+    "Moving a buffer to a Vec preserves admitted byte/hash logic but changes allocation behavior; the exact new binary needs its own qualification.",
+    "The source move preserves public request/response fields; compiled schema/binary verification remains with the separately running targeted job.",
+    "The two ancillary overlays are compared against the retained old v2 snapshot by the driver, not claimed to be additional production Rust changes.",
+    "Historical all-features/no-default/release/Clippy failures and incomplete gates cannot be relabeled as passed from a targeted filter.",
+    "Old owner/source pin restoration does not mean all consumer/journal identities remain unchanged."
+  ],
+  "review_execution_counts": {
+    "Rust_build": 0,
+    "Rust_test": 0,
+    "MCP": 0,
+    "native_kernel": 0,
+    "model": 0,
+    "solver": 0,
+    "training": 0,
+    "live_mutation": 0
+  }
+}
