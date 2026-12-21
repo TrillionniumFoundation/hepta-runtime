@@ -1,0 +1,95 @@
+{
+  "schema": "hepta.root.direction-fix-build.admission.v47",
+  "admitted": true,
+  "scope": "one create-only 723-file source materialization and one locked offline Cargo lib no-run build of reviewed direction-aware consumer; no tests/native/model/DP",
+  "source_review": "root full 497-line final driver, full change diff, protocol/request, original failed gate and both overlay source diffs read; 723 source maps independently compared; exactly two changed paths",
+  "preparation_pins": [
+    {
+      "path": "/home/agent/wsp601614-hia-reconcile-20261221-v1/direction_fix_build_preparation_v4/build_direction_fix_once.py",
+      "bytes": 25855,
+      "sha256": "1a04a75497e064b6a5434302a11842ca29bc92bc36c4c9cb8be5d9c2150918cb"
+    },
+    {
+      "path": "/home/agent/wsp601614-hia-reconcile-20261221-v1/direction_fix_build_preparation_v4/PROTOCOL_FROZEN.json",
+      "bytes": 30641,
+      "sha256": "1f623e52cc4d7d3a03d8ad3c189d38f20fe08349e54bf30552e690906e856551"
+    },
+    {
+      "path": "/home/agent/wsp601614-hia-reconcile-20261221-v1/direction_fix_build_preparation_v4/REQUEST_FROZEN.json",
+      "bytes": 717,
+      "sha256": "1b7a599db59d786b91b35bf622fe8d1e2f56b975d215ea2b05c97c9c678ec437"
+    },
+    {
+      "path": "/home/agent/wsp601614-hia-reconcile-20261221-v1/direction_fix_build_preparation_v4/BUILD_V3_TO_DIRECTION_V4.patch",
+      "bytes": 11244,
+      "sha256": "43f8daf8f38fd1df077d6ce0adb951f7aed884afdbd2dfa4b9be029b8866838d"
+    },
+    {
+      "path": "/home/agent/wsp601614-hia-reconcile-20261221-v1/direction_fix_build_preparation_v4/SOURCE_MANIFEST_EXPECTED.json",
+      "bytes": 126348,
+      "sha256": "e1e3b08afa7a42bdbb155ad7b0be58cb471b4456c80af28928320ee4994edc23"
+    },
+    {
+      "path": "/home/agent/wsp601614-hia-reconcile-20261221-v1/direction_fix_build_preparation_v4/REMOTE_STAGING_TERMINAL.json",
+      "bytes": 1968,
+      "sha256": "4ba343fe44c4608b4b10521b3a71a9e861175663f9af8bb3037f336d70c44457"
+    },
+    {
+      "path": "/home/agent/wsp601614-hia-reconcile-20261221-v1/direction_fix_build_preparation_v4/REMOTE_PREEXECUTION_STATE_ORIGINALS.json",
+      "bytes": 1094,
+      "sha256": "bf7c522e1c00dbab78f48ff0f73a87ff6dacd2e136a237f79cc68739bba6dd6b"
+    }
+  ],
+  "budgets": {
+    "source_materializations": 1,
+    "cargo_starts": 1,
+    "tests": 0,
+    "HIA_native": 0,
+    "models": 0,
+    "DP": 0
+  },
+  "limits": {
+    "cargo_child_AS_bytes": 10737418240,
+    "cargo_child_FSIZE_bytes": 1073741824,
+    "cargo_child_affinity": [
+      0,
+      1
+    ],
+    "cargo_child_per_process_CPU_soft_hard": [
+      600,
+      601
+    ],
+    "cargo_kill_grace_seconds": 5,
+    "cargo_wall_seconds": 500,
+    "cgroup_CPU_quota_percent": 200,
+    "cgroup_memory_max_bytes": 12884901888,
+    "driver_alarm_seconds_after_claim": 600,
+    "minimum_MemAvailable_bytes": 15032385536,
+    "minimum_disk_available_bytes": 4294967296,
+    "no_driver_per_process_CPU_cap_claimed": true,
+    "outer_process_timeout_seconds": 650,
+    "retained_test_binary_max_bytes": 536870912,
+    "stderr_stored_limit_bytes": 8388608,
+    "stdout_stored_limit_bytes": 8388608
+  },
+  "old_failure_preserved": true,
+  "retry_after_unknown": false,
+  "production_changes": 0,
+  "venue_reason": "reuse original pinned Rust toolchain, complete 723-source closure, 360 offline crates and exclusive shared cache on configured desktop; native consumer correctness build, not model training",
+  "request": {
+    "args": [
+      "-I",
+      "/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-direction-fix-20261221-v1/build_direction_fix_once.py",
+      "/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-direction-fix-20261221-v1/BUILD_PROTOCOL_V4.json",
+      "1f623e52cc4d7d3a03d8ad3c189d38f20fe08349e54bf30552e690906e856551"
+    ],
+    "cpu_quota_percent": 200,
+    "cwd": "/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-direction-fix-20261221-v1",
+    "executable": "/usr/bin/python3.12",
+    "host": "desktop",
+    "idempotency_key": "wsp601614-real24-value-owner-direction-fix-build-20261221-v1",
+    "memory_max_bytes": 12884901888,
+    "nice": 10,
+    "timeout_seconds": 650
+  }
+}

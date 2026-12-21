@@ -1,0 +1,90 @@
+--- V4/build_direction_fix_once.py
++++ V5/build_test_path_fix_once.py
+@@ -13,9 +13,9 @@
+ import time
+ from pathlib import Path
+ 
+-KEY = 'wsp601614-real24-value-owner-direction-fix-build-20261221-v1'
+-ROOT = Path('/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-direction-fix-20261221-v1')
+-BASE_SOURCE = Path('/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-20261220-v1/runtime')
++KEY = 'wsp601614-real24-value-owner-test-path-fix-build-20261221-v1'
++ROOT = Path('/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-test-path-fix-20261221-v1')
++BASE_SOURCE = Path('/home/qian-qi/.local/state/hepta-research/wsp601614-real24-value-owner-direction-fix-20261221-v1/runtime')
+ SOURCE = ROOT / 'runtime'
+ CACHE = Path('/home/qian-qi/.local/state/hepta-research/wsp2a7-hia-f32-owner-20261217-v1')
+ TOOLCHAIN = Path('/home/qian-qi/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu')
+@@ -102,7 +102,7 @@
+     return hash_file(path, limit)
+ 
+ 
+-def source_closure(pin, expected_root=SOURCE, expected_bytes=18502355,
++def source_closure(pin, expected_root=SOURCE, expected_bytes=18502323,
+                    expected_implementation='9573c412241ad341b166d24a754659de182bcd1bbcbedba56a6bd9a10309e27a'):
+     m = exact_json(pin, 256 << 10)
+     need(m['schema'] == 'hepta.real24-value-owner.source-closure.v1' and m['source_root'] == str(expected_root), 'source scope')
+@@ -142,9 +142,8 @@
+          'complete old/new source counts')
+     need(set(old_rows) == set(new_rows), 'unchanged complete source path set')
+     overlays = {e['relative_path']: e['file'] for e in protocol['source_overlays']}
+-    need(set(overlays) == {'src/mcp/weight_saved_rawmass_value_gate.rs',
+-                           'src/mcp/weight_artifact_f64_gzip_tests.rs'}, 'only two frozen overlays')
+-    need({p for p in old_rows if old_rows[p] != new_rows[p]} == set(overlays), 'exact two changed paths')
++    need(set(overlays) == {'src/mcp/weight_artifact_f64_gzip_tests.rs'}, 'only one frozen test overlay')
++    need({p for p in old_rows if old_rows[p] != new_rows[p]} == set(overlays), 'exact one changed test path')
+     for rel, pin in overlays.items():
+         checked(pin, 64 << 10)
+         need(pin['bytes'] == new_rows[rel]['bytes'] and pin['sha256'] == new_rows[rel]['sha256'], 'overlay target identity')
+@@ -394,7 +393,7 @@
+ def main():
+     os.umask(0o077)
+     start, cpu = time.monotonic(), time.process_time()
+-    result = {'schema': 'hepta.real24-owner.lib-test-build.v4', 'key': KEY, 'passed': False,
++    result = {'schema': 'hepta.real24-owner.lib-test-build.v5', 'key': KEY, 'passed': False,
+               'cargo_dispatch_intents': 0, 'cargo_start_returned': False, 'new_test_native_model_DP': 0,
+               'automatic_retry': False, 'binary_executed': False,
+               'source_materialization_intents': 0, 'source_materialization_returned': False}
+@@ -411,7 +410,7 @@
+         raw = protocol_path.read_bytes()
+         need(len(raw) <= 256 << 10 and hashlib.sha256(raw).hexdigest() == sys.argv[2], 'protocol bytes')
+         protocol = json.loads(raw)
+-        need(protocol['schema'] == 'hepta.real24-owner.lib-test-build-protocol.v4' and protocol['key'] == KEY, 'protocol identity')
++        need(protocol['schema'] == 'hepta.real24-owner.lib-test-build-protocol.v5' and protocol['key'] == KEY, 'protocol identity')
+         need(protocol['cargo_argv'] == ARGV and protocol['cargo_environment'] == ENVIRONMENT, 'exact Cargo request')
+         need(protocol['root_admission_required'] is True and protocol['budgets'] == {'source_materializations': 1, 'cargo_starts': 1, 'tests': 0, 'HIA_native': 0, 'models': 0, 'DP': 0}, 'budget')
+         checked(protocol['driver'], 64 << 10)
+@@ -429,10 +428,21 @@
+         lock_fd = os.open(protocol['cache_lock']['path'], os.O_RDONLY | os.O_NOFOLLOW)
+         fcntl.flock(lock_fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+         prep = exact_json(protocol['base_source_preparation_result'], 4096)
+-        need(prep['passed'] is True and prep['created_source_files'] == 723 and prep['new_build_test_native_model_DP'] == 0, 'original source preparation')
++        need(prep['key'] == 'wsp601614-real24-value-owner-direction-fix-build-20261221-v1'
++             and prep['files_created'] == 723 and prep['bytes_created'] == 18502355
++             and prep['new_build_test_native_model_DP'] == 0, 'completed V4 source materialization')
++        failed = exact_json(protocol['base_failed_build_result'], 64 << 10)
++        need(failed['key'] == prep['key'] and failed['passed'] is False
++             and failed['cargo_exit_code'] == 101 and failed['cargo_dispatch_intents'] == 1
++             and failed['cargo_start_returned'] is True and failed['cargo_supervision_error'] is None
++             and failed['new_test_native_model_DP'] == 0 and failed['source_materialization_returned'] is True
++             and failed['source_before'] == failed['source_after']
++             and failed['source_after'] == {'files':723,'bytes':18502355,
++                 'implementation_sha256':'9573c412241ad341b166d24a754659de182bcd1bbcbedba56a6bd9a10309e27a'},
++             'actual failed V4 build and retained source identity')
+         result['host_before'] = environment_check(protocol)
+-        result['base_source_before'] = source_closure(protocol['base_source_manifest'], BASE_SOURCE, 18497846,
+-                                                     '9753638303b3a70c6b32fe4ff6b0eca3f22dd20bf3c45ac35f1613cbc08ff678')
++        result['base_source_before'] = source_closure(protocol['base_source_manifest'], BASE_SOURCE, 18502355,
++                                                     '9573c412241ad341b166d24a754659de182bcd1bbcbedba56a6bd9a10309e27a')
+         result['preserved_before'] = [checked(q) for q in protocol['preserved_file_pins']]
+         result['registry_before'] = registry_check(protocol['registry_manifest'])
+         result['source_materialization'] = materialize_fresh_source(protocol, result)
+@@ -445,8 +455,8 @@
+     finally:
+         if claimed:
+             if protocol is not None:
+-                for name, fn in [('base_source_after', lambda: source_closure(protocol['base_source_manifest'], BASE_SOURCE, 18497846,
+-                                          '9753638303b3a70c6b32fe4ff6b0eca3f22dd20bf3c45ac35f1613cbc08ff678')),
++                for name, fn in [('base_source_after', lambda: source_closure(protocol['base_source_manifest'], BASE_SOURCE, 18502355,
++                                          '9573c412241ad341b166d24a754659de182bcd1bbcbedba56a6bd9a10309e27a')),
+                                  ('source_after', lambda: source_closure(protocol['source_manifest'])),
+                                  ('registry_after', lambda: registry_check(protocol['registry_manifest'])),
+                                  ('host_after', lambda: environment_check(protocol)),
