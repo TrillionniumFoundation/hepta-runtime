@@ -165,7 +165,7 @@ fn declared_source_digest_binds_the_complete_wrapper_bytes_only() {
 		"../../research/hia/finite_open_interval/finite_open_interval_owned_v1.hepta"
 	);
 	assert_eq!(
-		format!("{:x}", Sha256::digest(source)),
+		super::super::digest_hex(&Sha256::digest(source)),
 		DECLARED_CORE_SOURCE_SHA256
 	);
 }
