@@ -159,7 +159,10 @@ fn retirement_previous_v2_ack_requires_existing_fence_and_keeps_qualified_identi
 				json!(RETIREMENT_CURRENT_CLOSURE_SHA256),
 			),
 			("qualified_current_start_helper_sha256", json!(other_start)),
-			("qualified_current_start_closure_sha256", json!(other_closure)),
+			(
+				"qualified_current_start_closure_sha256",
+				json!(other_closure),
+			),
 		] {
 			let mut mixed = value.clone();
 			mixed[key] = replacement;
