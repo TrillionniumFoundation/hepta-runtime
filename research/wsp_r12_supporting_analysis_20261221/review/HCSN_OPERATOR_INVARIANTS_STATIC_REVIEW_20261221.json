@@ -1,0 +1,69 @@
+{
+  "blocking_findings": [],
+  "delivery": "Local review for root final report archive. No edit to reviewed document, old ledger, or experiment artifacts.",
+  "findings": [
+    {
+      "item": "Boundary convex update",
+      "passed": true,
+      "reason": "DT=TAU/AGE=(1/10)/8=1/80 and RELAXATION=3/2 imply coefficient3/160 on target and157/160 on old boundary; sigmoid target stays within[-9/20,-1/20] for finite ideal drive. Target-old span<=2/5 gives |v|<=3/5. Initial-state sigmoid supplies the inductive base."
+    },
+    {
+      "item": "Explicit transport nonnegativity",
+      "passed": true,
+      "reason": "D=(1/4)^2/2=1/32 and dx=1/20 give D/dx^2=25/2. With |mu-v|<=11/10, each rate lies in[3/2,47/2], sum25. Source endpoint replaces missing neighbor rate by kill25, so max outgoing<=97/2 and stay>=63/160. Bound is conservative for one endpoint but valid for both."
+    },
+    {
+      "item": "Mass accounting",
+      "passed": true,
+      "reason": "Original law_step removes bottom F and top G from active; F enters new age[7], G accumulates in inherited escape. Only old age[0] is deposited into active at b_new, then old age[1..7] shifts. Consequently A+=A-F-G+R, W+=W-R+F, E+=E+G with no double release. Applies to ideal nonnegative unit-mass state."
+    },
+    {
+      "item": "B3 domain and partition",
+      "passed": true,
+      "reason": "RESET1/5 and invariant boundary interval give gap[1/4,13/20], strictly within deposit(1/10,19/10). t belongs[0,1); four cardinal cubic weights are nonnegative and sum1. Original source additionally normalizes floating total. Deposit uses b_new exactly as described."
+    },
+    {
+      "item": "Eight feature domain",
+      "passed": true,
+      "reason": "Source features[0..4] average normalized upper-cell boundaries and features[4..8] use final normalized upper-cell boundaries. Ideal boundary interval implies each feature in[-1,1]. Statement does not assert the same literal bound for arbitrary tolerated F64 states or a complete rounding proof."
+    },
+    {
+      "item": "Interpretation and proof boundary",
+      "passed": true,
+      "reason": "Document explicitly distinguishes ideal rational constants from F64 approximations, conditional Q23/B=2 proof from this source reasoning, physical validity from task utility, and logit additivity from accuracy interaction. It does not claim novel invariants, unseen-data benefit, or mechanism causality."
+    }
+  ],
+  "frozen_source": {
+    "bytes": 18313,
+    "path": "/home/agent/wsp_hcsn_aligned_ten_preparation_20261221_r2/actual/complete/source/hcsn_qvi.rs",
+    "sha256": "dd67a32894130ac8ea3eac4e6252ba662015fcd0bce209b972b763ed056fed28"
+  },
+  "nonblocking_notes": [
+    {
+      "text": "The convex-update induction uses Model::step target construction. law_step alone receives an externally supplied velocity and checks the resulting boundary; arbitrary valid-magnitude velocity need not yield an invariant boundary without that check. The document already conditions its derivation on the original target/update structure.",
+      "topic": "law_step as standalone public API"
+    },
+    {
+      "text": "State::validate permits small negative mass and boundary tolerance in actual F64. Ideal nonnegativity assertions should remain ideal, as the document currently states; do not promote the exact rational margins to an all-machine execution theorem.",
+      "topic": "Tolerance"
+    }
+  ],
+  "review_type": "Independent source and mathematical reasoning only; no data-dependent arithmetic program executed.",
+  "reviewed_document": {
+    "bytes": 5498,
+    "path": "/workspace/scratch/4e1fca64878e/root_recovery3/Hepta_HCSN_Operator_Invariants_20261221_ZH.md",
+    "sha256": "33601afff0ab6fdfdb3982eb4b9c2bce7ef24941e89d9348005819919dfb6ce0"
+  },
+  "schema": "hcsn.operator_invariants.independent_static_review.v1",
+  "scientific_calls": {
+    "fixture_execution": 0,
+    "framework_import": 0,
+    "head_forward": 0,
+    "labels_read": 0,
+    "law_DP": 0,
+    "model_forward": 0,
+    "new_candidate": 0,
+    "optimizer": 0
+  },
+  "status": "PASS_WITH_STATED_IDEAL_ARITHMETIC_SCOPE"
+}
