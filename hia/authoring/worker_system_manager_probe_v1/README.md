@@ -18,8 +18,9 @@ The dedicated prefix keeps this component experiment outside the existing
 Rust workflow's broad `experiment/**` trigger. No original CI filter changes.
 
 The unchanged production base is Runtime
-`20d53862ccc10effe84612f248a9514c752c30e2`. This observer correction is based
-on the original experiment commit `45ff4e1a569fdff5efff22995c70c74f796d3071`.
+`20d53862ccc10effe84612f248a9514c752c30e2`. This evidence-only correction is
+based on experiment commit `9c5ffac8f3bcccf65b524df013132be8b7870be0`, whose
+parent is the original `45ff4e1a569fdff5efff22995c70c74f796d3071` experiment.
 The original selected Worker sealer and exec diagnostic implementation is
 imported after checking its complete SHA-256. The original launcher,
 terminal observer and Worker qualification workflow are separately pinned and
@@ -84,7 +85,8 @@ original in-namespace LSM, namespace, capability and read-only-mount checks.
 Linux namespace-link reads use `PTRACE_MODE_READ_FSCREDS`, which can refuse
 an ordinary caller across a system-manager-created user namespace even with
 matching numeric UID. This source-level restriction motivated the narrower
-outer reader; actual hosted-runner admission still requires a new component run.
+outer reader. The 9c5 run recorded successful ordinary-UID live binding, but
+the complete component observer still failed as described below.
 
 After the original supervisor and native wait have completed, the observer
 accepts one of two explicitly different terminal observations, twice around
@@ -109,6 +111,16 @@ and kernfs returns `ENODEV` when a new read cannot acquire an active reference
 to the removed original object. A missing pathname or empty `ControlGroup`
 alone satisfies neither observation. The driver never uses `st_nlink=0` as
 removal evidence because kernfs can recompute the directory's link count.
+
+Before validating each terminal observation, the driver now saves the exact
+sample it will judge: both original descriptors' readlink/device/inode/mount
+values, the original events reread or its actual error, and the exact-path
+reopen result. Reopened descriptors are closed even when metadata reads fail.
+Each complete snapshot is limited to 32 KiB and saved atomically both as a
+separate artifact file and in the final report; over-limit or failed evidence
+writes refuse the component. Each operation is sampled once, including on
+failure. This changes evidence retention only: all 9c5 success conditions,
+including both required `(deleted)` suffixes, remain in force.
 
 The driver then cleans up only the original unit. It retains complete per-command streams,
 the original native streams, source identities, before/after host restriction
@@ -139,6 +151,20 @@ did complete. No qualification flag is retroactively changed by this correction.
 Original artifact `17455819240` is 15,263 bytes with SHA-256
 `ff2c392081fc8c45d1950b86bf32892d8bd056067b4304a50532582330c71cd1`.
 
+The subsequent exact 9c5 run
+[50850655017](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50850655017)
+also remains FAILED. Ordinary UID 1001 successfully bound supervisor PID
+2169/start 3477 and both original cgroup descriptors before acknowledging
+readiness. Native PID 2173 then completed the same sealed execution and
+isolation observations. The outer observer reached `ENODEV` from seeking the
+original events descriptor, then refused the requirement that both descriptor
+links end with `(deleted)`. The actual failing link strings were not retained
+in that version, so neither their contents nor which link failed is inferred.
+The pathname reopen was not reached. This correction records those missing
+values without relaxing that refusal. Original artifact `17459527503` is
+17,987 bytes with SHA-256
+`892c7f30291eba733ecf7a0fe6e2caab4880b83750da5b9eb396fdb8db4b6a48`.
+
 ## Claims deliberately kept false
 
 Every report keeps Worker qualification, original user-manager route
@@ -156,7 +182,7 @@ diagnostic neither implements nor authorizes that installation.
 ## Offline controls
 
 `python3 -B hia/authoring/worker_system_manager_probe_v1/source_tests.py` runs
-44 offline tests. They never create a systemd unit, execute the ELF, or change
+48 offline tests. They never create a systemd unit, execute the ELF, or change
 host policy. They cover source/owner refusal, actual-versus-requested isolation,
 complete original unit observation, native birth/output framing, timeout
 cleanup and preservation of both partial streams without truncation or PASS.
@@ -175,6 +201,9 @@ identity behavior. It does not remove a cgroup or qualify cgroup kernel behavior
 The outer-reader controls also refuse missing owner fields, required-file
 permission failures, owner/cgroup drift and PID reuse during an observation;
 they verify that no cross-userns namespace-link read is attempted.
+The evidence-retention controls require the original bad-link refusal while
+checking that exact sampled values were already saved, preserve original
+descriptor permission errors, and refuse oversized or unwritable snapshots.
 
 ## Primary platform references
 

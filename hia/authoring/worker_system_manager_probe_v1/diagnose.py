@@ -383,47 +383,104 @@ class OriginalCgroup:
                     failures.append(name + ": " + repr(error))
         require(not failures, "original cgroup descriptor cleanup failed: " + repr(failures))
 
-    def observe_terminal(self):
-        directory = fd_identity(self.directory)
-        stream = fd_identity(self.stream)
+    def observe_terminal(self, record=None):
+        # Observe each operation once and persist those exact values before
+        # evaluating any success condition. Refusal must not erase evidence.
+        errors = {}
+        snapshot = {"schema": "hia.system-manager.terminal-observation.v1",
+                    "cgroup_path": self.path, "started_monotonic": time.monotonic()}
+
+        def failed(error):
+            return {"type": type(error).__name__, "message": str(error),
+                    "errno": getattr(error, "errno", None)}
+
+        def observe(name, action):
+            try:
+                snapshot[name] = action()
+            except BaseException as error:
+                errors[name] = error
+                snapshot[name] = {"error": failed(error)}
+
+        observe("directory", lambda: fd_identity(self.directory))
+        observe("events_fd", lambda: fd_identity(self.stream))
+        observe("events_read", lambda: read_events(self.stream))
+        snapshot["path_reopen"] = {"opened": False}
+        reopened = None
+        try:
+            reopened = open_cgroup(self.path)
+            snapshot["path_reopen"]["opened"] = True
+            info = os.fstat(reopened)
+            snapshot["path_reopen"].update(device=info.st_dev, inode=info.st_ino)
+        except BaseException as error:
+            errors["path_reopen"] = error
+            snapshot["path_reopen"]["error"] = failed(error)
+        finally:
+            if reopened is not None:
+                try:
+                    os.close(reopened)
+                except BaseException as error:
+                    errors["path_close"] = error
+                    snapshot["path_reopen"]["close_error"] = failed(error)
+        snapshot["finished_monotonic"] = time.monotonic()
+        if record is not None:
+            record(snapshot)
+
+        for name in ("directory", "events_fd"):
+            if name in errors:
+                raise errors[name]
+        directory, stream = snapshot["directory"], snapshot["events_fd"]
         for current, original in ((directory, self.initial["directory"]),
                                   (stream, self.initial["events_fd"])):
             require(all(current[key] == original[key] for key in
                         ("device", "inode", "mode", "mount_id")),
                     "bound original cgroup descriptor identity changed")
         result = {"directory": directory, "events_fd": stream}
-        try:
-            current_events = read_events(self.stream)
-        except OSError as error:
-            # ENOENT alone never proves emptiness. Both pinned original objects
-            # must be kernel-deleted, and the original events fd must be dead.
+        if "events_read" in errors:
+            error = errors["events_read"]
+            if not isinstance(error, OSError):
+                raise error
+            # The v4 success conditions are deliberately unchanged. Capturing
+            # a missing path or ENODEV does not make either condition pass.
             require(error.errno == errno.ENODEV, "original events unavailable without kernel removal")
             require(directory["link"] == self.initial["directory"]["link"] + " (deleted)"
                     and stream["link"] == self.initial["events_fd"]["link"] + " (deleted)",
                     "original cgroup removal is not bound to both live-opened descriptors")
-            try:
-                replacement = open_cgroup(self.path)
-            except FileNotFoundError as missing:
-                require(missing.errno == errno.ENOENT, "original cgroup path observation differs")
-            else:
-                os.close(replacement)
+            if snapshot["path_reopen"]["opened"]:
+                if "path_close" in errors:
+                    raise errors["path_close"]
                 raise Refusal("original cgroup path was reused or still exists after kernel removal")
+            missing = errors["path_reopen"]
+            if not isinstance(missing, FileNotFoundError):
+                raise missing
+            require(missing.errno == errno.ENOENT, "original cgroup path observation differs")
             result.update(state="removed_original_kernel_object", events_read_errno=errno.ENODEV,
                           original_path_errno=errno.ENOENT)
         else:
+            current_events = snapshot["events_read"]
             require(directory["link"] == self.initial["directory"]["link"]
                     and stream["link"] == self.initial["events_fd"]["link"],
                     "retained original cgroup descriptor path changed")
-            retained = open_cgroup(self.path)
-            try:
-                info = os.fstat(retained)
-                require((info.st_dev, info.st_ino) == (directory["device"], directory["inode"]),
-                        "original cgroup path now names a replacement")
-            finally:
-                os.close(retained)
+            if "path_reopen" in errors:
+                raise errors["path_reopen"]
+            retained = snapshot["path_reopen"]
+            require((retained["device"], retained["inode"]) == (directory["device"], directory["inode"]),
+                    "original cgroup path now names a replacement")
+            if "path_close" in errors:
+                raise errors["path_close"]
             require(current_events["populated"] == "0", "original unit still contains live work")
             result.update(state="retained_empty_original", events=current_events)
         return result
+
+
+def record_terminal_observation(output, report, snapshot):
+    raw = json.dumps(snapshot, sort_keys=True, indent=2).encode() + b"\n"
+    require(len(raw) <= 32768, "complete terminal observation exceeds fixed bound")
+    records = report.setdefault("terminal_observations", [])
+    require(len(records) < 2, "unexpected extra terminal observation")
+    filename = "cgroup-terminal-" + str(len(records) + 1) + ".json"
+    save(output / filename, snapshot)
+    records.append({"file": filename, "bytes": len(raw), "sha256": sha(raw),
+                    "observation": snapshot})
 
 
 def binding_ack(ready, ready_sha256):
@@ -942,12 +999,13 @@ def driver(runtime, expected, output):
                 and observed["pid"] == ready["pid"]
                 and observed["invocation_id"] == invocation,
                 "completed supervisor differs from original live binding")
-        first = pinned.observe_terminal()
+        record_terminal = lambda value: record_terminal_observation(output, report, value)
+        first = pinned.observe_terminal(record=record_terminal)
         verify_unit(props, config, observed, cgroup_observation=first)
         last_props = show(unit, output, report, "unit-retained",
                           timeout=min(5, remaining(deadline)))
         bind_invocation(last_props, config, invocation)
-        second = pinned.observe_terminal()
+        second = pinned.observe_terminal(record=record_terminal)
         verify_unit(last_props, config, observed, cgroup_observation=second)
         require(first["state"] == second["state"], "original cgroup terminal observation changed")
         report["original_cgroup_after_exit"] = {"first": first, "second": second,

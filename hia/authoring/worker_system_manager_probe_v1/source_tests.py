@@ -432,7 +432,9 @@ class ComponentSourceTests(unittest.TestCase):
                     mock.patch.object(probe, "open_cgroup") as reopen:
                 with self.assertRaises(probe.Refusal):
                     pinned.observe_terminal()
-            reopen.assert_not_called()
+            # The failure remains required; the exact-path read is now also
+            # attempted before validation so rejection retains that evidence.
+            reopen.assert_called_once_with(pinned.path)
 
     def test_removed_cgroup_refuses_arbitrary_missing_permission_or_io_error(self):
         for code in (errno.ENOENT, errno.EACCES, errno.EIO, errno.EBADF):
@@ -440,7 +442,8 @@ class ComponentSourceTests(unittest.TestCase):
             identities = [dict(pinned.initial[key], link=pinned.initial[key]["link"] + " (deleted)")
                           for key in ("directory", "events_fd")]
             with self.subTest(code=code), mock.patch.object(probe, "fd_identity", side_effect=identities), \
-                    mock.patch.object(probe, "read_events", side_effect=OSError(code, "not release evidence")):
+                    mock.patch.object(probe, "read_events", side_effect=OSError(code, "not release evidence")), \
+                    mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")):
                 with self.assertRaisesRegex(probe.Refusal, "without kernel removal"):
                     pinned.observe_terminal()
 
@@ -596,6 +599,71 @@ class ComponentSourceTests(unittest.TestCase):
                 with self.assertRaisesRegex(probe.Refusal, "process owner"):
                     probe.process_identity(31)
 
+    def test_refused_terminal_link_check_persists_exact_sample_before_validation(self):
+        # These are both possible synthetic spellings, not a reconstruction of
+        # the unrecorded strings from the 9c5 run. Both retain the v4 refusal.
+        for deleted_key in ("directory", "events_fd", None):
+            pinned = pinned_fixture()
+            identities = {key: dict(pinned.initial[key]) for key in ("directory", "events_fd")}
+            if deleted_key is not None:
+                identities[deleted_key]["link"] += " (deleted)"
+            report = {}
+            with self.subTest(deleted_key=deleted_key), tempfile.TemporaryDirectory() as directory:
+                output = Path(directory)
+                with mock.patch.object(probe, "fd_identity", side_effect=[identities["directory"], identities["events_fd"]]), \
+                        mock.patch.object(probe, "read_events", side_effect=OSError(errno.ENODEV, "original seek refused")), \
+                        mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "original path absent")):
+                    with self.assertRaisesRegex(probe.Refusal, "not bound to both live-opened"):
+                        pinned.observe_terminal(record=lambda value: probe.record_terminal_observation(output, report, value))
+                self.assertEqual(len(report["terminal_observations"]), 1)
+                record = report["terminal_observations"][0]
+                raw = (output / record["file"]).read_bytes()
+                self.assertEqual(len(raw), record["bytes"])
+                self.assertEqual(probe.sha(raw), record["sha256"])
+                observed = json.loads(raw)
+                self.assertEqual(observed, record["observation"])
+                self.assertEqual(observed["directory"], identities["directory"])
+                self.assertEqual(observed["events_fd"], identities["events_fd"])
+                self.assertEqual(observed["events_read"]["error"]["errno"], errno.ENODEV)
+                self.assertEqual(observed["path_reopen"]["error"]["errno"], errno.ENOENT)
+                self.assertFalse(observed["path_reopen"]["opened"])
+                self.assertNotIn("state", observed)
+
+    def test_terminal_required_descriptor_error_is_recorded_then_raised(self):
+        pinned = pinned_fixture()
+        report = {}
+        denied = PermissionError(errno.EACCES, "original directory metadata denied")
+        with tempfile.TemporaryDirectory() as directory:
+            output = Path(directory)
+            with mock.patch.object(probe, "fd_identity", side_effect=[denied, pinned.initial["events_fd"]]), \
+                    mock.patch.object(probe, "read_events", side_effect=OSError(errno.ENODEV, "dead")), \
+                    mock.patch.object(probe, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")):
+                with self.assertRaises(PermissionError) as failure:
+                    pinned.observe_terminal(record=lambda value: probe.record_terminal_observation(output, report, value))
+            self.assertIs(failure.exception, denied)
+            observed = json.loads((output / "cgroup-terminal-1.json").read_text())
+            self.assertEqual(observed["directory"]["error"]["errno"], errno.EACCES)
+            self.assertEqual(observed["events_fd"], pinned.initial["events_fd"])
+
+    def test_terminal_snapshot_bound_refuses_without_truncating_or_publishing(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output, report = Path(directory), {}
+            with self.assertRaisesRegex(probe.Refusal, "exceeds fixed bound"):
+                probe.record_terminal_observation(output, report, {"oversize": "x" * 32769})
+            self.assertFalse(list(output.iterdir()))
+            self.assertEqual(report, {})
+
+    def test_terminal_snapshot_write_failure_cannot_turn_into_success(self):
+        pinned = pinned_fixture()
+        with mock.patch.object(probe, "fd_identity", side_effect=[pinned.initial["directory"], pinned.initial["events_fd"]]), \
+                mock.patch.object(probe, "read_events", return_value={"populated": "0"}), \
+                mock.patch.object(probe, "open_cgroup", return_value=43), \
+                mock.patch.object(probe.os, "fstat", return_value=types.SimpleNamespace(st_dev=31, st_ino=6880)), \
+                mock.patch.object(probe.os, "close") as close:
+            with self.assertRaisesRegex(OSError, "snapshot write refused"):
+                pinned.observe_terminal(record=mock.Mock(side_effect=OSError("snapshot write refused")))
+        close.assert_called_once_with(43)
+
     def test_driver_binds_live_then_observes_original_kernel_release_and_rejects_replacement(self):
         for replacement in (False, True):
             original, record, boundary, _, _, props = fixtures()
@@ -684,6 +752,6 @@ class ComponentSourceTests(unittest.TestCase):
 if __name__ == "__main__":
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(ComponentSourceTests)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    raise SystemExit(0 if result.testsRun == 44 and result.wasSuccessful()
+    raise SystemExit(0 if result.testsRun == 48 and result.wasSuccessful()
                      and not result.skipped and not result.expectedFailures
                      and not result.unexpectedSuccesses else 1)
