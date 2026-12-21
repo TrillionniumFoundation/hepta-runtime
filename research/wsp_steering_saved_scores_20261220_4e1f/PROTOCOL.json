@@ -1,0 +1,64 @@
+{
+  "arms": {
+    "base": {
+      "published_label": "base (think35)",
+      "stem": "base/think35_{s}"
+    },
+    "edit": {
+      "published_label": "authors' edit",
+      "stem": "edit_authors/think35_{s}"
+    },
+    "nothink": {
+      "published_label": "thinking off, 32k cap (E3)",
+      "stem": "e3/test/nothink35_32k_{s}"
+    }
+  },
+  "automatic_retry": false,
+  "datasets": {
+    "gsm8k": 1319,
+    "math500": 500
+  },
+  "decoding_protocols": {
+    "nothink35_32k": {
+      "max_tokens": 32768,
+      "presence_penalty": 1.5,
+      "temperature": 0.7,
+      "thinking": false,
+      "top_k": 20,
+      "top_p": 0.8
+    },
+    "think35": {
+      "max_tokens": 32768,
+      "presence_penalty": 1.5,
+      "temperature": 0.6,
+      "thinking": true,
+      "top_k": 20,
+      "top_p": 0.95
+    }
+  },
+  "event_key": "wsp4e1f-steering-saved-scores-reanalysis-20261221-v1",
+  "inference_boundary": [
+    "The nonthinking recipe changes thinking mode, temperature and top_p; this is not a one-factor causal toggle.",
+    "Published correct arrays count the authors grade regardless of finish reason; strict completed correctness requires unavailable joint finish/correct records.",
+    "Only Frechet bounds follow from the available marginal correct and cut counts.",
+    "Mean tokens and cut counts are upstream reports, checked for internal consistency but not independently measured from raw generations.",
+    "Four-record subsampling coverage is finite observed coverage, not a theoretical capability limit.",
+    "This does not reproduce the full beyond-reach test, distillation controls, or any original model generation."
+  ],
+  "input_manifest_sha256": "96ab4cdd5702df538e2e05f212a2e8feba4725437965ffe9b7302a11b5e72416",
+  "resources": {
+    "CPU_soft_hard": [
+      30,
+      31
+    ],
+    "address_space_bytes": 268435456,
+    "single_file_bytes": 16777216,
+    "wall_seconds": 30
+  },
+  "schema": "hepta.published-graded-record-protocol.v1",
+  "scope": "Descriptive exact integer/rational reanalysis of all six fixed published four-sample graded files. No raw generation or grading repetition. No selection, model, gradients, numeric framework, sampling or bootstrap.",
+  "status": "FROZEN_DESCRIPTIVE_REANALYSIS",
+  "upstream_commit": "93c5f3fc3be09ccb19e146d52590b1cc3ba23c9c",
+  "upstream_repository": "Yangxinyee/steering-out-of-the-loop",
+  "worker_sha256": "c6fe12b43d966e96f26a6a84e9851685db3f5f630c205f9663facf21e774ccfd"
+}
