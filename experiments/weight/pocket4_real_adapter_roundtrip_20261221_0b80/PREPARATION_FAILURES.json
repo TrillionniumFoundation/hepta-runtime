@@ -1,0 +1,48 @@
+{
+  "schema": "hepta.wsp.real-pocket-preparation-failures.v1",
+  "source_locator_requires_absolute_executable": {
+    "status": "fulfilled",
+    "value": {
+      "content": [
+        {
+          "type": "text",
+          "text": "executable `rg` must be an absolute path without parent traversal"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    }
+  },
+  "initial_missing_input_directory": {
+    "child": {
+      "content": [
+        {
+          "type": "text",
+          "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nFileNotFoundError: [Errno 2] No such file or directory: 'inputs'"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    },
+    "lineage_parent": {
+      "content": [
+        {
+          "type": "text",
+          "text": "remote helper on desktop-ts failed with 1\nstdout:\n\nstderr:\nFileNotFoundError: [Errno 2] No such file or directory: 'inputs'"
+        }
+      ],
+      "structuredContent": {
+        "error_code": "INVALID_ARGUMENT"
+      },
+      "isError": true
+    }
+  },
+  "scientific_execution": false,
+  "patch_calls": 0,
+  "restore_calls": 0,
+  "remedy": "Use announced absolute executable, create only our isolated inputs directory, retry create-only writes; no root/profile changes."
+}

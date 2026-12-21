@@ -1,0 +1,87 @@
+{
+  "Actor_calls": 0,
+  "DP_calls": 0,
+  "NDU_priced": false,
+  "epoch": "pocket4-real9988-isolated-mcp-20261221-0b80-v1",
+  "existing_config_path": "/tmp/wsp0b80-runtime-admission-20261221-v1/runtime-config.json",
+  "existing_config_sha256": "ecdcd136b0f37e1163053b467cac1ab67b46543f438dc9c0e7bfef5ed62147ac",
+  "expected_candidate_sha256": "2e8d86f031e08ac0f4a12e134e01d289565909834942ac0dfdef2f5206af6312",
+  "failure_policy": "Preserve failed event. Send native inverse only if unattempted; uncertain inverse never blindly replayed. Restore own isolated active file by explicit host fallback only if expected candidate hash matches.",
+  "files": [
+    {
+      "bytes": 5715,
+      "path": "mcp_client.py",
+      "sha256": "f17c61f970f34b7dd868a769d778e5844dc1dda782b61dfbab0ac82ff4c89e55"
+    },
+    {
+      "bytes": 10075,
+      "path": "run_once.py",
+      "sha256": "b0cc273717b56746718d64fb362715ddb33e317999e5ffde597ef30d33f0fe87"
+    },
+    {
+      "bytes": 3535,
+      "path": "freeze.py",
+      "sha256": "ecb7bdeb76a74c9b06611089dc31004e261793a5e8d7aa0dd1aded83ffba4b0d"
+    },
+    {
+      "bytes": 11615,
+      "path": "EXISTING_TOOL_CONTRACTS.json",
+      "sha256": "8f5c7e10c2baee0ad3d6caf4482a03daca3146e3a9445119f48788fe021358d7"
+    },
+    {
+      "bytes": 1390,
+      "path": "PREPARATION_FAILURES.json",
+      "sha256": "accfd5df2f2eecf79bcd08f5330012d3cdef7bd22b6d07201e5678ef49419f13"
+    },
+    {
+      "bytes": 9988,
+      "path": "inputs/CHILD.safetensors",
+      "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
+    },
+    {
+      "bytes": 9572,
+      "path": "inputs/LINEAGE_PARENT.safetensors",
+      "sha256": "52adec4b889f2898d554877e3534f3121503f88850920868e9adc5b6547a7a73"
+    }
+  ],
+  "fit_steps": 0,
+  "hia_evaluate_calls": 0,
+  "limits": {
+    "event_job_seconds": 120,
+    "per_MCP_reply_seconds": 30,
+    "snapshot_full_read_bytes": 9988
+  },
+  "lineage_parent_sha256": "52adec4b889f2898d554877e3534f3121503f88850920868e9adc5b6547a7a73",
+  "model_forward_calls": 0,
+  "must_reject_for_adoption": true,
+  "native_model_transaction_not_yet_run": true,
+  "patch": {
+    "edits": [
+      {
+        "expected_hex": "5107e93b",
+        "index": 0,
+        "replacement_hex": "f75d813a"
+      }
+    ],
+    "expected_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+    "path": "/tmp/wsp0b80-runtime-admission-20261221-v1/pocket4_roundtrip_v1/inputs/CHILD.safetensors",
+    "tensor_name": "model.scorer.3.B"
+  },
+  "planned_patch_calls": 1,
+  "planned_restore_calls": 1,
+  "production_admission": false,
+  "quality_evidence_available": false,
+  "restore_target": "complete original current-child bytes, not 9572-byte lineage-parent artifact",
+  "roots_changed": false,
+  "runtime": {
+    "bytes": 63676760,
+    "executable": "/home/qian-qi/hia-release-closure-2382-runtime-rebuilt-59ae/target/debug/hepta-runtime",
+    "host": "desktop",
+    "sha256": "de1c731ef7999c0ea2e253f6f15318557fe3228cf0c0f84fe33eaa0d89128c92",
+    "source_commit_attested": false
+  },
+  "schema": "hepta.wsp.actual-pocket4-mcp-roundtrip-protocol.v1",
+  "scope": "unchanged existing isolated Runtime MCP; copied actual child adapter, no production runtime or weights",
+  "transaction_parent_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+  "whole_lineage_parent_reconstruction_claimed": false
+}
