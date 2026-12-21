@@ -328,6 +328,42 @@ def controller_lane_configuration(config, index):
     return lane
 
 
+class DiscoveryGate:
+    """Initialize the shared store once, without sharing a lane's responses."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.ready = False
+        self.failed = False
+
+    def session(self, factory, client, *, prefix):
+        with self.lock:
+            require(not self.failed, "original first discovery session failed; no replacement initialization")
+            if not self.ready:
+                try:
+                    session = factory(client, prefix=prefix)
+                except BaseException:
+                    self.failed = True
+                    raise
+                self.ready = True
+                return session
+        # Every later lane still makes its own describe and manifest-read
+        # requests, with all original Worker source and profile checks.
+        return factory(client, prefix=prefix)
+
+
+class FixtureQueue:
+    """Claim each original fixture once; complete its chain in one lane."""
+
+    def __init__(self, fixtures):
+        self.fixtures = iter(fixtures)
+        self.lock = Lock()
+
+    def take(self):
+        with self.lock:
+            return next(self.fixtures, None)
+
+
 def validate_worker_binding(original, config, pins, owner, request_raw, process_raw, report_raw):
     """Bind actual stdin/report bytes to the original durable Rust owner and call."""
     request, process, report = map(document, (request_raw, process_raw, report_raw))
@@ -703,7 +739,8 @@ def produce_target(argv):
     workload, fixture_bytes = fixtures(), fixture_files()
     require(len(workload) == 11 and sum(len(row["cases"]) for row in workload) == 868
             and len(fixture_bytes) == 22, "unchanged eleven-program portable fixture required")
-    discovery_lock = Lock()
+    discovery = DiscoveryGate()
+    pending_fixtures = FixtureQueue(workload)
     lanes = []
     for index in range(LANES):
         lane_output = output / ("lane-%d" % index)
@@ -741,14 +778,18 @@ def produce_target(argv):
                 verify_native(listing)
                 client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                     journal=lambda event: support.record(journal, event))
-                # The identical read-only discovery keys are observed serially;
-                # the independent fixture mutations and readbacks run in parallel.
-                with discovery_lock:
-                    session = Session(client, prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
-                    validate_discovery(session, pins, selection)
+                # First Session construction initializes the shared SQLite and
+                # immutable profile store. Subsequent independent discoveries
+                # do not need to wait for the first lane's four profile reads.
+                session = discovery.session(Session, client,
+                    prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
+                validate_discovery(session, pins, selection)
                 progress.record("discovery_complete", lane=index)
                 report["tools_list"] = listing
-                for fixture in workload[index::LANES]:
+                while True:
+                    fixture = pending_fixtures.take()
+                    if fixture is None:
+                        break
                     row, binding = produce_fixture(support, session, transport, lane_config, pins, selection,
                         fixture, fixture_bytes, bundle, lane_output, journal,
                         progress=progress, lane_index=index)
