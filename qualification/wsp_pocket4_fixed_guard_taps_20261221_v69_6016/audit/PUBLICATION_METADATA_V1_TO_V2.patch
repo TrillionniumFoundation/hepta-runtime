@@ -1,0 +1,30 @@
+--- prepare_publication_after_only.py
++++ prepare_publication_after_only_v2.py
+@@ -8,7 +8,7 @@
+ C = B / 'fixed_guard_actual_closeout'
+ R = Path('/tmp/wsp601614-pocket4-first-act-guard-exact-dots-20261221-v1')
+ ROOT = Path('/workspace/scratch/601614ff46a5/wsp_root_v63')
+-P = B / 'publication'
++P = B / 'publication_v2'
+ PREFIX = 'qualification/wsp_pocket4_fixed_guard_taps_20261221_v69_6016'
+ 
+ 
+@@ -52,6 +52,8 @@
+         ('audit/FULL_FOLLOWUP_ARCHIVE_BYTE_REVIEW.json', B / 'FULL_FOLLOWUP_ARCHIVE_BYTE_REVIEW.json'),
+         ('audit/METADATA_V1_FAILURE_AND_COUNT_CORRECTION.json', B / 'METADATA_V1_FAILURE_AND_COUNT_CORRECTION.json'),
+         ('audit/METADATA_V2_FAILURE_AND_CONTENT_SCOPE_CORRECTION.json', B / 'METADATA_V2_FAILURE_AND_CONTENT_SCOPE_CORRECTION.json'),
++        ('audit/PUBLICATION_METADATA_V1_FAILURE.json', B / 'PUBLICATION_METADATA_V1_FAILURE.json'),
++        ('audit/PUBLICATION_METADATA_V1_TO_V2.patch', B / 'PUBLICATION_METADATA_V1_TO_V2.patch'),
+         ('audit/METADATA_COUNT_V1_TO_V2.patch', B / 'METADATA_COUNT_V1_TO_V2.patch'),
+         ('audit/METADATA_COUNT_V2_TO_V3.patch', B / 'METADATA_COUNT_V2_TO_V3.patch'),
+         ('audit/INNER_MEMBER_COUNT_METADATA.json', B / 'INNER_MEMBER_COUNT_METADATA.json'),
+@@ -79,7 +81,8 @@
+                        ('source_preparation', F / 'PREPARATION_LIBRARY_RETENTION.json'),
+                        ('full_followup', B / 'FULL_FOLLOWUP_LIBRARY_RETENTION.json')]:
+         r = json.loads(path.read_text())
+-        s = r.get('structuredContent', r)
++        original = r.get('original', r)
++        s = original.get('structuredContent', original)
+         if 'library_file_id' not in s:
+             raise ValueError('unrecognized preserved Library receipt schema: ' + str(path))
+         libraries.append({'role': role, **{k: s[k] for k in ['library_file_id', 'file_id', 'file_name', 'current_version_number', 'file_size_bytes']}})

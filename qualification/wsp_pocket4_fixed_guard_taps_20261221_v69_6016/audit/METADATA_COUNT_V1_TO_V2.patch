@@ -1,0 +1,32 @@
+--- verify_tap_identity_only.py
++++ verify_tap_identity_only_v2.py
+@@ -62,7 +62,7 @@
+         inner_raw = joint.read(INNER_NAME)
+         assert sha(inner_raw) == INNER_SHA
+         with zipfile.ZipFile(io.BytesIO(inner_raw)) as inner:
+-            assert len(inner.namelist()) == len(set(inner.namelist())) == 53
++            assert len(inner.namelist()) == len(set(inner.namelist())) == 54
+             imraw = inner.read('INPUT_MANIFEST.json')
+             assert imraw == joint.read('INPUT_MANIFEST.original.json')
+             im = parse(imraw)
+@@ -73,8 +73,9 @@
+                 raw = inner.read(record['path'])
+                 assert len(raw) == record['bytes'] and sha(raw) == record['sha256']
+                 checked.append(record)
+-            assert len(checked) == 52
+-            assert sum(x['bytes'] for x in checked) + len(imraw) == 6496285
++            assert len(checked) == 53
++            assert sum(x['bytes'] for x in checked) == 6496285
++            assert sum(x['bytes'] for x in checked) + len(imraw) == 6503533
+             capture_raw = phase.read(CAPTURE + 'MANIFEST.json')
+             assert capture_raw == inner.read('provenance/CAPTURE72_MANIFEST.original.json')
+             capture = parse(capture_raw)
+@@ -166,7 +167,7 @@
+                 'status': 'FULL_ORIGINAL72_BYTES_BOUND_NO_NUMERIC_MODEL_EXECUTION',
+                 'phasea_archive': {'bytes': len(phase_raw), 'sha256': PHASE_SHA, 'members': 1322, 'scope': 'whole archive SHA; all 937 capture payloads CRC/SHA checked; unrelated PhaseA members not interpreted'},
+                 'joint_archive': {'bytes': len(joint_raw), 'sha256': JOINT_SHA},
+-                'inner53': {'sha256': INNER_SHA, 'members': 53, 'bytes': 6496285, 'all_52_payload_pins_and_manifest_checked': True},
++                'inner53': {'sha256': INNER_SHA, 'members': 54, 'payload_files': 53, 'payload_bytes': 6496285, 'all_member_bytes': 6503533, 'all_53_payload_pins_and_manifest_checked': True},
+                 'capture72': {'manifest_sha256': sha(capture_raw), 'started_sha256': sha(started_raw), 'records_verified': 937, 'payload_bytes_verified': read_bytes, 'capture_manifest_claims': {k:v for k,v in capture.items() if k != 'records'}},
+                 'checkpoint_binding': {'adapter_sha256': CURRENT, 'candidate_id': CANDIDATE, 'parent_adapter_sha256': PARENT, 'base_id': BASE_ID, 'six_factor_slices_match_started_and_head_manifest': True, 'factor_words': factors},
+                 'saved_inputs': {'PRICE_train_rows': 32, 'ACT_protection_rows': 40, 'scorer1_vectors': 504, 'scorer3_vectors': 504, 'act2_vectors': 72, 'act2_full_width': 256, 'act2_adapter_input_width': 64, 'packed_train32_original_slice_matches': packed_equal},

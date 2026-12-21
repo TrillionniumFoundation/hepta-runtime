@@ -1,0 +1,20 @@
+--- verify_tap_identity_only_v2.py
++++ verify_tap_identity_only_v3.py
+@@ -91,7 +91,7 @@
+                 raw = phase.read(CAPTURE + name)
+                 assert len(raw) == r['bytes'] and sha(raw) == r['sha256']
+                 read_bytes += len(raw)
+-            assert read_bytes == capture['content_bytes']
++            assert read_bytes == capture['content_bytes'] + records['STARTED.json']['bytes']
+             started_raw = phase.read(CAPTURE + 'STARTED.json')
+             assert started_raw == inner.read('provenance/CAPTURE72_STARTED.original.json')
+             binding = parse(started_raw)['binding']
+@@ -168,7 +168,7 @@
+                 'phasea_archive': {'bytes': len(phase_raw), 'sha256': PHASE_SHA, 'members': 1322, 'scope': 'whole archive SHA; all 937 capture payloads CRC/SHA checked; unrelated PhaseA members not interpreted'},
+                 'joint_archive': {'bytes': len(joint_raw), 'sha256': JOINT_SHA},
+                 'inner53': {'sha256': INNER_SHA, 'members': 54, 'payload_files': 53, 'payload_bytes': 6496285, 'all_member_bytes': 6503533, 'all_53_payload_pins_and_manifest_checked': True},
+-                'capture72': {'manifest_sha256': sha(capture_raw), 'started_sha256': sha(started_raw), 'records_verified': 937, 'payload_bytes_verified': read_bytes, 'capture_manifest_claims': {k:v for k,v in capture.items() if k != 'records'}},
++                'capture72': {'manifest_sha256': sha(capture_raw), 'started_sha256': sha(started_raw), 'records_verified': 937, 'payload_bytes_verified': read_bytes, 'declared_content_bytes_excludes_STARTED': True, 'capture_manifest_claims': {k:v for k,v in capture.items() if k != 'records'}},
+                 'checkpoint_binding': {'adapter_sha256': CURRENT, 'candidate_id': CANDIDATE, 'parent_adapter_sha256': PARENT, 'base_id': BASE_ID, 'six_factor_slices_match_started_and_head_manifest': True, 'factor_words': factors},
+                 'saved_inputs': {'PRICE_train_rows': 32, 'ACT_protection_rows': 40, 'scorer1_vectors': 504, 'scorer3_vectors': 504, 'act2_vectors': 72, 'act2_full_width': 256, 'act2_adapter_input_width': 64, 'packed_train32_original_slice_matches': packed_equal},
+                 'sources': source_records,

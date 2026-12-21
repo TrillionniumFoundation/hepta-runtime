@@ -1,0 +1,140 @@
+{
+  "key": "wsp601614-pocket4-first-act-guard-two-exact-dots-20261221-v1",
+  "selection": {
+    "A_rows": [
+      0,
+      1
+    ],
+    "capture_ordinal": 32,
+    "input_width": 768,
+    "marker_index": 0,
+    "protection_ordinal": 0
+  },
+  "capacity": {
+    "I149_bits_max": 277,
+    "dot_grid": "2^-298",
+    "product_bits_max": 554,
+    "running_sum_bits_max": 564
+  },
+  "counts": {
+    "candidate_edit": 0,
+    "covariance": 0,
+    "dot_products": 2,
+    "input_F32_words": 2304,
+    "integer_additions": 1536,
+    "integer_products": 1536,
+    "model_forward": 0,
+    "other_rows_or_markers": 0,
+    "prior_rank_recomputations": 0,
+    "solver": 0
+  },
+  "resources": {
+    "automatic_retry": false,
+    "child_address_space_bytes": 134217728,
+    "child_cpu_hard_s": 4,
+    "child_cpu_soft_s": 3,
+    "child_file_size_bytes": 1048576,
+    "child_nofile": 32,
+    "nice_increment": 15,
+    "normal_child_wall_deadline_s": 8,
+    "parent_cpu_after_spawn": [
+      3,
+      5
+    ],
+    "parent_cpu_before_spawn": [
+      3,
+      10
+    ]
+  },
+  "output_caps": {
+    "RESULT.json": 16384,
+    "STDERR.log": 1048576,
+    "STDOUT.log": 1048576,
+    "TERMS.bin": 122880,
+    "all_output_files_bytes": 3145728,
+    "single_file_hard_limit": 1048576
+  },
+  "interpretation": "If either exact Ap*k component is nonzero, saved ranks2/2/4 imply Bp*Ap*k is nonzero in col(Bp) and cannot equal Bc*Anew*k. This is one-input exact real selected-four-channel update obstruction, not approximate ALTER or rounded full-model/utility impossibility.",
+  "term_record": {
+    "bytes": 80,
+    "header": "u8 row,u8 negative,6 zero bytes",
+    "magnitude": "72-byte little-endian exact integer; zero sign is0",
+    "order": "row0 columns0..767, row1 columns0..767"
+  },
+  "upstream_scope": "Pinned common graph and same base/profile keep encoder, type embedding, transformer head and scorer.0 LayerNorm outside both adapters. No historical GPU/version bitwise-replay equivalence is claimed. The checked k is the original current-model tap used as the fixed layer-local input for both real factor operators.",
+  "selection_chosen_before_numerical_decode": true,
+  "scan_or_fallback_selection_allowed": false,
+  "schema": "pocket4.fixed-guard.public-scope.v1",
+  "original_protocol_sha256": "1638771d295f1544f463a4c6064d103c5218324679167115a0cf55795430fb7a",
+  "original_preparation_state": "SOURCE_ONLY_NOT_EXECUTED",
+  "actual_state_source": "actual/RESULT.json and actual/PROCESS_RECEIPT.json",
+  "runnable_request": false,
+  "private_inputs_and_full_original_protocol": "Complete actual Library package",
+  "full_input_pins": {
+    "capture_manifest": {
+      "bytes": 113888,
+      "relative_path": "inputs/capture_manifest.json",
+      "sha256": "275be5f17c125871fbc7cc319722336d00d0a53db55f8f86a9a0f92796284180"
+    },
+    "capture_started": {
+      "bytes": 13698,
+      "relative_path": "inputs/capture_started.json",
+      "sha256": "50b9702c4a70bddd3bee1f616bc17d5ebe8778c3bd95319aa8a8090345c4449b"
+    },
+    "common_source": {
+      "bytes": 49542,
+      "relative_path": "inputs/common_source.py",
+      "sha256": "09367ede4c900fba2116e3dfdfe857dce63aa717e773b63f91051a1bc1191e7f"
+    },
+    "current_adapter": {
+      "bytes": 9988,
+      "relative_path": "inputs/current_adapter.safetensors",
+      "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
+    },
+    "current_manifest": {
+      "bytes": 219353,
+      "relative_path": "inputs/current_manifest.json",
+      "sha256": "4e394fc98e2cce78629ca38f024b403f9fbcf236f5c521167a1dd6861e0ca6a9"
+    },
+    "guard_full_tap": {
+      "bytes": 21504,
+      "relative_path": "inputs/guard_full_tap.bin",
+      "sha256": "906ff8c945518f6c22d96136b1f7e7854b30b85f4bd1a18e20baf237b712d91b"
+    },
+    "guard_receipt": {
+      "bytes": 2923,
+      "relative_path": "inputs/guard_receipt.json",
+      "sha256": "96315819f21ef3298591c1a50b85eba5871e3740535d33ee4162586787a68116"
+    },
+    "head_manifest": {
+      "bytes": 5628,
+      "relative_path": "inputs/head_manifest.json",
+      "sha256": "1616fd793dd7328364d0c854152231712320af3f6299ee05389c7f5a0913d8ac"
+    },
+    "model_source": {
+      "bytes": 11087,
+      "relative_path": "inputs/model_source.py",
+      "sha256": "64bfa801f4d98c795f64d76fedea70c377b5b9225a26d73c426893e5338be29d"
+    },
+    "parent_adapter": {
+      "bytes": 9572,
+      "relative_path": "inputs/parent_adapter.safetensors",
+      "sha256": "52adec4b889f2898d554877e3534f3121503f88850920868e9adc5b6547a7a73"
+    },
+    "parent_manifest": {
+      "bytes": 15726,
+      "relative_path": "inputs/parent_manifest.json",
+      "sha256": "e95792264cb554d8d091d6d8e6ef65d68b293f8df2a9c29cb418e2251273f904"
+    },
+    "prior_factor_rank": {
+      "bytes": 2428,
+      "relative_path": "inputs/prior_factor_rank.json",
+      "sha256": "b4a352b3aae7bdfdded356536688cbbc437a0ba558b338b50feec2af0b82c147"
+    },
+    "resident_model_source": {
+      "bytes": 4248,
+      "relative_path": "inputs/resident_model_source.py",
+      "sha256": "5d4c0dc65fd5b765f4f01e949220854a352ef5cb2e984e5551d2470ec4f34cdb"
+    }
+  }
+}
