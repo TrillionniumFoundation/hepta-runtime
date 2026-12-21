@@ -1,0 +1,113 @@
+--- superseded_before_execution_v1/source/durable_owner.py
++++ source/durable_owner.py
+@@ -3,7 +3,7 @@
+ from pathlib import Path
+ import os
+ import time
+-from installed_profile import (InstalledProfile, atomic_state, canonical, checked, decode,
++from installed_profile import (InstalledProfile, atomic_state, canonical, checked, decode, durable_mkdir,
+     fsync_dir, load_installed_profile, need, owner_lock, read_regular, sha, valid_id, write_once)
+ from model_store import ModelStore
+ from native_adapter import NativeAdapter, process_start_ticks
+@@ -20,7 +20,7 @@
+     def initialize(cls, root, installation):
+         root = Path(root).resolve()
+         profile = InstalledProfile(installation)
+-        root.mkdir(parents=True, exist_ok=False, mode=0o700)
++        durable_mkdir(root, must_create=True)
+         store = ModelStore(root, profile)
+         registry = {name: store.register_frozen_version(profile.artifact_bytes(name))
+                     for name in sorted(profile.spec["models"])}
+@@ -330,6 +330,11 @@
+              state["active_model_version"] == intent["target_version"], "current precise request target")
+         transition = read_regular(folder / "FORWARD_PUBLISH_INTENT.json")
+         need(sha(transition) == state["last_transition_sha256"], "forward publication binding")
++        fsync_dir(self.root)
++        need(self.state() == state, "recovered forward state durable and reread equal")
++        write_once(folder / "RECOVERY_FORWARD_DURABILITY.json", canonical({
++            "epoch": state["epoch"], "state_sha256": sha(canonical(state)),
++            "owner_root_fsync_completed": True, "complete_state_reread_equal": True}))
+         if failed:
+             return self._rollback(folder, intent, decision)
+         need(decision is not None and decision["allowed"], "no adopted unverified decision")
+@@ -403,6 +408,11 @@
+         need(current["gzip"] == original == plan.exact_target_gzip, "entire original compressed bytes restored")
+         need(current["head"] == plan.exact_target_head and
+              current["head"][147 * 8:] == prepared.snapshot[147 * 8:], "restored full196 and fixed Belief49")
++        fsync_dir(self.root)
++        need(self.state() == state, "restored state durable and reread equal")
++        write_once(folder / "RESTORE_DURABILITY.json", canonical({
++            "epoch": state["epoch"], "state_sha256": sha(canonical(state)),
++            "owner_root_fsync_completed": True, "complete_state_reread_equal": True}))
+         return self._finish(folder, intent, "RESTORED_AFTER_FAILURE", decision,
+                             {"restored": True, "full_gzip_byte_equal": True,
+                              "full_head_and_layout_equal": True, "retained_parent_version_reused": True,
+--- superseded_before_execution_v1/source/installed_profile.py
++++ source/installed_profile.py
+@@ -79,10 +79,31 @@
+         os.close(fd)
+ 
+ 
++def durable_mkdir(path, must_create=False):
++    """Publish each new directory only after its parent chain is durable."""
++    path = Path(path)
++    try:
++        info = path.lstat()
++    except FileNotFoundError:
++        need(path.parent != path, "directory root exists")
++        durable_mkdir(path.parent)
++        try:
++            path.mkdir(mode=0o700)
++        except FileExistsError:
++            need(not must_create, "directory already exists")
++        info = path.lstat()
++    else:
++        need(not must_create, "create-only directory already exists")
++    need(stat.S_ISDIR(info.st_mode), "non-symlink directory required")
++    fsync_dir(path)
++    if path.parent != path:
++        fsync_dir(path.parent)
++
++
+ def write_once(path, raw):
+     path = Path(path)
+     need(type(raw) is bytes and len(raw) <= MAX_RECORD, "bounded immutable bytes required")
+-    path.parent.mkdir(parents=True, exist_ok=True)
++    durable_mkdir(path.parent)
+     if path.exists():
+         need(read_regular(path, max(MAX_RECORD, len(raw))) == raw, "immutable record conflict")
+         return False
+--- superseded_before_execution_v1/source/qualify_owner.py
++++ source/qualify_owner.py
+@@ -13,7 +13,7 @@
+ import time
+ import traceback
+ from installed_profile import (PREPARATION, SOURCE, canonical, checked, decode, need,
+-                                read_regular, sha, write_once)
++                                durable_mkdir, read_regular, sha, write_once)
+ 
+ ARMS = ["restricted_raw_ridge", "restricted_raw_adam", "restricted_aligned_ridge", "restricted_aligned_adam"]
+ NORMAL_CASES = [
+@@ -420,7 +420,7 @@
+ 
+ def start_process(case, phase, run, review, cpu_limit):
+     folder = run / "cases" / case["id"]
+-    folder.mkdir(parents=True, exist_ok=True)
++    durable_mkdir(folder)
+     stdout = (folder / ("stdout_" + phase + ".txt")).open("xb")
+     stderr = (folder / ("stderr_" + phase + ".txt")).open("xb")
+     command = [sys.executable, "-B", str(Path(__file__).resolve()), "--child", case["id"],
+@@ -496,7 +496,7 @@
+     wall0 = time.monotonic()
+     reviewed(review_path)
+     run = PREPARATION / "run_v1"
+-    run.mkdir(exist_ok=False, mode=0o700)
++    durable_mkdir(run, must_create=True)
+     write_once(run / "STARTED.json", canonical({"review": file_pin(review_path),
+                "source_freeze": file_pin(PREPARATION / "SOURCE_FROZEN.json"),
+                "protocol": file_pin(PREPARATION / "PROTOCOL_FROZEN.json"), "cases": len(CASES),
+--- superseded_before_execution_v1/PREPARATION_CHECKS.json
++++ PREPARATION_CHECKS.json
+@@ -1 +1 @@
+-{"Actor_calls":0,"DP_recomputations":0,"actual_owner_created":false,"fit_calls":0,"native_calls":0,"native_or_fault_qualification_executed":false,"new_candidate_generation":0,"schema":"hepta.research-f64-owner.source-preparation.v1","scope":"AST syntax, original hashes and metadata only; actual qualifications require root review","source_files":[{"bytes":27869,"relative_path":"source/durable_owner.py","sha256":"7eab5b0f3a5052c7d6037f7feab5729a77bfc186597369df80ca8a801b2a5afa"},{"bytes":6373,"relative_path":"source/installed_profile.py","sha256":"f3978db51e778b8d4b4b474236e311da944b9c7852db6ae0dd865b21b084467e"},{"bytes":3160,"relative_path":"source/lease_reader.py","sha256":"408ec64b30d02f0937258cdac54858a39838b10453a797c695546fbc19962d36"},{"bytes":3936,"relative_path":"source/model_store.py","sha256":"7db18536fb32854b98b12149ffb92231815ab6a22f2f0a8065df16e180879f53"},{"bytes":6888,"relative_path":"source/native_adapter.py","sha256":"96b1b98e858bd2898c232298a7059e837ae24275f5a87bb92f80a335d3ef7dc5"},{"bytes":37552,"relative_path":"source/qualify_owner.py","sha256":"32dbf69f76a05c125add592ea397dab241752e932231c7b76764669bbe533819"},{"bytes":8490,"relative_path":"source/trusted_verifier.py","sha256":"2a4133b3f1c5562c36fee22f1289e291e27b180853d28e1799797914ca55b0d0"}],"status":"SYNTAX_AND_EXISTING_INPUT_IDENTITIES_CHECKED"}
++{"Actor_calls":0,"DP_recomputations":0,"actual_owner_created":false,"fit_calls":0,"native_calls":0,"native_or_fault_qualification_executed":false,"new_candidate_generation":0,"schema":"hepta.research-f64-owner.source-preparation.v1","scope":"AST syntax, original hashes and metadata only; actual qualifications require root review","source_files":[{"bytes":28563,"relative_path":"source/durable_owner.py","sha256":"3bb3b09140e240f80fc4db69fd1c5e24a43b9ed5f26899dd73bedde9ad55c0d5"},{"bytes":7059,"relative_path":"source/installed_profile.py","sha256":"a2838a57baf15ee9c74e130d19510915768f4b94d2c6dd5b18d16908889fc4a2"},{"bytes":3160,"relative_path":"source/lease_reader.py","sha256":"408ec64b30d02f0937258cdac54858a39838b10453a797c695546fbc19962d36"},{"bytes":3936,"relative_path":"source/model_store.py","sha256":"7db18536fb32854b98b12149ffb92231815ab6a22f2f0a8065df16e180879f53"},{"bytes":6888,"relative_path":"source/native_adapter.py","sha256":"96b1b98e858bd2898c232298a7059e837ae24275f5a87bb92f80a335d3ef7dc5"},{"bytes":37546,"relative_path":"source/qualify_owner.py","sha256":"89d466950caff48d1c8c93584fa5c0d931cdef93f0007d9bf4794d6bf64fddcb"},{"bytes":8490,"relative_path":"source/trusted_verifier.py","sha256":"2a4133b3f1c5562c36fee22f1289e291e27b180853d28e1799797914ca55b0d0"}],"status":"SYNTAX_AND_EXISTING_INPUT_IDENTITIES_CHECKED"}
