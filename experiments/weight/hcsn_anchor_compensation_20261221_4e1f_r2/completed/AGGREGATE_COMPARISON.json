@@ -1,0 +1,111 @@
+{
+  "arms": [
+    {
+      "accuracy": 0.7591973244147158,
+      "brier": 0.4010722575132018,
+      "cached_original_forward": true,
+      "correct": 1135,
+      "cross_entropy": 0.8831986418328502,
+      "macro_recall_present_classes": 0.7581068125422964,
+      "name": "raw_raw",
+      "rows": 1495
+    },
+    {
+      "accuracy": 0.19732441471571907,
+      "brier": 1.5639218313571042,
+      "cached_original_forward": true,
+      "correct": 295,
+      "cross_entropy": 37.5197419108814,
+      "macro_recall_present_classes": 0.20388500388500388,
+      "name": "raw_teacher",
+      "rows": 1495
+    },
+    {
+      "accuracy": 0.26354515050167227,
+      "brier": 0.8944525035459621,
+      "cached_original_forward": true,
+      "correct": 394,
+      "cross_entropy": 2.2952264091840937,
+      "macro_recall_present_classes": 0.2715472027972028,
+      "name": "teacher_raw",
+      "rows": 1495
+    },
+    {
+      "accuracy": 0.9076923076923077,
+      "brier": 0.14030734123327357,
+      "cached_original_forward": true,
+      "correct": 1357,
+      "cross_entropy": 0.2814154164290695,
+      "macro_recall_present_classes": 0.9065246760408051,
+      "name": "teacher_teacher",
+      "rows": 1495
+    },
+    {
+      "accuracy": 0.23010033444816053,
+      "brier": 1.4908698214451654,
+      "cached_original_forward": false,
+      "correct": 344,
+      "cross_entropy": 28.097542073196504,
+      "macro_recall_present_classes": 0.23700466200466203,
+      "name": "raw_teacher_anchorcomp",
+      "rows": 1495
+    },
+    {
+      "accuracy": 0.1591973244147157,
+      "brier": 1.044992469837364,
+      "cached_original_forward": false,
+      "correct": 238,
+      "cross_entropy": 3.6456348628532473,
+      "macro_recall_present_classes": 0.15734265734265734,
+      "name": "teacher_raw_anchorcomp",
+      "rows": 1495
+    }
+  ],
+  "claim": "Canonical equality and exact receiver body features do not imply global task improvement.",
+  "development_previously_exposed": true,
+  "official_test_reads": 0,
+  "paired_comparisons": [
+    {
+      "independent_test": false,
+      "losses": 62,
+      "net_correct": 49,
+      "new": "raw_teacher_anchorcomp",
+      "prediction_changes": 531,
+      "reference": "raw_teacher",
+      "rows": 1495,
+      "wins": 111
+    },
+    {
+      "independent_test": false,
+      "losses": 339,
+      "net_correct": -156,
+      "new": "teacher_raw_anchorcomp",
+      "prediction_changes": 1384,
+      "reference": "teacher_raw",
+      "rows": 1495,
+      "wins": 183
+    },
+    {
+      "independent_test": false,
+      "losses": 812,
+      "net_correct": -791,
+      "new": "raw_teacher_anchorcomp",
+      "prediction_changes": 1045,
+      "reference": "raw_raw",
+      "rows": 1495,
+      "wins": 21
+    },
+    {
+      "independent_test": false,
+      "losses": 1136,
+      "net_correct": -1119,
+      "new": "teacher_raw_anchorcomp",
+      "prediction_changes": 1265,
+      "reference": "teacher_teacher",
+      "rows": 1495,
+      "wins": 17
+    }
+  ],
+  "quality_admission": false,
+  "schema": "hcsn.anchor.aggregate.v1"
+}
