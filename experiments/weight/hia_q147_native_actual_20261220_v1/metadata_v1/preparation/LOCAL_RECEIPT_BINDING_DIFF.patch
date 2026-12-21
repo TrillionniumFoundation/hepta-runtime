@@ -1,0 +1,150 @@
+--- original_unexecuted/admit_shared_native.py
++++ local_bound/admit_shared_native.py
+@@ -238,7 +238,7 @@
+             "dense_identity_words_sha256": ids_sha.hexdigest(),
+             "rows": 13165, "complete_original_blocks": 7}
+ 
+-def assert_criteria(raw, criteria):
++def assert_criteria(documents, criteria):
+     need(type(criteria) is list and 2 <= len(criteria) <= 16,
+          "explicit reviewed official completion and collection criteria")
+     roles = set()
+@@ -250,7 +250,7 @@
+         need(type(path) is list and 1 <= len(path) <= 8
+              and all(type(k) in (str, int) for k in path),
+              "fixed original JSON field path")
+-        value = parse(raw[item["role"]])
++        value = documents[item["role"]]
+         for key in path:
+             value = value[key]
+         need(type(value) is type(item["equals"]) and value == item["equals"],
+@@ -258,6 +258,99 @@
+         roles.add(item["role"])
+     need(roles == {"official_terminal", "collection_receipt"},
+          "both official terminal and full collection bound")
++
++def local_archive_completion(raw, p, original, result, retained):
++    need(p["upstream_evidence_kind"] == "current_session_local_process_and_outputs_archive",
++         "explicit local venue; legacy role names do not assert cloud attestation")
++    terminal = parse(raw["official_terminal"])
++    need(terminal["scientific_key"] == COMMON_KEY
++         and terminal["official_Colab_attestation_claimed"] is False
++         and terminal["cloud_identity_replayed"] is False
++         and terminal["original_cloud_business_state_modified"] is False
++         and terminal["automatic_retry"] is False and terminal["launch_error"] is None
++         and "error" not in terminal and "cleanup_error_type" not in terminal
++         and terminal["envelope_sha256"] == p["upstream_local_envelope_sha256"],
++         "original local terminal and unchanged cloud unknown state")
++    expected = p["local_outputs_archive_members"]
++    need(type(expected) is dict and len(expected) == 10,
++         "ten original metadata archive members")
++    with zipfile.ZipFile(io.BytesIO(raw["collection_receipt"])) as z:
++        infos = z.infolist()
++        need(len(infos) == len(expected) and {i.filename for i in infos} == set(expected)
++             and sum(i.file_size for i in infos) <= 262144,
++             "complete bounded original local outputs archive")
++        members = {}
++        for info in infos:
++            need(Path(info.filename).name == info.filename and not info.is_dir()
++                 and not info.flag_bits & 1 and info.file_size <= 65536
++                 and info.compress_type in (zipfile.ZIP_STORED, zipfile.ZIP_DEFLATED),
++                 "safe original metadata member")
++            members[info.filename] = z.read(info)
++            need(pin(members[info.filename]) == expected[info.filename],
++                 "entire actual archive member pin")
++    entry = parse(members["ENTRY_RESULT.json"])
++    manifest = parse(members["ARCHIVE_MANIFEST.json"])
++    need(members["RESULT.json"] == raw["common_result"]
++         and members["COMMON_COMPILE_RESULT.json"] == raw["common_report"]
++         and members["COMMON_MATRIX_BLOCKS.json"] == raw["matrix_manifest"]
++         and members["DOWNSTREAM_PRIVATE_INPUT_ACCOUNT.json"] == raw["downstream_account"]
++         and entry["worker_result"] == pin(raw["common_result"])
++         and entry["last_known_worker_counts"] == result["counts"]
++         and entry["automatic_retry"] is False,
++         "original archive ENTRY_RESULT and exact scientific RESULT chain")
++    need(manifest["scientific_key"] == COMMON_KEY
++         and manifest["RESULT_flags_required_before_any_scientific_claim"] is True,
++         "archive manifest scope")
++    archived = {x["path"]: {k: x[k] for k in ("bytes", "sha256")}
++                for x in manifest["files"]}
++    need(len(archived) == len(manifest["files"]) == 9
++         and set(archived) == set(members) - {"ARCHIVE_MANIFEST.json"}
++         and all(archived[n] == pin(members[n]) for n in archived),
++         "complete original metadata archive inventory")
++    matrix_names = ["MATRIX_%d.npz" % k for k in range(7)]
++    shared_names = ["SHARED_H_OLD.f64le", "SHARED_H_NEW.f64le",
++                    "SHARED_NEW_GROUP_IDS.i32le", "SHARED_ROW_IDENTITIES.i32le",
++                    "SHARED_RHS.f64le", "SHARED_PARAMETERS.f64le",
++                    "SHARED_R3_MODEL.json.gz", "SHARED_EXACT_CONTRACT.zip"]
++    by_name = {name: "matrix_" + str(k) for k, name in enumerate(matrix_names)}
++    by_name.update(zip(shared_names, ("old_H49", "fresh_H49", "fresh_gids",
++                   "identities", "rhs", "fixed_words", "R3_model", "exact_contract")))
++    for group, names in (("matrix_files", matrix_names), ("shared_files", shared_names)):
++        items = entry[group]
++        need(items == manifest[group + "_separately_collected"]
++             and [x["path"] for x in items] == names,
++             "same exact complete matrix/shared order in entry and archive")
++        for item in items:
++            need(set(item) == {"path", "bytes", "sha256", "unavailable_placeholder"}
++                 and item["unavailable_placeholder"] is False
++                 and {k: item[k] for k in ("bytes", "sha256")} == pin(raw[by_name[item["path"]]]),
++                 "complete real original output, never unavailable placeholder")
++    all_outputs = {name: pin(raw[role]) for name, role in by_name.items()}
++    all_outputs.update({name: pin(value) for name, value in members.items()
++                        if name not in {"ARCHIVE_MANIFEST.json", "ENTRY_RESULT.json", "RESULT.json"}})
++    need(retained == all_outputs, "all22 scientific retained outputs bound")
++    local_raw = p["original_local_manifest_utf8"].encode("utf-8")
++    need(pin(local_raw) == p["original_local_manifest_pin"],
++         "unchanged original local manifest embedded in frozen protocol")
++    local = parse(local_raw)
++    need(local["schema"] == "hepta.local-retained-artifacts.v1"
++         and local["official_provider_manifest"] is False
++         and local["presence_is_not_scientific_success"] is True,
++         "local collection scope is explicit")
++    slots = {COMMON_KEY + "/OUTPUTS.zip": pin(raw["collection_receipt"])}
++    slots.update({COMMON_KEY + "/scientific/" + name: pin(raw[role])
++                  for name, role in by_name.items()})
++    actual = {item["path"]: {k: item[k] for k in ("bytes", "sha256")}
++              for item in local["files"] if item["present"] is True}
++    need(len(actual) == len(local["files"]) == 16 and actual == slots
++         and set(original["artifact_names"]) == set(slots)
++         and len(original["artifact_names"]) == 16
++         and terminal["declared_artifacts_present"] == 16
++         and local["total_bytes"] == terminal["retained_declared_artifact_bytes"]
++             == sum(item["bytes"] for item in slots.values()),
++         "all16 declared local outputs including original archive bound")
++    assert_criteria({"official_terminal": terminal, "collection_receipt": entry},
++                    p["official_completion_criteria"])
+ 
+ def validate_common(raw, p):
+     original = parse(raw["common_protocol"])
+@@ -273,7 +366,8 @@
+          and result["status"] == "COMMON_PROBLEM_AND_LOSSLESS_CODEC_VERIFIED"
+          and result["exit_code"] == 0 and result["input_source_pins_unchanged"] is True
+          and result["common_report"] == report
+-         and result["Python_denial_attempts"] == [], "actual complete upstream result")
++         and result["Python_denial_attempts"] == p["upstream_recorded_denial_attempts"],
++         "actual complete upstream result; original denied attempts preserved")
+     counts = result["counts"]
+     required = {"common_compile_started": 1, "common_compile_completed": 1,
+                 "old_comparison_rows_compiled": 19959, "new_comparison_rows_bound": 10322,
+@@ -316,7 +410,7 @@
+     roles.update({"matrix_" + str(k): "MATRIX_%d.npz" % k for k in range(7)})
+     need(all(retained[name] == pin(raw[role]) for role, name in roles.items()),
+          "all downstream bytes belong to actual upstream retained-output inventory")
+-    assert_criteria(raw, p["official_completion_criteria"])
++    local_archive_completion(raw, p, original, result, retained)
+     return original, result, report, manifest, account
+ 
+ def bind_shared_source(raw, original, account, report):
+@@ -481,6 +575,10 @@
+         "upstream_official_terminal": pin(raw["official_terminal"]),
+         "upstream_collection_receipt": pin(raw["collection_receipt"]),
+         "upstream_official_criteria": p["official_completion_criteria"],
++        "upstream_evidence_kind": p["upstream_evidence_kind"],
++        "upstream_original_local_manifest": p["original_local_manifest_pin"],
++        "upstream_recorded_denial_attempts": p["upstream_recorded_denial_attempts"],
++        "official_cloud_attestation_claimed": False,
+         "original_dense_files_byte_verified": dense,
+         "complete_exact_archive_metadata": contract_meta_pin,
+         "decoder_pin": p["decoder_pin"],
