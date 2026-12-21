@@ -1,0 +1,11 @@
+--- a/source/generate_inverse_add64.py
++++ b/source/generate_inverse_add64.py
+@@ -147,7 +147,7 @@
+     finalfields=allfields+["raw"];finalnames=allnames+["raw"]
+     b=f.block("next_select",finalfields)
+     sign=b.op("sign","int.shr.checked",[b.v("raw"),b.c("shift",63)])
+-    negative=b.cmp("negative","ne",sign,b.c("zero",0))
++    negative=b.cmp("raw_is_negative","ne",sign,b.c("zero",0))
+     b.branch(negative,("next_negative",args(b,finalnames)),("next_positive",args(b,finalnames)))
+     b=f.block("next_negative",finalfields)
+     raw=b.op("raw_next","int.sub.checked",[b.v("raw"),b.c("one",1)])
