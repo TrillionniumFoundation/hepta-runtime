@@ -1,0 +1,64 @@
+{
+  "schema": "hepta.wsp.live-scalar-functional-protocol.v1",
+  "parent_protocol_sha256": "72c2cf19409138e30e4913373cf89893187142ed55214eb054b065d0a5674a4e",
+  "source_sha256": "b9854aa06387c267f55b202a95b3d403a864e7b004693ff78ddea99f110e5ba8",
+  "workload_sha256": "4eb402ff56f2e66a1de13d332e8830ed894c604f6c8fc781d6dbee3b2ed89343",
+  "cases": 213,
+  "baseline_and_candidate": "Exactly the same admitted canonical Core; frozen expected values are independent saved A and IEEE binary64 reference values.",
+  "purpose": "Functional correctness through live scalar MCP evaluation, not performance or scientific model improvement.",
+  "new_scope_authorized": "Parent task requested actual frozen213 native behavior following the completed compile-only stage.",
+  "context_request": {
+    "catalog_sha256": "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8",
+    "request_key": "wsp0b80-live-scalar-A-functional-20261221-v2-context",
+    "compiler_profile": {
+      "id": "hia-compiler-v1",
+      "sha256": "94bfd4ff8f4710cbbcebcdbec9fc4bc509ddae5e1bf29c22f401dca129bdcc06"
+    },
+    "target_profile": {
+      "id": "hia-target-v1",
+      "sha256": "7713a9bb956eb35d0b6f0863918f63687b331f475fa4e2e0917d83f52e609538"
+    },
+    "baseline_program": {
+      "id": "a-7b6b480a31604c378a142c256ce431e6",
+      "sha256": "01d80b9d7de69e4bf3b63c80653a49f28c582ca6d2ec13c8366744274eedb02e",
+      "uri": "hia://artifacts/ae63a01e887044b2bb0249770b780cd3"
+    },
+    "objective": {
+      "id": "a-7f2541f2959244b38189799cfe2dc926",
+      "sha256": "b8b1541b217f68c236ab5e814d778216fb431a5857d2247e94ca56a558be30b1",
+      "uri": "hia://artifacts/c4d7b5f8ddb549afa651728922acb828"
+    },
+    "workload": {
+      "id": "a-14dcb90a50874d4781a54b3f1ce64f33",
+      "sha256": "4eb402ff56f2e66a1de13d332e8830ed894c604f6c8fc781d6dbee3b2ed89343",
+      "uri": "hia://artifacts/0c434c8c9df04237a595a2efe07ab0a5"
+    },
+    "budget": {
+      "max_candidates": 1,
+      "max_model_tokens": 0,
+      "max_total_wall_ms": 900000,
+      "max_native_wall_ms": 60000,
+      "max_memory_bytes": "268435456",
+      "cost_policy": {
+        "id": "a-692ca0f1e305408181862721cdfc8cec",
+        "sha256": "4d4163dce701abe840ffbddafe5926809f71476a9276b55f9c0d80e432a1f93f",
+        "uri": "hia://artifacts/f2a24cc4818840beb4c45b20f8710c79"
+      }
+    }
+  },
+  "steps": [
+    "new bound context with retained same Core baseline",
+    "fresh context-bound Core verify",
+    "canonical shared emission",
+    "native encoding verify",
+    "one paired hia_evaluate with the same shared artifact as both baseline and candidate",
+    "read complete observations and terminal state"
+  ],
+  "limits": {
+    "new_Actor": 0,
+    "new_DP": 0,
+    "new_fitting": 0,
+    "adopt_calls": 0
+  },
+  "old_object_execution_observed": false
+}
