@@ -21,7 +21,7 @@ RELATION = HERE + "SOURCE_RELATION.json"
 BASELINE = HERE + "BASELINE.json"
 INPUTS = HERE + "INPUTS.json"
 BASELINE_PIN = {'bytes': 31159, 'sha256': '8235c0d17adba97db31b116f9570f5e8e0c282105a66232b3cd6f6d695da338d'}
-INPUTS_PIN = {'bytes': 3992, 'sha256': '68d9c3cdc63324e05c58981059e9c52ab6dedc4eebbb65f9d14512e39c7e961b'}
+INPUTS_PIN = {'bytes': 6077, 'sha256': 'c697d63e4bdc96e5b2efe7f207e32b5f96ff3eddcac47fcc167365c35feda46f'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -45,6 +45,14 @@ PROTOCOL = (
     "authoring/public_hia_slot_status_v1/qualify_current_protocol.py",
     "authoring/public_hia_slot_status_v1/test_current_protocol_custody.py",
 )
+NEW_PROTOCOL = tuple(sorted((
+    "authoring/public_hia_slot_status_v2/README.md",
+    "authoring/public_hia_slot_status_v2/current_catalog_binding.py",
+    "authoring/public_hia_slot_status_v2/current_protocol_executor.py",
+    "authoring/public_hia_slot_status_v2/current_result_oracle.py",
+    "authoring/public_hia_slot_status_v2/qualify_current_protocol.py",
+    "authoring/public_hia_slot_status_v2/test_current_catalog_binding.py",
+)))
 PUBLISHED_DRIFT = (
     "authoring/worker_terminal_failure_v1/README.md",
     "authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py",
@@ -55,7 +63,7 @@ PUBLISHED_DRIFT = (
 CHANGED = tuple(sorted((*PROTOCOL, *PUBLISHED_DRIFT)))
 RETAINED = (BINDING, MAP, OWNER, PREPARE, README, *CHANGED)
 UNCHANGED_METADATA = (MIGRATION, TARGET, PRIOR_AUTHOR, PRIOR_CONTROLS)
-FRAMEWORK = tuple(sorted((SELF, RELATION, BASELINE, INPUTS,
+FRAMEWORK = tuple(sorted((SELF, RELATION, BASELINE, INPUTS, *NEW_PROTOCOL,
     HERE + "source_controls.py", HERE + "README.md",
     *(HERE + "retained/" + name for name in RETAINED))))
 CURRENT_COUNT = PRIOR_COUNT + len(FRAMEWORK)
@@ -179,20 +187,28 @@ def inputs(root, api, capture, old):
         "retained_baseline": BASELINE_PIN,
         "runtime_source": {"commit": RUNTIME_COMMIT, "tree": RUNTIME_TREE},
         "files": value["files"], "source_file_count": len(CHANGED),
+        "added_protocol_files": value["added_protocol_files"],
+        "added_protocol_paths": sorted(NEW_PROTOCOL),
+        "added_protocol_source_count": len(NEW_PROTOCOL),
         "reviewed_protocol_paths": sorted(PROTOCOL),
         "published_runtime_drift_paths": sorted(PUBLISHED_DRIFT),
         "changed_bound_paths": sorted(CHANGED),
         "added_source_count": len(FRAMEWORK), "current_source_count": CURRENT_COUNT,
         "original_modes_retained": True, **dict.fromkeys(FALSE_FLAGS, False)}
-        and set(value["files"]) == set(CHANGED),
+        and set(value["files"]) == set(CHANGED)
+        and set(value["added_protocol_files"]) == set(NEW_PROTOCOL),
         "reviewed source domain or qualification scope differs")
     prior = api.decode(old[BINDING])["sources"]
     require(set(value["files"]).issubset(prior)
         and set(value["files"]).isdisjoint(FRAMEWORK),
         "reviewed source replaced an undeclared predecessor input")
-    for name, expected in value["files"].items():
-        require(capture.record(name) == expected,
-                "complete reviewed source differs: " + name)
+    require(set(value["added_protocol_files"]).isdisjoint(prior)
+        and set(value["added_protocol_files"]).issubset(FRAMEWORK),
+        "reviewed added source has a predecessor or is outside the declared domain")
+    for domain in ("files", "added_protocol_files"):
+        for name, expected in value[domain].items():
+            require(capture.record(name) == expected,
+                    "complete reviewed source differs: " + name)
     return value
 
 
@@ -254,6 +270,9 @@ def expected_relation(root, api, capture, old, reviewed):
         "reviewed_protocol_paths": sorted(PROTOCOL),
         "published_runtime_drift_paths": sorted(PUBLISHED_DRIFT),
         "new_source_paths": list(FRAMEWORK),
+        "reviewed_added_protocol_paths": sorted(NEW_PROTOCOL),
+        "reviewed_added_protocol_inputs": reviewed["added_protocol_files"],
+        "added_protocol_sources_have_no_predecessor": True,
         "programs": programs(api, capture, old),
         "source_inputs": {name: capture.record(name) for name in FRAMEWORK if name != RELATION},
         "whole_predecessor_binding_inverse_exact": True,
@@ -377,6 +396,7 @@ def generate(root, write=False):
         "runtime_source": reviewed["runtime_source"],
         "predecessor_source_count": PRIOR_COUNT, "current_source_count": len(current["sources"]),
         "reviewed_source_inputs": len(reviewed["files"]), "new_framework_sources": len(FRAMEWORK),
+        "reviewed_added_source_inputs": len(reviewed["added_protocol_files"]),
         "whole_predecessor_binding_inverse_exact": True,
         "whole_predecessor_map_inverse_exact": True, "complete_physical_custody_rechecked": True,
         "original_registration_unchanged": True, "current_binding": pin(binding_raw),

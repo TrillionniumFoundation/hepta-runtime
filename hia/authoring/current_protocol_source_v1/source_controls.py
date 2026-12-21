@@ -74,9 +74,14 @@ class CurrentProtocolSourceControls(unittest.TestCase):
         current = self.api.decode((self.source / self.author.BINDING).read_bytes())
         self.assertEqual(result, self.verified)
         self.assertEqual(result["predecessor_source_count"], 3296)
-        self.assertEqual(result["current_source_count"], 3315)
+        self.assertEqual(result["current_source_count"], 3321)
         self.assertEqual(result["reviewed_source_inputs"], 8)
-        self.assertEqual(result["new_framework_sources"], 19)
+        self.assertEqual(result["new_framework_sources"], 25)
+        self.assertEqual(result["reviewed_added_source_inputs"], 6)
+        self.assertEqual(set(self.reviewed["added_protocol_files"]), set(self.author.NEW_PROTOCOL))
+        self.assertEqual(set(self.reviewed["added_protocol_paths"]), set(self.author.NEW_PROTOCOL))
+        self.assertTrue(set(self.author.NEW_PROTOCOL).isdisjoint(self.original["sources"]))
+        self.assertTrue(set(self.author.NEW_PROTOCOL).isdisjoint(self.author.CHANGED))
         self.assertEqual(result["predecessor_commit"], self.author.PRIOR_COMMIT)
         self.assertEqual(result["runtime_source"]["commit"], self.author.RUNTIME_COMMIT)
         self.assertNotEqual(result["predecessor_commit"], result["runtime_source"]["commit"])
@@ -108,13 +113,14 @@ class CurrentProtocolSourceControls(unittest.TestCase):
             self.api.decode(b'{"one":1,"one":2}')
 
     def test_all_reviewed_bytes_modes_and_symlink_are_required(self):
-        for name in self.author.CHANGED:
+        for name in (*self.author.CHANGED, *self.author.NEW_PROTOCOL):
             with self.subTest(name=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
                 self.rejects()
+        for name in (self.author.PROTOCOL[1], *self.author.NEW_PROTOCOL):
+            for mode in (0o600, 0o755):
+                with self.subTest(name=name, mode=mode), self.changed(name, mode=mode):
+                    self.rejects()
         name = self.author.PROTOCOL[1]
-        for mode in (0o600, 0o755):
-            with self.subTest(mode=mode), self.changed(name, mode=mode):
-                self.rejects()
         path = self.source / name
         raw = path.read_bytes()
         replacement = self.base / "original-protocol.py"
@@ -128,6 +134,30 @@ class CurrentProtocolSourceControls(unittest.TestCase):
             path.write_bytes(raw)
             path.chmod(0o644)
 
+        for name in self.author.NEW_PROTOCOL:
+            path = self.source / name
+            raw = path.read_bytes()
+            replacement = self.base / ("added-" + path.name)
+            replacement.write_bytes(raw)
+            replacement.chmod(0o644)
+            path.unlink()
+            try:
+                with self.subTest(name=name, condition="missing"):
+                    self.rejects()
+                path.symlink_to(replacement)
+                with self.subTest(name=name, condition="symlink"):
+                    self.rejects()
+                path.unlink()
+                os.link(replacement, path)
+                with self.subTest(name=name, condition="hardlink"):
+                    self.rejects()
+            finally:
+                if path.exists() or path.is_symlink():
+                    path.unlink()
+                replacement.unlink()
+                path.write_bytes(raw)
+                path.chmod(0o644)
+
     def test_unchanged_predecessor_author_and_unrelated_source_are_required(self):
         for name in (self.author.PRIOR_AUTHOR, "scripts/public_hia_service_g3.py",
                      "native/atomic_write_packer.hepta", "native/ssh_proxy_policy.hepta"):
@@ -139,6 +169,10 @@ class CurrentProtocolSourceControls(unittest.TestCase):
     def test_all_whole_program_inverses_preserve_bytes_modes_and_origins(self):
         relation = self.api.decode((self.source / self.author.RELATION).read_bytes())
         self.assertEqual(set(relation["programs"]), set(self.author.CHANGED))
+        self.assertTrue(set(self.author.NEW_PROTOCOL).isdisjoint(relation["programs"]))
+        self.assertEqual(relation["reviewed_added_protocol_inputs"], self.reviewed["added_protocol_files"])
+        self.assertEqual(set(relation["reviewed_added_protocol_paths"]), set(self.author.NEW_PROTOCOL))
+        self.assertIs(relation["added_protocol_sources_have_no_predecessor"], True)
         for name, row in relation["programs"].items():
             old = (self.source / HERE / "retained" / name).read_bytes()
             current = (self.source / name).read_bytes()

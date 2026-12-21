@@ -24,11 +24,13 @@ forward transformation and a byte-identical inverse, including explicit prior
 and current modes. The old Worker qualifier is retained as 0755 and the published
 935 current qualifier remains 0644.
 
-The six author/framework members and thirteen retained files add nineteen source
-members: 3296 becomes 3315. The public/source/inode/native historical domains,
+The six author/framework members, thirteen retained files, and six separately
+reviewed protocol-v2 members add twenty-five source members: 3296 becomes 3321. The public/source/inode/native historical domains,
 native implementation membership, source registration, current catalog validator,
 migration, migration target, and all false qualification flags remain unchanged.
-Original v1, v2, v3, frozen and retained source directories are untouched.
+Previously frozen and retained source directories remain unchanged. The new
+protocol-v2 files are additions with no predecessor; they are never inserted in
+the eight-member CHANGED inverse domain.
 
 The original preparation reader also requires 111 physical native members outside
 the 3296 source binding: 106 members of its original 296-native domain and the
@@ -38,6 +40,35 @@ files remain in their original physical domain; they are not new native
 implementation additions. The independent predecessor view therefore contains
 3412 physical files, including its metadata, while its source binding remains
 3296. Removing or changing any required physical member is refused.
+
+## Separately reviewed current protocol-v2 additions
+
+INPUTS.json keeps the original eight replacement entries in `files` and declares
+the following six new source entries, including exact byte, SHA256, Git-blob and
+0644-mode pins, in `added_protocol_files`:
+
+- `authoring/public_hia_slot_status_v2/current_catalog_binding.py`
+- `authoring/public_hia_slot_status_v2/current_result_oracle.py`
+- `authoring/public_hia_slot_status_v2/current_protocol_executor.py`
+- `authoring/public_hia_slot_status_v2/qualify_current_protocol.py`
+- `authoring/public_hia_slot_status_v2/test_current_catalog_binding.py`
+- `authoring/public_hia_slot_status_v2/README.md`
+
+The source author rejects a new path that overlaps the complete predecessor or
+falls outside the declared framework. The physical-source controls check every
+new file's bytes, permissions, presence, symbolic link and hard-link refusal.
+The whole map and binding inverses remove all twenty-five additions before
+restoring the complete original 3296-source graph.
+
+Protocol-v2 runtime evidence has a separate immutable Runtime935 producer tree.
+Its 28-control suite reuses the original five custody test bodies from that
+tree, pinned at SHA256
+`81254b942709977128d6af65d63748eb860bba9501988c0a2a5127ade878a1f0`.
+It does not use the later sixteen-test v1 file admitted by this source successor.
+The v2 README records the complete current native protocol result, the retained
+initial failure, the separate 58-call schema expansion, and the ordinary-service
+and hosted-storage boundaries. None of those runtime results is inferred from
+source-manifest generation.
 
 ## Generation and refusal controls
 
