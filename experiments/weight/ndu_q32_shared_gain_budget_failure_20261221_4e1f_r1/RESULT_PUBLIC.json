@@ -1,0 +1,127 @@
+{
+  "actual_native_entry_of_budget_stopped_child": null,
+  "artifact_bytes_each": 22056,
+  "artifacts": {
+    "BUILD_RECEIPT.private.json": {
+      "bytes": 8648,
+      "sha256": "a902723cdbfae4eafb145258fb9e7b199c310230b14819d9ff8bd2c0c29eac65"
+    },
+    "EVALUATION_RECEIPT.private.json": {
+      "bytes": 2149,
+      "sha256": "681f7a70c61a03114a471c35a7fe56aa7ea78a942e76954df838688c13829584"
+    },
+    "MEASUREMENTS.private.json": {
+      "bytes": 883746,
+      "sha256": "95a14392735ddcbb884052ab36658f9839b1a4f5a4aedcaddc85c4cab3442e4d"
+    },
+    "PROGRAM_CORE.json": {
+      "bytes": 40904,
+      "sha256": "b4c77e150d1e96dfd39765bafcbba294fd36921d14fb499a3b48deaf46bd90b0"
+    },
+    "native.o": {
+      "bytes": 12208,
+      "sha256": "37ebe952e1c6990984e537ecbc028af9f06fb4ba908367f1a82a33346520f9cc"
+    },
+    "native.so": {
+      "bytes": 22056,
+      "sha256": "3c4185bae73e979ad5544f58f17aaa14ba1af8eb34265f785e142c8ba1cf4d8e"
+    }
+  },
+  "baseline_and_candidate_native_sha_equal": true,
+  "core_admission_status": "proved_under_installed_profile",
+  "cost": {
+    "agent_model_tokens": null,
+    "entire_event_cpu_seconds": null,
+    "entire_event_wall_seconds": null,
+    "native_process_wall_ns_by_role": {
+      "baseline": 29996323254,
+      "candidate": 29989378667
+    },
+    "native_process_wall_ns_total": 59985701921,
+    "native_wall_budget_ms": 60000,
+    "normal_ctypes_scalar_call_elapsed_ns_by_role": {
+      "baseline": 885640,
+      "candidate": 885061
+    },
+    "normal_ctypes_scalar_call_elapsed_ns_nested_do_not_add": true,
+    "reference_process_wall_ns_by_role": {
+      "baseline": 11454644222,
+      "candidate": 11410727072
+    },
+    "reference_process_wall_ns_total": 22865371294,
+    "reference_section_and_process_wall_are_distinct_samples": true,
+    "reference_section_wall_ns_recorded": 22870149232,
+    "scope": "Recorded child wall only, not CPU, whole-event wall or speedup; private immutable full-cost-ledger handle retained without downloading unrelated history.",
+    "sum_disjoint_recorded_child_wall_ns": 82851073215
+  },
+  "encoding_check_includes_internal_reemission": true,
+  "encoding_check_status": "proved_same_implementation_reemission",
+  "event_key": "wsp4e1f-ndu-q32-shared-instant-gain-20261221-r1",
+  "expected_trap_cases": 24,
+  "explicit_scientific_tool_calls": {
+    "adopt": 0,
+    "candidate_import": 1,
+    "core_admission": 1,
+    "emit": 1,
+    "encoding_check": 1,
+    "evaluate": 1,
+    "model": 0,
+    "postcheck": 0
+  },
+  "first_and_only_noncompletion": {
+    "function": "ndu_q32_shared_gain_upper",
+    "index": 255,
+    "returncode": -9,
+    "role": "candidate_native",
+    "status": "budget_exceeded"
+  },
+  "frozen_integer_oracle_pass_claim": false,
+  "frozen_integer_oracle_postcheck_executed": false,
+  "independent_machine_semantic_refinement_requested": false,
+  "last_native_trap_process": {
+    "index": 255,
+    "returncode": -9,
+    "started": true,
+    "status": "budget_exceeded",
+    "termination_confirmed": true,
+    "wall_ns": "1164647616"
+  },
+  "model_quality_or_speedup_claim": false,
+  "native_expected_trap_processes_budget_stopped": 1,
+  "native_expected_trap_processes_observed_trapped": 47,
+  "native_expected_trap_processes_started": 48,
+  "normal_cases": 232,
+  "normal_native_scalar_invocations_measured": 464,
+  "outcome": "budget_exceeded",
+  "planned_cases": 256,
+  "planned_workload_complete": false,
+  "posthoc_method": "Parse original saved status/count/time fields only; no returned-value oracle comparison, new case generation or executable rerun.",
+  "preparation_summary_sha256": "1712d44ec932c446d068412ada2af3a2df141e3edbc704f25c94ee7d8c88628c",
+  "record_count_is_not_execution_count": true,
+  "report_complete": true,
+  "role_status_counts": {
+    "baseline_native": {
+      "returned": 232,
+      "trapped": 24
+    },
+    "baseline_vm": {
+      "returned": 232,
+      "trapped": 24
+    },
+    "candidate_native": {
+      "budget_exceeded": 1,
+      "returned": 232,
+      "trapped": 23
+    },
+    "candidate_vm": {
+      "returned": 232,
+      "trapped": 24
+    }
+  },
+  "saved_observation_rows": 256,
+  "saved_role_records": 1024,
+  "schema": "hepta.ndu.shared-gain.retained-accounting.v1",
+  "status": "NOT_QUALIFIED_BUDGET_EXCEEDED",
+  "termination_confirmed": true,
+  "top_level_vm_cases_completed": 512
+}
