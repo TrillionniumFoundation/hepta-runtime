@@ -7,13 +7,15 @@ Offline protocol controls; no installed service or native execution is claimed.
 import copy
 import json
 from pathlib import Path
+import subprocess
 import sys
+import tempfile
 import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 
-from hia_mcp_catalog import freeze, registered_tools, verify_native
+from hia_mcp_catalog import freeze, registered_tools, verify_native, verify_worker_profiles
 from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contract
 
 
@@ -250,6 +252,7 @@ class BuildContractProfileTests(unittest.TestCase):
                 worker = json.loads(path.read_bytes())["hia_worker"]
                 self.assertEqual(worker["catalog_sha256"], expected,
                                  "example must pass the default provider's catalog binding")
+        verify_worker_profiles([json.loads(path.read_bytes()) for path in examples])
 
     def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
         import hashlib
@@ -398,6 +401,110 @@ class BuildContractProfileTests(unittest.TestCase):
         for value in ("", "automatic", "C703-native-v1", "/tmp/catalog.json", "../hia_tool_catalog.json"):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Unknown reviewed"):
                 catalog_path(value)
+
+
+class WorkerProfileSourceTests(unittest.TestCase):
+    # Small declaration fixtures exercise the checker, not a native producer.
+    # The product workflow supplies the actual, separately source-checked Core.
+    DECLARATIONS = {
+        "hia_compiler_producer.py": {
+            "SELFHOST_SCALAR_SHARED_DELIVERY": "selfhost-scalar-shared-v1",
+            "SELFHOST_SCALAR_LEAF_DELIVERY": "selfhost-scalar-leaf-v1",
+            "SELFHOST_SCALAR_SHARED_EXECUTION": "selfhost-scalar-shared-execution-v1",
+            "SELFHOST_SCALAR_LEAF_EXECUTION": "selfhost-scalar-leaf-execution-v1",
+        },
+        "hia_arm64_scalar.py": {"PROFILE": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1"},
+        "hia_android_arm64_scalar.py": {"PROFILE": "hepta.hia.program.android-arm64-scalar-object-hosted.v1"},
+        "hia_complete_pipeline_producer.py": {"PROFILE": "hepta.hia.agent.complete-pipeline-source-object.v1"},
+        "hia_scalar_call_execution_scope.py": {"PROFILE": "scalar-call-loaded-execution-v1"},
+    }
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.core = Path(self.temporary.name) / "core"
+        (self.core / "hepta").mkdir(parents=True)
+        (self.core / "docs").mkdir()
+        (self.core / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").write_bytes(
+            (ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+        for relative, declarations in self.DECLARATIONS.items():
+            (self.core / "hepta" / relative).write_text(
+                "".join(name + " = " + repr(value) + "\n" for name, value in declarations.items()))
+        self.example_paths = sorted((ROOT / "config").glob("hia-worker*.example.json"))
+        self.configurations = [json.loads(path.read_bytes()) for path in self.example_paths]
+
+    def test_all_current_examples_match_the_selected_profile_declarations_without_importing_core(self):
+        self.assertTrue(self.configurations)
+        for path in (self.core / "hepta").glob("*.py"):
+            path.write_text(path.read_text() + "\nraise AssertionError('Core must not be imported')\n")
+        verify_worker_profiles(self.configurations, self.core)
+
+    def test_profile_drift_is_rejected_even_with_the_correct_catalog_hash(self):
+        for configuration in self.configurations:
+            for field in configuration["hia_worker"]:
+                if field.endswith("_profile"):
+                    for value in ("stale-profile-v0", None, True, []):
+                        changed = copy.deepcopy(configuration)
+                        changed["hia_worker"][field] = value
+                        with self.subTest(field=field, value=value):
+                            with self.assertRaisesRegex(ValueError, "Worker profile.*" + field):
+                                verify_worker_profiles([changed], self.core)
+
+    def test_new_profile_selectors_require_an_explicit_checked_source_binding(self):
+        changed = copy.deepcopy(self.configurations[0])
+        changed["hia_worker"]["additional_native_profile"] = "unreviewed-v1"
+        with self.assertRaisesRegex(ValueError, "additional_native_profile"):
+            verify_worker_profiles([changed], self.core)
+
+    def test_each_profile_source_dependency_is_checked_against_the_current_catalog(self):
+        for relative, declarations in self.DECLARATIONS.items():
+            path = self.core / "hepta" / relative
+            original = path.read_text()
+            for name, value in declarations.items():
+                with self.subTest(source=relative, declaration=name):
+                    path.write_text(original.replace(repr(value), repr(value + "-changed")))
+                    with self.assertRaisesRegex(ValueError, "Selected Core profile differs"):
+                        verify_worker_profiles(self.configurations, self.core)
+                    path.write_text(original)
+
+    def test_missing_duplicate_or_computed_core_profile_is_not_a_literal_binding(self):
+        path = self.core / "hepta/hia_scalar_call_execution_scope.py"
+        for source in ("", "PROFILE = 'scalar-call-loaded-execution-v1'\n" * 2,
+                       "PROFILE = 'scalar-call-loaded-execution-v1' + ''\n"):
+            with self.subTest(source=source):
+                path.write_text(source)
+                with self.assertRaisesRegex(ValueError, "One literal Core profile declaration"):
+                    verify_worker_profiles(self.configurations, self.core)
+
+    def test_different_catalog_bytes_or_configuration_catalog_are_rejected(self):
+        changed = copy.deepcopy(self.configurations[0])
+        changed["hia_worker"]["catalog_sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "current catalog binding"):
+            verify_worker_profiles([changed], self.core)
+        catalog = self.core / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+        catalog.write_bytes(catalog.read_bytes() + b"\n")
+        with self.assertRaisesRegex(ValueError, "catalog bytes differ"):
+            verify_worker_profiles(self.configurations, self.core)
+
+    def test_cli_checks_profiles_before_writing_the_existing_frozen_contract(self):
+        output = Path(self.temporary.name) / "contract.json"
+        command = [sys.executable, "-B", "-E", "-s", str(ROOT / "deploy/hia_mcp_catalog.py"),
+                   "--output", str(output), "--profile-core-source", str(self.core),
+                   "--worker-config", *map(str, self.example_paths)]
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(canonical(json.loads(output.read_bytes())), canonical(freeze()))
+        observation = json.loads(result.stdout)
+        self.assertEqual(observation["worker_profile_configurations_checked"], len(self.example_paths))
+        self.assertIs(observation["core_profile_declarations_checked"], True)
+        self.assertIs(observation["actual_native_catalog_verified"], False)
+        original = output.read_bytes()
+        profile = self.core / "hepta/hia_scalar_call_execution_scope.py"
+        profile.write_text("PROFILE = 'stale-profile-v0'\n")
+        result = subprocess.run(command, capture_output=True, text=True, timeout=15)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Selected Core profile differs", result.stderr)
+        self.assertEqual(output.read_bytes(), original)
 
 
 if __name__ == "__main__":

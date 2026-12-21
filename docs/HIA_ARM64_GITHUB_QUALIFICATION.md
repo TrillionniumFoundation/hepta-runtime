@@ -5,7 +5,7 @@
 The additional `hia-arm64-retained-subjects.yml` workflow connects the existing
 Linux ordinary-MCP exporter to the unchanged macOS retained-subject consumer.
 It selects Runtime's exact event head and Hepta
-`33b52a51611db690e2693d859ec829313391d093`. It runs on a branch named
+`8ca044b89c74940a01f1d90cbb596bc2f302e01b`. It runs on a branch named
 `qualification/hia-arm64-*`, a matching pull request, or an explicit dispatch.
 It does not cancel or replace existing product, Worker, proof or device gates.
 
@@ -96,6 +96,17 @@ time are recorded. Source text, call parameters, results, private paths and
 request environments are excluded. The final `target_complete` event is
 diagnostic only and cannot replace the original owner, Worker terminals or
 portable-subject consumer.
+
+The diagnostic report also projects each retained progress file into its last
+observed target event and last observed event per lane, including the original
+fixture identifier, sequence and monotonic elapsed time. It binds the summary
+to the same single read's complete bytes and hash. Schema, target, closed fields,
+contiguous sequence numbers, monotonic integer clocks and the original byte/event
+bounds are checked. An interrupted final append leaves an explicit byte boundary
+and trailing-byte count; a malformed complete record leaves the summary invalid
+while the untouched original remains available. Missing and empty logs remain
+distinct. These observations do not identify which future operation was running,
+and their elapsed clock does not replace the original process owner's clock.
 
 The first workflow run at Runtime `30e6f0f1c6c49c1aa311a12eaa8dbaa09835404e`
 ([run 50561927902](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50561927902))

@@ -10,6 +10,10 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'vendor/**'
+      - 'config/hia-worker*.example.json'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'tests/hia_mcp_catalog_tests.py'
       - '.github/workflows/hia-audited-candidate-integration.yml'
       - '.github/workflows/hia-source-pair-integration.yml'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -38,6 +42,10 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'vendor/**'
+      - 'config/hia-worker*.example.json'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'tests/hia_mcp_catalog_tests.py'
       - '.github/workflows/hia-audited-candidate-integration.yml'
       - '.github/workflows/hia-source-pair-integration.yml'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -67,7 +75,7 @@ permissions:
   contents: read
 
 env:
-  HEPTA_SOURCE_SHA: '33b52a51611db690e2693d859ec829313391d093'
+  HEPTA_SOURCE_SHA: '8ca044b89c74940a01f1d90cbb596bc2f302e01b'
   RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
@@ -235,10 +243,16 @@ jobs:
               save()
           PY
 
-      - name: Reject foreign cold sources and cached or hidden import substitutions
+      - name: Reject profile drift, foreign cold sources and hidden import substitutions
         id: source_controls
         run: |
           set -euo pipefail
+          python -I -B tests/hia_mcp_catalog_tests.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/profile-source-controls.log"
+          python -B -E -s deploy/hia_mcp_catalog.py \
+            --profile-core-source "$GITHUB_WORKSPACE/hepta-source" \
+            --worker-config config/hia-worker*.example.json \
+            --output "$RUNNER_TEMP/hia-consumer-stage/example-profile-contract.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/example-profile-contract.log"
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/source-admission-tests.log"
           python -I -B tests/test_hia_explicit_product_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/slice-controls.log"
           python -I -B tests/test_hia_arm64_subject_export.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/arm64-subject-export-controls.log"

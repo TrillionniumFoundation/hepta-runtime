@@ -4,7 +4,7 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`33b52a51611db690e2693d859ec829313391d093`. This exact source contains the default 451,075-byte catalog
+`8ca044b89c74940a01f1d90cbb596bc2f302e01b`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -14,6 +14,13 @@ The Runtime half is the exact checked-out candidate supplied as
 commit. Both complete Git trees and the actual Runtime binary are retained
 before and after qualification. Every new pair requires its own original
 source, cold, MCP, native and device results.
+
+The selected Core revision fixes the first refused duplicate-definition source
+location, corrects the scalar Agent proof gate and adds actual v8/v9 LLVM
+consumer checks to the original strict native workflow. The complete source
+support inventory is regenerated; language and MCP catalog projections keep
+their original bytes. Runtime checks all Worker example profile selectors
+against this Core source before either explicit product route proceeds.
 
 ## Original owners and qualification
 

@@ -23,7 +23,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HEPTA_SOURCE = "33b52a51611db690e2693d859ec829313391d093"
+HEPTA_SOURCE = "8ca044b89c74940a01f1d90cbb596bc2f302e01b"
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
 TARGET = "arm64-apple-macos13"
 TARGETS = (TARGET, "aarch64-linux-android")
@@ -38,11 +38,21 @@ DIAGNOSTIC_FILES = ("report.json",) + tuple(
                  "producer.stderr.log", "owner-receipt.json.stderr.log",
                  "installation.stdout", "installation.stderr", "progress.jsonl")
 )
+PROGRESS_EVENTS = 128
+PROGRESS_BYTES = 64 << 10
+PROGRESS_PHASES = {
+    "target": frozenset({"target_started", "source_verified", "owners_verified",
+        "terminal_inventory_started", "terminal_inventory_complete", "source_rechecked", "target_complete"}),
+    "lane": frozenset({"lane_started", "discovery_complete", "lane_complete"}),
+    "fixture": frozenset({"fixture_started", "context_created", "source_uploaded",
+        "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
+        "business_workers_retained", "fixture_complete"}),
+}
 EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "fcf301efe401c2d3233e509b886561c0a92dac4d24e58b4e2296b5f5f4e7ddad",
+        EXPORTER: "1bb937657d90ff3bba7c28893c107d10f8ac32bb85108319a4656fd375f3dd82",
         "tests/hia_native_helper_mcp_integration.py": "4b49b8d8e98855b743c50de042d15e2d72140a224edf6fe722cf3f5e5aeb8006",
         "tests/hia_complete_pipeline_mcp_integration.py": "ac74351f0db5ebf12e536d3fc9023231c145188acf8a26ddf66a1b60c4866a6c",
     },
@@ -216,6 +226,68 @@ def file_map(root):
     return rows
 
 
+def summarize_producer_progress(raw, target):
+    """Project bounded original events without inferring an owner terminal.
+
+    A killed writer may leave a final incomplete line. Only complete preceding
+    records are observed, and that byte boundary remains explicit. A malformed
+    complete record invalidates the projection, never the retained original.
+    """
+    result = {"schema": "hepta.runtime.arm64-producer-progress-observation.v1",
+              "source_bytes": len(raw), "source_sha256": digest(raw),
+              "producer_qualification_accepted": False}
+    if not raw:
+        return dict(result, state="empty")
+    if len(raw) > PROGRESS_BYTES:
+        return dict(result, state="unavailable", reason="progress_byte_bound")
+    boundary = raw.rfind(b"\n") + 1
+    lines = raw[:boundary].split(b"\n")[:-1]
+    if len(lines) > PROGRESS_EVENTS:
+        return dict(result, state="unavailable", reason="progress_event_bound")
+    last = None
+    lanes = {}
+    previous_elapsed = -1
+    try:
+        require(target in TARGETS, "closed progress target")
+        for sequence, line in enumerate(lines, 1):
+            row = document(line)
+            require(type(row) is dict and row.get("schema") == "hepta.runtime.arm64-producer-progress.v1"
+                    and row.get("target") == target, "original progress schema and target")
+            stage = row.get("stage")
+            require(type(stage) is str, "closed progress phase")
+            fields = {"schema", "target", "stage", "sequence", "elapsed_ns"}
+            if stage in PROGRESS_PHASES["fixture"]:
+                fields |= {"lane", "fixture"}
+                require(type(row.get("fixture")) is str
+                        and re.fullmatch("[A-Za-z_][A-Za-z0-9_]{0,63}", row["fixture"]),
+                        "closed progress fixture")
+            elif stage in PROGRESS_PHASES["lane"]:
+                fields.add("lane")
+            else:
+                require(stage in PROGRESS_PHASES["target"], "closed progress phase")
+            require(set(row) == fields and type(row["sequence"]) is int
+                    and row["sequence"] == sequence, "complete ordered progress record")
+            require(type(row["elapsed_ns"]) is str
+                    and re.fullmatch("0|[1-9][0-9]{0,19}", row["elapsed_ns"]),
+                    "bounded progress clock")
+            elapsed = int(row["elapsed_ns"])
+            require(previous_elapsed <= elapsed < 1 << 64, "monotonic progress clock")
+            previous_elapsed = elapsed
+            observation = {key: row[key] for key in ("stage", "sequence", "elapsed_ns")}
+            if "lane" in fields:
+                require(type(row["lane"]) is int and 0 <= row["lane"] < 3, "closed progress lane")
+                observation["lane"] = row["lane"]
+                if "fixture" in fields:
+                    observation["fixture"] = row["fixture"]
+                lanes[str(row["lane"])] = dict(observation)
+            last = observation
+    except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+        return dict(result, state="invalid", reason="invalid_complete_record")
+    return dict(result, state="observed", complete_records=len(lines),
+                complete_record_bytes=boundary, incomplete_trailing_bytes=len(raw) - boundary,
+                last_observed=last, lanes=lanes)
+
+
 def retain_producer_diagnostics(export_output, output, identity, pair):
     """Copy a closed set of existing owner observations, never qualification.
 
@@ -243,7 +315,7 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         "schema": "hepta.runtime.arm64-github-producer-diagnostics.v1",
         "status": "OBSERVATIONS_RETAINED", "run": identity, "source_pair_before": pair,
         "export_output": str(export_output), "file_limit_bytes": DIAGNOSTIC_FILE_BYTES,
-        "maximum_files": len(DIAGNOSTIC_FILES), "files": {},
+        "maximum_files": len(DIAGNOSTIC_FILES), "files": {}, "producer_progress": {},
         "producer_qualification_accepted": False, "subjects_published_by_diagnostics": False,
         "target_execution_qualified": False, "processes_started_or_signalled": False,
         "private_state_or_request_environments_read": False,
@@ -259,6 +331,15 @@ def retain_producer_diagnostics(export_output, output, identity, pair):
         else:
             create(output / name, raw)
             report["files"][name] = {"state": "retained", "bytes": len(raw), "sha256": digest(raw)}
+            if name.endswith("/progress.jsonl"):
+                label = name.split("/")[1]
+                target = TARGETS[("macos", "android").index(label)]
+                report["producer_progress"][label] = dict(summarize_producer_progress(raw, target), source=name)
+    for label in ("macos", "android"):
+        name = "targets/" + label + "/progress.jsonl"
+        if label not in report["producer_progress"]:
+            report["producer_progress"][label] = dict(report["files"][name], source=name,
+                                                       producer_qualification_accepted=False)
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     create(output / "diagnostics.json", wire(report))
     return report

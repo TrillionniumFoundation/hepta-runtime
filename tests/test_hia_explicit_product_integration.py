@@ -62,6 +62,23 @@ def git(root: Path, *args: str) -> str:
 
 
 class ActivePairControls(unittest.TestCase):
+    def test_profile_sources_and_examples_are_checked_inside_the_existing_source_gate(self):
+        source = WORKFLOW.read_text()
+        for event in ("push", "pull_request"):
+            block = re.search(rf"^  {event}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:|^\S|\Z)",
+                              source, re.MULTILINE | re.DOTALL)
+            self.assertIsNotNone(block)
+            for dependency in ("config/hia-worker*.example.json", "deploy/hia_mcp_catalog.py",
+                               "deploy/mcp_tool_contract.py", "tests/hia_mcp_catalog_tests.py"):
+                self.assertIn("      - '" + dependency + "'\n", block.group(1))
+        self.assertLess(source.index("id: source_before"), source.index("id: source_controls"))
+        controls = re.search(r"^        id: source_controls\n(.*?)(?=^      - name:)",
+                             source, re.MULTILINE | re.DOTALL).group(1)
+        self.assertIn("python -I -B tests/hia_mcp_catalog_tests.py -v", controls)
+        self.assertIn("python -B -E -s deploy/hia_mcp_catalog.py", controls)
+        self.assertIn('--profile-core-source "$GITHUB_WORKSPACE/hepta-source"', controls)
+        self.assertIn("--worker-config config/hia-worker*.example.json", controls)
+
     def test_current_agent_documentation_uses_the_active_source(self):
         assignments = [node for node in ast.parse(
             (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()).body

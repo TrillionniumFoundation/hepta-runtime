@@ -177,6 +177,119 @@ class TransferControls(unittest.TestCase):
                 route.run_identity(changed)
 
 
+class ProgressObservationControls(unittest.TestCase):
+    def row(self, sequence=1, stage="target_started", **fields):
+        return dict({"schema": "hepta.runtime.arm64-producer-progress.v1", "target": route.TARGET,
+                     "stage": stage, "sequence": sequence, "elapsed_ns": str(sequence * 10)}, **fields)
+
+    def observe(self, raw):
+        return route.summarize_producer_progress(raw, route.TARGET)
+
+    def test_actual_writer_records_remain_ordered_per_lane_observations(self):
+        path = PATH.with_name("hia_arm64_subject_export.py")
+        spec = importlib.util.spec_from_file_location("arm_progress_writer_controls", path)
+        writer = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), writer.__dict__)
+        self.assertEqual(writer.ProducerProgress.STAGES, frozenset().union(*route.PROGRESS_PHASES.values()))
+        self.assertEqual(writer.ProducerProgress.MAX_EVENTS, route.PROGRESS_EVENTS)
+        self.assertEqual(writer.ProducerProgress.MAX_BYTES, route.PROGRESS_BYTES)
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary).resolve() / "progress.jsonl"
+            with patch.object(writer.time, "monotonic_ns", side_effect=range(0, 110, 10)):
+                progress = writer.ProducerProgress(output, route.TARGET)
+                for stage, fields in (
+                    ("target_started", {}), ("source_verified", {}), ("owners_verified", {}),
+                    ("lane_started", {"lane": 0}), ("lane_started", {"lane": 1}),
+                    ("discovery_complete", {"lane": 0}),
+                    ("fixture_started", {"lane": 0, "fixture": "control_fixture"}),
+                    ("candidate_imported", {"lane": 0, "fixture": "control_fixture"}),
+                    ("discovery_complete", {"lane": 1}), ("lane_started", {"lane": 2})):
+                    progress.record(stage, **fields)
+            raw = output.read_bytes()
+        result = self.observe(raw)
+        self.assertEqual(result["state"], "observed")
+        self.assertEqual(result["complete_records"], 10)
+        self.assertEqual(result["source_sha256"], route.digest(raw))
+        self.assertEqual(result["incomplete_trailing_bytes"], 0)
+        self.assertEqual(result["last_observed"], {
+            "stage": "lane_started", "sequence": 10, "elapsed_ns": "100", "lane": 2})
+        self.assertEqual(result["lanes"]["0"], {"stage": "candidate_imported", "sequence": 8,
+            "elapsed_ns": "80", "lane": 0, "fixture": "control_fixture"})
+        self.assertEqual(result["lanes"]["1"]["stage"], "discovery_complete")
+        self.assertFalse(result["producer_qualification_accepted"])
+
+    def test_interrupted_last_append_retains_explicit_prefix_boundary(self):
+        complete = route.wire(self.row()) + route.wire(self.row(2, "source_verified"))
+        trailing = b'{"stage":"synthetic-private-truncated-value'
+        result = self.observe(complete + trailing)
+        self.assertEqual(result["state"], "observed")
+        self.assertEqual(result["complete_records"], 2)
+        self.assertEqual(result["complete_record_bytes"], len(complete))
+        self.assertEqual(result["incomplete_trailing_bytes"], len(trailing))
+        self.assertEqual(result["last_observed"]["stage"], "source_verified")
+        self.assertNotIn(b"synthetic-private", route.wire(result))
+        self.assertEqual(result["source_sha256"], route.digest(complete + trailing))
+        first_interrupted = self.observe(trailing)
+        self.assertEqual(first_interrupted["complete_records"], 0)
+        self.assertIsNone(first_interrupted["last_observed"])
+
+    def test_malformed_complete_record_does_not_promote_valid_prefix(self):
+        prefix = route.wire(self.row())
+        for malformed in (b"\xff\n", b"null\n", b"{}\n", b"not-json\n", b"\n",
+                          b'{"stage":"target_started","stage":"target_complete"}\n'):
+            with self.subTest(malformed=malformed):
+                result = self.observe(prefix + malformed)
+                self.assertEqual(result["state"], "invalid")
+                self.assertNotIn("last_observed", result)
+                self.assertNotIn("lanes", result)
+                self.assertFalse(result["producer_qualification_accepted"])
+
+    def test_wrong_schema_target_fields_and_clock_types_are_not_observations(self):
+        for updates in (
+            {"schema": "another-schema"}, {"target": "aarch64-linux-android"},
+            {"stage": "unknown_stage"}, {"stage": []}, {"sequence": True},
+            {"sequence": 2}, {"sequence": -1}, {"elapsed_ns": 1},
+            {"elapsed_ns": "-1"}, {"elapsed_ns": "01"}, {"elapsed_ns": str(1 << 64)},
+            {"private_field": "synthetic-private"}, {"lane": 0},
+            {"stage": "lane_started", "lane": True}, {"stage": "lane_started", "lane": 3},
+            {"stage": "candidate_imported", "lane": 0, "fixture": "private/path"},
+            {"stage": "candidate_imported", "lane": 0},
+            {"stage": "lane_started", "lane": 0, "fixture": "unexpected"}):
+            row = self.row()
+            row.update(updates)
+            with self.subTest(updates=updates):
+                result = self.observe(route.wire(row))
+                self.assertEqual(result["state"], "invalid")
+                self.assertNotIn(b"synthetic-private", route.wire(result))
+
+    def test_clock_regression_and_missing_or_duplicate_sequence_are_invalid(self):
+        prefix = route.wire(self.row())
+        for second in (self.row(2, "source_verified", elapsed_ns="9"),
+                       self.row(3, "source_verified"), self.row(1, "source_verified")):
+            with self.subTest(second=second):
+                self.assertEqual(self.observe(prefix + route.wire(second))["state"], "invalid")
+
+    def test_byte_and_event_bounds_leave_original_identity_without_projection(self):
+        too_many = b"".join(route.wire(self.row(i)) for i in range(1, route.PROGRESS_EVENTS + 2))
+        for raw, reason in ((b"x" * (route.PROGRESS_BYTES + 1), "progress_byte_bound"),
+                            (too_many, "progress_event_bound")):
+            result = self.observe(raw)
+            self.assertEqual(result["state"], "unavailable")
+            self.assertEqual(result["reason"], reason)
+            self.assertEqual(result["source_sha256"], route.digest(raw))
+            self.assertNotIn("last_observed", result)
+        bounded = b"".join(route.wire(self.row(i)) for i in range(1, route.PROGRESS_EVENTS + 1))
+        self.assertEqual(self.observe(bounded)["complete_records"], route.PROGRESS_EVENTS)
+
+    def test_empty_and_target_complete_do_not_grant_original_terminal(self):
+        self.assertEqual(self.observe(b"")["state"], "empty")
+        result = self.observe(route.wire(self.row()) + route.wire(self.row(2, "target_complete")))
+        self.assertEqual(result["last_observed"]["stage"], "target_complete")
+        self.assertFalse(result["producer_qualification_accepted"])
+        with self.assertRaises(RuntimeError):
+            route.validate_export(result, pair(), "f" * 64)
+
+
 class ProducerDiagnosticControls(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
@@ -211,10 +324,33 @@ class ProducerDiagnosticControls(unittest.TestCase):
         self.assertFalse(result["producer_qualification_accepted"])
         self.assertFalse(result["target_execution_qualified"])
         self.assertFalse(result["original_qualification_or_cleanup_limits_changed"])
+        self.assertEqual(result["producer_progress"]["macos"]["state"], "invalid")
+        self.assertEqual(result["producer_progress"]["android"]["state"], "missing")
         self.assertEqual((self.export / name).read_bytes(), raw)
         after = (self.export / name).stat()
         self.assertEqual((before.st_ino, before.st_mtime_ns, before.st_ctime_ns),
                          (after.st_ino, after.st_mtime_ns, after.st_ctime_ns))
+
+    def test_progress_projection_uses_the_single_retained_read(self):
+        name = "targets/macos/progress.jsonl"
+        row = {"schema": "hepta.runtime.arm64-producer-progress.v1", "target": route.TARGET,
+               "stage": "candidate_imported", "sequence": 1, "elapsed_ns": "170000000000",
+               "lane": 2, "fixture": "control_fixture"}
+        raw = route.wire(row) + b'{"interrupted"'
+        route.create(self.export / name, raw)
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader, \
+                patch.object(route.subprocess, "run", side_effect=AssertionError("no process launch")), \
+                patch.object(route.subprocess, "check_output", side_effect=AssertionError("no command")):
+            result = self.retain()
+        self.assertEqual(sum(call.args[0] == self.export / name for call in reader.call_args_list), 1)
+        observation = result["producer_progress"]["macos"]
+        self.assertEqual(observation["source"], name)
+        self.assertEqual(observation["source_sha256"], result["files"][name]["sha256"])
+        self.assertEqual(observation["lanes"]["2"]["elapsed_ns"], "170000000000")
+        self.assertEqual(observation["incomplete_trailing_bytes"], len(b'{"interrupted"'))
+        self.assertEqual((self.output / name).read_bytes(), raw)
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertFalse(observation["producer_qualification_accepted"])
 
     def test_closed_names_exclude_private_state_requests_and_other_targets(self):
         sentinel = b"synthetic-private-request-must-not-be-copied"
