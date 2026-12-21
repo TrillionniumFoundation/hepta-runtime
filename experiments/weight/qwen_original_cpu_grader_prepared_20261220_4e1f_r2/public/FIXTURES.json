@@ -1,0 +1,345 @@
+{
+  "fixture_count": 24,
+  "no_repair_after_observing_results": true,
+  "rows": [
+    {
+      "answer": "42",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "42"
+      },
+      "finish_reason": "stop",
+      "id": "integer_correct",
+      "text": "The result is \\boxed{42}."
+    },
+    {
+      "answer": "43",
+      "expected": {
+        "boxes": 1,
+        "correct": false,
+        "cut": false,
+        "lenient_correct": false,
+        "no_answer_finished": false,
+        "pred": "42"
+      },
+      "finish_reason": "stop",
+      "id": "integer_wrong",
+      "text": "\\boxed{42}"
+    },
+    {
+      "answer": "0.5",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "\\frac{1}{2}"
+      },
+      "finish_reason": "stop",
+      "id": "fraction_decimal",
+      "text": "\\boxed{\\frac{1}{2}}"
+    },
+    {
+      "answer": "1/2",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "\\frac{2}{4}"
+      },
+      "finish_reason": "stop",
+      "id": "fraction_reduced",
+      "text": "\\boxed{\\frac{2}{4}}"
+    },
+    {
+      "answer": "2",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "\\sqrt{4}"
+      },
+      "finish_reason": "stop",
+      "id": "sqrt_exact",
+      "text": "\\boxed{\\sqrt{4}}"
+    },
+    {
+      "answer": "2*x",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "x+x"
+      },
+      "finish_reason": "stop",
+      "id": "symbolic_equivalence",
+      "text": "\\boxed{x+x}"
+    },
+    {
+      "answer": "-3",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "-3"
+      },
+      "finish_reason": "stop",
+      "id": "negative_integer",
+      "text": "\\boxed{-3}"
+    },
+    {
+      "answer": "2",
+      "expected": {
+        "boxes": 2,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "2"
+      },
+      "finish_reason": "stop",
+      "id": "last_boxed",
+      "text": "\\boxed{1}, corrected: \\boxed{2}"
+    },
+    {
+      "answer": "3",
+      "expected": {
+        "boxes": 2,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "3"
+      },
+      "finish_reason": "stop",
+      "id": "boxed_precedes_fbox_rule",
+      "text": "\\boxed{3}, then \\fbox{4}"
+    },
+    {
+      "answer": "4",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "4"
+      },
+      "finish_reason": "stop",
+      "id": "fbox_only",
+      "text": "\\fbox{4}"
+    },
+    {
+      "answer": "7",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "7"
+      },
+      "finish_reason": "stop",
+      "id": "space_before_brace",
+      "text": "\\boxed { 7 }"
+    },
+    {
+      "answer": "5",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "5"
+      },
+      "finish_reason": "stop",
+      "id": "unbraced_dollar",
+      "text": "\\boxed 5$ continuing"
+    },
+    {
+      "answer": "9",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "9"
+      },
+      "finish_reason": "stop",
+      "id": "unbraced_newline",
+      "text": "\\boxed 9\nignore"
+    },
+    {
+      "answer": "2",
+      "expected": {
+        "boxes": 2,
+        "correct": false,
+        "cut": false,
+        "lenient_correct": false,
+        "no_answer_finished": true,
+        "pred": null
+      },
+      "finish_reason": "stop",
+      "id": "unclosed_last_no_previous_fallback",
+      "text": "\\boxed{2} then \\boxed{3"
+    },
+    {
+      "answer": "8",
+      "expected": {
+        "boxes": 0,
+        "correct": false,
+        "cut": false,
+        "lenient_correct": false,
+        "no_answer_finished": true,
+        "pred": null
+      },
+      "finish_reason": "stop",
+      "id": "no_answer",
+      "text": "I cannot solve this."
+    },
+    {
+      "answer": "72",
+      "expected": {
+        "boxes": 0,
+        "correct": false,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": true,
+        "pred": null
+      },
+      "finish_reason": "stop",
+      "id": "plain_final_secondary_only",
+      "text": "Final Answer: 72"
+    },
+    {
+      "answer": "72",
+      "expected": {
+        "boxes": 1,
+        "correct": false,
+        "cut": false,
+        "lenient_correct": false,
+        "no_answer_finished": false,
+        "pred": "71"
+      },
+      "finish_reason": "stop",
+      "id": "wrong_box_not_rescued",
+      "text": "\\boxed{71}\nFinal Answer: 72"
+    },
+    {
+      "answer": "5",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "5"
+      },
+      "finish_reason": "stop",
+      "id": "think_removed",
+      "text": "<think>\\boxed{99}</think>\\boxed{5}"
+    },
+    {
+      "answer": "3",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "3"
+      },
+      "finish_reason": "stop",
+      "id": "last_think_boundary",
+      "text": "<think>\\boxed{1}</think><think>\\boxed{2}</think>\\boxed{3}"
+    },
+    {
+      "answer": "7",
+      "expected": {
+        "boxes": 1,
+        "correct": false,
+        "cut": false,
+        "lenient_correct": false,
+        "no_answer_finished": true,
+        "pred": null
+      },
+      "finish_reason": "stop",
+      "id": "empty_box",
+      "text": "\\boxed{}"
+    },
+    {
+      "answer": "9",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": true,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "9"
+      },
+      "finish_reason": "length",
+      "id": "truncated_with_correct_box",
+      "text": "\\boxed{9}"
+    },
+    {
+      "answer": "9",
+      "expected": {
+        "boxes": 0,
+        "correct": false,
+        "cut": true,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": null
+      },
+      "finish_reason": "length",
+      "id": "truncated_plain_secondary",
+      "text": "9"
+    },
+    {
+      "answer": "9",
+      "expected": {
+        "boxes": 1,
+        "correct": false,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": true,
+        "pred": null
+      },
+      "finish_reason": "stop",
+      "id": "unclosed_only_secondary",
+      "text": "\\boxed{9"
+    },
+    {
+      "answer": "\\frac{1}{2}",
+      "expected": {
+        "boxes": 1,
+        "correct": true,
+        "cut": false,
+        "lenient_correct": true,
+        "no_answer_finished": false,
+        "pred": "0.5"
+      },
+      "finish_reason": "stop",
+      "id": "decimal_fraction",
+      "text": "\\boxed{0.5}"
+    }
+  ],
+  "schema": "original-grader-synthetic-fixtures-v1",
+  "source": "hand-authored small grading cases; no benchmark/model responses",
+  "status": "EXPECTED_RESULTS_PREPARED_NOT_EXECUTED"
+}
