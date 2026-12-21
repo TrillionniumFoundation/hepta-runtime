@@ -39,8 +39,8 @@ def extensions():
 def source_plan():
     plan = original.source_plan()
     raw = plan[2][original.AUTHORITY]
-    derived = author.derive(raw)
-    relation = author.verify_relation(raw, derived)
+    derived = author.derive_candidate(raw)
+    relation = author.verify_candidate_relation(raw, derived)
     from hepta.hia_agent_assembly import assemble_program
     program = assemble_program(derived)
     data = program.as_dict()
@@ -69,7 +69,10 @@ def _plan_functions():
     from hepta import hia_program as program
     from hepta import hia_producer_scope_state as scopes
     return (original, original.source_plan, original.capture_source_inputs,
-            author, author.derive, author.verify_relation, source_plan,
+            author, author.derive, author.verify_relation,
+            author._inline_fragment, author._inline_layout, author.inline_rotate_calls,
+            author.verify_inline_relation, author.derive_candidate,
+            author.verify_candidate_relation, source_plan,
             assembly, assembly.assemble_program, assembly._native_assembly_selection,
             assembly.verify_program, assembly._admit_assembly_document,
             assembly._parse_assembly_document, core_admission,
@@ -124,8 +127,8 @@ class _SourcePlanCache:
             return fresh
         captured = original.capture_source_inputs()
         require(_plan_input_facts(captured) == self._facts[:3], 'captured source plan inputs changed')
-        derived = author.derive(captured[2][original.AUTHORITY])
-        relation = author.verify_relation(captured[2][original.AUTHORITY], derived)
+        derived = author.derive_candidate(captured[2][original.AUTHORITY])
+        relation = author.verify_candidate_relation(captured[2][original.AUTHORITY], derived)
         require(derived == self._facts[4] and canonical(relation) == self._facts[5],
                 'captured source plan derivation changed')
         return plan

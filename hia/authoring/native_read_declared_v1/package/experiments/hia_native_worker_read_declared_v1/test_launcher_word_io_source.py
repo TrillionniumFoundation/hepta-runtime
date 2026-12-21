@@ -145,7 +145,7 @@ class LauncherWordIoSourceTests(unittest.TestCase):
         self.assertEqual(value['vectors'], 25)
         for name in ('derive_launcher_word_io.py', 'build_word_launcher.py'):
             self.assertIn('experiments/hia_native_worker_read_declared_v1/' + name, value['extensions'])
-        self.assertEqual(value['relation'], author.verify_relation(self.original, self.derived))
+        self.assertEqual(value['relation'], author.verify_candidate_relation(self.original, author.derive_candidate(self.original)))
 
     def test_native_digest_failure_and_close_failure_keep_original_cause(self):
         from hia_native_worker_read_declared_v1 import build_word_launcher as build
@@ -228,8 +228,8 @@ class WordLauncherPlanReuseTests(unittest.TestCase):
                 mock.patch.object(build, '_plan_functions', return_value=token) as functions, \
                 mock.patch.object(build.original, 'capture_source_inputs',
                                   side_effect=lambda: copy.deepcopy(plan[0][:3])) as capture, \
-                mock.patch.object(build.author, 'derive', return_value=plan[1]) as derive, \
-                mock.patch.object(build.author, 'verify_relation', return_value=copy.deepcopy(plan[2])) as relation:
+                mock.patch.object(build.author, 'derive_candidate', return_value=plan[1]) as derive, \
+                mock.patch.object(build.author, 'verify_candidate_relation', return_value=copy.deepcopy(plan[2])) as relation:
             cache = build._SourcePlanCache()
             yield build, cache, admit, domain, functions, capture, derive, relation
 
@@ -431,8 +431,235 @@ with mock.patch.object(assembly, 'assemble_program', wraps=assembly.assemble_pro
         self.assertIs(value['assembly_alias_refusal_preserved'], True)
         self.assertIs(value['core_selector_refusal_preserved'], True)
         self.assertEqual(value['files'], 4781)
-        self.assertEqual(value['relation'], author.verify_relation(
-            SOURCE.read_bytes(), author.derive(SOURCE.read_bytes())))
+        self.assertEqual(value['relation'], author.verify_candidate_relation(
+            SOURCE.read_bytes(), author.derive_candidate(SOURCE.read_bytes())))
+
+
+def _rotation_scalar_observation(checked, value, shift):
+    class ObservedMachine(_Machine):
+        def operation(self, instruction, environment, depth):
+            if instruction['op'] == 'call':
+                return super().operation(instruction, environment, depth)
+            before = (instruction['op'],
+                      tuple(environment[name] for name in instruction['args']),
+                      json.dumps(instruction['attrs'], sort_keys=True, separators=(',', ':')),
+                      tuple(output['type'] for output in instruction['out']))
+            try:
+                result = super().operation(instruction, environment, depth)
+            except HIAProgramTrap as error:
+                self.scalar_trace.append((*before, ('trapped', error.code)))
+                raise
+            self.scalar_trace.append((*before, ('returned', tuple(
+                environment[output['name']] for output in instruction['out']))))
+            return result
+    machine = ObservedMachine(checked, 10000, 1 << 20, None, 64)
+    machine.scalar_trace = []
+    try:
+        result = machine.invoke(machine.functions['f0'], [value, shift])
+        status = ('returned', tuple(result))
+    except HIAProgramTrap as exc:
+        status = ('trapped', exc.code)
+    return status, machine.steps, tuple(machine.scalar_trace), machine.resources()
+
+class LauncherRotationInlineSourceTests(unittest.TestCase):
+
+    @classmethod
+    def setUpClass(cls):
+        cls.original = SOURCE.read_bytes()
+        cls.word = author.derive(cls.original)
+        cls.candidate = author.derive_candidate(cls.original)
+        cls.word_parts = author.functions(cls.word)
+        cls.parts = author.functions(cls.candidate)
+        cls.word_program = assemble_program(cls.word)
+        cls.candidate_program = assemble_program(cls.candidate)
+
+    def test_ten_exact_inline_sites_preserve_full_inverse_control_flow_and_f6(self):
+        relation = author.verify_candidate_relation(self.original, self.candidate)
+        self.assertEqual(relation['word_io_relation'],
+                         author.verify_relation(self.original, self.word))
+        inline = relation['rotation_inline_relation']
+        self.assertEqual(inline['call_site_count'], 10)
+        self.assertEqual(inline['fresh_ssa_values'], 60)
+        self.assertEqual(inline['operations_per_expansion'], 7)
+        self.assertEqual(inline['added_control_flow_blocks'], 0)
+        self.assertTrue(inline['whole_byte_inverse'])
+        self.assertTrue(inline['original_function_retained'])
+        self.assertTrue(inline['checked_operation_order_unchanged'])
+        self.assertEqual(inline['original_effect_declaration'], ['read', 'write', 'trap'])
+        self.assertEqual(inline['resource_operations_in_expanded_body'], [])
+        for key in ('existing_optimization_profile_used', 'fuel_equivalence_claimed',
+                    'call_depth_equivalence_claimed', 'trace_equivalence_claimed',
+                    'trap_source_location_equivalence_claimed'):
+            self.assertFalse(inline[key])
+        for key in ('sha256_algorithm_changed', 'authentication_policy_changed',
+                    'backend_refinement_proved', 'whole_worker_release_qualified'):
+            self.assertFalse(relation[key])
+        for index in range(11):
+            if index != 4:
+                self.assertEqual(self.parts[index], self.word_parts[index])
+        original_body = b''.join(self.word_parts[6].splitlines(keepends=True)[2:-2])
+        inverse = self.parts[4]
+        all_fresh = set()
+        for index, row in enumerate(inline['call_sites']):
+            result, left, right = author.INLINE_SITES[index]
+            self.assertEqual(row['parameters'], {'v0': left.decode(), 'v1': right.decode()})
+            self.assertEqual(row['return'], {'v8': result.decode()})
+            self.assertEqual(row['caller'], 'f4')
+            self.assertEqual(row['callee'], 'f6')
+            self.assertEqual(len(row['instruction_mapping']), 7)
+            for ordinal, mapping in enumerate(row['instruction_mapping'], 1):
+                self.assertEqual(mapping['original_instruction_ordinal'], ordinal)
+                self.assertEqual(mapping['original_result'], f'v{ordinal + 1}')
+                begin = mapping['candidate_byte_offset']
+                size = mapping['expanded_instruction']['bytes']
+                self.assertEqual(author.admission.pin(self.candidate[begin:begin + size]),
+                                 mapping['expanded_instruction'])
+                old_begin = mapping['original_word_byte_offset']
+                self.assertEqual(self.word[old_begin:].splitlines()[0],
+                                 self.word_parts[6].splitlines()[ordinal + 1])
+            names = {left: b'v0', right: b'v1', result: b'v8'}
+            names.update({new.encode(): old.encode()
+                          for old, new in row['temporaries'].items()})
+            fragment = author._inline_fragment(index)
+            self.assertEqual(author.re.sub(rb'\bv[0-9]+\b',
+                                          lambda match: names[match.group()], fragment),
+                             original_body)
+            fresh = {name.encode() for name in row['temporaries'].values()}
+            self.assertFalse(all_fresh.intersection(fresh))
+            all_fresh.update(fresh)
+            self.assertEqual(inverse.count(fragment), 1)
+            inverse = inverse.replace(fragment, b'  ' + result + b':u64 = call(' +
+                                      left + b',' + right + b') {"function":"f6"}\n', 1)
+        self.assertEqual(len(all_fresh), 60)
+        self.assertEqual(inverse, self.word_parts[4])
+        self.assertEqual(author.RESULT_HEADER + b''.join(self.word_parts[:4]) +
+                         inverse + b''.join(self.word_parts[5:]), self.word)
+        before = self.word_program.as_dict()
+        after = self.candidate_program.as_dict()
+        self.assertEqual(len(after['functions']), 11)
+        self.assertEqual(sum(len(f['blocks']) for f in after['functions']), 129)
+        for index in range(11):
+            if index != 4:
+                self.assertEqual(before['functions'][index], after['functions'][index])
+        old_blocks = before['functions'][4]['blocks']
+        new_blocks = after['functions'][4]['blocks']
+        self.assertEqual(len(old_blocks), len(new_blocks))
+        for old, new in zip(old_blocks, new_blocks):
+            self.assertEqual({key: value for key, value in old.items() if key != 'ops'},
+                             {key: value for key, value in new.items() if key != 'ops'})
+
+    def test_source_site_parameter_return_ssa_and_checked_body_changes_are_refused(self):
+        for word in (self.word + b'\n', bytearray(self.word), self.word[:-1]):
+            with self.subTest(kind='predecessor'), self.assertRaises(author.admission.SourceRefused):
+                author.inline_rotate_calls(word)
+        for index in range(11):
+            changed = list(self.parts)
+            changed[index] += b'\n'
+            with self.subTest(function=index), self.assertRaises(author.admission.SourceRefused):
+                author.verify_candidate_relation(self.original,
+                                                 author.RESULT_HEADER + b''.join(changed))
+        for changed in (self.candidate[:-1], self.candidate + self.parts[-1],
+                        self.candidate.replace(b'program.v9', b'program.v8', 1)):
+            with self.assertRaises(author.admission.SourceRefused):
+                author.verify_candidate_relation(self.original, changed)
+        sites = list(author.INLINE_SITES)
+        for field in range(3):
+            changed = list(sites)
+            row = list(changed[0]); row[field] = b'v99999'; changed[0] = tuple(row)
+            with self.subTest(field=field), mock.patch.object(author, 'INLINE_SITES', tuple(changed)):
+                with self.assertRaises(author.admission.SourceRefused):
+                    author.inline_rotate_calls(self.word)
+        original_fragment = author._inline_fragment
+        for name, mutate in (
+            ('checked', lambda body: body.replace(b'int.shr.checked', b'int.shr.wrap', 1)),
+            ('first-trap', lambda body: b''.join([*body.splitlines(keepends=True)[1:4],
+                                                 body.splitlines(keepends=True)[0],
+                                                 *body.splitlines(keepends=True)[4:]])),
+            ('ssa-collision', lambda body: body.replace(b'v628', b'v627')),
+            ('return', lambda body: body.replace(b'v374:u64 =', b'v375:u64 =')),
+        ):
+            def fragment(index, mutate=mutate):
+                raw = original_fragment(index)
+                return mutate(raw) if index == 0 else raw
+            with self.subTest(mutation=name), mock.patch.object(author, '_inline_fragment', fragment):
+                with self.assertRaises(author.admission.SourceRefused):
+                    author.inline_rotate_calls(self.word)
+        with mock.patch.object(author, 'INLINE_ORIGINAL_F6', author.INLINE_ORIGINAL_F6 + b'\n'):
+            with self.assertRaises(author.admission.SourceRefused):
+                author.inline_rotate_calls(self.word)
+
+    def test_original_checked_rotation_returns_and_first_traps_match_all_ten_expansions(self):
+        header = b'hia-asm.v1 hepta.hia.program.v9 rotation_inline_control\n'
+        signature = (b'fn f0(v0:u64,v1:u64) -> (u64) effects(read,write,trap) entry(b0)\n'
+                     b'block b0(v0:u64,v1:u64)\n')
+        original = header + signature + (
+            b'  v2:u64 = call(v0,v1) {"function":"f6"}\n  ret(v2)\nend\n'
+        ) + self.word_parts[6]
+        old = assemble_program(original)
+        values = (0, 1, (1 << 31) - 1, 1 << 31, 1 << 32, (1 << 64) - 1)
+        shifts = (0, 1, 6, 7, 11, 13, 17, 18, 19, 22, 25, 31, 32, 33, 63, 64,
+                  (1 << 64) - 1)
+        for index, (result, left, right) in enumerate(author.INLINE_SITES):
+            fragment = author._inline_fragment(index)
+            renamed = author.re.sub(rb'\bv[0-9]+\b',
+                lambda match: {left: b'v0', right: b'v1'}.get(match.group(), match.group()),
+                fragment)
+            source = header + signature + renamed + b'  ret(' + result + b')\nend\n' + self.word_parts[6]
+            new = assemble_program(source)
+            for value in values:
+                for shift in shifts:
+                    with self.subTest(site=index, value=value, shift=shift):
+                        before = _rotation_scalar_observation(old, value, shift)
+                        after = _rotation_scalar_observation(new, value, shift)
+                        self.assertEqual(after[0], before[0])
+                        self.assertLess(after[1], before[1])
+                        self.assertEqual(after[2:], before[2:])
+                        if shift >= 64:
+                            self.assertEqual(after[0], ('trapped', 'overflow'))
+                            self.assertEqual(len(after[2]), 1)
+                            self.assertEqual(after[2][-1][0], 'int.shr.checked')
+                        elif shift >= 33:
+                            self.assertEqual(after[0], ('trapped', 'overflow'))
+                            self.assertEqual(len(after[2]), 4)
+                            self.assertEqual(after[2][-1][0], 'int.shl.checked')
+                        else:
+                            self.assertEqual(after[0][0], 'returned')
+                            self.assertEqual(len(after[2]), 7)
+
+    def test_inlined_digest_matches_word_predecessor_and_complete_caller_buffers(self):
+        vectors = (b'', b'abc', b'abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq',
+                   bytes(range(55)), bytes(range(56)), bytes(range(63)),
+                   bytes(range(64)), bytes(range(65)), bytes(range(129)),
+                   bytes((index * 137 + 29) & 255 for index in range(257)))
+        for value in vectors:
+            with self.subTest(size=len(value)):
+                before = digest(self.word_program, value)
+                after = digest(self.candidate_program, value)
+                self.assertEqual(after, before)
+                self.assertEqual(after[0], [32])
+                self.assertEqual(after[1][0], value)
+                self.assertEqual(after[1][1], hashlib.sha256(value).digest() + bytes([165] * 8))
+                self.assertEqual(after[1][2][1088:], bytes([90] * 8))
+        control = assemble_program(author.digest_control_source(self.candidate)).as_dict()
+        candidate = self.candidate_program.as_dict()
+        self.assertEqual(control['functions'][1:], candidate['functions'][1:])
+
+    def test_current_source_plan_binds_new_relation_and_actual_inline_function_identity(self):
+        from hia_native_worker_read_declared_v1 import build_word_launcher as build
+        plan = build.source_plan()
+        self.assertEqual(plan[1], self.candidate)
+        self.assertEqual(plan[2], author.verify_candidate_relation(self.original, self.candidate))
+        functions = build._plan_functions()
+        for function in (author._inline_fragment, author._inline_layout, author.inline_rotate_calls,
+                         author.verify_inline_relation, author.derive_candidate,
+                         author.verify_candidate_relation):
+            self.assertIn(function, functions)
+        primary = RuntimeError('actual checked rotation expansion changed')
+        with mock.patch.object(author, 'inline_rotate_calls', side_effect=primary):
+            with self.assertRaises(RuntimeError) as caught:
+                build.source_plan()
+            self.assertIs(caught.exception, primary)
+
 
 if __name__ == '__main__':
     unittest.main()
