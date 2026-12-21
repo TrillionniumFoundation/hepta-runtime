@@ -1,0 +1,163 @@
+{
+  "event_key": "wsp4e1f-price-upstream-geometry-two-families-20261220-v1",
+  "failure_policy": "Preserve first terminal/UNKNOWN and partial counts; no automatic retry or cap/threshold change",
+  "families": {
+    "A": {
+      "delta_A": "-K_plus @ (W0 @ C) @ R_plus",
+      "delta_W": "K @ delta_A",
+      "factor_rank": 2,
+      "fixed_B": true,
+      "fixed_scale": 1,
+      "original_rows": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "production_admission_evaluated": false,
+      "representative": "minimum residual, then minimum coefficient Frobenius norm in retained numerical subspaces",
+      "residual": "W0 @ C - P_K @ (W0 @ C) @ R_plus @ R"
+    },
+    "B": {
+      "all_output_rows": 768,
+      "delta_W": "-(W0 @ C) @ R_plus",
+      "increment_rank_upper_bound": 6,
+      "inherits_original_admission": false,
+      "residual": "W0 @ C - (W0 @ C) @ R_plus @ R",
+      "separate_research_artifact_and_profile_required": true
+    }
+  },
+  "input_manifest": {
+    "bytes": 26128,
+    "path": "preparation/INPUT_MANIFEST.private.json",
+    "sha256": "0b1b6f05e4c59ffb90611968869401d3da6917cd5e03cd1ef98f97ea88012f29"
+  },
+  "limits": [
+    "Thresholded F64 geometry is not an exact feasibility or original F32 admission proof.",
+    "Option text, option position and sample content remain confounded in C.",
+    "Unit direction norm differs from parent-centered total budget.",
+    "Preactivation option mean cancellation does not imply post-GELU or model quality improvement.",
+    "Only old exposed cohorts; no generalization claim.",
+    "Numeric file hashes do not constitute a full OS, stdlib or hardware image."
+  ],
+  "matrices": {
+    "A": [
+      768,
+      281
+    ],
+    "ACT_PRICE_X": [
+      40,
+      7,
+      768
+    ],
+    "A_definition": "all 280 ACT PRICE scorer.1 X columns, then PRICE32 mu_bar; not ACT0 input",
+    "C": [
+      768,
+      7
+    ],
+    "C_definition": "mu - mean(mu,axis=1)[:,None]",
+    "K": [
+      768,
+      2
+    ],
+    "K_definition": "E_rows_0_1_2_3 @ original_B_4x2; scale=1",
+    "PRICE_X": [
+      32,
+      7,
+      768
+    ],
+    "R_definition": "C - U_A @ (U_A.T @ C)",
+    "W0": [
+      768,
+      768
+    ],
+    "W0_definition": "F64 original base words + K @ F64 original A0 words",
+    "mu": [
+      768,
+      7
+    ],
+    "original_F32_merged_or_unmerged_execution_claimed": false,
+    "parent_center": "original stored parent effective F32 full W1 lifted to F64"
+  },
+  "planned_counts": {
+    "GELU": 0,
+    "actual_SVD": 4,
+    "actual_geometry_families": 2,
+    "candidate_weight_artifact_writes": 0,
+    "encoder": 0,
+    "explicit_algorithmic_RNG": 0,
+    "gradient_updates": 0,
+    "input_full_hash_passes": 2,
+    "input_manifest_body_bytes_hashed": 13412446,
+    "label_optimization": 0,
+    "model_forward": 0,
+    "other480_reads": 0,
+    "runtime_file_body_bytes_hashed": 131348158,
+    "runtime_full_hash_passes": 2,
+    "synthetic_SVD": 16,
+    "synthetic_cases": 4
+  },
+  "resources": {
+    "AS_bytes": 1073741824,
+    "CPU_hard_seconds": 31,
+    "CPU_soft_seconds": 30,
+    "RSS_bytes": 536870912,
+    "minimum_free_bytes": 268435456,
+    "nice_increment": 15,
+    "outer_timeout_seconds": 90,
+    "output_bytes": 4194304,
+    "per_file_bytes": 2097152,
+    "single_affinity_CPU": true,
+    "wall_seconds": 60
+  },
+  "runtime": {
+    "executable": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3.12",
+    "execution_context": "local exact NumPy 2.3.5 profile; not cloud execution",
+    "profile": {
+      "bytes": 52660,
+      "path": "preparation/NUMERIC_PROFILE_PREPARED.json",
+      "sha256": "847b893c21fad5e17cb47c37ca1c148888931f72223727a1c8debf2ca0b4754b"
+    },
+    "thread_env": {
+      "BLIS_NUM_THREADS": "1",
+      "MKL_NUM_THREADS": "1",
+      "NUMEXPR_NUM_THREADS": "1",
+      "OMP_NUM_THREADS": "1",
+      "OPENBLAS_NUM_THREADS": "1",
+      "VECLIB_MAXIMUM_THREADS": "1"
+    }
+  },
+  "schema": "wsp.price.upstream.geometry.contract.v1",
+  "scope": "Old PRICE32 and ACT40 PRICE X geometry only; no 480 data or candidate scoring",
+  "selection": {
+    "alpha": null,
+    "future_model_comparison_requires_separate_review": true,
+    "gradient_step_budget": null,
+    "radius": null
+  },
+  "source_manifest": {
+    "bytes": 530,
+    "path": "preparation/SOURCE_MANIFEST.json",
+    "sha256": "b88bbb79366c43f2dbc78422db54902876b283a9e88ec401016dfb5fbf93954a"
+  },
+  "status": "PREPARED_ONLY_PENDING_ROOT_SINGLE_EVENT_RELEASE",
+  "svd": {
+    "R_threshold_reference": "max(smax(R),smax(C))",
+    "eps": 2.220446049250313e-16,
+    "extra_SVD_matrix_rank_default_pinv_forbidden": true,
+    "full_matrices": false,
+    "other_threshold_reference": "smax(matrix)",
+    "rank_cap_for_C_and_R": 6,
+    "threshold_factor": 128.0
+  },
+  "synthetic": {
+    "absolute_fact_tolerance": 1e-10,
+    "already_executed": false,
+    "cases": [
+      "reachable",
+      "output_inaccessible",
+      "protected_input",
+      "rank_deficient_fixed_B"
+    ]
+  }
+}

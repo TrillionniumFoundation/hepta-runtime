@@ -1,0 +1,10 @@
+{
+  "cause": "Auditor required every NPZ array fortran_order=False although scientific protocol does not require C layout; saved transposed arrays may correctly preserve Fortran layout.",
+  "correction_scope": "New auditor version permits either valid Boolean layout and records the exact saved header; shapes, dtype, bytes, CRC and hashes remain checked.",
+  "new_scientific_calls": 0,
+  "original_run_unchanged": true,
+  "source": "verify_saved_geometry.py",
+  "source_sha256": "9f5569754a4e1551ceb4efd9bf7d96e7a0232cbfc3234a9729d9f318fac75f53",
+  "status": "READONLY_AUDITOR_ASSERTION_FAILED",
+  "traceback": "AssertionError at verify_saved_geometry.py line 44: h[shape]==expected and h[descr]==<f8 and h[fortran_order] is False"
+}
