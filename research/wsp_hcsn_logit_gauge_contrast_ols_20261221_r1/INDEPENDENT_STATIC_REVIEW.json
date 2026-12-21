@@ -1,0 +1,67 @@
+{
+  "schema": "hepta.hcsn.logit-gauge-contrast-ols.independent-static-review.v1",
+  "reviewer": "/root/wsp_literature",
+  "phase": "POSTHOC_PURE_MATHEMATICAL_REVIEW",
+  "decision": "PASS_WITH_STATED_REAL_ARITHMETIC_AND_FULL_RANK_CONDITIONS",
+  "input": {
+    "filename": "Hepta_HCSN_Logit_Gauge_And_Contrast_OLS_20261221_ZH.md",
+    "bytes": 7087,
+    "sha256": "91d857277cdf8d2b0bbe57d99d84beaf54fd941bb9c5b629119fc6b51f259934"
+  },
+  "review_scope": "Entire7087byte mathematics note; no new model/data/labels, numerical example, factorization or scientific execution. The document-reported exact SPD and earlier margin facts are inherited, not independently recomputed here.",
+  "blocking_issues": [],
+  "checked_claims": [
+    {
+      "id": "PSD_OPTIMAL_FAMILY",
+      "result": "PASS",
+      "reason": "With Z n×p full column rank and G SPD, D p×C and M symmetric PSD, the cross term vanishes by Z^T(ZB*-L)=0. tr(D^T G D M)=||G^(1/2)D M^(1/2)||F². Invertibility of G^(1/2) and equal supports of M and M^(1/2) give optimality iff D M=0."
+    },
+    {
+      "id": "CONNECTED_CONTRAST_ALL_INPUTS",
+      "result": "PASS",
+      "reason": "A fixed positive-edge connected undirected Laplacian has kernel span(1C). Thus every minimizer is B*+u1C^T, and each new z produces a common class shift. Pairwise margins, ties and first-maximum classification coincide on all z. Disconnected graphs preserve only component-internal margins, exactly as the note limits."
+    },
+    {
+      "id": "TARGET_COMMON_SHIFT_AND_TEMPERATURE",
+      "result": "PASS",
+      "reason": "Projection onto the fixed design is linear. Any fixed training-row shift a1C^T, including nonlinear preprocessing of the original logits to form a, yields a shared class offset after fitting. A single global t>0 rescales every class margin; CE/calibration and numeric margins need not remain equal. Row-dependent temperatures and t<=0 are explicitly outside scope."
+    },
+    {
+      "id": "INVERTIBLE_AUGMENTED_INPUT_BASIS",
+      "result": "PASS",
+      "reason": "For T p×p invertible and inference zT, (T^T G T)^-1 T^T Z^T L=T^-1 B*. Both training and inference transformations are needed. Ordinary affine changes require the retained constant column and nonzero/invertible scale. Constraints, ridge, rank reduction and changed features are excluded."
+    },
+    {
+      "id": "TEACHER_FEATURE_AFFINE_SHAPES_AND_BIAS",
+      "result": "PASS",
+      "reason": "Let Y n×d, W d×C, b C×1, A d×d invertible and dshift d×1. Then Yprime=YA+1 dshift^T, Wprime=A^-1W, bprime^T=b^T-dshift^T Wprime yields exactly the same L. Because 1 is in col(Z), folding the fitted target gives P(Yprime)Wprime+1bprime^T=P(YW+1b^T). No constant term is lost. This is not valid for a separately retrained teacher or an unsynchronized body/head replacement."
+    },
+    {
+      "id": "FLOATING_AND_ACTUAL_SCOPE",
+      "result": "PASS",
+      "reason": "All universal identities are in real arithmetic. Full-rank G is essential for all-input uniqueness. Existing tiny residual and old-row margin certificate do not certify arbitrary floating representatives or arbitrarily large class shifts: the note preserves overflow, cancellation, operation-order, RNE/gradual-underflow and actual-margin qualifications. No new global CE/representation quality upper bound follows."
+    },
+    {
+      "id": "POCKET_MEAN_REMOVAL_DISTINCTION",
+      "result": "PASS",
+      "reason": "Here the operation removes a class-common component of teacher logits while Z and the unconstrained square objective remain fixed. Pocket experiments act on option/state representations or upstream parameters; they need not leave Z or its function family fixed and are not excluded by this lemma."
+    }
+  ],
+  "nonblocking_notational_note": "The note uses d for the teacher feature shift; its shape must be d_feature×1. Reading it this way, every displayed product and b transpose is dimensionally correct. No source change is required.",
+  "scope_limits": [
+    "Not an execution release or a preregistered test.",
+    "No claim that576 weight-distance permutations were all task-evaluated.",
+    "No additional test-label access or model/solver/native call.",
+    "The OLS theorem does not rule out row weights, CE/margin objectives, norm constraints, new representations or new data."
+  ],
+  "new_operations": {
+    "model_forwards": 0,
+    "Actor": 0,
+    "DP": 0,
+    "SVD_or_LDL": 0,
+    "optimizer": 0,
+    "native_or_VM": 0,
+    "new_parameter_files": 0,
+    "test_arrays_or_labels_read": 0
+  }
+}
