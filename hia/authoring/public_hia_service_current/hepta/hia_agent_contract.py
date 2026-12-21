@@ -23,6 +23,7 @@ DISCOVERY_FILES = (
     "HIA_SELF_HOSTING_CORE.md", "HIA_SELFHOST_CORE_SUPPORT.json", "HIA_AGENT_PROOF_RESULTS.md",
     "HIA_SAFE_CORE_MACHINE_VALIDATION.md",
     "HIA_SAFE_CORE_SCALAR_CALLS_V1.md",
+    "HIA_AGENT_SCALAR_CALL_EXECUTION_V1.md",
     "HIA_AGENT_BUFFER_LIFECYCLE.md",
     "HIA_AGENT_SELFHOST_SHARED_V1.md",
     "HIA_AGENT_SELFHOST_SCALAR_LEAF_V1.md",
@@ -39,6 +40,7 @@ DISCOVERY_FILES = (
     "HIA_BORROWED_WRITE_MODULES_V2.md",
     "HIA_BORROWED_CFG_MODULES_V3.md",
     "HIA_AGENT_TYPED_WORKSPACE_ELF_V1.md",
+    "HIA_COMPLETE_PIPELINE_AGENT_SOURCE_V1.md",
 )
 
 
@@ -281,9 +283,22 @@ def installation_manifest():
             raise ValueError("typed workspace installation cannot mix other producer identities")
         typed.check_selection()
         producer = typed
+    from .hia_complete_pipeline_producer import selected_complete_pipeline_producer
+    pipeline = selected_complete_pipeline_producer()
+    if pipeline is not None:
+        if producer is not None:
+            raise ValueError("complete pipeline source identity cannot mix other producers")
+        pipeline.check_selection()
+        producer = pipeline
     worker_sha256 = sha256(wire(entries)).hexdigest()
+    from .hia_scalar_call_execution_scope import selected_scalar_call_execution, backend_identity
+    scalar_execution = selected_scalar_call_execution()
+    if scalar_execution is not None and producer is not None:
+        raise ValueError("scalar-call execution cannot mix producer identities")
+    direct_backend = _implementation_hash() if producer is None else None
     return {"worker_sha256": worker_sha256,
-            "backend_sha256": (_implementation_hash() if producer is None else
+            "backend_sha256": (backend_identity(worker_sha256, direct_backend) if scalar_execution is not None else
+                               direct_backend if producer is None else
                                producer.backend_identity(worker_sha256)),
             "catalog_sha256": entries["docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"],
             **native_helpers_identity()}

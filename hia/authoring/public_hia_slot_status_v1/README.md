@@ -174,3 +174,53 @@ the actual unittest result while preserving the original transaction function's
 code object. Nine actual result controls reject skips, expected failures,
 unexpected successes, empty suites and changed counts. It does not relabel the
 original 415-call report.
+
+
+## Current-source G3 protocol admission
+
+`qualify_current_protocol.py` admits a newly produced compiler lineage through
+explicit report digests and a complete compiler commit. It no longer chooses a
+historical cold-chain report or an abbreviated compiler revision internally.
+Pass the independently retained digests of the exact current producers:
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/qualify_current_protocol.py \
+  --compiler-root /path/to/Hepta \
+  --compiler-commit <complete-40-character-commit> \
+  --baseline /path/to/current-modular-chain \
+  --baseline-report-sha256 <exact-chain-json-sha256> \
+  --generations /path/to/current-recursive-bool-generations \
+  --generations-report-sha256 <exact-generations-json-sha256> \
+  --drivers /path/to/runtime/hia/scripts/service_current_g3 \
+  --runtime /path/to/runtime/hia \
+  --source-selection /path/to/source-selection.json \
+  --source-selection-sha256 <exact-source-selection-sha256> \
+  --components /path/to/eight-current-components \
+  --components-sha256 <exact-summary-json-sha256> \
+  --packer /path/to/current-hia-slot-packer \
+  --packer-report-sha256 <exact-packer-report-sha256> \
+  --output /fresh/path/outside-all-producer-trees
+```
+
+These arguments select the evidence to check; they do not make a report valid.
+Admission still reconciles all 160 original predecessor calls, their original
+owner requests and terminal receipts, complete compiler and driver source maps,
+all eight fixed complete HIA sources, 80 consumer calls, 200 source-packer calls
+and the retained 415-call protocol. Every producer is rechecked before and after
+execution. The declared commit must match the actual compiler checkout, its
+tracked source must remain unchanged, and the source-selection report must name
+that same complete commit. The independent current-source byte admission remains
+required in addition to the Git revision checks.
+
+The four driver files are pinned to the current captured-command implementation;
+changed or incomplete files are refused. Executor, word64 projectors, source
+pins, original owner budgets and protocol expectations are unchanged. Run the
+source-custody and selection controls without loading native images:
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/test_current_protocol_custody.py
+```
+
+A passing admission reports only its actual current-source protocol execution.
+Ordinary dispatch/audit, installed durable workers, hosted SQL/object transport,
+default-route activation and old-stack removal retain their separate gates.

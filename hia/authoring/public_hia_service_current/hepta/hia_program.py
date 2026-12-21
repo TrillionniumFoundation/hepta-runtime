@@ -886,6 +886,15 @@ def _function_interfaces(functions):
             for name, fn in functions.items()}
 
 
+def _initial_function_capabilities(schema, fn):
+    """One production parameter-state initializer for checking and proof replay."""
+    track_origins = supports_feature(schema, "parameter_loan_returns") and any(
+        typ in {"readbuf", "mutbuf"} for typ in fn["returns"])
+    return {p["name"]: _Capability(p["type"], p["name"], external=p["type"] not in OWNERS,
+                                  origin=p["name"] if track_origins and p["type"] not in OWNERS else None)
+            for p in fn["params"] if p["type"] in RESOURCES}
+
+
 def _verify_function(schema, fn, blocks, interfaces):
     """Verify a closed body using its bytes and immutable callee interfaces.
 
@@ -893,11 +902,7 @@ def _verify_function(schema, fn, blocks, interfaces):
     Callee bodies, caller receipts and hidden global summaries are not inputs.
     Any future cross-function obligation must extend the cache contract first.
     """
-    track_origins = supports_feature(schema, "parameter_loan_returns") and any(
-        typ in {"readbuf", "mutbuf"} for typ in fn["returns"])
-    initial = {p["name"]: _Capability(p["type"], p["name"], external=p["type"] not in OWNERS,
-                                     origin=p["name"] if track_origins and p["type"] not in OWNERS else None)
-               for p in fn["params"] if p["type"] in RESOURCES}
+    initial = _initial_function_capabilities(schema, fn)
     incoming = {fn["entry"]: initial}
     pending = deque([fn["entry"]])
     processed = set()

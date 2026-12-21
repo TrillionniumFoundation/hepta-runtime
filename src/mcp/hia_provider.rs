@@ -18,6 +18,14 @@ use super::hia_contract::{self, sha256, ContractView, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+#[path = "hia_legacy_observation.rs"]
+mod legacy_observation;
+pub use legacy_observation::LegacyObservationProfile;
+
+pub(super) fn validate_legacy_observation(config: &RuntimeConfig) -> Result<()> {
+	legacy_observation::validate_selection(config)
+}
+
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
@@ -874,6 +882,25 @@ fn normalize_capture_path(
 	if arguments["source"]["kind"] != "path" {
 		return Ok(());
 	}
+	let selected = capture_path_identity(arguments, workdir, profile, config)?;
+	let host = config.host(&profile.host)?;
+	if !inside(&selected, &host.allowed_read_path_prefixes)
+		|| inside(&selected, &host.protected_path_prefixes)
+	{
+		bail!("HIA capture path is outside its fixed worker and artifact policy");
+	}
+	arguments["source"]["path"] = json!(selected);
+	Ok(())
+}
+
+/// Resolve only the original caller spelling; this opens no path. Current
+/// admission separately checks today's read policy before any capture effect.
+fn capture_path_identity(
+	arguments: &Value,
+	workdir: &Path,
+	profile: &HiaWorkerProfile,
+	config: &RuntimeConfig,
+) -> Result<String> {
 	let path = arguments["source"]["path"]
 		.as_str()
 		.context("artifact path missing")?;
@@ -905,7 +932,7 @@ fn normalize_capture_path(
 			)
 		}
 	};
-	let (name, host) = config
+	let (name, _) = config
 		.host_by_alias(&alias)
 		.context("HIA capture host is not configured")?;
 	if name != profile.host
@@ -913,13 +940,10 @@ fn normalize_capture_path(
 		|| port_explicit
 		|| !super::rea_provider::absolute_normal_path(&selected)
 		|| !inside(&selected, &profile.artifact_roots)
-		|| !inside(&selected, &host.allowed_read_path_prefixes)
-		|| inside(&selected, &host.protected_path_prefixes)
 	{
 		bail!("HIA capture path is outside its fixed worker and artifact policy");
 	}
-	arguments["source"]["path"] = json!(selected);
-	Ok(())
+	Ok(selected)
 }
 
 /// A request outside the selected Typed workspace's finite scope.
@@ -2198,7 +2222,27 @@ async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<
 }
 
 async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value> {
-	observe_prepared_with_contract(ContractView::current(), prepared, raw).await
+	let wait_for_first_status = confirmed_new_legacy_launch(&raw);
+	observe_prepared_with_contract_and_wait(
+		ContractView::current(),
+		prepared,
+		raw,
+		wait_for_first_status,
+	)
+	.await
+}
+
+fn confirmed_new_legacy_launch(raw: &Value) -> bool {
+	// Reused, missing or uncertain acknowledgements cannot acquire another
+	// wait allowance. Subsequent calls retain the original immediate path.
+	raw["reused"].as_bool() == Some(false)
+		&& raw["job"]["launch_state"].as_str() == Some("launched")
+		&& raw["launch"]["ok"].as_bool() == Some(true)
+		&& matches!(raw["job"].get("launch_error"), Some(Value::Null))
+		&& raw["launch"]["outcome"] != "unknown"
+		&& raw["audit_recorded"].as_bool() == Some(true)
+		&& raw["local_record_pending"].as_bool() == Some(false)
+		&& raw.get("observation_only").is_none()
 }
 
 fn incomplete_observation_with_contract(
@@ -2228,9 +2272,24 @@ async fn observe_prepared_with_contract(
 	prepared: PreparedRequest,
 	raw: Value,
 ) -> Result<Value> {
+	observe_prepared_with_contract_and_wait(contract, prepared, raw, false).await
+}
+
+async fn observe_prepared_with_contract_and_wait(
+	contract: ContractView,
+	prepared: PreparedRequest,
+	raw: Value,
+	wait_for_first_status: bool,
+) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	let output = if wait_for_first_status {
+		crate::native::observe_terminal_output_after_launch(&prepared.params, MAX_WORKER_BYTES)
+			.await
+	} else {
+		crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await
+	};
+	match output {
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]
@@ -2420,6 +2479,9 @@ async fn execute_selected(
 /// operator manifest cannot change the old stdin, profile, host or effect.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
+	if let Some(prepared) = legacy_observation::prepare(config, tool, &arguments, workdir)? {
+		return legacy_observation::observe(prepared).await;
+	}
 	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
 	});

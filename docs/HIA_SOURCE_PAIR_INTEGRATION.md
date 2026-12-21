@@ -1,11 +1,27 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active common, audited and explicit product workflows, their manual
-source-pair wrapper, and the scalar-call driver select Hepta
-`2d69147fba56a459417a461ac4fb9e2bdcd40bf3`. This exact source contains the default 451,039-byte catalog
+## Current source selection
+
+The active common, audited, explicit product and ARM workflows, their manual
+source-pair wrapper, and the scalar-call and ARM drivers select Hepta
+`d8c8bffb4f47933208fabf2b8a80e5adf826e4ea`. This exact source contains the default 451,039-byte catalog
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
+
+The Runtime half is the exact checked-out candidate supplied as
+`RUNTIME_SOURCE_SHA`; direct workflows use the immutable pushed or PR-head
+commit. Both complete Git trees and the actual Runtime binary are retained
+before and after qualification. Every new pair requires its own original
+source, cold, MCP, native and device results.
+
+The selected tree integrates the call-entry and call-return proof routes and
+shares checkpoint permutation proof obligations, each still checked by the
+original kernel gate. Its generated support inventory tracks the actual source
+inputs. These changes preserve the current catalog bytes and require fresh
+qualification under the original gate budgets.
+
+## Original owners and qualification
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
@@ -36,7 +52,10 @@ The standalone common workflow is part of this active pairing. Its earlier
 original three-way comparison of Runtime, source and installed Worker catalog
 bytes refused admission before MCP or SSH began. The common workflow now uses
 the same explicit source as the other active routes, and the existing active-pair
-regression includes it. Its new source pair must complete the original cold,
+regression includes it. Main pushes and changes to shared Runtime owners,
+build inputs, catalog dependencies or any active selector now schedule this
+same original common gate. The earlier development push families retain their
+unfiltered triggers. Its new source pair must complete the original cold,
 language, Typed and native integration gates; the failed earlier run is retained
 with its original source identity. Catalog assertions and original budgets are
 unchanged.

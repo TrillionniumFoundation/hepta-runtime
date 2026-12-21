@@ -14,6 +14,19 @@ is unchanged. Its `identity` export restriction cannot qualify these eleven
 portable functions, so the new producer submits the actual fixture programs
 and finishes with the original strict `RetainedScalarSubjects` consumer.
 
+## Current source selection
+
+The active ARM workflow and driver select Hepta
+`d8c8bffb4f47933208fabf2b8a80e5adf826e4ea`, together with the exact Runtime
+candidate commit recorded by the run. This matches the common, audited and
+explicit product routes described in
+[current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
+The actual Runtime dependency bytes, complete catalogs and both source
+inventories are checked before the original producer starts. A fresh matching
+cold, both original target producers and the retained-subject device consumer
+must qualify that recorded pair. Earlier rows and observations below retain
+their own source identities.
+
 ## Frozen inputs and actual entry points
 
 The operator explicitly selects one of these complete Hepta revisions:
@@ -22,7 +35,14 @@ The operator explicitly selects one of these complete Hepta revisions:
 | --- | --- |
 | `e271a4c6190bb50e8fc072303a56ba2090f61fbc` | Original retained producer pairing |
 | `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f` | Previously reviewed pairing; retains its own qualification requirements |
-| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Current source pairing, requiring a fresh complete export |
+| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Previously reviewed pairing described below |
+| `2d69147fba56a459417a461ac4fb9e2bdcd40bf3` | Retained source pairing with its own export requirements |
+| `e3ff51605c1bb3cdfce11f734d9b73096b1fa20b` | Retained source pairing with its own export requirements |
+| `efbeb39027b18b8ac28270306b69e5f94f89b881` | Retained integrated pairing with its own qualification |
+| `f066ca67032d79335116abbe2d049a420a5e37f8` | Retained integrated pairing with its own qualification |
+| `7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631` | Retained source pairing with its own original export and consumer results |
+| `f5c5a5ee09427177ce5bd72d69e9abfaba23f2ce` | Retained source pairing with its own export and consumer requirements |
+| `d8c8bffb4f47933208fabf2b8a80e5adf826e4ea` | Current active pairing, requiring a fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
@@ -297,8 +317,8 @@ These standard-library controls exercise actual file custody, complete-source
 byte/mode comparisons, canonical deduplication, original request/process
 bindings, per-lane controller recovery and rejection of changed
 owner/deadline/cleanup metadata. Source-pair controls reject implicit or
-unreviewed revisions (including the unselected 96cf ancestor) and all six
-ordered substitutions between the three admitted checkouts.
+unreviewed revisions (including the unselected 96cf ancestor) and ordered
+substitutions between every pair of admitted checkouts.
 The controller controls reject shared state,
 cross-lane owner records, changed Worker profiles and missing original
 terminals. The test
