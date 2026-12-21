@@ -1,7 +1,7 @@
 # Explicit Hepta / Runtime source-pair qualification
 
 The common, audited and explicit product workflows and their manual source-pair
-wrapper select Hepta `8fbcaa561ee6afc45a1cbb92acf337e8d949ca21`.
+wrapper select Hepta `49129fcf7b70d0d5d07e9dda1f8bf4b8527ce35f`.
 The scalar-call driver uses the same exact source and the default 474,385-byte
 catalog `b62a112d2a6fb258b6b7ae46a1364ca67a037e9bdaf4718eebdee5a338db12cf`,
 copied byte for byte into this Runtime source. It is an explicit pairing,

@@ -19,7 +19,7 @@ be committed in a reviewed descendant of that Runtime product. Running an
 untracked copy beside an old checkout cannot qualify it.
 
 The active driver now selects Hepta
-`8fbcaa561ee6afc45a1cbb92acf337e8d949ca21` with the equivalent explicit
+`49129fcf7b70d0d5d07e9dda1f8bf4b8527ce35f` with the equivalent explicit
 verification-input schema. Its source pair needs fresh qualification; the
 starting product and all historical results keep their original identities.
 
@@ -211,7 +211,7 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
   --hepta /path/to/exact-Hepta-ec5959d \
-  --expected-hepta-source 8fbcaa561ee6afc45a1cbb92acf337e8d949ca21 \
+  --expected-hepta-source 49129fcf7b70d0d5d07e9dda1f8bf4b8527ce35f \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \
