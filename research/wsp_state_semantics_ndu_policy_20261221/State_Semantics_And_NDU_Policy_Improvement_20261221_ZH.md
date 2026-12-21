@@ -89,7 +89,7 @@ G\theta+Ev\leq h,\qquad \|v\|\leq\rho.
 \[
 \rho\geq\gamma/\|E^\top\lambda\|_*.
 \]
-这个条件没有生成候选，也未证明其他约束可同时满足。必须固定特征归一化；改变特征尺度会改变系数范数的实际含义。
+这个条件没有生成候选，也未证明其他约束可同时满足。必须固定特征归一化；改变特征尺度会改变系数范数的实际含义。本节是固定非齐次Farkas系统：若原问题以齐次形式或以收益变量η及比率η/t表达，须先固定正目标η或明确规范化，再建立满足所列等式的G、h、λ；不能直接把旧η或η/t代入ρ的公式。
 
 实际保存分支的旧线性问题为40589×148。若五个新增可观测列分别作用于三个Q通道，新增15个系数。177世界均已参与设计/验证，全部视为已见。C_B的严格见证与S_B的数值不可行结果须分开；未核验的S_B对偶残差不满足本节前提。五列真实公式、版本和选择器语义以原包为准，不能用示例交互项或world ID替换。
 
@@ -118,7 +118,7 @@ V_t^{\pi'}=\mathcal T_t^{\pi'_t}V_{t+1}^{\pi'}
 \[
 \mathcal T_t^{\pi'_t}V_{t+1}^\pi\geq V_t^\pi-\varepsilon_t
 \]
-且算子在sup范数下为 \(K_t\)-Lipschitz，假定各 \(\varepsilon_t\geq0\)，则
+且算子在sup范数下为 \(K_t\)-Lipschitz，\(\varepsilon_t\geq0\) 是全部所需状态的一致上界。假设算子域对逐点min闭合（例如同一价值box或全部有界价值向量），并包含比较的价值函数，则
 \[
 V_t^{\pi'}\geq V_t^\pi-\delta_t,\qquad
 \delta_t=\varepsilon_t+K_t\delta_{t+1},\quad\delta_T=0,
@@ -127,7 +127,7 @@ V_t^{\pi'}\geq V_t^\pi-\delta_t,\qquad
 \[
 \delta_t=\sum_{j=t}^{T-1}\varepsilon_j\prod_{i=t}^{j-1}K_i.
 \]
-这是同一反向归纳加Lipschitz界。有限时域不要求 \(K_t<1\)，但大的乘积会放大每步数值或价值估计误差。
+证明中取 \(W=\min(V_{t+1}^{\pi'},V_{t+1}^{\pi})\)。下一步下界给出 \(\|W-V_{t+1}^{\pi}\|_\infty\leq\delta_{t+1}\)，且 \(V_{t+1}^{\pi'}\geq W\)。域对min闭合，故可依次应用保序性和Lipschitz界，不要求移位函数跑出合法域后仍可计算。有限时域不要求 \(K_t<1\)，但大的乘积会放大每步数值或价值估计误差。
 
 对Hepta而言，First-Passage/Reset、Call/Put、Belief、Continuation Q必须组成同一时间、条件信息、状态转移和费用定义下的比较算子。若编辑NDU目标参数，仍须在冻结的外部目标上评价候选，不能同时修改评分定义。
 
