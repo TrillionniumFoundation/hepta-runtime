@@ -2182,23 +2182,31 @@ async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<
 		Ok(prepared) => prepared,
 		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
-	let original = crate::native::observe_request(prepared.params.clone()).await?;
-	let raw = match original {
-		Some(raw) => raw,
+	let original =
+		crate::native::observe_request_with_initial_terminal(prepared.params.clone()).await?;
+	let (raw, initial) = match original {
+		Some(observation) => observation.into_parts(),
 		None => {
 			// This variant forbids relaunch of an uncertain binding even if a
 			// simultaneous request wins the owner lock after our observation.
-			crate::native::execute_or_observe_with_entry(prepared.params.clone(), |_| Ok(()))
-				.await?
+			(
+				crate::native::execute_or_observe_with_entry(prepared.params.clone(), |_| Ok(()))
+					.await?,
+				None,
+			)
 		}
 	};
 	let raw: Value =
 		serde_json::from_str(&raw).context("native owner returned an invalid observation")?;
-	observe_prepared(prepared, raw).await
+	observe_prepared(prepared, raw, initial).await
 }
 
-async fn observe_prepared(prepared: PreparedRequest, raw: Value) -> Result<Value> {
-	observe_prepared_with_contract(ContractView::current(), prepared, raw).await
+async fn observe_prepared(
+	prepared: PreparedRequest,
+	raw: Value,
+	initial: Option<crate::native::InitialTerminalObservation>,
+) -> Result<Value> {
+	observe_prepared_with_contract(ContractView::current(), prepared, raw, initial).await
 }
 
 fn incomplete_observation_with_contract(
@@ -2227,10 +2235,22 @@ async fn observe_prepared_with_contract(
 	contract: ContractView,
 	prepared: PreparedRequest,
 	raw: Value,
+	initial: Option<crate::native::InitialTerminalObservation>,
 ) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	let output = match initial {
+		Some(initial) => {
+			crate::native::observe_terminal_output_from_initial(
+				&prepared.params,
+				MAX_WORKER_BYTES,
+				initial,
+			)
+			.await
+		}
+		None => crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await,
+	};
+	match output {
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]
@@ -2310,8 +2330,10 @@ async fn observe_frozen(
 ) -> Result<Value> {
 	let contract = owner.observe_retained(tool, arguments, config)?;
 	let operation = retained_operation(&owner);
-	match crate::native::observe_request(owner.prepared.params.clone()).await {
-		Ok(Some(raw)) => {
+	match crate::native::observe_request_with_initial_terminal(owner.prepared.params.clone()).await
+	{
+		Ok(Some(observation)) => {
+			let (raw, initial) = observation.into_parts();
 			let raw: Value = serde_json::from_str(&raw)
 				.context("native original-owner observation is invalid")?;
 			if raw["job"]["id"] != owner.job_id {
@@ -2319,7 +2341,8 @@ async fn observe_frozen(
                     "The retained original owner has a different native job identity; do not execute or allocate another owner.")));
 			}
 			let response =
-				observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;
+				observe_prepared_with_contract(contract, owner.prepared.clone(), raw, initial)
+					.await?;
 			let prospective_failure = owner.terminal.is_some() && response["status"] != "completed";
 			if (response["status"] == "completed" || prospective_failure) && contract.is_current() {
 				// Historical observation never obtains terminal-consumer authority.
