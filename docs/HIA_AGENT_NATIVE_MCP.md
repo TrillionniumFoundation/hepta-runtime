@@ -118,7 +118,7 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`cc9c4ec0951037cf42123b6fa5330b38af5534c4`](https://github.com/TrillionniumFoundation/Hepta/commit/cc9c4ec0951037cf42123b6fa5330b38af5534c4).
+[`d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`](https://github.com/TrillionniumFoundation/Hepta/commit/d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8).
 Runtime embeds its exact 451,075-byte default catalog:
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 This is the catalog's source identity, not an installed Worker identity or a
@@ -173,11 +173,20 @@ restarting the actual Rust controller, the original v2 import and slot response
 must replay without a new worker job. The native journal/slot-ledger scene stays
 an additional independent observation.
 
-The scalar-call integration also discovers `hia-checked-release-v1`, passes the
+The scalar-call integration discovers `hia-checked-release-v1`, passes the
 issued objective artifact to an independent context and binds its acceptance
 profile. Its original repeated-call and depth-four execution cases remain
-required. The profile is limited to the installed checked execution domain and
-adds no tool field or general execution authority.
+required. An additional third scene imports different baseline and candidate
+Core, obtains Core admission, all-input behavior equivalence and final-image
+refinement, then observes both actual loads and adoption. Omitting any of the
+three required claims from evaluation or adoption must preserve the exact
+refusal; all six refusals, successful calls and original owners are replayed
+across an actual Runtime restart. The scene consumes its original 3 + 5 + 30
+proof/execution query occurrences and both native subjects. See
+[the complete scalar qualification contract](SCALAR_CALL_MCP_QUALIFICATION.md)
+for the unchanged budgets and the explicit private-local SSH development
+selection. The profile remains limited to the installed checked execution
+domain and adds no tool field or general execution authority.
 
 [The source-pair manifest](../config/hia-source-pair.json) records the selected
 Hepta source, exact catalog, registry/SUPPORT digests and default Worker/backend

@@ -21,6 +21,7 @@ PROFILES = {
     "module": "module-built-classic-v9-object-development-v1",
     "core": "module-built-classic-v9-native-core-object-development-v1",
     "generation": "module-built-classic-v9-generational-object-development-v1",
+    "generation_core": "module-built-classic-v9-generational-native-core-object-development-v1",
 }
 COMMON_STAGES = ("runtime_checkout", "pair", "hepta_checkout", "python", "identities", "dependencies",
                  "catalog", "contracts", "ci_controls", "source_controls", "rust", "build", "cold",
@@ -31,6 +32,9 @@ PROFILE_STAGES = {
     "generation": ("generation_controls", "generation_run", "generation_pin",
                    "generation_interrupt", "generation_build", "generation_manifest",
                    "generation_worker", "generation_objects", "generation_mcp"),
+    "generation_core": ("generation_core_source_controls", "generation_core_interrupt",
+                        "generation_core_build", "generation_core_manifest", "generation_core_controls",
+                        "generation_core_worker", "generation_core_objects", "generation_core_mcp"),
 }
 # The original two-profile v2 outcome remains byte-compatible in shape. M3 has
 # a separate outcome so a completed M0/Core chain cannot stand in for M3.
@@ -42,6 +46,8 @@ BUILD_STATUSES = {
              "hia.current-v9-module-native-core-compiler-linux-x86_64.v1"),
     "generation": ("CURRENT_V9_GENERATION_INSTALLATION_PUBLISHED",
                    "hia.current-v9-generational-module-compiler-linux-x86_64.v1"),
+    "generation_core": ("CURRENT_M3_NATIVE_CORE_COMPOSITION_PUBLISHED",
+                        "hia.current-v9-generational-module-native-core-compiler-linux-x86_64.v1"),
 }
 WORKER_REPORTS = {
     "module": ("hepta.audit.current-v9-module-installed-worker-local.v1",
@@ -50,6 +56,8 @@ WORKER_REPORTS = {
              "ACTUAL_INSTALLED_CURRENT_V9_MODULE_NATIVE_CORE_WORKER_TOOL_PATH_PASS"),
     "generation": ("hepta.audit.current-v9-generation-installed-worker-local.v1",
                    "ACTUAL_INSTALLED_CURRENT_V9_GENERATION_WORKER_TOOL_PATH_PASS"),
+    "generation_core": ("hepta.audit.current-v9-generation-native-core-installed-worker-local.v1",
+                        "ACTUAL_INSTALLED_CURRENT_V9_GENERATION_NATIVE_CORE_WORKER_TOOL_PATH_PASS"),
 }
 GENERATION_PLAN = (("m0-interruption", 1), ("m0-slot", 14), ("m0-flat-1", 10),
                    ("m0-flat-2", 6)) + tuple(
@@ -98,9 +106,13 @@ def select_source(path):
             "pair": observation, "hepta_source_sha": pin, "qualification_inherited": False}
 
 
-def select_manifest(kind, path, build_report, *, generation_selection=None, interruption_selection=None):
+def select_manifest(kind, path, build_report, *, generation_selection=None, interruption_selection=None,
+                    generation_manifest_selection=None):
     if kind == "generation":
         return select_generation_manifest(path, build_report, generation_selection, interruption_selection)
+    if kind == "generation_core":
+        return select_generation_core_manifest(path, build_report, generation_manifest_selection,
+                                               interruption_selection)
     manifest, observation = record(path)
     build, report_observation = record(build_report, 64 << 20)
     status, profile = BUILD_STATUSES[kind]
@@ -313,6 +325,231 @@ def select_generation_manifest(path, build_report, selection_path, interruption_
         "selection_only": True, "mcp_qualification_inherited": False}
 
 
+def original_pin(path, limit=1 << 20):
+    """Retain the original owner's nine fields, including gid, without restoring custody."""
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path, "canonical original file required")
+    def identity(info):
+        return [info.st_dev, info.st_ino, info.st_mode, info.st_uid, info.st_gid,
+                info.st_nlink, info.st_size, info.st_mtime_ns, info.st_ctime_ns]
+    fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+                and before.st_uid in (0, os.geteuid()) and not before.st_mode & 0o022
+                and 0 < before.st_size <= limit, "bounded original file custody required")
+        with os.fdopen(fd, "rb", closefd=False) as stream:
+            raw = stream.read(limit + 1)
+        require(len(raw) == before.st_size and identity(os.fstat(fd)) == identity(before)
+                and identity(path.lstat()) == identity(before), "original file changed while selecting")
+        return {"bytes": len(raw), "sha256": sha256(raw).hexdigest(), "identity": identity(before)}
+    finally:
+        os.close(fd)
+
+
+def same_bound_value(left, right):
+    # In JSON provenance, false and 0 (or true and 1) are different identities.
+    return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
+
+
+def generation_manifest_selection_from_file(path):
+    selected, observation = record(path)
+    require(selected.get("schema") == "hepta.runtime.current-module-core-manifest-selection.v1"
+            and selected.get("kind") == "generation", "the actual completed M3 selection is required")
+    current = select_generation_manifest(selected["manifest"]["path"], selected["build_report"]["path"],
+        selected["generation_selection"]["path"], selected["interruption_selection"]["path"])
+    require(current == selected, "M3 selection no longer describes its original publication")
+    lineage, _ = generation_selection_from_file(selected["generation_selection"]["path"])
+    manifest, manifest_observation = record(selected["manifest"]["path"])
+    require(manifest_observation == selected["manifest"], "original M3 manifest bytes changed")
+    generation = {"head": lineage["baseline"]["head"], "tree": lineage["baseline"]["tree"],
+        "generation": 3, "native_calls": 175, "inputs_sha256": lineage["inputs"]["sha256"],
+        "result_sha256": lineage["result"]["sha256"], "report_sha256": lineage["report"]["sha256"],
+        "m3_admission_sha256": lineage["m3_admission_sha256"]}
+    return selected, observation, manifest, lineage, generation
+
+
+def require_generation_core_scope(scope):
+    require(type(scope) is dict and all(scope.get(key) is False for key in (
+        "default_selected", "release_qualified", "execution_authority", "original_generation_records_rewritten",
+        "retained_observation_restores_physical_custody", "full_cold_qualification_inherited"))
+        and scope.get("output_kinds") == ["object"] and scope.get("codegen_kinds") == ["canonical"]
+        and all(type(scope.get(key)) is int and scope[key] == value for key, value in {
+            "native_core_helpers": 1, "baseline_m0_native_build_calls": 38, "generation_native_calls": 175,
+            "generation_installation_native_calls": 16, "core_native_compile_calls": 1,
+            "core_native_compile_wall_seconds": 20, "core_native_compile_cpu_seconds": 10,
+            "core_native_compile_address_bytes": 256 << 20, "core_native_compile_stack_bytes": 8 << 20,
+            "cleanup_seconds": 3, "worker_complete_compiler_object_executions": 0}.items()),
+        "M3 Core must retain its original lineage, native budgets and object-only scope")
+
+
+def generation_core_records(root, selection_path, interrupted):
+    selected, selected_observation, m3, lineage, generation = generation_manifest_selection_from_file(selection_path)
+    root = Path(root)
+    require(root.is_absolute() and root.resolve(strict=True) == root, "canonical Core installation root required")
+    result, result_observation = record(root / "installation-result.json")
+    request, request_observation = record(root / "native/request.json")
+    native, native_observation = record(root / "native" / (
+        "interrupted-core.json" if interrupted else "native-result.json"))
+    proof, proof_observation = record(root / "core-build.json")
+    owner, owner_observation = record(root / "native/owner.json")
+    _, before = snapshot(root / "source-before.json")
+    _, after = snapshot(root / "source-after.json")
+    module_pin = original_pin(selected["manifest"]["path"])
+    require(result.get("schema") == "hepta.audit.current-v9-generation-native-core-build.v1"
+            and result.get("head") == lineage["baseline"]["head"]
+            and result.get("controlled_interrupt_requested") is interrupted
+            and result.get("actual_m3_core_compiler_executed") is True
+            and result.get("original_guarded_storage_reconciled_after_ECHILD") is True
+            and result.get("full_cold_qualification_inherited") is False
+            and all(type(result.get(key)) is int and result[key] == count for key, count in {
+                "original_generation_native_calls_reconciled": 175,
+                "original_installation_native_calls_reconciled": 16, "core_native_calls_reconciled": 1,
+                "worker_complete_compiler_object_executions": 0}.items()),
+            "Core composition requires actual 175/16/1 reconciliation without cold or execution inheritance")
+    require(set(request) == {"schema", "root", "checkout", "source_map_sha256", "module_manifest",
+            "module_manifest_pin", "generation", "m3_candidate_pins", "core_source_pin", "controlled_interrupt"}
+            and request["schema"] == "hepta.audit.current-v9-generation-native-core-request.v1"
+            and request["root"] == lineage["baseline"]["root"] and request["checkout"] == lineage["baseline"]
+            and request["module_manifest"] == selected["manifest"]["path"]
+            and same_bound_value(request["module_manifest_pin"], module_pin) and request["generation"] == generation
+            and request["controlled_interrupt"] is interrupted and request["source_map_sha256"] == before["sha256"]
+            and before["sha256"] == after["sha256"] and before["bytes"] == after["bytes"],
+            "Core request must bind this same original M3, nine-field custody, source and lineage")
+    candidates = request["m3_candidate_pins"]
+    require(type(candidates) is dict and {"compiled.elf", "compiled.linked"} <= set(candidates)
+            and len(candidates) <= 16, "actual M3 candidate inventory required")
+    for name, pin in candidates.items():
+        require(type(name) is str and Path(name).name == name and name not in (".", ".."),
+                "ordinary M3 candidate artifact name required")
+        require(same_bound_value(pin, original_pin(Path(lineage["generation_root"]) / "m3-modules" / name))
+                and m3.get("files", {}).get("generation.m3-modules." + name)
+                    == {key: pin[key] for key in ("bytes", "sha256")},
+                "Core compilation must consume the original admitted M3 candidate bytes and custody")
+    require(native.get("schema") == "hepta.audit.current-v9-generation-native-core-native.v1"
+            and native.get("stage") == "m3-core-admission-compile" and native.get("source_unchanged") is True
+            and native.get("request_sha256") == request_observation["sha256"]
+            and type(native.get("completed_native_calls")) is int and native["completed_native_calls"] == 1
+            and type(native.get("observations")) is list and len(native["observations"]) == 1
+            and all(native.get(key) == request[key] for key in (
+                "module_manifest_pin", "generation", "m3_candidate_pins", "core_source_pin"))
+            and native.get("compiler_image_sha256") == candidates["compiled.elf"]["sha256"]
+            and native.get("compiler_payload_sha256") == candidates["compiled.linked"]["sha256"],
+            "the one actual Core call must use this M3 image, not the cold compiler")
+    require_owner(owner, -15 if interrupted else 0, 20)
+    captured_owner = result.get("owner")
+    require(type(captured_owner) is dict
+            and set(captured_owner) == set(owner) | {"receipt_sha256", "supervisor_returncode"}
+            and captured_owner.get("receipt_sha256") == owner_observation["sha256"]
+            and type(captured_owner.get("supervisor_returncode")) is int
+            and captured_owner["supervisor_returncode"] == (1 if interrupted else 0)
+            and same_bound_value({key: value for key, value in captured_owner.items()
+                                  if key not in ("receipt_sha256", "supervisor_returncode")}, owner)
+            and owner.get("status") == ("QUALIFICATION_FAILED" if interrupted else "OWNED_PROCESS_COMPLETED")
+            and owner.get("event_overflow") is False and owner.get("interrupted_signals") == []
+            and owner.get("cleanup", {}).get("leader_reaped") is True,
+            "original Core owner result must bind its exact receipt bytes and supervisor status")
+    require_generation_core_scope(proof.get("scope"))
+    require(same_bound_value(proof.get("owner"), captured_owner)
+            and proof.get("schema") == result["schema"]
+            and proof.get("status") == ("CONTROLLED_INTERRUPTION_OBSERVED_NOT_ADMITTED" if interrupted
+                                         else "CURRENT_M3_NATIVE_CORE_BUILD_PASS")
+            and proof.get("checkout") == lineage["baseline"] and same_bound_value(proof.get("module_manifest_pin"), module_pin)
+            and proof.get("generation") == generation and proof.get("request_sha256") == request_observation["sha256"]
+            and proof.get("native_sha256") == native_observation["sha256"]
+            and proof.get("source_map_sha256") == before["sha256"] and proof.get("source_unchanged") is True
+            and proof.get("original_guarded_storage_reconciled_after_ECHILD") is True
+            and proof.get("physical_custody_restored_by_publication") is False
+            and all(type(proof.get(key)) is int and proof[key] == result[key] for key in (
+                "original_generation_native_calls_reconciled", "original_installation_native_calls_reconciled",
+                "core_native_calls_reconciled")), "original Core proof and owner must bind the completed request")
+    aliases = {"core-request.json": "request.json",
+        "core-native.json": "interrupted-core.json" if interrupted else "native-result.json",
+        "core-owner.json": "owner.json", "core-process-request.json": "owner.json.request.json",
+        "core-admission.input.bin": "core-admission.input.bin", "core-admission.image.bin": "core-admission.image.bin",
+        **{f"owned-cfg-m3-compile-core-admission-{role}.bin": f"owned-cfg-m3-compile-core-admission-{role}.bin"
+           for role in ("output", "workspace")}}
+    pins = proof.get("native_artifact_pins")
+    require(type(pins) is dict and set(pins) == set(aliases), "closed original Core artifact custody required")
+    for name, original in aliases.items():
+        require(same_bound_value(pins[name], original_pin(root / "native" / original, (1 << 20) + 32)),
+                "original Core artifact custody changed")
+    return result, proof, native, {"root": str(root), "generation_manifest_selection": selected_observation,
+        "result": result_observation, "request": request_observation, "native": native_observation,
+        "core_build": proof_observation, "source_before": before, "source_after": after}
+
+
+def select_generation_core_interruption(root, selection_path, observed_exit_code):
+    require(type(observed_exit_code) is int and observed_exit_code == 1,
+            "the original M3 Core builder must return its expected refusal exit code")
+    result, _proof, _native, observations = generation_core_records(root, selection_path, True)
+    require(result.get("status") == "HOLD" and result.get("reason") == "CONTROLLED_INTERRUPTION_OBSERVED_NOT_ADMITTED"
+            and result.get("manifest_published") is False
+            and all(not os.path.lexists(Path(root) / name) for name in (
+                "installation-files", ".installation-files-staging", "native/native-result.json")),
+            "actual Core interruption must refuse every publication after its one call and ECHILD")
+    return {"schema": "hepta.runtime.current-generation-core-interruption-selection.v1",
+        "status": "PASS_EXPECTED_REFUSAL", "kind": "generation_core", "observed_exit_code": observed_exit_code,
+        **observations, "selection_only": True, "mcp_qualification_inherited": False}
+
+
+def select_generation_core_manifest(path, build_report, selection_path, interruption_path):
+    require(selection_path is not None and interruption_path is not None,
+            "M3 Core publication requires actual M3 and Core interruption selections")
+    interrupted, interruption_observation = record(interruption_path)
+    require(interrupted == select_generation_core_interruption(interrupted["root"], selection_path, 1),
+            "Core interruption selection no longer matches its original files")
+    root = Path(build_report).parent
+    require(Path(build_report).name == "installation-result.json"
+            and root != Path(interrupted["root"]) and root not in Path(interrupted["root"]).parents
+            and Path(interrupted["root"]) not in root.parents, "Core recovery requires a separate fresh directory")
+    result, proof, native, observations = generation_core_records(root, selection_path, False)
+    manifest, manifest_observation = record(path)
+    require(Path(path) == root / "installation-files/module-generation-core-manifest.json"
+            and result.get("status") == BUILD_STATUSES["generation_core"][0]
+            and result.get("manifest_published") is True and result.get("manifest") == str(path)
+            and result.get("manifest_sha256") == manifest_observation["sha256"]
+            and manifest.get("schema") == "hepta.audit.current-v9-generation-native-core-installation.v1"
+            and manifest.get("profile") == BUILD_STATUSES["generation_core"][1]
+            and manifest.get("qualification") == "development" and manifest.get("scope") == proof["scope"]
+            and manifest.get("checkout") == proof["checkout"] and manifest.get("source_map_sha256") == proof["source_map_sha256"]
+            and same_bound_value(manifest.get("module_manifest_pin"), proof["module_manifest_pin"]),
+            "Core manifest must be this fresh exact M3 composition publication")
+    request, _ = record(root / "native/request.json")
+    require(manifest.get("module_manifest") == request["module_manifest"], "Core manifest must retain the original M3 path")
+    members = manifest.get("files")
+    expected_members = set(proof["native_artifact_pins"]) | {"core-source-map.json", "core-build.json",
+        "core-admission.manifest.json", "core-helpers.json"}
+    require(type(members) is dict and set(members) == expected_members, "closed Core publication inventory required")
+    for name, pin in members.items():
+        _, actual = snapshot(Path(path).parent / name, (1 << 20) + 32)
+        require(pin == {key: actual[key] for key in ("bytes", "sha256")}, "published Core artifact bytes changed")
+        if name in proof["native_artifact_pins"]:
+            require(pin == {key: proof["native_artifact_pins"][name][key] for key in ("bytes", "sha256")},
+                    "Core publication differs from its original native artifact")
+    require(members["core-build.json"] == {key: observations["core_build"][key] for key in ("bytes", "sha256")}
+            and members["core-source-map.json"] == {key: observations["source_after"][key] for key in ("bytes", "sha256")},
+            "Core publication must pin the original proof and source map")
+    core, _ = record(Path(path).parent / "core-admission.manifest.json")
+    helper, helper_observation = record(Path(path).parent / "core-helpers.json")
+    require(core.get("schema") == "hepta.hia.core-admission-native.v1"
+            and core.get("compiler_sha256") == native["compiler_image_sha256"]
+            and core.get("source_sha256") == native["core_source_pin"]["sha256"]
+            and core.get("image_path") == "core-admission.image.bin"
+            and core.get("image_sha256") == members["core-admission.image.bin"]["sha256"],
+            "Core admission must bind its actual M3 compiler and produced image")
+    require(helper == {"schema": "hepta.hia.native-helpers.v1", "target": "linux-x86_64-lp64",
+        "abi": "hia-byte-six-argument-v1", "helpers": [{"selector": "HEPTA_HIA_CORE_ADMISSION_MANIFEST",
+            "manifest_path": "core-admission.manifest.json",
+            "manifest_sha256": members["core-admission.manifest.json"]["sha256"]}]},
+            "Core composition requires exactly its own internal helper bundle")
+    return {"schema": "hepta.runtime.current-module-core-manifest-selection.v1", "kind": "generation_core",
+        "manifest": manifest_observation, "build_report": observations["result"],
+        "generation_manifest_selection": observations["generation_manifest_selection"],
+        "interruption_selection": interruption_observation, "native_helpers": helper_observation,
+        "selection_only": True, "mcp_qualification_inherited": False}
+
+
 def select_objects(kind, manifest_path, worker_root):
     manifest_value, manifest = record(manifest_path, 1 << 20)
     require(manifest_value.get("profile") == BUILD_STATUSES[kind][1]
@@ -330,7 +567,7 @@ def select_objects(kind, manifest_path, worker_root):
             and worker["scope"].get("generated_object_invocations") == 0
             and worker["scope"].get("rust_mcp_exercised") is False,
             "object selection needs the completed matching local worker gate")
-    if kind == "generation":
+    if kind in ("generation", "generation_core"):
         complete = worker.get("complete_compiler", {})
         require(type(complete.get("native_target_executions")) is int and complete["native_target_executions"] == 0
                 and complete.get("compiler_entry_f0_exported") is False,
@@ -341,14 +578,14 @@ def select_objects(kind, manifest_path, worker_root):
         _, observation = snapshot(root / filename, 1 << 20)
         build, build_observation = record(root / receipt)
         produced = build["native_build"]["producer_receipt"]
-        installation = "native_core_installation" if kind == "core" else "module_installation"
+        installation = "native_core_installation" if kind in ("core", "generation_core") else "module_installation"
         require(build.get("output_kind") == "object"
                 and build.get("native_artifact", {}).get("sha256") == observation["sha256"]
                 and produced.get("artifact_sha256") == observation["sha256"]
                 and produced.get("artifact_bytes") == observation["bytes"]
                 and produced.get(installation, {}).get("manifest_sha256") == manifest["sha256"],
                 "actual object bytes differ from their original producer receipt")
-        if kind == "generation":
+        if kind in ("generation", "generation_core"):
             require(produced[installation].get("profile") == BUILD_STATUSES[kind][1],
                     "M3 objects require the explicit generational producer identity")
         objects[name] = {**observation, "build_receipt": build_observation}
@@ -359,8 +596,13 @@ def select_objects(kind, manifest_path, worker_root):
             "object_pins_are_not_mcp_qualification": True}
 
 
+def required_stages(kind):
+    inherited = PROFILE_STAGES["generation"][:-1] if kind == "generation_core" else ()
+    return COMMON_STAGES + inherited + PROFILE_STAGES[kind]
+
+
 def mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha):
-    required = {name: outcomes[name] for name in COMMON_STAGES + PROFILE_STAGES[kind]}
+    required = {name: outcomes[name] for name in required_stages(kind)}
     observation, error, mcp_passed = None, None, False
     try:
         mcp, observation = record(path, 64 << 20)
@@ -411,6 +653,18 @@ def generation_stage_outcomes(steps, path, runtime_sha, hepta_sha):
         "required_native_calls": {"generation": 175, "interruption": 16, "recovery": 16}}
 
 
+def generation_core_stage_outcomes(steps, path, runtime_sha, hepta_sha):
+    outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in required_stages("generation_core")}
+    profile = mcp_outcome("generation_core", path, outcomes, runtime_sha, hepta_sha)
+    return {"schema": "hepta.runtime.current-generation-core-ci-stages.v1", "status": profile["status"],
+        "required_stage_outcomes": outcomes, "runtime_source": runtime_sha, "hepta_source": hepta_sha,
+        "profile_outcome": profile, "runtime_mcp_qualified": profile["runtime_mcp_qualified"],
+        "object_only": True, "generated_object_invocations": 0, "production_deployed": False,
+        "historical_qualification_inherited": False, "job_timeout_minutes": 60,
+        "required_generation_stages": 19, "required_native_calls": {"generation": 175,
+            "interruption": 16, "recovery": 16, "core_interruption": 1, "core_recovery": 1}}
+
+
 def write_result(path, value, outputs):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -434,6 +688,7 @@ def main(argv=None):
     manifest.add_argument("--build-report", type=Path, required=True)
     manifest.add_argument("--generation-selection", type=Path)
     manifest.add_argument("--interruption-selection", type=Path)
+    manifest.add_argument("--generation-manifest-selection", type=Path)
     generations = sub.add_parser("generation-inputs")
     generations.add_argument("--root", type=Path, required=True)
     generations.add_argument("--module-manifest", type=Path, required=True)
@@ -444,6 +699,10 @@ def main(argv=None):
     interruption.add_argument("--root", type=Path, required=True)
     interruption.add_argument("--generation-selection", type=Path, required=True)
     interruption.add_argument("--observed-exit-code", type=int, required=True)
+    core_interruption = sub.add_parser("generation-core-interruption")
+    core_interruption.add_argument("--root", type=Path, required=True)
+    core_interruption.add_argument("--generation-manifest-selection", type=Path, required=True)
+    core_interruption.add_argument("--observed-exit-code", type=int, required=True)
     objects = sub.add_parser("objects")
     objects.add_argument("--kind", choices=tuple(PROFILES), required=True)
     objects.add_argument("--manifest", type=Path, required=True)
@@ -457,7 +716,12 @@ def main(argv=None):
     generation_outcomes.add_argument("--generation-mcp-report", type=Path, required=True)
     generation_outcomes.add_argument("--runtime-sha", required=True)
     generation_outcomes.add_argument("--hepta-sha", required=True)
-    for command in (source, manifest, objects, outcomes, generations, interruption, generation_outcomes):
+    core_outcomes = sub.add_parser("generation-core-outcomes")
+    core_outcomes.add_argument("--generation-core-mcp-report", type=Path, required=True)
+    core_outcomes.add_argument("--runtime-sha", required=True)
+    core_outcomes.add_argument("--hepta-sha", required=True)
+    for command in (source, manifest, objects, outcomes, generations, interruption, generation_outcomes,
+                    core_interruption, core_outcomes):
         command.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "source":
@@ -466,7 +730,8 @@ def main(argv=None):
     elif args.command == "manifest":
         value = select_manifest(args.kind, args.path, args.build_report,
                                 generation_selection=args.generation_selection,
-                                interruption_selection=args.interruption_selection)
+                                interruption_selection=args.interruption_selection,
+                                generation_manifest_selection=args.generation_manifest_selection)
         outputs = {"manifest_sha256": value["manifest"]["sha256"]}
     elif args.command == "generation-inputs":
         value = select_generations(args.root, args.module_manifest, args.hepta_root,
@@ -475,6 +740,10 @@ def main(argv=None):
                    "generation_result_sha256": value["result"]["sha256"]}
     elif args.command == "generation-interruption":
         value = select_generation_interruption(args.root, args.generation_selection, args.observed_exit_code)
+        outputs = {}
+    elif args.command == "generation-core-interruption":
+        value = select_generation_core_interruption(args.root, args.generation_manifest_selection,
+                                                    args.observed_exit_code)
         outputs = {}
     elif args.command == "objects":
         value = select_objects(args.kind, args.manifest, args.worker_root)
@@ -490,6 +759,9 @@ def main(argv=None):
         if args.command == "generation-outcomes":
             value = generation_stage_outcomes(steps, args.generation_mcp_report,
                                               args.runtime_sha, args.hepta_sha)
+        elif args.command == "generation-core-outcomes":
+            value = generation_core_stage_outcomes(steps, args.generation_core_mcp_report,
+                                                   args.runtime_sha, args.hepta_sha)
         else:
             value = stage_outcomes(steps, args.module_mcp_report, args.core_mcp_report,
                                    args.runtime_sha, args.hepta_sha)

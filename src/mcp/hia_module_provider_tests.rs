@@ -5,11 +5,21 @@
 
 use super::*;
 
-const MODULE_PROFILES: [SelfhostModuleProfile; 3] = [
+const MODULE_PROFILES: [SelfhostModuleProfile; 4] = [
 	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 ];
+
+fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
+	match selection {
+		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 => false,
+		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => true,
+	}
+}
 
 fn module_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 	let mut config = selfhost_config();
@@ -19,12 +29,15 @@ fn module_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 	host.allowed_cwd_prefixes.clear();
 	let profile = config.hia_worker.as_mut().unwrap();
 	profile.selfhost_module_profile = Some(selection);
-	profile.selfhost_module_native_helpers_sha256 = (selection
-		== SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1)
-		.then(|| "e".repeat(64));
+	profile.selfhost_module_native_helpers_sha256 =
+		internal_core_profile(selection).then(|| "e".repeat(64));
 	if selection == SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 {
 		profile.selfhost_compiler_manifest =
 			Some("/srv/hia-install/installation-files/module-generation-manifest.json".into());
+	}
+	if selection == SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 {
+		profile.selfhost_compiler_manifest =
+			Some("/srv/hia-install/installation-files/module-generation-core-manifest.json".into());
 	}
 	config
 }
@@ -67,7 +80,7 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 	for invalid in [
 		json!("module-built-classic-object-development-v1"),
 		json!("module-built-classic-v10-object-development-v1"),
-		json!("module-built-classic-v9-generational-native-core-object-development-v1"),
+		json!("module-built-classic-v9-generational-native-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-object-development-v2"),
 		json!(""),
 		json!(true),
@@ -97,6 +110,10 @@ fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
 		(
 			"module-built-classic-v9-generational-object-development-v1",
 			None,
+		),
+		(
+			"module-built-classic-v9-generational-native-core-object-development-v1",
+			Some("e".repeat(64)),
 		),
 	];
 	for (selection, (name, helper)) in MODULE_PROFILES.into_iter().zip(expected) {
@@ -262,12 +279,11 @@ fn internal_core_helper_pin_cannot_be_absent_or_select_another_scope() {
 				.as_mut()
 				.unwrap()
 				.selfhost_module_native_helpers_sha256 = value.clone();
-			let valid =
-				if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
-					value.as_deref() == Some("e".repeat(64).as_str())
-				} else {
-					value.is_none()
-				};
+			let valid = if internal_core_profile(selection) {
+				value.as_deref() == Some("e".repeat(64).as_str())
+			} else {
+				value.is_none()
+			};
 			assert_eq!(config.validate().is_ok(), valid, "{selection:?} {value:?}");
 		}
 	}
@@ -350,7 +366,7 @@ fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 		)
 		.unwrap();
 		assert_eq!(repeat.params.stdin, selected.params.stdin);
-		if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
+		if internal_core_profile(selection) {
 			let mut changed = config;
 			changed
 				.hia_worker
@@ -418,7 +434,7 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 		let mut changed = report.clone();
 		changed["native_helpers_sha256"] = json!("9".repeat(64));
 		assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
-		if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
+		if internal_core_profile(selection) {
 			changed = report;
 			changed
 				.as_object_mut()
@@ -463,7 +479,7 @@ fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() 
 			"/response/result/checks/0/checker/native_selection_sha256",
 		] {
 			let mut changed = report.clone();
-			if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
+			if internal_core_profile(selection) {
 				*changed.pointer_mut(path).unwrap() = json!("9".repeat(64));
 			} else if path == "/native_helpers_sha256" {
 				changed["native_helpers_sha256"] = json!("9".repeat(64));

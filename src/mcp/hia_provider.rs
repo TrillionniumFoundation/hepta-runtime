@@ -166,6 +166,8 @@ pub enum SelfhostModuleProfile {
 	ClassicV9NativeCoreObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-generational-object-development-v1")]
 	ClassicV9GenerationalObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-generational-native-core-object-development-v1")]
+	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -177,6 +179,9 @@ impl SelfhostModuleProfile {
 			}
 			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
 				"module-built-classic-v9-generational-object-development-v1"
+			}
+			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-generational-native-core-object-development-v1"
 			}
 		}
 	}
@@ -727,8 +732,13 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 			),
 			None,
 		) if !external => Ok(None),
-		(Some(SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1), Some(digest))
-			if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
+		(
+			Some(
+				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+			),
+			Some(digest),
+		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
 		_ => bail!("HIA module Core helper identity requires exactly its paired module profile without an external helper selection"),
 	}
 }

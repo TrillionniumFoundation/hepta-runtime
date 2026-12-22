@@ -10,10 +10,12 @@ from copy import deepcopy
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 
 
@@ -194,6 +196,87 @@ class CheckedReleaseBindingControls(unittest.TestCase):
                 "original_workers": [{"owner": {"id": "release-owner"}, "capture": {"status": "COMPLETE"}},
                     {"owner": {"id": "partial-owner"}, "capture": {"status": "BOUNDED_PREFIX"}}]}}
         self.assertEqual(qualification.retained_owner_ids(report), {"case-owner", "release-owner"})
+
+
+class CheckedReleaseExecutionRetentionControls(unittest.TestCase):
+    """Input-validation controls only; no tool, solver or native execution."""
+    def binding(self):
+        value = {"receipts": [ref("core"), ref("behavior"), ref("machine")],
+            "baseline_build": {"native_artifact": ref("baseline-image")},
+            "built": {"native_artifact": ref("candidate-image"), "build_receipt": ref("candidate-build")},
+            "evaluated": {"evaluation_receipt": ref("evaluation")}, "required_claim_refusals": []}
+        claims = ("core_admission", "behavior_equivalence", "lowering_refinement")
+        for index, claim in enumerate(claims):
+            for tool in ("hia_evaluate", "hia_adopt"):
+                arguments = {"request_key": tool + "/" + claim,
+                    "candidate_artifact": value["built"]["native_artifact"],
+                    "verification_receipts": value["receipts"][:index] + value["receipts"][index + 1:]}
+                if tool == "hia_evaluate":
+                    arguments.update(baseline_artifact=value["baseline_build"]["native_artifact"],
+                                     build_receipt=value["built"]["build_receipt"])
+                else:
+                    arguments.update(target_slot="scalar-checked-release-missing-" + claim,
+                        expected_current={"generation": "0", "epoch": "0"},
+                        evaluation_receipt=value["evaluated"]["evaluation_receipt"])
+                value["required_claim_refusals"].append({"claim": claim, "tool": tool,
+                    "arguments": arguments, "response": {"status": "rejected",
+                        "error": {"code": "E_HIA_CLAIM_REQUIRED", "message": "missing " + claim}}})
+        return value
+
+    def test_all_three_omissions_are_required_at_both_boundaries(self):
+        value = self.binding()
+        qualification.validate_checked_release_omissions(value)
+        for index in range(6):
+            changed = deepcopy(value)
+            changed["required_claim_refusals"].pop(index)
+            with self.subTest(index=index), self.assertRaisesRegex(RuntimeError, "required claim or business boundary"):
+                qualification.validate_checked_release_omissions(changed)
+        changed = self.binding()
+        changed["required_claim_refusals"].reverse()
+        with self.assertRaisesRegex(RuntimeError, "required claim or business boundary"):
+            qualification.validate_checked_release_omissions(changed)
+
+    def test_unrelated_failure_unknown_or_success_cannot_replace_a_claim_refusal(self):
+        for field, value in (("status", "completed"), ("status", "unknown"),
+                             ("code", "E_HIA_BUDGET"), ("message", "missing unrelated proof")):
+            changed = self.binding()
+            response = changed["required_claim_refusals"][0]["response"]
+            (response if field == "status" else response["error"])[field] = value
+            with self.subTest(field=field, value=value), self.assertRaisesRegex(RuntimeError, "candidate, proof subset or refusal"):
+                qualification.validate_checked_release_omissions(changed)
+
+    def test_omissions_cannot_substitute_a_different_candidate_or_proof_subset(self):
+        for field, value in (("candidate_artifact", ref("other")), ("verification_receipts", [])):
+            changed = self.binding()
+            changed["required_claim_refusals"][0]["arguments"][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "candidate, proof subset or refusal"):
+                qualification.validate_checked_release_omissions(changed)
+        for field in ("baseline_artifact", "build_receipt"):
+            changed = self.binding()
+            changed["required_claim_refusals"][0]["arguments"][field] = ref("other")
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "different baseline or build"):
+                qualification.validate_checked_release_omissions(changed)
+
+    def test_adoption_refusals_retain_the_original_slot_evaluation_and_version(self):
+        for field, value in (("evaluation_receipt", ref("other")), ("target_slot", "other-slot"),
+                             ("expected_current", {"generation": "1", "epoch": "1"})):
+            changed = self.binding()
+            changed["required_claim_refusals"][1]["arguments"][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "adoption boundary"):
+                qualification.validate_checked_release_omissions(changed)
+        changed = self.binding()
+        changed["required_claim_refusals"][1]["arguments"]["request_key"] = (
+            changed["required_claim_refusals"][0]["arguments"]["request_key"])
+        with self.assertRaisesRegex(RuntimeError, "six distinct original requests"):
+            qualification.validate_checked_release_omissions(changed)
+
+    def test_release_execution_owners_join_the_original_failure_reconciliation(self):
+        report = {"cases": [], "checked_release_context": {"original_workers": [
+            {"owner": {"id": "context-original"}, "capture": {"status": "COMPLETE"}}]},
+            "checked_release_execution": {"original_workers": [
+                {"owner": {"id": "release-original"}, "capture": {"status": "COMPLETE"}},
+                {"owner": {"id": "release-partial"}, "capture": {"status": "BOUNDED_PREFIX"}}]}}
+        self.assertEqual(qualification.retained_owner_ids(report), {"context-original", "release-original"})
 
 
 class CoreEquivalenceRetentionControls(unittest.TestCase):
@@ -481,6 +564,80 @@ class SourceAdmissionControls(unittest.TestCase):
         _, common, _ = self.module.load_reviewed_support(self.root, self.head)
         with self.assertRaisesRegex(RuntimeError, "manifest"):
             common.preserved_environment({"PATH": "/usr/bin", "HEPTA_HIA_NATIVE_HELPERS_MANIFEST": ""})
+
+
+    def workspace_arguments(self, **changes):
+        values = dict(environment_profile=qualification.PRIVATE_LOCAL_ENVIRONMENT,
+            allow_disposable_sshd=False, existing_dev_root=None, existing_dev_ssh_target=None,
+            allow_private_local_sshd=True, private_local_root=self.root)
+        values.update(changes)
+        return SimpleNamespace(**values)
+
+    def test_private_environment_is_explicit_and_keeps_the_original_cli_default(self):
+        parser = self.module.argument_parser()
+        common_args = ["--runtime", "/binary", "--runtime-source", "/source/runtime",
+            "--hepta", "/source/Hepta", "--output", "/output", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", qualification.HEPTA_SOURCE, "--expected-runtime-binary-sha256", "b" * 64]
+        original = parser.parse_args(common_args)
+        self.assertEqual(original.environment_profile, qualification.GITHUB_ENVIRONMENT)
+        self.assertFalse(original.allow_private_local_sshd)
+        self.assertIsNone(original.private_local_root)
+        selected = parser.parse_args(common_args + ["--environment-profile", qualification.PRIVATE_LOCAL_ENVIRONMENT,
+            "--allow-private-local-sshd", "--private-local-root", str(self.root)])
+        self.assertTrue(selected.allow_private_local_sshd)
+        self.assertEqual(selected.private_local_root, self.root)
+        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        selected.allow_private_local_sshd = False
+        with self.assertRaisesRegex(RuntimeError, "explicit profile and authorization"):
+            self.module.environment_workspace(selected, {}, support, common)
+
+    def test_private_fields_cannot_change_either_existing_environment(self):
+        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        for profile in (qualification.GITHUB_ENVIRONMENT, qualification.EXISTING_DEV_ENVIRONMENT):
+            for flag, root in ((True, None), (False, self.root), (True, self.root)):
+                args = self.workspace_arguments(environment_profile=profile,
+                    allow_private_local_sshd=flag, private_local_root=root)
+                with self.subTest(profile=profile, flag=flag, root=root), self.assertRaisesRegex(
+                        RuntimeError, "private local fields require"):
+                    self.module.environment_workspace(args, {}, support, common)
+        args = self.workspace_arguments(environment_profile=qualification.GITHUB_ENVIRONMENT,
+            allow_private_local_sshd=False, private_local_root=None, allow_disposable_sshd=True)
+        environment = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                       "RUNNER_TEMP": str(self.root)}
+        self.assertEqual(self.module.environment_workspace(args, environment, support, common), self.root)
+
+    def test_private_environment_refuses_mixed_authority_and_inherited_selectors(self):
+        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        for changes in ({"allow_disposable_sshd": True}, {"existing_dev_root": self.root},
+                        {"existing_dev_ssh_target": "ssh://user@127.0.0.1:22"}):
+            with self.subTest(changes=changes), self.assertRaisesRegex(RuntimeError, "other SSH selections"):
+                self.module.environment_workspace(self.workspace_arguments(**changes), {}, support, common)
+        for name in ("HEPTA_HIA_NATIVE_HELPERS_MANIFEST", "HIA_TRANSPORT_CONFIGURATION"):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "inherited producer overrides"):
+                self.module.environment_workspace(self.workspace_arguments(), {name: ""}, support, common)
+        self.assertFalse((self.root / "ssh").exists())
+
+    def test_private_workspace_retains_actual_owner_mode_and_canonical_path_checks(self):
+        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        directory = self.root / "private-workspace"
+        directory.mkdir(mode=0o700)
+        args = self.workspace_arguments(private_local_root=directory)
+        if os.getuid() == 0:
+            with self.assertRaisesRegex(RuntimeError, "non-root user"):
+                self.module.environment_workspace(args, {}, support, common)
+        else:
+            self.assertEqual(self.module.environment_workspace(args, {}, support, common), directory)
+        alias = self.root / "workspace-alias"
+        alias.symlink_to(directory, target_is_directory=True)
+        ordinary = self.root / "ordinary-file"
+        ordinary.write_bytes(b"workspace control\n")
+        for path in (alias, ordinary, Path("relative-workspace")):
+            with self.subTest(path=path), self.assertRaisesRegex(RuntimeError, "canonical directory"):
+                self.module.environment_workspace(self.workspace_arguments(private_local_root=path),
+                                                  {}, support, common)
+        directory.chmod(0o722)
+        with self.assertRaisesRegex(RuntimeError, "without other writers"):
+            self.module.environment_workspace(args, {}, support, common)
 
 
 class SourceFlowControls(unittest.TestCase):
