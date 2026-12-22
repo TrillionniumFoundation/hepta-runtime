@@ -303,8 +303,7 @@ fn retained_6b680_keeps_original_capabilities_without_promoting_asm_v2() {
 			format != "hia-asm.v2"
 		);
 	}
-	let injected =
-		json!({"section":"manifest", "observation_catalog_sha256":RETAINED_6B68_SHA256});
+	let injected = json!({"section":"manifest", "observation_catalog_sha256":RETAINED_6B68_SHA256});
 	assert!(current.validate_input("hia_describe", &injected).is_err());
 	assert!(retained.validate_input("hia_describe", &injected).is_err());
 }

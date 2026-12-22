@@ -1,0 +1,68 @@
+{
+  "acceptance": {
+    "no_automatic_retry": true,
+    "passed_fixture_and_durable_exit0_and_complete_logs": true,
+    "same_common_and_slot_source_pins_as_actual_transactions": true,
+    "unknown_requires_same_identity_readonly_recovery": true
+  },
+  "event_key": "wsp0b80-b49-slot-post-rename-qualification-once-v1",
+  "execution_authorized": true,
+  "fixture": {
+    "count": 1,
+    "full_parent_equality_required": true,
+    "injection": "exactly once after HEAD os.replace and before the following directory fsync",
+    "parent_and_candidate": "fixed tiny ASCII byte fixtures only",
+    "required_disk_generation_after_fault": 1,
+    "required_restored_generation": 2,
+    "stale_controller_generation": 0
+  },
+  "host": "x230",
+  "resource_contract": {
+    "AS_bytes": 134217728,
+    "CPU_soft_hard_seconds": [
+      2,
+      3
+    ],
+    "FSIZE_bytes": 65536,
+    "H_cpu_quota_percent": 100,
+    "H_memory_max_bytes": 268435456,
+    "H_timeout_seconds": 8,
+    "NOFILE": 32,
+    "each_source_read_cap": 65536,
+    "nice": 15,
+    "one_affinity_cpu": true,
+    "output_writer_precharge_bytes": 32768,
+    "postflush_CPU_acceptance_seconds": 2,
+    "postflush_wall_acceptance_seconds": 5,
+    "protocol_read_cap": 16384,
+    "python_alarm_seconds": 5,
+    "separate_once_claim_bytes": 65,
+    "terminal_stdout_required_complete": true
+  },
+  "root": "/home/qian/HeptaWspRead49F64Bridge0b80V1/b49_saved_quality_bridge_v1/slot_fault_qualification",
+  "schema": "hepta.b49-slot-post-rename-qualification.v1",
+  "scope": {
+    "MCP_calls": 0,
+    "arbitrary_crash_power_loss_or_concurrent_writers_guaranteed": false,
+    "catchable_exception_only": true,
+    "model_calls": 0,
+    "native_calls": 0,
+    "scientific_arrays_opened": 0,
+    "single_writer_isolated_slot": true
+  },
+  "sources": {
+    "common.py": {
+      "bytes": 6271,
+      "sha256": "d4639810d2ad92ab3d5ca063e279e6ca9fc78cee4373d95fb10fc5e002b87e06"
+    },
+    "qualify_slot_once.py": {
+      "bytes": 6340,
+      "sha256": "4e21f80459cfb491a306a5db9a211c3bcfd4c932761d237c92af28ff603335d2"
+    },
+    "slot_state.py": {
+      "bytes": 3526,
+      "sha256": "aa44b3746e4690450c562d57191b3d741178c33ec82639af2841ecc30fed7825"
+    }
+  },
+  "status": "FROZEN_FOR_ONE_SLOT_QUALIFICATION"
+}

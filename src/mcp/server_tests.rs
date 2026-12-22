@@ -1519,7 +1519,8 @@ fn hia_registered_native_arm_owner_routes_keep_selection_out_of_caller_arguments
 				serde_json::json!([
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-					"hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
 				])
 			);
 			assert!(outputs.get("target_triple").is_some());

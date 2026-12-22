@@ -115,9 +115,11 @@ fn retained_28673_adds_only_the_explicit_v2_assembly_import() {
 }
 
 #[test]
-fn current_catalog_adds_only_the_explicit_module_import_and_its_contract_description() {
+fn retained_b23_adds_only_the_explicit_module_import_and_its_contract_description() {
 	let previous: Value = serde_json::from_slice(RETAINED_28673_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	assert_eq!(RETAINED_B23_BYTES.len(), 451356);
+	assert_eq!(sha256(RETAINED_B23_BYTES), RETAINED_B23_SHA256);
+	let mut restored: Value = serde_json::from_slice(RETAINED_B23_BYTES).unwrap();
 	let candidate = restored["tools"]
 		.as_array_mut()
 		.unwrap()

@@ -421,7 +421,7 @@ fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
 fn current_v9_module_config() -> RuntimeConfig {
 	let mut config = selfhost_config();
 	let profile = config.hia_worker.as_mut().unwrap();
-	profile.selfhost_module_profile = Some(SelfhostModuleProfile::CurrentV9ObjectDevelopmentV1);
+	profile.selfhost_module_profile = Some(SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1);
 	profile.selfhost_compiler_manifest = Some("/srv/hia-install/module-manifest.json".into());
 	config
 }
@@ -441,7 +441,7 @@ fn current_v9_module_profile_has_one_exact_operator_value() {
 			.validate()
 			.unwrap_err()
 			.to_string()
-			.contains("does not admit current v9 module profiles"));
+			.contains("does not admit v9 module operator profiles"));
 	} else {
 		decoded.validate().unwrap();
 	}
@@ -765,7 +765,7 @@ fn current_v9_module_preserves_refusals_without_accepting_execution_or_slots() {
 		assert!(
 			error
 				.to_string()
-				.contains("current v9 module delivery does not admit"),
+				.contains("module object delivery does not admit"),
 			"{tool}: {error}"
 		);
 	}
@@ -6922,7 +6922,7 @@ fn native_core_module_config() -> RuntimeConfig {
 	let mut config = current_v9_module_config();
 	let profile = config.hia_worker.as_mut().unwrap();
 	profile.selfhost_module_profile =
-		Some(SelfhostModuleProfile::CurrentV9NativeCoreObjectDevelopmentV1);
+		Some(SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1);
 	profile.selfhost_compiler_manifest = Some("/srv/hia-install/module-core-manifest.json".into());
 	profile.selfhost_module_native_helpers_sha256 = Some("e".repeat(64));
 	config
@@ -7221,7 +7221,7 @@ fn native_core_module_keeps_object_only_emission_and_effect_refusals() {
 		.unwrap_err();
 		assert!(error
 			.to_string()
-			.contains("current v9 module delivery does not admit"));
+			.contains("module object delivery does not admit"));
 		validate_result_bindings(
 			tool,
 			&json!({}),
@@ -7231,3 +7231,6 @@ fn native_core_module_keeps_object_only_emission_and_effect_refusals() {
 		.unwrap();
 	}
 }
+
+#[path = "hia_module_provider_tests.rs"]
+mod module;
