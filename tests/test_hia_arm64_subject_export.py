@@ -681,6 +681,182 @@ class IncrementalTerminalControls(unittest.TestCase):
         self.assertEqual((export.QUALIFICATION_SECONDS, export.CLEANUP_SECONDS, export.LANES), (180, 3, 3))
 
 
+class BusinessTerminalAdoptionControls(unittest.TestCase):
+    # These are synthetic metadata controls, not reusable terminal evidence.
+    setUp = OriginalControllerLaneControls.setUp
+    open_transport = OriginalControllerLaneControls.open_transport
+    status = OriginalControllerLaneControls.status
+    begin = IncrementalTerminalControls.begin
+    observe_lane = IncrementalTerminalControls.observe_lane
+    observe_all = IncrementalTerminalControls.observe_all
+    finish = IncrementalTerminalControls.finish
+
+    def capture(self, index):
+        lane = self.lanes[index]
+        original = deepcopy(lane["calls"][1])
+        key = next(iter(export.expected_owner_keys([original], lane["config"], self.pins)))
+        owners = self.trackers[index].snapshot(lane["calls"])
+        ident, (path, raw, _owner) = next((ident, row) for ident, row in owners.items()
+                                        if row[2]["idempotency_key"] == key)
+        status = self.status(SimpleNamespace(lane=index), "process_status",
+                             {"host": "loopback", "job_id": ident}, None)
+        return [lane["config"], self.pins, lane["calls"], original, path, raw, status]
+
+    def test_adopted_business_status_is_not_redispatched_and_inventory_stays_complete(self):
+        self.begin()
+        originals = {}
+        for index in range(export.LANES):
+            capture = self.capture(index)
+            originals[capture[-1]["job_id"]] = deepcopy(capture[-1])
+            self.trackers[index].adopt_business_capture(*capture)
+            # The retained value cannot change with its caller's dictionary.
+            capture[-1]["state"] = "changed-after-capture"
+        self.observe_all()
+        self.observe_all()
+        result = self.finish()
+        self.assertEqual(len(self.status_calls), export.LANES)
+        self.assertTrue(all(ident not in originals for _, ident in self.status_calls))
+        self.assertEqual(result["workers"], 6)
+        rows = export.document(export.read_original(self.directory / "terminals.json"))
+        self.assertEqual(len(rows), 6)
+        for row in rows:
+            if row["owner_id"] in originals:
+                self.assertEqual(row["status"], originals[row["owner_id"]])
+
+    def test_unconfirmed_unknown_wrong_job_or_forged_terminal_is_not_adopted(self):
+        self.begin()
+        capture = self.capture(0)
+        bad = [None, {}, *({**capture[-1], **change} for change in (
+            {"state": "running"}, {"state": "unknown"}, {"exit_code": True},
+            {"exit_code": 1}, {"terminal_publication_confirmed": False},
+            {"terminal_publication_confirmed": 1}, {"job_id": "another-original"}))]
+        for status in bad:
+            with self.subTest(status=status), self.assertRaisesRegex(RuntimeError, "no confirmed successful terminal"):
+                self.trackers[0].adopt_business_capture(*capture[:-1], status)
+            self.assertEqual(self.trackers[0].retained, {})
+            self.assertEqual(list(self.directory.iterdir()), [])
+
+    def test_other_lane_run_profile_or_installation_is_not_adopted(self):
+        self.begin()
+        capture = self.capture(0)
+        alternatives = []
+        other_run = deepcopy(capture[0])
+        other_run["state_dir"] += "/another-run"
+        alternatives.append((other_run, capture[1]))
+        other_profile = deepcopy(capture[0])
+        other_profile["hia_worker"]["timeout_seconds"] += 1
+        alternatives.append((other_profile, capture[1]))
+        alternatives.append((self.lanes[1]["config"], capture[1]))
+        alternatives.append((capture[0], {**capture[1], "worker_sha256": "f" * 64}))
+        for config, pins in alternatives:
+            with self.subTest(config=config["state_dir"], pins=pins), self.assertRaisesRegex(
+                    RuntimeError, "original lane or installation binding"):
+                self.trackers[0].adopt_business_capture(config, pins, *capture[2:])
+        with self.assertRaisesRegex(RuntimeError, "original lane or installation binding"):
+            self.trackers[1].adopt_business_capture(*capture)
+        self.assertTrue(all(not tracker.retained for tracker in self.trackers))
+
+    def test_changed_request_owner_path_and_owner_bytes_are_not_adopted(self):
+        self.begin()
+        capture = self.capture(0)
+        changed_call = deepcopy(capture[3])
+        changed_call["response"]["unexpected"] = True
+        with self.assertRaisesRegex(RuntimeError, "exact completed original lane request"):
+            self.trackers[0].adopt_business_capture(*capture[:3], changed_call, *capture[4:])
+        other_capture = self.capture(1)
+        with self.assertRaisesRegex(RuntimeError, "exact original lane owner and request"):
+            self.trackers[0].adopt_business_capture(*capture[:4], other_capture[4], *capture[5:])
+        changed_owner = export.document(capture[5])
+        changed_owner["other_observation"] = True
+        with self.assertRaisesRegex(RuntimeError, "exact original lane owner and request"):
+            self.trackers[0].adopt_business_capture(*capture[:5], export.wire(changed_owner), capture[6])
+        self.assertEqual(self.trackers[0].retained, {})
+
+    def test_original_and_retained_owner_changes_remain_rejected_after_adoption(self):
+        self.begin()
+        capture = self.capture(0)
+        self.trackers[0].adopt_business_capture(*capture)
+        for path in (capture[4], self.directory / (capture[-1]["job_id"] + ".json")):
+            with self.subTest(path=path):
+                changed = {**export.document(capture[5]), "replacement": True}
+                path.write_bytes(export.wire(changed))
+                try:
+                    with self.assertRaisesRegex(RuntimeError, "identity changed after terminal observation"):
+                        self.observe_lane(0)
+                    with self.assertRaisesRegex(RuntimeError, "identity changed after terminal observation"):
+                        self.trackers[0].finish(capture[2])
+                finally:
+                    path.write_bytes(capture[5])
+
+    def test_adoption_cannot_shrink_original_inventory_or_supply_missing_workers(self):
+        self.begin()
+        capture = self.capture(0)
+        self.trackers[0].adopt_business_capture(*capture)
+        with self.assertRaisesRegex(RuntimeError, "no retained terminal observation"):
+            self.trackers[0].finish(capture[2])
+        capture[4].unlink()
+        capture[2].remove(capture[3])
+        with self.assertRaisesRegex(RuntimeError, "observed original worker disappeared"):
+            self.trackers[0].finish(capture[2])
+
+    def test_second_capture_cannot_replace_an_already_retained_terminal(self):
+        self.begin()
+        capture = self.capture(0)
+        self.trackers[0].adopt_business_capture(*capture)
+        with self.assertRaisesRegex(RuntimeError, "terminal was already retained"):
+            self.trackers[0].adopt_business_capture(*capture)
+        self.assertEqual(len(self.trackers[0].retained), 1)
+
+    def test_real_retention_entry_adopts_only_after_original_byte_binding_checks(self):
+        for valid_report in (True, False):
+            with self.subTest(valid_report=valid_report), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary).resolve(strict=True)
+                original, config, pins, owner, request_raw, process, report = worker_metadata()
+                config["state_dir"] = str(root / "controller")
+                config["hosts"]["loopback"]["remote_state_dir"] = str(root / "remote")
+                remote = root / "remote/jobs" / owner["id"]
+                remote.mkdir(parents=True)
+                owner["remote_job_dir"] = process["job_dir"] = str(remote)
+                process["stdin_path"] = str(remote / "stdin.bin")
+                jobs = Path(config["state_dir"]) / "jobs"
+                jobs.mkdir(parents=True)
+                export.create_file(jobs / (owner["id"] + ".json"), export.wire(owner))
+                export.create_file(remote / "stdin.bin", request_raw)
+                export.create_file(remote / "request.json", export.wire(process))
+                retained = root / "inventory"
+                retained.mkdir()
+                tracker = export.LaneTerminalInventory({"index": 0, "config": config}, pins, retained)
+                output = root / "fixture"
+                output.mkdir()
+                status = {"job_id": owner["id"], "state": "succeeded", "exit_code": 0,
+                          "terminal_publication_confirmed": True}
+                calls = [original]
+                def selected(_transport, actual_config, actual_call, actual_pins, actual_output,
+                             _journal, *, directory_name):
+                    self.assertEqual((actual_config, actual_call, actual_pins), (config, original, pins))
+                    directory = actual_output / directory_name
+                    directory.mkdir()
+                    if not valid_report:
+                        report["worker_sha256"] = "f" * 64
+                    export.create_file(directory / "stdout", export.wire(report))
+                    return {"owner": owner, "status": status,
+                            "capture": {"streams": {"stdout": {"path": "stdout"}}}}
+                with (root / "journal").open("xb") as journal:
+                    arguments = (SimpleNamespace(retain_selected_worker_report=selected), None,
+                                 config, original, pins, output, journal, "business-worker")
+                    if not valid_report:
+                        with self.assertRaisesRegex(RuntimeError, "installation binding"):
+                            export.retain_original_worker(*arguments, terminal_tracker=tracker, calls=calls)
+                        self.assertEqual(tracker.retained, {})
+                        continue
+                    stdin, stdout, binding = export.retain_original_worker(
+                        *arguments, terminal_tracker=tracker, calls=calls)
+                self.assertEqual(stdin, request_raw)
+                self.assertEqual(stdout, export.wire(report))
+                self.assertEqual(binding["owner_id"], owner["id"])
+                self.assertEqual(tracker.finish(calls)[0]["status"], status)
+
+
 class RetainedByteControls(unittest.TestCase):
     def test_actual_equal_canonical_readbacks_share_one_file(self):
         with tempfile.TemporaryDirectory() as temporary:
