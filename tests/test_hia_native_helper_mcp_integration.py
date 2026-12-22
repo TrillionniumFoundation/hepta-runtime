@@ -8,6 +8,7 @@ import ast
 import copy
 from hashlib import sha256
 import importlib.util
+import io
 import json
 from pathlib import Path
 import py_compile
@@ -1610,9 +1611,60 @@ class InstalledARM64PackageResourceControls(unittest.TestCase):
             if label == "sdist":
                 destination = Path(argv[argv.index("--dist-dir") + 1])
                 destination.mkdir()
-                with integration.tarfile.open(destination / "fixture.tar.gz", "w:gz") as archive:
-                    for name in files:
-                        archive.add(working_directory / name, arcname="fixture/" + name)
+                path = destination / "fixture.tar.gz"
+                with integration.tarfile.open(path, "w:gz") as archive:
+                    names = reversed(files) if mutation == "sdist-reversed" else files
+                    for name in names:
+                        if name == leaf and mutation == "sdist-missing":
+                            continue
+                        info = archive.gettarinfo(working_directory / name, arcname="fixture/" + name)
+                        raw = files[name]
+                        if name == leaf:
+                            if mutation == "sdist-changed":
+                                raw += b"changed"
+                                info.size = len(raw)
+                            elif mutation == "sdist-mode":
+                                info.mode = 0o755
+                            elif mutation == "sdist-directory":
+                                info.type, info.size = integration.tarfile.DIRTYPE, 0
+                            elif mutation in ("sdist-symlink", "sdist-hardlink"):
+                                info.type = (integration.tarfile.SYMTYPE if mutation == "sdist-symlink"
+                                             else integration.tarfile.LNKTYPE)
+                                info.linkname, info.size = "fixture/hepta/__init__.py", 0
+                        archive.addfile(info, io.BytesIO(raw) if info.isfile() else None)
+
+                    def extra(name, kind=integration.tarfile.REGTYPE, raw=b"ordinary extra metadata\n"):
+                        info = integration.tarfile.TarInfo(name)
+                        info.mode, info.type = 0o644, kind
+                        info.size = len(raw) if info.isfile() else 0
+                        if info.issym() or info.islnk():
+                            info.linkname = "fixture/hepta/__init__.py"
+                        archive.addfile(info, io.BytesIO(raw) if info.isfile() else None)
+
+                    if mutation == "sdist-extra-ordinary":
+                        extra("fixture/extra-metadata.txt")
+                    elif mutation == "sdist-duplicate":
+                        extra("fixture/" + leaf, raw=resources[leaf])
+                    elif mutation == "sdist-duplicate-extra":
+                        extra("fixture/extra-metadata.txt")
+                        extra("fixture/extra-metadata.txt")
+                    elif mutation == "sdist-duplicate-directory":
+                        extra("fixture/extra-directory", integration.tarfile.DIRTYPE)
+                        extra("fixture/extra-directory/", integration.tarfile.DIRTYPE)
+                    elif mutation in ("sdist-extra-symlink", "sdist-extra-hardlink", "sdist-fifo"):
+                        extra("fixture/unselected", {
+                            "sdist-extra-symlink": integration.tarfile.SYMTYPE,
+                            "sdist-extra-hardlink": integration.tarfile.LNKTYPE,
+                            "sdist-fifo": integration.tarfile.FIFOTYPE}[mutation])
+                    elif mutation in ("sdist-traversal", "sdist-absolute", "sdist-path-alias", "sdist-second-root"):
+                        extra({"sdist-traversal": "fixture/../outside", "sdist-absolute": "/fixture/outside",
+                               "sdist-path-alias": "fixture//alias", "sdist-second-root": "other/root"}[mutation])
+                if mutation == "sdist-truncated-gzip":
+                    path.write_bytes(path.read_bytes()[:-8])
+                elif mutation == "sdist-gzip-crc":
+                    raw = bytearray(path.read_bytes())
+                    raw[-8] ^= 1
+                    path.write_bytes(raw)
             elif label == "wheel":
                 destination = Path(argv[argv.index("--wheel-dir") + 1])
                 destination.mkdir()
@@ -1638,11 +1690,32 @@ class InstalledARM64PackageResourceControls(unittest.TestCase):
 
         with mock.patch.object(integration.subprocess, "check_output", return_value=b"\0".join(rows) + b"\0"), \
                 mock.patch.object(integration, "retained_selfhost_command", side_effect=archive_stage):
-            if mutation is None:
+            if mutation in (None, "sdist-reversed", "sdist-extra-ordinary"):
                 installed, result = integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
                 self.assertEqual((installed / "hepta/_data" / leaf).read_bytes(), resources[leaf])
                 self.assertEqual(result["resources"], len(resources))
                 self.assertEqual(stages, ["sdist", "wheel", "install"])
+                inspection = json.loads((output / "hosted-arm64-proof-install/sdist-inspection.json").read_text())
+                self.assertEqual(inspection["expected_inputs"], len(files))
+                self.assertEqual(inspection["inputs_verified"], len(files))
+                self.assertEqual(inspection["input_modes_verified"], len(files))
+                self.assertEqual(inspection["input_bytes_verified"], sum(map(len, files.values())))
+                self.assertGreater(inspection["uncompressed_bytes_scanned"], inspection["input_bytes_verified"])
+            elif mutation.startswith("sdist-"):
+                messages = {
+                    "sdist-missing": "omitted or changed", "sdist-changed": "omitted or changed",
+                    "sdist-mode": "type or mode", "sdist-directory": "type or mode",
+                    "sdist-duplicate": "duplicate member path", "sdist-duplicate-extra": "duplicate member path",
+                    "sdist-duplicate-directory": "duplicate member path",
+                    "sdist-symlink": "nonordinary", "sdist-hardlink": "nonordinary",
+                    "sdist-extra-symlink": "nonordinary", "sdist-extra-hardlink": "nonordinary", "sdist-fifo": "nonordinary",
+                    "sdist-traversal": "noncanonical", "sdist-absolute": "noncanonical", "sdist-path-alias": "noncanonical",
+                    "sdist-second-root": "more than one package root",
+                    "sdist-truncated-gzip": "Compressed file ended", "sdist-gzip-crc": "CRC check failed",
+                }
+                with self.assertRaisesRegex((RuntimeError, EOFError, integration.gzip.BadGzipFile), messages[mutation]):
+                    integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
+                self.assertEqual(stages, ["sdist"])
             else:
                 with self.assertRaisesRegex(RuntimeError, "wheel modules/resources differ"):
                     integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
@@ -1655,6 +1728,50 @@ class InstalledARM64PackageResourceControls(unittest.TestCase):
         for mutation in ("missing", "changed", "extra"):
             with self.subTest(mutation=mutation):
                 self.prepare(mutation)
+
+    def test_archive_order_does_not_change_the_complete_input_set(self):
+        self.prepare("sdist-reversed")
+
+    def test_other_ordinary_members_preserve_the_original_archive_semantics(self):
+        self.prepare("sdist-extra-ordinary")
+
+    def test_missing_changed_mode_or_type_changed_sdist_inputs_refuse_before_wheel(self):
+        for mutation in ("sdist-missing", "sdist-changed", "sdist-mode", "sdist-directory"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_duplicate_paths_are_refused_inside_and_outside_selected_inputs(self):
+        for mutation in ("sdist-duplicate", "sdist-duplicate-extra", "sdist-duplicate-directory"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_links_and_other_nonordinary_members_are_always_refused(self):
+        for mutation in ("sdist-symlink", "sdist-hardlink", "sdist-extra-symlink", "sdist-extra-hardlink", "sdist-fifo"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_noncanonical_or_second_root_paths_refuse_before_wheel(self):
+        for mutation in ("sdist-traversal", "sdist-absolute", "sdist-path-alias", "sdist-second-root"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_truncated_or_bad_gzip_trailers_refuse_before_wheel(self):
+        for mutation in ("sdist-truncated-gzip", "sdist-gzip-crc"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_expired_original_deadline_cannot_accept_archive_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture.tar.gz"
+            raw = b"original input"
+            with integration.tarfile.open(path, "w:gz") as archive:
+                info = integration.tarfile.TarInfo("fixture/module.py")
+                info.mode, info.size = 0o644, len(raw)
+                archive.addfile(info, io.BytesIO(raw))
+            with self.assertRaisesRegex(RuntimeError, "original deadline"):
+                integration.inspect_hosted_arm64_sdist(path,
+                    {"module.py": {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}},
+                    {"module.py": 0o644}, deadline=integration.time.monotonic() - 1)
 
 
 
