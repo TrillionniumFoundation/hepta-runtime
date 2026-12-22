@@ -9,7 +9,8 @@ change or production deployment occurs.
 ## Automatic entry and unchanged gates
 
 `.github/workflows/release.yml` keeps manual dispatch and also runs on pull
-requests that change its release workflow, either packager, the packaging tests,
+requests that change its release workflow, either packager, the installed MCP
+entry/qualifier or their source tests,
 this document, or `.agents/release.md`. It checks out the exact PR head, uses only
 `contents: read`, and disables persisted checkout credentials.
 
@@ -79,6 +80,11 @@ contains:
 - The twelve-tool catalog and frozen family contract, original common MCP records,
   original cold/nested reports, build/download receipts, and installed discovery
   observations.
+- A separate actual installed-MCP lifecycle report, original request/stdout bytes,
+  all Worker and lease-consumer loaded Hepta origins, complete installed/native
+  payload inventories, exact interpreter/launcher identities, and every original
+  durable Worker terminal observation. Retained launcher bytes are historical
+  evidence, not instructions to execute paths from the old runner.
 - The current-author source contract, original complete source replay report,
   and every regenerated canonical and supplemental source file. These records
   remain separate from native compiler and public-route qualification.
@@ -102,16 +108,47 @@ its old source/tool-count admission are unchanged.
 | sdist → wheel → install | Yes, original process owner with a single 60 + 3 second limit |
 | Fresh isolated Worker discovery from the installed wheel | Yes, package-only loaded module origins and exact worker/backend/catalog/relocated-helper identities |
 | Compiler cold rebuild from the installed package | No |
-| Ordinary Rust MCP against the installed Python environment | No |
+| Ordinary Rust MCP against the installed Python environment | Yes, a separate complete actual gate with the same retained binary; discovery or source MCP alone is insufficient |
 | Same Worker simultaneously using helper, complete-pipeline or Typed selectors | No; original exclusivity guards remain |
 | Whole Worker rewritten in HIA, universal program proof or production service activation | No |
 | Mac, ARM, phone, or all-LAN-device installation | No |
 
 The separate source and installed scope fields are deliberate. Source-based MCP
 success does not become installed MCP success by copying an image or generating
-a manifest. A later installed-service gate must execute that service and retain
-its own complete binary/source/configuration/owner evidence before changing those
-fields.
+a manifest. `qualify_hia_installed_mcp.py` must actually execute the installed
+Worker and retain its own complete binary/source/configuration/owner evidence
+before the final pair can set `installed_MCP_verified: true`. Until that gate
+passes for this exact candidate, the installed MCP scope is unqualified. The
+original wheel-discovery receipt remains `installed_MCP_verified: false` because
+that earlier process did not run MCP.
+
+The installed gate runs after the original 60 + 3 second package owner has
+completed, inside the same unchanged 45-minute downstream job. It reuses the
+original public `ToolClient`, `Session`, scripted lifecycle, native assembly/maps
+scenarios, lease protocol and refusal helpers. The fixed checkout remains an
+independent **controller-side oracle**; it is not an installed Worker input.
+
+Runtime uses its existing operator-owned `python_executable` setting to execute a
+task-owned entry with the real pinned Python `-I -S -B` interpreter. The entry
+requires the original Runtime `-B -E -s -m hepta.hia_agent_worker` argv prefix and
+forwards all remaining arguments to the installed public Worker unchanged.
+Original stdin passes through without parsing or re-encoding. If a pin or image
+refusal returns before the Worker reads stdin, the entry retains the untouched
+remainder only after the product entry has returned and separately records the
+product's actual read count. It does not claim the refused Worker consumed it.
+
+Worker and lease consumer run outside source checkouts. A source-byte loader
+admits each Hepta module only from the complete wheel installation, rejects
+`tools`/`tests` imports and Python bytecode/extension shadows, and records all
+loaded origins. Complete installed modules and resources, native bundle paths,
+component manifests/images and actual interpreter/entry bytes are checked before
+and after execution. The consumer gets execution authority only through the
+original public service lease; the qualifier grants no new selector or caller
+permission. Every Worker observation joins the original profile, untouched
+request, request key, transport arguments, raw stdout and authoritative terminal
+owner. The same-key/restart, wrong-pin UNKNOWN, invalid-image no-fallback,
+lease-across-rollback and released-lease refusal controls all remain required.
+Original Worker/transport/consumer response limits stay 120/180/30 seconds.
 
 The new wheel/install process owner records only an explicit environment:
 the selected interpreter directory and system tool paths, fixed locale/timezone,
@@ -143,3 +180,10 @@ input pins, incomplete author role/output sets, unauthorized scope changes and
 mutation between author admission and retention. The test
 payloads are explicitly nonexecuted fixtures. Passing those controls alone is not
 a Rust build, cold replay, real MCP, wheel-installation or release qualification.
+
+`tests/test_hia_installed_mcp.py` adds actual isolated Python subprocess controls
+using explicitly fake package modules, plus synthetic owner/report admission
+controls. These exercise unchanged raw bytes, early refusal, actual executable
+identity, source/cache fallback refusal, unloaded-resource and native-byte drift,
+complete owner joins and false qualification claims. They execute no Runtime,
+HIA machine code, SSH or model, and never count as the actual installed MCP gate.

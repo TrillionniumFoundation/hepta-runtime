@@ -1,0 +1,351 @@
+#!/usr/bin/env python3
+# Copyright 2026 Muvon Un Limited. Licensed under the Apache License, Version 2.0.
+"""Installed-only Python entry used by an explicitly prepared release qualifier.
+
+The preparer embeds this source and its immutable installation configuration in
+an executable with a real, pinned Python -ISB shebang. Runtime's original worker
+arguments and stdin are forwarded unchanged to the public installed Worker.
+This entry does not grant a new tool or native execution authority.
+"""
+from __future__ import annotations
+
+import hashlib
+import importlib.abc
+import importlib.machinery
+import importlib.util
+import json
+import os
+from pathlib import Path
+import stat
+import sys
+import time
+
+SCHEMA = "hepta.runtime.installed-entry.v1"
+WORKER_PREFIX = ("-B", "-E", "-s", "-m", "hepta.hia_agent_worker")
+MAX_FILE = 512 << 20
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+
+
+def relative(name):
+    require(type(name) is str and bool(name) and "\\" not in name, "invalid installed member")
+    path = Path(name)
+    require(not path.is_absolute() and ".." not in path.parts and path.as_posix() == name,
+            "invalid installed member")
+    return path
+
+
+def ordinary(path, *, retain=False):
+    path = Path(path)
+    require(not any(item.is_symlink() for item in (path, *path.parents)), "installed input traverses a symbolic link")
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    try:
+        before = os.fstat(descriptor)
+        require(stat.S_ISREG(before.st_mode) and not stat.S_IMODE(before.st_mode) & 0o7022
+                and 0 <= before.st_size <= MAX_FILE, "installed input is not a bounded, protected regular file")
+        state = lambda value: (value.st_dev, value.st_ino, value.st_mode, value.st_nlink,
+                               value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+        digest, size, chunks = hashlib.sha256(), 0, []
+        while True:
+            chunk = os.read(descriptor, 1 << 20)
+            if not chunk:
+                break
+            size += len(chunk)
+            require(size <= MAX_FILE, "installed input grew past its bound")
+            digest.update(chunk)
+            if retain:
+                chunks.append(chunk)
+        require(size == before.st_size and state(before) == state(os.fstat(descriptor))
+                == state(path.lstat()), "installed input changed while being read")
+        identity = {"sha256": digest.hexdigest(), "bytes": size, "mode": format(stat.S_IMODE(before.st_mode), "04o")}
+        return (b"".join(chunks) if retain else None), identity
+    finally:
+        os.close(descriptor)
+
+
+def inventory(root):
+    root = Path(root)
+    require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
+            "installed root is not a canonical directory")
+    result = {}
+    for path in sorted(root.rglob("*")):
+        require(not path.is_symlink(), "installed payload contains a symbolic link")
+        if path.is_dir():
+            continue
+        name = path.relative_to(root).as_posix()
+        require(not name.startswith("hepta/") or path.suffix.lower() not in {".pyc", ".pyo", ".so", ".pyd"},
+                "installed Hepta bytecode or extension shadow is not admitted")
+        result[name] = ordinary(path)[1]
+    return result
+
+
+def check_inventory(root, expected):
+    require(type(expected) is dict and bool(expected), "complete installed inventory required")
+    for name in expected:
+        relative(name)
+    observed = inventory(root)
+    require(canonical(observed) == canonical(expected), "complete installed payload differs from its original wheel")
+    return hashlib.sha256(canonical(observed)).hexdigest()
+
+
+class InstalledLoader(importlib.machinery.SourceFileLoader):
+    """Load admitted Python source bytes directly, without a pyc read or write."""
+    def __init__(self, fullname, path, guard):
+        super().__init__(fullname, str(path))
+        self.guard = guard
+
+    def get_code(self, fullname):
+        require(fullname == self.name, "installed module name changed")
+        raw = self.get_data(self.path)
+        self.guard.loaded[fullname] = {"path": self.path, "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+        return compile(raw, self.path, "exec", dont_inherit=True)
+
+    def get_data(self, path):
+        path = Path(path)
+        require(path.is_relative_to(self.guard.root), "installed loader escaped its admitted root")
+        name = path.relative_to(self.guard.root).as_posix()
+        require(name in self.guard.files, "unlisted installed module/resource")
+        raw, identity = ordinary(path, retain=True)
+        require(canonical(identity) == canonical(self.guard.files[name]), "installed module/resource changed before loading")
+        return raw
+
+
+class InstalledImports(importlib.abc.MetaPathFinder):
+    def __init__(self, root, files, forbidden):
+        self.root, self.files, self.forbidden = Path(root), files, tuple(map(Path, forbidden))
+        self.loaded = {}
+
+    def find_spec(self, fullname, path=None, target=None):
+        require(target is None, "installed Worker module reload is not admitted")
+        if fullname in {"tools", "tests"} or fullname.startswith(("tools.", "tests.")):
+            raise ModuleNotFoundError("installed Worker imported checkout qualification code: " + fullname)
+        if fullname == "hepta" or fullname.startswith("hepta."):
+            stem = fullname.replace(".", "/")
+            names = [name for name in (stem + ".py", stem + "/__init__.py") if name in self.files]
+            require(len(names) == 1, "installed Hepta module is absent or ambiguous: " + fullname)
+            location = self.root / names[0]
+            return importlib.util.spec_from_file_location(fullname, location,
+                loader=InstalledLoader(fullname, location, self))
+        found = importlib.machinery.PathFinder.find_spec(fullname, path)
+        if found is not None and found.origin not in {None, "built-in", "frozen"}:
+            origin = Path(found.origin).resolve()
+            require(not any(origin.is_relative_to(root) for root in self.forbidden),
+                    "installed process imported a forbidden source checkout")
+        return None
+
+    def check_origins(self):
+        observed = {}
+        for name, module in tuple(sys.modules.items()):
+            if name in {"tools", "tests"} or name.startswith(("tools.", "tests.")):
+                raise ValueError("installed process retained checkout qualification code")
+            location = getattr(module, "__file__", None)
+            if location is not None:
+                require(not any(Path(location).resolve().is_relative_to(root) for root in self.forbidden),
+                        "loaded module came from a forbidden source checkout")
+            if name == "hepta" or name.startswith("hepta."):
+                require(type(location) is str and name in self.loaded
+                        and Path(location).resolve() == Path(self.loaded[name]["path"]),
+                        "Hepta module did not use the admitted installed loader")
+                observed[name] = self.loaded[name]
+        require(observed == self.loaded and bool(observed), "installed module origin inventory is incomplete")
+        return observed
+
+
+class ByteWitness:
+    """Observe the exact passed-through bytes; never parse or re-encode stdin."""
+    def __init__(self, original):
+        self.original, self.digest, self.length = original, hashlib.sha256(), 0
+        self.retained = bytearray()
+
+    def _record(self, data):
+        self.digest.update(data)
+        self.length += len(data)
+        remaining = (1 << 20) - len(self.retained)
+        self.retained.extend(data[:max(remaining, 0)])
+
+    def read(self, *args):
+        data = self.original.read(*args)
+        self._record(data)
+        return data
+
+    def readline(self, *args):
+        data = self.original.readline(*args)
+        self._record(data)
+        return data
+
+    def write(self, data):
+        count = self.original.write(data)
+        require(type(count) is int and 0 <= count <= len(data), "stdout byte write is incomplete")
+        self._record(data[:count])
+        return count
+
+    def __iter__(self):
+        return self
+
+    def __next__(self):
+        value = self.readline()
+        if not value:
+            raise StopIteration
+        return value
+
+    def __getattr__(self, name):
+        return getattr(self.original, name)
+
+    def identity(self):
+        return {"bytes": self.length, "sha256": self.digest.hexdigest(),
+                "retained_bytes": len(self.retained), "complete": len(self.retained) == self.length}
+
+
+class TextWitness:
+    def __init__(self, original):
+        self.original = original
+        self.buffer = ByteWitness(original.buffer)
+
+    def write(self, text):
+        # Product text output uses the same encoding and passes to the same fd.
+        count = self.original.write(text)
+        self.buffer._record(text[:count].encode(self.original.encoding or "utf-8", self.original.errors or "strict"))
+        return count
+
+    def __getattr__(self, name):
+        return getattr(self.original, name)
+
+
+def consumer_loop(config):
+    from hepta.hia_agent_service import HIAAgentService
+    from hepta.hia_native_helpers import native_helpers_scope
+    with native_helpers_scope(config["bundle"], config["bundle_sha256"]):
+        service = HIAAgentService(Path(config["state_root"]), artifact_roots=[Path(config["artifact_root"])])
+        try:
+            for raw in sys.stdin.buffer:
+                request = json.loads(raw)
+                try:
+                    action = request["action"]
+                    if action == "probe":
+                        from hepta.hia_agent_identity_native import installed_agent_identity
+                        image = installed_agent_identity(os.environ["HEPTA_HIA_AGENT_IDENTITY_MANIFEST"])
+                        result = {"u64_max": image.uint64("18446744073709551615"),
+                            "u64_overflow": image.uint64("18446744073709551616"),
+                            "lowercase_digest": image.digest("a" * 64), "uppercase_digest": image.digest("A" * 64),
+                            "installation": service.identities}
+                    elif action == "installation":
+                        result = service.identities
+                    elif action == "acquire":
+                        result = service.acquire_slot(request["slot"])
+                    elif action == "invoke":
+                        result = service.invoke_lease(request["lease"], "transform", request.get("arguments", [9]))
+                    elif action == "release":
+                        result = service.release_slot(request["lease"])
+                    elif action == "inspect":
+                        result = service.inspect_slot(request["slot"])
+                    elif action == "exit":
+                        break
+                    else:
+                        raise ValueError("unknown consumer action")
+                    response = {"ok": True, "result": result}
+                except Exception as exc:
+                    response = {"ok": False, "error": {"type": type(exc).__name__,
+                        "code": getattr(exc, "code", None), "message": str(exc)}}
+                # Match the retained public consumer protocol's JSON spelling.
+                sys.stdout.buffer.write(json.dumps(response, sort_keys=True, separators=(",", ":"),
+                    ensure_ascii=False, allow_nan=False).encode() + b"\n")
+                sys.stdout.buffer.flush()
+        finally:
+            service.close()
+    return 0
+
+
+def bound_entry(config):
+    started = time.monotonic_ns()
+    require(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode is True,
+            "installed entry requires its actual Python -I -S -B interpreter")
+    require(config.get("schema") == SCHEMA and config.get("mode") in {"worker", "consumer"},
+            "explicit installed entry configuration required")
+    require(not any(name == "hepta" or name.startswith("hepta.") for name in sys.modules),
+            "Hepta was imported before installed admission")
+    root, native, cwd = map(Path, (config["installed_root"], config["native_root"], config["cwd"]))
+    forbidden = tuple(map(Path, config["forbidden_source_roots"]))
+    require(Path.cwd().resolve() == cwd and cwd.is_absolute()
+            and not any(path.is_relative_to(source) for path in (root, native, cwd) for source in forbidden),
+            "installed execution must use its registered directory outside source checkouts")
+    executable = Path("/proc/self/exe").resolve(strict=True)
+    require(str(executable) == config["python"]["path"]
+            and canonical(ordinary(executable)[1]) == canonical(config["python"]["identity"]),
+            "actual installed interpreter differs from its retained executable")
+    before = {"installed": check_inventory(root, config["installed_files"]),
+              "native": check_inventory(native, config["native_files"])}
+    entry = {"path": str(Path(__file__).resolve()), "identity": ordinary(Path(__file__).resolve())[1]}
+    guard = InstalledImports(root, config["installed_files"], forbidden)
+    sys.meta_path.insert(0, guard)
+    sys.path.insert(0, str(root))
+    original_in, original_out = sys.stdin, sys.stdout
+    sys.stdin, sys.stdout = TextWitness(original_in), TextWitness(original_out)
+    code, error, origins, stdin_product_bytes = 1, None, {}, None
+    try:
+        if config["mode"] == "worker":
+            require(tuple(sys.argv[1:6]) == WORKER_PREFIX, "only the original Runtime Worker argv prefix is admitted")
+            from hepta.hia_agent_worker import main
+            code = main(sys.argv[6:])
+            stdin_product_bytes = sys.stdin.buffer.length
+            if "--request-json-stdin" in sys.argv[6:]:
+                # Pin/image refusal can precede the public Worker's first read.
+                # Retain the untouched remainder only after main has returned;
+                # do not pre-read, re-encode or claim the product consumed it.
+                remainder = sys.stdin.buffer.read((512 << 10) + 1)
+                require(sys.stdin.buffer.length <= 512 << 10 and len(remainder) <= 512 << 10,
+                        "original Runtime stdin exceeded its unchanged 512 KiB bound")
+        else:
+            require(len(sys.argv) == 1, "installed consumer receives only its original stdin protocol")
+            code = consumer_loop(config)
+        require(type(code) is int, "installed public entry did not return an exit code")
+        origins = guard.check_origins()
+        require(before == {"installed": check_inventory(root, config["installed_files"]),
+                           "native": check_inventory(native, config["native_files"])}, "installed payload changed during execution")
+        require(canonical(ordinary(executable)[1]) == canonical(config["python"]["identity"])
+                and ordinary(Path(entry["path"]))[1] == entry["identity"], "installed executable changed during execution")
+        return code
+    except BaseException as exc:
+        error = {"type": type(exc).__name__, "message": str(exc)[:1024]}
+        raise
+    finally:
+        sys.stdout.flush()
+        streams = {"stdin": sys.stdin.buffer.identity(), "stdout": sys.stdout.buffer.identity()}
+        stream_bytes = {"stdin": bytes(sys.stdin.buffer.retained), "stdout": bytes(sys.stdout.buffer.retained)}
+        sys.stdin, sys.stdout = original_in, original_out
+        sys.meta_path.remove(guard)
+        prefix = config["mode"] + "-" + str(os.getpid()) + "-" + str(started)
+        for name, raw in stream_bytes.items():
+            streams[name]["path"] = prefix + "." + name + ".raw"
+            descriptor = os.open(Path(config["observation_root"]) / streams[name]["path"],
+                os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fsync(stream.fileno())
+        report = {"schema": "hepta.runtime.installed-entry-observation.v1", "mode": config["mode"],
+            "pid": os.getpid(), "argv": list(sys.argv), "cwd": str(cwd), "entry": entry,
+            "python": config["python"], "python_flags": {"isolated": sys.flags.isolated,
+                "no_site": sys.flags.no_site, "dont_write_bytecode": sys.dont_write_bytecode},
+            "configuration_sha256": hashlib.sha256(canonical(config)).hexdigest(),
+            "transport_arguments_sha256": os.environ.get("HIA_TRANSPORT_ARGUMENTS_SHA256"),
+            "stdin_product_bytes": stdin_product_bytes,
+            "stdin_after_product_bytes": (streams["stdin"]["bytes"] - stdin_product_bytes
+                if stdin_product_bytes is not None else None),
+            "inventory_before": before, "hepta_origins": origins, "streams": streams,
+            "elapsed_ns": time.monotonic_ns() - started, "returncode": code, "error": error,
+            "installed_scope_preserved": error is None, "source_checkout_imports": 0 if error is None else None,
+            "consumer_authority": "original installed service lease only" if config["mode"] == "consumer" else None,
+            "whole_worker_native": False, "production_activated": False}
+        destination = Path(config["observation_root"]) / (prefix + ".json")
+        descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(canonical(report) + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())

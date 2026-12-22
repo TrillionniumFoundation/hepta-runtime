@@ -98,7 +98,8 @@ are offline protocol checks, not installed-service or platform qualification.
 ## Private release artifact and current HIA pair
 
 `.github/workflows/release.yml` keeps `workflow_dispatch` and also runs on PRs
-that change the release workflow, the two private packagers, their source
+that change the release workflow, the private packagers, the installed MCP entry
+and qualifier, their source
 controls, this release guide or `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Version tags
 do not publish a release. It uses `contents: read`, checks out the exact PR head
 or dispatched source, and disables persisted Git credentials.
@@ -135,8 +136,17 @@ sdist/wheel/install/fresh Worker discovery chain uses the original process owner
 with 60 + 3 seconds. The new pair archive retains actual Runtime binaries,
 complete source archives, wheel and pinned solver wheel, the three native helper
 components and relative bundle, current twelve-tool contract and original
-evidence. Scope records distinguish source MCP, byte relocation, installed
-discovery, and the still-unqualified installed MCP/cold/combined-profile routes.
+evidence. After the original installation owner has completed, the same retained
+Runtime binary must pass a separate complete ordinary MCP gate against the actual
+installed wheel and relative native bundle. Worker and consumer use a pinned
+Python -I -S -B executable entry in an external cwd. Original Worker argv/stdin,
+request/profile/key bindings, all loaded Hepta origins, complete installed/native
+inventories and original terminal owners are retained. The original lease alone
+authorizes consumer execution. Worker, transport and consumer response budgets
+remain 120, 180 and 30 seconds within the unchanged outer 45-minute job.
+Source MCP and installed MCP have separate reports; byte relocation and fresh
+discovery alone cannot promote the installed MCP scope. Installed cold and
+combined-profile routes remain unqualified.
 See `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Historical Mac activation and its eleven
 tool release-lock protocol are unchanged. Outputs are private Actions artifacts;
 the new PR trigger does not deploy or publish a service.
