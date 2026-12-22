@@ -9,6 +9,8 @@ on:
       - '.github/workflows/hia-arm64-retained-subjects.yml'
       - 'tests/hia_arm64_github_qualification.py'
       - 'tests/test_hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_producer_retention.py'
+      - 'tests/test_hia_arm64_producer_retention.py'
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -24,6 +26,8 @@ on:
       - '.github/workflows/hia-arm64-retained-subjects.yml'
       - 'tests/hia_arm64_github_qualification.py'
       - 'tests/test_hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_producer_retention.py'
+      - 'tests/test_hia_arm64_producer_retention.py'
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -132,6 +136,7 @@ jobs:
           set -euo pipefail
           python -I -B tests/test_hia_arm64_subject_export.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/original-export-controls.log"
           python -I -B tests/test_hia_arm64_github_qualification.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/transfer-controls.log"
+          python -I -B tests/test_hia_arm64_producer_retention.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/original-capture-controls.log"
 
       - name: Build exact current release Runtime with pinned toolchain
         run: |
@@ -179,6 +184,21 @@ jobs:
             --export-output "$RUNNER_TEMP/hia-arm-export" \
             --output "$RUNNER_TEMP/hia-arm-owner-diagnostics"
 
+      - name: Retain full original public captures and indexed HIA owners
+        if: ${{ !cancelled() && (steps.export.outcome == 'success' || steps.export.outcome == 'failure') }}
+        env:
+          ORIGINAL_EXPORT_OUTCOME: ${{ steps.export.outcome }}
+        run: |
+          set -euo pipefail
+          required=()
+          if [[ "$ORIGINAL_EXPORT_OUTCOME" == success ]]; then
+            required+=(--require-complete)
+          fi
+          python -I -B tests/hia_arm64_producer_retention.py \
+            --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
+            --export-output "$RUNNER_TEMP/hia-arm-export" \
+            --output "$RUNNER_TEMP/hia-arm-original-captures" "${required[@]}"
+
       - name: Bind the complete published bundle to this original run
         id: publish
         run: |
@@ -221,6 +241,7 @@ jobs:
             ${{ runner.temp }}/hia-arm-linux-evidence/*.sha256
             ${{ runner.temp }}/hia-arm-export/report.json
             ${{ runner.temp }}/hia-arm-owner-diagnostics
+            ${{ runner.temp }}/hia-arm-original-captures
           if-no-files-found: warn
           retention-days: 14
 
