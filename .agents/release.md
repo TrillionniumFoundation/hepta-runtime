@@ -26,6 +26,48 @@ on manual dispatch. It cancels superseded runs for the same branch or PR.
 - Repository permissions are `contents: read`. This workflow does not write a
   coverage badge branch or publish packages.
 
+The same workflow also invokes `hia-pending-native.yml` for the exact source
+head and, on a pull request, its prospective merge. These additional jobs select
+`HEPTA_HIA_PENDING_VIEW_PROFILE=native-pending-v1` and retain the complete locked
+all-target check, Clippy and isolated nextest matrix in both feature modes,
+plus the release binary/example build. Build-selector controls execute the
+real `build.rs` for accepted values and unsupported ABI/profile refusals. The
+native candidate admits only Linux x86_64 with 64-bit pointers. Merge jobs bind
+both Git parents to the supplied head and base SHAs. The original reference
+jobs and their budgets remain unchanged.
+
+This candidate uses linked HIA instructions for typed pending transitions and
+checked counts inside the existing archive snapshot. Legacy JSON records
+outside the typed wire domain retain the original Rust transition before any
+native invocation. Database transactions, locks, cohort bounds and snapshot
+fences remain with their existing owner. Candidate CI does not install a
+service, qualify other platforms, or establish whole-runtime replacement.
+
+`hia-pending-native-v2.yml` adds separate exact-head and prospective-merge jobs
+with `HEPTA_HIA_PENDING_VIEW_PROFILE=native-pending-v2`. They preserve the same
+150-minute budget, both locked feature configurations, unfiltered isolated
+nextest with zero retries, Clippy, source/refusal controls, descriptor-relative
+and REA checks, and release binary/example build. The reference and v1 jobs
+remain required. All lanes use the current source successor; its controls also
+restore and execute the unchanged predecessor source controls.
+
+The v2 candidate carries complete original legacy strings into HIA, validates
+the pending key before row lookup and retains the original codec error order.
+It has no eligibility fallback to the Rust transition after a native call.
+Linked-consumer tests include 821 complete original Rust oracle responses and
+actual redb/legacy JSON cases. The separate component comparison does not
+qualify these new consumers or a new binary. A v2 qualification or binary driver
+must explicitly select `native-pending-v2`; a prior v1 result is not a v2 gate.
+Transactions, decoding, locks, bounded cohorts, deadlines and final snapshot
+fences retain their existing owner.
+
+The current source guard uses `current_registry_source_v3`. It retains the full
+3385-source v2 binding while adding the separately reviewed 78dc Worker source
+selection and documentation. Its 18 controls restore the complete physical v2
+predecessor and run the original 18 v2 controls, including the retained 16 v1
+controls. Original registry/qualification receipts are not relabelled. All
+reference and native-pending lanes run this current guard before Rust checks.
+
 Path-filtered REA workflows obtain public reference dependencies and run fixtures
 on GitHub-hosted runners. The cross-host preview transfers an artifact between
 two such runners. `cloud-compute.yml` runs offline unit tests when its paths

@@ -34,6 +34,7 @@ import qualify_kernel as kernel
 import observe_worker_context as context
 import observe_kernel_audit as kernel_audit
 import failure_evidence
+import source_profiles
 
 def require(ok,message):
     if not ok:raise ValueError(message)
@@ -137,13 +138,17 @@ def installed_fixture(root,runtime,case):
     return p.canonical(subject)
 
 def terminal_selection(root,candidate):
+    built=p.decode((candidate/"native.json").read_bytes())
+    profile=source_profiles.selected(built["source_profile"])
+    require(built["compiler_sha256"]==profile["compiler_image_sha256"],
+        "terminal candidate source profile and compiler differ")
     directory=root/"terminal";directory.mkdir(mode=0o700)
     files={"policy_source":"source.hepta","policy_image":"policy.image.bin",
         "compiler_input":"policy.input.bin","compiler_output":"policy.output.bin",
         "compiler_receipt":"policy.receipt.json"}
     document={"schema":"hepta.hia.worker-terminal-native-manifest.v1",
-        "profile":"same-boot-native-terminal-development-v1",
-        "compiler_sha256":"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+        "profile":profile["terminal_profile"],
+        "compiler_sha256":profile["compiler_image_sha256"],
         "cold_qualified":False,"whole_stack_closure":False}
     for key,name in files.items():
         raw=(candidate/name).read_bytes()
