@@ -72,6 +72,219 @@ fn hia_config() -> RuntimeConfig {
 	config
 }
 
+fn terminal_config(profile: TerminalProfile) -> RuntimeConfig {
+	let mut config = hia_config();
+	let host = config.hosts.get_mut("primary").unwrap();
+	host.execution_mode = ExecutionMode::Operator;
+	host.allowed_cwd_prefixes.clear();
+	host.protected_path_prefixes.clear();
+	host.protected_argument_substrings.clear();
+	host.denied_executables.clear();
+	host.allowed_dangerous_executables.clear();
+	// Selecting custody cannot grant execution or writes to this operator.
+	host.allow_execute = false;
+	host.allow_write = false;
+	let worker = config.hia_worker.as_mut().unwrap();
+	worker.worker_release_manifest = Some("/SECRET_HIA_ROOT/release.json".into());
+	worker.worker_release_sha256 = Some("c".repeat(64));
+	worker.worker_release_ledger_config = Some("/SECRET_HIA_ROOT/ledger.json".into());
+	worker.worker_release_ledger_sha256 = Some("d".repeat(64));
+	config.hia_worker_terminal = Some(
+		super::super::hia_release_terminal_profile::OperatorProfile {
+			profile,
+			manifest: "/SECRET_HIA_ROOT/terminal/manifest.json".into(),
+			manifest_sha256: "e".repeat(64),
+		},
+	);
+	config
+}
+
+#[test]
+fn effective_config_terminal_deployment_reports_each_existing_scope_without_probing() {
+	use super::super::request_results::safe_effective_config_summary;
+	for (profile, expected_profile, expected_manager) in [
+		(
+			TerminalProfile::SameBootDevelopmentV1,
+			"same-boot-native-terminal-development-v1",
+			None,
+		),
+		(
+			TerminalProfile::SameBootDevelopmentV2,
+			"same-boot-native-terminal-development-v2",
+			None,
+		),
+		(
+			TerminalProfile::SameBootSystemManagerOwnedParentV1,
+			"same-boot-system-manager-owned-parent-development-v1",
+			Some("system-manager-owned-parent-v1"),
+		),
+		(
+			TerminalProfile::SameBootSystemManagerOwnedParentSudoNV1,
+			"same-boot-system-manager-owned-parent-sudo-n-development-v1",
+			Some("system-manager-owned-parent-sudo-n-v1"),
+		),
+		(
+			TerminalProfile::SameBootSystemManagerInstalledGatewayV1,
+			"same-boot-system-manager-installed-gateway-development-v1",
+			Some("system-manager-installed-gateway-v1"),
+		),
+	] {
+		let config = terminal_config(profile);
+		config.validate().unwrap();
+		let encoded = render_effective_config(Ok(&config)).unwrap();
+		let summary: Value = serde_json::from_str(&encoded).unwrap();
+		let deployment = &summary["hia_worker"]["terminal_deployment"];
+		assert_eq!(deployment["scope"], "configured_terminal_requirements_only");
+		assert_eq!(deployment["profile"], expected_profile);
+		assert_eq!(deployment["manager_scope"], json!(expected_manager));
+		assert_eq!(deployment["required_platform"], "linux");
+		assert_eq!(deployment["required_architecture"], "x86_64");
+		assert_eq!(deployment["required_execution_mode"], "operator");
+		assert_eq!(deployment["immutable_worker_release_required"], true);
+		assert_eq!(deployment["original_release_ledger_required"], true);
+		assert_eq!(deployment["same_boot_only"], true);
+		assert_eq!(deployment["lsm_execution_permission_required"], true);
+		assert_eq!(
+			deployment["installed_gateway_required"],
+			profile == TerminalProfile::SameBootSystemManagerInstalledGatewayV1
+		);
+		assert_eq!(
+			deployment["job_observation_pool_compatible"],
+			expected_manager.is_none()
+		);
+		for flag in [
+			"target_prerequisites_observed",
+			"sealed_execution_qualified",
+			"whole_business_worker_qualified",
+		] {
+			assert_eq!(deployment[flag], false);
+		}
+		assert_eq!(summary["hosts"][1]["permissions"]["allow_execute"], false);
+		assert_eq!(summary["hosts"][1]["permissions"]["allow_write"], false);
+		assert!(safe_effective_config_summary(&summary, &summary));
+		for hidden in [
+			"SECRET_",
+			"manifest",
+			"sha256",
+			"fingerprint",
+			"installation_id",
+			"fixed_args",
+		] {
+			assert!(!encoded.contains(hidden), "unexpected private {hidden}");
+		}
+	}
+}
+
+#[test]
+fn effective_config_terminal_deployment_hidden_pins_and_locators_do_not_change_projection() {
+	let original = terminal_config(TerminalProfile::SameBootSystemManagerInstalledGatewayV1);
+	let before = render_effective_config(Ok(&original)).unwrap();
+	let mut changed = original.clone();
+	let terminal = changed.hia_worker_terminal.as_mut().unwrap();
+	terminal.manifest = "/SECRET_HIA_ROOT/other-terminal/manifest.json".into();
+	terminal.manifest_sha256 = "f".repeat(64);
+	let worker = changed.hia_worker.as_mut().unwrap();
+	worker.worker_release_manifest = Some("/SECRET_HIA_ROOT/other-release.json".into());
+	worker.worker_release_sha256 = Some("1".repeat(64));
+	worker.worker_release_ledger_config = Some("/SECRET_HIA_ROOT/other-ledger.json".into());
+	worker.worker_release_ledger_sha256 = Some("2".repeat(64));
+	changed.validate().unwrap();
+	assert_eq!(before, render_effective_config(Ok(&changed)).unwrap());
+	assert!(result(&hia_config())["hia_worker"]
+		.get("terminal_deployment")
+		.is_none());
+}
+
+#[test]
+fn effective_config_terminal_deployment_invalid_private_selection_is_refused_before_projection() {
+	let valid = terminal_config(TerminalProfile::SameBootSystemManagerInstalledGatewayV1);
+	let mut cases = Vec::new();
+	let mut missing = valid.clone();
+	missing
+		.hia_worker
+		.as_mut()
+		.unwrap()
+		.worker_release_ledger_sha256 = None;
+	cases.push(missing);
+	let mut missing = valid.clone();
+	missing.hia_worker.as_mut().unwrap().worker_release_manifest = None;
+	cases.push(missing);
+	let mut wrong_target = valid.clone();
+	wrong_target.hosts.get_mut("primary").unwrap().platform = Platform::Macos;
+	cases.push(wrong_target);
+	let mut wrong_mode = valid.clone();
+	wrong_mode.hosts.get_mut("primary").unwrap().execution_mode = ExecutionMode::Isolated;
+	cases.push(wrong_mode);
+	let mut mutable = valid.clone();
+	mutable.hia_worker_terminal.as_mut().unwrap().manifest =
+		"/SECRET_HIA_ROOT/state/terminal.json".into();
+	cases.push(mutable);
+	let mut zero = valid.clone();
+	zero.hia_worker_terminal.as_mut().unwrap().manifest_sha256 = "0".repeat(64);
+	cases.push(zero);
+	for invalid in cases {
+		let error = render_effective_config(Ok(&invalid)).unwrap_err();
+		assert_eq!(error.to_string(), UNAVAILABLE);
+		assert!(!format!("{error:?}").contains("SECRET_"));
+	}
+}
+
+#[test]
+fn effective_config_terminal_retention_refuses_scope_changes_and_qualification_claims() {
+	use super::super::request_results::safe_effective_config_summary;
+	let expected = result(&terminal_config(
+		TerminalProfile::SameBootSystemManagerInstalledGatewayV1,
+	));
+	for (field, bad) in [
+		("profile", json!("unknown-profile")),
+		(
+			"manager_scope",
+			json!("system-manager-owned-parent-sudo-n-v1"),
+		),
+		("required_platform", json!("macos")),
+		("required_architecture", json!("aarch64")),
+		("required_execution_mode", json!("isolated")),
+		("immutable_worker_release_required", json!(false)),
+		("original_release_ledger_required", json!(false)),
+		("same_boot_only", json!(false)),
+		("installed_gateway_required", json!(false)),
+		("job_observation_pool_compatible", json!(true)),
+		("lsm_execution_permission_required", json!(false)),
+		("target_prerequisites_observed", json!(true)),
+		("sealed_execution_qualified", json!(true)),
+		("whole_business_worker_qualified", json!(true)),
+	] {
+		let mut changed = expected.clone();
+		changed["hia_worker"]["terminal_deployment"][field] = bad;
+		assert!(
+			!safe_effective_config_summary(&changed, &expected),
+			"{field}"
+		);
+		// The independent finite shape refuses forged verification even if a
+		// future producer were to construct the same bad projection.
+		assert!(
+			!safe_effective_config_summary(&changed, &changed),
+			"{field}"
+		);
+	}
+	let mut private = expected.clone();
+	private["hia_worker"]["terminal_deployment"]["private_path"] =
+		json!("/SECRET_HIA_ROOT/authority");
+	assert!(!safe_effective_config_summary(&private, &private));
+	let mut missing_release = expected.clone();
+	missing_release["hia_worker"]["selected_profiles"]["worker_release"] = json!(false);
+	assert!(!safe_effective_config_summary(
+		&missing_release,
+		&missing_release
+	));
+	let mut absent = expected.clone();
+	absent["hia_worker"]
+		.as_object_mut()
+		.unwrap()
+		.remove("terminal_deployment");
+	assert!(!safe_effective_config_summary(&absent, &expected));
+}
+
 #[test]
 fn effective_config_hia_reports_configuration_without_probing_installation() {
 	let config = hia_config();

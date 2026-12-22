@@ -10,6 +10,7 @@ import hashlib
 from pathlib import Path
 
 import protocol as p
+import kernel_denial_index
 
 CASES = frozenset(("failed", "cancelled", "timed_out", "live_descendant",
                   "incomplete_cleanup", "lost_keeper", "pending_intent",
@@ -70,6 +71,7 @@ def case_index(output, case):
                 result["observed_launch_errno"] = error_number
         excerpt(result, "kernel_window_status",
                 mapping(value.get("kernel_audit_window")).get("status"))
+        result["kernel_exec_denial"] = kernel_denial_index.index(Path(output) / case, value)
     except Exception as error:
         result["status"] = "UNAVAILABLE"
         excerpt(result, "observation_error", type(error).__name__ + ": " + str(error))

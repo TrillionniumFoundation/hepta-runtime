@@ -9,6 +9,7 @@ publish additional tools through the separate public gateway policy.
 from __future__ import annotations
 
 import argparse
+import ast
 import hashlib
 import json
 from pathlib import Path
@@ -34,6 +35,25 @@ LEGACY_TOOL_NAMES = frozenset({
 })
 TOOL_NAMES = LEGACY_TOOL_NAMES | {"hia_slot_status"}
 BUILD_TOOL_NAMES = {"default": TOOL_NAMES, "c703-native-v1": LEGACY_TOOL_NAMES}
+
+# Declaration locations, not another copy of the profile values. These are the
+# finite selectors used by the shipped current configuration examples. The
+# source-pair workflow checks the complete Git bytes before reading these files.
+WORKER_PROFILE_SOURCES = {
+    "selfhost_delivery_profile": ("hia_emit", (
+        ("hepta/hia_compiler_producer.py", "SELFHOST_SCALAR_SHARED_DELIVERY"),
+        ("hepta/hia_compiler_producer.py", "SELFHOST_SCALAR_LEAF_DELIVERY"))),
+    "selfhost_execution_profile": ("hia_evaluate", (
+        ("hepta/hia_compiler_producer.py", "SELFHOST_SCALAR_SHARED_EXECUTION"),
+        ("hepta/hia_compiler_producer.py", "SELFHOST_SCALAR_LEAF_EXECUTION"))),
+    "hosted_scalar_object_profile": ("hia_emit", (
+        ("hepta/hia_arm64_scalar.py", "PROFILE"),
+        ("hepta/hia_android_arm64_scalar.py", "PROFILE"))),
+    "complete_pipeline_source_profile": ("hia_emit", (
+        ("hepta/hia_complete_pipeline_producer.py", "PROFILE"),)),
+    "scalar_call_execution_profile": ("hia_evaluate", (
+        ("hepta/hia_scalar_call_execution_scope.py", "PROFILE"),)),
+}
 
 
 def tool_names(build_contract_profile):
@@ -97,6 +117,55 @@ def verify_native(value, build_contract_profile="default"):
     return actual
 
 
+def verify_worker_profiles(configurations, core_source=None):
+    """Check current example catalog/profile declarations without launching Core.
+
+    This is an early consistency check, not installation or execution
+    qualification. The caller must separately bind ``core_source`` to its exact
+    selected commit and check all source bytes. Runtime still validates complete
+    operator selections and actual Worker replies through its existing paths.
+    """
+    raw = catalog_path("default").read_bytes()
+    catalog_digest = hashlib.sha256(raw).hexdigest()
+    tools = {tool["name"]: tool for tool in registered_tools()}
+    if core_source is not None:
+        core_source = Path(core_source)
+        if (core_source / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes() != raw:
+            raise ValueError("Selected Core and Runtime catalog bytes differ")
+    accepted = {}
+    parsed = {}
+    for field, (tool, sources) in WORKER_PROFILE_SOURCES.items():
+        schema = tools[tool]["outputSchema"]["properties"]["result"]["properties"][field]
+        values = schema.get("enum", [schema.get("const")])
+        if (not isinstance(values, list) or not values
+                or any(type(value) is not str or not value for value in values)
+                or len(set(values)) != len(values)):
+            raise ValueError("Finite string profile declaration required: " + field)
+        accepted[field] = set(values)
+        if core_source is not None:
+            declared = []
+            for relative, name in sources:
+                if relative not in parsed:
+                    parsed[relative] = ast.parse((core_source / relative).read_bytes(), filename=relative)
+                assignments = [node.value for node in parsed[relative].body
+                    if isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name]
+                if (len(assignments) != 1 or not isinstance(assignments[0], ast.Constant)
+                        or type(assignments[0].value) is not str):
+                    raise ValueError("One literal Core profile declaration required: " + relative + ":" + name)
+                declared.append(assignments[0].value)
+            if len(set(declared)) != len(declared) or set(declared) != accepted[field]:
+                raise ValueError("Selected Core profile differs from Runtime catalog: " + field)
+    for configuration in configurations:
+        worker = configuration.get("hia_worker") if isinstance(configuration, dict) else None
+        if not isinstance(worker, dict) or worker.get("catalog_sha256") != catalog_digest:
+            raise ValueError("Worker configuration differs from the current catalog binding")
+        for field, value in worker.items():
+            if field.endswith("_profile"):
+                if field not in accepted or type(value) is not str or value not in accepted[field]:
+                    raise ValueError("Worker profile differs from the current catalog declaration: " + field)
+
+
 def freeze(build_contract_profile="default"):
     result = make_contract(registered_tools(build_contract_profile))
     result["name"] = "Hepta HIA Agent Native Tools"
@@ -111,7 +180,18 @@ def main():
     parser.add_argument("--native-tools", type=Path, help="Actual tools/list JSON to verify before freezing")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--build-contract-profile", choices=tuple(BUILD_CONTRACTS), default="default")
+    parser.add_argument("--worker-config", type=Path, nargs="+", default=[],
+                        help="Check current worker configuration catalog/profile declarations before freezing")
+    parser.add_argument("--profile-core-source", type=Path,
+                        help="Compare profile declarations with an independently source-checked Core checkout")
     args = parser.parse_args()
+    if args.profile_core_source is not None and not args.worker_config:
+        parser.error("--profile-core-source requires --worker-config")
+    if args.worker_config:
+        if args.build_contract_profile != "default":
+            parser.error("current worker configuration checks require the default build contract")
+        verify_worker_profiles([json.loads(path.read_bytes()) for path in args.worker_config],
+                               args.profile_core_source)
     if args.native_tools:
         verify_native(json.loads(args.native_tools.read_bytes()), args.build_contract_profile)
     contract = freeze(args.build_contract_profile)
@@ -123,6 +203,8 @@ def main():
                       "contract_catalog_sha256": contract["catalog_sha256"],
                       "hia_catalog_file_sha256": hashlib.sha256(catalog_path(args.build_contract_profile).read_bytes()).hexdigest(),
                       "tool_count": len(tool_names(args.build_contract_profile)),
+                      "worker_profile_configurations_checked": len(args.worker_config),
+                      "core_profile_declarations_checked": args.profile_core_source is not None,
                       "actual_native_catalog_verified": args.native_tools is not None}, sort_keys=True))
 
 

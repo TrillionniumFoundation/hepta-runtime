@@ -341,17 +341,23 @@ fn keys(value: &Value, expected: &[&str]) -> bool {
 	})
 }
 fn safe_configured_hia_shape(hia: &Value) -> bool {
-	keys(
-		hia,
-		&[
-			"scope",
-			"host",
-			"registered_contract",
-			"worker_probe_performed",
-			"installed_identity_verified",
-			"selected_profiles",
-		],
-	) && hia["scope"] == "configured_profile_only"
+	let terminal = hia.get("terminal_deployment");
+	let mut allowed = vec![
+		"scope",
+		"host",
+		"registered_contract",
+		"worker_probe_performed",
+		"installed_identity_verified",
+		"selected_profiles",
+	];
+	if terminal.is_some() {
+		allowed.push("terminal_deployment");
+	}
+	keys(hia, &allowed)
+		&& terminal.is_none_or(|selection| {
+			hia["selected_profiles"]["worker_release"] == true
+				&& safe_configured_terminal_shape(selection)
+		}) && hia["scope"] == "configured_profile_only"
 		&& hia["worker_probe_performed"] == false
 		&& hia["installed_identity_verified"] == false
 		&& matches!(
@@ -373,6 +379,48 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 			"hosted_scalar_object_proof",
 		],
 	)
+}
+
+fn safe_configured_terminal_shape(value: &Value) -> bool {
+	use super::hia_release_terminal_profile::Profile;
+	let Ok(profile) = serde_json::from_value::<Profile>(value["profile"].clone()) else {
+		return false;
+	};
+	let scope = profile.manager_scope();
+	keys(
+		value,
+		&[
+			"scope",
+			"profile",
+			"manager_scope",
+			"required_platform",
+			"required_architecture",
+			"required_execution_mode",
+			"immutable_worker_release_required",
+			"original_release_ledger_required",
+			"same_boot_only",
+			"installed_gateway_required",
+			"job_observation_pool_compatible",
+			"lsm_execution_permission_required",
+			"target_prerequisites_observed",
+			"sealed_execution_qualified",
+			"whole_business_worker_qualified",
+		],
+	) && value["scope"] == "configured_terminal_requirements_only"
+		&& serde_json::to_value(scope).is_ok_and(|expected| value["manager_scope"] == expected)
+		&& value["required_platform"] == "linux"
+		&& value["required_architecture"] == "x86_64"
+		&& value["required_execution_mode"] == "operator"
+		&& value["immutable_worker_release_required"] == true
+		&& value["original_release_ledger_required"] == true
+		&& value["same_boot_only"] == true
+		&& value["installed_gateway_required"]
+			== (profile == Profile::SameBootSystemManagerInstalledGatewayV1)
+		&& value["job_observation_pool_compatible"] == scope.is_none()
+		&& value["lsm_execution_permission_required"] == true
+		&& value["target_prerequisites_observed"] == false
+		&& value["sealed_execution_qualified"] == false
+		&& value["whole_business_worker_qualified"] == false
 }
 
 // Retention compares the full result with the production projection before shape checks.
