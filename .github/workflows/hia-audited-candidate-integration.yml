@@ -195,8 +195,8 @@ jobs:
         id: build
         run: |
           set -euo pipefail
-          cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/runtime-build.log"
-          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-common-stage/runtime-binary.sha256"
+          cargo build --locked --all-features --release --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/runtime-build.log"
+          sha256sum target/release/hepta-runtime > "$RUNNER_TEMP/hia-common-stage/runtime-binary.sha256"
 
       - name: Original source-only cold replay with unchanged 180-second budget
         id: cold
@@ -352,7 +352,7 @@ jobs:
             --native-assembly-core \
             --native-assembly-renderer \
             --write-reviewed-core-handoff \
-            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime "$GITHUB_WORKSPACE/target/release/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
@@ -394,7 +394,7 @@ jobs:
           PY
           )
           python -I -B tests/hia_complete_pipeline_mcp_integration.py \
-            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime "$GITHUB_WORKSPACE/target/release/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
@@ -436,7 +436,7 @@ jobs:
           set -euo pipefail
           umask 077
           python -I -B tests/hia_complete_pipeline_mcp_integration.py \
-            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime "$GITHUB_WORKSPACE/target/release/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
@@ -465,7 +465,7 @@ jobs:
           set -euo pipefail
           umask 077
           python -I -B tests/hia_complete_pipeline_mcp_integration.py \
-            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime "$GITHUB_WORKSPACE/target/release/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
