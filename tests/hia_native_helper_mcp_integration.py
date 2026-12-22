@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Qualify a fixed Runtime/Hepta candidate through real stdio MCP and loopback SSH.
 
-This is an explicitly disposable GitHub-hosted-runner integration. The worker
+This integration requires one explicitly selected SSH environment. The worker
 journal and JSON adapter remain hosted Python; the scalar identity helper and
 emitted workload images execute actual HIA machine code. It does not establish
 production deployment, unfamiliar-model learning, or net optimization benefit.
@@ -742,6 +742,8 @@ class ExistingDevSSH:
             return ["existing dev SSH inputs: " + str(exc)]
 
 
+GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
+EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
 PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
 PRIVATE_LOCAL_FIXTURE = "tests/hia_private_local_ssh.py"
 
@@ -766,6 +768,37 @@ def private_local_workspace(args, environment):
     return root
 
 
+def environment_workspace(args, environment):
+    """Select a workspace without manufacturing another profile's prerequisites."""
+    if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        return private_local_workspace(args, environment)
+    require(not getattr(args, "allow_private_local_sshd", False)
+            and getattr(args, "private_local_root", None) is None,
+            "private local fields require their explicit environment profile")
+    if args.environment_profile == GITHUB_ENVIRONMENT:
+        require(args.existing_dev_root is None and args.existing_dev_ssh_target is None,
+                "existing dev fields require their explicit environment profile")
+        require(args.allow_disposable_sshd and environment.get("GITHUB_ACTIONS") == "true"
+                and environment.get("RUNNER_ENVIRONMENT") == "github-hosted",
+                "this test requires an explicitly authorized disposable GitHub-hosted runner")
+        return Path(environment["RUNNER_TEMP"]).resolve()
+    require(args.environment_profile == EXISTING_DEV_ENVIRONMENT
+            and not args.allow_disposable_sshd and args.existing_dev_root is not None
+            and type(args.existing_dev_ssh_target) is str,
+            "existing dev profile requires its own root and SSH target without disposable setup")
+    require(not any(key.startswith(("HEPTA_HIA_", "HIA_TRANSPORT_")) for key in environment),
+            "existing dev qualification rejects inherited producer overrides")
+    root = args.existing_dev_root
+    require(isinstance(root, Path) and root.is_absolute()
+            and root.resolve(strict=True) == root and root.is_dir(),
+            "existing dev root must be an existing canonical directory")
+    observed = root.stat()
+    require(os.getuid() != 0 and observed.st_uid == os.getuid()
+            and stat.S_IMODE(observed.st_mode) & 0o022 == 0,
+            "existing dev root must belong to the current non-root user without other writers")
+    return root
+
+
 def private_local_ssh_fixture(runtime_source, expected, private, output, environment):
     require(re.fullmatch(r"[0-9a-f]{40}", expected) is not None,
             "private SSH fixture requires a complete Runtime source commit")
@@ -783,6 +816,17 @@ def private_local_ssh_fixture(runtime_source, expected, private, output, environ
         run_command=retained_selfhost_command, validate_policy=existing_dev_ssh_policy)
     selected.source_sha256 = sha256(raw).hexdigest()
     return selected
+
+
+def environment_ssh(args, *, runtime_source, private, output, environment):
+    if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        return private_local_ssh_fixture(
+            runtime_source, args.expected_runtime_source, private, output, environment)
+    if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+        return ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+    require(args.environment_profile == GITHUB_ENVIRONMENT,
+            "unknown qualification SSH environment")
+    return DisposableSSH(private, output, environment)
 
 
 def generic_call(transport, name, arguments, journal):
@@ -4171,8 +4215,11 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
-    parser.add_argument("--environment-profile", choices=("github-disposable-ssh-v1", PRIVATE_LOCAL_ENVIRONMENT),
-                        default="github-disposable-ssh-v1")
+    parser.add_argument("--environment-profile",
+                        choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT),
+                        default=GITHUB_ENVIRONMENT)
+    parser.add_argument("--existing-dev-root", type=Path)
+    parser.add_argument("--existing-dev-ssh-target")
     parser.add_argument("--allow-private-local-sshd", action="store_true")
     parser.add_argument("--private-local-root", type=Path)
     parser.add_argument("--native-slot-status", action="store_true",
@@ -4218,15 +4265,7 @@ def main(argv=None):
             "six-owner qualification retains every original v2, v1 and hosted ARM scenario")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
-    if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
-        workspace = private_local_workspace(args, os.environ)
-    else:
-        require(not args.allow_private_local_sshd and args.private_local_root is None,
-                "private local fields require their explicit environment profile")
-        require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
-                and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-                "this test requires an explicitly authorized disposable GitHub-hosted runner")
-        workspace = Path(os.environ["RUNNER_TEMP"]).resolve()
+    workspace = environment_workspace(args, os.environ)
     require(sys.platform == "linux" and os.uname().machine == "x86_64",
             "the selected image contract is Linux x86_64 LP64")
     os.umask(0o077)
@@ -4301,7 +4340,7 @@ def main(argv=None):
         observed = [source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"],
                 "Python import sources changed during qualification")
-        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT and ssh is not None:
+        if args.environment_profile in (PRIVATE_LOCAL_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT) and ssh is not None:
             ssh.check_selection()
 
     def checked_call(tool, arguments):
@@ -4351,12 +4390,13 @@ def main(argv=None):
         report["checks"]["common_catalog_and_native_installation"] = True
         save()
 
+        ssh = environment_ssh(args, runtime_source=runtime_source,
+                              private=private, output=output, environment=env)
         if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
-            ssh = private_local_ssh_fixture(runtime_source, args.expected_runtime_source, private, output, env)
             report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
-        else:
-            ssh = DisposableSSH(private, output, env)
         ssh.start()
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+            report["checks"]["existing_same_user_host_and_resource_properties_observed"] = True
         config = {"state_dir": str(private / "controller-state"),
             "controller_workspace_roots": [str(output)],
             "hosts": {"loopback": {

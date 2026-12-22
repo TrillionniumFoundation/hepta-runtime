@@ -196,5 +196,109 @@ class ExistingDevSourceControls(unittest.TestCase):
             self.assertNotEqual(selected.commands[0]["capture_prefix"], selected.commands[1]["capture_prefix"])
 
 
+class NativeHelperEnvironmentControls(unittest.TestCase):
+    def arguments(self, **changes):
+        return SimpleNamespace(**{
+            "environment_profile": support.GITHUB_ENVIRONMENT,
+            "allow_disposable_sshd": True, "existing_dev_root": None,
+            "existing_dev_ssh_target": None, "allow_private_local_sshd": False,
+            "private_local_root": None, "expected_runtime_source": "a" * 40, **changes})
+
+    def test_original_github_prerequisites_and_profile_separation(self):
+        environment = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                       "RUNNER_TEMP": "/tmp"}
+        original = dict(environment)
+        self.assertEqual(support.environment_workspace(self.arguments(), environment),
+                         Path("/tmp").resolve())
+        for missing in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT"):
+            with self.subTest(missing=missing), self.assertRaisesRegex(
+                    RuntimeError, "explicitly authorized disposable GitHub-hosted"):
+                support.environment_workspace(self.arguments(),
+                    {key: value for key, value in environment.items() if key != missing})
+        for changes in ({"allow_disposable_sshd": False},
+                        {"existing_dev_root": Path("/tmp")},
+                        {"existing_dev_ssh_target": "ssh://fixture@127.0.0.1:22"},
+                        {"allow_private_local_sshd": True},
+                        {"private_local_root": Path("/tmp")}):
+            with self.subTest(changes=changes), self.assertRaises(RuntimeError):
+                support.environment_workspace(self.arguments(**changes), environment)
+        self.assertEqual(environment, original)
+
+    def test_existing_workspace_requires_explicit_unchanged_owned_selection(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            selected = self.arguments(environment_profile=support.EXISTING_DEV_ENVIRONMENT,
+                allow_disposable_sshd=False, existing_dev_root=root,
+                existing_dev_ssh_target="ssh://fixture@127.0.0.1:22")
+            owner = SimpleNamespace(st_uid=1000, st_mode=stat.S_IFDIR | 0o700)
+            environment = {"PATH": "/usr/bin:/bin", "SSH_AUTH_SOCK": "kept-fixture"}
+            original = dict(environment)
+            with patch.object(support.os, "getuid", return_value=1000), \
+                    patch.object(Path, "stat", return_value=owner):
+                self.assertEqual(support.environment_workspace(selected, environment), root)
+                for changes in ({"allow_disposable_sshd": True},
+                                {"existing_dev_root": None}, {"existing_dev_ssh_target": None},
+                                {"allow_private_local_sshd": True}, {"private_local_root": root},
+                                {"environment_profile": "unknown"}):
+                    with self.subTest(changes=changes), self.assertRaises(RuntimeError):
+                        support.environment_workspace(
+                            SimpleNamespace(**{**vars(selected), **changes}), environment)
+                for key in ("HEPTA_HIA_AGENT_IDENTITY_MANIFEST", "HIA_TRANSPORT_SELECTED"):
+                    with self.subTest(key=key), self.assertRaisesRegex(
+                            RuntimeError, "rejects inherited producer overrides"):
+                        support.environment_workspace(selected, {**environment, key: ""})
+                owner.st_mode = stat.S_IFDIR | 0o777
+                with self.assertRaisesRegex(RuntimeError, "without other writers"):
+                    support.environment_workspace(selected, environment)
+                owner.st_mode, owner.st_uid = stat.S_IFDIR | 0o700, 999
+                with self.assertRaisesRegex(RuntimeError, "current non-root user"):
+                    support.environment_workspace(selected, environment)
+            self.assertEqual(environment, original)
+            linked = root / "linked"
+            linked.symlink_to(root)
+            selected.existing_dev_root = linked
+            with self.assertRaisesRegex(RuntimeError, "canonical directory"):
+                support.environment_workspace(selected, environment)
+
+    def test_existing_factory_cannot_start_or_create_disposable_authentication(self):
+        args = self.arguments(environment_profile=support.EXISTING_DEV_ENVIRONMENT,
+            allow_disposable_sshd=False, existing_dev_ssh_target="ssh://fixture@127.0.0.1:22")
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            environment = {"PATH": "/usr/bin:/bin", "SSH_AUTH_SOCK": "kept-fixture"}
+            with patch.object(support, "ExistingDevSSH") as existing, \
+                    patch.object(support, "DisposableSSH", side_effect=AssertionError("no daemon")), \
+                    patch.object(support, "private_local_ssh_fixture",
+                                 side_effect=AssertionError("no private keys")):
+                selected = support.environment_ssh(args, runtime_source=root,
+                    private=root, output=root, environment=environment)
+                self.assertIs(selected, existing.return_value)
+                existing.assert_called_once_with(root, root, environment,
+                    target="ssh://fixture@127.0.0.1:22")
+                existing.return_value.start.assert_not_called()
+
+    def test_other_factories_keep_explicit_selection_and_unknown_is_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            environment = {"PATH": "/usr/bin:/bin"}
+            with patch.object(support, "DisposableSSH") as disposable, \
+                    patch.object(support, "ExistingDevSSH", side_effect=AssertionError("not selected")), \
+                    patch.object(support, "private_local_ssh_fixture") as private:
+                selected = support.environment_ssh(self.arguments(), runtime_source=root,
+                    private=root, output=root, environment=environment)
+                self.assertIs(selected, disposable.return_value)
+                disposable.assert_called_once_with(root, root, environment)
+                private.assert_not_called()
+                args = self.arguments(environment_profile=support.PRIVATE_LOCAL_ENVIRONMENT,
+                    allow_disposable_sshd=False, allow_private_local_sshd=True)
+                selected = support.environment_ssh(args, runtime_source=root,
+                    private=root, output=root, environment=environment)
+                self.assertIs(selected, private.return_value)
+                private.assert_called_once_with(root, "a" * 40, root, root, environment)
+                with self.assertRaisesRegex(RuntimeError, "unknown qualification SSH environment"):
+                    support.environment_ssh(self.arguments(environment_profile="unknown"),
+                        runtime_source=root, private=root, output=root, environment=environment)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

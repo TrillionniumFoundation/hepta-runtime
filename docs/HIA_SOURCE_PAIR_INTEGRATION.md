@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`0654f038c541af17b8c60b4d30718042738a4faf`. This exact source contains the default 451,075-byte catalog
+`d71a4a03c977576e15e3bae782da791caf40747c`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -127,3 +127,35 @@ development installations, with generated object invocation, evaluation,
 adoption and production activation unavailable.
 The always-retained raw output is evidence of the actual outcome; a workflow
 file or a historical PASS is insufficient.
+
+## Explicit existing-development SSH execution
+
+The default twelve-tool observer also accepts `existing-dev-ssh-v1`, using the
+same nonmutating `ExistingDevSSH` prerequisite as the complete-source and v9
+observers. Add these fields to its original source-pinned invocation:
+
+```text
+--environment-profile existing-dev-ssh-v1
+--existing-dev-root /absolute/owned/qualification-root
+--existing-dev-ssh-target ssh://current-user@127.0.0.1:22
+--assembly-v2
+--native-slot-status
+```
+
+The root must already exist, belong to the current non-root user, be canonical
+and exclude group/world writers. The SSH target must name that same user,
+literal loopback address and explicit port. This selection rejects disposable
+and private-daemon fields and inherited HIA producer/transport overrides.
+It checks the existing system client, effective SSH policy, source and
+known-host inputs, same-host original marker, and existing user-systemd bus.
+It rechecks the selected inputs around MCP calls and transport restart and
+preserves changed files as failures during cleanup.
+
+The observer retains all original tools, refusals, budgets, keyed replay,
+restart and native slot-status scenes. Its report records this distinct
+environment profile and does not inherit a GitHub-hosted qualification.
+The existing-development route creates no SSH daemon or credentials and does
+not change authentication, system services or linger. The default GitHub
+profile still requires its original disposable-runner authorization and
+environment. The independent [private local profile](HIA_PRIVATE_LOCAL_SSH.md)
+remains available with its own explicit selection and execution evidence.
