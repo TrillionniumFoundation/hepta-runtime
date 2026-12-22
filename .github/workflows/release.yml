@@ -3,6 +3,17 @@ name: Private release validation
 # This fork does not publish upstream packages or inherit upstream secrets.
 on:
   workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/release.yml'
+      - 'deploy/package_private_release.py'
+      - 'deploy/package_hia_release_pair.py'
+      - 'deploy/hia_installed_worker_entry.py'
+      - 'deploy/qualify_hia_installed_mcp.py'
+      - 'tests/test_private_release_pair.py'
+      - 'tests/test_hia_installed_mcp.py'
+      - 'docs/PRIVATE_HIA_RELEASE_PAIR.md'
+      - '.agents/release.md'
 
 permissions:
   contents: read
@@ -17,7 +28,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
-          ref: ${{ github.sha }}
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
       - name: Install pinned Rust and isolated test runner
         run: |
           rustup toolchain install 1.95.0 --profile minimal
@@ -36,83 +47,254 @@ jobs:
             --test-threads 1 --retries 0 --no-fail-fast
           python3 tests/file_capabilities.py
 
-      - name: Locked Linux runtime and root-helper build
+      - name: Private release source and refusal controls
         run: |
-          cargo +1.95.0 build --locked --release
+          python3 -I -B tests/test_private_release_pair.py -v
+          python3 -I -B tests/test_hia_installed_mcp.py -v
+
+      - name: Locked Linux runtime and root-helper build
+        id: build
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python3 -I -B deploy/package_private_release.py build-runtime \
+            --source "$GITHUB_WORKSPACE" --expected-source "$RUNTIME_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/hepta-runtime-build"
           sha256sum target/release/hepta-runtime target/release/hepta-runtime-jobctl
 
       - name: Package source-bound private release
+        id: package
         env:
-          HEPTA_RELEASE_OUTPUT: ${{ runner.temp }}/hepta-runtime-release
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
         run: |
-          python3 - <<'PY'
-          import hashlib, json, os, pathlib, shutil, subprocess, tarfile
-
-          root = pathlib.Path.cwd()
-          output = pathlib.Path(os.environ["HEPTA_RELEASE_OUTPUT"])
-          bundle = output / "bundle"
-          bundle.mkdir(parents=True)
-          source_commit = subprocess.check_output(
-              ["git", "rev-parse", "HEAD"], text=True).strip()
-          subprocess.run(
-              ["git", "diff", "--quiet", "HEAD", "--",
-               "Cargo.toml", "Cargo.lock", "src", "deploy"], check=True)
-
-          def sha256(path):
-              with path.open("rb") as stream:
-                  return hashlib.file_digest(stream, "sha256").hexdigest()
-
-          files = {}
-          def stage(relative_source, relative_target):
-              source = root / relative_source
-              target = bundle / relative_target
-              if source.is_symlink() or not source.is_file():
-                  raise RuntimeError("Release input is not a regular file: " + relative_source)
-              target.parent.mkdir(parents=True, exist_ok=True)
-              shutil.copy2(source, target)
-              files[relative_target] = {
-                  "sha256": sha256(target),
-                  "bytes": target.stat().st_size,
-                  "mode": format(target.stat().st_mode & 0o777, "04o"),
-              }
-
-          for name in ("hepta-runtime", "hepta-runtime-jobctl"):
-              stage("target/release/" + name, "bin/" + name)
-          deploy_paths = subprocess.check_output(
-              ["git", "ls-files", "-z", "--", "deploy"]).split(b"\0")
-          for raw_path in deploy_paths:
-              if raw_path:
-                  path = os.fsdecode(raw_path)
-                  stage(path, path)
-          manifest = {
-              "schema": "hepta-runtime-release-manifest-v1",
-              "source_commit": source_commit,
-              "source_tree": subprocess.check_output(
-                  ["git", "rev-parse", "HEAD^{tree}"], text=True).strip(),
-              "cargo_lock_sha256": sha256(root / "Cargo.lock"),
-              "rustc_version": subprocess.check_output(
-                  ["rustc", "+1.95.0", "-vV"], text=True).strip(),
-              "cargo_version": subprocess.check_output(
-                  ["cargo", "+1.95.0", "--version"], text=True).strip(),
-              "build_command": "cargo +1.95.0 build --locked --release",
-              "files": files,
-          }
-          manifest_path = bundle / "manifest.json"
-          manifest_path.write_text(
-              json.dumps(manifest, sort_keys=True, indent=2) + "\n", encoding="utf-8")
-          shutil.copy2(manifest_path, output / "manifest.json")
-          # A tar archive preserves executable bits that an artifact ZIP does not.
-          with tarfile.open(output / "hepta-runtime-release.tar.gz", "w:gz") as archive:
-              archive.add(bundle, arcname="hepta-runtime")
-          PY
+          set -euo pipefail
+          python3 -I -B deploy/package_private_release.py package-runtime \
+            --source "$GITHUB_WORKSPACE" --expected-source "$RUNTIME_SOURCE_SHA" \
+            --build-output "$RUNNER_TEMP/hepta-runtime-build" \
+            --output "$RUNNER_TEMP/hepta-runtime-release"
 
       - name: Retain private release artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: hepta-runtime-linux-${{ github.sha }}
+          name: hepta-runtime-linux-${{ github.event.pull_request.head.sha || github.sha }}
           path: |
             ${{ runner.temp }}/hepta-runtime-release/hepta-runtime-release.tar.gz
             ${{ runner.temp }}/hepta-runtime-release/manifest.json
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+
+      - name: Retain original build receipt and output on failure
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hepta-runtime-release-build-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hepta-runtime-build/
+          if-no-files-found: warn
+          retention-days: 7
+
+  qualify-private-pair:
+    name: Same release binary, current cold, source and installed ordinary MCP
+    needs: verify-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      HEPTA_SOURCE_SHA: 'e199c04953fab277c8ce7cb98d106d4b0011d196'
+      RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout the exact Runtime source whose release binary was built
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Checkout the fixed current Hepta source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          path: hia-source
+          persist-credentials: false
+
+      - name: Download this workflow run's original release binary artifact
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hepta-runtime-linux-${{ github.event.pull_request.head.sha || github.sha }}
+          path: ${{ runner.temp }}/hia-pair-runtime-download
+
+      - name: Verify complete source, archive members and original binary identities
+        id: unpack
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/hia-pair-stage"
+          python3 -I -B deploy/package_hia_release_pair.py unpack-runtime \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --archive "$RUNNER_TEMP/hia-pair-runtime-download/hepta-runtime-release.tar.gz" \
+            --manifest "$RUNNER_TEMP/hia-pair-runtime-download/manifest.json" \
+            --output "$RUNNER_TEMP/hia-pair-runtime" \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/unpack.log"
+
+      - name: Install original qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Install the original native and OpenSSH prerequisites
+        id: dependencies
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-pair-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-pair-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-pair-llvm.asc" /usr/share/keyrings/hia-pair-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-pair-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-pair-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          mkdir "$RUNNER_TEMP/hia-pair-dependencies"
+          python -m pip download --only-binary=:all: --no-deps z3-solver==4.15.4.0 --dest "$RUNNER_TEMP/hia-pair-dependencies"
+          python --version > "$RUNNER_TEMP/hia-pair-stage/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-pair-stage/clang.txt"
+          /usr/bin/ld --version > "$RUNNER_TEMP/hia-pair-stage/ld.txt"
+          uname -a > "$RUNNER_TEMP/hia-pair-stage/uname.txt"
+
+      - name: Restore the original reviewed catalog checker
+        run: git fetch --no-tags --depth=1 origin 02c390876d4681ddfb90bb9dd6269bbf4e6f6419
+
+      - name: Run original common source controls and new packaging refusals
+        id: source_controls
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/common-source-controls.log"
+          python -I -B tests/test_private_release_pair.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/package-source-controls.log"
+          python -I -B tests/test_hia_installed_mcp.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/installed-mcp-source-controls.log"
+
+      - name: Original source-only cold with unchanged 180 plus 3 second budgets
+        id: cold
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -B tools/replay_hia_selfhost_cold.py --output "$RUNNER_TEMP/hia-pair-cold.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/cold.log"
+
+      - name: Original language coverage from the same Hepta source
+        id: language
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -B tests/test_hia_selfhost_language_coverage.py --output "$RUNNER_TEMP/hia-pair-language.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/language.log"
+
+      - name: Original current author contract and complete captured source replay
+        id: authors
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/qualify_hia_mcp_author_closure.py --check-contract \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/current-author-contract.log"
+          python -I -B tools/qualify_hia_mcp_author_closure.py --output "$RUNNER_TEMP/hia-pair-authors" \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/current-author-replay.log"
+
+      - name: Original full ordinary MCP lifecycle using the retained release binary
+        id: mcp
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_native_helper_mcp_integration.py \
+            --native-assembly-core --native-assembly-renderer \
+            --runtime "$RUNNER_TEMP/hia-pair-runtime/bin/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-pair-cold.json" --output "$RUNNER_TEMP/hia-pair-common" \
+            --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/common-mcp.log"
+
+      - name: Install the wheel, run its full ordinary MCP lifecycle and package the retained pair
+        id: pair
+        run: |
+          set -euo pipefail
+          solver=("$RUNNER_TEMP"/hia-pair-dependencies/*.whl)
+          test "${#solver[@]}" = 1
+          python -I -B deploy/package_hia_release_pair.py package-pair \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --unpacked-runtime "$RUNNER_TEMP/hia-pair-runtime" \
+            --common "$RUNNER_TEMP/hia-pair-common" --cold-report "$RUNNER_TEMP/hia-pair-cold.json" \
+            --author-report "$RUNNER_TEMP/hia-pair-authors" \
+            --solver-wheel "${solver[0]}" --output "$RUNNER_TEMP/hia-pair-output" \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/pair-package.log"
+
+      - name: Retain the complete private pair artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hepta-hia-private-linux-pair-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-pair-output/hepta-hia-private-pair.tar.gz
+            ${{ runner.temp }}/hia-pair-output/manifest.json
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Preserve original outcomes and raw evidence even on failure
+        if: always()
+        env:
+          UNPACK_OUTCOME: ${{ steps.unpack.outcome }}
+          DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          SOURCE_CONTROLS_OUTCOME: ${{ steps.source_controls.outcome }}
+          COLD_OUTCOME: ${{ steps.cold.outcome }}
+          LANGUAGE_OUTCOME: ${{ steps.language.outcome }}
+          AUTHORS_OUTCOME: ${{ steps.authors.outcome }}
+          MCP_OUTCOME: ${{ steps.mcp.outcome }}
+          PAIR_OUTCOME: ${{ steps.pair.outcome }}
+        run: |
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'hia-pair-stage'
+          root.mkdir(exist_ok=True)
+          outcomes = {name.lower(): os.environ[name + '_OUTCOME'] for name in (
+              'UNPACK', 'DEPENDENCIES', 'SOURCE_CONTROLS', 'COLD', 'LANGUAGE', 'AUTHORS', 'MCP', 'PAIR')}
+          manifest_path = Path(os.environ['RUNNER_TEMP']) / 'hia-pair-output/manifest.json'
+          installed_mcp = False
+          if outcomes['pair'] == 'success' and manifest_path.is_file():
+              manifest = json.loads(manifest_path.read_bytes())
+              installed_mcp = (manifest.get('schema') == 'hepta.runtime.private-hia-release-pair.v1'
+                  and manifest.get('status') == 'SOURCE_PAIR_AND_INSTALLED_MCP_PASS'
+                  and manifest.get('sources', {}).get('runtime', {}).get('commit') == os.environ['RUNTIME_SOURCE_SHA']
+                  and manifest.get('sources', {}).get('hepta', {}).get('commit') == os.environ['HEPTA_SOURCE_SHA']
+                  and manifest.get('scope', {}).get('installed_MCP_verified') is True)
+          value = {'schema': 'hepta.runtime.private-release-stages.v1',
+                   'status': 'PASS' if all(row == 'success' for row in outcomes.values()) and installed_mcp else 'HOLD',
+                   'runtime_source': os.environ['RUNTIME_SOURCE_SHA'], 'hepta_source': os.environ['HEPTA_SOURCE_SHA'],
+                   'outcomes': outcomes, 'installed_MCP_verified': installed_mcp, 'production_activated': False}
+          (root / 'stage-outcomes.json').write_text(json.dumps(value, sort_keys=True, indent=2) + '\n')
+          PY
+
+      - name: Retain original qualification and failed packaging evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hepta-hia-private-pair-evidence-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-pair-stage/
+            ${{ runner.temp }}/hia-pair-runtime/download-verification.json
+            ${{ runner.temp }}/hia-pair-cold.json
+            ${{ runner.temp }}/hia-pair-cold.cold/
+            ${{ runner.temp }}/hia-pair-language.json
+            ${{ runner.temp }}/hia-pair-language.assertions.json
+            ${{ runner.temp }}/hia-pair-language.evidence/
+            ${{ runner.temp }}/hia-pair-authors/
+            ${{ runner.temp }}/hia-pair-common/
+            ${{ runner.temp }}/hia-pair-output/hepta-source-before.json
+            ${{ runner.temp }}/hia-pair-output/wheel-installation/package*
+            ${{ runner.temp }}/hia-pair-output/wheel-installation/installed-discovery*
+            ${{ runner.temp }}/hia-pair-output/wheel-installation/wheel-installation.json
+            ${{ runner.temp }}/hia-pair-output/wheel-installation/distributions/
+            ${{ runner.temp }}/hia-pair-output/installed-mcp/
+            ${{ runner.temp }}/hia-pair-output/installed-mcp-process.json
+            ${{ runner.temp }}/hia-pair-output/installed-mcp.stdout
+            ${{ runner.temp }}/hia-pair-output/installed-mcp.stderr
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 7

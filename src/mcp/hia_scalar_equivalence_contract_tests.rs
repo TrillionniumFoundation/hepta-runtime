@@ -57,6 +57,7 @@ fn retained_6b680_has_only_the_three_reviewed_core_equivalence_result_deltas() {
 	assert_eq!(RETAINED_EBE_BYTES.len(), 440719);
 	assert_eq!(sha256(RETAINED_EBE_BYTES), RETAINED_EBE_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_EBE_BYTES).unwrap();
+	assert_eq!(sha256(RETAINED_6B680_BYTES), RETAINED_6B680_SHA256);
 	let mut restored: Value = serde_json::from_slice(RETAINED_6B680_BYTES).unwrap();
 	let verify = restored["tools"]
 		.as_array_mut()

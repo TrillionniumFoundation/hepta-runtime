@@ -649,6 +649,18 @@ fn retained_complete_source_owners_keep_only_their_original_capability() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
+fn retained_ebe_scalar_owner_replays_its_original_bound_proof() {
+	retained_scalar_owner_replays_its_original_bound_proof(hia_contract::RETAINED_EBE_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_6b68_scalar_owner_replays_its_original_bound_proof() {
+	retained_scalar_owner_replays_its_original_bound_proof(hia_contract::RETAINED_6B680_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
 fn retained_scalar_owners_replay_their_original_bound_proof() {
 	for digest in [
 		hia_contract::RETAINED_EBE_SHA256,

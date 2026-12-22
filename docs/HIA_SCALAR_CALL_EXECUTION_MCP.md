@@ -75,10 +75,11 @@ not a universal safety theorem or a production deployment assertion.
 ## Catalogue pairing and old-owner observation
 
 The new catalog is
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
-All twelve input schemas match the reviewed 4a5 catalog. The original execution
-increment changed evaluate/adopt descriptions and result markers. The current
-increment additionally admits `independent_scalar_call_core_equivalence` in
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+Its candidate import schema adds `hia-asm.v2`; the other eleven input schemas
+retain their reviewed values. The original execution increment changed
+evaluate/adopt descriptions and result markers. The preceding 6b68 increment
+admitted `independent_scalar_call_core_equivalence` in
 three verification result branches, requiring the exact behavior-equivalence
 claim, Core subject, nonempty baseline reference and identified checker.
 The provider requires the original scalar-call selection for this method; a
@@ -93,7 +94,9 @@ qualification source pin must advance as one reviewed pair. A new compiled catal
 cannot launch the old pinned 56e Worker. Existing CI runs remain evidence for their
 original immutable pairs.
 
-The old EBE catalog may observe its already admitted scalar-call and
+The exact 451,039-byte 6b68 catalog remains available to its original owners,
+including their scalar Core equivalence, scalar-call and complete-source
+capabilities. It continues to reject v2 imports. The old EBE catalog may observe its already admitted scalar-call and
 complete-source owners through the closed retained-owner contract. It does not
 gain the new Core equivalence checker. The earlier 4a5 catalog retains only its
 original complete-source capability, and the three earlier catalogs retain

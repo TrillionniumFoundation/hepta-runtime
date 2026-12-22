@@ -26,6 +26,48 @@ on manual dispatch. It cancels superseded runs for the same branch or PR.
 - Repository permissions are `contents: read`. This workflow does not write a
   coverage badge branch or publish packages.
 
+The same workflow also invokes `hia-pending-native.yml` for the exact source
+head and, on a pull request, its prospective merge. These additional jobs select
+`HEPTA_HIA_PENDING_VIEW_PROFILE=native-pending-v1` and retain the complete locked
+all-target check, Clippy and isolated nextest matrix in both feature modes,
+plus the release binary/example build. Build-selector controls execute the
+real `build.rs` for accepted values and unsupported ABI/profile refusals. The
+native candidate admits only Linux x86_64 with 64-bit pointers. Merge jobs bind
+both Git parents to the supplied head and base SHAs. The original reference
+jobs and their budgets remain unchanged.
+
+This candidate uses linked HIA instructions for typed pending transitions and
+checked counts inside the existing archive snapshot. Legacy JSON records
+outside the typed wire domain retain the original Rust transition before any
+native invocation. Database transactions, locks, cohort bounds and snapshot
+fences remain with their existing owner. Candidate CI does not install a
+service, qualify other platforms, or establish whole-runtime replacement.
+
+`hia-pending-native-v2.yml` adds separate exact-head and prospective-merge jobs
+with `HEPTA_HIA_PENDING_VIEW_PROFILE=native-pending-v2`. They preserve the same
+150-minute budget, both locked feature configurations, unfiltered isolated
+nextest with zero retries, Clippy, source/refusal controls, descriptor-relative
+and REA checks, and release binary/example build. The reference and v1 jobs
+remain required. All lanes use the current source successor; its controls also
+restore and execute the unchanged predecessor source controls.
+
+The v2 candidate carries complete original legacy strings into HIA, validates
+the pending key before row lookup and retains the original codec error order.
+It has no eligibility fallback to the Rust transition after a native call.
+Linked-consumer tests include 821 complete original Rust oracle responses and
+actual redb/legacy JSON cases. The separate component comparison does not
+qualify these new consumers or a new binary. A v2 qualification or binary driver
+must explicitly select `native-pending-v2`; a prior v1 result is not a v2 gate.
+Transactions, decoding, locks, bounded cohorts, deadlines and final snapshot
+fences retain their existing owner.
+
+The current source guard uses `current_registry_source_v3`. It retains the full
+3385-source v2 binding while adding the separately reviewed 78dc Worker source
+selection and documentation. Its 18 controls restore the complete physical v2
+predecessor and run the original 18 v2 controls, including the retained 16 v1
+controls. Original registry/qualification receipts are not relabelled. All
+reference and native-pending lanes run this current guard before Rust checks.
+
 Path-filtered REA workflows obtain public reference dependencies and run fixtures
 on GitHub-hosted runners. The cross-host preview transfers an artifact between
 two such runners. `cloud-compute.yml` runs offline unit tests when its paths
@@ -53,11 +95,14 @@ step checks the reviewed current helper digest and runs the current HIA catalog,
 full-operator facade, gateway-policy and Mac-activation protocol suites. These
 are offline protocol checks, not installed-service or platform qualification.
 
-## Manual private release artifact
+## Private release artifact and current HIA pair
 
-`.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
-tag or a normal commit does not trigger it. It uses `contents: read` and checks
-out `github.sha` with persisted Git credentials disabled.
+`.github/workflows/release.yml` keeps `workflow_dispatch` and also runs on PRs
+that change the release workflow, the private packagers, the installed MCP entry
+and qualifier, their source
+controls, this release guide or `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Version tags
+do not publish a release. It uses `contents: read`, checks out the exact PR head
+or dispatched source, and disables persisted Git credentials.
 
 On the selected source revision it:
 
@@ -66,10 +111,12 @@ On the selected source revision it:
    the descriptor-relative file capability checks.
 3. Builds the Linux `hepta-runtime` and `hepta-runtime-jobctl` release binaries
    with the default features and records their SHA-256 digests.
-4. Packages both binaries and the tracked `deploy/` files. The manifest binds
+4. Packages both binaries and the tracked `deploy/` files. The v1 manifest binds
    the artifact to the source commit and tree, Cargo.lock digest, compiler/Cargo
    versions, build command, and each staged file's digest, byte count and mode.
-   A tar archive preserves executable permissions.
+   The complete materialized source is checked against immutable Git bytes
+   before and after the build; the original receipt/stdout/stderr are retained.
+   A tar archive preserves executable permissions and is read back before success.
 5. Retains the tar archive and manifest as the workflow artifact
    `hepta-runtime-linux-<source SHA>` for seven days.
 
@@ -77,6 +124,32 @@ This is source-bound packaging on one Linux runner, not a six-platform release
 matrix or a deployment receipt. It does not publish to crates.io, npm, the MCP
 registry, GitHub Releases, or a Homebrew tap. It does not install the artifact on
 an operator host or change active services.
+
+The original build/test job retains its 90-minute budget. A separate 45-minute
+downstream job verifies that same-run artifact, runs the original current Hepta
+source-only cold/language/common MCP gates with the **retained release binary**,
+and packages a source-bound HIA pair. The original current-author contract check
+and complete captured author source replay also run; the archive retains their
+original report and every regenerated source, without granting native-route
+qualification. Cold remains 180 + 3 seconds. The separate
+sdist/wheel/install/fresh Worker discovery chain uses the original process owner
+with 60 + 3 seconds. The new pair archive retains actual Runtime binaries,
+complete source archives, wheel and pinned solver wheel, the three native helper
+components and relative bundle, current twelve-tool contract and original
+evidence. After the original installation owner has completed, the same retained
+Runtime binary must pass a separate complete ordinary MCP gate against the actual
+installed wheel and relative native bundle. Worker and consumer use a pinned
+Python -I -S -B executable entry in an external cwd. Original Worker argv/stdin,
+request/profile/key bindings, all loaded Hepta origins, complete installed/native
+inventories and original terminal owners are retained. The original lease alone
+authorizes consumer execution. Worker, transport and consumer response budgets
+remain 120, 180 and 30 seconds within the unchanged outer 45-minute job.
+Source MCP and installed MCP have separate reports; byte relocation and fresh
+discovery alone cannot promote the installed MCP scope. Installed cold and
+combined-profile routes remain unqualified.
+See `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Historical Mac activation and its eleven
+tool release-lock protocol are unchanged. Outputs are private Actions artifacts;
+the new PR trigger does not deploy or publish a service.
 
 ## Documentation and version metadata
 
