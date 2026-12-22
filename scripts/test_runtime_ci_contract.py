@@ -62,7 +62,28 @@ class RuntimeCiContractTests(unittest.TestCase):
         identity = 'test "$(git rev-parse HEAD)" = "$EXPECTED_MERGE_SHA"'
         self.assertIn(identity, source)
         self.assertIn('test "$EXPECTED_MERGE_SHA" != "$EXPECTED_HEAD_SHA"', source)
+        self.assertIn("needs: runtime-merge-source-binding", source)
+        self.assertIn('test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"', source)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"', source)
+        self.assertIn('test "$(git rev-parse HEAD^{tree})" = "$EXPECTED_TREE_SHA"', source)
         self.assertLess(source.index(identity), source.index("- name: Install pinned Rust toolchain"))
+
+    def test_merge_binding_freezes_raw_commit_before_each_independent_lane(self):
+        match = re.search(r"^  runtime-merge-source-binding:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                          self.source, re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(match)
+        source = match.group(1)
+        for value in ("ref: ${{ github.sha }}", "fetch-depth: 2", "persist-credentials: false",
+                      "EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}",
+                      "scripts/runtime_ci_source_binding.py", "merge-source-binding.json",
+                      "if-no-files-found: error"):
+            self.assertIn(value, source)
+        self.assertNotIn("cargo check", source)
+        for name in ("runtime-pending-native-merge-ci", "runtime-pending-native-v2-merge-ci"):
+            lane = re.search(rf"^  {name}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                             self.source, re.MULTILINE | re.DOTALL).group(1)
+            self.assertIn("needs: runtime-merge-source-binding", lane)
+            self.assertIn("base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}", lane)
 
     def test_each_lane_keeps_locked_feature_matrix_and_isolated_tests(self):
         self.assertEqual(RUST_VERSION, "1.95.0")
@@ -124,7 +145,7 @@ class RuntimeCiContractTests(unittest.TestCase):
                 self.assertIn("if: github.event_name == 'pull_request'", source)
                 self.assertIn("source_sha: ${{ github.sha }}", source)
                 self.assertIn("head_sha: ${{ github.event.pull_request.head.sha }}", source)
-                self.assertIn("base_sha: ${{ github.event.pull_request.base.sha }}", source)
+                self.assertIn("base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}", source)
                 self.assertIn("prospective_merge: true", source)
         self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v1", reusable)
         self.assertIn("persist-credentials: false", reusable)
@@ -173,7 +194,7 @@ class RuntimeCiContractTests(unittest.TestCase):
                 self.assertIn("if: github.event_name == 'pull_request'", source)
                 self.assertIn("source_sha: ${{ github.sha }}", source)
                 self.assertIn("head_sha: ${{ github.event.pull_request.head.sha }}", source)
-                self.assertIn("base_sha: ${{ github.event.pull_request.base.sha }}", source)
+                self.assertIn("base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}", source)
                 self.assertIn("prospective_merge: true", source)
         self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v2", reusable)
         self.assertIn("persist-credentials: false", reusable)
