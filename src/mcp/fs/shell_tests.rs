@@ -447,6 +447,10 @@ async fn a_scratch_heredoc_and_a_piped_read_run() {
 	);
 	let call =
 		crate::mcp::McpToolCall::test_call("shell", serde_json::json!({ "command": command }));
-	let out = execute_shell_command(&call, None).await.expect("runs");
+	// Verify admitted command execution independently of the test-only 200 ms promotion limit.
+	let out = execute_with_timeout(&call, Duration::from_secs(5), None)
+		.await
+		.expect("runs");
+	assert!(out.resource_uri.is_none(), "the completed command stays inline");
 	assert!(out.text.contains("hello"), "{}", out.text);
 }
