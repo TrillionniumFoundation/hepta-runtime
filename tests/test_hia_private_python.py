@@ -5,9 +5,11 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import importlib.util
 import json
 import os
 from pathlib import Path
+import py_compile
 import stat
 import struct
 import subprocess
@@ -776,6 +778,126 @@ class DerivedProbeControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "exact derived executable"):
             prepare.compare_probes(*values)
 
+
+
+
+class TimestampCacheControls(PrefixFixture, unittest.TestCase):
+    SOURCE_MTIME_NS = 1_700_000_000_123_456_789
+
+    def timestamp_fixture(self):
+        source = self.source / "lib/python3.14/cache_subject.py"
+        source.write_bytes(b'VALUE = "bound timestamp cache"\n')
+        os.utime(source, ns=(self.SOURCE_MTIME_NS, self.SOURCE_MTIME_NS))
+        cached = Path(py_compile.compile(str(source), doraise=True,
+            invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP, optimize=0))
+        magic, flags, seconds, size = struct.unpack("<4sIII", cached.read_bytes()[:16])
+        self.assertEqual(magic, importlib.util.MAGIC_NUMBER)
+        self.assertEqual(flags, 0)
+        self.assertEqual(seconds, (source.stat().st_mtime_ns // 1_000_000_000) & 0xffffffff)
+        self.assertEqual(size, source.stat().st_size)
+        return source, cached
+
+    def import_without_source_compilation(self, source):
+        # A fresh real interpreter must accept the genuine timestamp cache.
+        # Refusing the normal source-to-code fallback makes cache use observable
+        # without a timing threshold, altered code bytes or an import mock.
+        code = r'''
+import importlib.machinery, importlib.util, json, pathlib, sys
+path = pathlib.Path(sys.argv[1])
+class CacheOnlyLoader(importlib.machinery.SourceFileLoader):
+    def source_to_code(self, data, path, *, _optimize=-1):
+        raise RuntimeError("SOURCE_COMPILATION_DISALLOWED")
+loader = CacheOnlyLoader("hia_private_cache_subject", str(path))
+spec = importlib.util.spec_from_file_location(loader.name, path, loader=loader)
+module = importlib.util.module_from_spec(spec)
+loader.exec_module(module)
+print(json.dumps({"value": module.VALUE, "cached": module.__cached__,
+    "isolated": sys.flags.isolated, "no_site": sys.flags.no_site,
+    "dont_write_bytecode": sys.dont_write_bytecode}, sort_keys=True))
+'''
+        return subprocess.run([sys.executable, "-I", "-S", "-B", "-c", code, str(source)],
+            cwd=self.root, env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8",
+                "LC_ALL": "C.UTF-8"}, capture_output=True, text=True, timeout=10)
+
+    def test_timestamp_cache_copy_runs_without_source_compilation(self):
+        source, cached = self.timestamp_fixture()
+        before = prepare.inventory(self.source, prepare.Deadline())
+        old, new = self.copied()
+        selected = self.destination / source.relative_to(self.source)
+        selected_cache = self.destination / cached.relative_to(self.source)
+        cache_before = (selected_cache.read_bytes(), prepare.identity(selected_cache.stat()))
+        result = self.import_without_source_compilation(selected)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        observed = json.loads(result.stdout)
+        self.assertEqual(observed, {"value": "bound timestamp cache",
+            "cached": str(selected_cache), "isolated": 1, "no_site": 1,
+            "dont_write_bytecode": True})
+        self.assertEqual(selected.stat().st_mtime_ns, source.stat().st_mtime_ns)
+        self.assertEqual(cache_before,
+            (selected_cache.read_bytes(), prepare.identity(selected_cache.stat())))
+        self.assertEqual(before, prepare.inventory(self.source, prepare.Deadline()))
+        self.assertEqual(new, prepare.inventory(self.destination, prepare.Deadline(), protected=True))
+        prepare.compare_copy(old, new)
+
+    def test_already_stale_timestamp_cache_stays_rejected(self):
+        source, cached = self.timestamp_fixture()
+        os.utime(source, ns=(self.SOURCE_MTIME_NS, self.SOURCE_MTIME_NS + 3_000_000_000))
+        cache_before = cached.read_bytes()
+        self.copied()
+        selected = self.destination / source.relative_to(self.source)
+        selected_cache = self.destination / cached.relative_to(self.source)
+        result = self.import_without_source_compilation(selected)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SOURCE_COMPILATION_DISALLOWED", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(selected_cache.read_bytes(), cache_before)
+
+    def test_size_mismatched_timestamp_cache_stays_rejected(self):
+        source, cached = self.timestamp_fixture()
+        cache_before = cached.read_bytes()
+        source.write_bytes(source.read_bytes() + b"# changed source size\n")
+        os.utime(source, ns=(self.SOURCE_MTIME_NS, self.SOURCE_MTIME_NS))
+        self.copied()
+        selected = self.destination / source.relative_to(self.source)
+        selected_cache = self.destination / cached.relative_to(self.source)
+        result = self.import_without_source_compilation(selected)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("SOURCE_COMPILATION_DISALLOWED", result.stderr)
+        self.assertEqual(result.stdout, "")
+        self.assertEqual(selected_cache.read_bytes(), cache_before)
+
+    def test_timestamp_preservation_uses_bound_private_file_descriptors(self):
+        real_utime, calls = os.utime, []
+        def record(path, *args, **kwargs):
+            self.assertIs(type(path), int)
+            self.assertTrue(stat.S_ISREG(os.fstat(path).st_mode))
+            calls.append(path)
+            return real_utime(path, *args, **kwargs)
+        with mock.patch.object(prepare.os, "utime", side_effect=record):
+            old, new = self.copied()
+        self.assertEqual(len(calls), sum(row["kind"] == "file" for row in old.values()))
+        self.assertGreater(len(calls), 0)
+        for name, row in old.items():
+            if row["kind"] == "file":
+                self.assertEqual(row["identity"]["st_mtime_ns"], new[name]["identity"]["st_mtime_ns"])
+
+    def test_copy_comparison_refuses_nanosecond_metadata_drift(self):
+        old, _ = self.copied()
+        path = self.destination / "lib/python3.14/os.py"
+        before = path.stat()
+        os.utime(path, ns=(before.st_atime_ns, before.st_mtime_ns + 1))
+        changed = prepare.inventory(self.destination, prepare.Deadline(), protected=True)
+        with self.assertRaisesRegex(ValueError, "modification time differs"):
+            prepare.compare_copy(old, changed)
+
+    def test_ignored_timestamp_update_is_refused_before_publication(self):
+        source = self.source / "lib/python3.14/os.py"
+        os.utime(source, ns=(self.SOURCE_MTIME_NS, self.SOURCE_MTIME_NS))
+        before = prepare.inventory(self.source, prepare.Deadline())
+        with mock.patch.object(prepare.os, "utime", return_value=None):
+            with self.assertRaisesRegex(ValueError, "modification time differs"):
+                self.copied()
+        self.assertEqual(before, prepare.inventory(self.source, prepare.Deadline()))
 
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
