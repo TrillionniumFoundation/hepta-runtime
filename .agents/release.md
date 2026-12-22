@@ -147,6 +147,15 @@ remain 120, 180 and 30 seconds within the unchanged outer 45-minute job.
 Source MCP and installed MCP have separate reports; byte relocation and fresh
 discovery alone cannot promote the installed MCP scope. Installed cold and
 combined-profile routes remain unqualified.
+Before these gates, a separate fixed 120-second preparation copies the complete
+setup-python prefix into a protected task-owned directory. It preserves every
+file byte and internal relative link, checks complete before/after inventories,
+and actually probes original and copied Python with `-I -S -B` and no loader or
+Python environment overrides. Mapped device/inode identities bind libpython and
+external system dependencies. This avoids modifying a shared world-writable
+toolcache executable while retaining both original `07022` admission checks.
+Its raw receipt and refusal controls are retained; preparation is not an
+installed MCP result. The original job and component budgets remain unchanged.
 See `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Historical Mac activation and its eleven
 tool release-lock protocol are unchanged. Outputs are private Actions artifacts;
 the new PR trigger does not deploy or publish a service.

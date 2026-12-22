@@ -10,8 +10,10 @@ on:
       - 'deploy/package_hia_release_pair.py'
       - 'deploy/hia_installed_worker_entry.py'
       - 'deploy/qualify_hia_installed_mcp.py'
+      - 'deploy/prepare_hia_private_python.py'
       - 'tests/test_private_release_pair.py'
       - 'tests/test_hia_installed_mcp.py'
+      - 'tests/test_hia_private_python.py'
       - 'docs/PRIVATE_HIA_RELEASE_PAIR.md'
       - '.agents/release.md'
 
@@ -74,6 +76,14 @@ jobs:
           (Path(os.environ['RUNNER_TEMP']) / 'hia-installed-entry-observation/interpreter.json').write_text(raw)
           print(raw)
           PY
+      - name: Prepare an independently protected copy of the actual Python prefix
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_private_python.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-entry-observation/prefix-source-controls.log"
+          python -I -B deploy/prepare_hia_private_python.py --output "$RUNNER_TEMP/hia-entry-private-python" \
+            2>&1 | tee "$RUNNER_TEMP/hia-installed-entry-observation/prefix-preparation.log"
+          printf '%s\n' "$RUNNER_TEMP/hia-entry-private-python/prefix/bin" >> "$GITHUB_PATH"
+          printf 'LD_LIBRARY_PATH=\n' >> "$GITHUB_ENV"
       - name: Run original installation and packaging source controls
         run: |
           set -euo pipefail
@@ -84,7 +94,11 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hia-installed-entry-observation-${{ github.event.pull_request.head.sha || github.sha }}
-          path: ${{ runner.temp }}/hia-installed-entry-observation/
+          path: |
+            ${{ runner.temp }}/hia-installed-entry-observation/
+            ${{ runner.temp }}/hia-entry-private-python/*.json
+            ${{ runner.temp }}/hia-entry-private-python/*-probe.stdout
+            ${{ runner.temp }}/hia-entry-private-python/*-probe.stderr
           retention-days: 7
           if-no-files-found: error
 
@@ -120,6 +134,7 @@ jobs:
         run: |
           python3 -I -B tests/test_private_release_pair.py -v
           python3 -I -B tests/test_hia_installed_mcp.py -v
+          python3 -I -B tests/test_hia_private_python.py -v
 
       - name: Locked Linux runtime and root-helper build
         id: build
@@ -231,6 +246,16 @@ jobs:
           /usr/bin/ld --version > "$RUNNER_TEMP/hia-pair-stage/ld.txt"
           uname -a > "$RUNNER_TEMP/hia-pair-stage/uname.txt"
 
+      - name: Prepare the selected Python prefix without changing shared toolcache
+        id: python_prefix
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_private_python.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/prefix-source-controls.log"
+          python -I -B deploy/prepare_hia_private_python.py --output "$RUNNER_TEMP/hia-pair-private-python" \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/prefix-preparation.log"
+          printf '%s\n' "$RUNNER_TEMP/hia-pair-private-python/prefix/bin" >> "$GITHUB_PATH"
+          printf 'LD_LIBRARY_PATH=\n' >> "$GITHUB_ENV"
+
       - name: Restore the original reviewed catalog checker
         run: git fetch --no-tags --depth=1 origin 02c390876d4681ddfb90bb9dd6269bbf4e6f6419
 
@@ -310,6 +335,7 @@ jobs:
         env:
           UNPACK_OUTCOME: ${{ steps.unpack.outcome }}
           DEPENDENCIES_OUTCOME: ${{ steps.dependencies.outcome }}
+          PYTHON_PREFIX_OUTCOME: ${{ steps.python_prefix.outcome }}
           SOURCE_CONTROLS_OUTCOME: ${{ steps.source_controls.outcome }}
           COLD_OUTCOME: ${{ steps.cold.outcome }}
           LANGUAGE_OUTCOME: ${{ steps.language.outcome }}
@@ -323,7 +349,7 @@ jobs:
           root = Path(os.environ['RUNNER_TEMP']) / 'hia-pair-stage'
           root.mkdir(exist_ok=True)
           outcomes = {name.lower(): os.environ[name + '_OUTCOME'] for name in (
-              'UNPACK', 'DEPENDENCIES', 'SOURCE_CONTROLS', 'COLD', 'LANGUAGE', 'AUTHORS', 'MCP', 'PAIR')}
+              'UNPACK', 'DEPENDENCIES', 'PYTHON_PREFIX', 'SOURCE_CONTROLS', 'COLD', 'LANGUAGE', 'AUTHORS', 'MCP', 'PAIR')}
           manifest_path = Path(os.environ['RUNNER_TEMP']) / 'hia-pair-output/manifest.json'
           installed_mcp = False
           if outcomes['pair'] == 'success' and manifest_path.is_file():
@@ -347,6 +373,9 @@ jobs:
           name: hepta-hia-private-pair-evidence-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/hia-pair-stage/
+            ${{ runner.temp }}/hia-pair-private-python/*.json
+            ${{ runner.temp }}/hia-pair-private-python/*-probe.stdout
+            ${{ runner.temp }}/hia-pair-private-python/*-probe.stderr
             ${{ runner.temp }}/hia-pair-runtime/download-verification.json
             ${{ runner.temp }}/hia-pair-cold.json
             ${{ runner.temp }}/hia-pair-cold.cold/

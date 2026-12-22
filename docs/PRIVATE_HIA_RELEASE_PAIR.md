@@ -157,6 +157,36 @@ settings with pip configuration disabled. It does not copy ambient CI tokens,
 Python paths, HIA selectors or package-index settings into its retained request.
 The original cold and ordinary MCP environment protocols remain unchanged.
 
+### Protected task-private Python prefix
+
+The release workflow observes the setup-python executable before preparation.
+Some supplied Python toolcache installations use a world-writable executable;
+the original installed-entry and packager `07022` checks still reject that file.
+`deploy/prepare_hia_private_python.py` copies the current complete standalone
+prefix into a new task-owned directory after installing the pinned qualification
+dependencies. It does not chmod the shared toolcache or modify host services.
+Files retain their bytes and executable distinction, with private modes `0555`
+or `0444` and directory mode `0500`. Internal relative links are retained;
+escaping, dangling, cyclic and special filesystem entries are refused. Owned
+output-parent descriptors remain bound to their original path, owner and mode.
+
+The additional preparation budget is fixed at 120 seconds. Complete source and
+copy inventories must remain unchanged across preparation. Original and copied
+interpreters each actually run `-I -S -B` without loader or Python environment
+overrides. The receipt binds their standard-library and module paths, actual
+`/proc/self/exe`, mapped device/inode identities, libpython bytes and external
+system-library identities. The latter remain part of the operating-system trust
+base. Absolute build-time strings or unrelated executable scripts in a copied
+prefix are not claimed to be generally relocatable; only the selected Python
+entry and observed dependency route are qualified by this preparation step.
+
+Job-local PATH selects the prepared prefix for the subsequent original gates.
+Their limits remain unchanged: release 90 minutes, pair 45 minutes, cold 180 + 3
+seconds, installation 60 + 3 seconds and the original MCP component budgets.
+Raw preparation observations and failures are retained separately. A `PREPARED`
+receipt, or passing the source controls, never sets `installed_MCP_verified`;
+the same-binary installed-MCP lifecycle must still actually complete.
+
 ## Evidence and failures
 
 The workflow preserves raw cold, language, author, source-control, MCP and packaging
