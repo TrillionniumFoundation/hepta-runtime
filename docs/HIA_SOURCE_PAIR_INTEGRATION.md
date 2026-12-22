@@ -2,10 +2,29 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`78dc7aff54ffa76d677ab5e316795b448fb1d78f`. This exact source contains the default 451,075-byte catalog
+`caed8dc247bd7af3943b78271f65499e1f2dd053`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
+
+The preceding ordinary pair selected Hepta `78dc7aff54ffa76d677ab5e316795b448fb1d78f`.
+Its original outcomes remain attached to that source. The current ordinary
+native integration explicitly selects the assembly-to-Core frontend through
+the existing pinned native-helper bundle. It builds that helper only from the
+matching, completed cold B3, then sends v1 and v2 imports through actual Runtime
+MCP and its original SSH workers. The new observations compare canonical Core
+and complete source-position pages with the independent hosted parser, retain
+each original worker report, and check syntax and Core refusals. A separate
+incorrect image digest must produce a failed original worker without falling
+back to a hosted service; restart observation must retain the same job.
+
+The bundle is an explicit operator selection. Source-position presentation,
+JSON transport and the worker journal remain hosted. These finite observations
+do not establish all-input refinement or whole-worker self-hosting. The ARM
+six-owner and Worker-terminal workflows retain their separate `78dc7aff…` pins
+and original qualification requirements. The ordinary pair does not relabel
+those results. Every new execution remains pending until its original CI gate
+actually completes; catalog equality alone grants no qualification.
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
