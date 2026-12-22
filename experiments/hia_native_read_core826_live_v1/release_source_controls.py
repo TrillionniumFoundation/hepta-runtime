@@ -1,0 +1,104 @@
+"""Pure release gate data controls. No Runtime, root helper or native image runs."""
+import argparse,copy,sys,unittest
+from pathlib import Path
+sys.dont_write_bytecode=True
+sys.path.insert(0,str(Path(__file__).absolute().parent))
+import live_read_protocol as p
+import live_read_transport as transport
+import live_read_release_gate as gate
+import live_read_release_fixtures as fixtures
+FIXTURES=None
+class OriginalRelease(unittest.TestCase):
+    def material(self):return fixtures.fixture(FIXTURES)
+    def test_exact_artifact_plus_two_feature_golden_shapes(self):
+        report,members=gate.admit(self.material())
+        self.assertTrue(report["both_feature_digest_equality_golden"])
+        self.assertFalse(report["whole_release_qualified"] or report["live_qualified"])
+        self.assertEqual(set(members),set(gate.BINARIES)|{"build.json","source-before.json"})
+        material=self.material()
+        # Exact observed Actions header shape, with deliberately synthetic PASS data.
+        material["ci_log"]=material["ci_log"].replace(b"##[group]Run umask 022\n",b"##[group]Run umask 022\n\x1b[36;1mumask 022\x1b[0m\n")
+        material["ci_log"]=material["ci_log"].replace(b"##[endgroup]",
+          b" shell: /usr/bin/bash -e {0}\nenv:\n  CARGO_INCREMENTAL: 0\n  CARGO_BUILD_JOBS: 1\n##[endgroup]")
+        material["ci_log"]=material["ci_log"].replace(b"2 tests run: 2 passed",b"2 tests run: 2 passed, 46 skipped")
+        actual,_=gate.admit(material)
+        self.assertEqual(actual["goldens"]["all-features"]["summary"],{"tests_run":2,"passed":2,"skipped":46})
+    def test_filtered_or_extra_nextest_arguments_refuse(self):
+        for extra in ("-E 'test(golden)'","-p selected","golden","--run-ignored all","; true"):
+            material=self.material()
+            material["ci_log"]=material["ci_log"].replace(b"--no-fail-fast",b"--no-fail-fast "+extra.encode())
+            with self.subTest(extra=extra),self.assertRaises(p.Refusal):gate.admit(material)
+    def test_summary_failure_partial_and_inventory_mismatch_refuse(self):
+        for summary in (b"3 tests run: 2 passed, 1 failed",b"3 tests run: 2 passed, 1 cancelled",
+                        b"3 tests run: 2 passed, 1 timed out",b"3 tests run: 3 passed",
+                        b"1 tests run: 1 passed",b"2 tests run: 2 passed, 0 failed"):
+            material=self.material()
+            material["ci_log"]=material["ci_log"].replace(b"2 tests run: 2 passed",summary)
+            with self.subTest(summary=summary),self.assertRaises(p.Refusal):gate.admit(material)
+        material=self.material()
+        material["ci_log"]=material["ci_log"].replace(b"Summary [",b"FAIL [0.01s] fixture::foreign_failure\nSummary [")
+        with self.assertRaises(p.Refusal):gate.admit(material)
+        material=self.material()
+        material["ci_log"]=material["ci_log"].replace(b"Summary [0.010s] 2 tests run: 2 passed",
+          b"Summary [0.010s] 2 tests run: 2 passed\nSummary [0.010s] 2 tests run: 2 passed")
+        with self.assertRaises(p.Refusal):gate.admit(material)
+    def test_release_all_features_never_substitutes_no_default(self):
+        material=self.material()
+        material["ci_log"]=material["ci_log"].split(b"##[group]Run umask 022\ncargo nextest run --locked --all-targets --no-default-features")[0]
+        with self.assertRaises(p.Refusal):gate.admit(material)
+    def test_merge_other_head_and_attempt_cannot_transfer(self):
+        for key,field,value in (("ci_job","name","Rust prospective-merge validation"),
+                                ("ci_job","head_sha","f"*40),("release_job","run_attempt",2),
+                                ("release_run","head_sha","e"*40)):
+            material=self.material();row=p.decode(material[key]);row[field]=value;material[key]=p.wire(row)
+            with self.subTest(key=key,field=field),self.assertRaises(p.Refusal):gate.admit(material)
+    def test_cancelled_or_late_job_and_step_refuse(self):
+        for key,field,value in (("release_job","conclusion","cancelled"),
+                                ("release_job","completed_at","2026-12-21T01:30:01Z"),
+                                ("ci_job","status","in_progress")):
+            material=self.material();row=p.decode(material[key]);row[field]=value;material[key]=p.wire(row)
+            with self.subTest(key=key,field=field),self.assertRaises(p.Refusal):gate.admit(material)
+        material=self.material();job=p.decode(material["ci_job"]);job["steps"][-1]["conclusion"]="skipped";material["ci_job"]=p.wire(job)
+        with self.assertRaises(p.Refusal):gate.admit(material)
+    def test_exact_complete_archive_and_cargo_relations(self):
+        for change in (lambda b:b["cargo_output_observations"]["hepta-runtime"].update(private_copy_links=2),
+                       lambda b:b["files"]["hepta-runtime"].update(mode="0644"),
+                       lambda b:b["jobctl_argument_refusal"].update(returncode=0),
+                       lambda b:b.update(whole_release_qualified=True),
+                       lambda b:b["source"]["catalog"].update(bytes=1)):
+            material=self.material();fixtures.edit_build(material,change)
+            with self.subTest(change=change),self.assertRaises(p.Refusal):gate.admit(material)
+    def test_binary_member_and_api_pin_both_matter(self):
+        material=self.material();material["archive"]+=b"unbound"
+        with self.assertRaises(p.Refusal):gate.admit(material)
+        material=self.material();members=gate.archive_members(material["archive"]);members["hepta-runtime"]+=b"changed"
+        material["archive"]=fixtures.zip_members(members)
+        meta=p.decode(material["artifact"]);meta.update(size_in_bytes=len(material["archive"]),digest="sha256:"+p.sha(material["archive"]))
+        material["artifact"]=p.wire(meta)
+        with self.assertRaises(p.Refusal):gate.admit(material)
+    def test_golden_name_without_pass_or_command_is_not_evidence(self):
+        for old,new in ((b"PASS [",b"FAIL ["),(b"--retries 0",b"--retries 1"),
+                        (b"Summary [",b"partial ["),(b"SOURCE_HEAD_SHA=",b"EXPECTED_HEAD_SHA=")):
+            material=self.material();material["ci_log"]=material["ci_log"].replace(old,new)
+            with self.subTest(old=old),self.assertRaises(p.Refusal):gate.admit(material)
+    def test_complete_original_log_line_is_required(self):
+        for key in ("ci_log","release_log"):
+            material=self.material();self.assertTrue(material[key].endswith(b"\n"))
+            material[key]=material[key][:-1]
+            with self.subTest(key=key),self.assertRaises(p.Refusal):gate.admit(material)
+    def test_reviewed_source_material_changes_refuse(self):
+        for name in ("builder","release_workflow","ci_workflow","start_test","manager_test","success_contract","cargo_lock"):
+            material=self.material();material[name]+=b"\n"
+            with self.subTest(name=name),self.assertRaises(p.Refusal):gate.admit(material)
+def main():
+    global FIXTURES
+    parser=argparse.ArgumentParser(allow_abbrev=False);parser.add_argument("--fixtures",required=True);parser.add_argument("--output",required=True)
+    args=parser.parse_args();FIXTURES=Path(args.fixtures)
+    result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
+    report={"schema":"hepta.native-read-release-gate-source-controls.v1","passed":result.wasSuccessful() and not result.skipped,
+      "tests_run":result.testsRun,"failures":len(result.failures),"errors":len(result.errors),"skips":len(result.skipped),
+      "native_target_entries":0,"runtime_binary_executed":False,"jobctl_executed":False,"live_qualified":False,
+      "fixtures":"synthetic GHA/artifact wire with exact reviewed source; never execution authority"}
+    transport.save(args.output,p.wire(report,True));print(p.wire(report,True).decode(),end="")
+    raise SystemExit(0 if report["passed"] else 1)
+if __name__=="__main__":main()
