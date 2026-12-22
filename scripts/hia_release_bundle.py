@@ -22,7 +22,7 @@ import tarfile
 import types
 
 CONTRACT = 'deploy/contracts/hia-release-pair.json'
-SCHEMA = 'hepta.core-runtime.private-release.v2'
+SCHEMA = 'hepta.core-runtime.private-release.v3'
 BINARIES = ('hepta-runtime', 'hepta-runtime-jobctl')
 MCP_REQUIRED = frozenset({
     'common_catalog_and_native_installation', 'actual_identity_image_accept_and_reject',
@@ -104,6 +104,32 @@ def regular(path, limit=256 << 20):
         return raw
     finally:
         os.close(fd)
+
+
+def opened_cargo_binary(runtime,name):
+    """Read only the fixed original Cargo output; copied release inputs stay nlink1."""
+    require(name in BINARIES,'fixed Cargo binary name required')
+    path=Path(runtime)/'target/release'/name
+    require(path.is_absolute() and path.resolve(strict=True)==path,'canonical original Cargo output required')
+    before=path.lstat()
+    observed={'bytes':before.st_size,'links':before.st_nlink,'mode':format(stat.S_IMODE(before.st_mode),'04o')}
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink>=1 and 0<=before.st_size<=256<<20
+            and stat.S_IMODE(before.st_mode)==0o755,'bounded original Cargo regular binary required: '+repr(observed))
+    fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK|os.O_CLOEXEC)
+    try:
+        require(identity(os.fstat(fd))==identity(before),'Cargo output changed before open')
+        parts=[];size=0
+        while True:
+            part=os.read(fd,min(1<<20,before.st_size+1-size))
+            if not part:break
+            size+=len(part);parts.append(part)
+            require(size<=before.st_size,'Cargo output grew during capture')
+        require(size==before.st_size and identity(before)==identity(os.fstat(fd))==identity(path.lstat()),
+                'original Cargo output changed during capture')
+        raw=b''.join(parts);check_elf(raw)
+        return fd,raw,before
+    except BaseException:
+        os.close(fd);raise
 
 
 def write_new(path, raw, mode=0o600):
@@ -202,22 +228,37 @@ def record_build(runtime, core, expected_runtime, before_path, output):
     require(not any(os.environ.get(k) for k in ('CARGO_TARGET_DIR','RUSTC','RUSTC_WRAPPER',
             'RUSTC_WORKSPACE_WRAPPER','RUSTFLAGS','CARGO_ENCODED_RUSTFLAGS')), 'undeclared build substitution')
     output = Path(output); output.mkdir(mode=0o700)
-    files,jobctl_refusal = {},None
-    for name in BINARIES:
-        path = Path(runtime)/'target/release'/name; raw = regular(path); check_elf(raw)
-        require(stat.S_IMODE(path.stat().st_mode) == 0o755, 'release executable mode differs')
-        if name=='hepta-runtime-jobctl':
-            probe=subprocess.run([str(path),'--help'],input=b'',capture_output=True,timeout=5,check=False)
-            require(probe.returncode==1 and probe.stdout==b''
-                    and probe.stderr==b'jobctl: control requires exact no-argument sudo capability\n'
-                    and regular(path)==raw, 'original closed jobctl argument refusal differs')
-            jobctl_refusal={'scope':'extra argument refused before privileged control','timeout_seconds':5,
-                'binary':pin(raw),'returncode':probe.returncode,'stdout':pin(probe.stdout),'stderr':pin(probe.stderr)}
-        write_new(output/name,raw,0o755); files[name] = {**pin(raw),'mode':'0755'}
+    files,jobctl_refusal,observations = {},None,{}
+    captured=[]
+    with ExitStack() as opened:
+        for name in BINARIES:
+            fd,raw,info=opened_cargo_binary(runtime,name);opened.callback(os.close,fd)
+            captured.append((name,fd,raw,info))
+        def original_outputs_unchanged():
+            for name,fd,raw,info in captured:
+                require(identity(os.fstat(fd))==identity(info)==identity((Path(runtime)/'target/release'/name).lstat()),
+                        'original Cargo object changed while retaining private release copies')
+        original_outputs_unchanged()
+        for name,fd,raw,info in captured:
+            write_new(output/name,raw,0o755);files[name]={**pin(raw),'mode':'0755'}
+            require(regular(output/name)==raw,'new private release copy differs')
+            observations[name]={'path':'target/release/'+name,**pin(raw),'mode':'0755',
+                                'observed_links':info.st_nlink,'device':info.st_dev,'inode':info.st_ino,
+                                'capture':'stable-readonly-descriptor','private_copy_links':1}
+        original_outputs_unchanged()
+        path=output/'hepta-runtime-jobctl';raw=next(v[2] for v in captured if v[0]=='hepta-runtime-jobctl')
+        probe=subprocess.run([str(path),'--help'],input=b'',capture_output=True,timeout=5,check=False)
+        require(probe.returncode==1 and probe.stdout==b''
+                and probe.stderr==b'jobctl: control requires exact no-argument sudo capability\n'
+                and regular(path)==raw,'original closed jobctl argument refusal differs')
+        jobctl_refusal={'scope':'extra argument refused before privileged control','timeout_seconds':5,
+            'binary':pin(raw),'returncode':probe.returncode,'stdout':pin(probe.stdout),'stderr':pin(probe.stderr)}
+        original_outputs_unchanged()
     selected,_ = contract(runtime)
     report = {'schema':SCHEMA+'.build','source_before':pin(before_raw),'source':before,
         'workflow':workflow_context(expected_runtime),
         'jobctl_argument_refusal':jobctl_refusal,
+        'cargo_output_observations':observations,
         'build':selected['build'],'files':files,
         'rustc_version':subprocess.check_output(['rustc','+1.95.0','-vV'],text=True,timeout=30).strip(),
         'cargo_version':subprocess.check_output(['cargo','+1.95.0','--version'],text=True,timeout=30).strip(),
@@ -238,6 +279,16 @@ def admit_build(runtime, core, expected_runtime, directory, restore_mode=False):
             and build['build'] == selected['build'] and set(build['files']) == set(BINARIES)
             and build['whole_release_qualified'] is False, 'source-bound original build required')
     require(build['cargo_lock'] == pin(regular(Path(runtime)/'Cargo.lock')), 'Cargo lock differs')
+    observations=build.get('cargo_output_observations')
+    require(type(observations) is dict and set(observations)==set(BINARIES),'both original Cargo capture observations required')
+    for name,row in observations.items():
+        require(type(row) is dict and set(row)=={'path','bytes','sha256','mode','observed_links','device','inode','capture','private_copy_links'}
+                and row['path']=='target/release/'+name and row['capture']=='stable-readonly-descriptor'
+                and row['private_copy_links']==1 and row['mode']=='0755'
+                and type(row['observed_links']) is int and row['observed_links']>=1
+                and type(row['device']) is int and row['device']>=0 and type(row['inode']) is int and row['inode']>0
+                and {k:row[k] for k in ('bytes','sha256','mode')}==build['files'][name],
+                'source-bound original Cargo bytes and private copy required')
     require(build.get('jobctl_argument_refusal')=={
         'scope':'extra argument refused before privileged control','timeout_seconds':5,
         'binary':{k:build['files']['hepta-runtime-jobctl'][k] for k in ('bytes','sha256')},
@@ -281,13 +332,20 @@ def validate_mcp(report, sources, binary_sha, catalog_sha, cold_sha, binding):
             and report.get('scope',{}).get('production_deployed') is False, 'original hosted adapter scope required')
 
 
-def package(runtime, core, expected_runtime, build_dir, evidence, output):
-    runtime,core,evidence,output = map(Path,(runtime,core,evidence,output))
+def package(runtime, core, expected_runtime, build_dir, evidence, output, formal_dir):
+    runtime,core,evidence,output,formal_dir = map(Path,(runtime,core,evidence,output,formal_dir))
     require(evidence.is_absolute() and evidence.resolve(strict=True)==evidence, 'canonical original evidence root required')
     require(output.is_absolute() and not output.exists() and output.parent.resolve(strict=True)==output.parent
-            and all(not output.is_relative_to(root) for root in (runtime,core,evidence,Path(build_dir))), 'fresh external bundle output required')
+            and all(not output.is_relative_to(root) for root in (runtime,core,evidence,Path(build_dir),formal_dir)), 'fresh external bundle output required')
     build,build_raw = admit_build(runtime,core,expected_runtime,build_dir)
     source = build['source']; selected,_ = contract(runtime)
+    formal_path=runtime/'scripts/hia_release_formal.py';formal_raw=regular(formal_path)
+    formal_row=next(row for row in source['sources']['runtime']['files']
+                    if row['path']=='scripts/hia_release_formal.py')
+    require(pin(formal_raw)=={k:formal_row[k] for k in ('bytes','sha256')}, 'formal admission source differs')
+    formal=types.ModuleType('_hia_original_release_formal');formal.__file__=str(formal_path)
+    exec(compile(formal_raw,str(formal_path),'exec',dont_inherit=True),formal.__dict__)
+    formal_report=formal.admit_all(runtime,core,expected_runtime,formal_dir,source)
     inspector_path = runtime/'tests/hia_native_helper_mcp_integration.py'
     inspector_raw=regular(inspector_path)
     inspector_row=next(row for row in source['sources']['runtime']['files']
@@ -341,9 +399,17 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output):
               'mcp.json':mcp_raw,'mcp-calls.jsonl':regular(evidence/'mcp/calls.jsonl',128 << 20)}
     for name,raw in retained.items():
         stage('qualification/'+name,raw,0o600)
+    for profile,admitted in formal_report['profiles'].items():
+        directory=formal_dir/admitted['artifact']
+        for name,row in admitted['files'].items():
+            stage('qualification/formal/'+profile+'/'+name,regular(directory/name),int(row['mode'],8),row)
+    formal_report_raw=canonical(formal_report)
+    stage('qualification/formal-admission.json',formal_report_raw,0o600)
     stage('core/cold-B3.bin',regular(compiler),0o400)
     require(snapshot(runtime,core,expected_runtime)==source, 'complete source changed while staging release')
     require(admit_build(runtime,core,expected_runtime,build_dir)[1]==build_raw, 'original build changed while staging release')
+    require(formal.admit_all(runtime,core,expected_runtime,formal_dir,source)==formal_report,
+            'original six formal profiles changed while staging release')
     require(regular(evidence/'cold.json')==cold_raw and regular(evidence/'language.json',32 << 20)==language_raw
             and regular(evidence/'language.assertions.json')==assertions_raw
             and regular(evidence/'mcp/report.json',128 << 20)==mcp_raw, 'original qualification changed while staging release')
@@ -351,7 +417,8 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output):
         'source_manifest':pin(canonical(source)),'catalog':source['catalog'],'build':build,
         'qualification':{'cold':pin(cold_raw),'cold_B3':pin(regular(compiler)),
             'language':pin(language_raw),'language_assertions':pin(assertions_raw),
-            'mcp':pin(mcp_raw),'required_mcp_checks':sorted(MCP_REQUIRED)},
+            'mcp':pin(mcp_raw),'required_mcp_checks':sorted(MCP_REQUIRED),
+            'formal':pin(formal_report_raw),'original_formal_profiles':sorted(formal_report['profiles'])},
         'scope':{'platform':'linux-x86_64-lp64','worker_json_and_journal':'hosted_python',
             'actual_release_binary_qualified':True,'native_hia_scalar_consumers_qualified':True,
             'whole_worker_native':False,'full_language_formally_proved':False,
@@ -414,6 +481,7 @@ def main():
     parser.add_argument('--core',type=Path);parser.add_argument('--output',type=Path)
     parser.add_argument('--source-before',type=Path);parser.add_argument('--build-dir',type=Path)
     parser.add_argument('--evidence',type=Path);parser.add_argument('--restore-executable-modes',action='store_true')
+    parser.add_argument('--formal-dir',type=Path)
     args=parser.parse_args()
     require(args.runtime.is_absolute(), 'explicit Runtime root required')
     if args.action=='select':
@@ -431,7 +499,8 @@ def main():
             value,raw=admit_build(args.runtime,args.core,args.expected_runtime,args.build_dir,args.restore_executable_modes)
             value={'build_manifest':pin(raw),'source_unchanged':True}
         else:
-            value=package(args.runtime,args.core,args.expected_runtime,args.build_dir,args.evidence,args.output)
+            require(args.formal_dir is not None,'all six same-run original formal profiles required')
+            value=package(args.runtime,args.core,args.expected_runtime,args.build_dir,args.evidence,args.output,args.formal_dir)
     print(json.dumps(value,sort_keys=True))
 
 
