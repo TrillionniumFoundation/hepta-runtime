@@ -129,6 +129,73 @@ class ConfigurationControls(unittest.TestCase):
         self.assertEqual(qualification.CASES, ("repeated", "depth4"))
 
 
+class CheckedReleaseBindingControls(unittest.TestCase):
+    """Retention predicates only; these fixtures do not simulate MCP execution."""
+    def binding(self):
+        profile = {"id": "hia-checked-release-v1", "sha256": "1" * 64}
+        profiles = {key: {"id": key, "sha256": "2" * 64}
+                    for key in ("backend", "compiler", "target", "validation", "validation_scalar_calls")}
+        profiles["checked_release"] = profile
+        resources = {"checked_release": ref("release-profile"),
+                     "checked_release_objective": ref("release-objective")}
+        manifest = {"profiles": profiles, "resources": resources,
+                    "profile_manifests": {"checked_release": resources["checked_release"]}}
+        claims = ["core_admission", "behavior_equivalence", "lowering_refinement"]
+        description = {"schema": "hepta.hia.agent.checked-release.v1", "profile": profile["id"],
+            "available": True, "installation": pins(), "execution_profile": qualification.PROFILE,
+            "backend_profile": profiles["backend"], "core_validation_profile": profiles["validation"],
+            "native_validation_profile": profiles["validation_scalar_calls"], "required_claims": claims,
+            "claims": {"execution_authority_granted": False, "absolute_safety_proved": False,
+                       "whole_language_soundness_proved": False},
+            "selection": {"tool": "hia_context", "argument": "objective", "resource": "checked_release_objective"}}
+        objective = {"schema": "hepta.hia.agent.objective.v1", "required_claims": claims}
+        arguments = {"objective": resources["checked_release_objective"],
+            "compiler_profile": profiles["compiler"], "target_profile": profiles["target"],
+            "baseline_program": ref("baseline"), "workload": ref("workload"),
+            "budget": {"max_total_wall_ms": qualification.CONTEXT_WALL_MS}}
+        context = {**deepcopy(arguments), "acceptance_profile": profile, "installation": pins(),
+            "catalog_sha256": pins()["catalog_sha256"], "context_is_execution_authority": False}
+        result = {"context": {"id": "context", "sha256": "1" * 64}, "manifest": ref("context"),
+                  "context_is_execution_authority": False}
+        return [manifest, description, objective, context, result, arguments, pins()]
+
+    def test_issued_profile_objective_context_binding_is_complete(self):
+        qualification.validate_checked_release_binding(*self.binding())
+
+    def test_unavailable_or_weakened_profile_cannot_count_as_release_selection(self):
+        for field, value in (("available", False), ("execution_profile", None),
+                             ("required_claims", ["core_admission"]), ("native_validation_profile", None)):
+            values = self.binding()
+            values[1][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "finite proof profile"):
+                qualification.validate_checked_release_binding(*values)
+        for field in ("execution_authority_granted", "absolute_safety_proved", "whole_language_soundness_proved"):
+            values = self.binding()
+            values[1]["claims"][field] = True
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "overstated authority"):
+                qualification.validate_checked_release_binding(*values)
+
+    def test_context_cannot_replace_the_issued_objective_or_budget(self):
+        for field, value in (("objective", ref("reuploaded-objective")), ("acceptance_profile", None),
+                             ("budget", {"max_total_wall_ms": qualification.CONTEXT_WALL_MS + 1}),
+                             ("context_is_execution_authority", True)):
+            values = self.binding()
+            values[3][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "original budget"):
+                qualification.validate_checked_release_binding(*values)
+        values = self.binding()
+        values[2]["required_claims"] = ["core_admission"]
+        with self.assertRaisesRegex(RuntimeError, "original budget"):
+            qualification.validate_checked_release_binding(*values)
+
+    def test_additional_context_owner_retention_does_not_replace_original_cases(self):
+        report = {"cases": [{"original_workers": [{"owner": {"id": "case-owner"},
+            "capture": {"status": "COMPLETE"}}]}], "checked_release_context": {
+                "original_workers": [{"owner": {"id": "release-owner"}, "capture": {"status": "COMPLETE"}},
+                    {"owner": {"id": "partial-owner"}, "capture": {"status": "BOUNDED_PREFIX"}}]}}
+        self.assertEqual(qualification.retained_owner_ids(report), {"case-owner", "release-owner"})
+
+
 class CoreEquivalenceRetentionControls(unittest.TestCase):
     """Identity and byte predicates only; no synthetic evidence qualifies MCP."""
     def binding(self):

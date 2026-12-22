@@ -1,0 +1,242 @@
+{
+  "checks": {
+    "changed_claim": {
+      "error": {
+        "class": "PrivateInputError",
+        "code": "PRIVATE_UPLOAD_CLAIM"
+      },
+      "put_attempts": 0,
+      "retry_attempts": 0
+    },
+    "changed_source_hash": {
+      "error": {
+        "class": "PrivateInputError",
+        "code": "PRIVATE_UPLOAD_BYTES"
+      },
+      "put_attempts": 0,
+      "retry_attempts": 0
+    },
+    "corrupt_readback": {
+      "error": {
+        "class": "PrivateInputError",
+        "code": "PRIVATE_UPLOAD_READBACK_MISMATCH"
+      },
+      "put_attempts": 5,
+      "retry_attempts": 0
+    },
+    "destination_exists": {
+      "error": {
+        "class": "IntegrityError",
+        "code": "private_upload_destination_exists"
+      },
+      "put_attempts": 0,
+      "retry_attempts": 0
+    },
+    "first_put_unknown": {
+      "error": {
+        "class": "TimeoutError",
+        "code": "injected original PUT outcome remains unknown"
+      },
+      "put_attempts": 1,
+      "retry_attempts": 0
+    },
+    "original_64KiB_control_gate": true,
+    "over_limit_rejected": true,
+    "second_put_unknown": {
+      "error": {
+        "class": "TimeoutError",
+        "code": "injected original PUT outcome remains unknown"
+      },
+      "put_attempts": 2,
+      "retry_attempts": 0
+    },
+    "size_1": {
+      "exact_readback": true,
+      "puts": 1
+    },
+    "size_1081344": {
+      "exact_readback": true,
+      "puts": 5
+    },
+    "size_262144": {
+      "exact_readback": true,
+      "puts": 1
+    },
+    "size_262145": {
+      "exact_readback": true,
+      "puts": 2
+    },
+    "size_9437184": {
+      "exact_readback": true,
+      "puts": 36
+    }
+  },
+  "cpu_seconds": 0.664834911,
+  "max_rss_kib": 74716,
+  "network": {
+    "candidate": {
+      "completed_puts": 5,
+      "error": null,
+      "exact_readback": true,
+      "loopback_only": true,
+      "real_provider_account_used": false,
+      "received_requests": [
+        {
+          "complete": true,
+          "declared_bytes": 349680,
+          "received_bytes": 349680
+        },
+        {
+          "complete": true,
+          "declared_bytes": 349680,
+          "received_bytes": 349680
+        },
+        {
+          "complete": true,
+          "declared_bytes": 349680,
+          "received_bytes": 349680
+        },
+        {
+          "complete": true,
+          "declared_bytes": 349680,
+          "received_bytes": 349680
+        },
+        {
+          "complete": true,
+          "declared_bytes": 43845,
+          "received_bytes": 43845
+        }
+      ],
+      "wall_seconds": 14.765136643778533
+    },
+    "original": {
+      "completed_puts": 0,
+      "error": {
+        "edges": [
+          {
+            "from": 0,
+            "relation": "context",
+            "to": 1
+          },
+          {
+            "from": 0,
+            "relation": "exception_arg_0",
+            "to": 1
+          },
+          {
+            "from": 1,
+            "relation": "context",
+            "to": 2
+          },
+          {
+            "from": 1,
+            "relation": "exception_arg_1",
+            "to": 2
+          }
+        ],
+        "exception_text_retained": false,
+        "nodes": [
+          {
+            "class": "ConnectionError",
+            "index": 0,
+            "module": "requests.exceptions",
+            "suppress_context": false
+          },
+          {
+            "class": "ProtocolError",
+            "index": 1,
+            "module": "urllib3.exceptions",
+            "suppress_context": false
+          },
+          {
+            "class": "TimeoutError",
+            "index": 2,
+            "module": "builtins",
+            "suppress_context": false
+          }
+        ],
+        "request_or_response_data_retained": false,
+        "scope": "typed_exception_links_only",
+        "traceback_retained": false,
+        "truncated": false
+      },
+      "exact_readback": false,
+      "loopback_only": true,
+      "real_provider_account_used": false,
+      "received_requests": [
+        {
+          "complete": false,
+          "declared_bytes": 1398256,
+          "received_bytes": 1114112
+        }
+      ],
+      "wall_seconds": 10.058593251975253
+    },
+    "socket_observations": [
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      },
+      {
+        "actual_send_buffer": 32768,
+        "host_is_loopback": true
+      }
+    ],
+    "versions": {
+      "requests": "2.34.2",
+      "urllib3": "2.8.0"
+    }
+  },
+  "passed": true,
+  "phase_budget": {
+    "byte_limit": 262144,
+    "bytes": 132414,
+    "capture_disabled": false,
+    "puts": 36,
+    "row_limit": 128,
+    "rows": 99,
+    "synthetic_events_only": true
+  },
+  "production_release_changed": false,
+  "real_cloud_root_cause_proven": false,
+  "real_cloud_upload_qualified": false,
+  "schema": "hepta.cloud.private-upload-transport-qualification.v1",
+  "scientific_dispatches": 0,
+  "wall_seconds": 25.508180984994397
+}

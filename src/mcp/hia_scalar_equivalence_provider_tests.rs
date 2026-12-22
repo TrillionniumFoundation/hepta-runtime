@@ -43,7 +43,7 @@ fn equivalence_report() -> (PreparedRequest, Value) {
 
 fn retained_6b68_equivalence_report() -> (ContractView, PreparedRequest, Value) {
 	let (mut original, previous_report) = equivalence_report();
-	let digest = hia_contract::RETAINED_6B68_SHA256;
+	let digest = hia_contract::RETAINED_6B680_SHA256;
 	let contract = ContractView::for_retained_owner(digest).unwrap();
 	assert!(!contract.is_current());
 	// Reconstruct the complete original request, not a current request with only

@@ -514,6 +514,173 @@ class OriginalControllerLaneControls(unittest.TestCase):
         self.assertFalse((self.output / "original-owner-inventory/terminals.json").exists())
 
 
+class IncrementalTerminalControls(unittest.TestCase):
+    # Reuse only the explicitly synthetic owner fixture, not its test methods.
+    setUp = OriginalControllerLaneControls.setUp
+    open_transport = OriginalControllerLaneControls.open_transport
+    status = OriginalControllerLaneControls.status
+
+    def begin(self):
+        self.directory = self.output / "original-owner-inventory"
+        self.directory.mkdir()
+        self.trackers = [export.LaneTerminalInventory(lane, self.pins, self.directory)
+                         for lane in self.lanes]
+        self.status_calls = []
+        self.journals = 0
+
+    def observe_lane(self, index, callback=None):
+        def observed(transport, tool, arguments, journal):
+            self.status_calls.append((index, arguments["job_id"]))
+            return (callback or self.status)(transport, tool, arguments, journal)
+        self.journals += 1
+        with self.open_transport(index) as transport:
+            with (self.directory / ("fixture-%d.jsonl" % self.journals)).open("xb") as journal:
+                self.trackers[index].observe(SimpleNamespace(generic_call=observed), transport,
+                    self.lanes[index]["calls"], journal)
+
+    def observe_all(self):
+        for index in range(export.LANES):
+            self.observe_lane(index)
+
+    def append_owner(self, index, name="next-fixture"):
+        lane = self.lanes[index]
+        call = {"tool": "hia_emit", "arguments": {"request_key": name},
+                "response": {"status": "completed"}}
+        key = next(iter(export.expected_owner_keys([call], lane["config"], self.pins)))
+        ident = "metadata-lane-%d-%s" % (index, name)
+        owner = {"id": ident, "idempotency_key": key}
+        export.create_file(Path(lane["config"]["state_dir"]) / "jobs" / (ident + ".json"), export.wire(owner))
+        lane["calls"].append(call)
+        self.expected_ids[index].add(ident)
+        return ident
+
+    def finish(self):
+        return export.finish_terminal_inventory(self.trackers, self.lanes, self.output)
+
+    def test_all_new_originals_are_observed_once_and_final_inventory_is_complete(self):
+        self.begin()
+        self.observe_all()
+        added = self.append_owner(0)
+        self.observe_lane(0)
+        self.observe_lane(0)
+        result = self.finish()
+        expected = {(index, ident) for index, ids in self.expected_ids.items() for ident in ids}
+        self.assertEqual(set(self.status_calls), expected)
+        self.assertEqual(len(self.status_calls), len(expected))
+        self.assertIn((0, added), self.status_calls)
+        self.assertEqual(result["workers"], 7)
+        rows = export.document(export.read_original(self.directory / "terminals.json"))
+        self.assertEqual({(row["controller_lane"], row["owner_id"]) for row in rows}, expected)
+
+    def test_prior_owner_bytes_are_reread_even_without_new_requests(self):
+        self.begin()
+        self.observe_lane(0)
+        source = Path(self.lanes[0]["config"]["state_dir"]) / "jobs"
+        with patch.object(export, "read_original", wraps=export.read_original) as read:
+            self.observe_lane(0)
+        reread = {call.args[0] for call in read.call_args_list}
+        self.assertTrue(set(source.glob("*.json")) <= reread)
+        self.assertEqual(len(self.status_calls), 2)
+
+    def test_appended_original_cannot_finish_without_its_own_terminal(self):
+        self.begin()
+        self.observe_all()
+        self.append_owner(0)
+        with self.assertRaisesRegex(RuntimeError, "no retained terminal observation"):
+            self.finish()
+        self.assertFalse((self.directory / "terminals.json").exists())
+
+    def test_previous_fixture_terminal_cannot_supply_the_next_owner(self):
+        self.begin()
+        self.observe_lane(0)
+        previous = self.status_calls[0][1]
+        self.append_owner(0)
+        def stale(transport, tool, arguments, journal):
+            return {**self.status(transport, tool, arguments, journal), "job_id": previous}
+        with self.assertRaisesRegex(RuntimeError, "no confirmed successful terminal"):
+            self.observe_lane(0, stale)
+
+    def test_replaced_original_bytes_are_rejected_after_successful_observation(self):
+        self.begin()
+        self.observe_all()
+        path = next((Path(self.lanes[0]["config"]["state_dir"]) / "jobs").glob("*.json"))
+        changed = export.document(export.read_original(path))
+        changed["unexpected_replacement"] = True
+        path.write_bytes(export.wire(changed))
+        with self.assertRaisesRegex(RuntimeError, "identity changed after terminal observation"):
+            self.finish()
+
+    def test_retained_original_copy_mutation_is_rejected(self):
+        self.begin()
+        self.observe_all()
+        ident = self.status_calls[0][1]
+        (self.directory / (ident + ".json")).write_bytes(b'{"changed":true}\n')
+        with self.assertRaisesRegex(RuntimeError, "identity changed after terminal observation"):
+            self.finish()
+
+    def test_removed_observed_owner_and_matching_request_cannot_shrink_inventory(self):
+        self.begin()
+        self.observe_all()
+        lane = self.lanes[0]
+        removed = lane["calls"].pop()
+        key = next(iter(export.expected_owner_keys([removed], lane["config"], self.pins)))
+        for path in (Path(lane["config"]["state_dir"]) / "jobs").glob("*.json"):
+            if export.document(export.read_original(path))["idempotency_key"] == key:
+                path.unlink()
+        with self.assertRaisesRegex(RuntimeError, "observed original worker disappeared"):
+            self.finish()
+
+    def test_unrecorded_appended_job_cannot_enter_final_inventory(self):
+        self.begin()
+        self.observe_all()
+        self.append_owner(1)
+        self.lanes[1]["calls"].pop()
+        with self.assertRaisesRegex(RuntimeError, "original lane worker inventory"):
+            self.finish()
+
+    def test_running_bad_exit_or_unconfirmed_status_never_becomes_an_observation(self):
+        self.begin()
+        for changes in ({"state": "running"}, {"exit_code": True}, {"exit_code": 1},
+                        {"terminal_publication_confirmed": 1}, {"terminal_publication_confirmed": False}):
+            def bad(transport, tool, arguments, journal):
+                return {**self.status(transport, tool, arguments, journal), **changes}
+            with self.subTest(changes=changes), self.assertRaisesRegex(RuntimeError, "no confirmed successful terminal"):
+                self.observe_lane(0, bad)
+            self.assertEqual(self.trackers[0].retained, {})
+
+    def test_original_profile_drift_and_tracker_swap_refuse_finalization(self):
+        self.begin()
+        self.observe_all()
+        self.trackers[0], self.trackers[1] = self.trackers[1], self.trackers[0]
+        with self.assertRaisesRegex(RuntimeError, "lost their original lane binding"):
+            self.finish()
+        self.trackers[0], self.trackers[1] = self.trackers[1], self.trackers[0]
+        self.lanes[0]["config"]["hia_worker"]["timeout_seconds"] += 1
+        with self.assertRaisesRegex(RuntimeError, "unchanged Worker profile"):
+            self.finish()
+
+    def test_complete_eleven_fixture_trace_stays_within_original_128_event_cap(self):
+        path = self.root / "progress.jsonl"
+        progress = export.ProducerProgress(path, "arm64-apple-macos13")
+        for stage in ("target_started", "source_verified", "owners_verified"):
+            progress.record(stage)
+        for lane in range(export.LANES):
+            for stage in ("lane_started", "discovery_complete"):
+                progress.record(stage, lane=lane)
+        for index in range(11):
+            for stage in ("fixture_started", "context_created", "source_uploaded", "candidate_imported",
+                          "core_admitted", "object_emitted", "readback_complete", "business_workers_retained",
+                          "fixture_complete", "fixture_terminals_confirmed"):
+                progress.record(stage, lane=index % export.LANES, fixture="fixture_%d" % index)
+        for lane in range(export.LANES):
+            progress.record("lane_complete", lane=lane)
+        for stage in ("terminal_inventory_started", "terminal_inventory_complete", "source_rechecked", "target_complete"):
+            progress.record(stage)
+        self.assertEqual(len(path.read_bytes().splitlines()), 126)
+        self.assertEqual(export.ProducerProgress.MAX_EVENTS, 128)
+        self.assertEqual((export.QUALIFICATION_SECONDS, export.CLEANUP_SECONDS, export.LANES), (180, 3, 3))
+
+
 class RetainedByteControls(unittest.TestCase):
     def test_actual_equal_canonical_readbacks_share_one_file(self):
         with tempfile.TemporaryDirectory() as temporary:

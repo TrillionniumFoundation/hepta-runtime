@@ -165,9 +165,9 @@ class ExistingDevSourceControls(unittest.TestCase):
 
     def test_probe_matches_the_actual_runtime_constructor_in_both_modes(self):
         source = (Path(__file__).resolve().parents[1] / "src/mcp/runtime/ssh.rs").read_text()
-        pattern = (r'pub fn ssh_base\(host: &HostConfig\) -> Command \{\s*'
-            r'let mut command = Command::new\("ssh"\);\s*command'
-            r'((?:\s*\.arg\("[^"\\]+"\))+)\s*\.arg\(&host.ssh_target\);\s*command\s*\}')
+        pattern = (r'pub fn ssh_base\(host: &HostConfig\) -> Result<Command> \{\s*'
+            r'let mut command = configured_ssh\(host\)\?;\s*command'
+            r'((?:\s*\.arg\("[^"\\]+"\))+)\s*\.arg\(&host.ssh_target\);\s*Ok\(command\)\s*\}')
         matched = re.search(pattern, source)
         self.assertIsNotNone(matched, "reviewed Runtime constructor changed; inspect actual argument parity")
         options = re.findall(r'\.arg\("([^"\\]+)"\)', matched.group(1))
@@ -316,7 +316,8 @@ class NativeHelperEnvironmentSourceControls(unittest.TestCase):
         namespace = {"args": selected, "ssh": ssh, "transport": transport,
             "source_import_inventory": inventory, "hepta": "source-one", "runtime_source": "source-two",
             "report": {"python_source_imports": [{"source": "unchanged"}, {"source": "unchanged"}]},
-            "EXISTING_DEV_ENVIRONMENT": support.EXISTING_DEV_ENVIRONMENT, "require": support.require}
+            "EXISTING_DEV_ENVIRONMENT": support.EXISTING_DEV_ENVIRONMENT,
+            "PRIVATE_LOCAL_ENVIRONMENT": support.PRIVATE_LOCAL_ENVIRONMENT, "require": support.require}
         exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])),
                      "original_checked_call", "exec"), namespace)
         ssh.check_selection.side_effect = RuntimeError("original policy changed")

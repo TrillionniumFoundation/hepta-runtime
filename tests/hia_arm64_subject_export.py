@@ -150,7 +150,7 @@ class ProducerProgress:
         "target_started", "source_verified", "owners_verified", "lane_started",
         "discovery_complete", "fixture_started", "context_created", "source_uploaded",
         "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
-        "business_workers_retained", "fixture_complete", "lane_complete",
+        "business_workers_retained", "fixture_complete", "fixture_terminals_confirmed", "lane_complete",
         "terminal_inventory_started", "terminal_inventory_complete",
         "source_rechecked", "target_complete",
     })
@@ -619,49 +619,107 @@ def expected_owner_keys(calls, config, pins):
     return keys
 
 
-def retain_terminal_inventory(support, open_transport, lanes, pins, output):
-    """Confirm all original workers, including discovery/readback, actually ended."""
+def validate_terminal_lanes(lanes):
     require([lane["index"] for lane in lanes] == list(range(LANES))
             and len({lane["config"]["state_dir"] for lane in lanes}) == LANES
             and all(lane["config"]["hia_worker"] == lanes[0]["config"]["hia_worker"] for lane in lanes),
             "terminal recovery requires distinct original controllers and one unchanged Worker profile")
-    directory = output / "original-owner-inventory"
-    directory.mkdir(mode=0o700)
 
-    def observe(lane):
-        index, config, calls = lane["index"], lane["config"], lane["calls"]
-        expected = expected_owner_keys(calls, config, pins)
-        paths = sorted((Path(config["state_dir"]) / "jobs").glob("*.json"))
+
+class LaneTerminalInventory:
+    """Retain each original terminal once, before claiming more fixture work.
+
+    Only the observation schedule changes. Every snapshot rereads all original
+    owner bytes; finalization checks the complete final request/owner inventory.
+    No observation from a different run or controller can initialize this state.
+    """
+
+    def __init__(self, lane, pins, directory):
+        self.index, self.config = lane["index"], lane["config"]
+        require(type(self.index) is int and 0 <= self.index < LANES,
+                "closed original controller lane required")
+        self.config_raw = wire(self.config)
+        self.pins = deepcopy(pins)
+        self.directory = directory
+        self.retained = {}
+
+    def snapshot(self, calls):
+        require(wire(self.config) == self.config_raw, "original lane configuration changed")
+        expected = expected_owner_keys(calls, self.config, self.pins)
+        paths = sorted((Path(self.config["state_dir"]) / "jobs").glob("*.json"))
         originals = [(path, read_original(path)) for path in paths]
         owners = [document(raw) for _, raw in originals]
+        require(all(type(row) is dict and type(row.get("id")) is str
+                    and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", row["id"])
+                    and type(row.get("idempotency_key")) is str
+                    and path.name == row["id"] + ".json"
+                    for row, (path, _) in zip(owners, originals)),
+                "original lane worker inventory has an invalid owner identity")
         require(len(owners) == len(expected) and {row["idempotency_key"] for row in owners} == expected
                 and len({row["id"] for row in owners}) == len(owners),
                 "original lane worker inventory differs from the exact completed MCP requests")
-        results = []
-        with (directory / ("terminal-lane-%d.jsonl" % index)).open("xb") as journal:
-            with open_transport(index) as transport:
-                for owner, (path, raw) in zip(owners, originals):
-                    status = support.generic_call(transport, "process_status",
-                        {"host": "loopback", "job_id": owner["id"]}, journal)
-                    require(status.get("job_id") == owner["id"] and status.get("state") == "succeeded"
-                            and type(status.get("exit_code")) is int and status["exit_code"] == 0
-                            and status.get("terminal_publication_confirmed") is True,
-                            "an original MCP worker has no confirmed successful terminal")
-                    require(read_original(path) == raw, "original worker identity changed during final observation")
-                    create_file(directory / (owner["id"] + ".json"), raw)
-                    results.append({"controller_lane": index, "owner_id": owner["id"],
-                                    "owner_sha256": digest(raw), "status": status})
-            require(transport.process.returncode == 0, "terminal-observation Runtime exited unsuccessfully")
-        return results
+        snapshot = {owner["id"]: (path, raw, owner)
+                    for owner, (path, raw) in zip(owners, originals)}
+        require(set(self.retained) <= set(snapshot), "an observed original worker disappeared")
+        for ident, retained in self.retained.items():
+            require(snapshot[ident][:2] == retained[:2]
+                    and read_original(self.directory / (ident + ".json")) == retained[1],
+                    "original worker identity changed after terminal observation")
+        return snapshot
 
-    with ThreadPoolExecutor(max_workers=LANES) as executor:
-        groups = list(executor.map(observe, lanes))
+    def observe(self, support, transport, calls, journal):
+        for ident, (path, raw, _owner) in self.snapshot(calls).items():
+            if ident in self.retained:
+                continue
+            status = support.generic_call(transport, "process_status",
+                {"host": "loopback", "job_id": ident}, journal)
+            require(status.get("job_id") == ident and status.get("state") == "succeeded"
+                    and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                    and status.get("terminal_publication_confirmed") is True,
+                    "an original MCP worker has no confirmed successful terminal")
+            require(read_original(path) == raw, "original worker identity changed during final observation")
+            create_file(self.directory / (ident + ".json"), raw)
+            self.retained[ident] = (path, raw, deepcopy(status))
+
+    def finish(self, calls):
+        snapshot = self.snapshot(calls)
+        require(set(snapshot) == set(self.retained), "an original worker has no retained terminal observation")
+        return [{"controller_lane": self.index, "owner_id": ident,
+                 "owner_sha256": digest(raw), "status": status}
+                for ident, (_path, raw, status) in sorted(self.retained.items())]
+
+
+def finish_terminal_inventory(trackers, lanes, output):
+    validate_terminal_lanes(lanes)
+    require(len(trackers) == LANES and all(tracker.index == lane["index"]
+            and tracker.config_raw == wire(lane["config"]) for tracker, lane in zip(trackers, lanes)),
+            "terminal observations lost their original lane binding")
+    groups = [tracker.finish(lane["calls"]) for tracker, lane in zip(trackers, lanes)]
     result = sorted((row for group in groups for row in group), key=lambda row: row["owner_id"])
     require(len({row["owner_id"] for row in result}) == len(result),
             "original owner identity occurs in more than one controller lane")
-    create_file(directory / "terminals.json", wire(result))
+    create_file(output / "original-owner-inventory/terminals.json", wire(result))
     return {"workers": len(result), "original_terminals_sha256": digest(wire(result)),
             "all_original_worker_terminals_confirmed": True}
+
+
+def retain_terminal_inventory(support, open_transport, lanes, pins, output):
+    """Retain the original end-of-lane observation entry point and its controls."""
+    validate_terminal_lanes(lanes)
+    directory = output / "original-owner-inventory"
+    directory.mkdir(mode=0o700)
+    trackers = [LaneTerminalInventory(lane, pins, directory) for lane in lanes]
+
+    def observe(lane):
+        index = lane["index"]
+        with (directory / ("terminal-lane-%d.jsonl" % index)).open("xb") as journal:
+            with open_transport(index) as transport:
+                trackers[index].observe(support, transport, lane["calls"], journal)
+            require(transport.process.returncode == 0, "terminal-observation Runtime exited unsuccessfully")
+
+    with ThreadPoolExecutor(max_workers=LANES) as executor:
+        list(executor.map(observe, lanes))
+    return finish_terminal_inventory(trackers, lanes, output)
 
 
 def produce_target(argv):
@@ -746,6 +804,11 @@ def produce_target(argv):
         lanes.append({"index": index, "output": lane_output, "config": lane_config,
                       "config_path": lane_path, "config_raw": lane_raw})
 
+    validate_terminal_lanes(lanes)
+    terminal_directory = output / "original-owner-inventory"
+    terminal_directory.mkdir(mode=0o700)
+    terminal_trackers = [LaneTerminalInventory(lane, pins, terminal_directory) for lane in lanes]
+
     def open_transport(index):
         selected = lanes[index]
         require(read_original(selected["config_path"]) == selected["config_raw"],
@@ -765,7 +828,8 @@ def produce_target(argv):
             "runtime_config_path": str(selected["config_path"]),
             "runtime_config_sha256": digest(selected["config_raw"])}
         try:
-            with (lane_output / "calls.jsonl").open("xb") as journal:
+            with ((lane_output / "calls.jsonl").open("xb") as journal,
+                  (terminal_directory / ("terminal-lane-%d.jsonl" % index)).open("xb") as terminal_journal):
                 transport = open_transport(index)
                 listing = transport.list_tools()
                 verify_native(listing)
@@ -788,6 +852,13 @@ def produce_target(argv):
                         progress=progress, lane_index=index)
                     rows.append(row)
                     bindings.append(binding)
+                    # Include original terminal-observation work in the shared
+                    # queue's load balance instead of leaving it all to the tail.
+                    terminal_trackers[index].observe(support, transport, client.records, terminal_journal)
+                    progress.record("fixture_terminals_confirmed", lane=index, fixture=fixture["name"])
+                # A lane that received no fixtures still owns its discovery
+                # Workers. Existing observations are reread, never redispatched.
+                terminal_trackers[index].observe(support, transport, client.records, terminal_journal)
                 report["status"] = "CAPTURED"
         except BaseException as exc:
             report.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc)})
@@ -819,7 +890,7 @@ def produce_target(argv):
     for selected, group in zip(lanes, groups):
         selected["calls"] = group[2]
     progress.record("terminal_inventory_started")
-    inventory = retain_terminal_inventory(support, open_transport, lanes, pins, output)
+    inventory = finish_terminal_inventory(terminal_trackers, lanes, output)
     progress.record("terminal_inventory_complete")
     after_identity, after_map = full_source_manifest(hepta, hepta_source)
     require(after_identity == source_identity and after_map == source_map

@@ -1371,6 +1371,7 @@ impl PreparedRequest {
 	) -> Result<()> {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
+		validate_retained_native_profile_scope(contract, &self.profile)?;
 		if !contract.permits_scalar_call_profiles()
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
@@ -1456,12 +1457,46 @@ impl PreparedRequest {
 	}
 }
 
+fn validate_retained_native_profile_scope(
+	contract: ContractView,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	if !contract.requires_native_selection_binding()
+		&& serde_json::to_value(profile)?
+			.as_object()
+			.context("frozen HIA profile is not an object")?
+			.keys()
+			.any(|name| name.starts_with("selfhost_") || name.starts_with("hosted_scalar_object_"))
+	{
+		bail!("historical HIA owner introduced a native producer selection absent from its reviewed catalogue");
+	}
+	Ok(())
+}
+
+#[cfg(test)]
 fn validate_result_bindings(
 	tool: &str,
 	arguments: &Value,
 	response: &Value,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	validate_result_bindings_with_contract(
+		ContractView::current(),
+		tool,
+		arguments,
+		response,
+		profile,
+	)
+}
+
+fn validate_result_bindings_with_contract(
+	contract: ContractView,
+	tool: &str,
+	arguments: &Value,
+	response: &Value,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	validate_retained_native_profile_scope(contract, profile)?;
 	if response["status"] != "completed" {
 		return Ok(());
 	}
@@ -1795,8 +1830,13 @@ fn validate_result_bindings(
 			"backend_sha256":profile.backend_sha256,
 			"catalog_sha256":profile.catalog_sha256
 		});
-		if let Some(digest) = &profile.native_helpers_sha256 {
-			installation["native_helpers_sha256"] = json!(digest);
+		// The 61325 checker exposed only these three installation identities.
+		// Its helper package remains bound by the complete original owner and
+		// the WorkerReport envelope; never rewrite its original proof object.
+		if contract.requires_native_selection_binding() {
+			if let Some(digest) = &profile.native_helpers_sha256 {
+				installation["native_helpers_sha256"] = json!(digest);
+			}
 		}
 		// Bind the proof selection to the admitted bundle, including its absence.
 		// A valid digest string alone does not identify the configured checker.
@@ -1934,10 +1974,14 @@ fn validate_result_bindings(
 			if check["checker"]["installation"] != installation {
 				bail!("HIA proof checker differs from the admitted installation");
 			}
-			if check["checker"]["native_selection_sha256"].as_str()
-				!= Some(native_selection_sha256.as_str())
-			{
-				bail!("HIA proof native selection differs from the admitted installation");
+			if contract.requires_native_selection_binding() {
+				if check["checker"]["native_selection_sha256"].as_str()
+					!= Some(native_selection_sha256.as_str())
+				{
+					bail!("HIA proof native selection differs from the admitted installation");
+				}
+			} else if check["checker"].get("native_selection_sha256").is_some() {
+				bail!("historical HIA proof introduced a native selection binding absent from its reviewed catalogue");
 			}
 		}
 	}
@@ -2060,7 +2104,8 @@ fn validate_report_with_contract(
 		bail!("HIA worker report did not publish a terminal domain result");
 	}
 	contract.validate_output(&request.tool, &report.response)?;
-	validate_result_bindings(
+	validate_result_bindings_with_contract(
+		contract,
 		&request.tool,
 		&request.arguments,
 		&report.response,

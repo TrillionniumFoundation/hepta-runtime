@@ -42,8 +42,8 @@ fn configured_host<'a>(config: &'a RuntimeConfig, name: &str) -> Result<&'a Host
 		.ok_or_else(|| anyhow::anyhow!("unknown host; call host_list for configured names"))
 }
 
-fn probe_command(host: &HostConfig) -> Command {
-	let mut command = Command::new("ssh");
+fn probe_command(host: &HostConfig) -> Result<Command> {
+	let mut command = super::ssh::configured_ssh(host)?;
 	command.args([
 		"-T",
 		"-o",
@@ -67,7 +67,7 @@ fn probe_command(host: &HostConfig) -> Command {
 		"--",
 	]);
 	command.arg(&host.ssh_target).arg(PROBE_COMMAND);
-	command
+	Ok(command)
 }
 
 async fn probe(mut command: Command, timeout: Duration) -> ProbeStatus {
@@ -115,7 +115,10 @@ pub async fn host_health(params: HostHealthParams) -> Result<String> {
 	let config = runtime_config()?;
 	let host = configured_host(config, &params.host)?;
 	let started = Instant::now();
-	let status = probe(probe_command(host), PROBE_TIMEOUT).await;
+	let status = match probe_command(host) {
+		Ok(command) => probe(command, PROBE_TIMEOUT).await,
+		Err(_) => ProbeStatus::TransportError,
+	};
 	let elapsed_ms = started.elapsed().as_secs_f64() * 1000.0;
 	let healthy = status == ProbeStatus::Healthy;
 	// The fixed command proves an authenticated roundtrip without granting an

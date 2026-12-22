@@ -1,0 +1,27 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_f32_word_payload_v1
+exports(wsp_f32_word_payload_v1)
+fn wsp_f32_word_payload_v1(expected:u32,observed:u32,replacement:u32) -> (u64) effects() entry(entry)
+block entry(expected:u32,observed:u32,replacement:u32)
+  v0:bool = compare.ne(expected,observed)
+  v1:u32 = const() {"value":2139095040}
+  v2:u32 = bit.and(observed,v1)
+  v3:u32 = bit.and(replacement,v1)
+  v4:bool = compare.eq(v2,v1)
+  v5:bool = compare.eq(v3,v1)
+  v6:u32 = const() {"value":0}
+  v7:u32 = const() {"value":1}
+  v8:u32 = select(v0,v7,v6)
+  v9:u32 = const() {"value":2}
+  v10:u32 = select(v4,v9,v6)
+  v11:u32 = const() {"value":4}
+  v12:u32 = select(v5,v11,v6)
+  v13:u32 = bit.or(v8,v10)
+  v14:u32 = bit.or(v13,v12)
+  v15:bool = compare.ne(v14,v6)
+  v16:u64 = int.cast(v14) {"mode":"wrap"}
+  v17:u64 = const() {"value":4294967296}
+  v18:u64 = int.add.wrap(v17,v16)
+  v19:u64 = int.cast(replacement) {"mode":"wrap"}
+  v20:u64 = select(v15,v18,v19)
+  ret(v20)
+end

@@ -789,7 +789,7 @@ fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
 			"change":{"kind":"import","format":format,"source":reference()}});
 		let admitted = matches!(format, "hia-asm.v1" | "core-json")
 			|| (!C703_CONTRACT_SELECTED
-				&& matches!(format, "core-workspace-json.v1" | "hia-asm.v2"))
+				&& matches!(format, "hia-asm.v2" | "core-workspace-json.v1"))
 			|| (C703_CONTRACT_SELECTED
 				&& matches!(
 					format,

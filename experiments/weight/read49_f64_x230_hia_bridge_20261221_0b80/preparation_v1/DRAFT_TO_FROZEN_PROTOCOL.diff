@@ -1,0 +1,39 @@
+--- PROTOCOL_DRAFT.json
++++ PROTOCOL_FROZEN.json
+@@ -68,7 +68,7 @@
+   ],
+   "epoch": "8907038ae976f8df0aed7a05fcd5166d164cc7033192101ae8e914eadb4d3ac2",
+   "event": "wsp0b80-hia-read49-x230-formal-bridge-v1",
+-  "execution_authorized": false,
++  "execution_authorized": true,
+   "failure_policy": {
+     "emergency_host_parent_recovery_never_counts_as_success": true,
+     "native_inverse_precomputed_while_generation_zero": true,
+@@ -173,7 +173,7 @@
+     "sha256": "a7304ec0a2795dba0f7fec25412c0137d780cb789624a301cbcbddafdb8aa4ef",
+     "source_sha256": "4154eeec3436ee9cd878c6de84d43de82783c29c4dccd72c6cafdd8082f92214"
+   },
+-  "native_load_authorized": false,
++  "native_load_authorized": true,
+   "numeric_scope": {
+     "W2_patch_indices": [
+       48,
+@@ -200,6 +200,11 @@
+     "storage": "F64 exact raw words; no float arithmetic in bridge",
+     "theta_layout": "four rows of 48 W2 words plus one bias",
+     "view_bytes": 2248
++  },
++  "parent_review_pin": {
++    "bytes": 1384,
++    "path": "PARENT_APPROVAL.json",
++    "sha256": "1a8c32c5ea3c132cd16aeeefb7118331f2d26138c590c116a72cf5dace59f4cc"
+   },
+   "parent_theta": {
+     "bytes": 1568,
+@@ -336,5 +341,5 @@
+     }
+   ],
+   "state_root": "/home/qian/HeptaWspRead49F64Bridge0b80V1/controller-state",
+-  "status": "DRAFT_FOR_PARENT_SOURCE_REVIEW"
++  "status": "FROZEN_FOR_ONE_REVIEWED_OPERATOR_EVENT"
+ }

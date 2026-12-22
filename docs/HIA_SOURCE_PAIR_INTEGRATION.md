@@ -2,12 +2,12 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`aeab93f55ee1273d977902dd2aaadb095b7bfb2c`. This exact source contains the default 451,075-byte catalog
+`e199c04953fab277c8ce7cb98d106d4b0011d196`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
-This source is the real merge of guarded pipeline identity
+The earlier aeab93f55ee1273d977902dd2aaadb095b7bfb2c source is the real merge of guarded pipeline identity
 `cb91e2e3d986b6d9beddf380e426f6d2e21638b3` and four-platform scalar support
 `18828b20d868320684f6bb695b1c32036a2f322c`, with tree
 `4ef1975d72602eb7fe8fd9df3c7c3efd1d7fc904`. Its capability contract is generated
@@ -17,6 +17,17 @@ to their original exact source pair. The merged source and this Runtime
 revision require their own cold, installed, MCP, consumer and platform results.
 The catalog and the declared backend/proof permissions are unchanged by this
 source selection.
+
+The current fixed source is the real merge of native provenance source
+`87cf612932e1e8e672a42fd3cf184d7920840994` and reviewed main
+`0654f038c541af17b8c60b4d30718042738a4faf`, with tree
+`5c329d6eaffda5a6a64ae98193b83d15a641aba8`. It preserves the author-contract
+repair, native parser/renderer custody and main checked-release behavior.
+`config/hia-source-pair.json` binds the exact catalog, registry, support document
+and actual default Worker discovery for this source. The checked-release and
+module-core gates remain present. This source and the combined Runtime tree
+require their own cold, native, installed and MCP qualification; source pairing
+and the finite source controls do not transfer any earlier execution result.
 
 The earlier ordinary pair selected Hepta
 `caed8dc247bd7af3943b78271f65499e1f2dd053`. Its original outcomes remain
@@ -122,3 +133,55 @@ For a subsequent source update, change the explicit active and manual pins
 and retain the resulting Runtime/Hepta commit and tree IDs plus all original
 outcomes. Compare the tested pair with the desired installed pair before any
 deployment. Never infer an installation's source from a compatible result shape.
+
+## Machine-readable current pairing
+
+`config/hia-source-pair.json` binds the current Hepta commit, exact twelve-tool
+catalog, registry/SUPPORT bytes and the default unextended Worker/backend
+installation. The active-workflow regression checks all four source pins and
+the scalar-call driver against this manifest. The default catalog sync also
+regenerates the deployment contract while preserving frozen C703 and original
+retained-owner catalogs.
+
+From this Runtime checkout, with the selected clean Hepta checkout available:
+
+```sh
+python3 -I -B scripts/check_hia_source_pair.py \
+  --hepta-root /absolute/Hepta --observe-default-worker
+```
+
+The command executes actual default Worker discovery after checking the source
+pair. It neither installs a service nor qualifies a native/MCP run. Alternative
+worker selections must retain their own emitted installation pins.
+
+An exact source check reads the complete Hepta HEAD/index/worktree through the
+existing bounded, no-follow source-byte boundary. Every tracked file is compared
+even when index flags hide status changes; unchanged flags are accepted only
+after the complete byte and mode comparison. Staged source, executable-mode
+drift, path aliases and unreviewed Git filters are refused. A clean status or
+unchanged catalog alone cannot bind the producer source.
+This requires a complete checkout, not a sparse or partial source view.
+The short-lived inspector uses an isolated standard-library Python process
+and a fixed command search path. The caller's build/compiler environment is
+preserved for its subsequent real execution. This source observation does not
+qualify that execution environment or replace any cold, native or MCP gate.
+
+`hia-current-module-core.yml` is the separate current v9 composition gate. It
+reads this same pair, repeats original cold qualification, runs the original
+38-call module installation, bridge/admission controls, both worker paths and
+native Core controls, then supplies each installation's actual manifest and
+both complete-subject object hashes to separate runs of the original Rust
+MCP/SSH observer. The module-only and native-Core selections each retain their
+own object receipts, replay observations and MCP report. Their original
+180-second MCP, 120-second worker and 45-second discovery limits are unchanged.
+
+The stage summary records both profile outcomes independently. Both must pass
+for the joint result to pass; a missing, skipped, failed or cancelled required
+stage remains HOLD. The module-only observer can still run after a separate
+native-Core failure when its own local worker and object selection succeeded.
+Each profile keeps its own status, so a completed composition cannot qualify
+the module-only route or the reverse. The scope remains explicit object-only
+development installations, with generated object invocation, evaluation,
+adoption and production activation unavailable.
+The always-retained raw output is evidence of the actual outcome; a workflow
+file or a historical PASS is insufficient.

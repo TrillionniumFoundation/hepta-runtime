@@ -15,6 +15,10 @@ use tokio::process::Command;
 
 use super::config::HostConfig;
 
+#[path = "ssh_private_config.rs"]
+mod private_config;
+pub use private_config::PrivateSshConfig;
+
 #[path = "ssh_direct.rs"]
 mod direct;
 pub use direct::Guard as DirectTransportGuard;
@@ -415,8 +419,19 @@ pub fn shell_quote(value: &str) -> String {
 
 // Existing trust remains an operator input. Ordinary jobs must not learn and
 // persist additional server keys as an incidental connection side effect.
-pub fn ssh_base(host: &HostConfig) -> Command {
-	let mut command = Command::new("ssh");
+pub(super) fn configured_ssh(host: &HostConfig) -> Result<Command> {
+	if let Some(profile) = &host.ssh_config_file {
+		let path = profile.verified_path(&host.ssh_target)?;
+		let mut command = Command::new("/usr/bin/ssh");
+		command.arg("-F").arg(path);
+		Ok(command)
+	} else {
+		Ok(Command::new("ssh"))
+	}
+}
+
+pub fn ssh_base(host: &HostConfig) -> Result<Command> {
+	let mut command = configured_ssh(host)?;
 	command
 		.arg("-T")
 		.arg("-o")
@@ -430,7 +445,7 @@ pub fn ssh_base(host: &HostConfig) -> Command {
 		.arg("-o")
 		.arg("UpdateHostKeys=no")
 		.arg(&host.ssh_target);
-	command
+	Ok(command)
 }
 
 async fn read_bounded(mut reader: impl AsyncRead + Unpin) -> Result<Vec<u8>> {
@@ -467,7 +482,7 @@ async fn run_capture_until(
 	stdin_data: &[u8],
 	deadline: tokio::time::Instant,
 ) -> Result<std::process::Output> {
-	let mut command = ssh_base(host);
+	let mut command = ssh_base(host)?;
 	command
 		.arg(remote_command)
 		.stdin(Stdio::piped())
@@ -491,7 +506,7 @@ where
 	F: FnOnce() -> Result<G> + Send + 'static,
 	G: Send + 'static,
 {
-	let mut command = ssh_base(host);
+	let mut command = ssh_base(host)?;
 	command.arg(remote_command);
 	capture_prepared(command, &host.ssh_target, stdin_data, deadline, enter).await
 }

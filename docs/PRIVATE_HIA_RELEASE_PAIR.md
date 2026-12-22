@@ -30,8 +30,8 @@ unlisted paths and any changed binary, and verifies the original complete source
 and build receipt. It uses the downloaded release binary for the original full
 ordinary MCP lifecycle. It never rebuilds a replacement binary after that gate.
 
-Hepta is fixed to `817700e6f4fccf3a29d45940271b9cec3b0cda4e`, tree
-`609ec2c4b649c6de779d765eff195136dec97e4b`. The pair requires the exact current
+Hepta is fixed to `e199c04953fab277c8ce7cb98d106d4b0011d196`, tree
+`5c329d6eaffda5a6a64ae98193b83d15a641aba8`. The pair requires the exact current
 catalog bytes, SHA-256
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 and the existing twelve-tool `hia_mcp_catalog.verify_native` contract. The current

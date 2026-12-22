@@ -1,0 +1,253 @@
+--- v2/PROTOCOL.json
++++ v3/PROTOCOL_DRAFT.json
+@@ -3,8 +3,8 @@
+     "bytes": 9988,
+     "sha256": "2e8d86f031e08ac0f4a12e134e01d289565909834942ac0dfdef2f5206af6312"
+   },
+-  "epoch": "pocket4-real9988-live-v8-payload-bridge-0b80-v2",
+-  "event": "wsp0b80-pocket4-f32-hia-payload-bridge-v2",
++  "epoch": "pocket4-real9988-live-v8-payload-bridge-0b80-v3",
++  "event": "wsp0b80-pocket4-f32-hia-payload-bridge-v3",
+   "failure_policy": "Preserve failure/UNKNOWN. Never replay unanswered tool calls or the execution key. Attempt only unattempted restore of confirmed forward artifact within13 calls. Host pointer fallback to unchanged generation0 is a failed event, never formal success. External termination may prevent cleanup; durable terminal and full final bytes are required.",
+   "inputs": [
+     {
+@@ -117,11 +117,13 @@
+     "h_cpu_quota_percent": 100,
+     "h_memory_max_bytes": 1610612736,
+     "h_timeout_seconds": 75,
+-    "mcp_cpu_hard": 12,
++    "inherited_file_size_hard_bytes": 67108864,
++    "inherited_file_size_soft_bytes": 2097152,
++    "mcp_cpu_hard": 25,
+     "mcp_cpu_soft": 10,
+     "mcp_tool_calls": 13,
+     "native_calls": 2,
+-    "python_cpu_hard": 12,
++    "python_cpu_hard": 25,
+     "python_cpu_soft": 10,
+     "python_file_bytes": 2097152,
+     "python_prewrite_aggregate_bytes": 4194304
+@@ -135,7 +137,7 @@
+     "bytes": 13728,
+     "sha256": "ea104b743083b218b6fefb059095fbf9a1009673db117813e2a4ab63125e2221"
+   },
+-  "native_load_authorized": true,
++  "native_load_authorized": false,
+   "native_quality_scope": {
+     "E6_evidence_reused_as_Pocket4_quality": false,
+     "NDU_priced": false,
+@@ -147,6 +149,54 @@
+     ]
+   },
+   "native_replacement_source": "Only actual HIA scalar return registers serialized to4 little-endian bytes feed forward/inverse MCP replacement_hex",
++  "nested_parser_resource_contract": {
++    "client_request_seconds": 5,
++    "counts_are_static_source_expectations_not_measured_subprocess_count": true,
++    "each_parser_address_space_soft_and_hard_bytes": 805306368,
++    "each_parser_core_soft_and_hard_bytes": 0,
++    "each_parser_cpu_soft_and_hard_seconds": 25,
++    "each_parser_fsize_soft_and_hard_bytes": 67108864,
++    "each_parser_nofile_soft_and_hard": 64,
++    "no_runtime_guard_relaxed": true,
++    "normal_success_parser_processes": 10,
++    "parser_parent_death_signal": "SIGKILL",
++    "parser_processes_are_sequential": true,
++    "reference_files": [
++      {
++        "bytes": 18615,
++        "git_blob": "c4ca13fde95ac5ab94cd7c4858d95a846cae9786",
++        "path": "reference/rea_model.published.rs",
++        "repository_path": "src/mcp/rea_model.rs",
++        "sha256": "de9c155ff4525cd232df1a9a9f1c7b76a3154426d9df21507ef9351d39015b31"
++      },
++      {
++        "bytes": 5399,
++        "git_blob": "79cbf4c48dd063b92b17d7b47e775614cba031e9",
++        "path": "reference/rea_model_worker.published.rs",
++        "repository_path": "src/mcp/rea_model_worker.rs",
++        "sha256": "eab6000c409775ed4f63b423463fb81013dbfd69911f2cb9b8c1f4315aa5fcee"
++      },
++      {
++        "bytes": 27551,
++        "git_blob": "3a2128513510f1c01ddf2c18d1d62106241a2186",
++        "path": "reference/rea_model_session.published.rs",
++        "repository_path": "src/mcp/rea_model_session.rs",
++        "sha256": "b1b9d7dd3c64b2bffe2103c9d28c1eaf349a26527b7d457f11fd09fbc348e095"
++      },
++      {
++        "bytes": 19861,
++        "git_blob": "af46af453495ff4f23a50c0a4eb317c80303e828",
++        "path": "reference/weight_artifact.published.rs",
++        "repository_path": "src/mcp/weight_artifact.rs",
++        "sha256": "6822c543eb3fdaef2694162f7ce0b056029bef8dd5424b880a113f0564651049"
++      }
++    ],
++    "reference_is_explanatory_not_binary_source_attestation": true,
++    "runtime_parser_wall_seconds": 30,
++    "source_commit_attested_for_actual_desktop_binary": false,
++    "source_reference_commit": "323844955219b62b509b3e8b7bf3c1507b053544",
++    "source_reference_repository": "TrillionniumFoundation/hepta-runtime"
++  },
+   "new_calls": {
+     "Actor": 0,
+     "DP": 0,
+@@ -161,7 +211,7 @@
+     1,
+     2
+   ],
+-  "operator_execution_authorized": true,
++  "operator_execution_authorized": false,
+   "pending_final_binding_only": [
+     "root approval; status and two authority flags only"
+   ],
+@@ -192,7 +242,7 @@
+       "sha256": "b0c6aa558f848a4c2459c1dc227f7c6f9cb7c3ea4b55d4d508a326f44970872b"
+     }
+   ],
+-  "prepared_launch_key": "wsp0b80-pocket4-f32-hia-payload-bridge-resource-v2-reviewed-once",
++  "prepared_launch_key": "wsp0b80-pocket4-f32-hia-payload-bridge-parser-resource-v3-reviewed-once",
+   "prohibited_changes_without_review": [
+     "source algorithms",
+     "budgets",
+@@ -229,41 +279,80 @@
+   },
+   "qualification_completed_before_transaction": true,
+   "qualifications_are_not_operator_loading_authority": true,
+-  "resource_accounting": "Parent and MCP per-process RLIMIT plusH cgroup memory andCPU quota;24CPU is a completed-event acceptance check, not a hard aggregate RLIMIT across descendants.8MiB sum coversPython output andconfirmed native artifact/manifest bytes; private immutable snapshot/audit overhead is reported outside that sum. Both stderr/stdout are bounded.",
++  "resource_accounting": "Parent and MCP CPU soft10/hard25; inherited file size soft2MiB/hard64MiB. Published Runtime parser resets its own CPU soft/hard25, FSIZE soft/hard64MiB, AS768MiB, NOFILE64 and CORE0. Runtime/config/guard unchanged; reference source is not binary build attestation. H cgroup covers parent, MCP and parser descendants at one CPU and1.5GiB, guard60s/H75s. Completed accounted CPU24 is a post-fsync acceptance gate, NOT a hard aggregate CPU cap. Python writer keeps prewrite4MiB and2MiB per file; combined confirmed terminal8MiB remains post-write acceptance. Immutable Runtime snapshot/audit overhead is separately reported. Successful transcript counts13 tools; source expects10 sequential parser processes, not new model forwards.",
+   "resource_revision": {
+-    "all_other_limits_equal": true,
+     "historical_preparation_sources_retained_not_reexecuted": true,
+     "new_isolated_root_epoch_and_operator_event": true,
+-    "new_parent_child_soft_hard": 512,
+-    "observed_old_parent_child_soft_hard": 128,
+-    "observed_required_descriptors": 309,
+-    "original_unknown_initialize_not_replayed": true,
+-    "prior_event": "wsp0b80-pocket4-f32-hia-payload-bridge-v1",
+-    "prior_job_id": "1a29c86f468-d253-8720",
++    "other_limits_and_scientific_inputs_unchanged": true,
++    "parent_and_runtime_cpu_hard_new": 25,
++    "parent_and_runtime_cpu_hard_old": 12,
++    "parent_and_runtime_cpu_soft_unchanged": 10,
++    "parent_and_runtime_fsize_hard_new": 67108864,
++    "parent_and_runtime_fsize_hard_old": 2097152,
++    "parent_and_runtime_fsize_soft_unchanged": 2097152,
++    "prior_event": "wsp0b80-pocket4-f32-hia-payload-bridge-v2",
++    "prior_job_id": "1a29c8d915f-d253-87db",
++    "prior_mcp_transcript": {
++      "bytes": 663580,
++      "sha256": "8c6e8055f2dbc2142e2175ea01cfcecb887d4f8f51ac5179b472dde8021382db"
++    },
+     "prior_output_manifest": {
+-      "bytes": 822,
+-      "sha256": "22632ab723857c7f12ef58e0c3a8721fc51aa889e6b0bb2ce70ad3fed1f16528"
++      "bytes": 838,
++      "sha256": "b92df0fc901830724768c13bbd4d17789535333c9660ca80c37721f94b1985c0"
+     },
+     "prior_protocol": {
+-      "bytes": 11777,
+-      "sha256": "05c3e06ea055f723941e65a44ff900ba9bc5024750f398dc7cec594e89c0a9bc"
++      "bytes": 12859,
++      "sha256": "f6f3f462eb4bc7dba03a1bf0e1edc33c261eb18aaaf830dee5629c33f79b6737"
+     },
+     "prior_result": {
+-      "bytes": 2851,
+-      "sha256": "4bed43cdea2908781175a01b71080bb51a9944bc2d0c42bfd30c0ddac0548231"
+-    },
+-    "prior_runtime_stderr": {
+-      "bytes": 227,
+-      "sha256": "1844f609a655f88aff065d0e62541809855bf79ea76285145fe880e8595f63bb"
++      "bytes": 3462,
++      "sha256": "d915e2653761607cc2b4b5510a1fc8386fdf0d5aa3133b6cc2fe2666f7c81148"
+     },
+     "prior_status": "FAILED_DURABLE_EXIT_1",
+-    "runtime_descriptor_guard_unchanged": true,
++    "runtime_internal_parser_limits_not_modified": true,
+     "stage_A_reexecution": false,
+-    "v1_parent_entire_9988_unchanged": true
+-  },
++    "v2_descriptor_guard_passed": true,
++    "v2_mcp_tools": 1,
++    "v2_native_calls": 0,
++    "v2_parent_entire_9988_unchanged": true,
++    "v2_parser_limit_failure_explicit": true
++  },
++  "resource_revision_history": [
++    {
++      "all_other_limits_equal": true,
++      "historical_preparation_sources_retained_not_reexecuted": true,
++      "new_isolated_root_epoch_and_operator_event": true,
++      "new_parent_child_soft_hard": 512,
++      "observed_old_parent_child_soft_hard": 128,
++      "observed_required_descriptors": 309,
++      "original_unknown_initialize_not_replayed": true,
++      "prior_event": "wsp0b80-pocket4-f32-hia-payload-bridge-v1",
++      "prior_job_id": "1a29c86f468-d253-8720",
++      "prior_output_manifest": {
++        "bytes": 822,
++        "sha256": "22632ab723857c7f12ef58e0c3a8721fc51aa889e6b0bb2ce70ad3fed1f16528"
++      },
++      "prior_protocol": {
++        "bytes": 11777,
++        "sha256": "05c3e06ea055f723941e65a44ff900ba9bc5024750f398dc7cec594e89c0a9bc"
++      },
++      "prior_result": {
++        "bytes": 2851,
++        "sha256": "4bed43cdea2908781175a01b71080bb51a9944bc2d0c42bfd30c0ddac0548231"
++      },
++      "prior_runtime_stderr": {
++        "bytes": 227,
++        "sha256": "1844f609a655f88aff065d0e62541809855bf79ea76285145fe880e8595f63bb"
++      },
++      "prior_status": "FAILED_DURABLE_EXIT_1",
++      "runtime_descriptor_guard_unchanged": true,
++      "stage_A_reexecution": false,
++      "v1_parent_entire_9988_unchanged": true
++    }
++  ],
+   "reviewed_source_draft_sha256": "2343a39000b3503c7223505af2536e309777eb1da960a79a57b0de10ae777645",
+   "rollback_contract": "one HIA-produced inverse word through MCP patch, independently official restore of forward artifact; both whole9988 bytes must equal transaction parent",
+-  "root": "/tmp/wsp0b80-runtime-admission-20261221-v1/pocket4_hia_payload_v2",
++  "root": "/tmp/wsp0b80-runtime-admission-20261221-v1/pocket4_hia_payload_v3",
+   "rpc_accounting": {
+     "normal_initialize_and_tools_list": 2,
+     "normal_initialized_notifications": 1,
+@@ -309,14 +398,14 @@
+   "source_scope": "exact existing desktop F32 runtime; no runtime/config/root mutation; one current-child copied adapter; independent of READ49/196 F64",
+   "sources": [
+     {
+-      "bytes": 3375,
++      "bytes": 3468,
+       "path": "launch.py",
+-      "sha256": "75c57b2985c554707b34ecd4135776f67e4d565e504798352f3b9c113f5589c6"
++      "sha256": "784c65fa67f137330de151474291869fd6ca32c2236b2ff5e6204c12e8dd741c"
+     },
+     {
+       "bytes": 5705,
+       "path": "common.py",
+-      "sha256": "42933a0d9be76b36c2919e4b449f8710eda33dfb85e54f21c6f97509012dc01e"
++      "sha256": "d7a9c195fa7d175ee156a3d2ebcda7b231401cd93fa82400e0da6b4bffb2d25f"
+     },
+     {
+       "bytes": 3482,
+@@ -324,9 +413,9 @@
+       "sha256": "831a72aa0c0913ad22f3669ed583ccf5e5ffa2d98597f84d1be007ae5b1ad027"
+     },
+     {
+-      "bytes": 6447,
++      "bytes": 6457,
+       "path": "mcp_bounded.py",
+-      "sha256": "8d5e2c4bcd8ac8e6913a340c67a9a6fd71dfaed762d0a7d17a72962e3ac3d04d"
++      "sha256": "02fbec2e993ebd1faecdb2ffca51cd6845959ea815f86f0bcb48071a0c4640ff"
+     },
+     {
+       "bytes": 7008,
+@@ -340,7 +429,7 @@
+     }
+   ],
+   "state_root": "/tmp/wsp0b80-runtime-admission-20261221-v1/controller-state",
+-  "status": "FROZEN_FOR_ONE_REVIEWED_OPERATOR_EVENT",
++  "status": "DRAFT_PENDING_NESTED_PARSER_RESOURCE_REVIEW",
+   "transaction_parent": {
+     "bytes": 9988,
+     "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"

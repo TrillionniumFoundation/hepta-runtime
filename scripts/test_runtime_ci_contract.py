@@ -17,6 +17,7 @@ GUARD_SUITES = (
     "test_source_byte_boundary.py",
     "test_qualification_path_fence.py",
     "test_local_qualification.py",
+    "test_sync_hia_catalog.py",
 )
 
 
@@ -90,6 +91,8 @@ class RuntimeCiContractTests(unittest.TestCase):
 
     def test_guard_regressions_run_in_each_lane(self):
         for lane, source in self.lanes.items():
+            with self.subTest(lane=lane, gate="generated HIA catalog"):
+                self.assertEqual(source.count("/usr/bin/python3 -B scripts/sync_hia_catalog.py --check"), 1)
             for name in GUARD_SUITES:
                 with self.subTest(lane=lane, suite=name):
                     command = f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v"
@@ -139,6 +142,9 @@ class RuntimeCiContractTests(unittest.TestCase):
             f"rustup component add rustfmt clippy --toolchain {RUST_VERSION}",
             f"cargo install --locked --version '={NEXTEST_VERSION}' cargo-nextest",
             "/usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v",
+            "/usr/bin/python3 -B scripts/test_hia_source_pair.py -v",
+            "/usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v",
+            "/usr/bin/python3 -B scripts/sync_hia_catalog.py --check",
             "cargo fmt --all -- --check",
             "cargo build --locked --all-features --release --bins --examples",
         ):
@@ -188,6 +194,9 @@ class RuntimeCiContractTests(unittest.TestCase):
             f"rustup component add rustfmt clippy --toolchain {RUST_VERSION}",
             f"cargo install --locked --version '={NEXTEST_VERSION}' cargo-nextest",
             "/usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v",
+            "/usr/bin/python3 -B scripts/test_hia_source_pair.py -v",
+            "/usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v",
+            "/usr/bin/python3 -B scripts/sync_hia_catalog.py --check",
             "cargo fmt --all -- --check",
             "cargo build --locked --all-features --release --bins --examples",
         ):
