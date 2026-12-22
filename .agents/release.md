@@ -165,6 +165,19 @@ external system dependencies. This avoids modifying a shared world-writable
 toolcache executable while retaining both original `07022` admission checks.
 Its raw receipt and refusal controls are retained; preparation is not an
 installed MCP result. The original job and component budgets remain unchanged.
+Both private-release preparation steps explicitly select
+`--derive-timestamp-pyc`, while the preparer's default command still preserves
+all copied cache bytes. The original prefix controls run unchanged, followed by
+`tests/test_hia_private_timestamp_cache.py`. Only existing stale timestamp caches
+that map to the same interpreter's original source files are recompiled, at their
+recorded optimization levels, by the actual bound private interpreter. Complete
+original cache bodies are retained before any private cache can change. The
+separate plan, request, child receipt/raw streams and complete original/derived
+cache bytes are included in both original always-upload evidence whitelists.
+Source and native-library bytes remain unchanged. Copy, ELF derivation, optional
+cache derivation and probes share the original 120 seconds. This explicit
+selection still requires that candidate's actual prefix, cold and installed MCP
+gates; source controls and copied-byte metadata do not grant those results.
 See `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Historical Mac activation and its eleven
 tool release-lock protocol are unchanged. Outputs are private Actions artifacts;
 the new PR trigger does not deploy or publish a service.
