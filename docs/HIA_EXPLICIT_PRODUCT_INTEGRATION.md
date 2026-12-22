@@ -10,7 +10,7 @@ replace a cancelled original run or qualify the common gate by itself.
 ## Exact source pair and automatic entry
 
 The workflow fixes Hepta to
-`1191e97565d56da88775bf3965964d4b8b9eb097`. Runtime is the actual pull request
+`da1756d9ee9a7b60e6418c8b63ab43edc07a093d`. Runtime is the actual pull request
 head for a PR event and the event's immutable commit for a push. Both jobs
 check out those exact sources, and Runtime uses `fetch-depth: 0` so the scalar
 driver can check its required product ancestry without fetching during
