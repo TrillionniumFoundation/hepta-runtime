@@ -1,0 +1,46 @@
+--- frozen-base/stage_continuation.py
++++ control/stage_continuation.py
+@@ -13,7 +13,7 @@
+ import time
+ import stage_phase_receipts as phases
+ import stage_registered_runner as registered
+-from stage_failure_evidence import (PINS, ContinuationError, need, canonical,
++from stage_failure_evidence import (pins_for, ContinuationError, need, canonical,
+                                     digest, validate_failure, original_worker_ended)
+ 
+ SCHEMA = "hepta-colab-complete-stage-continuation-v1"
+@@ -145,6 +145,8 @@
+         need(record.get("profile_path") == str(expected_profile), "STAGE_CONTINUATION_ORIGINAL_PROFILE_PATH")
+         profile = adapter.Profile(**manager_api.private_read(expected_profile))
+         manager_api.resources.verify_profile(record, profile)
++        need(getattr(profile, "resource_contract", None) is None,
++             "STAGE_CONTINUATION_PRIVATE_PROFILE_REQUIRED")
+         need(profile.fingerprint == record["profile_hash"]
+              and profile.state_file == str(bootstrap / "credentials" / "sessions.json")
+              and isinstance(profile.expected_account_email, str)
+@@ -154,17 +156,18 @@
+                  ("session_id", "client_session_id"), ("session_name", "session_name"))),
+              "STAGE_CONTINUATION_ORIGINAL_PROFILE_IDENTITY")
+         original, release_binding = registered.resolve_for_stage(adapter, root, record["account_email"], job_id)
+-        sources = {}
+-        for name, expected in PINS.items():
+-            raw = registered.router._read_file(original.RUNNER.parent / name)
+-            need(digest(raw) == expected, "STAGE_CONTINUATION_ORIGINAL_SOURCE_CHANGED")
+-            sources[name] = raw
+-        need(digest(Path(phases.__file__).read_bytes()) == PINS["stage_phase_receipts.py"],
+-             "STAGE_CONTINUATION_PHASE_VERIFIER_CHANGED")
+         with locked_original_ledger(original, root) as db:
+             row = db.execute("SELECT * FROM jobs WHERE job_id=?", (job_id,)).fetchone()
+             need(row is not None, "STAGE_CONTINUATION_ORIGINAL_JOB_MISSING")
+             job = original.Ledger.decoded(row)
++            pins = pins_for(job)
++            sources = {}
++            for name, expected in pins.items():
++                raw = registered.router._read_file(original.RUNNER.parent / name)
++                need(digest(raw) == expected, "STAGE_CONTINUATION_ORIGINAL_SOURCE_CHANGED")
++                sources[name] = raw
++            need(digest(Path(phases.__file__).read_bytes()) == pins["stage_phase_receipts.py"],
++                 "STAGE_CONTINUATION_PHASE_VERIFIER_CHANGED")
+             need(job.get("idempotency_key") == key and job["profile_hash"] == profile.fingerprint
+                  and all(job[k] == getattr(profile, k) for k in ("endpoint", "kernel_id", "session_id"))
+                  and job["remote_dir"] == profile.remote_root + "/" + job_id,

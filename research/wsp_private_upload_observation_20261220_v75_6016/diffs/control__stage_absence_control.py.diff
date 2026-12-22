@@ -1,0 +1,42 @@
+--- frozen-base/stage_absence_control.py
++++ control/stage_absence_control.py
+@@ -6,7 +6,7 @@
+ from pathlib import Path
+ import copy
+ import time
+-from stage_failure_evidence import PINS, need, digest, validate_failure, original_worker_ended
++from stage_failure_evidence import pins_for, need, digest, validate_failure, original_worker_ended
+ from stage_continuation import locked_original_ledger
+ import stage_phase_receipts as phases
+ import stage_registered_runner as registered
+@@ -33,6 +33,8 @@
+         need(record.get("profile_path") == str(expected_profile), "STAGE_ABSENCE_ORIGINAL_PROFILE_PATH")
+         profile = adapter.Profile(**manager_api.private_read(expected_profile))
+         manager_api.resources.verify_profile(record, profile)
++        need(getattr(profile, "resource_contract", None) is None,
++             "STAGE_ABSENCE_PRIVATE_PROFILE_REQUIRED")
+         need(profile.fingerprint == record["profile_hash"]
+              and profile.state_file == str(bootstrap / "credentials" / "sessions.json")
+              and isinstance(profile.expected_account_email, str)
+@@ -42,15 +44,16 @@
+                  ("session_id", "client_session_id"), ("session_name", "session_name"))),
+              "STAGE_ABSENCE_ORIGINAL_PROFILE_IDENTITY")
+         original, release_binding = registered.resolve_for_stage(adapter, root, record["account_email"], job_id)
+-        for name, expected in PINS.items():
+-            need(digest(registered.router._read_file(original.RUNNER.parent / name)) == expected,
+-                 "STAGE_ABSENCE_ORIGINAL_SOURCE_CHANGED")
+-        need(digest(Path(phases.__file__).read_bytes()) == PINS["stage_phase_receipts.py"],
+-             "STAGE_ABSENCE_PHASE_VERIFIER_CHANGED")
+         with locked_original_ledger(original, root) as db:
+             row = db.execute("SELECT * FROM jobs WHERE job_id=?", (job_id,)).fetchone()
+             need(row is not None, "STAGE_ABSENCE_ORIGINAL_JOB_MISSING")
+             job = original.Ledger.decoded(row)
++            pins = pins_for(job)
++            for name, expected in pins.items():
++                need(digest(registered.router._read_file(original.RUNNER.parent / name)) == expected,
++                     "STAGE_ABSENCE_ORIGINAL_SOURCE_CHANGED")
++            need(digest(Path(phases.__file__).read_bytes()) == pins["stage_phase_receipts.py"],
++                 "STAGE_ABSENCE_PHASE_VERIFIER_CHANGED")
+             need(job["remote_dir"] == profile.remote_root + "/" + job_id, "STAGE_ABSENCE_ORIGINAL_NAMESPACE")
+             # Any independently durable continuation intent means an additional
+             # effect may exist, regardless of the old observational phase log.

@@ -1,0 +1,50 @@
+{
+  "schema": "independent-upload-observer-static-review-v75",
+  "verdict": "PASS_FOR_FIXED_PINNED_ADAPTER_INPUTS",
+  "source_bindings": [
+    {
+      "path": "hia_private_upload_observation_v75/source/stage_upload_diagnostics.py",
+      "bytes": 7798,
+      "sha256": "16a44081f282c8ce38eb0a68d7c1c86cc850fea8aab1a668954b4eab5ac4edb5"
+    },
+    {
+      "path": "hia_private_upload_observation_v75/candidate/job/stage_phase_receipts.py",
+      "bytes": 14626,
+      "sha256": "0d7a935f3ff89a6fdf796e14d2b2225ccca4a421115f283daf455528ed9504c4"
+    },
+    {
+      "path": "hia_private_upload_observation_v75/candidate/job/hepta_colab.py",
+      "bytes": 61273,
+      "sha256": "ec12ada34cd268bc501ff94ebe28d8f49cc50bd624cdb7c723b14ce77447507d"
+    }
+  ],
+  "review_scope": [
+    "complete observer source",
+    "phase binding constructor",
+    "actual HTTP status injection and timeout arguments",
+    "put_once exception preservation call site"
+  ],
+  "constraints": [
+    "fixed adapter-generated binding and payload",
+    "verified owned private journal directory",
+    "fixed source file",
+    "no arbitrary hostile exception objects or same-UID adversary guarantee",
+    "no fsync total-wall guarantee"
+  ],
+  "accepted_behavior": [
+    "8 nodes, 24 edges, depth 4, at most 4 exception args",
+    "only exception type identifiers, signed 32-bit errno and annotated HTTP status 100..599 retained",
+    "no exception str/repr/traceback, request URL, response body or headers retained",
+    "best-effort helper catches BaseException; call site additionally protects observation and bare-raises original",
+    "new diagnostic artifact does not rewrite phase-v1 history or authorize retry/science"
+  ],
+  "qualified_limits": [
+    "whole journal.binding serialized; upstream constructor supplies whitelist",
+    "32 KiB size checked after canonical encoding",
+    "source read and fsync lack independent wall bound",
+    "final O_NOFOLLOW does not by itself defeat same-UID parent-directory TOCTOU"
+  ],
+  "executed_tests": 0,
+  "cloud_calls": 0,
+  "source_mutations": 0
+}
