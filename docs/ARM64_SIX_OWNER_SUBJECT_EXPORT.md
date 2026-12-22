@@ -27,6 +27,8 @@ cold, both original target producers and the retained-subject device consumer
 must qualify that recorded pair. Earlier rows and observations below retain
 their own source identities.
 
+## Previous producer observations
+
 The original ARM producer attempts for Runtime
 `20d53862ccc10effe84612f248a9514c752c30e2` and Hepta
 `1c85f6154f774ded300f8bdedad584b4d26944ae` did not complete within
