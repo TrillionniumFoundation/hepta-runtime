@@ -1026,6 +1026,79 @@ raise SystemExit(1)
 
 
 class ManagerQualificationTests(unittest.TestCase):
+    def manager_cleanup(self, unit, *, must_not_stop=False):
+        import qualify_worker as worker
+        runtime = Path(__file__).resolve().parents[3]
+        manager = worker.manager_namespace(
+            (runtime/"src/mcp/runtime/hia_worker_system_manager.py").read_text())
+        parent = "hiaworker" + "3" * 32 + ".slice"
+        request = {"system_manager_owner":{"parent_unit":parent},
+            "unit":"hepta-runtime-job-fixture-incomplete_cleanup",
+            "job_id":"fixture-incomplete_cleanup","launch_nonce":"e"*32}
+        before = {"Id":parent,"LoadState":"loaded","ActiveState":"active",
+            "SubState":"active","ControlGroup":"/"+parent,"InvocationID":"4"*32,
+            "StopWhenUnneeded":"no","FragmentPath":"","SourcePath":"",
+            "DropInPaths":"","Transient":"no"}
+        after = {**before,"ActiveState":"inactive","SubState":"dead",
+            "ControlGroup":"","InvocationID":""}
+        stopped = []
+        def stop(operation, name, deadline, *, request):
+            self.assertFalse(must_not_stop,"unbound observation reached a management command")
+            self.assertEqual(operation,"stop")
+            stopped.append(name)
+        with patch.object(manager,"show",side_effect=[before,unit,before,after]) as show, \
+            patch.object(manager,"control",side_effect=stop), \
+            patch.object(manager,"open_cgroup",side_effect=FileNotFoundError(2,"absent fixture")):
+            result = worker.cleanup_manager_fixture(manager,request,{"manager":before},
+                {"invocation_id":"d"*32},None)
+        self.assertEqual([call.args[0] for call in show.call_args_list],
+            [parent,request["unit"]+".service",parent,parent])
+        self.assertTrue(all(call.kwargs["request"] is request for call in show.call_args_list))
+        return result,stopped
+
+    def test_absent_service_teardown_supplies_original_incomplete_cleanup_evidence(self):
+        for scope in ("system-manager-owned-parent-v1","system-manager-owned-parent-sudo-n-v1"):
+            value = manager_report_fixture(scope)
+            row = value["cases"][4]
+            absent = {**row["unit_after"],"LoadState":"not-found","InvocationID":"",
+                "ActiveState":"inactive","MainPID":"0","ControlGroup":""}
+            cleanup,stopped = self.manager_cleanup(absent)
+            self.assertEqual(stopped,["hiaworker"+"3"*32+".slice"])
+            self.assertTrue(cleanup["unit_absent"])
+            self.assertTrue(cleanup["no_replacement_cleanup"])
+            self.assertFalse(cleanup["service_stopped"])
+            self.assertEqual(cleanup["service_before"],absent)
+            self.assertFalse(cleanup["lease_release_authorized"])
+            self.assertFalse(cleanup["held_descriptor_removal_proved"])
+            row.update(unit_after=deepcopy(absent),cleanup=cleanup,
+                terminal={"child_spawned":True,"output_complete":False,"status_authoritative":False})
+            self.assertEqual(gate.assess_formal(value)["retained_negative_leases"],5)
+            self.assertEqual(gate.assess_manager_formal(value,scope)["retained_negative_leases"],5)
+
+    def test_loaded_service_teardown_cannot_claim_absence_from_missing_cgroup_paths(self):
+        row = manager_report_fixture()["cases"][4]
+        for original_invocation in (True,False):
+            unit = {**row["unit_after"],"MainPID":"0","ActiveState":"inactive","ControlGroup":""}
+            if not original_invocation:unit["InvocationID"] = ""
+            cleanup,stopped = self.manager_cleanup(unit)
+            expected = ([row["unit"]] if original_invocation else [])+["hiaworker"+"3"*32+".slice"]
+            self.assertEqual(stopped,expected)
+            self.assertFalse(cleanup["unit_absent"])
+            self.assertFalse(cleanup["no_replacement_cleanup"])
+            self.assertEqual(cleanup["service_before"],unit)
+            self.assertEqual(cleanup["service_stopped"],original_invocation)
+            self.assertFalse(cleanup["lease_release_authorized"])
+            self.assertFalse(cleanup["held_descriptor_removal_proved"])
+
+    def test_absent_service_teardown_rejects_foreign_or_live_unit_observations(self):
+        row = manager_report_fixture()["cases"][4]
+        absent = {**row["unit_after"],"LoadState":"not-found","InvocationID":"",
+            "ActiveState":"inactive","MainPID":"0","ControlGroup":""}
+        for field,changed in (("InvocationID","f"*32),("ActiveState","active"),
+            ("MainPID","123"),("ControlGroup","/replacement")):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.manager_cleanup({**absent,field:changed},must_not_stop=True)
+
     def test_same_original_eight_controls_are_required_for_each_explicit_manager(self):
         for scope in ("system-manager-owned-parent-v1","system-manager-owned-parent-sudo-n-v1"):
             value = manager_report_fixture(scope)

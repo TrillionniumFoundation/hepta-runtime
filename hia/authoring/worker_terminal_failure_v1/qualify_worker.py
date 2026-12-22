@@ -338,6 +338,7 @@ def cleanup_manager_fixture(manager,request,created,origin,release):
     service=request["unit"]+".service"
     unit=manager.show(service,manager.UNIT_PROPERTIES,deadline,request=request)
     service_stopped=False
+    unit_absent=False
     if unit["InvocationID"]:
         require(origin is not None and unit["InvocationID"]==origin["invocation_id"]
             and unit["Description"]=="Hepta Runtime job "+request["job_id"]+" "+request["launch_nonce"]
@@ -347,6 +348,7 @@ def cleanup_manager_fixture(manager,request,created,origin,release):
     else:
         require(unit["ActiveState"]=="inactive" and unit["MainPID"]=="0"
             and unit["ControlGroup"]=="","unbound fixture service is still active")
+        unit_absent=unit["LoadState"]=="not-found"
     # Only the captured parent invocation is stopped. These later observations
     # are fixture cleanup, never substitutes for the keeper's original FDs.
     same=manager.show(parent,manager.PARENT_PROPERTIES,deadline,request=request)
@@ -367,7 +369,8 @@ def cleanup_manager_fixture(manager,request,created,origin,release):
     return {"test_teardown_performed":True,"test_teardown_confirmed":True,
         "lease_release_authorized":False,"held_descriptor_removal_proved":False,
         "parent_unit":parent,"parent_invocation":invocation,"before":before,"after":after,
-        "service_stopped":service_stopped,"original_paths_absent":absent}
+        "service_before":unit,"service_stopped":service_stopped,"unit_absent":unit_absent,
+        "no_replacement_cleanup":unit_absent and not service_stopped,"original_paths_absent":absent}
 
 def run_case(case,args,sources,launcher,closure):
     scope=source_profiles.manager_scope(getattr(args,"source_profile",source_profiles.CURRENT))
