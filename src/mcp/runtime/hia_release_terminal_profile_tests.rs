@@ -81,6 +81,34 @@ fn fixture() -> Capture {
 	}
 }
 
+#[test]
+fn existing_sudo_profile_requires_its_exact_original_frozen_scope() {
+	let mut selected = fixture();
+	let profile = Profile::SameBootSystemManagerOwnedParentSudoNV1;
+	selected.selection.profile = profile;
+	replace_manifest(&mut selected, |value| {
+		value["profile"] = serde_json::to_value(profile).unwrap();
+		value["compiler_sha256"] = json!(CURRENT_COMPILER_IMAGE_SHA256);
+	});
+	selected.configuration().unwrap();
+	let mut owner = super::super::hia_release_ledger::tests::owner();
+	owner.terminal = Some(selected.clone());
+	owner.manager_scope = Some(ManagerScope::SystemManagerOwnedParentV1);
+	assert!(owner.validate().is_err());
+	owner.manager_scope = selected.selection.profile.manager_scope();
+	owner.validate().unwrap();
+	let raw = serde_json::to_vec(&owner).unwrap();
+	let restored: super::super::hia_release_owner::FrozenOwner =
+		serde_json::from_slice(&raw).unwrap();
+	assert_eq!(
+		restored.manager_scope,
+		Some(ManagerScope::SystemManagerOwnedParentSudoNV1)
+	);
+	assert_eq!(restored.terminal, owner.terminal);
+	assert_eq!(source_bundle_for(&selected).as_object().unwrap().len(), 7);
+	assert_eq!(source_bundle().as_object().unwrap().len(), 6);
+}
+
 fn replace_manifest(capture: &mut Capture, change: impl FnOnce(&mut serde_json::Value)) {
 	let mut value: serde_json::Value = serde_json::from_str(&capture.manifest_json).unwrap();
 	change(&mut value);

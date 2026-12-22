@@ -10,6 +10,7 @@ from __future__ import annotations
 CURRENT = "current"
 HISTORICAL = "historical-e813"
 SYSTEM_MANAGER = "current-system-manager-owned-parent"
+SYSTEM_MANAGER_SUDO_N = "current-system-manager-owned-parent-sudo-n"
 SOURCE_PROFILES = {
     HISTORICAL: {
         "core": "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9",
@@ -20,7 +21,7 @@ SOURCE_PROFILES = {
         "compiler_image_sha256": "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
     },
     CURRENT: {
-        "core": "1c85f6154f774ded300f8bdedad584b4d26944ae",
+        "core": "7f157455a5de6775fee9a9decb638f284bc83958",
         "terminal_profile": "same-boot-native-terminal-development-v2",
         "compiler_source_bytes": 468872,
         "compiler_source_sha256": "30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35",
@@ -31,6 +32,10 @@ SOURCE_PROFILES = {
 SOURCE_PROFILES[SYSTEM_MANAGER] = {
     **SOURCE_PROFILES[CURRENT],
     "terminal_profile": "same-boot-system-manager-owned-parent-development-v1",
+}
+SOURCE_PROFILES[SYSTEM_MANAGER_SUDO_N] = {
+    **SOURCE_PROFILES[CURRENT],
+    "terminal_profile": "same-boot-system-manager-owned-parent-sudo-n-development-v1",
 }
 BRIDGE_PATHS = (
     "hepta/hia_loaded_source.py",
@@ -48,6 +53,12 @@ def selected(name=CURRENT):
     if type(name) is not str or name not in SOURCE_PROFILES:
         raise ValueError("an explicit fixed Worker source profile is required")
     return dict(SOURCE_PROFILES[name])
+
+
+def manager_scope(name=CURRENT):
+    selected(name)
+    return {SYSTEM_MANAGER: "system-manager-owned-parent-v1",
+        SYSTEM_MANAGER_SUDO_N: "system-manager-owned-parent-sudo-n-v1"}.get(name)
 
 
 def compiler_profile(image_sha256):

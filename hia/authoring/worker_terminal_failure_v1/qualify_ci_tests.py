@@ -71,6 +71,52 @@ def report_fixture():
     }
 
 
+def manager_report_fixture(scope="system-manager-owned-parent-sudo-n-v1"):
+    """Accounting fixture only; never an execution or descriptor receipt."""
+    value = report_fixture()
+    value.update(manager_scope=scope,source_sha256={"manager":"1"*64},source_closure_sha256="2"*64)
+    for row in value["cases"]:
+        parent = "hiaworker" + "3" * 32 + ".slice"
+        invocation = "4" * 32
+        initial = {"directory":{"device":1,"inode":2,"mode":0o40755,"mount_id":5,
+            "link":"/sys/fs/cgroup/"+parent},
+            "events_fd":{"device":1,"inode":3,"mode":0o100444,"mount_id":5,
+                "link":"/sys/fs/cgroup/"+parent+"/cgroup.events"},
+            "events":{"populated":"0"}}
+        row["origin"]["supervisor_uid"] = 1001
+        row["unit_loaded"]["origin"] = deepcopy(row["origin"])
+        row["manager_scope"] = scope
+        row["manager_owner"] = {"scope":scope,"uid":1001,"gid":1002,"parent_unit":parent,
+            "authority":{"schema":"hepta.hia.worker-existing-sudo-authority.v1",
+                "manager_source_sha256":"1"*64,"source_closure_sha256":"2"*64,
+                "sudo":{"path":"/usr/bin/sudo","uid":0,"gid":0,"mode":0o4755,"bytes":17}}}
+        row["original_parent_created"] = {"manager":{"Id":parent,"InvocationID":invocation},
+            "initial":deepcopy(initial)}
+        row["cleanup"] = {"lease_release_authorized":False,"test_teardown_performed":False}
+        if row["case"] in gate.CASES[:3]:
+            observed = {"manager":{"InvocationID":invocation},
+                "kernel":{**deepcopy(initial),"state":"retained_empty_original"}}
+            removed = {**deepcopy(initial),"state":"removed_original_kernel_object",
+                "events_read_errno":19,"original_path_errno":2}
+            removed["directory"]["link"] += " (deleted)"
+            cleanup = {"schema":"hepta.hia.worker-owned-parent-cleanup.v1","manager_scope":scope,
+                "cleanup_complete":True,"cleanup_errors":[],"parent_unit":parent,
+                "parent_invocation":invocation,"unit_invocation":row["origin"]["invocation_id"],
+                "initial":initial,"terminal_zero":[deepcopy(observed),deepcopy(observed)],
+                "before_cleanup_zero":deepcopy(observed),"removed":{"kernel":removed}}
+            proof = {"manager_scope":scope,"owned_parent_cleanup":cleanup}
+            raw = json.dumps(proof,sort_keys=True,separators=(",",":"))+"\n"
+            row["release"].update(manager_scope=scope,proof_json=raw,proof_sha256=gate.digest(raw.encode()),
+                owned_parent_cleanup=deepcopy(cleanup))
+            row["same_owner_readback"] = deepcopy(row["release"])
+            row["same_owner_readback"]["changed"] = False
+        else:
+            row["retained_after_test_teardown"] = True
+            row["cleanup"].update(test_teardown_performed=True,test_teardown_confirmed=True,
+                held_descriptor_removal_proved=False)
+    return value
+
+
 def git_fixture(root):
     repository = root / "source"
     repository.mkdir()
@@ -979,8 +1025,124 @@ raise SystemExit(1)
             self.assertEqual((output / "formal-worker.log").read_bytes(), b"original timeout\n")
 
 
+class ManagerQualificationTests(unittest.TestCase):
+    def test_same_original_eight_controls_are_required_for_each_explicit_manager(self):
+        for scope in ("system-manager-owned-parent-v1","system-manager-owned-parent-sudo-n-v1"):
+            value = manager_report_fixture(scope)
+            original = deepcopy(value)
+            result = gate.assess_manager_formal(value,scope)
+            self.assertEqual(value,original)
+            self.assertEqual(result["actual_sealed_fixture_worker_exec_cases"],8)
+            self.assertEqual(result["same_original_keeper_terminal_releases"],3)
+            self.assertEqual(result["retained_negative_leases"],5)
+            self.assertEqual(result["owned_parent_cleanup_before_release_cases"],3)
+            self.assertFalse(result["full_hia_business_worker_qualified"])
+            for changed in (dict(value,cases=value["cases"][:-1]),
+                dict(value,cases=list(reversed(value["cases"]))),
+                dict(value,expected_exec_refusal_cases=["exec_refused"])):
+                with self.assertRaises(ValueError):gate.assess_manager_formal(changed,scope)
+
+    def test_held_descriptor_and_three_zero_boundaries_survive_self_consistent_proof_bytes(self):
+        changes = (
+            lambda x:x.update(cleanup_complete=False),
+            lambda x:x["cleanup_errors"].append("stop failed"),
+            lambda x:x["terminal_zero"].pop(),
+            lambda x:x["terminal_zero"][0]["kernel"]["events"].update(populated="1"),
+            lambda x:x["before_cleanup_zero"]["kernel"]["events"].update(populated="1"),
+            lambda x:x["terminal_zero"][1]["kernel"]["events_fd"].update(inode=99),
+            lambda x:x["removed"]["kernel"].update(events_read_errno=13),
+            lambda x:x["removed"]["kernel"].update(original_path_errno=13),
+            lambda x:x["removed"]["kernel"]["directory"].update(inode=99),
+            lambda x:x.update(parent_invocation="5"*32),
+        )
+        for change in changes:
+            value = manager_report_fixture()
+            row = value["cases"][0]
+            cleanup = deepcopy(row["release"]["owned_parent_cleanup"])
+            change(cleanup)
+            proof = {"manager_scope":value["manager_scope"],"owned_parent_cleanup":cleanup}
+            raw = json.dumps(proof,sort_keys=True,separators=(",",":"))+"\n"
+            for name in ("release","same_owner_readback"):
+                row[name].update(owned_parent_cleanup=deepcopy(cleanup),proof_json=raw,
+                    proof_sha256=gate.digest(raw.encode()))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_scope_source_executable_and_worker_identity_cannot_drift(self):
+        for target,field,changed in (("row","manager_scope","system-manager-owned-parent-v1"),
+            ("owner","uid",0),("owner","scope","system-manager-owned-parent-v1"),
+            ("authority","manager_source_sha256","7"*64),
+            ("authority","source_closure_sha256","8"*64),
+            ("sudo","uid",1001),("sudo","mode",0o4777),("sudo","path","/other/sudo")):
+            value = manager_report_fixture()
+            row = value["cases"][0]
+            targets = {"row":row,"owner":row["manager_owner"],
+                "authority":row["manager_owner"]["authority"],"sudo":row["manager_owner"]["authority"]["sudo"]}
+            targets[target][field] = changed
+            with self.subTest(target=target,field=field), self.assertRaises(ValueError):
+                gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_test_teardown_never_substitutes_for_positive_release_or_retained_negative(self):
+        for positive in (True,False):
+            value = manager_report_fixture()
+            row = value["cases"][0 if positive else 3]
+            if positive:row["cleanup"]["test_teardown_performed"] = True
+            else:row["retained_after_test_teardown"] = False
+            with self.assertRaises(ValueError):gate.assess_manager_formal(value,value["manager_scope"])
+        value = manager_report_fixture()
+        value["cases"][3]["cleanup"]["held_descriptor_removal_proved"] = True
+        with self.assertRaises(ValueError):gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_root_environment_refuses_before_source_or_manager_probe(self):
+        with patch.object(gate.os,"getuid",return_value=0), patch.object(gate.os,"geteuid",return_value=0), \
+            patch.object(gate.subprocess,"run") as run:
+            value = gate.manager_environment_probe(Path("/never-read"),gate.source_profiles.SYSTEM_MANAGER_SUDO_N)
+        self.assertEqual(value["status"],"ENVIRONMENT_UNAVAILABLE")
+        self.assertFalse(value["management_authority_verified"])
+        self.assertFalse(value["security_policy_changed"])
+        run.assert_not_called()
+
+    def test_source_closure_keeps_original_six_and_bounds_new_actual_launcher(self):
+        import qualify_worker as worker
+        runtime = Path(__file__).resolve().parents[3]
+        original,old_launcher = worker.source_closure(runtime)
+        self.assertEqual(len(original),6)
+        for profile in (gate.source_profiles.SYSTEM_MANAGER,gate.source_profiles.SYSTEM_MANAGER_SUDO_N):
+            sources,launcher = worker.source_closure(runtime,profile)
+            self.assertEqual(len(sources),7)
+            self.assertLessEqual(len(launcher.encode())+1,128*1024)
+            self.assertNotEqual(launcher,old_launcher)
+            for name in ("native","protocol","directory","capture","terminal"):
+                self.assertEqual(sources[name],original[name])
+            manager = worker.manager_namespace(sources["manager"])
+            self.assertEqual(manager.SOURCE_SHA256,gate.digest(sources["manager"].encode()))
+            self.assertEqual(manager.PROFILE_SCOPES[gate.source_profiles.selected(profile)["terminal_profile"]],
+                gate.source_profiles.manager_scope(profile))
+        self.assertEqual(worker.source_closure(runtime),(original,old_launcher))
+
+    def test_workflow_selects_new_scope_separately_and_keeps_both_original_os_routes(self):
+        runtime = Path(__file__).resolve().parents[3]
+        workflow = (runtime/".github/workflows/hia-worker-terminal-native.yml").read_text()
+        original,selected = workflow.split("  owned-parent-system-manager:\n")
+        self.assertIn("runner: ubuntu-24.04",original)
+        self.assertIn("runner: ubuntu-22.04",original)
+        self.assertIn("--source-profile current \\",original)
+        self.assertIn("--source-profile current-system-manager-owned-parent-sudo-n \\",selected)
+        core = "7f157455a5de6775fee9a9decb638f284bc83958"
+        self.assertEqual(gate.source_profiles.selected()["core"],core)
+        for profile in (gate.source_profiles.SYSTEM_MANAGER,gate.source_profiles.SYSTEM_MANAGER_SUDO_N):
+            self.assertEqual(gate.source_profiles.selected(profile)["core"],core)
+        self.assertIn("ref: "+core,original)
+        self.assertIn("ref: "+core,selected)
+        self.assertIn("Execute all eight original Worker cases",selected)
+        self.assertNotIn("--case ",selected)
+        self.assertNotIn("sudoers",selected)
+        self.assertNotIn("polkit",selected)
+
+
 if __name__ == "__main__":
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(HostedWorkerQualificationTests)
+    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls)
+        for cls in (HostedWorkerQualificationTests,ManagerQualificationTests))
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     complete = expected > 0 and result.testsRun == expected

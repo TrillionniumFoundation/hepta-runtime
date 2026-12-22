@@ -4299,11 +4299,11 @@ fn trusted_launch_ack(record: &JobRecord, value: &Value) -> bool {
 	if value["ok"] != true {
 		return false;
 	}
-	if record.manager_scope.is_some() {
+	if let Some(scope) = record.manager_scope {
 		return record.execution_mode == ExecutionMode::Operator
 			&& !record.system_jobctl
 			&& value["backend"] == "systemd_system_owned_parent"
-			&& value["manager_scope"] == "system-manager-owned-parent-v1"
+			&& value["manager_scope"] == scope.as_str()
 			&& value["unit"].as_str() == Some(&record.unit);
 	}
 	if record.system_jobctl && record.execution_mode == ExecutionMode::Isolated {

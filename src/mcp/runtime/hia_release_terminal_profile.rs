@@ -35,6 +35,8 @@ pub enum Profile {
 	SameBootDevelopmentV2,
 	#[serde(rename = "same-boot-system-manager-owned-parent-development-v1")]
 	SameBootSystemManagerOwnedParentV1,
+	#[serde(rename = "same-boot-system-manager-owned-parent-sudo-n-development-v1")]
+	SameBootSystemManagerOwnedParentSudoNV1,
 }
 
 /// Frozen transport authority, never a caller-supplied privileged argument.
@@ -42,6 +44,17 @@ pub enum Profile {
 pub(crate) enum ManagerScope {
 	#[serde(rename = "system-manager-owned-parent-v1")]
 	SystemManagerOwnedParentV1,
+	#[serde(rename = "system-manager-owned-parent-sudo-n-v1")]
+	SystemManagerOwnedParentSudoNV1,
+}
+
+impl ManagerScope {
+	pub(crate) fn as_str(self) -> &'static str {
+		match self {
+			Self::SystemManagerOwnedParentV1 => "system-manager-owned-parent-v1",
+			Self::SystemManagerOwnedParentSudoNV1 => "system-manager-owned-parent-sudo-n-v1",
+		}
+	}
 }
 
 pub(crate) fn validate_manager_observation_transport(
@@ -58,9 +71,9 @@ impl Profile {
 	fn compiler_image_sha256(self) -> &'static str {
 		match self {
 			Self::SameBootDevelopmentV1 => COMPILER_IMAGE_SHA256,
-			Self::SameBootDevelopmentV2 | Self::SameBootSystemManagerOwnedParentV1 => {
-				CURRENT_COMPILER_IMAGE_SHA256
-			}
+			Self::SameBootDevelopmentV2
+			| Self::SameBootSystemManagerOwnedParentV1
+			| Self::SameBootSystemManagerOwnedParentSudoNV1 => CURRENT_COMPILER_IMAGE_SHA256,
 		}
 	}
 
@@ -68,6 +81,9 @@ impl Profile {
 		match self {
 			Self::SameBootSystemManagerOwnedParentV1 => {
 				Some(ManagerScope::SystemManagerOwnedParentV1)
+			}
+			Self::SameBootSystemManagerOwnedParentSudoNV1 => {
+				Some(ManagerScope::SystemManagerOwnedParentSudoNV1)
 			}
 			Self::SameBootDevelopmentV1 | Self::SameBootDevelopmentV2 => None,
 		}
@@ -295,17 +311,19 @@ pub(crate) fn source_bundle_for(terminal: &Capture) -> serde_json::Value {
 
 pub(crate) fn manager_launch_code(source: &str) -> Result<String> {
 	manager_code_argument(format!(
-		"import types\n_hia_system_manager=types.ModuleType('_hia_system_manager')\nexec(compile({},'<compiled-runtime:system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\nexec(compile(_hia_system_manager.launch_source({}),'<compiled-runtime:system-manager-start>','exec',dont_inherit=True,optimize=0),globals())\n",
+		"import types\n_hia_system_manager=types.ModuleType('_hia_system_manager')\nexec(compile({},'<compiled-runtime:system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\n_hia_system_manager.SOURCE_SHA256={}\nexec(compile(_hia_system_manager.launch_source({}),'<compiled-runtime:system-manager-start>','exec',dont_inherit=True,optimize=0),globals())\n",
 		serde_json::to_string(include_str!("hia_worker_system_manager.py"))?,
+		serde_json::to_string(&sha256(include_bytes!("hia_worker_system_manager.py")))?,
 		serde_json::to_string(source)?
 	))
 }
 
 pub(crate) fn manager_observation_code(source: &str, kind: &str) -> Result<String> {
 	manager_code_argument(format!(
-		"if _original_query.get('manager_scope') is None:\n    if _bound_request.get('manager_scope') is not None:\n        raise SystemExit('original manager scope is missing')\n    exec(compile({},'<compiled-runtime:original-observation>','exec',dont_inherit=True,optimize=0),globals())\nelse:\n    import types\n    _hia_system_manager=types.ModuleType('_hia_system_manager')\n    exec(compile({},'<compiled-runtime:system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\n    _hia_system_manager.validate_observation(_original_query,_bound_request)\n    exec(compile(_hia_system_manager.observation_source({},{}),'<compiled-runtime:system-manager-observation>','exec',dont_inherit=True,optimize=0),globals())\n",
+		"if _original_query.get('manager_scope') is None:\n    if _bound_request.get('manager_scope') is not None:\n        raise SystemExit('original manager scope is missing')\n    exec(compile({},'<compiled-runtime:original-observation>','exec',dont_inherit=True,optimize=0),globals())\nelse:\n    import types\n    _hia_system_manager=types.ModuleType('_hia_system_manager')\n    exec(compile({},'<compiled-runtime:system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\n    _hia_system_manager.SOURCE_SHA256={}\n    _hia_system_manager.validate_observation(_original_query,_bound_request)\n    exec(compile(_hia_system_manager.observation_source({},{}),'<compiled-runtime:system-manager-observation>','exec',dont_inherit=True,optimize=0),globals())\n",
 		serde_json::to_string(source)?,
 		serde_json::to_string(include_str!("hia_worker_system_manager.py"))?,
+		serde_json::to_string(&sha256(include_bytes!("hia_worker_system_manager.py")))?,
 		serde_json::to_string(source)?,
 		serde_json::to_string(kind)?
 	))

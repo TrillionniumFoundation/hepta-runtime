@@ -23,10 +23,14 @@ fn explicit_manager_and_pool_combination_refuses_instead_of_falling_back() {
 	for pool_requested in [false, true] {
 		validate_manager_observation_transport(None, pool_requested).unwrap();
 	}
-	let scope = Some(ManagerScope::SystemManagerOwnedParentV1);
-	validate_manager_observation_transport(scope, false).unwrap();
-	let error = validate_manager_observation_transport(scope, true).unwrap_err();
-	assert!(error.to_string().contains("no direct fallback"));
+	for scope in [
+		ManagerScope::SystemManagerOwnedParentV1,
+		ManagerScope::SystemManagerOwnedParentSudoNV1,
+	] {
+		validate_manager_observation_transport(Some(scope), false).unwrap();
+		let error = validate_manager_observation_transport(Some(scope), true).unwrap_err();
+		assert!(error.to_string().contains("no direct fallback"));
+	}
 }
 
 #[test]
@@ -128,6 +132,35 @@ fn manager_selection_is_not_a_public_process_argument_or_old_retirement_tuple() 
 	assert!(validate_retirement_authorization(&record, &params).is_err());
 }
 
+#[test]
+fn existing_sudo_scope_is_frozen_and_cannot_accept_a_direct_manager_ack() {
+	let mut direct = original();
+	direct.manager_scope = Some(ManagerScope::SystemManagerOwnedParentV1);
+	let mut selected = direct.clone();
+	selected.manager_scope = Some(ManagerScope::SystemManagerOwnedParentSudoNV1);
+	let raw = serde_json::to_vec(&selected).unwrap();
+	let restored: JobRecord = serde_json::from_slice(&raw).unwrap();
+	assert_eq!(restored, selected);
+	assert_ne!(
+		job_record_binding_digest(&direct).unwrap(),
+		job_record_binding_digest(&selected).unwrap()
+	);
+	let mut query = json!({"job_id":"original"});
+	bind_manager_query(&restored, &mut query).unwrap();
+	assert_eq!(
+		query["manager_scope"],
+		"system-manager-owned-parent-sudo-n-v1"
+	);
+	let mut ack = json!({"ok":true,"unit":selected.unit,
+		"backend":"systemd_system_owned_parent","manager_scope":"system-manager-owned-parent-v1"});
+	assert!(!trusted_launch_ack(&restored, &ack));
+	ack["manager_scope"] = json!("system-manager-owned-parent-sudo-n-v1");
+	assert!(trusted_launch_ack(&restored, &ack));
+	assert!(!trusted_launch_ack(&direct, &ack));
+	selected.system_jobctl = true;
+	assert!(!trusted_launch_ack(&selected, &ack));
+}
+
 #[cfg(unix)]
 #[test]
 fn expanded_manager_launch_fits_the_real_argument_and_refuses_before_effects() {
@@ -141,10 +174,8 @@ fn expanded_manager_launch_fits_the_real_argument_and_refuses_before_effects() {
 		hia_release_terminal_profile::manager_launch_code(START_CODE).unwrap()
 	);
 	let code = private_remote_code(&launch).unwrap();
-	assert!(code.len() + 1 <= 128 * 1024);
-	assert!(
-		format!("python3 -c {}", super::super::ssh::shell_quote(&code)).len() + 1 <= 128 * 1024
-	);
+	assert!(code.len() < 128 * 1024);
+	assert!(format!("python3 -c {}", super::super::ssh::shell_quote(&code)).len() < 128 * 1024);
 	let mut child = Command::new("python3")
 		.args(["-I", "-S", "-B", "-c", &code])
 		.stdin(Stdio::piped())
@@ -177,6 +208,6 @@ fn owned_parent_source_controls_cover_cleanup_and_same_keeper_replay() {
 		String::from_utf8_lossy(&output.stderr)
 	);
 	let report = String::from_utf8(output.stderr).unwrap();
-	assert!(report.contains("Ran 25 tests"), "{report}");
+	assert!(report.contains("Ran 35 tests"), "{report}");
 	assert!(!report.contains("skipped"), "{report}");
 }

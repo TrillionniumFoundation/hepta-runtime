@@ -1,7 +1,12 @@
 # Copyright 2026 Muvon Un Limited
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Explicit system-manager transport; never installs or extends host authority."""
+"""Explicit system-manager transport; never installs or extends host authority.
+
+The sudo-n profile uses direct system-bus reads for show, including inside the
+unchanged NoNewPrivileges supervisor. Only fixed start/stop/systemd-run commands
+use existing sudo authorization. These operation routes never fall back.
+"""
 from __future__ import annotations
 import ctypes
 import errno
@@ -17,6 +22,10 @@ import time
 
 PROFILE = "same-boot-system-manager-owned-parent-development-v1"
 SCOPE = "system-manager-owned-parent-v1"
+SUDO_PROFILE = "same-boot-system-manager-owned-parent-sudo-n-development-v1"
+SUDO_SCOPE = "system-manager-owned-parent-sudo-n-v1"
+PROFILE_SCOPES = {PROFILE: SCOPE, SUDO_PROFILE: SUDO_SCOPE}
+SOURCE_SHA256 = None  # Set only by the compiled-in source loader.
 BACKEND = "systemd_system_owned_parent"
 START_SHA256 = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
 PARENT_PROPERTIES = ("Id", "LoadState", "ActiveState", "SubState", "ControlGroup",
@@ -24,6 +33,8 @@ PARENT_PROPERTIES = ("Id", "LoadState", "ActiveState", "SubState", "ControlGroup
 UNIT_PROPERTIES = ("LoadState", "ActiveState", "SubState", "Result", "MainPID",
     "ExecMainPID", "InvocationID", "Description", "ControlGroup", "RemainAfterExit",
     "Restart", "KillMode", "ProtectControlGroups", "NoNewPrivileges", "Delegate")
+STATUS_PROPERTIES = ("LoadState", "ActiveState", "SubState", "Result", "ExecMainPID",
+    "ExecMainCode", "ExecMainStatus", "InvocationID", "Description")
 
 
 class Refusal(ValueError):
@@ -79,12 +90,103 @@ def command_stream(raw, limit, complete):
         "retained_complete": raw is not None and complete and len(raw) <= limit}
 
 
-def command(argv, deadline, *, text=False):
+def source_identity(request):
+    sources = request.get("hia_worker_terminal_sources")
+    require(type(sources) is dict and set(sources) == {
+        "protocol", "native", "capture", "terminal", "directory", "custody", "manager"}
+        and all(type(value) is str and 0 < len(value.encode()) <= 1 << 20 for value in sources.values())
+        and type(SOURCE_SHA256) is str and re.fullmatch("[0-9a-f]{64}", SOURCE_SHA256)
+        and sha(sources["manager"].encode()) == SOURCE_SHA256,
+        "fixed manager adapter source closure differs")
+    return {"manager_source_sha256": SOURCE_SHA256, "source_closure_sha256": sha(canonical(sources))}
+
+
+def sudo_identity(deadline):
+    """Read the existing executable; never install or change host authority."""
+    path = "/usr/bin/sudo"
+    for parent in ("/", "/usr", "/usr/bin"):
+        info = os.lstat(parent)
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid == info.st_gid == 0
+            and not info.st_mode & 0o022 and os.path.realpath(parent) == parent,
+            "existing sudo parent ownership or permissions differ")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_uid == before.st_gid == 0
+            and stat.S_IMODE(before.st_mode) == 0o4755 and before.st_nlink >= 1
+            and 0 < before.st_size <= 16 << 20 and os.path.realpath(path) == path,
+            "existing sudo path, ownership or permissions differ")
+        digest = hashlib.sha256()
+        size = 0
+        while True:
+            remaining(deadline)
+            raw = os.read(fd, 65536)
+            if not raw:
+                break
+            size += len(raw)
+            require(size <= before.st_size, "existing sudo bytes grew during capture")
+            digest.update(raw)
+        fields = ("st_dev", "st_ino", "st_uid", "st_gid", "st_mode", "st_nlink", "st_size",
+            "st_mtime_ns", "st_ctime_ns")
+        require(size == before.st_size and all(
+            all(getattr(now, field) == getattr(before, field) for field in fields)
+            for now in (os.fstat(fd), os.lstat(path))), "existing sudo executable changed")
+        remaining(deadline)
+        return {"path": path, "device": before.st_dev, "inode": before.st_ino,
+            "uid": before.st_uid, "gid": before.st_gid, "mode": stat.S_IMODE(before.st_mode),
+            "bytes": size, "sha256": digest.hexdigest(),
+            "mtime_ns": before.st_mtime_ns, "ctime_ns": before.st_ctime_ns}
+    finally:
+        os.close(fd)
+
+
+def authorized_argv(argv, request, deadline):
+    if request is None:
+        return argv, SCOPE
+    owner = validate_request(request, deadline)
+    scope = owner["scope"]
+    if scope == SCOPE:
+        return argv, scope
+    require(scope == SUDO_SCOPE and argv[1:3] == ["--system", "--no-ask-password"],
+        "fixed existing sudo manager command differs")
+    parent, service = owner["parent_unit"], request["unit"] + ".service"
+    if argv[0] == "/usr/bin/systemctl":
+        require(len(argv) >= 5 and argv[4] in (parent, service),
+            "manager command is outside the original parent and service")
+        if argv[3] == "show":
+            require(len(argv) == 7 and argv[5] == "--no-pager"
+                and argv[6] in ("--property=" + ",".join(fields)
+                    for fields in (PARENT_PROPERTIES, UNIT_PROPERTIES, STATUS_PROPERTIES)),
+                "fixed existing sudo observation fields differ")
+            # The original supervisor retains NoNewPrivileges=yes. Read-only
+            # system-bus observations never attempt a privilege transition;
+            # their frozen adapter/source/executable identity was checked above.
+            return argv, scope
+        else:
+            require(len(argv) == 5 and (argv[3] == "stop"
+                or argv[3] == "start" and argv[4] == parent),
+                "fixed existing sudo lifecycle command differs")
+    else:
+        require(argv[0] == "/usr/bin/systemd-run", "fixed existing sudo launcher differs")
+        split = argv.index("--") if "--" in argv else -1
+        require(split > 0 and len(argv) == split + 9 and argv[split + 2:split + 5] == ["-I", "-S", "-c"]
+            and argv[split + 6] == request["job_dir"] and argv[-1] == "systemd"
+            and argv == launch_command(request, argv[split + 5], argv[split + 7], argv[split + 1]),
+            "fixed existing sudo launch arguments differ")
+    return ["/usr/bin/sudo", "-n", "--"] + argv, scope
+
+
+def command(argv, deadline, *, text=False, request=None):
     remaining(deadline)
     require(type(argv) is list and argv and argv[0] in
         ("/usr/bin/systemctl", "/usr/bin/systemd-run"), "fixed manager executable required")
+    require(all(type(value) is str and "\x00" not in value for value in argv),
+        "fixed manager argument bytes differ")
+    manager_executable = argv[0]
+    argv, scope = authorized_argv(argv, request, deadline)
     observation = {"schema": "hepta.hia.worker-manager-command.v1",
         "executable": argv[0], "argv_sha256": sha(canonical(argv)),
+        "manager_executable": manager_executable, "manager_scope": scope,
         "argument_count": len(argv), "deadline_monotonic_ns": int(deadline * 1e9),
         "state": "awaiting_result", "returncode": None,
         "stdout": command_stream(None, 16384, False),
@@ -115,14 +217,14 @@ def command(argv, deadline, *, text=False):
         raise
 
 
-def show(unit, properties, deadline):
+def show(unit, properties, deadline, *, request=None):
     unit_name(unit)
     require(type(properties) in (tuple, list) and properties
         and len(set(properties)) == len(properties)
         and all(type(x) is str and re.fullmatch("[A-Za-z]+", x) for x in properties),
         "fixed property selection differs")
     result = command(["/usr/bin/systemctl", "--system", "--no-ask-password",
-        "show", unit, "--no-pager", "--property=" + ",".join(properties)], deadline)
+        "show", unit, "--no-pager", "--property=" + ",".join(properties)], deadline, request=request)
     try:
         require(result.returncode == 0, "existing manager observation authority is unavailable")
         values = {}
@@ -137,10 +239,10 @@ def show(unit, properties, deadline):
         raise
 
 
-def control(action, unit, deadline):
+def control(action, unit, deadline, *, request=None):
     require(action in ("start", "stop"), "unsupported manager control")
     result = command(["/usr/bin/systemctl", "--system", "--no-ask-password",
-        action, unit_name(unit)], deadline)
+        action, unit_name(unit)], deadline, request=request)
     try:
         require(result.returncode == 0,
             "existing system-manager control authority is unavailable; no fallback")
@@ -150,14 +252,14 @@ def control(action, unit, deadline):
 
 
 def selection(request):
-    require(type(request) is dict and request.get("manager_scope") == SCOPE
+    require(type(request) is dict and request.get("manager_scope") in PROFILE_SCOPES.values()
         and request.get("execution_mode") == "operator" and request.get("platform") == "linux"
         and type(request.get("hia_worker_cgroup_protocol")) is int
         and request["hia_worker_cgroup_protocol"] == 1,
         "explicit original Linux operator scope required")
     q = request.get("hia_worker_terminal")
     require(type(q) is dict and type(q.get("terminal")) is dict
-        and q["terminal"].get("selection", {}).get("profile") == PROFILE,
+        and PROFILE_SCOPES.get(q["terminal"].get("selection", {}).get("profile")) == request["manager_scope"],
         "owned-parent scope requires its frozen terminal profile")
     require(type(request.get("hia_worker_release")) is dict
         and request["hia_worker_release"].get("subject_sha256") == q.get("bindings", {}).get("subject_sha256")
@@ -196,28 +298,41 @@ def freeze_request(request, deadline):
         "original non-root operator UID/GID required")
     require("system_manager_owner" not in request, "manager owner cannot be supplied or replaced")
     request["system_manager_owner"] = {
-        "schema": "hepta.hia.worker-system-manager-owner.v1", "scope": SCOPE,
+        "schema": "hepta.hia.worker-system-manager-owner.v1", "scope": request["manager_scope"],
         "uid": os.geteuid(), "gid": os.getegid(), "parent_unit": parent_name(request),
         "launch_deadline_monotonic_ns": int(deadline * 1e9)}
+    if request["manager_scope"] == SUDO_SCOPE:
+        request["system_manager_owner"]["authority"] = {
+            "schema": "hepta.hia.worker-existing-sudo-authority.v1",
+            **source_identity(request), "sudo": sudo_identity(deadline)}
     return request["system_manager_owner"]
 
 
-def validate_request(request):
+def validate_request(request, deadline=None):
     selection(request)
     owner = request.get("system_manager_owner")
-    expected = {"schema": "hepta.hia.worker-system-manager-owner.v1", "scope": SCOPE,
+    expected = {"schema": "hepta.hia.worker-system-manager-owner.v1", "scope": request["manager_scope"],
         "uid": os.geteuid(), "gid": os.getegid(), "parent_unit": parent_name(request)}
-    require(type(owner) is dict and set(owner) == set(expected) | {"launch_deadline_monotonic_ns"}
+    fields = set(expected) | {"launch_deadline_monotonic_ns"}
+    if request["manager_scope"] == SUDO_SCOPE:
+        fields.add("authority")
+    require(type(owner) is dict and set(owner) == fields
         and all(type(owner[k]) is type(v) and owner[k] == v for k, v in expected.items())
         and os.geteuid() > 0 and os.getegid() > 0
         and type(owner["launch_deadline_monotonic_ns"]) is int and owner["launch_deadline_monotonic_ns"] > 0,
         "original manager UID/GID, scope, parent or deadline differs")
+    if request["manager_scope"] == SUDO_SCOPE:
+        expected_authority = {"schema": "hepta.hia.worker-existing-sudo-authority.v1",
+            **source_identity(request), "sudo": sudo_identity(
+                time.monotonic() + 3 if deadline is None else deadline)}
+        require(type(owner["authority"]) is dict and canonical(owner["authority"]) == canonical(expected_authority),
+            "original existing sudo executable or adapter source identity differs")
     return owner
 
 
 def validate_observation(query, request):
     validate_request(request)
-    require(type(query) is dict and query.get("manager_scope") == SCOPE
+    require(type(query) is dict and query.get("manager_scope") == request["manager_scope"]
         and all(query.get(k) == request.get(k)
             for k in ("job_id", "job_dir", "unit", "request_digest")),
         "observation cannot replace the original manager route")
@@ -256,7 +371,7 @@ def launch_command(request, runner, binding, interpreter):
 
 def launch(request, runner, binding, interpreter):
     return command(launch_command(request, runner, binding, interpreter),
-        request["system_manager_owner"]["launch_deadline_monotonic_ns"] / 1e9, text=True)
+        request["system_manager_owner"]["launch_deadline_monotonic_ns"] / 1e9, text=True, request=request)
 
 def open_cgroup(path):
     fd = os.open("/sys/fs/cgroup", os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
@@ -466,7 +581,7 @@ class OwnedParent:
     """A first keeper holds the original parent before the supervisor is allowed."""
     def __init__(self, request, deadline, record):
         self.request = request
-        self.owner = validate_request(request)
+        self.owner = validate_request(request, deadline)
         self.name = self.owner["parent_unit"]
         self.path = "/" + self.name
         self.original = None
@@ -480,7 +595,7 @@ class OwnedParent:
         self.start_acknowledged = False
         deadline = min(deadline, self.owner["launch_deadline_monotonic_ns"] / 1e9)
         try:
-            before = show(self.name, PARENT_PROPERTIES, deadline)
+            before = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
             parent_properties(before, self.name, active=False)
             try:
                 fd = open_cgroup(self.path)
@@ -497,10 +612,10 @@ class OwnedParent:
                 "launch_deadline_monotonic_ns": self.owner["launch_deadline_monotonic_ns"]})
             self.start_attempted = True
             self.creation_stage = "awaiting_start_ack"
-            control("start", self.name, deadline)
+            control("start", self.name, deadline, request=self.request)
             self.start_acknowledged = True
             self.creation_stage = "after_start_before_invocation"
-            active = show(self.name, PARENT_PROPERTIES, deadline)
+            active = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
             self.invocation = parent_properties(active, self.name, active=True)
             self.creation_stage = "after_invocation_before_original_fd"
             fd = open_cgroup(self.path)
@@ -547,15 +662,15 @@ class OwnedParent:
         if self.start_acknowledged and self.invocation is not None and self.original is not None:
             try:
                 self.check()
-                props = show(self.name, PARENT_PROPERTIES, deadline)
+                props = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
                 failure["cleanup_manager"] = props
                 parent_properties(props, self.name, active=True, invocation=self.invocation)
                 zero = self.original.observe_terminal(record=failure["cleanup_observations"].append)
                 require(zero["state"] == "retained_empty_original"
                     and zero["events"]["populated"] == "0", "incomplete creation contains live work")
                 failure["cleanup_attempted"] = True
-                control("stop", self.name, deadline)
-                stopped = show(self.name, PARENT_PROPERTIES, deadline)
+                control("stop", self.name, deadline, request=self.request)
+                stopped = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
                 failure["cleanup_stopped_manager"] = stopped
                 parent_properties(stopped, self.name, active=False, invocation=self.invocation)
                 removed = self.original.observe_terminal(record=failure["cleanup_observations"].append)
@@ -585,7 +700,7 @@ class OwnedParent:
         remaining(deadline)
         require(origin["cgroup_path"] == self.path + "/" + self.request["unit"] + ".service",
             "original service is outside its owned parent")
-        manager = show(self.name, PARENT_PROPERTIES, deadline)
+        manager = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
         parent_properties(manager, self.name, active=True, invocation=self.invocation)
         d, e = fd_identity(self.original.directory), fd_identity(self.original.stream)
         events = read_events(self.original.stream)
@@ -601,7 +716,7 @@ class OwnedParent:
 
     def zero(self, label, deadline):
         self.check()
-        manager = show(self.name, PARENT_PROPERTIES, deadline)
+        manager = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
         parent_properties(manager, self.name, active=True, invocation=self.invocation)
         observed = self.original.observe_terminal(record=lambda raw: self.record(label, raw))
         require(observed["state"] == "retained_empty_original"
@@ -614,7 +729,7 @@ class OwnedParent:
 
     def verify_removed(self, deadline):
         self.check()
-        manager = show(self.name, PARENT_PROPERTIES, deadline)
+        manager = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
         parent_properties(manager, self.name, active=False, invocation=self.invocation)
         observed = self.original.observe_terminal(record=lambda raw: self.record("after_stop", raw))
         require(observed["state"] == "removed_original_kernel_object",
@@ -628,7 +743,7 @@ class OwnedParent:
         require(self.removal is None and len(self.zero_reads) == 2,
             "cleanup requires both original terminal zero observations exactly once")
         self.zero("before_cleanup", deadline)
-        props = show(self.request["unit"] + ".service", UNIT_PROPERTIES, deadline)
+        props = show(self.request["unit"] + ".service", UNIT_PROPERTIES, deadline, request=self.request)
         expected = {"LoadState": "loaded", "ActiveState": "active", "SubState": "exited",
             "Result": "success", "MainPID": "0", "ExecMainPID": str(origin["supervisor_pid"]),
             "InvocationID": origin["invocation_id"], "RemainAfterExit": "yes",
@@ -638,10 +753,10 @@ class OwnedParent:
         require(all(props[k] == v for k, v in expected.items())
             and props["ControlGroup"] in ("", origin["cgroup_path"]),
             "cleanup does not own the original completed service")
-        control("stop", self.request["unit"] + ".service", deadline)
-        control("stop", self.name, deadline)
+        control("stop", self.request["unit"] + ".service", deadline, request=self.request)
+        control("stop", self.name, deadline, request=self.request)
         self.removal = self.verify_removed(deadline)
-        return {"schema": "hepta.hia.worker-owned-parent-cleanup.v1", "manager_scope": SCOPE,
+        return {"schema": "hepta.hia.worker-owned-parent-cleanup.v1", "manager_scope": self.request["manager_scope"],
             "parent_unit": self.name, "parent_invocation": self.invocation,
             "unit_invocation": origin["invocation_id"], "initial": self.original.initial,
             "terminal_zero": self.zero_reads[:2], "before_cleanup_zero": self.zero_reads[2],
@@ -670,7 +785,7 @@ def launch_source(source):
         "canonical first-launch source identity differs")
     source = replace_once(source, 'req = json.load(sys.stdin)\n',
         'req = json.load(sys.stdin)\n'
-        'if req.get("manager_scope") != _hia_system_manager.SCOPE:\n'
+        'if req.get("manager_scope") not in _hia_system_manager.PROFILE_SCOPES.values():\n'
         '    raise SystemExit("explicit original system-manager scope missing")\n')
     source = replace_once(source, 'if existing is not None:\n',
         'if existing is not None:\n'
@@ -692,17 +807,17 @@ def launch_source(source):
     source = replace_once(source,
         'launch = {"backend": "systemd", "unit": req["unit"], "launcher_pid": None}',
         'launch = {"backend": _hia_system_manager.BACKEND, "unit": req["unit"], '
-        '"launcher_pid": None, "manager_scope": _hia_system_manager.SCOPE}')
+        '"launcher_pid": None, "manager_scope": req["manager_scope"]}')
     # All selected-Worker refusal, fsync, Popen/FD, reap and terminal behavior
     # comes from the same canonical helper. No new fallback is constructed.
     return source
 
 
 def status_result(request):
-    validate_request(request)
-    props = ("LoadState", "ActiveState", "SubState", "Result", "ExecMainPID",
-        "ExecMainCode", "ExecMainStatus", "InvocationID", "Description")
-    values = show(request["unit"] + ".service", props, time.monotonic() + 3)
+    deadline = time.monotonic() + 3
+    validate_request(request, deadline)
+    props = STATUS_PROPERTIES
+    values = show(request["unit"] + ".service", props, deadline, request=request)
     return subprocess.CompletedProcess([], 0,
         "".join(key + "=" + values[key] + "\n" for key in props), "")
 

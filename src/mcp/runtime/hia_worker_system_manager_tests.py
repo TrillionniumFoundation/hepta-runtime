@@ -11,6 +11,7 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import tempfile
 import time
@@ -26,6 +27,7 @@ def load_manager():
     spec = importlib.util.spec_from_file_location("owned_parent_manager", HERE / "hia_worker_system_manager.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
+    module.SOURCE_SHA256 = module.sha((HERE / "hia_worker_system_manager.py").read_bytes())
     return module
 
 
@@ -408,7 +410,7 @@ class ManagerSourceControls(unittest.TestCase):
             "ProtectControlGroups": "yes", "NoNewPrivileges": "yes", "Delegate": "no",
             "Description": "Hepta Runtime job original-job " + "1" * 32, "ControlGroup": ""}
         with mock.patch.object(self.manager, "show", return_value=props), \
-            mock.patch.object(self.manager, "control", side_effect=lambda action, unit, deadline:
+            mock.patch.object(self.manager, "control", side_effect=lambda action, unit, deadline, **kwargs:
                 events.append("stop_parent" if unit.endswith(".slice") else "stop_unit")):
             result = parent.cleanup(origin, self.deadline)
         self.assertEqual(events, ["third_zero", "stop_unit", "stop_parent", "same_fd_removed"])
@@ -441,6 +443,164 @@ class ManagerSourceControls(unittest.TestCase):
                     parent.cleanup(origin, self.deadline)
                 control.assert_not_called()
                 parent.verify_removed.assert_not_called()
+
+
+class ExistingSudoSourceControls(unittest.TestCase):
+    """Only the sudo binary/manager boundary is replaced; no service is started."""
+    def setUp(self):
+        ManagerSourceControls.setUp(self)
+        del self.request["system_manager_owner"]
+        self.request["manager_scope"] = self.manager.SUDO_SCOPE
+        self.request["hia_worker_terminal"]["terminal"]["selection"]["profile"] = self.manager.SUDO_PROFILE
+        self.request["hia_worker_terminal_sources"] = load_custody(owned_parent=True)["COMPILED_SOURCES"]
+        self.pin = {"path": "/usr/bin/sudo", "device": 1, "inode": 2, "uid": 0, "gid": 0,
+            "mode": 0o4755, "bytes": 17, "sha256": "c" * 64, "mtime_ns": 3, "ctime_ns": 4}
+        pin = mock.patch.object(self.manager, "sudo_identity", return_value=self.pin)
+        self.sudo_pin = pin.start()
+        self.addCleanup(pin.stop)
+        self.manager.freeze_request(self.request, self.deadline)
+
+    def test_fixed_existing_authority_keeps_original_nonroot_worker_and_launch_bytes(self):
+        self.request["args"] = ["--property", "User=0", "--system"]
+        with mock.patch.object(self.manager.subprocess, "run",
+            return_value=subprocess.CompletedProcess([], 0, b"", b"")) as run:
+            self.manager.launch(self.request, "pass", "{}", "/usr/bin/python3")
+        argv = run.call_args.args[0]
+        self.assertEqual(argv[:7], ["/usr/bin/sudo", "-n", "--", "/usr/bin/systemd-run",
+            "--system", "--no-ask-password", "--quiet"])
+        split = argv.index("--", 3)
+        self.assertIn("User=1001", argv[:split])
+        self.assertIn("Group=1002", argv[:split])
+        self.assertNotIn("User=0", argv[:split])
+        self.assertEqual(argv[split + 1:], ["/usr/bin/python3", "-I", "-S", "-c",
+            "pass", self.request["job_dir"], "{}", "systemd"])
+        self.assertEqual(run.call_args.kwargs["env"], self.manager.environment())
+        self.assertFalse(run.call_args.kwargs["check"])
+        self.assertLessEqual(run.call_args.kwargs["timeout"], self.deadline - time.monotonic() + 0.1)
+        self.assertEqual(self.request["system_manager_owner"]["authority"]["sudo"], self.pin)
+        self.assertGreater(self.sudo_pin.call_count, 1)
+
+    def test_complete_source_closure_and_loader_pin_are_required_on_each_entry(self):
+        for change in ("manager", "custody", "missing", "scope", "profile", "loader"):
+            request = copy.deepcopy(self.request)
+            loader = self.manager.SOURCE_SHA256
+            if change in ("manager", "custody"):
+                request["hia_worker_terminal_sources"][change] += "\n"
+            elif change == "missing":
+                del request["hia_worker_terminal_sources"]["directory"]
+            elif change == "scope":
+                request["manager_scope"] = self.manager.SCOPE
+            elif change == "profile":
+                request["hia_worker_terminal"]["terminal"]["selection"]["profile"] = self.manager.PROFILE
+            else:
+                loader = None
+            query = {key: request[key] for key in ("manager_scope", "job_id", "job_dir", "unit", "request_digest")}
+            with self.subTest(change=change), mock.patch.object(self.manager, "SOURCE_SHA256", loader), \
+                mock.patch.object(self.manager.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    self.manager.launch(request, "pass", "{}", "/usr/bin/python3")
+                with self.assertRaises(ValueError):
+                    self.manager.validate_observation(query, request)
+                run.assert_not_called()
+
+    def test_changed_existing_executable_refuses_launch_and_original_status(self):
+        for field, changed in (("inode", 9), ("sha256", "d" * 64), ("uid", 1001), ("uid", False),
+            ("mode", 0o4777), ("path", "/other/sudo")):
+            self.sudo_pin.return_value = dict(self.pin, **{field: changed})
+            with self.subTest(field=field), mock.patch.object(self.manager.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    self.manager.launch(self.request, "pass", "{}", "/usr/bin/python3")
+                with self.assertRaises(ValueError):
+                    self.manager.status_result(self.request)
+                run.assert_not_called()
+
+    def test_existing_authorization_denial_never_selects_direct_or_another_identity(self):
+        with mock.patch.object(self.manager.subprocess, "run",
+            return_value=subprocess.CompletedProcess([], 1, b"", b"sudo: a password is required\n")) as run:
+            with self.assertRaisesRegex(ValueError, "no fallback") as caught:
+                self.manager.control("start", self.manager.parent_name(self.request),
+                    self.deadline, request=self.request)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][:7], ["/usr/bin/sudo", "-n", "--",
+            "/usr/bin/systemctl", "--system", "--no-ask-password", "start"])
+        self.assertEqual(caught.exception.manager_command["manager_scope"], self.manager.SUDO_SCOPE)
+        self.assertEqual(caught.exception.manager_command["returncode"], 1)
+        self.assertTrue(caught.exception.manager_command["stderr"]["retained_complete"])
+
+    def test_readonly_observation_stays_unprivileged_and_rechecks_original_authority(self):
+        raw = b"".join(name.encode()+b"=0\n" for name in self.manager.STATUS_PROPERTIES)
+        before = self.sudo_pin.call_count
+        with mock.patch.object(self.manager.subprocess,"run",
+            return_value=subprocess.CompletedProcess([],0,raw,b"")) as run:
+            self.manager.status_result(self.request)
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][:4],
+            ["/usr/bin/systemctl","--system","--no-ask-password","show"])
+        self.assertNotIn("/usr/bin/sudo",run.call_args.args[0])
+        self.assertGreater(self.sudo_pin.call_count,before)
+        with mock.patch.object(self.manager.subprocess,"run",
+            return_value=subprocess.CompletedProcess([],1,b"",b"read denied")) as denied:
+            with self.assertRaises(ValueError):self.manager.status_result(self.request)
+        denied.assert_called_once()
+        self.assertEqual(denied.call_args.args[0][0],"/usr/bin/systemctl")
+
+    def test_adapter_rechecks_fixed_command_unit_fields_and_protected_properties(self):
+        parent = self.manager.parent_name(self.request)
+        commands = [
+            ["/usr/bin/systemctl", "--system", "--no-ask-password", "start", "unrelated.slice"],
+            ["/usr/bin/systemctl", "--system", "--no-ask-password", "reset-failed", parent],
+            ["/usr/bin/systemctl", "--user", "--no-ask-password", "stop", parent],
+            ["/usr/bin/systemctl", "--system", "--no-ask-password", "show", parent,
+                "--no-pager", "--property=Environment"],
+        ]
+        launch = self.manager.launch_command(self.request, "pass", "{}", "/usr/bin/python3")
+        launch[launch.index("User=1001")] = "User=0"
+        commands.append(launch)
+        for argv in commands:
+            with self.subTest(argv=argv[:7]), mock.patch.object(self.manager.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    self.manager.command(argv, self.deadline, request=self.request)
+                run.assert_not_called()
+
+    def test_actual_byte_reader_checks_root_owned_fixed_executable_metadata(self):
+        manager = load_manager()
+        raw = b"fixed-existing-sudo-fixture\n"
+        with tempfile.TemporaryFile() as stream:
+            stream.write(raw); stream.flush()
+            original = os.fstat(stream.fileno())
+            fixed = {field: getattr(original, field) for field in (
+                "st_dev", "st_ino", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")}
+            fixed.update(st_uid=0, st_gid=0, st_mode=stat.S_IFREG | 0o4755, st_nlink=1)
+            directory = types.SimpleNamespace(st_mode=stat.S_IFDIR | 0o755, st_uid=0, st_gid=0)
+            for change in ({}, {"st_uid": 1001}, {"st_gid": 1002}, {"st_mode": stat.S_IFREG | 0o4777},
+                {"st_mode": stat.S_IFLNK | 0o777}):
+                info = types.SimpleNamespace(**dict(fixed, **change))
+                stream.seek(0)
+                descriptor = os.dup(stream.fileno())
+                with self.subTest(change=change), mock.patch.object(manager.os, "open", return_value=descriptor), \
+                    mock.patch.object(manager.os, "fstat", return_value=info), \
+                    mock.patch.object(manager.os, "lstat", side_effect=lambda path:
+                        info if path == "/usr/bin/sudo" else directory), \
+                    mock.patch.object(manager.os.path, "realpath", side_effect=lambda path: path):
+                    if change:
+                        with self.assertRaises(ValueError):
+                            manager.sudo_identity(self.deadline)
+                    else:
+                        observed = manager.sudo_identity(self.deadline)
+                        self.assertEqual(observed["sha256"], manager.sha(raw))
+                        self.assertEqual(observed["bytes"], len(raw))
+                        self.assertEqual((observed["uid"], observed["gid"], observed["mode"]), (0, 0, 0o4755))
+                with self.assertRaises(OSError):
+                    os.fstat(descriptor)
+
+    def test_crossed_original_observation_scope_never_reselects_authority(self):
+        query = {key: self.request[key] for key in ("manager_scope", "job_id", "job_dir", "unit", "request_digest")}
+        self.manager.validate_observation(query, self.request)
+        for scope in (None, self.manager.SCOPE, "automatic", "/usr/bin/sudo"):
+            with self.subTest(scope=scope), mock.patch.object(self.manager.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    self.manager.validate_observation(dict(query, manager_scope=scope), self.request)
+                run.assert_not_called()
 
 
 class CustodySourceControls(unittest.TestCase):
@@ -550,6 +710,33 @@ class CustodySourceControls(unittest.TestCase):
         tx.keeper.parent.verify_removed.assert_not_called()
         self.assertEqual([call.args[0] for call in tx.keeper.parent.zero.call_args_list],
             ["terminal_before", "terminal_after"])
+
+    def test_private_query_freezes_exact_profile_before_original_keeper_record(self):
+        for first, other in ((self.manager.PROFILE, self.manager.SUDO_PROFILE),
+            (self.manager.SUDO_PROFILE, self.manager.PROFILE)):
+            scope = load_custody(owned_parent=True)
+            scope["_original_query"] = mock.Mock(return_value=("original bindings", "original query"))
+            q = {"terminal": {"selection": {"profile": first}}}
+            self.assertEqual(scope["query"](q), ("original bindings", "original query"))
+            self.assertEqual(scope["native"].PROFILE, first)
+            self.assertEqual(scope["query"](q), ("original bindings", "original query"))
+            with self.assertRaisesRegex(ValueError, "profile cannot change"):
+                scope["query"]({"terminal": {"selection": {"profile": other}}})
+            self.assertEqual(scope["native"].PROFILE, first)
+
+    def test_new_authority_proof_cannot_replay_as_direct_scope(self):
+        self.request["manager_scope"] = self.manager.SUDO_SCOPE
+        tx = self.transaction()
+        value = tx.keeper.consume()
+        self.assertEqual(value["manager_scope"], self.manager.SUDO_SCOPE)
+        proof = self.scope["p"].decode(tx.files[self.scope["PROOF_FILE"]])
+        self.assertEqual(proof["manager_scope"], self.manager.SUDO_SCOPE)
+        proof["manager_scope"] = self.manager.SCOPE
+        tx.files[self.scope["PROOF_FILE"]] = self.scope["p"].canonical(proof)
+        with self.assertRaises(ValueError):
+            tx.keeper.consume()
+        tx.journal.apply_observed.assert_called_once()
+        tx.keeper.parent.cleanup.assert_called_once()
 
     def test_failed_publication_after_cleanup_cannot_recapture_or_release(self):
         tx = self.transaction()
