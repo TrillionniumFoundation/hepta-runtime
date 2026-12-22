@@ -66,8 +66,15 @@ def capture(path, *, maximum=MAX_FILE):
     fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
     try:
         before = os.fstat(fd)
-        require(stat.S_ISREG(before.st_mode) and before.st_size <= maximum
-                and not before.st_mode & 0o7022, "input is not a bounded private ordinary file")
+        admitted = {"regular": stat.S_ISREG(before.st_mode),
+                    "within_bound": before.st_size <= maximum,
+                    "protected_mode": not before.st_mode & 0o7022}
+        require(all(admitted.values()), "input is not a bounded private ordinary file: "
+                + canonical({"path": str(path), "requirements": admitted,
+                    "maximum_bytes": maximum, "fstat": {"device": before.st_dev,
+                    "inode": before.st_ino, "mode": format(before.st_mode, "06o"),
+                    "uid": before.st_uid, "gid": before.st_gid, "links": before.st_nlink,
+                    "bytes": before.st_size}}).decode())
         chunks = []
         remaining = before.st_size + 1
         while remaining:

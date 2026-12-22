@@ -164,6 +164,32 @@ class ReleaseControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             base.capture(path)
 
+    def test_capture_refusal_reports_actual_fstat_without_admitting_writers(self):
+        path = self.file(self.root, "writable-diagnostic", b"original bytes")
+        path.chmod(0o777)
+        expected = path.stat()
+        with self.assertRaisesRegex(ValueError, "bounded private ordinary file: ") as caught:
+            base.capture(path)
+        observed = json.loads(str(caught.exception).split(": ", 1)[1])
+        self.assertEqual(observed["requirements"], {
+            "regular": True, "within_bound": True, "protected_mode": False})
+        self.assertEqual(observed["fstat"], {"device": expected.st_dev,
+            "inode": expected.st_ino, "mode": format(expected.st_mode, "06o"),
+            "uid": expected.st_uid, "gid": expected.st_gid, "links": expected.st_nlink,
+            "bytes": expected.st_size})
+        self.assertEqual(path.stat(), expected)
+        self.assertEqual(path.read_bytes(), b"original bytes")
+
+    def test_capture_size_refusal_remains_distinct_from_protected_mode(self):
+        path = self.file(self.root, "bounded-diagnostic", b"12345")
+        with self.assertRaisesRegex(ValueError, "bounded private ordinary file: ") as caught:
+            base.capture(path, maximum=4)
+        observed = json.loads(str(caught.exception).split(": ", 1)[1])
+        self.assertEqual(observed["requirements"], {
+            "regular": True, "within_bound": False, "protected_mode": True})
+        self.assertEqual(observed["maximum_bytes"], 4)
+        self.assertEqual(observed["fstat"]["bytes"], 5)
+
     def test_source_scan_checks_actual_bytes_even_when_git_status_is_clean(self):
         path = self.file(self.runtime, "source.py", b"original")
         raw = path.read_bytes()
