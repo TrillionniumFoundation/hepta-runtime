@@ -8,13 +8,15 @@ preserves complete successful captures and terminal records for independent
 review. It never dispatches, replays, observes, signals or qualifies a process.
 Only fixed public fixture paths and exact terminal-indexed owner records are
 read. An interrupted producer can additionally retain owners named by complete
-status-journal pairs, without claiming a complete inventory or qualification.
+status-journal pairs, including the business call journal, without claiming a
+complete inventory or qualification.
 Supervisor environments, Runtime configs and private SSH files stay out.
 """
 from __future__ import annotations
 
 import argparse
 import importlib.util
+import io
 import os
 from pathlib import Path
 import re
@@ -174,6 +176,61 @@ def partial_terminal_rows(raw, lane):
     return rows, detail
 
 
+def partial_business_rows(raw, lane):
+    """Locate adjacent original status pairs in the public mixed call journal.
+
+    Business captures already made these calls. Their original journal records
+    remain the evidence even when the lane does not request a second status.
+    Other complete JSON rows select no owner. An invalid or unfinished row ends
+    the prefix; no search resumes beyond it and no observation is fabricated.
+    """
+    rows, pending, seen, offset = [], None, set(), 0
+    detail = {"complete_pairs": 0, "complete_index_available": False,
+              "stop": "journal_end", "bytes_parsed": 0}
+    for line_number, line in enumerate(io.BytesIO(raw), 1):
+        if line_number > 32 * MAX_WORKERS_PER_TARGET:
+            detail["stop"] = "record_limit"
+            break
+        if not line.endswith(b"\n"):
+            detail["stop"] = "unfinished_line"
+            break
+        try:
+            value = route.document(line)
+            require(type(value) is dict, "original public call journal row required")
+        except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+            detail["stop"] = "invalid_journal_row"
+            break
+        if pending is not None:
+            intent, intent_line, start = pending
+            parsed, status_detail = partial_terminal_rows(intent + line, lane)
+            if len(parsed) != 1 or status_detail["stop"] != "journal_end":
+                detail["stop"] = "invalid_status_pair"
+                break
+            row = parsed[0]
+            if row["owner_id"] in seen:
+                detail["stop"] = "duplicate_original_identity"
+                break
+            row.update(intent_line=intent_line, response_line=line_number,
+                       journal_bytes=[start, offset + len(line)])
+            rows.append(row)
+            seen.add(row["owner_id"])
+            pending = None
+        elif value.get("tool") == "process_status":
+            if len(rows) >= MAX_WORKERS_PER_TARGET:
+                detail["stop"] = "worker_limit"
+                break
+            parsed, status_detail = partial_terminal_rows(line, lane)
+            if parsed or status_detail["stop"] != "unfinished_intent":
+                detail["stop"] = "invalid_status_pair"
+                break
+            pending = (line, line_number, offset)
+        offset += len(line)
+    if pending is not None and detail["stop"] == "journal_end":
+        detail["stop"] = "unfinished_intent"
+    detail.update(complete_pairs=len(rows), bytes_parsed=offset)
+    return rows, detail
+
+
 def original_index_absent(path):
     """Require an absent final directory entry, not a failed path resolution."""
     try:
@@ -204,7 +261,8 @@ def retain(export_output, output, identity, pair):
     report = {"schema": "hepta.runtime.arm64-producer-original-captures.v1",
         "status": "INCOMPLETE", "run": identity, "source_pair_before": pair,
         "limits": {"capture_file_bytes": CAPTURE_BYTES, "archive_bytes": TOTAL_BYTES,
-                   "indexed_workers_per_target": MAX_WORKERS_PER_TARGET},
+                   "indexed_workers_per_target": MAX_WORKERS_PER_TARGET,
+                   "partial_business_journal_records": 32 * MAX_WORKERS_PER_TARGET},
         "files": {}, "targets": {}, "retained_bytes": 0,
         "producer_qualification_accepted": False, "target_execution_qualified": False,
         "processes_started_observed_or_signalled": False,
@@ -250,7 +308,7 @@ def retain(export_output, output, identity, pair):
         inventory = prefix + "original-owner-inventory/"
         partial = {"scope": "completed_status_journal_prefix_original_bytes_only",
                    "complete_inventory_proved": False, "indexed_owner_digest_authenticated": False,
-                   "journals": {}, "owners": []}
+                   "journals": {}, "business_journals": {}, "owners": []}
         state["partial_originals"] = partial
         candidates = []
         for lane in range(3):
@@ -262,22 +320,40 @@ def retain(export_output, output, identity, pair):
                 candidates.extend(dict(row, journal=name) for row in rows)
             except (OSError, RuntimeError, ValueError, TypeError, KeyError, RecursionError) as error:
                 partial["journals"][name] = {"stop": "unavailable", "error_type": type(error).__name__}
-        # Never let a duplicated identity select a controller or an additional
-        # path. Only the bounded public inventory directory is read below.
-        counts = {}
+            name = prefix + "lane-%d/calls.jsonl" % lane
+            try:
+                raw = retained_raw(name)
+                rows, detail = partial_business_rows(raw, lane)
+                partial["business_journals"][name] = dict(detail, sha256=route.digest(raw))
+                candidates.extend(dict(row, journal=name) for row in rows)
+            except (OSError, RuntimeError, ValueError, TypeError, KeyError, RecursionError) as error:
+                partial["business_journals"][name] = {"stop": "unavailable", "error_type": type(error).__name__}
+        # Two distinct journals can retain the identical original response in
+        # the same lane. Keep both references and read its owner once. Different
+        # responses or controllers never select an owner or an additional path.
+        grouped = {}
         for row in candidates:
+            grouped.setdefault(row["owner_id"], []).append(row)
+        for observations in list(grouped.values())[:MAX_WORKERS_PER_TARGET]:
+            row = observations[0]
             ident = row["owner_id"]
-            counts[ident] = counts.get(ident, 0) + 1
-        for row in candidates[:MAX_WORKERS_PER_TARGET]:
-            ident = row["owner_id"]
-            if counts[ident] != 1:
-                partial["owners"].append(dict(row, state="ambiguous_original_identity"))
+            if len(observations) != 1:
+                matching = (len(observations) == 2
+                    and len({item["journal"] for item in observations}) == 2
+                    and len({(item["controller_lane"], item["original_status_sha256"])
+                             for item in observations}) == 1)
+                if not matching:
+                    partial["owners"].append(dict(row, state="ambiguous_original_identity",
+                                                 conflicting_original_status_references=observations))
+                    continue
+                row = dict(row, matching_original_status_references=observations)
+            if state["original_workers_retained"] >= MAX_WORKERS_PER_TARGET:
                 continue
             name = inventory + ident + ".json"
             raw = keep(name, lambda value: admit_owner_shape(value, ident, request, preparation))
             partial["owners"].append(dict(row, path=name, **report["files"][name]))
             state["original_workers_retained"] += raw is not None
-        partial["candidate_bound_exceeded"] = len(candidates) > MAX_WORKERS_PER_TARGET
+        partial["candidate_bound_exceeded"] = len(grouped) > MAX_WORKERS_PER_TARGET
         if state["original_workers_retained"]:
             state.update(state="partial_originals_retained", independent_terminal_review_required=True)
 
