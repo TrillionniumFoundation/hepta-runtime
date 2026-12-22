@@ -1017,6 +1017,16 @@ impl Core {
 			}
 		}
 		let value = |key: &str| fields.get(key).copied().unwrap_or_default();
+		profile::verify_effective_destination(
+			self.profile
+				.hosts
+				.get(host)
+				.context("host is outside observation profile")?,
+			value("hostname"),
+			value("user"),
+			value("port"),
+			value("hostkeyalias"),
+		)?;
 		for key in [
 			"forwardagent",
 			"forwardx11",

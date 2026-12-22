@@ -49,6 +49,55 @@ struct Specification {
 	socket_parent: PathBuf,
 }
 
+/// Keep existing literal aliases, and admit only the exact loopback URI used
+/// by an explicitly selected disposable owner. The original runtime target is
+/// not rewritten into an alias, so launches retain their original identity.
+pub(super) fn loopback_destination(target: &str) -> Result<Option<(&str, u16)>> {
+	if crate::mcp::runtime::config::valid_name(target) {
+		return Ok(None);
+	}
+	let (user, port) = target
+		.strip_prefix("ssh://")
+		.and_then(|value| value.split_once("@127.0.0.1:"))
+		.context("observation target must be a literal alias or canonical loopback SSH URI")?;
+	let number = port
+		.parse::<u16>()
+		.context("invalid observation loopback port")?;
+	if user.is_empty()
+		|| user.len() > 64
+		|| user == "root"
+		|| !user
+			.bytes()
+			.all(|value| value.is_ascii_alphanumeric() || b"_-".contains(&value))
+		|| number <= 1023
+		|| port != number.to_string()
+	{
+		bail!(
+			"observation loopback URI requires an explicit non-root user and canonical high port"
+		);
+	}
+	Ok(Some((user, number)))
+}
+
+pub(super) fn verify_effective_destination(
+	target: &str,
+	hostname: &str,
+	user: &str,
+	port: &str,
+	host_key_alias: &str,
+) -> Result<()> {
+	if let Some((expected_user, expected_port)) = loopback_destination(target)? {
+		if hostname != "127.0.0.1"
+			|| user != expected_user
+			|| port != expected_port.to_string()
+			|| !host_key_alias.is_empty()
+		{
+			bail!("observation loopback effective destination differs from the original runtime target");
+		}
+	}
+	Ok(())
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::mcp::runtime::ssh) struct Stamp {
 	pub dev: u64,
@@ -823,11 +872,8 @@ impl Profile {
 			.iter()
 			.map(|(name, host)| (name.clone(), host.ssh_target.clone()))
 			.collect();
-		if hosts
-			.values()
-			.any(|target| !crate::mcp::runtime::config::valid_name(target))
-		{
-			bail!("observation profile requires literal SSH aliases");
+		for target in hosts.values() {
+			loopback_destination(target)?;
 		}
 		Ok(Self {
 			ssh_inode: (ssh.stamp.dev, ssh.stamp.ino),

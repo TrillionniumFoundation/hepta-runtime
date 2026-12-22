@@ -41,6 +41,46 @@ owners and the 868 cases per target. It establishes no performance or native
 execution result until that exact source pair completes the original gates.
 Earlier debug-binary failures retain their own source and binary identities.
 
+### Explicit disposable observation profile
+
+The ARM producer and audited ordinary-native workflow now explicitly pass
+`--disposable-observation-pool`. Both Python command-line defaults remain off.
+The common `tests/hia_ssh_observation_profile.py` adapter admits only this
+qualification's already running disposable agent, original public host key and
+exact `ssh://<non-root-user>@127.0.0.1:<high-port>` target. Existing-dev and
+private-local SSH selections refuse this option. No account SSH configuration,
+launch command or Runtime host target is rewritten by this adapter.
+
+The profile authorizes the existing bounded cached-authentication policy for
+job status/read observations only. It does not select the file observation
+pool. Each Runtime process, including each of the three producer lanes and
+each restart, owns a new private control root and its own masters. The existing
+owner retains agent-key and file checks, exact child/socket identity, activity
+leases, cancellation fences, page checks, final observations and shutdown
+reaping. A lost or changed owner does not fall back to another connection.
+For the newly admitted URI form, actual OpenSSH `-G` output must preserve the
+original user, `127.0.0.1` hostname and exact decimal port without HostKeyAlias.
+The previous literal-alias profile domain is unchanged.
+
+The shared adapter's raw bytes are checked against the selected Runtime Git
+tree. Profile inputs are checked again before each new or restarted MCP
+process and at final readback. The original producer request digest includes
+the complete selected profile binding. Public profile/config/known-host bytes
+and original target qualification requests are retained as separate Linux
+diagnostics; no private key or agent/control socket is included. Cleanup
+removes only an unchanged empty task-owned socket parent. Unknown entries or
+failed Runtime cleanup remain evidence and prevent PASS.
+
+The ordinary helper also writes `checked-call-timings.jsonl`: each checked
+business call records the unchanged pre-source check, actual transport call
+and unchanged post-source check as separate monotonic durations. Exceptions
+retain their original stage and control flow. Neither source guard is cached,
+skipped or deducted from an original gate. This diagnostic does not attribute
+transport time to an individual SSH phase. Prior 180-second and 60-minute
+failures remain failures; these source changes establish no latency benefit
+until their own exact-source qualification finishes. All original workload,
+event, page, owner and orchestration budgets above remain unchanged.
+
 GitHub's [standard runner documentation](https://docs.github.com/en/actions/reference/runners/github-hosted-runners)
 identifies `macos-15` as ARM64. The job independently requires observed
 `uname -m == arm64`, native Python `platform.machine() == arm64`,
