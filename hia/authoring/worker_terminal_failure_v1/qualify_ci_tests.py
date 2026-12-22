@@ -110,6 +110,92 @@ def loaded_unit_wait_fixture(directory):
 
 
 class HostedWorkerQualificationTests(unittest.TestCase):
+    def test_source_profiles_keep_historical_and_current_compilers_explicit(self):
+        profiles = gate.source_profiles
+        current = profiles.selected(profiles.CURRENT)
+        historical = profiles.selected(profiles.HISTORICAL)
+        self.assertNotEqual(current["core"], historical["core"])
+        self.assertNotEqual(current["terminal_profile"], historical["terminal_profile"])
+        self.assertNotEqual(current["compiler_image_sha256"], historical["compiler_image_sha256"])
+        for name in (profiles.CURRENT, profiles.HISTORICAL):
+            selected = profiles.selected(name)
+            self.assertEqual(profiles.compiler_profile(selected["compiler_image_sha256"]),
+                             (name, selected))
+            selected["core"] = "mutated accounting fixture"
+            self.assertNotEqual(profiles.selected(name)["core"], selected["core"])
+        for unknown in ("main", "", None, [], "same-boot-native-terminal-production-v1"):
+            with self.subTest(unknown=unknown), self.assertRaises(ValueError):
+                profiles.selected(unknown)
+        with self.assertRaises(ValueError):
+            profiles.compiler_profile("a" * 64)
+
+    def test_bridge_capture_refuses_changed_original_helper_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            rows = {}
+            for index, relative in enumerate(gate.source_profiles.BRIDGE_PATHS):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                raw = ("inert bridge capture fixture " + str(index)).encode()
+                path.write_bytes(raw)
+                rows[relative] = {"bytes": len(raw), "sha256": gate.digest(raw)}
+            manifest = root / "docs/HIA_INSTALLED_RELEASE_SOURCE_RESTORATION_A205.json"
+            manifest.parent.mkdir()
+            manifest.write_text(json.dumps({"files": rows}))
+            captured = gate.bridge_sources(root)
+            self.assertEqual(captured["files"], rows)
+            self.assertFalse(captured["execution_qualified"])
+            for relative in gate.source_profiles.BRIDGE_PATHS:
+                path = root / relative
+                original = path.read_bytes()
+                path.write_bytes(b"x" + original[1:])
+                with self.subTest(relative=relative), self.assertRaisesRegex(
+                        ValueError, "complete restored capture closure differs"):
+                    gate.bridge_sources(root)
+                path.write_bytes(original)
+            self.assertEqual(gate.bridge_sources(root), captured)
+
+    def test_native_image_receipt_is_bound_to_the_selected_compiler(self):
+        runtime = Path(__file__).resolve().parents[3]
+        spec = importlib.util.spec_from_file_location(
+            "versioned_native_terminal_fixture",
+            runtime / "src/mcp/runtime/hia_worker_terminal_native.py")
+        native = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(native)
+        source, image = b"inert policy source fixture", b"inert image fixture"
+        output = image + bytes((1 << 20) - len(image))
+        row = {"source": "source", "source_sha256": gate.digest(source),
+               "image": "image", "image_sha256": gate.digest(image),
+               "compile_receipt": "receipt", "compile_input": "input",
+               "compile_output": "output"}
+        for compiler in native.COMPILER_PROFILES.values():
+            receipt = {
+                "input_sha256": gate.digest(source), "produced_sha256": gate.digest(image),
+                "status": "returned", "abi_status": 0, "artifact_sha256": compiler,
+                "image_sha256": compiler, "core_u32": len(image), "result_u64": len(image),
+                "produced_bytes": len(image), "source_unchanged": True,
+                "forbidden_compiler_modules_loaded": [],
+                "limits": {"output_capacity": 1 << 20, "workspace_bytes": 1 << 20},
+                "output_sha256": gate.digest(output),
+            }
+            files = {"source": source, "image": image, "receipt": json.dumps(receipt).encode(),
+                     "input": source, "output": output}
+            inputs = types.SimpleNamespace(read=lambda path: files[str(path)])
+            with patch.object(native.os, "memfd_create",
+                              side_effect=RuntimeError("admitted image reached sealing")) as create:
+                with self.assertRaisesRegex(RuntimeError, "admitted image reached sealing"):
+                    native.Image(row, inputs, compiler)
+                create.assert_called_once()
+                create.reset_mock()
+                for other in native.COMPILER_PROFILES.values():
+                    if other == compiler:
+                        continue
+                    with self.assertRaises(AssertionError):
+                        native.Image(row, inputs, other)
+                with self.assertRaisesRegex(ValueError, "unsupported fixed compiler"):
+                    native.Image(row, inputs, "a" * 64)
+                create.assert_not_called()
+
     def test_failed_loaded_unit_retains_original_files_without_granting_qualification(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
