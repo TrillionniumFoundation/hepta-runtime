@@ -17,7 +17,7 @@ and finishes with the original strict `RetainedScalarSubjects` consumer.
 ## Current source selection
 
 The active ARM workflow and driver select Hepta
-`1c85f6154f774ded300f8bdedad584b4d26944ae`, together with the exact Runtime
+`7f157455a5de6775fee9a9decb638f284bc83958`, together with the exact Runtime
 candidate commit recorded by the run. This matches the common, audited and
 explicit product routes described in
 [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
@@ -26,6 +26,18 @@ inventories are checked before the original producer starts. A fresh matching
 cold, both original target producers and the retained-subject device consumer
 must qualify that recorded pair. Earlier rows and observations below retain
 their own source identities.
+
+The original ARM producer attempts for Runtime
+`20d53862ccc10effe84612f248a9514c752c30e2` and Hepta
+`1c85f6154f774ded300f8bdedad584b4d26944ae` did not complete within
+the original 180-second qualification budget. They did not publish a
+qualified complete portable bundle; the associated Mac and Android
+consumers remain unqualified. This current 7f157455 pairing requires
+fresh producer and consumer qualification. Each target producer retains
+its 180-second qualification and 3-second cleanup budgets. The complete
+inventory remains 22 subjects in total (11 for each target), with 868 cases
+per target, and the original consumer controls are unchanged. No earlier
+qualification transfers to this pair.
 
 ## Frozen inputs and actual entry points
 
@@ -46,7 +58,8 @@ The operator explicitly selects one of these complete Hepta revisions:
 | `4d0d1523979203aec9e073302ca46d5bcdb7c10b` | Retained integrated pairing with its own qualification |
 | `6d57bde0b8b8346b124e2650b9cf210205c973f1` | Retained integrated pairing with its own qualification |
 | `d7618dafbc7d1b4e132bc8c53f0c44967fd70195` | Retained integrated pairing with its own qualification |
-| `1c85f6154f774ded300f8bdedad584b4d26944ae` | Current active pairing, requiring a fresh complete export |
+| `1c85f6154f774ded300f8bdedad584b4d26944ae` | Retained previous pairing; original 180-second producer attempts did not qualify the complete export |
+| `7f157455a5de6775fee9a9decb638f284bc83958` | Current active pairing, requiring a fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
