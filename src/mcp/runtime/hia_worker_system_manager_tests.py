@@ -137,13 +137,42 @@ class ManagerSourceControls(unittest.TestCase):
         split = argv.index("--")
         properties = argv[:split]
         for value in ("User=1001", "Group=1002", "CPUQuota=37%", "MemoryMax=16777216",
-            "RuntimeMaxSec=30s", "PrivateUsers=yes", "NoNewPrivileges=yes", "ProtectControlGroups=yes",
+            "RuntimeMaxSec=90s", "PrivateUsers=yes", "NoNewPrivileges=yes", "ProtectControlGroups=yes",
             "PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX AF_NETLINK"):
             self.assertIn(value, properties)
         self.assertNotIn("User=0", properties)
         self.assertFalse(any("sudo" in value for value in argv))
         self.assertEqual(argv[split + 1:], ["/usr/bin/python3", "-I", "-S", "-c",
             "pass", self.request["job_dir"], "{}", "systemd"])
+
+    def test_service_watchdog_covers_original_custody_without_changing_worker_timeout(self):
+        request = copy.deepcopy(self.request)
+        request["timeout_seconds"] = 8
+        request["hia_worker_terminal"]["timeout_seconds"] = 8
+        request["hia_worker_terminal"]["custody_seconds"] = 68
+        before = self.manager.canonical(request)
+        argv = self.manager.launch_command(request, "pass", "{}", "/usr/bin/python3")
+        self.assertIn("RuntimeMaxSec=68s", argv)
+        self.assertIn("TimeoutStopSec=10s", argv)
+        self.assertNotIn("RuntimeMaxSec=8s", argv)
+        self.assertEqual(self.manager.canonical(request), before)
+        self.assertEqual(request["timeout_seconds"], 8)
+        self.assertEqual(request["hia_worker_terminal"]["timeout_seconds"], 8)
+        for custody in (8, 67, 69, True, 86401):
+            changed = copy.deepcopy(request)
+            changed["hia_worker_terminal"]["custody_seconds"] = custody
+            with self.subTest(custody=custody), mock.patch.object(self.manager.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    self.manager.launch(changed, "pass", "{}", "/usr/bin/python3")
+                run.assert_not_called()
+        request["timeout_seconds"] = 86340
+        request["hia_worker_terminal"]["custody_seconds"] = 86400
+        self.assertIn("RuntimeMaxSec=86400s",
+            self.manager.launch_command(request, "pass", "{}", "/usr/bin/python3"))
+        request["timeout_seconds"] += 1
+        request["hia_worker_terminal"]["custody_seconds"] += 1
+        with self.assertRaises(ValueError):
+            self.manager.launch_command(request, "pass", "{}", "/usr/bin/python3")
 
     def test_actual_expired_deadline_refuses_before_manager_submission(self):
         self.request["system_manager_owner"]["launch_deadline_monotonic_ns"] = time.monotonic_ns() - 1
@@ -479,6 +508,10 @@ class ExistingSudoSourceControls(unittest.TestCase):
         self.assertLessEqual(run.call_args.kwargs["timeout"], self.deadline - time.monotonic() + 0.1)
         self.assertEqual(self.request["system_manager_owner"]["authority"]["sudo"], self.pin)
         self.assertGreater(self.sudo_pin.call_count, 1)
+        shortened = self.manager.launch_command(self.request, "pass", "{}", "/usr/bin/python3")
+        shortened[shortened.index("RuntimeMaxSec=90s")] = "RuntimeMaxSec=30s"
+        with self.assertRaises(ValueError):
+            self.manager.authorized_argv(shortened, self.request, self.deadline)
 
     def test_complete_source_closure_and_loader_pin_are_required_on_each_entry(self):
         for change in ("manager", "custody", "missing", "scope", "profile", "loader"):

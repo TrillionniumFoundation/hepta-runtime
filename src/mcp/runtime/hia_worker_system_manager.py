@@ -276,6 +276,10 @@ def selection(request):
         "full original digest, private locator or finite observation budget differs")
     require(type(request.get("timeout_seconds")) is int and 0 < request["timeout_seconds"] <= 86340,
         "original Worker lifetime must remain finite")
+    require(type(q.get("custody_seconds")) is int
+        and q["custody_seconds"] == request["timeout_seconds"] + 60
+        and q["custody_seconds"] <= 86400,
+        "original supervisor custody lifetime differs")
     job, nonce = request.get("job_id"), request.get("launch_nonce")
     require(type(job) is str and re.fullmatch("[A-Za-z0-9_-]{1,96}", job)
         and request.get("unit") == "hepta-runtime-job-" + job
@@ -350,7 +354,9 @@ def launch_command(request, runner, binding, interpreter):
         "NoNewPrivileges=yes", "Delegate=no", "KillMode=control-group", "TimeoutStopSec=10s",
         "RemainAfterExit=yes", "Restart=no", "RestrictSUIDSGID=yes",
         "CapabilityBoundingSet=", "AmbientCapabilities=", "UMask=0077",
-        "RuntimeMaxSec=" + str(request["timeout_seconds"]) + "s",
+        # The original Worker deadline remains inside the unchanged supervisor.
+        # Its existing custody tail also covers stop/reap and proof publication.
+        "RuntimeMaxSec=" + str(request["hia_worker_terminal"]["custody_seconds"]) + "s",
         "Description=Hepta Runtime job " + request["job_id"] + " " + request["launch_nonce"]]
     for key, prop, low, high in (("cpu_quota_percent", "CPUQuota", 1, 1000),
         ("memory_max_bytes", "MemoryMax", 16 * 1024 * 1024, (1 << 64) - 1),
