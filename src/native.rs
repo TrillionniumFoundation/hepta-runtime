@@ -58,6 +58,14 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	jobs::observe_request(params).await
 }
 
+/// Internal HIA reconciliation may wait briefly for the same original request.
+/// The selected pool retains its original transport deadline and owner. This
+/// cannot launch, select another key, or make a missing binding retryable.
+pub(crate) async fn observe_hia_request(params: ProcessStartParams) -> Result<Option<String>> {
+	require_key(&params)?;
+	jobs::observe_hia_request(params).await
+}
+
 /// Read the original job. This cannot launch or repair an unknown effect.
 pub async fn status(params: ProcessRefParams) -> Result<String> {
 	jobs::status_job(params).await

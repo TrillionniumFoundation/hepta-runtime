@@ -14,6 +14,20 @@ fn request() -> ProcessStartParams {
 	.unwrap()
 }
 
+async fn observe_original_request(params: ProcessStartParams) -> Result<Option<String>> {
+	let internal = [
+		"HEPTA_OBSERVE_REQUEST_TEST_CHILD",
+		"HEPTA_OBSERVE_REQUEST_POOL_TEST_CHILD",
+	]
+	.iter()
+	.any(|key| std::env::var(key).ok().as_deref() == Some("hia"));
+	if internal {
+		crate::native::observe_hia_request(params).await
+	} else {
+		crate::native::observe_request(params).await
+	}
+}
+
 fn trace_rows(path: &Path) -> Vec<Value> {
 	if !path.exists() {
 		return Vec::new();
@@ -29,21 +43,23 @@ fn trace_rows(path: &Path) -> Vec<Value> {
 fn lost_ack_observation_never_launches_and_preserves_original_binding() {
 	const CHILD: &str = "HEPTA_OBSERVE_REQUEST_TEST_CHILD";
 	if std::env::var_os(CHILD).is_none() {
-		let output = std::process::Command::new(std::env::current_exe().unwrap())
+		for policy in ["public", "hia"] {
+			let output = std::process::Command::new(std::env::current_exe().unwrap())
 			.args([
 				"mcp::runtime::jobs::observe_request_tests::lost_ack_observation_never_launches_and_preserves_original_binding",
 				"--exact",
 				"--test-threads=1",
 			])
-			.env(CHILD, "1")
+			.env(CHILD, policy)
 			.output()
 			.unwrap();
-		assert!(
-			output.status.success(),
-			"{}\n{}",
-			String::from_utf8_lossy(&output.stdout),
-			String::from_utf8_lossy(&output.stderr)
-		);
+			assert!(
+				output.status.success(),
+				"{}\n{}",
+				String::from_utf8_lossy(&output.stdout),
+				String::from_utf8_lossy(&output.stderr)
+			);
+		}
 		return;
 	}
 
@@ -99,10 +115,7 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 		assert!(disabled
 			.to_string()
 			.contains("process execution is disabled"));
-		assert!(crate::native::observe_request(request())
-			.await
-			.unwrap()
-			.is_none());
+		assert!(observe_original_request(request()).await.unwrap().is_none());
 		assert!(trace_rows(&trace).is_empty());
 		assert_eq!(std::fs::read_dir(state.join("jobs")).unwrap().count(), 0);
 		assert_eq!(JOB_SEQUENCE.load(Ordering::Relaxed), sequence);
@@ -131,13 +144,9 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 		save_record(&record).unwrap();
 		let path = record_path(&record.id).unwrap();
 		let original = std::fs::read(&path).unwrap();
-		let observed: Value = serde_json::from_str(
-			&crate::native::observe_request(request())
-				.await
-				.unwrap()
-				.unwrap(),
-		)
-		.unwrap();
+		let observed: Value =
+			serde_json::from_str(&observe_original_request(request()).await.unwrap().unwrap())
+				.unwrap();
 		assert_eq!(observed["observation_only"], true);
 		assert_eq!(observed["retried_launch"], false);
 		assert_eq!(observed["launch"], Value::Null);
@@ -155,7 +164,7 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 
 		let mut changed = request();
 		changed.args.push("different".into());
-		assert!(crate::native::observe_request(changed)
+		assert!(observe_original_request(changed)
 			.await
 			.unwrap_err()
 			.to_string()
@@ -165,7 +174,7 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 
 		record.ssh_target = "rebound.invalid".into();
 		save_record(&record).unwrap();
-		assert!(crate::native::observe_request(request())
+		assert!(observe_original_request(request())
 			.await
 			.unwrap_err()
 			.to_string()
@@ -187,7 +196,7 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 			record.execution_mode = mode;
 			save_record(&record).unwrap();
 			let before = std::fs::read(&path).unwrap();
-			assert!(crate::native::observe_request(request())
+			assert!(observe_original_request(request())
 				.await
 				.unwrap_err()
 				.to_string()
@@ -205,7 +214,7 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 		duplicate.unit = "hepta-runtime-job-duplicate-job".into();
 		duplicate.remote_job_dir = "/frozen-job-root/jobs/duplicate-job".into();
 		save_record(&duplicate).unwrap();
-		assert!(crate::native::observe_request(request())
+		assert!(observe_original_request(request())
 			.await
 			.unwrap_err()
 			.to_string()
@@ -221,21 +230,23 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 fn frozen_explicit_pool_never_falls_back_for_original_request_observation() {
 	const CHILD: &str = "HEPTA_OBSERVE_REQUEST_POOL_TEST_CHILD";
 	if std::env::var_os(CHILD).is_none() {
-		let output = std::process::Command::new(std::env::current_exe().unwrap())
+		for policy in ["public", "hia"] {
+			let output = std::process::Command::new(std::env::current_exe().unwrap())
 			.args([
 				"mcp::runtime::jobs::observe_request_tests::frozen_explicit_pool_never_falls_back_for_original_request_observation",
 				"--exact",
 				"--test-threads=1",
 			])
-			.env(CHILD, "1")
+			.env(CHILD, policy)
 			.output()
 			.unwrap();
-		assert!(
-			output.status.success(),
-			"{}\n{}",
-			String::from_utf8_lossy(&output.stdout),
-			String::from_utf8_lossy(&output.stderr)
-		);
+			assert!(
+				output.status.success(),
+				"{}\n{}",
+				String::from_utf8_lossy(&output.stdout),
+				String::from_utf8_lossy(&output.stderr)
+			);
+		}
 		return;
 	}
 
@@ -386,26 +397,19 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 			.unwrap();
 		super::super::ssh::freeze_observation_pool();
 		assert!(super::super::ssh::observation_pool_requested());
-		let observed: Value = serde_json::from_str(
-			&crate::native::observe_request(request())
-				.await
-				.unwrap()
-				.unwrap(),
-		)
-		.unwrap();
+		let observed: Value =
+			serde_json::from_str(&observe_original_request(request()).await.unwrap().unwrap())
+				.unwrap();
 		let mut changed = request();
 		changed.args.push("different".into());
-		assert!(crate::native::observe_request(changed)
+		assert!(observe_original_request(changed)
 			.await
 			.unwrap_err()
 			.to_string()
 			.contains("different request"));
 		let mut absent = request();
 		absent.idempotency_key = Some("never-admitted".into());
-		assert!(crate::native::observe_request(absent)
-			.await
-			.unwrap()
-			.is_none());
+		assert!(observe_original_request(absent).await.unwrap().is_none());
 		pool.shutdown().await.unwrap();
 		agent_server.abort();
 		let _ = agent_server.await;

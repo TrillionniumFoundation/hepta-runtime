@@ -4604,9 +4604,48 @@ fn validate_new_host_resource_limits(
 	Ok(())
 }
 
+async fn status_hia_request_observation(record: &JobRecord) -> Result<Value> {
+	// Only the already-selected Python operator pool uses the internal wait.
+	// Keep direct, jobctl and installed-manager policies and refusals unchanged.
+	if !super::ssh::observation_pool_requested()
+		|| record.system_jobctl
+		|| record.execution_mode != ExecutionMode::Operator
+		|| record.manager_scope.is_some()
+	{
+		return status_observation(record, 0).await;
+	}
+	check_binding(record)?;
+	use super::ssh::{run_job_observation, JobObservation};
+	run_job_observation(
+		&record.host,
+		JobObservation::PythonHiaRequestStatus {
+			job_id: &record.id,
+			job_dir: &record.remote_job_dir,
+			unit: &record.unit,
+			request_digest: record
+				.request_digest
+				.as_deref()
+				.context("legacy job has no full observation binding")?,
+		},
+	)
+	.await
+}
+
 /// Observe an original request when its start acknowledgement (and job ID) was lost.
 /// Absence is only a local-registry observation, never permission to replay an effect.
 pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String>> {
+	observe_request_with_policy(params, false).await
+}
+
+/// Private HIA reconciliation keeps the original request and observation owner.
+pub(crate) async fn observe_hia_request(params: ProcessStartParams) -> Result<Option<String>> {
+	observe_request_with_policy(params, true).await
+}
+
+async fn observe_request_with_policy(
+	params: ProcessStartParams,
+	hia_wait: bool,
+) -> Result<Option<String>> {
 	// Revoking new execution must not prevent observing a previously admitted
 	// request. Preserve its original identity, digest and physical binding.
 	match params.idempotency_key.as_deref() {
@@ -4632,12 +4671,13 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	// particular, do not use start_job's optional launch reconciliation path.
 	// Honor the explicitly selected transport for this read-only route. A
 	// frozen observation pool must not fall back to direct SSH.
-	let status = read_reuse_status(
-		&existing,
-		false,
-		&mut guard,
-		status_observation(&existing, 0),
-	)
+	let status = read_reuse_status(&existing, false, &mut guard, async {
+		if hia_wait {
+			status_hia_request_observation(&existing).await
+		} else {
+			status_observation(&existing, 0).await
+		}
+	})
 	.await;
 	Ok(Some(serde_json::to_string_pretty(&json!({
 		"observation_only": true,

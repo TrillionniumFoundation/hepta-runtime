@@ -2329,7 +2329,7 @@ async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<
 		Ok(prepared) => prepared,
 		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
-	let original = crate::native::observe_request(prepared.params.clone()).await?;
+	let original = crate::native::observe_hia_request(prepared.params.clone()).await?;
 	let raw = match original {
 		Some(raw) => raw,
 		None => {
