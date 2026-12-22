@@ -196,5 +196,122 @@ class ExistingDevSourceControls(unittest.TestCase):
             self.assertNotEqual(selected.commands[0]["capture_prefix"], selected.commands[1]["capture_prefix"])
 
 
+class NativeCommonEnvironmentControls(unittest.TestCase):
+    """Exercise the explicit common/Typed entry without any SSH or workload."""
+
+    def selected(self, root, **changes):
+        return SimpleNamespace(**{
+            "environment_profile": support.NATIVE_EXISTING_DEV_ENVIRONMENT,
+            "allow_disposable_sshd": False, "existing_dev_root": root,
+            "existing_dev_ssh_target": "ssh://fixture@127.0.0.1:22", **changes})
+
+    def test_default_hosted_entry_retains_every_original_requirement(self):
+        selected = self.selected(None, environment_profile=support.NATIVE_GITHUB_ENVIRONMENT,
+            allow_disposable_sshd=True, existing_dev_ssh_target=None)
+        env = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_TEMP": "/tmp"}
+        original = dict(env)
+        self.assertEqual(support.native_environment_workspace(selected, env,
+            typed_selection=None), Path("/tmp").resolve())
+        for key in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT"):
+            changed = {name: value for name, value in env.items() if name != key}
+            with self.subTest(missing=key), self.assertRaisesRegex(RuntimeError, "explicitly authorized disposable"):
+                support.native_environment_workspace(selected, changed, typed_selection=None)
+        selected.allow_disposable_sshd = False
+        with self.assertRaisesRegex(RuntimeError, "explicitly authorized disposable"):
+            support.native_environment_workspace(selected, env, typed_selection=None)
+        selected.allow_disposable_sshd = True
+        for field, value in (("existing_dev_root", Path("/tmp")),
+                             ("existing_dev_ssh_target", "ssh://fixture@127.0.0.1:22")):
+            mixed = SimpleNamespace(**{**vars(selected), field: value})
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "explicit environment profile"):
+                support.native_environment_workspace(mixed, env, typed_selection=None)
+        self.assertEqual(env, original)
+
+    def test_existing_common_requires_explicit_typed_and_preserves_environment(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            selected = self.selected(root)
+            user = SimpleNamespace(pw_uid=1000, pw_name="fixture")
+            owner = SimpleNamespace(st_uid=1000, st_mode=stat.S_IFDIR | 0o700)
+            env = {"GITHUB_ACTIONS": "false", "RUNNER_ENVIRONMENT": "self-hosted", "PATH": "/usr/bin:/bin"}
+            original = dict(env)
+            with patch.object(support.os, "getuid", return_value=1000), \
+                    patch.object(support.pwd, "getpwuid", return_value=user), \
+                    patch.object(Path, "stat", return_value=owner):
+                self.assertEqual(support.native_environment_workspace(selected, env,
+                    typed_selection={"reviewed": "seven-fields"}), root)
+                with self.assertRaisesRegex(RuntimeError, "complete explicit Typed selection"):
+                    support.native_environment_workspace(selected, env, typed_selection=None)
+            self.assertEqual(env, original)
+            for changes in ({"allow_disposable_sshd": True}, {"existing_dev_root": None},
+                            {"existing_dev_ssh_target": None}, {"environment_profile": "unrecognized"}):
+                with self.subTest(changes=changes), self.assertRaisesRegex(RuntimeError, "requires its own root"):
+                    support.native_environment_workspace(self.selected(root, **changes), env,
+                        typed_selection={"reviewed": "seven-fields"})
+
+    def test_existing_common_does_not_enable_other_scenarios_or_clear_overrides(self):
+        selected = self.selected(Path("/unused"))
+        for field in support.NATIVE_EXISTING_UNQUALIFIED_SCENARIOS:
+            changed = SimpleNamespace(**{**vars(selected), field: True})
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "original common and Typed scenes"):
+                support.native_environment_workspace(changed, {}, typed_selection={"reviewed": True})
+        for key in ("HEPTA_HIA_AGENT_IDENTITY_MANIFEST", "HEPTA_HIA_WORKER", "HIA_TRANSPORT_MODE"):
+            env = {key: ""}
+            with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "inherited producer overrides"):
+                support.native_environment_workspace(selected, env, typed_selection={"reviewed": True})
+            self.assertEqual(env, {key: ""})
+
+    def test_existing_workspace_and_target_cannot_rebind_owner_or_escape(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            selected = self.selected(root)
+            user = SimpleNamespace(pw_uid=1000, pw_name="fixture")
+            owner = SimpleNamespace(st_uid=1000, st_mode=stat.S_IFDIR | 0o700)
+            with patch.object(support.os, "getuid", return_value=1000), \
+                    patch.object(support.pwd, "getpwuid", return_value=user), \
+                    patch.object(Path, "stat", return_value=owner):
+                for change in ("root-user", "other-owner", "group-write", "world-write"):
+                    user.pw_uid, owner.st_uid, owner.st_mode = 1000, 1000, stat.S_IFDIR | 0o700
+                    if change == "root-user":
+                        user.pw_uid = 0
+                    elif change == "other-owner":
+                        owner.st_uid = 999
+                    else:
+                        owner.st_mode |= 0o020 if change == "group-write" else 0o002
+                    with self.subTest(change=change), self.assertRaisesRegex(RuntimeError, "current non-root user"):
+                        support.native_environment_workspace(selected, {}, typed_selection={"reviewed": True})
+                user.pw_uid, owner.st_uid, owner.st_mode = 1000, 1000, stat.S_IFDIR | 0o700
+                for target in ("ssh://other@127.0.0.1:22", "ssh://fixture@192.0.2.1:22", "fixture-alias"):
+                    selected.existing_dev_ssh_target = target
+                    with self.subTest(target=target), self.assertRaisesRegex(RuntimeError, "canonical loopback"):
+                        support.native_environment_workspace(selected, {}, typed_selection={"reviewed": True})
+            linked = root / "linked"
+            linked.symlink_to(root)
+            selected = self.selected(linked)
+            with self.assertRaisesRegex(RuntimeError, "canonical directory"):
+                support.native_environment_workspace(selected, {}, typed_selection={"reviewed": True})
+
+    def test_adapter_selection_never_falls_back_to_disposable_setup(self):
+        args = self.selected(Path("/fixture"))
+        with patch.object(support, "ExistingDevSSH") as existing, \
+                patch.object(support, "DisposableSSH") as disposable:
+            selected = support.native_environment_ssh(args, "private", "output", {"PATH": "/usr/bin"})
+            self.assertIs(selected, existing.return_value)
+            existing.assert_called_once_with("private", "output", {"PATH": "/usr/bin"},
+                target="ssh://fixture@127.0.0.1:22")
+            existing.return_value.start.assert_not_called()
+            disposable.assert_not_called()
+            existing.side_effect = RuntimeError("existing route refused")
+            with self.assertRaisesRegex(RuntimeError, "existing route refused"):
+                support.native_environment_ssh(args, "private", "output", {})
+            disposable.assert_not_called()
+        args.environment_profile = support.NATIVE_GITHUB_ENVIRONMENT
+        with patch.object(support, "ExistingDevSSH") as existing, \
+                patch.object(support, "DisposableSSH") as disposable:
+            self.assertIs(support.native_environment_ssh(args, "private", "output", {}), disposable.return_value)
+            existing.assert_not_called()
+            disposable.assert_called_once_with("private", "output", {})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

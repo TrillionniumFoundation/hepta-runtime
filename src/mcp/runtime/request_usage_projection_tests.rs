@@ -133,7 +133,11 @@ fn legitimate_completion_and_addition_share_the_same_readonly_pending_view() {
 		.len()
 		.unwrap();
 	let deadline = Instant::now() + QUERY_BUDGET;
+	#[cfg(hia_pending_view_native)]
+	let native_before = pending_native::call_count();
 	let view = PendingView::new(&database, &pending, deadline).unwrap();
+	#[cfg(hia_pending_view_native)]
+	assert_eq!(pending_native::call_count() - native_before, pending.len());
 	content::verify_members(&database, &archive, &view, deadline).unwrap();
 	let values: Vec<_> = usage_from_view(&database, &view, &owners, deadline)
 		.unwrap()
@@ -205,4 +209,130 @@ fn a_real_owner_wire_budget_error_stays_local_in_the_shared_projection_transacti
 	assert_eq!(healthy["total_requests"], 0);
 	assert_eq!(healthy["tool_counts"], json!({}));
 	assert!(values.next().is_none());
+}
+
+#[cfg(hia_pending_view_native)]
+#[test]
+fn legacy_json_pending_records_preserve_original_decision_order_before_native_dispatch() {
+	// Pre-HAR1 disposable rows deserialize strings before original verification.
+	// This real redb fixture isolates that private transition domain; the tests
+	// above still perform complete original-archive verification and projection.
+	enum Expected {
+		Keep,
+		Replace,
+		Identity,
+		Terminal,
+		InvalidOwner,
+		InvalidTool,
+	}
+	let root = tempfile::tempdir().unwrap();
+	let database = database(root.path());
+	let valid = Entry {
+		record: record(&"a".repeat(64), "host_list", 10, DurableState::Unknown),
+		stamp: FileStamp {
+			device: 1,
+			inode: 2,
+			mode: 0o100600,
+			uid: 1000,
+			links: 1,
+			length: 123,
+			modified: (7, 8),
+			changed: (9, 10),
+		},
+	};
+	let mut cases = Vec::new();
+	let mut invalid = valid.clone();
+	invalid.record.owner = "short".into();
+	invalid.record.tool_name = "INVALID".into();
+	cases.push((invalid.clone(), invalid.clone(), Expected::Keep));
+	let mut stamp_only = invalid.clone();
+	stamp_only.stamp.inode += 1;
+	cases.push((invalid.clone(), stamp_only, Expected::InvalidOwner));
+	cases.push((valid.clone(), invalid.clone(), Expected::Identity));
+	cases.push((invalid, valid.clone(), Expected::Identity));
+	let mut invalid_tool = valid.clone();
+	invalid_tool.record.tool_name = "INVALID".into();
+	let mut stamp_only = invalid_tool.clone();
+	stamp_only.stamp.inode += 1;
+	cases.push((invalid_tool.clone(), stamp_only, Expected::InvalidTool));
+	invalid_tool.record.state = DurableState::Completed;
+	invalid_tool.record.elapsed_ms = Some(1);
+	let mut conflicting = invalid_tool.clone();
+	conflicting.record.elapsed_ms = Some(2);
+	cases.push((invalid_tool, conflicting, Expected::Terminal));
+	let mut bad_request = valid.clone();
+	bad_request.record.request_id = "legacy-invalid-request".into();
+	cases.push((bad_request.clone(), valid.clone(), Expected::Replace));
+	bad_request.record.state = DurableState::Completed;
+	bad_request.record.elapsed_ms = Some(1);
+	let mut terminal = valid.clone();
+	terminal.record.state = DurableState::Completed;
+	terminal.record.elapsed_ms = Some(1);
+	cases.push((bad_request.clone(), terminal.clone(), Expected::Terminal));
+	cases.push((bad_request, valid.clone(), Expected::Keep));
+	let mut invalid_unknown = valid.clone();
+	invalid_unknown.record.owner = "short".into();
+	cases.push((terminal, invalid_unknown, Expected::Identity));
+	let key = id(&valid.record.request_id).unwrap();
+	assert_eq!(cases.len(), 10);
+	for (number, (old, new, expected)) in cases.into_iter().enumerate() {
+		let raw = serde_json::to_vec(&old).unwrap();
+		assert_ne!(&raw[..4], b"HAR1");
+		let write = database.begin_write().unwrap();
+		{
+			let mut rows = write.open_table(ROWS).unwrap();
+			rows.insert(key.as_slice(), raw.as_slice()).unwrap();
+		}
+		write.commit().unwrap();
+		assert!(!pending_native::supports(&new, Some(&old)));
+		let calls = pending_native::call_count();
+		let result = PendingView::new(
+			&database,
+			&BTreeMap::from([(key, new.clone())]),
+			Instant::now() + QUERY_BUDGET,
+		);
+		assert_eq!(pending_native::call_count(), calls, "legacy case {number}");
+		match expected {
+			Expected::Keep => {
+				let view = result.unwrap();
+				assert!(view.entries.is_empty(), "legacy case {number}");
+				assert!(view.delta.is_empty(), "legacy case {number}");
+			}
+			Expected::Replace => {
+				let view = result.unwrap();
+				assert_eq!(view.entries.len(), 1);
+				assert!(view.entries[&key].record == new.record);
+				assert_eq!(view.delta.len(), 2);
+				assert!(view.delta.values().all(|value| *value == 0));
+			}
+			Expected::Identity | Expected::Terminal => {
+				let error = result.err().unwrap();
+				let conflict = error.downcast_ref::<OriginalRecordConflict>();
+				match expected {
+					Expected::Identity => {
+						assert!(matches!(conflict, Some(OriginalRecordConflict::Identity)));
+					}
+					Expected::Terminal => {
+						assert!(matches!(conflict, Some(OriginalRecordConflict::Terminal)));
+					}
+					_ => unreachable!(),
+				}
+			}
+			Expected::InvalidOwner => {
+				assert_eq!(
+					result.err().unwrap().to_string(),
+					"invalid archive index identity"
+				);
+			}
+			Expected::InvalidTool => {
+				assert_eq!(
+					result.err().unwrap().to_string(),
+					"invalid archive index tool"
+				);
+			}
+		}
+		let read = database.begin_read().unwrap();
+		let rows = read.open_table(ROWS).unwrap();
+		assert_eq!(rows.get(key.as_slice()).unwrap().unwrap().value(), raw);
+	}
 }
