@@ -2,8 +2,8 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`2d69147fba56a459417a461ac4fb9e2bdcd40bf3`. This exact source contains the default 451,039-byte catalog
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
+`647eb99e022723310a6fecd8cb4f3cb135ace266`. This exact source contains the default 451,075-byte catalog
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
@@ -11,7 +11,12 @@ Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
 historical runs retain their original identity and catalog. The active source
 pin advances with the catalog transition; no old pass qualifies the new pair.
-The preceding `ebe67b7b…d82d106` catalog stays available only for observation of
+The immediately preceding `6b6800f9…b5e18` catalog is retained byte for byte for
+original-owner observation. It retains scalar Core equivalence, scalar-call
+execution and complete-source profiles, while continuing to reject v2 assembly
+imports. The current catalog adds only `hia-asm.v2` to the ordinary candidate
+import formats. It does not enlarge any selected backend or proof domain.
+The earlier `ebe67b7b…d82d106` catalog stays available only for observation of
 already retained original owners, including its original scalar-call execution
 and complete-source profiles. Its proof schema does not acquire the new scalar
 Core equivalence method. The earlier `4a5af01c…98abf` view retains complete-source
