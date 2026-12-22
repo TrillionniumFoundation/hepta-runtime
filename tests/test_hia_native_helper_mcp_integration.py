@@ -2133,6 +2133,53 @@ class SharedWorkerReportControls(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     self.retain()
 
+    def keyless_fixture(self):
+        self.original = {"tool": "hia_describe",
+            "arguments": {"section": "backend", "backend_profile": "unissued-backend"},
+            "response": {"status": "rejected", "error": {"code": "E_HIA_PROFILE"}}}
+        # Fixed canonical request/owner vectors do not call the retention helper.
+        self.worker.update(tool="hia_describe", response=copy.deepcopy(self.original["response"]),
+            request_sha256="9dfefd1fa83e03f9bfabc3d1f2e492869313fa2bf4abe718a02df0894c1216ca")
+        self.owner["idempotency_key"] = "hia-agent-181c4c8fdbac53e1ed07d9da5714d7dea1decee22c045cbf785fd28e4b617daf"
+        written(self.root / "controller/jobs/original.json", self.owner)
+
+    def test_keyless_describe_failure_retains_its_actual_readonly_owner(self):
+        self.keyless_fixture()
+        self.assertNotIn("request_key", self.original["arguments"])
+        retained = self.retain()
+        self.assertEqual(retained["worker"], self.worker)
+        self.assertEqual(retained["owner"], self.owner)
+
+    def test_keyless_call_refuses_foreign_or_ambiguous_durable_owners(self):
+        for change in ("arguments", "profile", "catalog", "empty_key", "duplicate"):
+            with self.subTest(change=change):
+                self.setUp()
+                self.keyless_fixture()
+                if change == "arguments":
+                    self.original["arguments"]["backend_profile"] = "another-unissued-backend"
+                elif change == "profile":
+                    self.config["hia_worker"]["selfhost_compiler_sha256"] = "b" * 64
+                elif change == "catalog":
+                    self.pins["catalog_sha256"] = "4" * 64
+                elif change == "empty_key":
+                    self.owner["idempotency_key"] = "hia-agent-cd2c1df45824a738df5ca803366c8385eccdfad2cb8b30259e79f5459512af21"
+                    written(self.root / "controller/jobs/original.json", self.owner)
+                else:
+                    written(self.root / "controller/jobs/foreign.json",
+                        {**self.owner, "id": "foreign-job"})
+                with self.assertRaisesRegex(RuntimeError, "one original durable owner"):
+                    self.retain()
+
+    def test_keyless_owner_still_requires_the_original_complete_bound_report(self):
+        for field, value in (("request_sha256", "4" * 64), ("profile_sha256", "4" * 64),
+                             ("response", {"status": "unknown"}), ("complete", False)):
+            with self.subTest(field=field):
+                self.setUp()
+                self.keyless_fixture()
+                self.worker[field] = value
+                with self.assertRaisesRegex(RuntimeError, "complete request/profile/source binding"):
+                    self.retain()
+
 
 class NativeARM64OwnerComponentCaptureControls(unittest.TestCase):
     """Synthetic non-executable files test custody consumers, not component qualification."""

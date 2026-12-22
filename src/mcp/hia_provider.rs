@@ -165,21 +165,69 @@ impl ScalarCallExecutionProfile {
 }
 
 /// Development-only v9 module producers selected by the administrator.
-/// Both routes retain the complete compiler subject and forbid target execution.
+/// These routes retain the complete compiler subject and forbid target execution.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum SelfhostModuleProfile {
 	#[serde(rename = "module-built-classic-v9-object-development-v1")]
 	ClassicV9ObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-native-core-object-development-v1")]
 	ClassicV9NativeCoreObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-generational-object-development-v1")]
+	ClassicV9GenerationalObjectDevelopmentV1,
+}
+
+/// Build-source support only. This does not observe an installed Worker or target.
+#[derive(Serialize)]
+pub(crate) struct ModuleSourceCapability {
+	profile: SelfhostModuleProfile,
+	available_in_current_source_pair: bool,
+	unavailable_reason: Option<&'static str>,
+	installed_identity_verified: bool,
+	target_probe_performed: bool,
 }
 
 impl SelfhostModuleProfile {
+	pub(crate) const ALL: [Self; 3] = [
+		Self::ClassicV9ObjectDevelopmentV1,
+		Self::ClassicV9NativeCoreObjectDevelopmentV1,
+		Self::ClassicV9GenerationalObjectDevelopmentV1,
+	];
+
+	fn current_source_unavailability(self) -> Option<&'static str> {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			return Some("current_v9_modules_not_in_c703_contract");
+		}
+		match self {
+			Self::ClassicV9ObjectDevelopmentV1 | Self::ClassicV9NativeCoreObjectDevelopmentV1 => {
+				None
+			}
+			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
+				Some("missing_current_core_generational_module_producer")
+			}
+		}
+	}
+
+	pub(crate) fn source_capabilities() -> [ModuleSourceCapability; 3] {
+		Self::ALL.map(|profile| {
+			let unavailable_reason = profile.current_source_unavailability();
+			ModuleSourceCapability {
+				profile,
+				available_in_current_source_pair: unavailable_reason.is_none(),
+				unavailable_reason,
+				installed_identity_verified: false,
+				target_probe_performed: false,
+			}
+		})
+	}
+
 	fn as_str(self) -> &'static str {
 		match self {
 			Self::ClassicV9ObjectDevelopmentV1 => "module-built-classic-v9-object-development-v1",
 			Self::ClassicV9NativeCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-native-core-object-development-v1"
+			}
+			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
+				"module-built-classic-v9-generational-object-development-v1"
 			}
 		}
 	}
@@ -723,14 +771,20 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		profile.selfhost_module_native_helpers_sha256.as_deref(),
 	) {
 		(None, None) => Ok(profile.native_helpers_sha256.as_deref()),
-		(Some(SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1), None) if !external => Ok(None),
+		(
+			Some(
+				SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+			),
+			None,
+		) if !external => Ok(None),
 		(Some(SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1), Some(digest))
 			if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
 		_ => bail!("HIA module Core helper identity requires exactly its paired module profile without an external helper selection"),
 	}
 }
 
-/// Only the two explicit development module routes may use the paired manifest.
+/// Only the finite explicit development module routes may use the paired manifest.
 /// Manifest path/hash admission remains the ordinary selfhost compiler boundary.
 fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile) -> Result<()> {
 	selected_native_helpers_sha256(profile)?;
@@ -739,6 +793,12 @@ fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile)
 	}
 	if hia_contract::C703_CONTRACT_SELECTED {
 		bail!("the c703-native-v1 build contract does not admit v9 module operator profiles");
+	}
+	if let Some(reason) = profile
+		.selfhost_module_profile
+		.and_then(SelfhostModuleProfile::current_source_unavailability)
+	{
+		bail!("HIA module profile is unavailable in the current source pair: {reason}");
 	}
 	if config.host(&profile.host)?.execution_mode != super::runtime::config::ExecutionMode::Operator
 	{

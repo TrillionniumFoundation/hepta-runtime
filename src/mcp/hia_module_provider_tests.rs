@@ -5,19 +5,27 @@
 
 use super::*;
 
-fn module_config(native_core: bool) -> RuntimeConfig {
+const MODULE_PROFILES: [SelfhostModuleProfile; 3] = SelfhostModuleProfile::ALL;
+const CURRENT_MODULE_PROFILES: [SelfhostModuleProfile; 2] = [
+	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
+];
+
+fn module_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 	let mut config = selfhost_config();
 	let host = config.hosts.get_mut("worker").unwrap();
 	host.execution_mode = crate::mcp::runtime::config::ExecutionMode::Operator;
 	host.allow_job_network = true;
 	host.allowed_cwd_prefixes.clear();
 	let profile = config.hia_worker.as_mut().unwrap();
-	profile.selfhost_module_profile = Some(if native_core {
-		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-	} else {
-		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-	});
-	profile.selfhost_module_native_helpers_sha256 = native_core.then(|| "e".repeat(64));
+	profile.selfhost_module_profile = Some(selection);
+	profile.selfhost_module_native_helpers_sha256 = (selection
+		== SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1)
+		.then(|| "e".repeat(64));
+	if selection == SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 {
+		profile.selfhost_compiler_manifest =
+			Some("/srv/hia-install/installation-files/module-generation-manifest.json".into());
+	}
 	config
 }
 
@@ -59,6 +67,8 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 	for invalid in [
 		json!("module-built-classic-object-development-v1"),
 		json!("module-built-classic-v10-object-development-v1"),
+		json!("module-built-classic-v9-generational-native-core-object-development-v1"),
+		json!("module-built-classic-v9-generational-object-development-v2"),
 		json!(""),
 		json!(true),
 		json!(3),
@@ -68,19 +78,52 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 		value["hia_worker"]["selfhost_module_profile"] = invalid;
 		assert!(serde_json::from_value::<RuntimeConfig>(value).is_err());
 	}
-	let mut value = serde_json::to_value(module_config(false)).unwrap();
+	let mut value = serde_json::to_value(module_config(
+		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
+	))
+	.unwrap();
 	value["hia_worker"]["selfhost_module_unknown_authority"] = json!("caller");
 	assert!(serde_json::from_value::<RuntimeConfig>(value).is_err());
 }
 
 #[test]
+fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
+	let expected = [
+		("module-built-classic-v9-object-development-v1", None),
+		(
+			"module-built-classic-v9-native-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
+		(
+			"module-built-classic-v9-generational-object-development-v1",
+			None,
+		),
+	];
+	for (selection, (name, helper)) in MODULE_PROFILES.into_iter().zip(expected) {
+		let configured = module_config(selection);
+		let wire = serde_json::to_value(&configured).unwrap();
+		assert_eq!(wire["hia_worker"]["selfhost_module_profile"], name);
+		assert_eq!(selection.as_str(), name);
+		let decoded: RuntimeConfig = serde_json::from_value(wire).unwrap();
+		assert_eq!(decoded.hia_worker, configured.hia_worker);
+		assert_eq!(
+			selected_native_helpers_sha256(decoded.hia_worker.as_ref().unwrap()).unwrap(),
+			helper.as_deref()
+		);
+	}
+}
+
+#[test]
 fn c703_contract_never_admits_current_module_selections() {
-	for native_core in [false, true] {
-		let selected = module_config(native_core);
+	for selection in MODULE_PROFILES {
+		let selected = module_config(selection);
 		if hia_contract::C703_CONTRACT_SELECTED {
 			assert!(selected.validate().is_err());
 		} else {
-			selected.validate().unwrap();
+			assert_eq!(
+				selected.validate().is_ok(),
+				selection.current_source_unavailability().is_none()
+			);
 		}
 	}
 }
@@ -88,8 +131,8 @@ fn c703_contract_never_admits_current_module_selections() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn module_profiles_require_both_exact_manifest_pins_and_permitted_immutable_paths() {
-	for native_core in [false, true] {
-		module_config(native_core).validate().unwrap();
+	for selection in CURRENT_MODULE_PROFILES {
+		module_config(selection).validate().unwrap();
 		for mutation in [
 			"missing_path",
 			"missing_digest",
@@ -104,7 +147,7 @@ fn module_profiles_require_both_exact_manifest_pins_and_permitted_immutable_path
 			"operator_without_network",
 			"operator_with_cwd_sandbox",
 		] {
-			let mut selected = module_config(native_core);
+			let mut selected = module_config(selection);
 			let profile = selected.hia_worker.as_mut().unwrap();
 			match mutation {
 				"missing_path" => profile.selfhost_compiler_manifest = None,
@@ -142,7 +185,7 @@ fn module_profiles_require_both_exact_manifest_pins_and_permitted_immutable_path
 					.push("/srv/hepta".into()),
 				_ => unreachable!(),
 			}
-			assert!(selected.validate().is_err(), "{native_core} {mutation}");
+			assert!(selected.validate().is_err(), "{selection:?} {mutation}");
 		}
 	}
 }
@@ -195,12 +238,12 @@ fn module_selection_rejects_every_mixed_or_partial_alternative_authority() {
 			json!("/srv/lowering.json"),
 		),
 	];
-	for native_core in [false, true] {
+	for selection in MODULE_PROFILES {
 		for (field, value) in &alternatives {
-			let mut config = serde_json::to_value(module_config(native_core)).unwrap();
+			let mut config = serde_json::to_value(module_config(selection)).unwrap();
 			config["hia_worker"][*field] = value.clone();
 			let config: RuntimeConfig = serde_json::from_value(config).unwrap();
-			assert!(config.validate().is_err(), "{native_core} {field}");
+			assert!(config.validate().is_err(), "{selection:?} {field}");
 		}
 	}
 }
@@ -208,8 +251,8 @@ fn module_selection_rejects_every_mixed_or_partial_alternative_authority() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn internal_core_helper_pin_cannot_be_absent_or_select_another_scope() {
-	for native_core in [false, true] {
-		let mut config = module_config(native_core);
+	for selection in CURRENT_MODULE_PROFILES {
+		let mut config = module_config(selection);
 		for value in [
 			None,
 			Some("e".repeat(63)),
@@ -222,12 +265,13 @@ fn internal_core_helper_pin_cannot_be_absent_or_select_another_scope() {
 				.as_mut()
 				.unwrap()
 				.selfhost_module_native_helpers_sha256 = value.clone();
-			let valid = if native_core {
-				value.as_deref() == Some("e".repeat(64).as_str())
-			} else {
-				value.is_none()
-			};
-			assert_eq!(config.validate().is_ok(), valid, "{native_core} {value:?}");
+			let valid =
+				if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
+					value.as_deref() == Some("e".repeat(64).as_str())
+				} else {
+					value.is_none()
+				};
+			assert_eq!(config.validate().is_ok(), valid, "{selection:?} {value:?}");
 		}
 	}
 	let mut orphan = selfhost_config();
@@ -251,8 +295,8 @@ fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 	)
 	.unwrap();
 	let mut profile_pins = BTreeSet::new();
-	for native_core in [false, true] {
-		let config = module_config(native_core);
+	for selection in CURRENT_MODULE_PROFILES {
+		let config = module_config(selection);
 		let selected = prepare_request(
 			&config,
 			"hia_artifact",
@@ -269,7 +313,13 @@ fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 		assert!(selected.params.args.windows(2).any(|pair| pair
 			== [
 				"--selfhost-compiler-manifest",
-				"/srv/hia-install/selfhost-compiler.json"
+				config
+					.hia_worker
+					.as_ref()
+					.unwrap()
+					.selfhost_compiler_manifest
+					.as_deref()
+					.unwrap()
 			]));
 		assert!(selected
 			.params
@@ -303,7 +353,7 @@ fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 		)
 		.unwrap();
 		assert_eq!(repeat.params.stdin, selected.params.stdin);
-		if native_core {
+		if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
 			let mut changed = config;
 			changed
 				.hia_worker
@@ -332,7 +382,7 @@ fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn public_tool_arguments_cannot_select_module_profile_or_internal_helper() {
-	for native_core in [false, true] {
+	for selection in MODULE_PROFILES {
 		for field in [
 			"selfhost_module_profile",
 			"selfhost_module_native_helpers_sha256",
@@ -343,7 +393,7 @@ fn public_tool_arguments_cannot_select_module_profile_or_internal_helper() {
 			arguments[field] = json!("caller-selection");
 			assert!(
 				prepare_request(
-					&module_config(native_core),
+					&module_config(selection),
 					"hia_artifact",
 					arguments,
 					Path::new("/controller")
@@ -358,9 +408,9 @@ fn public_tool_arguments_cannot_select_module_profile_or_internal_helper() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
-	for native_core in [false, true] {
+	for selection in CURRENT_MODULE_PROFILES {
 		let selected = prepare_request(
-			&module_config(native_core),
+			&module_config(selection),
 			"hia_describe",
 			json!({"section":"manifest"}),
 			Path::new("/controller"),
@@ -371,7 +421,7 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 		let mut changed = report.clone();
 		changed["native_helpers_sha256"] = json!("9".repeat(64));
 		assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
-		if native_core {
+		if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
 			changed = report;
 			changed
 				.as_object_mut()
@@ -386,9 +436,9 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 #[test]
 fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() {
 	let (original, original_report) = scoped_verification_report();
-	for native_core in [false, true] {
+	for selection in CURRENT_MODULE_PROFILES {
 		let selected = prepare_request(
-			&module_config(native_core),
+			&module_config(selection),
 			"hia_verify",
 			original.worker.arguments.clone(),
 			Path::new("/controller"),
@@ -416,7 +466,7 @@ fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() 
 			"/response/result/checks/0/checker/native_selection_sha256",
 		] {
 			let mut changed = report.clone();
-			if native_core {
+			if selection == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1 {
 				*changed.pointer_mut(path).unwrap() = json!("9".repeat(64));
 			} else if path == "/native_helpers_sha256" {
 				changed["native_helpers_sha256"] = json!("9".repeat(64));
@@ -428,7 +478,7 @@ fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() 
 			}
 			assert!(
 				validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err(),
-				"{native_core} {path}"
+				"{selection:?} {path}"
 			);
 		}
 	}
@@ -439,9 +489,9 @@ fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() 
 fn module_emission_cannot_claim_linking_execution_or_external_codegen() {
 	let canonical =
 		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
-	for native_core in [false, true] {
+	for selection in CURRENT_MODULE_PROFILES {
 		let (selected, mut report) =
-			emission_report(&module_config(native_core), "object", canonical.clone());
+			emission_report(&module_config(selection), "object", canonical.clone());
 		if let Some(pin) = selected_native_helpers_sha256(&selected.profile).unwrap() {
 			report["native_helpers_sha256"] = json!(pin);
 		}
@@ -460,7 +510,7 @@ fn module_emission_cannot_claim_linking_execution_or_external_codegen() {
 				"{field}"
 			);
 		}
-		let (shared, _) = emission_report(&module_config(native_core), "shared", canonical.clone());
+		let (shared, _) = emission_report(&module_config(selection), "shared", canonical.clone());
 		validate_report(
 			&shared,
 			&serde_json::to_vec(&module_report(&shared)).unwrap(),
@@ -473,8 +523,8 @@ fn module_emission_cannot_claim_linking_execution_or_external_codegen() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
-	for native_core in [false, true] {
-		let selected = module_config(native_core);
+	for selection in CURRENT_MODULE_PROFILES {
+		let selected = module_config(selection);
 		let profile = selected.hia_worker.as_ref().unwrap();
 		for tool in [
 			"hia_evaluate",
@@ -492,5 +542,64 @@ fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
 			let rejected = json!({"status":"rejected", "error":{"code":"E_HIA_MODULE_V9_PROFILE"}});
 			validate_result_bindings(tool, &json!({}), &rejected, profile).unwrap();
 		}
+	}
+}
+
+#[test]
+fn known_m3_source_profile_is_refused_before_request_or_target_observation() {
+	let selection = SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1;
+	let config = module_config(selection);
+	let expected = if hia_contract::C703_CONTRACT_SELECTED {
+		"c703-native-v1"
+	} else {
+		"missing_current_core_generational_module_producer"
+	};
+	assert!(config
+		.validate()
+		.err()
+		.unwrap()
+		.to_string()
+		.contains(expected));
+	// Deliberately invalid public arguments cannot get as far as target/path work.
+	let error = prepare_request(
+		&config,
+		"hia_artifact",
+		json!({"kind":"capture","path":"/no-current-core-generator/must-not-observe"}),
+		Path::new("/controller"),
+	)
+	.err()
+	.unwrap()
+	.to_string();
+	assert!(error.contains(expected), "{error}");
+	assert_eq!(
+		selected_native_helpers_sha256(config.hia_worker.as_ref().unwrap()).unwrap(),
+		None
+	);
+}
+
+#[test]
+fn module_source_capability_registry_has_exact_support_without_qualification() {
+	let capabilities = serde_json::to_value(SelfhostModuleProfile::source_capabilities()).unwrap();
+	let capabilities = capabilities.as_array().unwrap();
+	assert_eq!(capabilities.len(), MODULE_PROFILES.len());
+	for (selection, value) in MODULE_PROFILES.into_iter().zip(capabilities) {
+		assert_eq!(value["profile"], selection.as_str());
+		assert_eq!(
+			value["available_in_current_source_pair"],
+			selection.current_source_unavailability().is_none()
+		);
+		assert_eq!(
+			value["unavailable_reason"],
+			serde_json::to_value(selection.current_source_unavailability()).unwrap()
+		);
+		assert_eq!(value["installed_identity_verified"], false);
+		assert_eq!(value["target_probe_performed"], false);
+	}
+	assert_eq!(capabilities[2]["available_in_current_source_pair"], false);
+	for selection in CURRENT_MODULE_PROFILES {
+		assert_eq!(
+			selection.current_source_unavailability().is_none(),
+			!hia_contract::C703_CONTRACT_SELECTED
+		);
 	}
 }

@@ -11,7 +11,8 @@ use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
 use super::hia_release_terminal_profile::{ManagerScope, Profile as TerminalProfile};
 use crate::mcp::hia_provider::{
 	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
-	HostedScalarObjectProofProfile, ScalarCallExecutionProfile, TypedScalarWorkspaceProfile,
+	HostedScalarObjectProofProfile, ModuleSourceCapability, ScalarCallExecutionProfile,
+	SelfhostModuleProfile, TypedScalarWorkspaceProfile,
 };
 use crate::utils::json_size::serialized_json_size;
 
@@ -65,6 +66,7 @@ struct HiaWorkerSummary<'a> {
 	worker_probe_performed: bool,
 	installed_identity_verified: bool,
 	selected_profiles: HiaProfileSummary,
+	module_profiles: [ModuleSourceCapability; 3],
 	#[serde(skip_serializing_if = "Option::is_none")]
 	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
 }
@@ -119,6 +121,7 @@ struct HiaProfileSummary {
 	worker_release: bool,
 	native_helpers: bool,
 	selfhost_compiler: bool,
+	selfhost_module: Option<SelfhostModuleProfile>,
 	selfhost_delivery: bool,
 	selfhost_execution: bool,
 	scalar_call_execution: Option<ScalarCallExecutionProfile>,
@@ -221,6 +224,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			worker_release: profile.worker_release_manifest.is_some(),
 			native_helpers: profile.native_helpers_manifest.is_some(),
 			selfhost_compiler: profile.selfhost_compiler_manifest.is_some(),
+			selfhost_module: profile.selfhost_module_profile,
 			selfhost_delivery: profile.selfhost_delivery_profile.is_some(),
 			selfhost_execution: profile.selfhost_execution_profile.is_some(),
 			scalar_call_execution: profile.scalar_call_execution_profile,
@@ -230,6 +234,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			hosted_scalar_object_owner: profile.hosted_scalar_object_owner_profile,
 			hosted_scalar_object_proof: profile.hosted_scalar_object_proof_profile,
 		},
+		module_profiles: SelfhostModuleProfile::source_capabilities(),
 		terminal_deployment: config
 			.hia_worker_terminal
 			.as_ref()

@@ -1234,3 +1234,34 @@ observing its complete original owners. The current catalog adds the explicitly
 selected v4 ARM64 position-aware output profile; the retained v3 ARM producer
 qualification keeps its original six owners, inputs, limits and consumers.
 Neither source selection inherits an earlier execution result.
+
+## Explicit independent M3 source pair
+
+The retained M3 qualification selects Runtime
+529d2c1d53226b6670feed6e841ea777924a68cb and Core
+cc9c4ec0951037cf42123b6fa5330b38af5534c4. Its source-pair bytes are preserved
+in config/hia-m3-cc9-source-pair.json. The independent
+hia-m3-generational-source-pair.yml workflow checks those original bytes
+after checking out the exact Runtime, then runs the original 60-minute chain:
+all 19 generation stages and 175 calls, the controlled 16-call interruption,
+fresh 16-call installation, actual Worker objects and original Rust MCP
+observer. Every original catalog, source, owner, recovery and refusal check
+remains in that chain. Its record identifies both the dispatcher commit and
+the different Runtime commit actually built and invoked.
+
+The current default Core 82624c4070a947982595e49b49d1a428675f6dd0 has no
+generational Worker CLI profile or M3 generation installation tools. Its
+default catalog is 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
+The independent cc9 catalog remains
+28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f.
+Retaining the explicit Runtime M3 selector does not make that route available
+under the current Core. The effective configuration reports the same closed
+module-profile support registry used by request admission: M3 is unavailable
+because the current Core generational producer is missing. Configuration and
+request preparation refuse that selection before target or path observation.
+The registry records source support only, with no installation or target probe.
+A missing or mismatched selection must refuse; an old
+catalog's retained-owner view cannot admit a new M3 request. Integrating M3
+into the current Core/Runtime product pair remains an unqualified separate
+task requiring new matching source, installation and MCP evidence.
+
