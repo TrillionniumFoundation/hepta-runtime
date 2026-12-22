@@ -88,30 +88,15 @@ step checks the reviewed current helper digest and runs the current HIA catalog,
 full-operator facade, gateway-policy and Mac-activation protocol suites. These
 are offline protocol checks, not installed-service or platform qualification.
 
-## Manual private release artifact
+## Manual private Core and Runtime release artifact
 
-`.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
-tag or a normal commit does not trigger it. It uses `contents: read` and checks
-out `github.sha` with persisted Git credentials disabled.
+`release.yml` remains manual and private. The tracked `deploy/contracts/hia-release-pair.json` selects one immutable Core commit/tree, default Runtime features, the reference pending view and default build contract. Runtime identity is the dispatched workflow source, avoiding a recursive commit field.
 
-On the selected source revision it:
+The original 90-minute Rust release-test job remains. The new bundle tool captures every tracked file in both repositories before build and verifies actual Git blobs, hashes, sizes and modes afterward, including build.rs, vendor and HIA inputs. Both release binaries are bound to that source, the common catalog and the original workflow run/attempt. Their complete bytes are verified before executable modes are restored after artifact transfer. The root helper's extra-argument refusal is checked without privileged control.
 
-1. Installs Rust 1.95.0, cargo-nextest 0.9.137, and the integration test tools.
-2. Runs the locked all-target, all-feature Rust suite in isolated processes and
-   the descriptor-relative file capability checks.
-3. Builds the Linux `hepta-runtime` and `hepta-runtime-jobctl` release binaries
-   with the default features and records their SHA-256 digests.
-4. Packages both binaries and the tracked `deploy/` files. The manifest binds
-   the artifact to the source commit and tree, Cargo.lock digest, compiler/Cargo
-   versions, build command, and each staged file's digest, byte count and mode.
-   A tar archive preserves executable permissions.
-5. Retains the tar archive and manifest as the workflow artifact
-   `hepta-runtime-linux-<source SHA>` for seven days.
+The second job runs original source controls, fresh cold replay at 180 seconds plus 3 seconds cleanup, current language witnesses and ten native assertions. The transferred release binary then executes the original object/shared/leaf MCP, CLI, consumer, lease and restart scenarios. Missing checks, unknown results, cleanup errors or mismatched source/binary/cold identities prevent packaging.
 
-This is source-bound packaging on one Linux runner, not a six-platform release
-matrix or a deployment receipt. It does not publish to crates.io, npm, the MCP
-registry, GitHub Releases, or a Homebrew tap. It does not install the artifact on
-an operator host or change active services.
+The tar includes both binaries, tracked deploy files, complete Core source, original cold B3 and qualification reports, with every byte and mode checked again from the finished archive. Its Linux x86-64 profile explicitly retains the hosted Python JSON/journal adapter; whole-Worker HIA, whole-language formal correctness, other-platform releases, service activation and cross-boot recovery remain unqualified. Native Read keeps its separate domain. Private artifacts last seven days; failed diagnostics are retained without ephemeral SSH private directories. No public package publication or service deployment occurs.
 
 ## Documentation and version metadata
 
