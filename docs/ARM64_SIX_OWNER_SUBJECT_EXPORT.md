@@ -39,6 +39,31 @@ inventory remains 22 subjects in total (11 for each target), with 868 cases
 per target, and the original consumer controls are unchanged. No earlier
 qualification transfers to this pair.
 
+## Explicit job-observation transport
+
+The exporter defaults to `--observation-transport direct`. The ARM workflow
+explicitly selects `bounded-job-pool` for its owned disposable loopback SSH
+fixture. This selects the Runtime's existing bounded authentication profile
+for job status and output observations; it does not select the separate file
+observation pool. The existing-development environment retains its direct
+transport and rejects this disposable-only selection.
+
+The private profile, alias configuration, copied original public host key and
+fixed direct SSH argument wrapper are bound into the original target request.
+Each initial or recovery Runtime open, target completion and final cleanup
+rechecks their actual bytes and custody, together with the original agent and
+socket-directory identity. Both direct job launches and pooled observations
+use the same explicit loopback endpoint, host key and agent. No global SSH
+configuration is changed by this selection.
+
+Each of the three Runtime lanes still owns its own pool. Pool shutdown must
+complete before the original target capture can succeed; the outer exporter
+removes only its original empty socket parent. A changed or nonempty parent is
+retained and the export remains `HOLD`. The 180-second qualification and
+3-second cleanup budgets, all 22 subjects (11 per target), 868 cases per target,
+all six owners and original consumer checks remain unchanged. Source controls
+for this selection are not evidence that a complete ARM producer has passed.
+
 ## Frozen inputs and actual entry points
 
 The operator explicitly selects one of these complete Hepta revisions:

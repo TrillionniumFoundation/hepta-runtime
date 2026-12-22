@@ -13,7 +13,10 @@ from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha1
 import importlib.util
+import os
 from pathlib import Path
+import pwd
+import socket
 import tempfile
 from threading import Barrier, Event, Lock
 from types import SimpleNamespace
@@ -25,6 +28,151 @@ PATH = Path(__file__).with_name("hia_arm64_subject_export.py")
 SPEC = importlib.util.spec_from_file_location("hia_arm_subject_export_control", PATH)
 export = importlib.util.module_from_spec(SPEC)
 exec(compile(PATH.read_bytes(), str(PATH), "exec"), export.__dict__)
+
+
+class ExplicitObservationTransportControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve(strict=True)
+        self.private = self.root / "private"
+        self.private.mkdir(mode=0o700)
+        self.socket_root = self.root / "sockets"
+        self.socket_root.mkdir(mode=0o700)
+        self.agent = socket.socket(socket.AF_UNIX)
+        self.agent_path = self.private / "agent.sock"
+        self.agent.bind(str(self.agent_path))
+        self.agent_path.chmod(0o600)
+        export.create_file(self.private / "host_key.pub", b"ssh-ed25519 AAAATEST metadata-only-control\n")
+        known = self.private / "original-known-hosts"
+        export.create_file(known, b"[127.0.0.1]:54321 ssh-ed25519 AAAATEST\n")
+        user = pwd.getpwuid(os.geteuid()).pw_name
+        self.ssh = SimpleNamespace(private=self.private, known=known, port=54321,
+            target="ssh://" + user + "@127.0.0.1:54321",
+            env={"PATH": "/usr/bin:/bin", "SSH_AUTH_SOCK": str(self.agent_path)})
+
+    def tearDown(self):
+        self.agent.close()
+        self.temporary.cleanup()
+
+    def prepare(self):
+        return export.prepare_observation_transport(self.ssh, self.private, export.OBSERVATION_POOL,
+            socket_root=self.socket_root)
+
+    def invocation(self, selection):
+        config = {"hosts": {"loopback": {"ssh_target": selection["ssh_target"]}}}
+        return export.runtime_invocation(Path("/original/runtime"), self.root,
+            self.root / "runtime-config.json", config, self.ssh.env, selection)
+
+    def test_default_direct_keeps_original_command_and_environment(self):
+        before = sorted(self.private.iterdir())
+        self.assertIsNone(export.prepare_observation_transport(None, self.private, "direct"))
+        arguments, environment = export.runtime_invocation(Path("/original/runtime"), self.root,
+            self.root / "runtime-config.json", None, self.ssh.env)
+        self.assertEqual(arguments, ["/original/runtime", "mcp", "--path", str(self.root),
+                                    "--runtime-config", str(self.root / "runtime-config.json")])
+        self.assertEqual(environment, self.ssh.env)
+        self.assertEqual(sorted(self.private.iterdir()), before)
+
+    def test_closed_mode_and_owned_disposable_fixture_are_required(self):
+        for mode in (None, True, "auto", "pool", "file-observation-pool"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(RuntimeError, "closed observation transport"):
+                export.prepare_observation_transport(self.ssh, self.private, mode)
+        with self.assertRaisesRegex(RuntimeError, "owned disposable SSH"):
+            export.prepare_observation_transport(SimpleNamespace(), self.private, export.OBSERVATION_POOL)
+        self.assertFalse((self.private / "observation-pool").exists())
+
+    def test_three_original_lanes_explicitly_select_only_job_observations(self):
+        selection = self.prepare()
+        original_environment = dict(self.ssh.env)
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            observed = list(executor.map(lambda _: self.invocation(selection), range(export.LANES)))
+        self.assertEqual(len(observed), 3)
+        for command, environment in observed:
+            self.assertEqual(command[-2:], ["--runtime-observation-pool-profile", selection["profile"]])
+            self.assertNotIn("--runtime-file-observation-pool", command)
+            self.assertEqual(environment["SSH_AUTH_SOCK"], original_environment["SSH_AUTH_SOCK"])
+            self.assertEqual(environment["PATH"], selection["wrapper_directory"] + ":" + original_environment["PATH"])
+        self.assertEqual(self.ssh.env, original_environment)
+        self.assertEqual(export.QUALIFICATION_SECONDS, 180)
+        self.assertEqual(export.CLEANUP_SECONDS, 3)
+        export.close_observation_transport(selection, self.ssh.env)
+        self.assertFalse(Path(selection["socket_parent"]["path"]).exists())
+
+    def test_profile_drift_refuses_open_and_recovery(self):
+        selection = self.prepare()
+        self.invocation(selection)
+        profile = Path(selection["profile"])
+        original = profile.read_bytes()
+        profile.write_bytes(original.replace(b'"allow_bounded_cached_authentication":true',
+                                             b'"allow_bounded_cached_authentication":false'))
+        with self.assertRaisesRegex(RuntimeError, "observation input changed"):
+            self.invocation(selection)
+        self.assertNotEqual(profile.read_bytes(), original)
+
+    def test_changed_input_mode_is_not_hidden_by_equal_bytes(self):
+        selection = self.prepare()
+        config = Path(selection["files"][1]["path"])
+        original = config.read_bytes()
+        config.chmod(0o644)
+        with self.assertRaisesRegex(RuntimeError, "observation input changed"):
+            self.invocation(selection)
+        self.assertEqual(config.read_bytes(), original)
+
+    def test_rehashed_alias_cannot_change_original_loopback_identity(self):
+        selection = self.prepare()
+        config = Path(selection["files"][1]["path"])
+        config.write_bytes(config.read_bytes().replace(b"HostName 127.0.0.1", b"HostName 192.0.2.1"))
+        selection["files"][1] = export.observation_file(config)
+        with self.assertRaisesRegex(RuntimeError, "alias or fixed direct wrapper"):
+            self.invocation(selection)
+
+    def test_rehashed_wrapper_cannot_add_commands_or_fallback(self):
+        selection = self.prepare()
+        wrapper = Path(selection["files"][3]["path"])
+        wrapper.write_bytes(wrapper.read_bytes() + b"/usr/bin/true\n")
+        selection["files"][3] = export.observation_file(wrapper)
+        with self.assertRaisesRegex(RuntimeError, "alias or fixed direct wrapper"):
+            self.invocation(selection)
+
+    def test_rehashed_known_host_cannot_replace_original_host_key(self):
+        selection = self.prepare()
+        known = Path(selection["files"][2]["path"])
+        known.write_bytes(known.read_bytes().replace(b"AAAATEST", b"AAAACHANGED"))
+        selection["files"][2] = export.observation_file(known)
+        with self.assertRaisesRegex(RuntimeError, "alias or fixed direct wrapper"):
+            self.invocation(selection)
+
+    def test_agent_path_environment_and_identity_remain_original(self):
+        selection = self.prepare()
+        environment = {**self.ssh.env, "SSH_AUTH_SOCK": str(self.private / "another-agent")}
+        with self.assertRaisesRegex(RuntimeError, "agent, host key or socket owner changed"):
+            export.check_observation_transport(selection, environment, selection["ssh_target"])
+        self.agent_path.unlink()
+        with socket.socket(socket.AF_UNIX) as replacement:
+            replacement.bind(str(self.agent_path))
+            self.agent_path.chmod(0o600)
+            with self.assertRaisesRegex(RuntimeError, "agent, host key or socket owner changed"):
+                self.invocation(selection)
+
+    def test_nonempty_socket_parent_is_retained_without_recursive_cleanup(self):
+        selection = self.prepare()
+        parent = Path(selection["socket_parent"]["path"])
+        marker = parent / "still-owned"
+        export.create_file(marker, b"metadata-only-live-owner\n")
+        with self.assertRaisesRegex(RuntimeError, "not empty after Runtime shutdown"):
+            export.close_observation_transport(selection, self.ssh.env)
+        self.assertEqual(marker.read_bytes(), b"metadata-only-live-owner\n")
+
+    def test_replaced_socket_parent_is_never_removed(self):
+        selection = self.prepare()
+        parent = Path(selection["socket_parent"]["path"])
+        original = parent.with_name(parent.name + "-original")
+        parent.rename(original)
+        parent.mkdir(mode=0o700)
+        with self.assertRaisesRegex(RuntimeError, "agent, host key or socket owner changed"):
+            export.close_observation_transport(selection, self.ssh.env)
+        self.assertTrue(parent.is_dir())
+        self.assertTrue(original.is_dir())
 
 
 class DiscoverySchedulingControls(unittest.TestCase):
