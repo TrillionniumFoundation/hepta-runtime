@@ -177,6 +177,20 @@ def tool_pin(path):
     return {"path": str(path), "bytes": len(raw), "sha256": digest(raw)}
 
 
+
+class OwnedCommandFailure(ValueError):
+    """Retain bounded original bytes without converting a failed command to success."""
+    def __init__(self, argv, returncode, out, err, elapsed, timeout):
+        self.receipt = {"schema": "hepta.hia.worker-installer-command-failure.v1",
+            "argv": list(argv), "returncode": returncode, "elapsed_seconds": elapsed,
+            "original_limit_seconds": timeout, "repeated": False, "execution_qualified": False,
+            "streams": {name: {"bytes": len(raw), "sha256": digest(raw),
+                "retained_hex": raw[:16384].hex(), "retained_bytes": min(len(raw), 16384),
+                "complete": len(raw) <= 16384} for name, raw in (("stdout", out), ("stderr", err))}}
+        super().__init__("Worker manager installation: owned installer command failed or exceeded output bound: "
+            + canonical(self.receipt).decode().rstrip("\n"))
+
+
 def run_owned(argv, timeout=10):
     """One bounded installer-owned process group; never a detached host service."""
     start = time.monotonic()
@@ -197,8 +211,8 @@ def run_owned(argv, timeout=10):
         if child.stdout: child.stdout.close()
         if child.stderr: child.stderr.close()
     if failure is not None: raise failure
-    require(child.returncode == 0 and len(out) <= 16384 and len(err) <= 16384,
-        "owned installer command failed or exceeded output bound")
+    if child.returncode != 0 or len(out) > 16384 or len(err) > 16384:
+        raise OwnedCommandFailure(argv, child.returncode, out, err, time.monotonic() - start, timeout)
     return {"argv": argv, "returncode": child.returncode, "stdout_sha256": digest(out),
         "stderr_sha256": digest(err), "stdout_bytes": len(out), "stderr_bytes": len(err),
         "elapsed_seconds": time.monotonic() - start}

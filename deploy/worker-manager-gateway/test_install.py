@@ -73,4 +73,74 @@ class InstallationContractControls(unittest.TestCase):
             i.capture(Path(i.__file__), private_root=True)
 
 
+
+class OriginalInstallerCommandControls(unittest.TestCase):
+    def invoke(self, source, timeout=2):
+        return i.run_owned([sys.executable, '-I', '-S', '-B', '-c', source], timeout)
+
+    def test_actual_nonzero_preserves_original_bytes_and_exit_without_retry(self):
+        stdout = b'original stdout' + bytes((0, 255, 10))
+        stderr = b'original visudo failure' + bytes((0, 254, 10))
+        with self.assertRaises(ValueError) as rejected:
+            self.invoke('import os; os.write(1, ' + repr(stdout) + '); os.write(2, '
+                + repr(stderr) + '); raise SystemExit(7)')
+        receipt = getattr(rejected.exception, 'receipt', None)
+        self.assertIsNotNone(receipt, 'the failed original command lost its output evidence')
+        self.assertEqual(receipt['returncode'], 7)
+        self.assertEqual(receipt['original_limit_seconds'], 2)
+        self.assertFalse(receipt['repeated'])
+        self.assertFalse(receipt['execution_qualified'])
+        for name, raw in (('stdout', stdout), ('stderr', stderr)):
+            retained = receipt['streams'][name]
+            self.assertEqual(bytes.fromhex(retained['retained_hex']), raw)
+            self.assertEqual(retained['sha256'], i.digest(raw))
+            self.assertEqual((retained['bytes'], retained['retained_bytes'], retained['complete']),
+                (len(raw), len(raw), True))
+
+    def check_overflow(self, descriptor, name):
+        raw = b'x' * 16385
+        with self.assertRaises(ValueError) as rejected:
+            self.invoke('import os; os.write(' + str(descriptor) + ', b"x" * 16385)')
+        receipt = getattr(rejected.exception, 'receipt', None)
+        self.assertIsNotNone(receipt, 'the original output-bound failure lost its evidence')
+        self.assertEqual(receipt['returncode'], 0)
+        retained = receipt['streams'][name]
+        self.assertEqual((retained['bytes'], retained['retained_bytes'], retained['complete']),
+            (16385, 16384, False))
+        self.assertEqual(bytes.fromhex(retained['retained_hex']), raw[:16384])
+        self.assertEqual(retained['sha256'], i.digest(raw))
+        self.assertFalse(receipt['execution_qualified'])
+
+    def test_original_stdout_limit_still_refuses_and_marks_partial_retention(self):
+        self.check_overflow(1, 'stdout')
+
+    def test_original_stderr_limit_still_refuses_and_marks_partial_retention(self):
+        self.check_overflow(2, 'stderr')
+
+    def test_actual_success_keeps_the_existing_receipt_contract(self):
+        result = self.invoke('import os; os.write(1, bytes((111, 107, 10))); os.write(2, bytes((110, 111, 116, 101, 10)))')
+        self.assertEqual(set(result), {'argv', 'returncode', 'stdout_sha256', 'stderr_sha256',
+            'stdout_bytes', 'stderr_bytes', 'elapsed_seconds'})
+        self.assertEqual((result['returncode'], result['stdout_bytes'], result['stderr_bytes']), (0, 3, 5))
+        self.assertEqual(result['stdout_sha256'], i.digest(b'ok' + bytes((10,))))
+        self.assertEqual(result['stderr_sha256'], i.digest(b'note' + bytes((10,))))
+
+    def test_spawn_failure_is_not_fabricated_as_a_completed_command(self):
+        with tempfile.TemporaryDirectory(prefix='hia-installer-no-command-') as temporary:
+            with self.assertRaises(FileNotFoundError):
+                i.run_owned([str(Path(temporary) / 'absent')])
+
+    def test_original_timeout_remains_a_timeout_with_owned_reap(self):
+        children = []
+        popen = i.subprocess.Popen
+        def started(*args, **kwargs):
+            child = popen(*args, **kwargs); children.append(child); return child
+        with patch.object(i.subprocess, 'Popen', side_effect=started), self.assertRaises(subprocess.TimeoutExpired):
+            self.invoke('import time; time.sleep(10)', timeout=0.02)
+        self.assertEqual(len(children), 1)
+        self.assertIsNotNone(children[0].returncode)
+        with self.assertRaises(ChildProcessError):
+            os.waitpid(children[0].pid, os.WNOHANG)
+
+
 if __name__ == '__main__': unittest.main()
