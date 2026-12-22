@@ -145,6 +145,37 @@ async fn child(root: &Path) -> Result<()> {
 	let (stdout, stderr) = terminal.into_streams();
 	assert_eq!(stdout, b"native");
 	assert!(stderr.is_empty());
+	let before_reuse = tokio::fs::read_to_string(&trace).await?;
+	assert!(
+		observe_request_with_initial_terminal(request("original-never-started"))
+			.await?
+			.is_none()
+	);
+	assert_eq!(tokio::fs::read_to_string(&trace).await?, before_reuse);
+	let (raw, initial) = observe_request_with_initial_terminal(original.clone())
+		.await?
+		.unwrap()
+		.into_parts();
+	assert_eq!(
+		serde_json::from_str::<Value>(&raw)?["job"]["id"],
+		started["job"]["id"]
+	);
+	let output = observe_terminal_output_from_initial(&original, 4096, initial.unwrap())
+		.await?
+		.unwrap();
+	assert!(output.matches_request(&original)?);
+	assert_eq!(output.into_streams(), (b"native".to_vec(), Vec::new()));
+	let after_reuse = tokio::fs::read_to_string(&trace).await?;
+	let additional: Vec<Value> = after_reuse[before_reuse.len()..]
+		.lines()
+		.map(serde_json::from_str)
+		.collect::<serde_json::Result<_>>()?;
+	// One real initial owner lookup, the original page read, and one fresh final
+	// owner lookup. The initial token never supplies or retries a launch entry.
+	assert_eq!(additional.len(), 3);
+	assert!(additional
+		.iter()
+		.all(|event| event["kind"] == "observation" && event["job_id"] == started["job"]["id"]));
 	let mut substituted = original.clone();
 	substituted.args.push("changed".to_string());
 	assert!(observe_terminal_output(&substituted, 4096).await.is_err());
