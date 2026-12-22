@@ -95,11 +95,13 @@ step checks the reviewed current helper digest and runs the current HIA catalog,
 full-operator facade, gateway-policy and Mac-activation protocol suites. These
 are offline protocol checks, not installed-service or platform qualification.
 
-## Manual private release artifact
+## Private release artifact and current HIA pair
 
-`.github/workflows/release.yml` has only `workflow_dispatch`; pushing a version
-tag or a normal commit does not trigger it. It uses `contents: read` and checks
-out `github.sha` with persisted Git credentials disabled.
+`.github/workflows/release.yml` keeps `workflow_dispatch` and also runs on PRs
+that change the release workflow, the two private packagers, their source
+controls, this release guide or `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Version tags
+do not publish a release. It uses `contents: read`, checks out the exact PR head
+or dispatched source, and disables persisted Git credentials.
 
 On the selected source revision it:
 
@@ -108,10 +110,12 @@ On the selected source revision it:
    the descriptor-relative file capability checks.
 3. Builds the Linux `hepta-runtime` and `hepta-runtime-jobctl` release binaries
    with the default features and records their SHA-256 digests.
-4. Packages both binaries and the tracked `deploy/` files. The manifest binds
+4. Packages both binaries and the tracked `deploy/` files. The v1 manifest binds
    the artifact to the source commit and tree, Cargo.lock digest, compiler/Cargo
    versions, build command, and each staged file's digest, byte count and mode.
-   A tar archive preserves executable permissions.
+   The complete materialized source is checked against immutable Git bytes
+   before and after the build; the original receipt/stdout/stderr are retained.
+   A tar archive preserves executable permissions and is read back before success.
 5. Retains the tar archive and manifest as the workflow artifact
    `hepta-runtime-linux-<source SHA>` for seven days.
 
@@ -119,6 +123,20 @@ This is source-bound packaging on one Linux runner, not a six-platform release
 matrix or a deployment receipt. It does not publish to crates.io, npm, the MCP
 registry, GitHub Releases, or a Homebrew tap. It does not install the artifact on
 an operator host or change active services.
+
+The original build/test job retains its 90-minute budget. A separate 45-minute
+downstream job verifies that same-run artifact, runs the original current Hepta
+source-only cold/language/common MCP gates with the **retained release binary**,
+and packages a source-bound HIA pair. Cold remains 180 + 3 seconds. The separate
+sdist/wheel/install/fresh Worker discovery chain uses the original process owner
+with 60 + 3 seconds. The new pair archive retains actual Runtime binaries,
+complete source archives, wheel and pinned solver wheel, the three native helper
+components and relative bundle, current twelve-tool contract and original
+evidence. Scope records distinguish source MCP, byte relocation, installed
+discovery, and the still-unqualified installed MCP/cold/combined-profile routes.
+See `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Historical Mac activation and its eleven
+tool release-lock protocol are unchanged. Outputs are private Actions artifacts;
+the new PR trigger does not deploy or publish a service.
 
 ## Documentation and version metadata
 
