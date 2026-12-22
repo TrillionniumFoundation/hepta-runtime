@@ -165,13 +165,35 @@ the original installed-entry and packager `07022` checks still reject that file.
 `deploy/prepare_hia_private_python.py` copies the current complete standalone
 prefix into a new task-owned directory after installing the pinned qualification
 dependencies. It does not chmod the shared toolcache or modify host services.
-Files retain their bytes and executable distinction, with private modes `0555`
+The initial copy retains file bytes and executable distinction, with private modes `0555`
 or `0444` and directory mode `0500`. Internal relative links are retained;
 escaping, dangling, cyclic and special filesystem entries are refused. Owned
 output-parent descriptors remain bound to their original path, owner and mode.
 
-The additional preparation budget is fixed at 120 seconds. Complete source and
-copy inventories must remain unchanged across preparation. Original and copied
+The supplied Linux x86-64 shared Python can contain an absolute `DT_RUNPATH`
+pointing back to the shared toolcache. For that layout, preparation derives only
+the selected private executable's single `DT_RPATH` or `DT_RUNPATH` string from
+the exact observed `<source-prefix>/lib` to `$ORIGIN/../lib`, with zero padding
+inside the original string capacity. It refuses duplicate/mixed path entries,
+different source paths, insufficient capacity, overlapping ELF sections and
+aliases from dependencies, dynamic symbols or version strings. Unsupported
+dynamic string users, including `DT_SONAME`, audit and filter entries, are
+refused. Headers, instructions, dynamic entries, library bytes and all other
+file bytes remain unchanged. This is an explicit executable derivation, not a
+claim that the private executable is byte-identical to its original build.
+
+The private executable remains bound to its original copied inode. Only that
+owned copy is briefly owner-writable for the bounded string write, and its
+`0555` mode is restored before any probe, including on failure. The receipt
+retains original/derived hashes, both complete ELF files, the original loader
+metadata and exact allowed byte range. Mapped-byte comparison accepts only
+this independently recomputed derivation for both actual interpreter paths;
+the existing strict library and external device/inode checks are unchanged.
+An already relative original entry requires no byte exception.
+
+The additional preparation budget is fixed at 120 seconds. The complete source
+inventory must remain unchanged; the complete private inventory after its
+declared derivation must remain unchanged across probes. Original and copied
 interpreters each actually run `-I -S -B` without loader or Python environment
 overrides. The receipt binds their standard-library and module paths, actual
 `/proc/self/exe`, mapped device/inode identities, libpython bytes and external
