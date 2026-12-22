@@ -247,6 +247,45 @@ fn retirement_single_compiler_v2_ack_only_resyncs_the_exact_original_fence() {
 }
 
 #[test]
+fn retirement_pre_installed_v2_ack_only_resyncs_the_exact_original_fence() {
+	let record = original();
+	let before = serde_json::to_vec(&record).unwrap();
+	let mut value = qualified_ack();
+	value["qualified_current_start_helper_sha256"] = json!(RETIREMENT_PRE_INSTALLED_START_SHA256);
+	value["qualified_current_start_closure_sha256"] =
+		json!(RETIREMENT_PRE_INSTALLED_CLOSURE_SHA256);
+	value["reused_retirement"] = json!(true);
+	assert_eq!(retain_retirement_outcome(&record, Ok(value.clone())), value);
+	value["reused_retirement"] = json!(false);
+	assert_eq!(
+		retain_retirement_outcome(&record, Ok(value.clone()))["state"],
+		"retirement_unknown"
+	);
+	value["reused_retirement"] = json!(true);
+	// These generations share START bytes. A mixed pair must actually differ.
+	for (key, replacement) in [
+		(
+			"qualified_current_start_helper_sha256",
+			json!(RETIREMENT_PREVIOUS_START_SHA256),
+		),
+		(
+			"qualified_current_start_closure_sha256",
+			json!(RETIREMENT_PREVIOUS_CLOSURE_SHA256),
+		),
+		("request_digest", json!("c".repeat(64))),
+	] {
+		let mut mixed = value.clone();
+		mixed[key] = replacement;
+		assert_eq!(
+			retain_retirement_outcome(&record, Ok(mixed))["state"],
+			"retirement_unknown",
+			"{key}"
+		);
+	}
+	assert_eq!(serde_json::to_vec(&record).unwrap(), before);
+}
+
+#[test]
 fn retirement_malformed_false_and_foreign_acks_never_become_closed_publication() {
 	let variants = [
 		("job_id", json!("foreign")),
@@ -447,6 +486,11 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		retirement_digest_hex(&Sha256::digest(single_compiler_helper.as_bytes())),
 		"4472fa235843d510d8f72070e293a973a35ba878d4de1ffd804bee646f93da86"
 	);
+	let pre_installed_helper = include_str!("fixtures/launch_retirement_qualified_v2_97e172.py");
+	assert_eq!(
+		retirement_digest_hex(&Sha256::digest(pre_installed_helper.as_bytes())),
+		"d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a"
+	);
 	let payload = json!({
 		"schema":"hepta.retirement-controls-input.v2",
 		"archive_base64":base64::engine::general_purpose::STANDARD.encode(archive),
@@ -456,6 +500,7 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		"retained_qualified_v2_helper":retained_helper,
 		"pre_diagnostic_qualified_v2_helper":pre_diagnostic_helper,
 		"single_compiler_qualified_v2_helper":single_compiler_helper,
+		"pre_installed_qualified_v2_helper":pre_installed_helper,
 		"bound":BOUND_OBSERVATION_CODE,
 		"status":STATUS_CODE,
 		"read":READ_CODE,
@@ -490,6 +535,6 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		assert_eq!(suite["methods"], 27);
 		assert_eq!(suite["skips"], 0);
 	}
-	assert_eq!(report["suites"][3]["methods"], 13);
+	assert_eq!(report["suites"][3]["methods"], 14);
 	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
 }

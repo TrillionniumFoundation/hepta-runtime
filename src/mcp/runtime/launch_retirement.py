@@ -21,7 +21,7 @@ RETIREMENT_CURRENT_SCHEMA = "hepta.remote-launch-retirement.v2"
 RETIREMENT_CURRENT_RESULT_SCHEMA = "hepta.process-retire-unobserved-result.v2"
 RETIREMENT_CURRENT_PROFILE = "hepta.launch-retirement-qualified-helpers.v2"
 RETIREMENT_CURRENT_HELPER_SHA256 = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
-RETIREMENT_CURRENT_CLOSURE_SHA256 = "97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc"
+RETIREMENT_CURRENT_CLOSURE_SHA256 = "61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5"
 RETIREMENT_MAX_BYTES = 8192
 _RETIREMENT_BINDING_KEYS = ("job_id", "job_dir", "unit", "request_digest")
 _RETIREMENT_RECORD_KEYS = frozenset({
@@ -67,6 +67,14 @@ _RETIREMENT_SINGLE_COMPILER_QUALIFICATION = {
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": "ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5",
 }
+# The tuple preceding the installed gateway profile identifies existing fences
+# only. The additional manifest member does not authorize new requests with it.
+_RETIREMENT_PRE_INSTALLED_QUALIFICATION = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256": "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2",
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": "97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc",
+}
 _RETIREMENT_CURRENT_RECORD_KEYS = (
     _RETIREMENT_RECORD_KEYS - {"old_start_helper_sha256"}
 ) | frozenset(_RETIREMENT_CURRENT_QUALIFICATION)
@@ -80,7 +88,8 @@ def _retirement_qualification(value, retained=False):
         if retained and qualification in (_RETIREMENT_PREVIOUS_QUALIFICATION,
                                            _RETIREMENT_RETAINED_QUALIFICATION,
                                            _RETIREMENT_PRE_DIAGNOSTIC_QUALIFICATION,
-                                           _RETIREMENT_SINGLE_COMPILER_QUALIFICATION):
+                                           _RETIREMENT_SINGLE_COMPILER_QUALIFICATION,
+                                           _RETIREMENT_PRE_INSTALLED_QUALIFICATION):
             return dict(qualification)
         _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
     if value.get("old_start_helper_sha256") == RETIREMENT_HELPER_SHA256:

@@ -5199,7 +5199,7 @@ const RETIREMENT_LEGACY_START_SHA256: &str =
 const RETIREMENT_CURRENT_START_SHA256: &str =
 	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
 const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
-	"97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc";
+	"61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5";
 const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
 // Retained v2 fences preserve their qualified consumer identity. These pins
 // authorize only re-sync of an existing fence, never new management requests.
@@ -5221,6 +5221,12 @@ const RETIREMENT_SINGLE_COMPILER_START_SHA256: &str =
 	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
 const RETIREMENT_SINGLE_COMPILER_CLOSURE_SHA256: &str =
 	"ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5";
+
+// Adding an installed manifest member does not rewrite previously qualified fences.
+const RETIREMENT_PRE_INSTALLED_START_SHA256: &str =
+	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
+const RETIREMENT_PRE_INSTALLED_CLOSURE_SHA256: &str =
+	"97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc";
 
 fn retirement_digest_hex(bytes: &[u8]) -> String {
 	let mut hex = String::with_capacity(64);
@@ -5344,6 +5350,9 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 			let retained_single_compiler = ack.reused_retirement
 				&& start == RETIREMENT_SINGLE_COMPILER_START_SHA256
 				&& closure == RETIREMENT_SINGLE_COMPILER_CLOSURE_SHA256;
+			let retained_pre_installed = ack.reused_retirement
+				&& start == RETIREMENT_PRE_INSTALLED_START_SHA256
+				&& closure == RETIREMENT_PRE_INSTALLED_CLOSURE_SHA256;
 			if ack.schema == "hepta.process-retire-unobserved-result.v2"
 				&& ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
 				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
@@ -5351,7 +5360,8 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 					|| retained_previous
 					|| retained_transport
 					|| retained_pre_diagnostic
-					|| retained_single_compiler)
+					|| retained_single_compiler
+					|| retained_pre_installed)
 				&& ack.matches_original(record)
 			{
 				return value;
