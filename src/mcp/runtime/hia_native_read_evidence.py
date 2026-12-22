@@ -44,6 +44,59 @@ _NRE_SCOPE_FALSE = (
 _NRE_DOMAIN_KEYS = ("backend_sha256", "catalog_sha256", "native_helpers_sha256", "worker_sha256")
 _NRE_OWNER_SOURCE = "tools/hia_selfhost_process_owner.py"
 _NRE_PREFIX = "experiments/hia_native_worker_read_c245_v1/"
+
+# A complete schema triple selects one reviewed business-source domain.
+# Catalog/B3 retain their existing contract and captured-material checks.
+_NRE_DOMAINS = ({'name': 'c245',
+  'schemas': {'installation': 'hepta.hia.c245-word-read-set-install-development.v1',
+              'capsule': 'hepta.hia.c245-native-word-read-capsule.v1',
+              'ordinary_read': 'hepta.hia.c245-word-read-worker-development.v1'},
+  'profiles': {'installation': 'c245-native-word-read-set-install-development-v1',
+               'capsule': 'c245-native-word-read-capsule-development-v1',
+               'ordinary_read': 'c245-native-word-read-worker-development-v1'},
+  'prefix': 'experiments/hia_native_worker_read_c245_v1/',
+  'source_files': 4396,
+  'source': {'core': {'commit': 'c245535dbccdc304c5076f36157d069c8d9952cf',
+                      'tree': '8ac44bc4ca4cffba97bae50fc0190a9b3bfaa3ac'},
+             'core_snapshot': {'bytes': 738699,
+                               'sha256': '1caa84202467efde6e876d5fe3847ac5f0dc9f42cdef378b0e6f33a956116291'},
+             'source_profiles': {'artifact': {'commit': '465c8fef592ab19ceb5cc4c3dd5a135b5fcf69e6',
+                                              'tree': '89a4746a4148c9d766c86fc7d752a8cc04a9d8af'},
+                                 'business': {'commit': '1c9de0dd077c404d4e1d31ba012d41569ae504d2',
+                                              'tree': 'cec0780a75dd08e0e66c0f633b3b2991942420e5'},
+                                 'carrier': {'commit': '465c8fef592ab19ceb5cc4c3dd5a135b5fcf69e6',
+                                             'tree': '89a4746a4148c9d766c86fc7d752a8cc04a9d8af'},
+                                 'launcher': {'commit': '57d4dae7d874cc095a3a786f4e41c61f6ddfa98e',
+                                              'tree': '15fc3ef32307d49eeffe817f842b7b0e7c767d65'},
+                                 'request': {'commit': '8ba0b294f75415a160ab7dfd623f2f5398d9e28a',
+                                             'tree': '049c50c198549be4ea7924f6d9468d66ec10da44'},
+                                 'store': {'commit': '029e4d3af1c75b5b24e3f7898e78f39fe1818b26',
+                                           'tree': '0cce632338474bf7162810a52072d62d814dabda'}}}},
+ {'name': 'core82624',
+  'schemas': {'installation': 'hepta.hia.core82624-word-read-set-install-development.v1',
+              'capsule': 'hepta.hia.core82624-native-word-read-capsule.v1',
+              'ordinary_read': 'hepta.hia.core82624-word-read-worker-development.v1'},
+  'profiles': {'installation': 'core82624-native-word-read-set-install-development-v1',
+               'capsule': 'core82624-native-word-read-capsule-development-v1',
+               'ordinary_read': 'core82624-native-word-read-worker-development-v1'},
+  'prefix': 'experiments/hia_native_worker_read_82624_v1/',
+  'source_files': 4650,
+  'source': {'core': {'commit': '82624c4070a947982595e49b49d1a428675f6dd0',
+                      'tree': 'd1ad8a28295df6368492e01a6e08bb251c6fe998'},
+             'core_snapshot': {'bytes': 788011,
+                               'sha256': '624a42ff4f5e29836628f198a008e314c5d16b8503e941f418e6ecd15250760c'},
+             'source_profiles': {'artifact': {'commit': 'dd414ac33e2d2461da93e7da83f19711899731a8',
+                                              'tree': '466df4afd3e66ba4c31be3fe180c4c3d61a88dba'},
+                                 'business': {'commit': '8602d05305aeabbf35fc09b37a60ab1278262a18',
+                                              'tree': '4870551ce7027427c9b14b52c6ed277684c894ba'},
+                                 'carrier': {'commit': 'dd414ac33e2d2461da93e7da83f19711899731a8',
+                                             'tree': '466df4afd3e66ba4c31be3fe180c4c3d61a88dba'},
+                                 'launcher': {'commit': 'cecbfa8e0200979c5e14d5515ca597df6f4fec66',
+                                              'tree': '28a98612d97135204f8331bec08262c843544e83'},
+                                 'request': {'commit': 'be1034f2eec1097b224a3450b2e6236c25cf0cd3',
+                                             'tree': '29762a02bd7d74723dbc6544ffc236148709a8dd'},
+                                 'store': {'commit': '95edccf1cd7c0ee8a09e188ae600327fb539632d',
+                                           'tree': 'e844f60e63782c52010317e702b7fc8bd9926534'}}}})
 _NRE_CALL_CASES = (
     ("store-initialize", "hia-agent-store-init", "init"),
     ("artifact-put-text", "hia-artifact", "put"),
@@ -208,9 +261,21 @@ def _nre_owner(owner, implementation, identities):
     return _nre_bytes(raw)
 
 
-def _nre_common(report, kind, subject):
-    _nre_same(report["schema"], _NRE_SCHEMAS[kind], "component schema differs")
-    _nre_same(report["profile"], _NRE_PROFILES[kind], "component profile differs")
+def _nre_evidence_domain(subject):
+    schemas = {kind: subject["evidence"][kind]["schema"] for kind in _NRE_KEYS}
+    matches = [domain for domain in _NRE_DOMAINS
+               if _nre_encode(schemas) == _nre_encode(domain["schemas"])]
+    _nre_need(len(matches) == 1,
+              "subject evidence schema differs across reviewed domains")
+    domain = matches[0]
+    source = {key: subject["source"][key] for key in ("core", "core_snapshot", "source_profiles")}
+    _nre_same(source, domain["source"], "subject source evidence domain differs")
+    return domain
+
+
+def _nre_common(report, kind, subject, domain):
+    _nre_same(report["schema"], domain["schemas"][kind], "component schema differs")
+    _nre_same(report["profile"], domain["profiles"][kind], "component profile differs")
     _nre_flags(report, ("passed", "source_after"))
     _nre_flags(report, _NRE_SCOPE_FALSE, False)
     _nre_same(report["cleanup_errors"], [], "component cleanup errors remain")
@@ -218,6 +283,8 @@ def _nre_common(report, kind, subject):
     _nre_same(_nre_pin(report["complete_core_snapshot"], 8 << 20, True),
               subject["source"]["core_snapshot"], "complete Core snapshot differs")
     _nre_integer(report["complete_core_source_files"], 1, 100000)
+    _nre_same(report["complete_core_source_files"], domain["source_files"],
+              "component source file counts differ from the selected evidence domain")
     _nre_same(_nre_pin(report["catalog"], 1 << 20, True), subject["source"]["catalog"], "catalog differs")
     loaded = report["loaded_sources" if kind == "capsule" else "loaded_repository_sources"]
     authors = report["driver_sources" if kind == "capsule" else "author_sources"]
@@ -233,7 +300,7 @@ def _nre_common(report, kind, subject):
         _nre_same(loaded[path], authors[path], "loaded author changed")
     expected = {"installation": "install_word_read_set.py", "capsule": "build_word_capsule.py",
                 "ordinary_read": "qualify_word_read_worker.py"}[kind]
-    _nre_same(authors[_NRE_PREFIX + expected], loaded[_NRE_PREFIX + expected], "actual component author missing")
+    _nre_same(authors[domain["prefix"] + expected], loaded[domain["prefix"] + expected], "actual component author missing")
     return loaded, authors
 
 
@@ -416,7 +483,7 @@ def _nre_content(result, expected_artifact, encoding):
     return _nre_base64.b64decode(result["content"], validate=True)
 
 
-def _nre_ordinary(report, subject, table, implementation, identities, reports, pins):
+def _nre_ordinary(report, subject, table, implementation, identities, reports, pins, domain):
     _nre_same(report["phase"], "completed", "ordinary component did not complete")
     _nre_same(report["budgets"], {"CPU_seconds": 10, "address_bytes": 2 << 30,
               "cleanup_seconds": 3, "file_bytes": 67_112_960, "native_process_seconds": 3,
@@ -438,7 +505,7 @@ def _nre_ordinary(report, subject, table, implementation, identities, reports, p
     _nre_need(type(components) is dict and set(components) == {"read_set", "capsule"}, "ordinary original component links differ")
     for local, kind in (("read_set", "installation"), ("capsule", "capsule")):
         _nre_same(components[local], {**subject["evidence"][kind]["producer"],
-                  "profile": _NRE_PROFILES[kind], "schema": _NRE_SCHEMAS[kind],
+                  "profile": domain["profiles"][kind], "schema": domain["schemas"][kind],
                   "report": pins[kind]}, "ordinary component producer/report differs from frozen subject")
     calls = report["native_calls"]
     _nre_need(type(calls) is list and len(calls) == 16, "sixteen original ordinary processes required")
@@ -570,18 +637,19 @@ is the existing immutable publication/capture boundary, not inferred here.
                   "request_bytes": 512 << 10, "nofile": "inherit-and-check"}, "frozen original entry limits differ")
         evidence = subject["evidence"]
         _nre_need(type(evidence) is dict and set(evidence) == set(_NRE_KEYS), "closed subject evidence closure required")
+        domain = _nre_evidence_domain(subject)
         reports, pins, closures = {}, {}, {}
         for kind in _NRE_KEYS:
             row = evidence[kind]
             _nre_need(type(row) is dict and set(row) == {"schema", "producer", "report"}, "closed subject evidence reference required")
-            _nre_same(row["schema"], _NRE_SCHEMAS[kind], "subject evidence schema differs")
+            _nre_same(row["schema"], domain["schemas"][kind], "subject evidence schema differs")
             _nre_git(row["producer"])
             raw = captured[kind]
             _nre_need(type(raw) is bytes and 0 < len(raw) <= _NRE_MAX_REPORT, "bounded original report required")
             pins[kind] = _nre_bytes(raw)
             _nre_same(pins[kind], _nre_project_pin(row["report"]), "captured report bytes differ from frozen subject pin")
             reports[kind] = _nre_parse(raw)
-            closures[kind] = _nre_common(reports[kind], kind, subject)
+            closures[kind] = _nre_common(reports[kind], kind, subject, domain)
         _nre_same([report["complete_core_source_files"] for report in reports.values()],
                   [reports["installation"]["complete_core_source_files"]] * 3, "component source file counts differ")
         combined = {}
@@ -595,9 +663,9 @@ is the existing immutable publication/capture boundary, not inferred here.
         table, identities = _nre_inventory(subject), set()
         _nre_installation(reports["installation"], subject, table, implementation, identities)
         _nre_capsule(reports["capsule"], subject, table, implementation, identities)
-        _nre_ordinary(reports["ordinary_read"], subject, table, implementation, identities, reports, pins)
+        _nre_ordinary(reports["ordinary_read"], subject, table, implementation, identities, reports, pins, domain)
         _nre_need(len(identities) == 21, "original 4+1+16 owner identity closure differs")
-        return {kind: {**pins[kind], "schema": _NRE_SCHEMAS[kind],
+        return {kind: {**pins[kind], "schema": domain["schemas"][kind],
                        "producer": dict(evidence[kind]["producer"])} for kind in _NRE_KEYS}
     except NativeReadEvidenceRefused:
         raise

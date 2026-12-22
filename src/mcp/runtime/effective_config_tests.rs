@@ -1039,7 +1039,7 @@ fn effective_config_module_capabilities_refuse_current_m3_without_target_probe()
 	let hia = &summary["hia_worker"];
 	assert!(hia["selected_profiles"]["selfhost_module"].is_null());
 	let profiles = hia["module_profiles"].as_array().unwrap();
-	assert_eq!(profiles.len(), 3);
+	assert_eq!(profiles.len(), 4);
 	for profile in profiles {
 		assert_eq!(profile["installed_identity_verified"], false);
 		assert_eq!(profile["target_probe_performed"], false);
@@ -1055,6 +1055,17 @@ fn effective_config_module_capabilities_refuse_current_m3_without_target_probe()
 		"missing_current_core_generational_module_producer"
 	};
 	assert_eq!(profiles[2]["unavailable_reason"], reason);
+	assert_eq!(
+		profiles[3]["profile"],
+		"module-built-classic-v9-generational-native-core-object-development-v1"
+	);
+	assert_eq!(profiles[3]["available_in_current_source_pair"], false);
+	let native_core_reason = if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		"current_v9_modules_not_in_c703_contract"
+	} else {
+		"missing_current_core_generational_native_core_producer"
+	};
+	assert_eq!(profiles[3]["unavailable_reason"], native_core_reason);
 	assert_eq!(
 		profiles[0]["available_in_current_source_pair"],
 		!crate::mcp::hia_contract::C703_CONTRACT_SELECTED

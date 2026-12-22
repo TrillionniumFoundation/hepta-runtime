@@ -395,12 +395,51 @@ fn write_retained_fixture(lock: &OwnerLock, owner: &FrozenOwner) -> Vec<u8> {
 #[cfg(all(unix, not(hia_c703_native_contract)))]
 #[test]
 fn hia_retained_owner_reader_preserves_exact_predecessor_bytes_and_original_job() {
-	for catalog in [
-		crate::mcp::hia_contract::RETAINED_61325_SHA256,
-		crate::mcp::hia_contract::RETAINED_EF881_SHA256,
-	] {
-		assert_retained_owner_bytes_and_job(catalog);
-	}
+	assert_retained_owner_bytes_and_job(crate::mcp::hia_contract::RETAINED_EF881_SHA256);
+}
+
+#[cfg(all(unix, not(hia_c703_native_contract)))]
+#[test]
+fn legacy_61325_observation_cannot_be_promoted_to_a_release_owner() {
+	let root = directory();
+	let (_, current) = admission(root.path(), "payload");
+	let (config, legacy) = crate::mcp::hia_provider::retained_tests::legacy_owner_rejection_fixture(
+		root.path(),
+		"payload",
+	);
+	assert_eq!(
+		current.prepared.params.idempotency_key.as_deref(),
+		Some(legacy.owner_key.as_str())
+	);
+	assert!(current.lock.publish(&legacy).is_err());
+	let raw = write_retained_fixture(&current.lock, &legacy);
+	assert!(current
+		.lock
+		.read_inner()
+		.unwrap_err()
+		.to_string()
+		.contains("not a reviewed observation contract"));
+	assert!(current.lock.retained_sha256(&legacy).is_err());
+	assert!(legacy
+		.observe_retained("hia_artifact", &legacy.transport_arguments, &config)
+		.is_err());
+	assert!(legacy
+		.observe("hia_artifact", &legacy.transport_arguments, &config)
+		.is_err());
+	assert!(super::super::hia_release_ledger::request(&legacy).is_err());
+	assert!(current
+		.persist_first_owner("replacement-current-job")
+		.is_err());
+	assert!(!root.path().join("jobs").exists());
+	assert_eq!(
+		std::fs::read(
+			root.path()
+				.join(OWNER_DIRECTORY)
+				.join(format!("{}.json", legacy.owner_key))
+		)
+		.unwrap(),
+		raw
+	);
 }
 
 #[cfg(all(unix, not(hia_c703_native_contract)))]

@@ -420,6 +420,10 @@ fn selfhost_profiles_require_paired_pins_and_disjoint_admitted_paths() {
 
 fn current_v9_module_config() -> RuntimeConfig {
 	let mut config = selfhost_config();
+	let host = config.hosts.get_mut("worker").unwrap();
+	host.execution_mode = crate::mcp::runtime::config::ExecutionMode::Operator;
+	host.allow_job_network = true;
+	host.allowed_cwd_prefixes.clear();
 	let profile = config.hia_worker.as_mut().unwrap();
 	profile.selfhost_module_profile = Some(SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1);
 	profile.selfhost_compiler_manifest = Some("/srv/hia-install/module-manifest.json".into());

@@ -172,7 +172,8 @@ fn profile() -> Value {
 fn retained_61325_keeps_its_original_eleven_tool_scope() {
 	assert_eq!(RETAINED_61325_BYTES.len(), 226542);
 	assert_eq!(sha256(RETAINED_61325_BYTES), RETAINED_61325_SHA256);
-	let retained = ContractView::for_retained_owner(RETAINED_61325_SHA256).unwrap();
+	assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
+	let retained = ContractView::for_legacy_observation(RETAINED_61325_SHA256).unwrap();
 	assert!(!retained.is_current());
 	assert_eq!(retained.catalog().tools.len(), 11);
 	assert!(!retained.permits_typed_workspace_profiles());
@@ -248,7 +249,7 @@ fn retained_61325_keeps_its_original_eleven_tool_scope() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn current_catalog_adds_only_the_reviewed_asm_v2_import_format() {
+fn current_catalog_has_only_the_reviewed_import_and_arm_owner_extensions() {
 	assert_eq!(RETAINED_6B68_BYTES.len(), 451039);
 	assert_eq!(sha256(RETAINED_6B68_BYTES), RETAINED_6B68_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_6B68_BYTES).unwrap();
@@ -270,10 +271,53 @@ fn current_catalog_adds_only_the_reviewed_asm_v2_import_format() {
 			"hia-asm.v1",
 			"hia-asm.v2",
 			"core-json",
-			"core-workspace-json.v1"
+			"core-workspace-json.v1",
+			"module-workspace-json.v1"
 		])
 	);
-	formats.retain(|format| format.as_str() != Some("hia-asm.v2"));
+	formats.retain(|format| {
+		!matches!(
+			format.as_str(),
+			Some("hia-asm.v2" | "module-workspace-json.v1")
+		)
+	});
+	let current_description = concat!(
+		"An explicitly selected Typed workspace producer accepts ",
+		"core-workspace-json.v1 or explicit module-workspace-json.v1 imports. ",
+		"Module contracts are checked against the same selected native graph ",
+		"and admitted Core. The original wrapper, deterministic old-wire ",
+		"projection and contract receipt remain separately bound. The producer retains"
+	);
+	let original_description = concat!(
+		"An explicitly selected Typed workspace producer accepts only ",
+		"core-workspace-json.v1 imports. It retains"
+	);
+	let description = candidate["description"].as_str().unwrap();
+	assert_eq!(description.matches(current_description).count(), 1);
+	candidate["description"] =
+		json!(description.replacen(current_description, original_description, 1));
+	let paths = [
+		"/outputSchema/properties/result/properties/hosted_scalar_object_owner_profile/enum",
+		"/outputSchema/properties/result/allOf/0/else/properties/hosted_scalar_object_owner_profile/enum",
+		"/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/hosted_scalar_object_owner_profile/enum",
+	];
+	let mut restored_output_enums = 0;
+	for tool in restored["tools"].as_array_mut().unwrap() {
+		if matches!(tool["name"].as_str(), Some("hia_emit" | "hia_verify")) {
+			for path in paths {
+				let profiles = tool.pointer_mut(path).unwrap().as_array_mut().unwrap();
+				assert_eq!(profiles.len(), 4);
+				assert_eq!(
+					profiles.pop(),
+					Some(json!(
+						"hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
+					))
+				);
+				restored_output_enums += 1;
+			}
+		}
+	}
+	assert_eq!(restored_output_enums, 6);
 	// Includes every output schema, input branch, description and metadata field.
 	assert_eq!(restored, previous);
 }

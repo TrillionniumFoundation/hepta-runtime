@@ -28,7 +28,10 @@ The operator supplies the actual reviewed Runtime executable and its complete
 SHA256. The driver binds that executable, the selected exact Runtime source,
 the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`.
+The current source-pair manifest and the tracked driver's `HEPTA_SOURCE`
+select Hepta `82624c4070a947982595e49b49d1a428675f6dd0`. The starting product
+above remains the ancestry anchor; it is not the active source-pair pin.
 
 An executable hash identifies bytes. The separate original build and Rust gate
 records establish how the operator obtained them; this qualification does not
@@ -36,7 +39,9 @@ prove a compiler or derive a binary from a commit mathematically.
 
 ## What actually runs
 
-Both genuine Hepta examples are mandatory:
+Both genuine Hepta examples remain mandatory. A third, independent checked
+release uses the repeated fixture and a changed candidate, as described below:
+
 
 | Case | Original source | Workload values |
 | --- | --- | --- |
@@ -71,9 +76,10 @@ This extra comparison shares the original context and its unreplenished clock.
 Its upload, admission and proof have ordinary original Worker owners and join
 both same-key and Runtime-restart replay. The original native build, evaluation,
 adoption and lease still use the original repeated candidate. The comparison
-therefore qualifies the new Core proof path; it does not claim that the changed
-Core was executed or adopted. Reports retain
-`changed_Core_execution_or_adoption_qualified=false`.
+therefore qualifies this Core proof path. Its own comparison record retains
+`changed_Core_execution_or_adoption_qualified=false`; the original repeated
+scene still executes and adopts its original candidate. The separate third
+scene supplies the changed-candidate execution and adoption observations.
 
 The operator selects `hia_worker.scalar_call_execution_profile`. The existing
 Worker launcher remains `python -B -E -s -m hepta.hia_agent_worker`. Other
@@ -105,6 +111,29 @@ supervisor-provided `HEPTA_RUNTIME_JOB_ID` must match its original owner.
 
 A documented unsupported `output_kind=object` request also preserves its
 actual `E_HIA_EXECUTION_PROFILE` refusal, original Worker owner and replay.
+
+## Independent three-claim checked release
+
+The additional scene discovers the issued `hia-checked-release-v1` objective
+and freezes a new context with the original repeated workload and budgets.
+It imports both the baseline and the argument-exchanged candidate and requires
+different canonical Core identities. It independently obtains Core admission,
+`behavior_equivalence` against that baseline, and `lowering_refinement` for the
+candidate's actual object and final shared image.
+
+Evaluation loads the two distinct native subjects with all three original
+receipts. Six separate negative requests omit one required claim at a time
+from `hia_evaluate` and `hia_adopt`; each must retain its exact
+`E_HIA_CLAIM_REQUIRED` response and the missing claim. The complete three-receipt
+request then adopts the proved candidate. All original successful and rejected
+business requests participate in same-key and actual Runtime-restart replay.
+
+The consumer binds the issued objective and context, both original Core files,
+objects, final ELF files, immutable execution subjects, actual loading owners,
+measurements, full cost ledger and adoption receipt. This third scene adds no
+lease invocation; the two original scenes retain their existing future-call
+owners and released-lease controls. Its complete result is required in addition
+to those two original cases and the independent release-context discovery.
 
 ## Budgets remain unchanged
 
@@ -161,8 +190,16 @@ intact; their exact UTF-8 query bytes are additionally saved under
 queries, identified checker and solver, original deadline, assumptions and
 proof scope. The controller never calls `validate_equivalence` to reconstruct
 the Worker result. The unchanged 100 machine/execution query occurrences across
-both cases and these three Core queries must all survive. Runtime replay reuses
+both original cases and these three Core queries must all survive. Runtime replay reuses
 the original process result; it does not claim a new Python checker execution.
+
+The third checked-release scene separately retains three original Core
+equivalence queries, five candidate machine-refinement queries, and fifteen
+fresh execution queries from each of its two original loaded subjects:
+3 + 5 + 30 query occurrences. Its two distinct native PIDs and aggregate native
+wall cost must match the original receipts and unchanged native budget. The
+six required-claim refusals and the final adoption are consumed from their
+original responses and artifacts.
 
 The unchanged Hepta checker consumers verify finite call inventory,
 Core/object/ELF binding, complete executable RX observations, entry/caller ABI
@@ -205,8 +242,8 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --runtime-source /path/to/runtime-source \
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
-  --hepta /path/to/exact-Hepta-e271a4c \
-  --expected-hepta-source e271a4c6190bb50e8fc072303a56ba2090f61fbc \
+  --hepta /path/to/exact-Hepta-82624c4 \
+  --expected-hepta-source 82624c4070a947982595e49b49d1a428675f6dd0 \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \
@@ -219,16 +256,35 @@ its workflow-provided `RUNNER_TEMP` output and the actual `GITHUB_ACTIONS=true`,
 `RUNNER_ENVIRONMENT=github-hosted` environment. Do not manufacture those
 values on a dev host. This reuses the original disposable SSH helper and cleanup.
 
+An explicit development run may instead select
+`--environment-profile private-local-ssh-v1 --allow-private-local-sshd`
+and `--private-local-root /path/to/already-private-workspace`, with its fresh
+output beneath that workspace. Use these options in place of the
+`existing-dev-*` options above. The driver loads the same tracked, exact-source
+private-local SSH fixture as the other native MCP gates. It creates its own
+same-user loopback service and task-local keys and host policy, uses the
+configured private SSH file for both Worker and future-call owners, and checks
+the complete policy and original user resource controls. Existing SSH inputs
+remain unchanged; cleanup must confirm removal of the fixture's own resources.
+The original existing-dev and GitHub environment profiles keep their own
+prerequisites and cannot accept private-local flags.
+
 The output and sibling `.private` directory must not exist. On a lost or
 unknown observation, keep evidence and original private owner state.
 Reconcile the recorded owner. Do not change a key or use a new attempt
 directory as permission to repeat an uncertain effect.
 
-`report.json` starts with `runtime_mcp_qualified=false`. Only both complete
-actual cases, original-owner replay, Runtime restart, future invocation,
-released-lease refusal, evidence/source checks and confirmed cleanup can
-produce `status=PASS` and `runtime_mcp_qualified=true`. Adding this driver
-does not supply a current successful MCP result.
+`report.json` starts with `runtime_mcp_qualified=false`. Both original cases,
+the independent checked-release context and the complete third execution scene
+must succeed, including original-owner replay, Runtime restart, future
+invocation, released-lease refusal, all six missing-claim refusals,
+evidence/source checks and confirmed cleanup. Only that complete outcome can
+produce `status=PASS` and `runtime_mcp_qualified=true`. The top-level
+`changed_Core_execution_or_adoption_qualified` becomes true only after this
+whole result and cleanup succeed; a partial third scene cannot promote it.
+The report retains each earlier scene's original narrower scope. A driver
+implementation or an in-process Hepta service run alone does not qualify the
+actual Rust/SSH transport.
 
 ## Local controls
 
@@ -240,7 +296,8 @@ does not supply a current successful MCP result.
 These standard-library controls exercise request/owner/lease/terminal predicates,
 both Core proof subject identities, original inline SMT byte retention/order,
 exact durable owner bytes, raw Git source admission, missing ancestry and
-unchanged limits. They do not
-supply fake Workers or claim a successful MCP business chain. They can run
+unchanged limits, the separate private-local selection, and the exact six
+three-claim omission records. They do not supply fake Workers or claim a
+successful MCP business chain. They can run
 before real SSH/stdio qualification and do not replace it.
 

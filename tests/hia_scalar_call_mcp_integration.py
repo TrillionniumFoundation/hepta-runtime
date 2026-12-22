@@ -39,6 +39,7 @@ WORKER_WALL_SECONDS = 120
 WORKER_MEMORY_BYTES = 1073741824
 GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
 EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
+PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
 CONSUMER_SCHEMA = "hepta.runtime.scalar-call-lease-consumer.v1"
 CONSUMER_REQUEST_SCHEMA = "hepta.runtime.scalar-call-lease-request.v1"
 CONSUMER_ACTIONS = ("acquire", "invoke", "release", "released-invoke")
@@ -673,6 +674,268 @@ def retain_case_evidence(session, readback, fixture, scene, pins, invoked, held)
         "arbitrary_program_or_whole_checker_soundness_proved": False}
 
 
+def checked_release_business_scene(session, fixture, pins):
+    """Execute an additional three-claim release; keep the two original scenes intact."""
+    client, first = session.client, len(session.client.records)
+    candidate_document = equivalent_repeated_document(fixture)
+    baseline_source = session.artifact(encoded(fixture["document"]).decode("utf-8"))
+    candidate_source = session.artifact(encoded(candidate_document).decode("utf-8"))
+    example = session.read_json(session.manifest["resources"]["examples"])
+    context_arguments = session.arguments(context=False,
+        compiler_profile=session.profiles["compiler"], target_profile=session.profiles["target"],
+        baseline_program=baseline_source, workload=session.artifact(fixture["workload"]),
+        objective=session.manifest["resources"]["checked_release_objective"], budget={
+            "max_candidates": 128, "max_model_tokens": 0, "max_total_wall_ms": CONTEXT_WALL_MS,
+            "max_native_wall_ms": NATIVE_WALL_MS, "max_memory_bytes": str(CHILD_MEMORY_BYTES),
+            "cost_policy": session.artifact(example["cost_policy"])})
+    context = client.result("hia_context", context_arguments)
+    session.context = context["context"]
+    admitted = {}
+    for side, source in (("baseline", baseline_source), ("candidate", candidate_source)):
+        admitted[side] = client.result("hia_candidate", session.arguments(change={
+            "kind": "import", "format": "core-json", "source": source}))
+        require(admitted[side].get("core_admitted") is True
+                and admitted[side].get("behavior_equivalence_proved") is False,
+                "release import cannot supply its missing behavioral proof")
+    baseline, candidate = (admitted[side]["candidate"] for side in ("baseline", "candidate"))
+    require(baseline["sha256"] != candidate["sha256"],
+            "checked release requires different actual baseline and candidate Core")
+    baseline_core, core = session.verify(baseline), session.verify(candidate)
+    behavior = session.verify(candidate, base=baseline, claims=["behavior_equivalence"])
+    require(len(behavior.get("checks", [])) == 1
+            and behavior["checks"][0].get("status") == "proved"
+            and behavior["checks"][0].get("checker", {}).get("method") == CORE_EQ_METHOD,
+            "checked release requires the actual changed-Core all-input relation")
+    baseline_build = session.emit(baseline, receipts=[baseline_core["verification_receipt"]])
+    build = session.emit(candidate, receipts=[core["verification_receipt"]])
+    machine = client.result("hia_verify", session.arguments(candidate=candidate, base_program=None,
+        validation_profile=session.profiles["validation_scalar_calls"], claims=["lowering_refinement"],
+        subject={"kind": "native_artifact", "backend_profile": session.backend,
+                 "native_artifact": build["native_artifact"], "build_receipt": build["build_receipt"]}))
+    relations = (("core_admission", core), ("behavior_equivalence", behavior),
+                 ("lowering_refinement", machine))
+    for claim, result in relations:
+        checks = result.get("checks", [])
+        require(len(checks) == 1 and checks[0].get("claim") == claim
+                and checks[0].get("status") == "proved"
+                and checks[0].get("checker", {}).get("installation") == pins,
+                "checked release did not establish each original required relation")
+    receipts = [result["verification_receipt"] for _, result in relations]
+    evaluated = session.evaluate(baseline_build, build, receipts=receipts)
+    require(evaluated.get("planned_workload_complete") is True and evaluated.get("report_complete") is True
+            and evaluated.get("termination_confirmed") is True and evaluated.get("adopted") is False
+            and evaluated.get("outcome") in {"improved", "unchanged"} and evaluated.get(FIELD) == PROFILE,
+            "checked release evaluation did not complete both original loaded subjects")
+    refusals = []
+    for index, (claim, _) in enumerate(relations):
+        partial = receipts[:index] + receipts[index + 1:]
+        controls = (
+            ("hia_evaluate", session.arguments(baseline_artifact=baseline_build["native_artifact"],
+                candidate_artifact=build["native_artifact"], build_receipt=build["build_receipt"],
+                verification_receipts=partial)),
+            ("hia_adopt", session.arguments(target_slot="scalar-checked-release-missing-" + claim,
+                expected_current={"generation": "0", "epoch": "0"},
+                candidate_artifact=build["native_artifact"], evaluation_receipt=evaluated["evaluation_receipt"],
+                verification_receipts=partial)),
+        )
+        for tool, arguments in controls:
+            response = client.call(tool, arguments, expected_status="rejected")
+            require(response.get("error", {}).get("code") == "E_HIA_CLAIM_REQUIRED"
+                    and claim in response["error"].get("message", ""),
+                    "omitting a required release proof did not reject at its original claim boundary")
+            refusals.append({"claim": claim, "tool": tool, "arguments": arguments, "response": response})
+    slot = "scalar-checked-release-complete"
+    adopted = client.result("hia_adopt", session.arguments(target_slot=slot,
+        expected_current={"generation": "0", "epoch": "0"}, candidate_artifact=build["native_artifact"],
+        evaluation_receipt=evaluated["evaluation_receipt"], verification_receipts=receipts))
+    require(adopted.get("current") == {"generation": "1", "epoch": "1"}
+            and adopted.get("active_artifact") == build["native_artifact"] and adopted.get(FIELD) == PROFILE,
+            "checked release adoption lost its exact proven candidate")
+    calls = [row for row in client.records[first:] if "request_key" in row["arguments"]]
+    rejected_keys = {row["arguments"]["request_key"] for row in refusals}
+    require(calls and len(rejected_keys) == 6
+            and len({row["arguments"]["request_key"] for row in calls}) == len(calls)
+            and all(row.get("response", {}).get("status") ==
+                    ("rejected" if row["arguments"]["request_key"] in rejected_keys else "completed")
+                    for row in calls), "release requests lost their original completed or refused identities")
+    return {"baseline_source": baseline_source, "candidate_source": candidate_source,
+        "candidate_document": candidate_document, "context_arguments": context_arguments,
+        "context_result": context, "baseline_admitted": admitted["baseline"],
+        "admitted": admitted["candidate"], "baseline": baseline, "candidate": candidate,
+        "baseline_core_proof": baseline_core, "core_proof": core, "behavior_proof": behavior,
+        "baseline_build": baseline_build, "built": build, "machine_proof": machine,
+        "evaluated": evaluated, "adopted": adopted, "slot": slot, "receipts": receipts,
+        "required_claim_refusals": refusals, "original_calls": calls}
+
+
+def validate_checked_release_omissions(scene):
+    """Require each actual proof omission at both original business boundaries."""
+    claims = ("core_admission", "behavior_equivalence", "lowering_refinement")
+    rows = scene.get("required_claim_refusals")
+    require(type(rows) is list and [(row.get("claim"), row.get("tool")) for row in rows]
+            == [(claim, tool) for claim in claims for tool in ("hia_evaluate", "hia_adopt")],
+            "release omission observations lost a required claim or business boundary")
+    keys = []
+    for row in rows:
+        index = claims.index(row["claim"])
+        arguments, response = row["arguments"], row["response"]
+        require(arguments.get("verification_receipts") == scene["receipts"][:index] + scene["receipts"][index + 1:]
+                and arguments.get("candidate_artifact") == scene["built"]["native_artifact"]
+                and response.get("status") == "rejected"
+                and response.get("error", {}).get("code") == "E_HIA_CLAIM_REQUIRED"
+                and row["claim"] in response["error"].get("message", ""),
+                "release omission changed the actual candidate, proof subset or refusal")
+        if row["tool"] == "hia_evaluate":
+            require(arguments.get("baseline_artifact") == scene["baseline_build"]["native_artifact"]
+                    and arguments.get("build_receipt") == scene["built"]["build_receipt"],
+                    "release omission evaluated a different baseline or build")
+        else:
+            require(arguments.get("evaluation_receipt") == scene["evaluated"]["evaluation_receipt"]
+                    and arguments.get("expected_current") == {"generation": "0", "epoch": "0"}
+                    and arguments.get("target_slot") == "scalar-checked-release-missing-" + row["claim"],
+                    "release omission changed its original adoption boundary")
+        keys.append(arguments.get("request_key"))
+    require(all(type(key) is str and key for key in keys) and len(set(keys)) == 6,
+            "release omissions do not retain six distinct original requests")
+
+
+def retain_checked_release_execution(session, readback, fixture, scene, pins):
+    """Consume original relations, two different native subjects and adoption facts."""
+    from hepta import hia_agent_scalar_call_execution as execution
+    from hepta.hia_program import verify_program
+    context = readback.json(scene["context_result"]["manifest"], "release-context")
+    resources = session.manifest["resources"]
+    description = readback.json(resources["checked_release"], "release-profile")
+    objective = readback.json(resources["checked_release_objective"], "release-objective")
+    validate_checked_release_binding(session.manifest, description, objective, context,
+        scene["context_result"], scene["context_arguments"], pins)
+    workload = readback.json(context["workload"], "release-workload")
+    require(context.get("baseline_program") == scene["baseline_source"] and workload == fixture["workload"]
+            and context["budget"]["max_total_wall_ms"] == CONTEXT_WALL_MS
+            and context["budget"]["max_native_wall_ms"] == NATIVE_WALL_MS
+            and context["budget"]["max_memory_bytes"] == str(CHILD_MEMORY_BYTES)
+            and context.get("foreign_buffer_exports", []) == [],
+            "checked release changed its original baseline, workload or execution budget")
+    readback.json(context["budget"]["cost_policy"], "release-cost-policy")
+    subjects, facts = {}, {}
+    for side, document, core_result, emitted, admitted in (
+        ("baseline", fixture["document"], scene["baseline_core_proof"],
+         scene["baseline_build"], scene["baseline_admitted"]),
+        ("candidate", scene["candidate_document"], scene["core_proof"], scene["built"], scene["admitted"]),
+    ):
+        require(readback.read(scene[side + "_source"], side + "-source") == encoded(document),
+                "release source artifact changed after context selection")
+        program = verify_program(decode_json(readback.read(scene[side], side + "-canonical-core")))
+        require(program.sha256 == scene[side]["sha256"]
+                and program.canonical_bytes == verify_program(document).canonical_bytes,
+                "release canonical Core differs from its original selected program")
+        readback.json(admitted["diagnostics"], side + "-diagnostics")
+        build = readback.json(emitted["build_receipt"], side + "-build-receipt")
+        require(build.get("schema") == "hepta.hia.agent.build.v1"
+                and build.get("installation") == pins and build.get("context") == session.context
+                and build.get("candidate") == scene[side] and build.get("core_sha256") == program.sha256
+                and build.get("native_artifact") == emitted["native_artifact"]
+                and build.get("backend_profile") == session.backend and build.get("execution_profile") == PROFILE
+                and build.get("verification_receipts") == [core_result["verification_receipt"]],
+                "release build lost its exact Core, object, final image or admission")
+        object_bytes = readback.read(build["object_artifact"], side + "-object")
+        final_bytes = readback.read(build["native_artifact"], side + "-final-image")
+        subject = readback.json(build["execution_subject"], side + "-execution-subject")
+        require(set(subject) == execution.SUBJECT_KEYS
+                and all(subject[key] == build[key] for key in execution.SUBJECT_KEYS
+                        - {"schema", "input_sha256", "final_image_sha256", "native_build"})
+                and subject["native_build"] == build["native_build"],
+                "release native subject differs from the original build")
+        inputs = {"schema": execution.INPUT_SCHEMA, "execution_profile": PROFILE,
+            "subject_ref": build["execution_subject"], "subject": subject, "core": program.as_dict(),
+            "object_bytes_hex": object_bytes.hex(), "source_identity": execution.source_identity()}
+        admitted_program, admitted_object = execution.admit_inputs(inputs, final_bytes, build["signatures"])
+        require(admitted_program.sha256 == program.sha256 and admitted_object == object_bytes,
+                "release original input consumer changed its selected subject")
+        retain_proof(readback, core_result, "core_admission", {"candidate": scene[side]},
+                     session, pins, side + "-core-proof")
+        subjects[side] = build["execution_subject"]
+        facts[side] = {"program": program, "object": object_bytes, "image": final_bytes,
+                       "inputs": inputs, "build": build}
+    require(facts["baseline"]["program"].canonical_bytes != facts["candidate"]["program"].canonical_bytes,
+            "release evidence replaced the changed candidate with its baseline")
+    # The original proof-only consumer receives these same actual before/after
+    # artifacts. Execution is observed separately in the two owned runs below.
+    proof_view = {"candidate": scene["baseline"], "core_equivalence": {
+        "baseline": scene["baseline"], "candidate": scene["candidate"], "source": scene["candidate_source"],
+        "admitted": scene["admitted"], "proof": scene["behavior_proof"],
+        "changed_Core_execution_or_adoption_qualified": False}}
+    equivalence = retain_core_equivalence(readback, fixture, proof_view, session, pins)
+    candidate = facts["candidate"]
+    evidence = retain_proof(readback, scene["machine_proof"], "lowering_refinement",
+                            scene, session, pins, "release-machine-proof")
+    execution.check_validation(evidence["validation"], candidate["program"], candidate["object"], candidate["image"])
+    binding, build = evidence["artifact_binding"], candidate["build"]
+    require(binding["object_artifact"] == build["object_artifact"]
+            and binding["object_sha256"] == digest(candidate["object"])
+            and binding["native_artifact"] == build["native_artifact"]
+            and binding["build_receipt"] == scene["built"]["build_receipt"],
+            "release independent proof belongs to different object or final bytes")
+    queries = retain_queries(readback, evidence["queries"],
+        [row["query_file"] for row in evidence["validation"]["obligations"]], "release-machine-proof")
+    require(len(queries) == 5 and all(query["sha256"] == row["query_sha256"]
+                for query, row in zip(queries, evidence["validation"]["obligations"])),
+            "release original machine queries differ from their five actual obligations")
+    evaluated = scene["evaluated"]
+    receipt = readback.json(evaluated["evaluation_receipt"], "release-evaluation-receipt")
+    require(receipt.get("installation") == pins and receipt.get("context") == session.context
+            and receipt.get("build_receipt") == scene["built"]["build_receipt"]
+            and receipt.get("verification_receipts") == scene["receipts"]
+            and receipt.get("execution_subjects") == subjects
+            and receipt.get("baseline_artifact") == scene["baseline_build"]["native_artifact"]
+            and receipt.get("candidate_artifact") == scene["built"]["native_artifact"]
+            and all(receipt.get(key) == evaluated[key] for key in (
+                "baseline_artifact", "candidate_artifact", "measurements", "full_cost_ledger",
+                "report_complete", "planned_workload_complete", "termination_confirmed", "outcome", FIELD)),
+            "release evaluation lost the baseline, candidate or original three proofs")
+    measurements = readback.json(evaluated["measurements"], "release-measurements")
+    require(measurements.get("context") == session.context and measurements.get("workload") == context["workload"]
+            and measurements.get("objective") == context["objective"]
+            and measurements.get("planned_workload_complete") is True
+            and measurements.get("planned_cases") == len(fixture["cases"])
+            and measurements.get(FIELD) == PROFILE and measurements.get("execution_subjects") == subjects
+            and measurements.get("universal_equivalence_or_native_refinement_proved") is False,
+            "release measurements changed their original subjects or claimed to replace proof")
+    children = []
+    for side in ("baseline", "candidate"):
+        actual = facts[side]
+        require(measurements["native_runs"][side].get("traps") == [],
+                "nontrapping checked release produced an unexpected native trap")
+        children.append(retain_execution(readback, measurements["native_runs"][side]["normal"],
+            actual["inputs"], actual["program"], actual["object"], actual["image"],
+            fixture["cases"], "release-loaded-" + side))
+    require(len({row["pid"] for row in children}) == 2,
+            "checked release requires two separately owned loaded-image observations")
+    ledger = readback.json(evaluated["full_cost_ledger"], "release-cost-ledger")
+    native_ns = sum(int(row["wall_ns"]) for row in children)
+    require(0 < native_ns <= NATIVE_WALL_MS * 1000000 and ledger.get("native_child_wall_ns") == str(native_ns)
+            and ledger.get("full_search_cost_complete") is False and ledger.get("net_optimization_benefit_proved") is False,
+            "release changed its original aggregate native cap or claimed unmeasured economic benefit")
+    validate_checked_release_omissions(scene)
+    adoption = readback.json(scene["adopted"]["adoption_receipt"], "release-adoption-receipt")
+    require(adoption.get("context") == session.context and adoption.get("target_slot") == scene["slot"]
+            and adoption.get("current") == scene["adopted"]["current"]
+            and adoption.get("active_artifact") == scene["built"]["native_artifact"]
+            and adoption.get("evaluation_receipt") == evaluated["evaluation_receipt"]
+            and adoption.get("verification_receipts") == scene["receipts"]
+            and adoption.get("future_calls_only") is True and adoption.get(FIELD) == PROFILE
+            and adoption.get("execution_subjects") == subjects,
+            "checked release adoption lost its original relation, load or future-call binding")
+    return {"baseline": scene["baseline"], "candidate": scene["candidate"],
+        "acceptance_profile": context["acceptance_profile"], "required_claims": objective["required_claims"],
+        "original_equivalence_queries": equivalence["original_proof_queries"],
+        "original_machine_queries": len(queries), "fresh_execution_queries": sum(row["original_queries"] for row in children),
+        "core_equivalence": equivalence, "children": children, "required_claim_refusals": 6,
+        "original_native_budget_ms": NATIVE_WALL_MS, "original_memory_cap_bytes": CHILD_MEMORY_BYTES,
+        "readback": readback.rows, "changed_Core_execution_or_adoption_qualified": True,
+        "lease_invocation_in_this_scene": False, "whole_language_soundness_proved": False}
+
+
 class SourceBoundTransport:
     """Retain original transport behavior and check selected source around each RPC."""
     def __init__(self, transport, check_sources):
@@ -1011,9 +1274,10 @@ def replay_business(support, transport, client, calls, captures, journal, *, con
 
 def retained_owner_ids(report):
     result = set()
-    for capture in report.get("checked_release_context", {}).get("original_workers", []):
-        if capture.get("capture", {}).get("status") == "COMPLETE":
-            result.add(capture["owner"]["id"])
+    for section in ("checked_release_context", "checked_release_execution"):
+        for capture in report.get(section, {}).get("original_workers", []):
+            if capture.get("capture", {}).get("status") == "COMPLETE":
+                result.add(capture["owner"]["id"])
     for case in report["cases"]:
         captures = [*case.get("original_workers", []), *case.get("consumers", {}).values()]
         for capture in captures:
@@ -1037,6 +1301,15 @@ def refused_object(session, scene):
     return {"tool": "hia_emit", "arguments": args, "response": response}
 
 
+def environment_workspace(args, environment, support, common):
+    """Keep the two original routes and select a separately owned private fixture."""
+    if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        return support.private_local_workspace(args, environment)
+    require(not args.allow_private_local_sshd and args.private_local_root is None,
+            "private local fields require their explicit environment profile")
+    return common.environment_workspace(args, environment)
+
+
 def argument_parser():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("runtime", "runtime-source", "hepta", "output"):
@@ -1045,10 +1318,13 @@ def argument_parser():
     parser.add_argument("--expected-runtime-binary-sha256", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
-    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT,
+                        PRIVATE_LOCAL_ENVIRONMENT),
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
     parser.add_argument("--existing-dev-root", type=Path)
+    parser.add_argument("--allow-private-local-sshd", action="store_true")
+    parser.add_argument("--private-local-root", type=Path)
     return parser
 
 
@@ -1062,7 +1338,7 @@ def main(argv=None):
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
     support, common, source_hashes = load_reviewed_support(runtime_source, args.expected_runtime_source)
     ancestry = require_product_ancestry(runtime_source, args.expected_runtime_source)
-    workspace = common.environment_workspace(args, os.environ)
+    workspace = environment_workspace(args, os.environ, support, common)
     environment = common.preserved_environment(os.environ)
     os.umask(0o077)
     output = args.output.resolve()
@@ -1114,7 +1390,7 @@ def main(argv=None):
             root, relative = name.split(":", 1)
             require(digest((hepta if root == "hepta" else runtime_source).joinpath(relative).read_bytes()) == sha,
                     "selected non-Python input changed during qualification")
-        if args.environment_profile == EXISTING_DEV_ENVIRONMENT and ssh is not None:
+        if args.environment_profile in (EXISTING_DEV_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT) and ssh is not None:
             ssh.check_selection()
 
     def checked_call(tool, arguments):
@@ -1152,7 +1428,11 @@ def main(argv=None):
         validate_pins(pins, hepta, runtime_source)
         report["installation"] = pins
         report["checks"]["exact_pair_and_actual_worker_installation"] = True
-        if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            ssh = support.private_local_ssh_fixture(runtime_source, args.expected_runtime_source,
+                                                    private, output, environment)
+            report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
+        elif args.environment_profile == EXISTING_DEV_ENVIRONMENT:
             ssh = support.ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
         else:
             ssh = support.DisposableSSH(private, output, environment)
@@ -1161,6 +1441,8 @@ def main(argv=None):
         save()
         config = runtime_configuration(hepta=hepta, runtime_source=runtime_source, output=output,
             private=private, inputs=inputs, target=ssh.target, pins=pins, python=sys.executable)
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            config["hosts"]["loopback"]["ssh_config_file"] = str(ssh.ssh_config_file)
         config_path = output / "runtime-config.json"
         write_json(config_path, config)
 
@@ -1259,6 +1541,32 @@ def main(argv=None):
                 case_report["complete"] = True
                 write_json(case_output / "report.json", case_report)
                 save()
+            release_output = output / "checked-release-execution"
+            release_output.mkdir(mode=0o700)
+            release_session = Session(client, prefix="scalar-mcp-checked-release-execution")
+            release_readback = common.ToolReadback(release_session, release_output)
+            release_fixture = source_case(hepta, "repeated")
+            release_report = {"complete": False, "fixture": release_fixture}
+            report["checked_release_execution"] = release_report
+            save()
+            release_scene = checked_release_business_scene(release_session, release_fixture, pins)
+            release_report["scene"] = release_scene
+            release_report["original_workers"] = capture_business_owners(
+                support, transport, config, release_scene["original_calls"], pins,
+                release_output, journal, "release-execution-worker-original")
+            save()
+            release_report["same_key_replay"] = replay_business(support, transport, client,
+                release_scene["original_calls"], release_report["original_workers"], journal, config=config)
+            close_transport()
+            transport = open_transport()
+            require(transport.list_tools() == listing, "checked release restart changed the original catalog")
+            release_report["restart_replay"] = replay_business(support, transport, client,
+                release_scene["original_calls"], release_report["original_workers"], journal, config=config)
+            release_report["evidence"] = retain_checked_release_execution(
+                release_session, release_readback, release_fixture, release_scene, pins)
+            release_report["complete"] = True
+            write_json(release_output / "report.json", release_report)
+            save()
             require(installation_manifest() == pins, "source installation changed during qualification")
         report["sources_after"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
                                    "hepta": support.source_identity(hepta, args.expected_hepta_source)}
@@ -1270,7 +1578,15 @@ def main(argv=None):
                 "both genuine scalar-call cases are required")
         require(report["cases"][0]["evidence"]["core_equivalence"]["original_proof_queries"] == 3,
                 "repeated case omitted its actual three-obligation Core equivalence proof")
+        release = report["checked_release_execution"]
+        require(release.get("complete") is True
+                and release["evidence"]["changed_Core_execution_or_adoption_qualified"] is True
+                and release["evidence"]["original_equivalence_queries"] == 3
+                and release["evidence"]["original_machine_queries"] == 5
+                and release["evidence"]["fresh_execution_queries"] == 30,
+                "checked release omitted its original three relations or two owned loaded subjects")
         report["checks"].update(
+            actual_MCP_checked_release_three_claims_distinct_subjects_loads_adoption_and_refusals=True,
             two_actual_MCP_build_proof_evaluate_adopt_chains=True,
             actual_changed_Core_equivalence_original_three_queries_and_owner_replay=True,
             complete_original_owner_streams_and_terminals=True,
@@ -1322,6 +1638,8 @@ def main(argv=None):
         if cleanup_errors:
             report["status"] = "HOLD"
         report["runtime_mcp_qualified"] = report["status"] == "PASS"
+        report["scope"]["changed_Core_execution_or_adoption_qualified"] = (
+            report["runtime_mcp_qualified"] and report.get("checked_release_execution", {}).get("complete") is True)
         save()
         if journal is not None:
             journal.close()

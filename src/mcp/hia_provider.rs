@@ -174,6 +174,8 @@ pub enum SelfhostModuleProfile {
 	ClassicV9NativeCoreObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-generational-object-development-v1")]
 	ClassicV9GenerationalObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-generational-native-core-object-development-v1")]
+	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 }
 
 /// Build-source support only. This does not observe an installed Worker or target.
@@ -187,10 +189,11 @@ pub(crate) struct ModuleSourceCapability {
 }
 
 impl SelfhostModuleProfile {
-	pub(crate) const ALL: [Self; 3] = [
+	pub(crate) const ALL: [Self; 4] = [
 		Self::ClassicV9ObjectDevelopmentV1,
 		Self::ClassicV9NativeCoreObjectDevelopmentV1,
 		Self::ClassicV9GenerationalObjectDevelopmentV1,
+		Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 	];
 
 	fn current_source_unavailability(self) -> Option<&'static str> {
@@ -204,10 +207,13 @@ impl SelfhostModuleProfile {
 			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
 				Some("missing_current_core_generational_module_producer")
 			}
+			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
+				Some("missing_current_core_generational_native_core_producer")
+			}
 		}
 	}
 
-	pub(crate) fn source_capabilities() -> [ModuleSourceCapability; 3] {
+	pub(crate) fn source_capabilities() -> [ModuleSourceCapability; 4] {
 		Self::ALL.map(|profile| {
 			let unavailable_reason = profile.current_source_unavailability();
 			ModuleSourceCapability {
@@ -228,6 +234,9 @@ impl SelfhostModuleProfile {
 			}
 			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
 				"module-built-classic-v9-generational-object-development-v1"
+			}
+			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-generational-native-core-object-development-v1"
 			}
 		}
 	}
@@ -778,8 +787,13 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 			),
 			None,
 		) if !external => Ok(None),
-		(Some(SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1), Some(digest))
-			if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
+		(
+			Some(
+				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+			),
+			Some(digest),
+		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
 		_ => bail!("HIA module Core helper identity requires exactly its paired module profile without an external helper selection"),
 	}
 }
