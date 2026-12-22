@@ -2,8 +2,8 @@
 # Copyright 2026 Muvon Un Limited. Licensed under the Apache License, Version 2.0.
 """Create a private Linux source/binary/wheel/native-component release pair.
 
-The source MCP qualification and the installed-wheel observations have separate
-fields. Relocating unchanged component bytes never grants an installed MCP,
+The source MCP and installed MCP qualifications have separate original evidence.
+Relocating unchanged component bytes alone grants neither installed MCP nor a
 combined compiler profile, production service, or Mac activation qualification.
 """
 from __future__ import annotations
@@ -20,6 +20,7 @@ import stat
 import subprocess
 import sys
 import tarfile
+import time
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -578,6 +579,35 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, author, so
                 for key in ("worker_sha256", "backend_sha256", "catalog_sha256"))
             and installed.get("native_helpers_sha256") == components["relocated_bundle_sha256"],
             "installed worker/backend/catalog or relocated helper identity differs")
+    # The original 60+3 installation owner has already ended. This is a new
+    # actual lifecycle under the unchanged outer 45-minute CI job; its Worker,
+    # transport and lease-response deadlines remain 120, 180 and 30 seconds.
+    installed_mcp = output / "installed-mcp"
+    installed_command = [sys.executable, "-I", "-B", str(runtime / "deploy/qualify_hia_installed_mcp.py"),
+        "--runtime", str(unpacked_runtime / "bin/hepta-runtime"), "--runtime-source", str(runtime),
+        "--expected-runtime-source", expected_runtime, "--hepta", str(hepta),
+        "--installed-root", str(installation / "installed"), "--native-root", str(stage.root / "native"),
+        "--common", str(common), "--cold-report", str(cold_path),
+        "--installation-report", str(installation / "wheel-installation.json"),
+        "--output", str(installed_mcp), "--allow-disposable-sshd"]
+    installed_started = time.monotonic_ns()
+    with (output / "installed-mcp.stdout").open("xb") as stdout, (output / "installed-mcp.stderr").open("xb") as stderr:
+        installed_process = subprocess.run(installed_command, cwd=installation / "empty-cwd",
+                                            stdout=stdout, stderr=stderr)
+    write_json(output / "installed-mcp-process.json", {"schema": "hepta.runtime.installed-mcp-process.v1",
+        "command": installed_command, "cwd": str(installation / "empty-cwd"),
+        "returncode": installed_process.returncode, "elapsed_ns": time.monotonic_ns() - installed_started,
+        "original_wheel_owner_already_completed": True, "outer_job_minutes": 45,
+        "worker_seconds": 120, "transport_seconds": 180, "consumer_response_seconds": 30})
+    require(installed_process.returncode == 0, "actual installed MCP lifecycle did not complete; preserve original HOLD")
+    installed_mcp_raw = capture(installed_mcp / "report.json", maximum=64 << 20)[0]
+    installed_mcp_report = document(installed_mcp_raw)
+    installed_gate = load_module("release_installed_mcp_gate", runtime / "deploy/qualify_hia_installed_mcp.py")
+    native_inventory = installed_gate.entry.inventory(stage.root / "native")
+    installed_binding = installed_gate.admit_report(installed_mcp_report,
+        sources={"runtime": runtime_before, "hepta": hepta_before}, binary=build["binaries"]["hepta-runtime"],
+        client_sha256=runtime_before["files"]["deploy/qualify_hia_installed_mcp.py"]["sha256"],
+        wheel=wheel, wheel_raw=wheel_raw, source_mcp_raw=report_raw, cold_raw=cold_raw, native_files=native_inventory)
     for kind in ("sdist", "wheel"):
         name = relative(wheel[kind]["name"])
         stage.file(installation / "distributions" / name, "python/" + name,
@@ -606,6 +636,21 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, author, so
             stage.file(path, "provenance/common-mcp/" + str(path.relative_to(common)))
         else:
             require(path.is_dir(), "original common evidence contains a non-ordinary entry")
+    installed_evidence = {}
+    for path in sorted(installed_mcp.rglob("*")):
+        require(not path.is_symlink(), "installed MCP evidence contains a symbolic link")
+        if path.is_file():
+            name = path.relative_to(installed_mcp).as_posix()
+            installed_evidence[name] = capture(path)[1]
+            stage.file(path, "provenance/installed-mcp/" + name, expected=installed_evidence[name])
+        else:
+            require(path.is_dir(), "installed MCP evidence contains a non-ordinary entry")
+    for mode, launcher in installed_mcp_report["launchers"].items():
+        require(mode in {"worker", "consumer"}, "unknown installed entry mode")
+        stage.file(Path(launcher["path"]), "provenance/installed-mcp/entries/" + mode,
+                   expected=launcher["identity"])
+    for name in ("installed-mcp-process.json", "installed-mcp.stdout", "installed-mcp.stderr"):
+        stage.file(output / name, "provenance/" + name)
     stage.bytes("INSTALL.md", install_instructions(installed).encode())
     runtime_after = source_snapshot(runtime, expected_runtime)
     hepta_after = source_snapshot(hepta, HEPTA_SOURCE)
@@ -616,23 +661,28 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, author, so
         require(canonical(capture(unpacked_runtime / "bin" / name)[1]) == canonical(build["binaries"][name]), "qualified Runtime binary changed")
     require(capture(common / "report.json", maximum=64 << 20)[0] == report_raw
             and capture(cold_path, maximum=4 << 20)[0] == cold_raw
-            and capture(author / "REPORT.json", maximum=16 << 20)[0] == author_raw,
+            and capture(author / "REPORT.json", maximum=16 << 20)[0] == author_raw
+            and capture(installed_mcp / "report.json", maximum=64 << 20)[0] == installed_mcp_raw,
             "original qualification reports changed")
     return stage.finish(output, {
-        "schema": SCHEMA, "status": "SOURCE_PAIR_AND_INSTALLED_DISCOVERY_PASS",
+        "schema": SCHEMA, "status": "SOURCE_PAIR_AND_INSTALLED_MCP_PASS",
         "sources": {"runtime": {key: runtime_before[key] for key in ("commit", "tree")},
                     "hepta": {key: hepta_before[key] for key in ("commit", "tree")}},
         "target": "linux-x86_64-lp64", "runtime_build": build, "catalog_sha256": CATALOG_SHA256,
         "hia_tool_count": 12, "source_mcp_report_sha256": sha256(report_raw), "cold_report_sha256": sha256(cold_raw),
         "native_components": components, "installed_discovery": installed,
+        "installed_MCP": {**installed_binding, "report_sha256": sha256(installed_mcp_raw),
+            "evidence_inventory_sha256": sha256(canonical(installed_evidence))},
         "current_author_source_replay": {**author_binding, "report_sha256": sha256(author_raw)},
         "scope": {"same_binary_source_MCP_verified": True, "same_source_cold_rebuild_verified": True,
                   "current_author_source_contract_verified": True, "complete_current_author_source_replay_verified": True,
                   "relocatable_native_component_bytes_packaged": True, "installed_fresh_process_discovery_verified": True,
-                  "installed_cold_rebuild_verified": False, "installed_MCP_verified": False,
+                  "installed_cold_rebuild_verified": False, "installed_MCP_verified": True,
                   "complete_pipeline_or_Typed_combined_profile_verified": False,
                   "whole_worker_native": False, "production_activated": False, "mac_activation_authorized": False},
-        "budgets": {"cold_seconds": 180, "cold_cleanup_seconds": 3, "wheel_install_seconds": 60, "wheel_cleanup_seconds": 3},
+        "budgets": {"cold_seconds": 180, "cold_cleanup_seconds": 3, "wheel_install_seconds": 60, "wheel_cleanup_seconds": 3,
+                    "outer_pair_job_minutes": 45, "worker_seconds": 120, "transport_seconds": 180,
+                    "consumer_response_seconds": 30},
         "qualification_artifact_only": True}, "hepta-hia-private-pair.tar.gz")
 
 
@@ -655,22 +705,34 @@ python3 -m venv ./venv
   --expected-native-helpers-sha256 %s
 ```
 
-The last command must return the exact four identities below. The qualification
-ran this discovery from an installed wheel in a fresh isolated process. It did
-not run Rust MCP against that installed environment, rebuild the compiler after
-installation, validate a phone/ARM/Mac target, or qualify a combined helper and
-complete-pipeline/Typed profile. Those guards remain unchanged.
+The last command must return the exact four identities below. This artifact is
+created only after a separate actual installed MCP gate passes with these wheel
+and native component bytes and the retained Runtime binary. Its task-owned entry
+uses the actual pinned interpreter with -I -S -B, forwards original Runtime argv
+and stdin, and admits only inventoried installed Hepta modules without pyc reads.
+The independent installed consumer executes through the original service lease.
+The archive retains the complete original lifecycle/refusal/owner observations,
+all loaded Hepta origins, original request streams and full payload readback.
+
+The source checkout was used only by the independent test controller and its
+original public oracle helpers. The installed Worker and lease consumer did not
+import those modules. No installed compiler cold rebuild, phone/ARM/Mac target,
+combined helper/complete-pipeline/Typed profile or production activation is
+qualified. Those guards remain unchanged.
 
 ```json
 %s
 ```
 
-For a subsequent separate operator-reviewed MCP qualification, use the existing
+For a subsequent operator-reviewed installation, use the existing
 Runtime hia_worker configuration fields: the already-authorized host, the absolute
-venv Python executable, an owned working directory/state_root/artifact_roots,
+installed entry/interpreter, an owned working directory/state_root/artifact_roots,
 these worker/backend/catalog/native_helpers SHA values, and the absolute relocated
 native_helpers_manifest path. Host authentication, allowed paths and execution
-policy must come from that operator's existing configuration. No host policy or
+policy must come from that operator's existing configuration. The retained
+qualification entry files are evidence tied to their original paths and payload;
+they must not be executed as a launcher for a different installation. A new
+installation needs its own entry binding and actual qualification. No host policy or
 credential is included or broadened by this package. This is not the legacy Mac
 11-tool release-lock/activation protocol.
 
