@@ -312,7 +312,7 @@ pub(crate) fn manager_observation_code(source: &str, kind: &str) -> Result<Strin
 }
 
 fn manager_code_argument(source: String) -> Result<String> {
-	use base64::Engine;
+	use std::fmt::Write as _;
 	use std::io::Write;
 
 	// These are compiled-in source bytes, never an executable or property from
@@ -322,9 +322,12 @@ fn manager_code_argument(source: String) -> Result<String> {
 	}
 	let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
 	encoder.write_all(source.as_bytes())?;
-	let encoded = base64::engine::general_purpose::STANDARD.encode(encoder.finish()?);
+	let mut encoded = String::new();
+	for byte in encoder.finish()? {
+		write!(&mut encoded, "{byte:02x}")?;
+	}
 	let argument = format!(
-		"import base64,zlib\nexec(compile(zlib.decompress(base64.b64decode({})), '<compiled-runtime:system-manager-expansion>', 'exec', dont_inherit=True, optimize=0), globals())\n",
+		"import zlib\nexec(compile(zlib.decompress(bytes.fromhex({})), '<compiled-runtime:system-manager-expansion>', 'exec', dont_inherit=True, optimize=0), globals())\n",
 		serde_json::to_string(&encoded)?
 	);
 	if argument.len() >= 64 * 1024 {

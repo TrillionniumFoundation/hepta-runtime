@@ -170,9 +170,113 @@ class ManagerSourceControls(unittest.TestCase):
         self.assertEqual(run.call_args.args[0][:4],
             ["/usr/bin/systemctl", "--system", "--no-ask-password", "start"])
         failure = raised.exception.manager_creation_failure
+        self.assertTrue(failure["start_attempted"])
+        self.assertEqual(failure["stage"], "awaiting_start_ack")
+        self.assertFalse(failure["start_acknowledged"])
+        self.assertEqual(failure["manager_command"]["returncode"], 1)
+        self.assertEqual(bytes.fromhex(failure["manager_command"]["stderr"]["retained_hex"]),
+            b"Access denied")
+        self.assertTrue(failure["manager_command"]["stderr"]["retained_complete"])
+        self.assertFalse(failure["cleanup_attempted"])
+        self.assertFalse(failure["lease_release_authorized"])
+        self.assertEqual(records[-1][0], "creation_incomplete")
+
+    def test_start_timeout_retains_partial_bytes_without_ack_or_guessed_stop(self):
+        records = []
+        timed_out = subprocess.TimeoutExpired(["/usr/bin/systemctl"], 0.25,
+            output=b"submitted\x00\xff", stderr=b"reply incomplete\xfe")
+        with mock.patch.object(self.manager, "show", return_value=parent_props(self.manager, self.request, False)), \
+            mock.patch.object(self.manager, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")), \
+            mock.patch.object(self.manager.subprocess, "run", side_effect=timed_out) as run:
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:
+                self.manager.OwnedParent(self.request, self.deadline, lambda *row: records.append(row))
+        self.assertIs(caught.exception, timed_out)
+        self.assertEqual(run.call_count, 1)
+        failure = caught.exception.manager_creation_failure
+        self.assertTrue(failure["start_attempted"])
+        self.assertEqual(failure["stage"], "awaiting_start_ack")
+        self.assertFalse(failure["start_acknowledged"])
+        self.assertIsNone(failure["original_invocation"])
+        self.assertFalse(failure["cleanup_attempted"])
+        self.assertFalse(failure["lease_release_authorized"])
+        observed = failure["manager_command"]
+        self.assertEqual(observed["state"], "timed_out")
+        self.assertIsNone(observed["returncode"])
+        for key, raw in (("stdout", timed_out.output), ("stderr", timed_out.stderr)):
+            self.assertEqual(bytes.fromhex(observed[key]["retained_hex"]), raw)
+            self.assertEqual(observed[key]["captured_sha256"], self.manager.sha(raw))
+            self.assertFalse(observed[key]["capture_complete"])
+            self.assertFalse(observed[key]["retained_complete"])
+        self.assertEqual([row[0] for row in records], ["preflight", "start_intent", "creation_incomplete"])
+
+    def test_start_return_after_original_deadline_keeps_result_but_never_acknowledges(self):
+        clock = [self.deadline - 1]
+        raw = subprocess.CompletedProcess([], 0, b"started\x00", b"warning\xff")
+        def result(*args, **kwargs):
+            clock[0] = self.deadline
+            return raw
+        with mock.patch.object(self.manager.time, "monotonic", side_effect=lambda: clock[0]), \
+            mock.patch.object(self.manager, "show", return_value=parent_props(self.manager, self.request, False)), \
+            mock.patch.object(self.manager, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")), \
+            mock.patch.object(self.manager.subprocess, "run", side_effect=result) as run:
+            with self.assertRaisesRegex(ValueError, "original deadline expired") as caught:
+                self.manager.OwnedParent(self.request, self.deadline, lambda *row: None)
+        self.assertEqual(run.call_count, 1)
+        failure = caught.exception.manager_creation_failure
+        self.assertTrue(failure["start_attempted"])
         self.assertFalse(failure["start_acknowledged"])
         self.assertFalse(failure["cleanup_attempted"])
         self.assertFalse(failure["lease_release_authorized"])
+        self.assertEqual(failure["manager_command"]["state"], "returned")
+        self.assertEqual(failure["manager_command"]["returncode"], 0)
+        for key in ("stdout", "stderr"):
+            self.assertEqual(bytes.fromhex(failure["manager_command"][key]["retained_hex"]), getattr(raw, key))
+            self.assertTrue(failure["manager_command"][key]["retained_complete"])
+
+    def test_manager_overflow_keeps_bounded_original_prefix_and_full_captured_identity(self):
+        for field, limit in (("stdout", 16384), ("stderr", 4096)):
+            payload = bytes(range(256)) * ((limit // 256) + 1)
+            result = subprocess.CompletedProcess([], 0, payload if field == "stdout" else b"",
+                payload if field == "stderr" else b"")
+            with self.subTest(field=field), mock.patch.object(self.manager.subprocess, "run", return_value=result):
+                with self.assertRaisesRegex(ValueError, "manager result exceeds") as caught:
+                    self.manager.control("start", self.manager.parent_name(self.request), self.deadline)
+            observed = caught.exception.manager_command[field]
+            self.assertEqual(observed["captured_bytes"], len(payload))
+            self.assertEqual(observed["captured_sha256"], self.manager.sha(payload))
+            self.assertEqual(bytes.fromhex(observed["retained_hex"]), payload[:limit])
+            self.assertTrue(observed["capture_complete"])
+            self.assertFalse(observed["retained_complete"])
+
+    def test_rejected_manager_property_parse_retains_actual_original_bytes(self):
+        for raw in (b"MainPID=1\nMainPID=2\n", b"MainPID=\xff\n"):
+            with self.subTest(raw=raw), mock.patch.object(self.manager.subprocess, "run",
+                return_value=subprocess.CompletedProcess([], 0, raw, b"original stderr")):
+                with self.assertRaises(ValueError) as caught:
+                    self.manager.show(self.request["unit"] + ".service", ("MainPID",), self.deadline)
+            observed = caught.exception.manager_command
+            self.assertEqual(bytes.fromhex(observed["stdout"]["retained_hex"]), raw)
+            self.assertEqual(observed["returncode"], 0)
+            self.assertTrue(observed["stdout"]["retained_complete"])
+
+    def test_start_intent_storage_failure_never_submits_control(self):
+        records = []
+        def record(kind, value):
+            if kind == "start_intent":
+                raise OSError(errno.ENOSPC, "intent storage full")
+            records.append((kind, value))
+        with mock.patch.object(self.manager, "show", return_value=parent_props(self.manager, self.request, False)), \
+            mock.patch.object(self.manager, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")), \
+            mock.patch.object(self.manager, "control") as control:
+            with self.assertRaises(OSError) as caught:
+                self.manager.OwnedParent(self.request, self.deadline, record)
+        control.assert_not_called()
+        failure = caught.exception.manager_creation_failure
+        self.assertEqual(failure["stage"], "before_parent_start")
+        self.assertFalse(failure["start_attempted"])
+        self.assertFalse(failure["start_acknowledged"])
+        self.assertFalse(failure["cleanup_attempted"])
+        self.assertIsNone(failure["manager_command"])
         self.assertEqual(records[-1][0], "creation_incomplete")
 
     def test_canonical_start_expansion_preserves_original_supervisor_body(self):
@@ -270,6 +374,7 @@ class ManagerSourceControls(unittest.TestCase):
         parent = self.manager.OwnedParent.__new__(self.manager.OwnedParent)
         parent.name = self.manager.parent_name(self.request)
         parent.creation_stage = "after_original_fd_before_ready"
+        parent.start_attempted = True
         parent.start_acknowledged = True
         parent.invocation = "2" * 32
         parent.original = types.SimpleNamespace()

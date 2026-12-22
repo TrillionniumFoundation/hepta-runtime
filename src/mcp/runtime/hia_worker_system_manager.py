@@ -70,20 +70,49 @@ def unit_name(value):
     return value
 
 
+def command_stream(raw, limit, complete):
+    require(raw is None or type(raw) is bytes, "manager stream is not raw bytes")
+    return {"observed": raw is not None, "capture_complete": complete,
+        "captured_bytes": None if raw is None else len(raw),
+        "captured_sha256": None if raw is None else sha(raw),
+        "retained_hex": "" if raw is None else raw[:limit].hex(),
+        "retained_complete": raw is not None and complete and len(raw) <= limit}
+
+
 def command(argv, deadline, *, text=False):
     remaining(deadline)
     require(type(argv) is list and argv and argv[0] in
         ("/usr/bin/systemctl", "/usr/bin/systemd-run"), "fixed manager executable required")
-    result = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
-        stderr=subprocess.PIPE, env=environment(),
-        timeout=min(10.0, remaining(deadline)), check=False)
-    remaining(deadline)
-    require(len(result.stdout) <= 16384 and len(result.stderr) <= 4096,
-        "manager result exceeds its fixed bound")
-    if text:
-        return subprocess.CompletedProcess(argv, result.returncode,
-            result.stdout.decode("utf-8"), result.stderr.decode("utf-8"))
-    return result
+    observation = {"schema": "hepta.hia.worker-manager-command.v1",
+        "executable": argv[0], "argv_sha256": sha(canonical(argv)),
+        "argument_count": len(argv), "deadline_monotonic_ns": int(deadline * 1e9),
+        "state": "awaiting_result", "returncode": None,
+        "stdout": command_stream(None, 16384, False),
+        "stderr": command_stream(None, 4096, False)}
+    try:
+        result = subprocess.run(argv, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE, env=environment(),
+            timeout=min(10.0, remaining(deadline)), check=False)
+        observation.update(state="returned", returncode=result.returncode,
+            stdout=command_stream(result.stdout, 16384, True),
+            stderr=command_stream(result.stderr, 4096, True))
+        remaining(deadline)
+        require(len(result.stdout) <= 16384 and len(result.stderr) <= 4096,
+            "manager result exceeds its fixed bound")
+        if text:
+            result = subprocess.CompletedProcess(argv, result.returncode,
+                result.stdout.decode("utf-8"), result.stderr.decode("utf-8"))
+        result.manager_command = observation
+        return result
+    except BaseException as error:
+        if isinstance(error, subprocess.TimeoutExpired):
+            observation.update(state="timed_out",
+                stdout=command_stream(error.output, 16384, False),
+                stderr=command_stream(error.stderr, 4096, False))
+        elif isinstance(error, OSError) and observation["state"] == "awaiting_result":
+            observation.update(state="spawn_failed", errno=error.errno)
+        error.manager_command = observation
+        raise
 
 
 def show(unit, properties, deadline):
@@ -94,22 +123,30 @@ def show(unit, properties, deadline):
         "fixed property selection differs")
     result = command(["/usr/bin/systemctl", "--system", "--no-ask-password",
         "show", unit, "--no-pager", "--property=" + ",".join(properties)], deadline)
-    require(result.returncode == 0, "existing manager observation authority is unavailable")
-    values = {}
-    for line in result.stdout.decode("utf-8").splitlines():
-        pair = line.split("=", 1)
-        require(len(pair) == 2 and pair[0] not in values, "ambiguous manager property")
-        values[pair[0]] = pair[1]
-    require(set(values) == set(properties), "manager property inventory differs")
-    return values
+    try:
+        require(result.returncode == 0, "existing manager observation authority is unavailable")
+        values = {}
+        for line in result.stdout.decode("utf-8").splitlines():
+            pair = line.split("=", 1)
+            require(len(pair) == 2 and pair[0] not in values, "ambiguous manager property")
+            values[pair[0]] = pair[1]
+        require(set(values) == set(properties), "manager property inventory differs")
+        return values
+    except BaseException as error:
+        error.manager_command = result.manager_command
+        raise
 
 
 def control(action, unit, deadline):
     require(action in ("start", "stop"), "unsupported manager control")
     result = command(["/usr/bin/systemctl", "--system", "--no-ask-password",
         action, unit_name(unit)], deadline)
-    require(result.returncode == 0,
-        "existing system-manager control authority is unavailable; no fallback")
+    try:
+        require(result.returncode == 0,
+            "existing system-manager control authority is unavailable; no fallback")
+    except BaseException as error:
+        error.manager_command = result.manager_command
+        raise
 
 
 def selection(request):
@@ -439,6 +476,7 @@ class OwnedParent:
         self.removal = None
         self.creator = os.getpid()
         self.creation_stage = "before_parent_observation"
+        self.start_attempted = False
         self.start_acknowledged = False
         deadline = min(deadline, self.owner["launch_deadline_monotonic_ns"] / 1e9)
         try:
@@ -454,6 +492,11 @@ class OwnedParent:
             record("preflight", {"manager": before, "path": self.path, "path_errno": errno.ENOENT})
             # Fixed creation is the actual pre-existing capability check. It
             # starts no workload and never installs manager authorization.
+            self.creation_stage = "before_parent_start"
+            record("start_intent", {"parent_unit": self.name,
+                "launch_deadline_monotonic_ns": self.owner["launch_deadline_monotonic_ns"]})
+            self.start_attempted = True
+            self.creation_stage = "awaiting_start_ack"
             control("start", self.name, deadline)
             self.start_acknowledged = True
             self.creation_stage = "after_start_before_invocation"
@@ -491,10 +534,12 @@ class OwnedParent:
     def incomplete_creation(self, error, deadline):
         failure = {"schema": "hepta.hia.worker-parent-creation-incomplete.v1",
             "parent_unit": self.name, "stage": self.creation_stage,
+            "start_attempted": self.start_attempted,
             "start_acknowledged": self.start_acknowledged, "original_invocation": self.invocation,
             "original_descriptor_custody": self.original is not None,
             "failure": {"type": type(error).__name__, "errno": getattr(error, "errno", None),
-                "message": str(error)}, "cleanup_status": "not_attempted",
+                "message": str(error)}, "manager_command": getattr(error, "manager_command", None),
+            "cleanup_status": "not_attempted",
             "cleanup_attempted": False, "cleanup_observations": [], "descriptor_close_errors": [],
             "workload_launch_acknowledged": False, "lease_release_authorized": False}
         # The first supervisor still waits for the keeper's ready byte. Never
@@ -520,7 +565,8 @@ class OwnedParent:
             except BaseException as cleanup:
                 failure["cleanup_status"] = "incomplete"
                 failure["cleanup_error"] = {"type": type(cleanup).__name__,
-                    "errno": getattr(cleanup, "errno", None), "message": str(cleanup)}
+                    "errno": getattr(cleanup, "errno", None), "message": str(cleanup),
+                    "manager_command": getattr(cleanup, "manager_command", None)}
         return failure
 
     def check(self):
