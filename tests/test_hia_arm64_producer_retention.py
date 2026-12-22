@@ -118,6 +118,145 @@ class RetentionControls(unittest.TestCase):
             self.put(prefix + "original-owner-inventory/terminal-lane-%d.jsonl" % lane,
                      self.status_pair("macos-owner-%d" % lane))
 
+    def test_business_status_original_retained_when_terminal_journal_has_no_repeat(self):
+        self.interrupt_target()
+        self.put("targets/macos/original-owner-inventory/terminal-lane-0.jsonl", b"")
+        name = "targets/macos/lane-0/calls.jsonl"
+        prefix = route.wire({"phase": "intent", "tool": "hia_describe", "arguments": {}})
+        original = prefix + self.status_pair("macos-owner-0")
+        self.put(name, original)
+        result = self.run_retention()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        target = result["targets"]["macos"]
+        self.assertEqual(target["original_workers_retained"], 3)
+        self.assertEqual((self.output / self.owner_name()).read_bytes(),
+                         (self.export / self.owner_name()).read_bytes())
+        partial = target["partial_originals"]
+        row = next(row for row in partial["owners"] if row["owner_id"] == "macos-owner-0")
+        self.assertEqual(row["journal"], name)
+        self.assertEqual(row["journal_bytes"], [len(prefix), len(original)])
+        self.assertEqual((row["intent_line"], row["response_line"]), (2, 3))
+        self.assertFalse(partial["complete_inventory_proved"])
+        self.assertFalse(partial["indexed_owner_digest_authenticated"])
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertFalse(result["processes_started_observed_or_signalled"])
+
+    def test_identical_same_lane_status_keeps_both_original_journal_references(self):
+        self.interrupt_target()
+        name = "targets/macos/lane-0/calls.jsonl"
+        self.put(name, self.status_pair("macos-owner-0"))
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_retention()
+        self.assertEqual(result["targets"]["macos"]["original_workers_retained"], 3)
+        owners = result["targets"]["macos"]["partial_originals"]["owners"]
+        row = next(row for row in owners if row["owner_id"] == "macos-owner-0")
+        self.assertEqual(len(row["matching_original_status_references"]), 2)
+        self.assertEqual({item["journal"] for item in row["matching_original_status_references"]},
+            {name, "targets/macos/original-owner-inventory/terminal-lane-0.jsonl"})
+        self.assertEqual(sum(call.args[0] == self.export / self.owner_name()
+                             for call in reader.call_args_list), 1)
+
+    def test_business_status_cannot_select_cross_lane_or_conflicting_original_identity(self):
+        self.interrupt_target()
+        for index, (lane, changes) in enumerate(((1, {}), (0, {"at_unix_ms": 2}))):
+            self.output = self.root / ("business-conflict-%d" % index)
+            if index:
+                self.put("targets/macos/lane-1/calls.jsonl", b"")
+            self.put("targets/macos/lane-%d/calls.jsonl" % lane,
+                     self.status_pair("macos-owner-0", **changes))
+            with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+                result = self.run_retention()
+            self.assertEqual(result["targets"]["macos"]["original_workers_retained"], 2)
+            self.assertFalse((self.output / self.owner_name()).exists())
+            self.assertNotIn(self.export / self.owner_name(), {call.args[0] for call in reader.call_args_list})
+
+    def test_business_status_parser_stops_at_unfinished_invalid_or_nonadjacent_pairs(self):
+        good = self.status_pair("owner-0")
+        intent, response = self.status_pair("owner-1").splitlines(keepends=True)
+        unrelated = route.wire({"phase": "intent", "tool": "hia_read", "arguments": {}})
+        tails = ((intent, "unfinished_intent"), (b'{"cut":', "unfinished_line"),
+                 (b'{"bad":}\n', "invalid_journal_row"),
+                 (intent + unrelated + response, "invalid_status_pair"),
+                 (response, "invalid_status_pair"))
+        for tail, stop in tails:
+            with self.subTest(stop=stop):
+                rows, detail = retention.partial_business_rows(good + tail, 0)
+                self.assertEqual([row["owner_id"] for row in rows], ["owner-0"])
+                self.assertEqual(detail["stop"], stop)
+        rows, detail = retention.partial_business_rows(good + good, 0)
+        self.assertEqual([row["owner_id"] for row in rows], ["owner-0"])
+        self.assertEqual(detail["stop"], "duplicate_original_identity")
+
+    def test_business_status_requires_original_successful_full_durable_response(self):
+        variants = [{"state": "unknown"}, {"exit_code": False}, {"exit_code": 1},
+                    {"terminal_publication_confirmed": False}, {"terminal_publication_protocol": True},
+                    {"output_complete": False}, {"output_durable": False},
+                    {"timed_out": True}, {"cancelled": True}, {"job_id": "foreign"}]
+        for changes in variants:
+            with self.subTest(changes=changes):
+                rows, detail = retention.partial_business_rows(self.status_pair("owner-0", **changes), 0)
+                self.assertEqual(rows, [])
+                self.assertEqual(detail["stop"], "invalid_status_pair")
+
+    def test_business_status_rejects_path_escape_wrong_host_extra_fields_and_duplicate_keys(self):
+        original = self.status_pair("owner-0").splitlines(keepends=True)
+        intent = route.document(original[0])
+        bad = []
+        for arguments in ({"host": "loopback", "job_id": "../../private"},
+                          {"host": "foreign", "job_id": "owner-0"},
+                          {"host": "loopback", "job_id": "owner-0", "path": "private"}):
+            bad.append(route.wire(dict(intent, arguments=arguments)) + original[1])
+        bad.append(b'{"phase":"owner_intent","phase":"owner_response","tool":"process_status"}\n')
+        for raw in bad:
+            rows, detail = retention.partial_business_rows(raw, 0)
+            self.assertEqual(rows, [])
+            self.assertIn(detail["stop"], ("invalid_status_pair", "invalid_journal_row"))
+
+    def test_business_status_record_and_owner_bounds_stop_before_extra_candidate(self):
+        unrelated = route.wire({"phase": "intent", "tool": "hia_read", "arguments": {}})
+        with patch.object(retention, "MAX_WORKERS_PER_TARGET", 1):
+            rows, detail = retention.partial_business_rows(unrelated * 32 + self.status_pair("owner-0"), 0)
+            self.assertEqual(rows, [])
+            self.assertEqual(detail["stop"], "record_limit")
+            rows, detail = retention.partial_business_rows(
+                self.status_pair("owner-0") + self.status_pair("owner-1"), 0)
+            self.assertEqual([row["owner_id"] for row in rows], ["owner-0"])
+            self.assertEqual(detail["stop"], "worker_limit")
+
+    def test_business_status_cannot_bypass_existing_invalid_terminal_index(self):
+        self.put("targets/macos/lane-0/calls.jsonl", self.status_pair("macos-owner-0"))
+        self.put("targets/macos/original-owner-inventory/terminals.json", b'{"interrupted":')
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_retention()
+        self.assertNotIn("partial_originals", result["targets"]["macos"])
+        self.assertNotIn(self.export / self.owner_name(), {call.args[0] for call in reader.call_args_list})
+        self.assertFalse((self.output / self.owner_name()).exists())
+
+    def test_business_status_never_copies_environment_bearing_owner(self):
+        self.interrupt_target()
+        self.put("targets/macos/original-owner-inventory/terminal-lane-0.jsonl", b"")
+        self.put("targets/macos/lane-0/calls.jsonl", self.status_pair("macos-owner-0"))
+        owner = route.document((self.export / self.owner_name()).read_bytes())
+        self.put(self.owner_name(), dict(owner, env={"TOKEN": "must-not-retain"}))
+        result = self.run_retention()
+        self.assertEqual(result["files"][self.owner_name()]["state"], "unavailable")
+        self.assertFalse((self.output / self.owner_name()).exists())
+
+    def test_business_status_cannot_use_changed_retained_journal(self):
+        self.interrupt_target()
+        self.put("targets/macos/original-owner-inventory/terminal-lane-0.jsonl", b"")
+        name = "targets/macos/lane-0/calls.jsonl"
+        self.put(name, self.status_pair("macos-owner-0"))
+        original = route.ordinary
+        def changed(path, **kwargs):
+            raw = original(path, **kwargs)
+            return raw + b"\n" if path == self.output / name else raw
+        with patch.object(route, "ordinary", side_effect=changed) as reader:
+            result = self.run_retention()
+        self.assertEqual(result["targets"]["macos"]["original_workers_retained"], 2)
+        self.assertFalse((self.output / self.owner_name()).exists())
+        self.assertNotIn(self.export / self.owner_name(), {call.args[0] for call in reader.call_args_list})
+
     def test_interrupted_target_retains_only_completed_status_named_originals(self):
         self.interrupt_target()
         sentinel = b"unreferenced-private-original"
