@@ -123,7 +123,12 @@ fn current_catalog_adds_only_the_reviewed_asm_v2_import_format() {
 		.unwrap();
 	assert_eq!(
 		Value::Array(formats.clone()),
-		json!(["hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1"])
+		json!([
+			"hia-asm.v1",
+			"hia-asm.v2",
+			"core-json",
+			"core-workspace-json.v1"
+		])
 	);
 	formats.retain(|format| format.as_str() != Some("hia-asm.v2"));
 	// Includes every output schema, input branch, description and metadata field.

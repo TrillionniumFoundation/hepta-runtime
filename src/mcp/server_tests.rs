@@ -1627,7 +1627,12 @@ fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
 				"typed-workspace-json.v6"
 			])
 		} else {
-			json!(["hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1"])
+			json!([
+				"hia-asm.v1",
+				"hia-asm.v2",
+				"core-json",
+				"core-workspace-json.v1"
+			])
 		}
 	);
 	let emit = registered
