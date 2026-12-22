@@ -1,0 +1,101 @@
+{
+  "authority": {
+    "current_native_authorized": false,
+    "explicit_reviewed_operator_required": true,
+    "live_v8_export": false,
+    "production_adoption": false
+  },
+  "buffers": {
+    "body_offset_bytes": 32,
+    "max_bytes": 1048576,
+    "page_bytes": 4096,
+    "readonly_input": true,
+    "separate_live_nonoverlapping_mappings": true
+  },
+  "comparison": {
+    "cast": "wrap",
+    "key_compare": "i64 signed",
+    "negate_xor": "0x8000000000000000",
+    "negative_key_xor": "0x7fffffffffffffff",
+    "zero_canonicalization": "comparison and output endpoints only"
+  },
+  "compile_calls": 0,
+  "core_status": {
+    "count": 3,
+    "extent": 1,
+    "header": 2,
+    "row_formula": "16*(zero_based_index+1)+reason",
+    "row_reasons": {
+      "4": "mask",
+      "5": "teacher range",
+      "6": "teacher legal",
+      "7": "any nonfinite Q",
+      "8": "nonzero Q0"
+    },
+    "success": 0
+  },
+  "external": "SysV AMD64 (const void*,u64,void*,u64)->u32",
+  "input": {
+    "N_max": 21417,
+    "N_min": 1,
+    "fields": [
+      "legal_bits_u64",
+      "teacher_u64",
+      "Q0_f64_bits",
+      "Q1_f64_bits",
+      "Q2_f64_bits",
+      "Q3_f64_bits"
+    ],
+    "header_bytes": 64,
+    "header_u64": [
+      "HWSBGI01_le",
+      "1",
+      "N",
+      "expected_N",
+      "48",
+      "64",
+      "0",
+      "0"
+    ],
+    "record_bytes": 48
+  },
+  "native_calls": 0,
+  "observed_return_register_bits": 64,
+  "output": {
+    "fields": [
+      "lower_f64_bits",
+      "upper_f64_bits",
+      "flags_u64",
+      "reason_u64"
+    ],
+    "flags": {
+      "empty": 4,
+      "lower_open": 1,
+      "upper_open": 2
+    },
+    "header_bytes": 64,
+    "header_u64": [
+      "HWSBGO01_le",
+      "1",
+      "N",
+      "nonempty",
+      "empty",
+      "first_empty_or_u64max",
+      "32",
+      "1"
+    ],
+    "reasons": {
+      "0": "nonempty",
+      "1": "fixed-score comparison loss; +0,+0 closed empty",
+      "2": "incompatible bounds; preserve finite endpoints/openness"
+    },
+    "record_bytes": 32
+  },
+  "phases": [
+    "validate complete header and every row without output writes",
+    "compute every row and publish full output"
+  ],
+  "program_schema": "hepta.hia.program.v9",
+  "schema": "hepta.b49-scalar-interval.abi.v1",
+  "target": "hia_b49_scalar_interval_v1"
+}
