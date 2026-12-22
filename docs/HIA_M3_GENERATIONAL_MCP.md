@@ -83,3 +83,8 @@ qualification are distinct observations. Publish the exact source pair and
 actual runtime binary digest with each result. The emitted complete compiler
 object remains unexecuted (`generated_object_invocations=0`); invoking the M3
 compiler to emit it does not qualify the emitted compiler's external ABI.
+
+The [independent M3 native Core job](HIA_M3_NATIVE_CORE_MCP.md) supplements the
+existing four-profile workflow with its own fresh original custody. Both use
+the shared original-source and process-request consumer, and preserve all
+existing product entry points and their fixed budgets.

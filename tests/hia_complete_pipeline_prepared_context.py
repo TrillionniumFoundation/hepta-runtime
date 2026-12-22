@@ -212,6 +212,451 @@ def retain_worker(api, config, original, pins, captured, output):
             "actual original owner or stdin changed while being retained")
 
 
+def _module_document(raw):
+    def pairs(items):
+        result = {}
+        for key, value in items:
+            require(key not in result, "duplicate field in original worker metadata")
+            result[key] = value
+        return result
+    def constant(value):
+        raise RuntimeError("nonfinite field in original worker metadata")
+    value = json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
+    require(type(value) is dict, "original worker metadata must be an object")
+    return value
+
+
+def _module_worker_argv(profile):
+    """Bind the module entry's explicit selections; grant no profile authority."""
+    base = {"host", "python_executable", "working_directory", "state_root", "artifact_roots",
+            "worker_sha256", "backend_sha256", "catalog_sha256", "timeout_seconds", "memory_max_bytes"}
+    require(type(profile) is dict and base <= set(profile) and profile["host"] == "loopback"
+            and type(profile["artifact_roots"]) is list and bool(profile["artifact_roots"]),
+            "original module profile is incomplete")
+    args = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker"]
+    for key, flag in (("state_root", "state-root"), ("worker_sha256", "expected-worker-sha256"),
+                      ("backend_sha256", "expected-backend-sha256"),
+                      ("catalog_sha256", "expected-catalog-sha256")):
+        args.extend(["--" + flag, profile[key]])
+    for root in profile["artifact_roots"]:
+        require(type(root) is str and Path(root).is_absolute(), "original artifact root is not absolute")
+        args.extend(["--artifact-root", root])
+    fields = set(base)
+    def group(names, flags=None):
+        fields.update(names)
+        present = [name in profile for name in names]
+        require(not any(present) or all(present), "original module selection is incomplete")
+        if all(present):
+            for name, flag in zip(names, flags or [name.replace("_", "-") for name in names]):
+                value = profile[name]
+                require(type(value) is str and bool(value), "original module selection is not a string")
+                if name.endswith("sha256"):
+                    require(re.fullmatch("[0-9a-f]{64}", value), "original selection digest differs")
+                if name.endswith("manifest"):
+                    require(Path(value).is_absolute(), "original selection path is not absolute")
+                args.extend(["--" + flag, value])
+    group(("native_helpers_manifest", "native_helpers_sha256"),
+          ("native-helpers-manifest", "expected-native-helpers-sha256"))
+    group(("selfhost_compiler_manifest", "selfhost_compiler_sha256"))
+    for name in ("selfhost_module_profile", "selfhost_delivery_profile", "selfhost_execution_profile",
+                 "scalar_call_execution_profile", "hosted_scalar_object_profile",
+                 "hosted_scalar_object_proof_profile"):
+        group((name,))
+    group(("hosted_scalar_object_owner_profile", "hosted_scalar_object_lowering_manifest",
+           "hosted_scalar_object_lowering_manifest_sha256", "hosted_scalar_object_container_manifest",
+           "hosted_scalar_object_container_manifest_sha256"))
+    for name in ("core_admission", "json_decode", "json_canonical", "packet"):
+        prefix = "hosted_scalar_object_" + name + "_manifest"
+        group((prefix, prefix + "_sha256"))
+    group(("typed_scalar_workspace_profile",))
+    for name in ("graph", "object", "linker"):
+        prefix = "typed_scalar_workspace_" + name + "_manifest"
+        group((prefix, prefix + "_sha256"))
+    require(set(profile) <= fields, "original module profile has an unbound field or another entry")
+    require(all(type(profile[name]) is str and Path(profile[name]).is_absolute()
+                for name in ("python_executable", "working_directory", "state_root"))
+            and all(type(profile[name]) is str and re.fullmatch("[0-9a-f]{64}", profile[name])
+                    for name in ("worker_sha256", "backend_sha256", "catalog_sha256")),
+            "original module profile paths or installation digests differ")
+    return args + ["--request-json-stdin"]
+
+
+def _validate_original_process(config, owner, process, request_raw, arguments):
+    """Bind existing metadata to one exact process request; never issue one."""
+    host = config["hosts"]["loopback"]
+    fields = {"host", "executable", "args", "cwd", "env", "stdin", "timeout_seconds",
+              "memory_max_bytes", "cpu_quota_percent", "nice", "idempotency_key"}
+    require(type(arguments) is dict and set(arguments) == fields and arguments["host"] == "loopback"
+            and type(arguments["stdin"]) is str and arguments["stdin"].encode("utf-8") == request_raw,
+            "original process arguments omit or change the actual stdin")
+    owner_fields = {"execution_mode", "system_jobctl", "id", "host", "ssh_target", "unit",
+        "remote_job_dir", "executable", "args", "cwd", "env_keys", "created_unix_ms",
+        "idempotency_key", "request_fingerprint", "request_digest", "launch_state", "launch_error"}
+    require(set(owner) == owner_fields and owner["host"] == "loopback"
+            and owner["execution_mode"] == host.get("execution_mode") == "operator"
+            and host.get("platform") == "linux" and owner["system_jobctl"] is False
+            and owner["ssh_target"] == host.get("ssh_target")
+            and type(owner["ssh_target"]) is str and bool(owner["ssh_target"])
+            and owner["idempotency_key"] == arguments["idempotency_key"]
+            and owner["launch_state"] == "launched" and owner["launch_error"] is None
+            and type(owner["created_unix_ms"]) is int and owner["created_unix_ms"] >= 0
+            and type(owner["request_fingerprint"]) is int and 0 <= owner["request_fingerprint"] < 1 << 64,
+            "original module owner metadata differs from its exact request and configured host")
+    process_fields = {"job_id", "job_dir", "request_digest", "unit", "request_fingerprint",
+        "platform", "execution_mode", "executable", "args", "cwd", "allowed_cwd_prefixes", "env",
+        "timeout_seconds", "nice", "cpu_quota_percent", "memory_max_bytes", "allow_job_network",
+        "allow_detached_fallback", "default_cwd", "launch_nonce", "terminal_publication_protocol", "stdin_path"}
+    job = owner["id"]
+    require(type(job) is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job),
+            "original module owner id is not a bounded basename")
+    remote = str(Path(host["remote_state_dir"]) / "jobs" / job)
+    require(set(process) == process_fields and owner["remote_job_dir"] == process["job_dir"] == remote
+            and process["job_id"] == job and process["unit"] == owner["unit"]
+            and type(process["unit"]) is str and bool(process["unit"])
+            and process["stdin_path"] == remote + "/stdin.bin"
+            and process["execution_mode"] == "operator" and process["platform"] == "linux"
+            and process["allowed_cwd_prefixes"] == host.get("allowed_cwd_prefixes", [])
+            and process["allow_job_network"] is host.get("allow_job_network") is True
+            and process["allow_detached_fallback"] is host.get("allow_detached_fallback") is False
+            and type(process["default_cwd"]) is str and Path(process["default_cwd"]).is_absolute()
+            and type(process["launch_nonce"]) is str and re.fullmatch("[0-9a-f]{32}", process["launch_nonce"])
+            and type(process["terminal_publication_protocol"]) is int
+            and process["terminal_publication_protocol"] == 1,
+            "original module process paths, host limits or publication identity differ")
+    require(process["executable"] == owner["executable"] == arguments["executable"]
+            and process["cwd"] == owner["cwd"] == arguments["cwd"]
+            and process["args"] == owner["args"] == arguments["args"]
+            and process["env"] == arguments["env"] and owner["env_keys"] == sorted(arguments["env"])
+            and all(type(process[name]) is type(arguments[name]) is int
+                    and process[name] == arguments[name] == expected for name, expected in (
+                        ("timeout_seconds", 120), ("memory_max_bytes", 1073741824),
+                        ("cpu_quota_percent", 100), ("nice", 0))),
+            "original module process changed its selected argv, environment or original resource limits")
+    bound = {key: value for key, value in arguments.items() if key != "idempotency_key"}
+    require(process["request_digest"] == owner["request_digest"]
+            == process["request_fingerprint"] == digest(encoded(bound)),
+            "original module process digest differs from its actual stdin and command")
+
+
+def _validate_worker_report(config, original, pins, owner, request_raw, process_raw, report_raw, tools):
+    request, process, worker = map(_module_document, (request_raw, process_raw, report_raw))
+    profile = config["hia_worker"]
+    require(type(original) is dict and original.get("tool") in tools
+            and type(original.get("arguments")) is dict and type(original.get("response")) is dict
+            and original["response"].get("status") in {"completed", "rejected"},
+            "original selected module call is incomplete")
+    require(set(request) == {"schema", "tool", "arguments", "profile_sha256", "catalog_sha256",
+                             "request_sha256"}
+            and request_raw == encoded(request) + b"\n"
+            and request["schema"] == "hia-agent-worker-request-v1"
+            and request["tool"] == original["tool"] and request["arguments"] == original["arguments"]
+            and request["profile_sha256"] == digest(encoded(profile))
+            and request["catalog_sha256"] == pins["catalog_sha256"]
+            and request["request_sha256"] == digest(encoded({key: value for key, value in request.items()
+                                                             if key != "request_sha256"})),
+            "original module stdin changed its actual MCP request or profile")
+    if original["tool"] == "hia_describe":
+        require("request_key" not in original["arguments"], "original discovery must remain unkeyed")
+        identity = {"tool": original["tool"], "readonly_request_sha256": request["request_sha256"]}
+    else:
+        key = original["arguments"].get("request_key")
+        require(type(key) is str and bool(key), "original mutation must retain its actual request key")
+        identity = {"tool": original["tool"], "key": key}
+    require(worker.get("schema") == "hia-agent-worker-report-v1" and worker.get("complete") is True
+            and report_raw == encoded(worker) + b"\n"
+            and all(worker.get(key) == request[key] for key in
+                    ("tool", "request_sha256", "profile_sha256", "catalog_sha256"))
+            and worker.get("response") == original["response"]
+            and all(worker.get(key) == value == profile.get(key) for key, value in pins.items()),
+            "original module stdout changed its result or selected installation")
+    arguments = {"host": "loopback", "executable": profile["python_executable"],
+        "args": _module_worker_argv(profile), "cwd": profile["working_directory"],
+        "env": {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": digest(encoded(original["arguments"]))},
+        "stdin": request_raw.decode("utf-8"), "timeout_seconds": profile["timeout_seconds"],
+        "memory_max_bytes": profile["memory_max_bytes"], "cpu_quota_percent": 100, "nice": 0,
+        "idempotency_key": "hia-agent-" + digest(encoded(identity))}
+    _validate_original_process(config, owner, process, request_raw, arguments)
+    return worker, process
+
+
+def _validate_module_worker(config, original, pins, owner, request_raw, process_raw, report_raw):
+    return _validate_worker_report(config, original, pins, owner, request_raw, process_raw, report_raw,
+        {"hia_describe", "hia_candidate", "hia_verify", "hia_emit", "hia_slot_status"})
+
+
+def retain_module_worker(config, original, pins, captured, directory, *, terminal_after_restart=None):
+    """Copy checked original bytes, without starting, polling or repairing any job."""
+    directory = Path(directory)
+    require(directory.is_absolute() and directory.resolve(strict=True) == directory
+            and directory.is_dir(), "original module capture directory must be canonical")
+    metadata = directory.lstat()
+    require(metadata.st_uid == os.geteuid() and not metadata.st_mode & 0o022,
+            "original module capture directory custody differs")
+    owner = captured["owner"]
+    job = owner.get("id")
+    require(type(job) is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job),
+            "original module owner id is not a bounded basename")
+    owner_path = Path(config["state_dir"]) / "jobs" / (job + ".json")
+    remote = Path(config["hosts"]["loopback"]["remote_state_dir"]) / "jobs" / job
+    originals = {"owner-record.json": (owner_path, read_original(owner_path)),
+        "request.stdin.bin": (remote / "stdin.bin", read_original(remote / "stdin.bin", limit=512 << 10)),
+        "process-request.json": (remote / "request.json", read_original(remote / "request.json", limit=512 << 10))}
+    require(_module_document(originals["owner-record.json"][1]) == owner,
+            "actual durable module owner differs from its checked original")
+    capture = captured["capture"]
+    require(capture.get("job_id") == job and capture.get("status") == "COMPLETE"
+            and type(capture.get("streams")) is dict and set(capture["streams"]) == {"stdout", "stderr"},
+            "original module capture is incomplete or belongs to another owner")
+    streams = {}
+    for name, row in capture["streams"].items():
+        require(type(row) is dict and type(row.get("path")) is str
+                and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", row["path"]),
+                "original module stream path is not a bounded basename")
+        path = directory / row["path"]
+        raw = read_original(path, limit=512 << 10)
+        require(type(row.get("retained_bytes")) is int and row["retained_bytes"] == len(raw)
+                and row.get("sha256") == digest(raw), "original module stream bytes differ")
+        streams[name] = (path, raw)
+    require(streams["stderr"][1] == b"", "successful original module worker has unexpected stderr")
+    worker, process = _validate_module_worker(config, original, pins, owner,
+        originals["request.stdin.bin"][1], originals["process-request.json"][1], streams["stdout"][1])
+    require(worker == captured["worker"], "original module report differs from its checked capture")
+    def terminal(value):
+        validate_terminal(value, job, process["launch_nonce"])
+        require(type(value.get("log_bytes")) is dict
+                and all(type(value["log_bytes"].get(name)) is dict
+                        and all(type(value["log_bytes"][name].get(key)) is int
+                                for key in ("seen", "stored")) for name in streams)
+                and value["log_bytes"] == {name: {"seen": len(raw), "stored": len(raw)}
+                    for name, (_, raw) in streams.items()}, "original module terminal log sizes differ")
+    terminal(captured["status"])
+    retained = {name: raw for name, (_, raw) in originals.items()}
+    retained["terminal-observation.json"] = encoded(captured["status"]) + b"\n"
+    if terminal_after_restart is None:
+        for name, raw in retained.items():
+            create(directory / name, raw)
+    else:
+        require(all(read_original(directory / name) == raw for name, raw in retained.items()),
+                "original retained module files changed before actual restart observation")
+        terminal(terminal_after_restart)
+        create(directory / "terminal-after-restart.json", encoded(terminal_after_restart) + b"\n")
+    require(all(read_original(path) == raw for path, raw in (*originals.values(), *streams.values())),
+            "actual original module files changed during retention")
+
+
+SCALAR_PROFILE = "scalar-call-loaded-execution-v1"
+SCALAR_TOOLS = frozenset({"hia_artifact", "hia_context", "hia_candidate", "hia_verify",
+                          "hia_emit", "hia_evaluate", "hia_adopt"})
+SCALAR_PHASES = {"same-key": "terminal-same-key-replay.json",
+                 "runtime-restart": "terminal-after-restart.json"}
+
+
+def _scalar_profile(config, pins):
+    profile = config["hia_worker"]
+    require(type(pins) is dict and set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+            and type(profile) is dict and set(profile) == {
+                "host", "python_executable", "working_directory", "state_root", "artifact_roots",
+                "worker_sha256", "backend_sha256", "catalog_sha256", "timeout_seconds",
+                "memory_max_bytes", "scalar_call_execution_profile"}
+            and profile.get("scalar_call_execution_profile") == SCALAR_PROFILE
+            and all(profile.get(key) == value for key, value in pins.items()),
+            "scalar originals require only their exact explicitly selected installation")
+    _module_worker_argv(profile)
+    return profile
+
+
+def _scalar_raw_inputs(config, owner, capture, directory, existing_owner_raw, *, stdin_limit):
+    directory = Path(directory)
+    require(directory.is_absolute() and directory.resolve(strict=True) == directory
+            and directory.is_dir(), "scalar original directory must be canonical")
+    info = directory.lstat()
+    require(info.st_uid == os.geteuid() and not info.st_mode & 0o022,
+            "scalar original directory custody changed")
+    job = owner.get("id")
+    require(type(job) is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job),
+            "scalar original owner id is not a bounded basename")
+    owner_path = Path(config["state_dir"]) / "jobs" / (job + ".json")
+    remote = Path(config["hosts"]["loopback"]["remote_state_dir"]) / "jobs" / job
+    originals = {"owner-record.json": (owner_path, read_original(owner_path, limit=4 << 20)),
+        "request.stdin.bin": (remote / "stdin.bin", read_original(remote / "stdin.bin", limit=stdin_limit)),
+        "process-request.json": (remote / "request.json", read_original(remote / "request.json", limit=4 << 20))}
+    require(type(existing_owner_raw) is bytes
+            and existing_owner_raw == originals["owner-record.json"][1]
+            == read_original(directory / "owner-record.json", limit=4 << 20)
+            and _module_document(existing_owner_raw) == owner,
+            "existing scalar owner copy differs from its actual checked original")
+    require(capture.get("job_id") == job and capture.get("status") == "COMPLETE"
+            and type(capture.get("streams")) is dict and set(capture["streams"]) == {"stdout", "stderr"},
+            "scalar original streams are incomplete or name another owner")
+    streams = {}
+    for name, row in capture["streams"].items():
+        require(type(row) is dict and type(row.get("path")) is str
+                and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", row["path"]),
+                "scalar original stream path is not a bounded basename")
+        path = directory / row["path"]
+        raw = read_original(path, limit=512 << 10)
+        require(type(row.get("retained_bytes")) is int and row["retained_bytes"] == len(raw)
+                and row.get("sha256") == digest(raw), "scalar original stream bytes changed")
+        streams[name] = (path, raw)
+    require(streams["stderr"][1] == b"", "successful scalar original has unexpected stderr")
+    return originals, streams
+
+
+def _scalar_terminal(status, job, nonce, streams):
+    validate_terminal(status, job, nonce)
+    require(type(status.get("log_bytes")) is dict
+            and all(type(status["log_bytes"].get(name)) is dict
+                    and all(type(status["log_bytes"][name].get(key)) is int for key in ("seen", "stored"))
+                    for name in streams)
+            and status["log_bytes"] == {name: {"seen": len(raw), "stored": len(raw)}
+                                       for name, (_, raw) in streams.items()},
+            "scalar terminal does not bind the original complete stream sizes")
+
+
+def _publish_scalar_originals(directory, originals, streams, *, kind, job, status, phase=None):
+    directory = Path(directory)
+    require(phase is None or phase in SCALAR_PHASES, "unknown scalar original observation phase")
+    require(all(read_original(path) == raw for path, raw in (*originals.values(), *streams.values())),
+            "scalar original files changed before retention")
+    files = {name: raw for name, (_, raw) in originals.items()}
+    if phase is None:
+        # The scalar qualifier already retained this same owner with create(xb).
+        # Never replace it or invoke that exclusive writer a second time.
+        for name, raw in files.items():
+            if name != "owner-record.json":
+                create(directory / name, raw)
+        terminal_name = "terminal-observation.json"
+    else:
+        require(all(read_original(directory / name) == raw for name, raw in files.items()),
+                "retained scalar originals changed before the observed replay")
+        terminal_name = SCALAR_PHASES[phase]
+    terminal_raw = encoded(status) + b"\n"
+    create(directory / terminal_name, terminal_raw)
+    require(all(read_original(path) == raw for path, raw in (*originals.values(), *streams.values()))
+            and all(read_original(directory / name) == raw for name, raw in files.items()),
+            "scalar original files changed during retention")
+    files[terminal_name] = terminal_raw
+    return {"schema": "hepta.runtime.scalar-original-custody.v1", "kind": kind,
+        "directory": str(directory), "job_id": job, "observation_phase": phase or "original",
+        "files": {name: {"bytes": len(raw), "sha256": digest(raw)} for name, raw in files.items()},
+        "terminal_is_actual_observation_serialization": True,
+        "retained_receipt_authorizes_execution": False}
+
+
+def retain_scalar_worker(config, original, pins, captured, directory, *, existing_owner_raw):
+    """Retain seven explicit scalar mutation tools, without widening module tools."""
+    _scalar_profile(config, pins)
+    originals, streams = _scalar_raw_inputs(config, captured["owner"], captured["capture"], directory,
+                                           existing_owner_raw, stdin_limit=512 << 10)
+    worker, process = _validate_worker_report(config, original, pins, captured["owner"],
+        originals["request.stdin.bin"][1], originals["process-request.json"][1],
+        streams["stdout"][1], SCALAR_TOOLS)
+    require(worker == captured["worker"], "scalar Worker differs from its original checked capture")
+    job = captured["owner"]["id"]
+    _scalar_terminal(captured["status"], job, process["launch_nonce"], streams)
+    return _publish_scalar_originals(directory, originals, streams, kind="hia-worker", job=job,
+                                     status=captured["status"])
+
+
+def observe_scalar_worker(config, original, pins, captured, directory, *, phase, actual_terminal):
+    """Use only the status already read by an actual same-key or Runtime replay."""
+    require(phase in SCALAR_PHASES, "unknown scalar original observation phase")
+    _scalar_profile(config, pins)
+    directory = Path(directory)
+    originals, streams = _scalar_raw_inputs(config, captured["owner"], captured["capture"], directory,
+        read_original(directory / "owner-record.json", limit=4 << 20), stdin_limit=512 << 10)
+    worker, process = _validate_worker_report(config, original, pins, captured["owner"],
+        originals["request.stdin.bin"][1], originals["process-request.json"][1],
+        streams["stdout"][1], SCALAR_TOOLS)
+    require(worker == captured["worker"]
+            and read_original(directory / "terminal-observation.json") == encoded(captured["status"]) + b"\n",
+            "original scalar Worker or initial terminal changed before replay")
+    job = captured["owner"]["id"]
+    _scalar_terminal(captured["status"], job, process["launch_nonce"], streams)
+    _scalar_terminal(actual_terminal, job, process["launch_nonce"], streams)
+    return _publish_scalar_originals(directory, originals, streams, kind="hia-worker", job=job,
+                                     status=actual_terminal, phase=phase)
+
+
+def retain_scalar_lease_consumer(config, arguments, request, captured, directory, *, existing_owner_raw,
+                                  runtime_source, private, replay_original=None):
+    """Keep the separately launched lease consumer's actual request and process."""
+    directory, runtime_source, private = map(Path, (directory, runtime_source, private))
+    pins = request.get("installation")
+    profile = _scalar_profile(config, pins)
+    require(type(request) is dict and set(request) == {
+        "schema", "execution_profile", "case", "action", "installation", "context", "slot", "current",
+        "artifact", "core_sha256", "function", "arguments", "expected_values", "lease"}
+        and request["schema"] == "hepta.runtime.scalar-call-lease-request.v1"
+        and request["execution_profile"] == SCALAR_PROFILE and request["case"] in {"repeated", "depth4"}
+        and request["action"] in {"acquire", "invoke", "release", "released-invoke"}
+        and (request["lease"] is None) == (request["action"] == "acquire")
+        and request["slot"] == "scalar-mcp-" + request["case"]
+        and request["current"] == {"generation": "1", "epoch": "1"} and request["arguments"] == [35],
+        "scalar lease originals do not describe the fixed actual consumer")
+    require(all(path.is_absolute() and path.resolve(strict=True) == path for path in (runtime_source, private)),
+            "scalar consumer source and private roots must be original canonical paths")
+    owner = captured["owner"]
+    originals, streams = _scalar_raw_inputs(config, owner, captured["capture"], directory,
+        existing_owner_raw, stdin_limit=65536)
+    stdin, process_raw = originals["request.stdin.bin"][1], originals["process-request.json"][1]
+    process, report = _module_document(process_raw), _module_document(streams["stdout"][1])
+    require(stdin == encoded(request) + b"\n" and report == captured["report"]
+            and streams["stdout"][1] == encoded(report) + b"\n"
+            and report.get("schema") == "hepta.runtime.scalar-call-lease-consumer.v1"
+            and report.get("complete") is True and report.get("process_job_id") == owner["id"]
+            and report.get("request_sha256") == digest(encoded(request))
+            and report.get("execution_profile") == SCALAR_PROFILE and report.get("installation") == pins
+            and report.get("action") == request["action"]
+            and report.get("sources") == report.get("sources_after")
+            and report.get("native_worker_release_claimed") is False
+            and report.get("retained_receipt_authorizes_execution") is False,
+            "scalar lease stdout changed its actual request, action or installation")
+    sources = report.get("sources", {})
+    require(type(sources) is dict and set(sources) == {"runtime", "hepta"}
+            and all(type(sources[name]) is dict
+                    and all(type(sources[name].get(key)) is str
+                            and re.fullmatch("[0-9a-f]{40}", sources[name][key]) for key in ("commit", "tree"))
+                    for name in sources), "scalar consumer requires both actual source identities")
+    case, action = request["case"], request["action"]
+    expected = {"host": "loopback", "executable": profile["python_executable"],
+        "args": ["-I", "-B", str(runtime_source / "tests/hia_scalar_call_mcp_integration.py"), "--consumer",
+            "--runtime-source", str(runtime_source), "--hepta", profile["working_directory"],
+            "--expected-runtime-source", sources["runtime"]["commit"],
+            "--expected-hepta-source", sources["hepta"]["commit"],
+            "--state-root", profile["state_root"], "--artifact-root", profile["artifact_roots"][0],
+            "--import-cache", str(private / ("consumer-import-cache-" + case + "-" + action))],
+        "cwd": profile["working_directory"], "env": {}, "stdin": stdin.decode("utf-8"),
+        "idempotency_key": "scalar-mcp/" + case + "/lease-" + action,
+        "timeout_seconds": 120, "memory_max_bytes": 1073741824, "cpu_quota_percent": 100, "nice": 0}
+    require(encoded(arguments) == encoded(expected), "scalar lease original command or process limits changed")
+    _validate_original_process(config, owner, process, stdin, arguments)
+    _scalar_terminal(captured["status"], owner["id"], process["launch_nonce"], streams)
+    if replay_original is None:
+        return _publish_scalar_originals(directory, originals, streams, kind="lease-consumer", job=owner["id"],
+                                         status=captured["status"])
+    previous = directory.with_name("consumer-acquire")
+    require(action == "acquire" and directory.name == "consumer-acquire-restart-replay"
+            and type(replay_original) is dict and replay_original.get("kind") == "lease-consumer"
+            and replay_original.get("directory") == str(previous) and replay_original.get("job_id") == owner["id"]
+            and replay_original.get("observation_phase") == "original",
+            "lease restart must retain the same original acquire consumer")
+    for name, (_, raw) in originals.items():
+        require(read_original(previous / name) == raw
+                and replay_original.get("files", {}).get(name) == {"bytes": len(raw), "sha256": digest(raw)},
+                "lease restart changed an original owner, stdin or process request")
+    prior_raw = read_original(previous / "terminal-observation.json")
+    require(replay_original["files"].get("terminal-observation.json") == {
+        "bytes": len(prior_raw), "sha256": digest(prior_raw)}, "lease original terminal copy changed")
+    _scalar_terminal(_module_document(prior_raw), owner["id"], process["launch_nonce"], streams)
+    # This is a new capture directory for an already observed reuse, not a new owner.
+    selected = _publish_scalar_originals(directory, originals, streams, kind="lease-consumer", job=owner["id"],
+                                         status=captured["status"])
+    selected["observed_runtime_restart_reuse"] = True
+    selected["original_acquire_directory"] = str(previous)
+    return selected
+
+
 def retained_names(root, report):
     names = {"report.json", "calls.jsonl", "readback.json", "runtime-config.json",
              "installation.json", "installation.stdout", "installation.stderr"}

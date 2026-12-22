@@ -584,16 +584,16 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find("letcontract=owner.observe_retained(tool,arguments,config)?;")
 		.expect("old owner must validate the original body and authority");
 	let original_request = frozen
-		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
+		.find("crate::native::observe_request_with_initial_terminal(owner.prepared.params.clone()).await")
 		.expect("frozen observation must use the complete original process request");
 	let original_job = frozen
 		.find("ifraw[\"job\"][\"id\"]!=owner.job_id{")
 		.expect("the native observation must retain the exact original job");
 	let original_prepared = frozen
-		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
+		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,initial).await?")
 		.or_else(|| {
 			frozen
-				.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,).await?")
+				.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,initial,).await?")
 		})
 		.expect("the entire original PreparedRequest and contract must reach report validation");
 	assert!(original_body < original_request && original_request < original_job);
@@ -620,10 +620,19 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let retained_output = observation
 		.find("crate::native::observe_terminal_output(&prepared.params,MAX_WORKER_BYTES).await")
 		.expect("observation must retain the exact original process request");
+	let retained_initial = observation
+		.find(concat!(
+			"crate::native::observe_terminal_output_from_initial(",
+			"&prepared.params,MAX_WORKER_BYTES,initial,).await"
+		))
+		.expect("a typed initial observation must retain the original request and output budget");
+	assert!(observation.contains("matchinitial{Some(initial)=>{"));
+	assert!(observation.contains("None=>crate::native::observe_terminal_output("));
 	let retained_report = observation
 		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
 		.expect("terminal report must use the same closed observation contract");
 	assert!(retained_contract < retained_output && retained_output < retained_report);
+	assert!(retained_contract < retained_initial && retained_initial < retained_report);
 	assert!(observation.contains("output.matches_request(&prepared.params)?"));
 	assert!(observation.contains("output.job_id()!=original_operation[\"job_id\"]"));
 	assert!(observation.contains("pending_with_contract(contract,&prepared,original_operation,"));
@@ -666,10 +675,10 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	assert!(!selected.contains("Command::new("));
 	let provider = compact_owner_body(provider_source, "execute_legacy(");
 	let observe = provider
-		.find("crate::native::observe_request(")
+		.find("crate::native::observe_request_with_initial_terminal(")
 		.expect("original HIA observation missing");
 	let branch = provider
-		.find("letraw=matchoriginal{Some(raw)=>raw,None=>{")
+		.find("let(raw,initial)=matchoriginal{Some(observation)=>observation.into_parts(),None=>{")
 		.expect("existing HIA request must stay on the observation branch");
 	let native_entry = provider
 		.find("crate::native::execute_or_observe_with_entry(")

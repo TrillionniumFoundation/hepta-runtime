@@ -29,7 +29,7 @@ DRIVER = "tests/hia_scalar_call_mcp_integration.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
 PRODUCT_BASE = "e4f87155d28e06759d2331fe0a597df30d4bfce2"
-HEPTA_SOURCE = "d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8"
+HEPTA_SOURCE = "876d1d7c3c9e54e0aee61b9107cc19fba0374ac8"
 CATALOG_SHA256 = "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f"
 CASES = ("repeated", "depth4")
 CONTEXT_WALL_MS = 600000
@@ -1150,7 +1150,8 @@ def validate_terminal(status, owner):
 
 
 def retain_consumer(support, transport, arguments, request, *, config, pins, sources,
-                    source_hashes, imports, output, journal, label, replay=None):
+                    source_hashes, imports, output, journal, label, replay=None,
+                    custody=None, runtime_source=None, private=None):
     before = support.job_ids(transport, journal)
     started = time.monotonic_ns()
     launch = support.generic_call(transport, "process_start", arguments, journal)
@@ -1207,9 +1208,15 @@ def retain_consumer(support, transport, arguments, request, *, config, pins, sou
     if replay is not None:
         require(report == replay["report"] and captured["streams"]["stdout"]["sha256"]
                 == replay["capture"]["streams"]["stdout"]["sha256"], "consumer replay changed its retained original output")
-    return {"arguments": arguments, "request": request, "launch": launch, "owner": owner,
-            "durable_owner": durable_owner, "durable_owner_sha256": digest(owner_raw),
-            "status": status, "capture": captured, "report": report}
+    retained = {"arguments": arguments, "request": request, "launch": launch, "owner": owner,
+                "durable_owner": durable_owner, "durable_owner_sha256": digest(owner_raw),
+                "status": status, "capture": captured, "report": report}
+    if custody is not None:
+        retained["original_custody"] = custody.retain_scalar_lease_consumer(
+            config, arguments, request, retained, directory, existing_owner_raw=owner_raw,
+            runtime_source=runtime_source, private=private,
+            replay_original=None if replay is None else replay["original_custody"])
+    return retained
 
 
 def validate_business_owner_bytes(raw, expected, original, *, expected_sha256=None):
@@ -1235,7 +1242,7 @@ def read_business_owner(config, original, captured, *, expected_sha256=None):
     return raw
 
 
-def capture_business_owners(support, transport, config, calls, pins, output, journal, phase):
+def capture_business_owners(support, transport, config, calls, pins, output, journal, phase, *, custody=None):
     captures = []
     for index, original in enumerate(calls):
         directory = "%s-%02d-%s" % (phase, index, original["tool"])
@@ -1245,14 +1252,20 @@ def capture_business_owners(support, transport, config, calls, pins, output, jou
         retain_bytes(output / directory / "owner-record.json", raw)
         captured["durable_owner_original"] = {"path": directory + "/owner-record.json",
                                              "bytes": len(raw), "sha256": digest(raw)}
+        if custody is not None:
+            captured["original_custody"] = custody.retain_scalar_worker(
+                config, original, pins, captured, output / directory, existing_owner_raw=raw)
         captures.append(captured)
     require(len({row["owner"]["id"] for row in captures}) == len(captures),
             "distinct original business requests lost their separate owner identities")
     return captures
 
 
-def replay_business(support, transport, client, calls, captures, journal, *, config):
+def replay_business(support, transport, client, calls, captures, journal, *, config, custody=None, phase=None):
     require(calls and len(calls) == len(captures), "business replay omitted an original owner")
+    if custody is not None:
+        require(phase in {"same-key", "runtime-restart"}, "actual scalar replay phase required")
+    raw_observations = []
     before = support.job_ids(transport, journal)
     statuses, owners = [], []
     for original, captured in zip(calls, captures):
@@ -1265,11 +1278,20 @@ def replay_business(support, transport, client, calls, captures, journal, *, con
         status = support.generic_call(transport, "process_status", {"host": "loopback", "job_id": owner}, journal)
         validate_terminal(status, owner)
         read_business_owner(config, original, captured, expected_sha256=original_sha256)
+        if custody is not None:
+            raw_observations.append(custody.observe_scalar_worker(
+                config, original, {key: config["hia_worker"][key]
+                    for key in ("worker_sha256", "backend_sha256", "catalog_sha256")},
+                captured, Path(captured["original_custody"]["directory"]), phase=phase,
+                actual_terminal=status))
         statuses.append(status)
         owners.append({"job_id": owner, "sha256": original_sha256})
     require(support.job_ids(transport, journal) == before, "completed MCP replay launched another owner")
-    return {"jobs_before": before, "jobs_after": before, "original_terminals": statuses,
-            "original_owner_bytes": owners}
+    result = {"jobs_before": before, "jobs_after": before, "original_terminals": statuses,
+              "original_owner_bytes": owners}
+    if custody is not None:
+        result["original_raw_custody"] = raw_observations
+    return result
 
 
 def retained_owner_ids(report):
@@ -1415,6 +1437,11 @@ def main(argv=None):
                 "src/mcp/hia_tool_catalog.json", "deploy/contracts/hepta-hia-agent-native-v1.json")})
         report["python_source_imports"] = support.prepare_source_imports(
             [hepta, runtime_source], private / "qualification-import-cache")
+        worker_custody = support.load_reviewed_worker_custody(runtime_source)
+        custody_source = runtime_source / "tests/hia_complete_pipeline_prepared_context.py"
+        report["raw_custody_support"] = {"path": str(custody_source),
+            "sha256": digest(worker_custody.read_original(custody_source, limit=256 << 10)),
+            "execution_authority": False}
         sys.path.insert(0, str(hepta))
         from tools.hia_agent_native_qualification import ToolClient, Session
         from tools.hia_agent_native_transport import MCPStdio
@@ -1466,7 +1493,7 @@ def main(argv=None):
                 pins=pins, sources=report["sources"], source_hashes=source_hashes,
                 imports=report["python_source_imports"], output=case_output, journal=journal,
                 label="consumer-" + action + ("-restart-replay" if replay is not None else ""),
-                replay=replay)
+                replay=replay, custody=worker_custody, runtime_source=runtime_source, private=private)
 
         transport = open_transport()
         listing = transport.list_tools()
@@ -1490,7 +1517,7 @@ def main(argv=None):
             save()
             release_scene["original_workers"] = capture_business_owners(
                 support, transport, config, release_scene["original_calls"], pins,
-                release_output, journal, "release-context-worker-original")
+                release_output, journal, "release-context-worker-original", custody=worker_custody)
             write_json(release_output / "report.json", release_scene)
             report["checks"]["actual_MCP_checked_release_issued_objective_context_binding"] = True
             save()
@@ -1511,7 +1538,7 @@ def main(argv=None):
                 refusal = refused_object(session, scene)
                 original_calls = [*scene["original_calls"], refusal]
                 captures = capture_business_owners(support, transport, config, original_calls, pins,
-                                                   case_output, journal, "worker-original")
+                                                   case_output, journal, "worker-original", custody=worker_custody)
                 case_report["original_workers"] = captures
                 acquire = run_consumer(case_output, fixture, scene, "acquire")
                 held = acquire["report"]["result"]
@@ -1519,12 +1546,14 @@ def main(argv=None):
                 case_report["consumers"]["acquire"] = acquire
                 save()
                 case_report["same_key_replay"] = replay_business(
-                    support, transport, client, original_calls, captures, journal, config=config)
+                    support, transport, client, original_calls, captures, journal, config=config,
+                    custody=worker_custody, phase="same-key")
                 close_transport()
                 transport = open_transport()
                 require(transport.list_tools() == listing, "Runtime restart changed its complete tool catalog")
                 case_report["restart_replay"] = replay_business(
-                    support, transport, client, original_calls, captures, journal, config=config)
+                    support, transport, client, original_calls, captures, journal, config=config,
+                    custody=worker_custody, phase="runtime-restart")
                 case_report["consumers"]["acquire_restart_replay"] = run_consumer(
                     case_output, fixture, scene, "acquire", replay=acquire)
                 invoke = run_consumer(case_output, fixture, scene, "invoke", held=held)
@@ -1553,15 +1582,17 @@ def main(argv=None):
             release_report["scene"] = release_scene
             release_report["original_workers"] = capture_business_owners(
                 support, transport, config, release_scene["original_calls"], pins,
-                release_output, journal, "release-execution-worker-original")
+                release_output, journal, "release-execution-worker-original", custody=worker_custody)
             save()
             release_report["same_key_replay"] = replay_business(support, transport, client,
-                release_scene["original_calls"], release_report["original_workers"], journal, config=config)
+                release_scene["original_calls"], release_report["original_workers"], journal, config=config,
+                custody=worker_custody, phase="same-key")
             close_transport()
             transport = open_transport()
             require(transport.list_tools() == listing, "checked release restart changed the original catalog")
             release_report["restart_replay"] = replay_business(support, transport, client,
-                release_scene["original_calls"], release_report["original_workers"], journal, config=config)
+                release_scene["original_calls"], release_report["original_workers"], journal, config=config,
+                custody=worker_custody, phase="runtime-restart")
             release_report["evidence"] = retain_checked_release_execution(
                 release_session, release_readback, release_fixture, release_scene, pins)
             release_report["complete"] = True

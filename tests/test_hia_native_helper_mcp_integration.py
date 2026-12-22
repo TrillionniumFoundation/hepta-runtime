@@ -8,6 +8,7 @@ import ast
 import copy
 from hashlib import sha256
 import importlib.util
+import io
 import json
 from pathlib import Path
 import py_compile
@@ -1610,9 +1611,60 @@ class InstalledARM64PackageResourceControls(unittest.TestCase):
             if label == "sdist":
                 destination = Path(argv[argv.index("--dist-dir") + 1])
                 destination.mkdir()
-                with integration.tarfile.open(destination / "fixture.tar.gz", "w:gz") as archive:
-                    for name in files:
-                        archive.add(working_directory / name, arcname="fixture/" + name)
+                path = destination / "fixture.tar.gz"
+                with integration.tarfile.open(path, "w:gz") as archive:
+                    names = reversed(files) if mutation == "sdist-reversed" else files
+                    for name in names:
+                        if name == leaf and mutation == "sdist-missing":
+                            continue
+                        info = archive.gettarinfo(working_directory / name, arcname="fixture/" + name)
+                        raw = files[name]
+                        if name == leaf:
+                            if mutation == "sdist-changed":
+                                raw += b"changed"
+                                info.size = len(raw)
+                            elif mutation == "sdist-mode":
+                                info.mode = 0o755
+                            elif mutation == "sdist-directory":
+                                info.type, info.size = integration.tarfile.DIRTYPE, 0
+                            elif mutation in ("sdist-symlink", "sdist-hardlink"):
+                                info.type = (integration.tarfile.SYMTYPE if mutation == "sdist-symlink"
+                                             else integration.tarfile.LNKTYPE)
+                                info.linkname, info.size = "fixture/hepta/__init__.py", 0
+                        archive.addfile(info, io.BytesIO(raw) if info.isfile() else None)
+
+                    def extra(name, kind=integration.tarfile.REGTYPE, raw=b"ordinary extra metadata\n"):
+                        info = integration.tarfile.TarInfo(name)
+                        info.mode, info.type = 0o644, kind
+                        info.size = len(raw) if info.isfile() else 0
+                        if info.issym() or info.islnk():
+                            info.linkname = "fixture/hepta/__init__.py"
+                        archive.addfile(info, io.BytesIO(raw) if info.isfile() else None)
+
+                    if mutation == "sdist-extra-ordinary":
+                        extra("fixture/extra-metadata.txt")
+                    elif mutation == "sdist-duplicate":
+                        extra("fixture/" + leaf, raw=resources[leaf])
+                    elif mutation == "sdist-duplicate-extra":
+                        extra("fixture/extra-metadata.txt")
+                        extra("fixture/extra-metadata.txt")
+                    elif mutation == "sdist-duplicate-directory":
+                        extra("fixture/extra-directory", integration.tarfile.DIRTYPE)
+                        extra("fixture/extra-directory/", integration.tarfile.DIRTYPE)
+                    elif mutation in ("sdist-extra-symlink", "sdist-extra-hardlink", "sdist-fifo"):
+                        extra("fixture/unselected", {
+                            "sdist-extra-symlink": integration.tarfile.SYMTYPE,
+                            "sdist-extra-hardlink": integration.tarfile.LNKTYPE,
+                            "sdist-fifo": integration.tarfile.FIFOTYPE}[mutation])
+                    elif mutation in ("sdist-traversal", "sdist-absolute", "sdist-path-alias", "sdist-second-root"):
+                        extra({"sdist-traversal": "fixture/../outside", "sdist-absolute": "/fixture/outside",
+                               "sdist-path-alias": "fixture//alias", "sdist-second-root": "other/root"}[mutation])
+                if mutation == "sdist-truncated-gzip":
+                    path.write_bytes(path.read_bytes()[:-8])
+                elif mutation == "sdist-gzip-crc":
+                    raw = bytearray(path.read_bytes())
+                    raw[-8] ^= 1
+                    path.write_bytes(raw)
             elif label == "wheel":
                 destination = Path(argv[argv.index("--wheel-dir") + 1])
                 destination.mkdir()
@@ -1638,11 +1690,32 @@ class InstalledARM64PackageResourceControls(unittest.TestCase):
 
         with mock.patch.object(integration.subprocess, "check_output", return_value=b"\0".join(rows) + b"\0"), \
                 mock.patch.object(integration, "retained_selfhost_command", side_effect=archive_stage):
-            if mutation is None:
+            if mutation in (None, "sdist-reversed", "sdist-extra-ordinary"):
                 installed, result = integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
                 self.assertEqual((installed / "hepta/_data" / leaf).read_bytes(), resources[leaf])
                 self.assertEqual(result["resources"], len(resources))
                 self.assertEqual(stages, ["sdist", "wheel", "install"])
+                inspection = json.loads((output / "hosted-arm64-proof-install/sdist-inspection.json").read_text())
+                self.assertEqual(inspection["expected_inputs"], len(files))
+                self.assertEqual(inspection["inputs_verified"], len(files))
+                self.assertEqual(inspection["input_modes_verified"], len(files))
+                self.assertEqual(inspection["input_bytes_verified"], sum(map(len, files.values())))
+                self.assertGreater(inspection["uncompressed_bytes_scanned"], inspection["input_bytes_verified"])
+            elif mutation.startswith("sdist-"):
+                messages = {
+                    "sdist-missing": "omitted or changed", "sdist-changed": "omitted or changed",
+                    "sdist-mode": "type or mode", "sdist-directory": "type or mode",
+                    "sdist-duplicate": "duplicate member path", "sdist-duplicate-extra": "duplicate member path",
+                    "sdist-duplicate-directory": "duplicate member path",
+                    "sdist-symlink": "nonordinary", "sdist-hardlink": "nonordinary",
+                    "sdist-extra-symlink": "nonordinary", "sdist-extra-hardlink": "nonordinary", "sdist-fifo": "nonordinary",
+                    "sdist-traversal": "noncanonical", "sdist-absolute": "noncanonical", "sdist-path-alias": "noncanonical",
+                    "sdist-second-root": "more than one package root",
+                    "sdist-truncated-gzip": "Compressed file ended", "sdist-gzip-crc": "CRC check failed",
+                }
+                with self.assertRaisesRegex((RuntimeError, EOFError, integration.gzip.BadGzipFile), messages[mutation]):
+                    integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
+                self.assertEqual(stages, ["sdist"])
             else:
                 with self.assertRaisesRegex(RuntimeError, "wheel modules/resources differ"):
                     integration.prepare_hosted_arm64_proof_install(hepta, output, private, {})
@@ -1655,6 +1728,50 @@ class InstalledARM64PackageResourceControls(unittest.TestCase):
         for mutation in ("missing", "changed", "extra"):
             with self.subTest(mutation=mutation):
                 self.prepare(mutation)
+
+    def test_archive_order_does_not_change_the_complete_input_set(self):
+        self.prepare("sdist-reversed")
+
+    def test_other_ordinary_members_preserve_the_original_archive_semantics(self):
+        self.prepare("sdist-extra-ordinary")
+
+    def test_missing_changed_mode_or_type_changed_sdist_inputs_refuse_before_wheel(self):
+        for mutation in ("sdist-missing", "sdist-changed", "sdist-mode", "sdist-directory"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_duplicate_paths_are_refused_inside_and_outside_selected_inputs(self):
+        for mutation in ("sdist-duplicate", "sdist-duplicate-extra", "sdist-duplicate-directory"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_links_and_other_nonordinary_members_are_always_refused(self):
+        for mutation in ("sdist-symlink", "sdist-hardlink", "sdist-extra-symlink", "sdist-extra-hardlink", "sdist-fifo"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_noncanonical_or_second_root_paths_refuse_before_wheel(self):
+        for mutation in ("sdist-traversal", "sdist-absolute", "sdist-path-alias", "sdist-second-root"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_truncated_or_bad_gzip_trailers_refuse_before_wheel(self):
+        for mutation in ("sdist-truncated-gzip", "sdist-gzip-crc"):
+            with self.subTest(mutation=mutation):
+                self.prepare(mutation)
+
+    def test_expired_original_deadline_cannot_accept_archive_inputs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "fixture.tar.gz"
+            raw = b"original input"
+            with integration.tarfile.open(path, "w:gz") as archive:
+                info = integration.tarfile.TarInfo("fixture/module.py")
+                info.mode, info.size = 0o644, len(raw)
+                archive.addfile(info, io.BytesIO(raw))
+            with self.assertRaisesRegex(RuntimeError, "original deadline"):
+                integration.inspect_hosted_arm64_sdist(path,
+                    {"module.py": {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}},
+                    {"module.py": 0o644}, deadline=integration.time.monotonic() - 1)
 
 
 
@@ -1929,6 +2046,75 @@ class SharedWorkerReportControls(unittest.TestCase):
                 self.keyless_fixture()
                 self.worker[field] = value
                 with self.assertRaisesRegex(RuntimeError, "complete request/profile/source binding"):
+                    self.retain()
+
+
+class ReadonlyDiscoveryWorkerReportControls(unittest.TestCase):
+    """Authored data controls for the original unkeyed discovery owner."""
+
+    retain = SharedWorkerReportControls.retain
+
+    def setUp(self):
+        SharedWorkerReportControls.setUp(self)
+        self.pins["native_helpers_sha256"] = "a" * 64
+        self.config["hia_worker"] = {"host": "loopback", "python_executable": "/fixture/python",
+            "working_directory": "/fixture/hepta", "state_root": "/fixture/state",
+            "artifact_roots": ["/fixture/inputs"], **self.pins,
+            "native_helpers_manifest": "/fixture/bundle.json",
+            "timeout_seconds": 120, "memory_max_bytes": 1073741824}
+        self.original = {"tool": "hia_describe", "arguments": {"section": "examples"},
+                         "response": {"status": "completed", "result": {"fixture": True}}}
+        profile_sha = sha256(integration.encoded(self.config["hia_worker"])).hexdigest()
+        request = {"schema": "hia-agent-worker-request-v1", "tool": self.original["tool"],
+            "arguments": self.original["arguments"], "profile_sha256": profile_sha,
+            "catalog_sha256": self.pins["catalog_sha256"]}
+        request_sha = sha256(integration.encoded(request)).hexdigest()
+        self.owner["idempotency_key"] = "hia-agent-" + sha256(integration.encoded({
+            "tool": "hia_describe", "readonly_request_sha256": request_sha})).hexdigest()
+        written(self.root / "controller/jobs/original.json", self.owner)
+        self.worker = {"schema": "hia-agent-worker-report-v1", "complete": True,
+            "profile_sha256": profile_sha, "request_sha256": request_sha,
+            "tool": self.original["tool"], "response": copy.deepcopy(self.original["response"]), **self.pins}
+
+    def test_original_unkeyed_discovery_owner_is_retained_without_inventing_a_key(self):
+        original = copy.deepcopy(self.original)
+        self.assertEqual(self.retain()["worker"], self.worker)
+        self.assertEqual(self.original, original)
+        self.assertNotIn("request_key", self.original["arguments"])
+
+    def test_changed_readonly_section_profile_or_catalog_cannot_reuse_the_original_owner(self):
+        changes = [lambda: self.original["arguments"].update(section="language"),
+            lambda: self.config["hia_worker"].update(native_helpers_sha256="4" * 64),
+            lambda: self.config["hia_worker"].update(state_root="/fixture/different-state"),
+            lambda: self.pins.update(catalog_sha256="4" * 64)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaisesRegex(RuntimeError, "original durable owner record"):
+                    self.retain()
+
+    def test_readonly_report_still_requires_the_complete_original_profile_request_and_response(self):
+        changes = [lambda: self.worker.update(profile_sha256="4" * 64),
+            lambda: self.worker.update(request_sha256="4" * 64),
+            lambda: self.worker.update(native_helpers_sha256="4" * 64),
+            lambda: self.worker.update(catalog_sha256="4" * 64),
+            lambda: self.worker.update(response={"status": "unknown"}),
+            lambda: self.worker.update(complete=False),
+            lambda: self.status.update(terminal_publication_confirmed=False)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+
+    def test_discovery_cannot_acquire_a_forbidden_request_key(self):
+        for key in ("invented-key", "", None, False, 7):
+            with self.subTest(key=key):
+                self.setUp()
+                self.original["arguments"]["request_key"] = key
+                with self.assertRaisesRegex(RuntimeError, "unkeyed original arguments"):
                     self.retain()
 
 
@@ -3129,6 +3315,7 @@ class NativeJsonCoreARM64BudgetOrderControls(unittest.TestCase):
                 "objective": {"required_claims": ["core_admission"]}},
             label="recording-six-owner", selection=selection, proof_profile=profile,
             transport=None, journal=None, output=None, directory=None,
+            worker_custody=mock.sentinel.original_worker_custody,
             job_ids=lambda *unused: sorted(workers), freeze_observed_context=freeze_observed,
             retain_selected_worker_report=observe, save=observe)
         code = compile(self.scene_body(), integration.__file__, "exec")
@@ -3818,6 +4005,704 @@ class NativeCoreARM64BudgetOrderControls(unittest.TestCase):
         self.assertEqual(retained["queries"], [])
         self.assertEqual(retained["owner"], {"started": False})
         self.assertEqual(values["scene"]["fresh_refinement_response"]["result"]["checks"][0]["status"], "unknown")
+
+
+class NativeAssemblyCoreControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="runtime-native-assembly-control-")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = Path(self.temporary.name).resolve()
+        self.directory = self.root / "component"
+        self.directory.mkdir()
+        self.source = b"source custody fixture, never compiled or executed\n"
+        self.image = b"image custody fixture, never executable\n"
+        self.image_path = self.directory / "assembly-core.bin"
+        self.image_path.write_bytes(self.image)
+        self.source_manifest = {integration.NATIVE_ASSEMBLY_SOURCE: sha256(self.source).hexdigest(),
+                                "tools/retained-compiler.py": "c" * 64}
+        self.manifest = {"schema": "hepta.hia.assembly-core-native.v1",
+            "source_sha256": sha256(self.source).hexdigest(), "image_path": self.image_path.name,
+            "image_sha256": sha256(self.image).hexdigest(), "compiler_sha256": "a" * 64}
+        self.build = {"schema": "hepta.hia.assembly-core-build.v1", "status": "NATIVE_CANDIDATE_BUILT",
+            "profile": "fixture-cold-profile", "source_manifest": self.source_manifest,
+            "cold_report_sha256": "b" * 64, "production_activated": False,
+            "all_input_equivalence_proved": False, "whole_stack_rewritten_in_hia": False,
+            "hia_assembly_Core_representation_frontend": True, "hia_original_source_position_records": True,
+            "native_compile_receipt": {"status": "returned", "abi_status": 0,
+                "core_u32": len(self.image), "source_unchanged": True,
+                "forbidden_compiler_modules_loaded": [], "input_sha256": self.manifest["source_sha256"],
+                "input_bytes": len(self.source), "artifact_sha256": "a" * 64,
+                "format": "flat-x86-64", "produced_image": str(self.image_path),
+                "produced_bytes": len(self.image), "produced_sha256": self.manifest["image_sha256"]}}
+        self.save()
+
+    def save(self):
+        self.build["manifest"] = copy.deepcopy(self.manifest)
+        integration.write_json(self.directory / "manifest.json", self.manifest)
+        integration.write_json(self.directory / "build.json", self.build)
+
+    def inspect(self):
+        return integration.inspect_native_assembly_core(self.directory,
+            compiler_sha256="a" * 64, cold_report_sha256="b" * 64,
+            cold_profile="fixture-cold-profile", source_manifest=self.source_manifest,
+            source_bytes=self.source)
+
+    def test_original_builder_source_image_cold_and_receipt_are_bound_without_execution(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no process")):
+            result = self.inspect()
+        self.assertEqual(result["image_sha256"], sha256(self.image).hexdigest())
+        self.assertEqual(result["manifest_sha256"], integration.digest(self.directory / "manifest.json"))
+        self.assertEqual(result["selector"], integration.NATIVE_ASSEMBLY_SELECTOR)
+
+    def test_source_compiler_image_paths_and_original_machine_bytes_cannot_be_substituted(self):
+        original = copy.deepcopy(self.manifest)
+        for field, value in (("source_sha256", "f" * 64), ("compiler_sha256", "f" * 64),
+                             ("schema", "hepta.hia.core-json-frontend-native.v1"),
+                             ("image_path", "../outside.bin"), ("image_sha256", "f" * 64)):
+            with self.subTest(field=field):
+                self.manifest = {**original, field: value}
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+        self.manifest = original
+        self.save()
+        self.image_path.write_bytes(self.image + b"changed")
+        with self.assertRaisesRegex(RuntimeError, "image differs"):
+            self.inspect()
+
+    def test_frozen_cold_map_compile_receipt_and_scope_cannot_be_relabelled(self):
+        original = copy.deepcopy(self.build)
+        for field, value in (("source_manifest", {}), ("cold_report_sha256", "f" * 64),
+                             ("profile", "other"), ("production_activated", True),
+                             ("all_input_equivalence_proved", True), ("whole_stack_rewritten_in_hia", True),
+                             ("hia_original_source_position_records", False)):
+            with self.subTest(field=field):
+                self.build = {**copy.deepcopy(original), field: value}
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+        for field, value in (("abi_status", False), ("core_u32", True),
+                             ("input_bytes", len(self.source) - 1), ("source_unchanged", False),
+                             ("forbidden_compiler_modules_loaded", ["hosted.compiler"]),
+                             ("produced_sha256", "f" * 64), ("artifact_sha256", "f" * 64),
+                             ("produced_image", str(self.root / "other.bin"))):
+            with self.subTest(receipt_field=field):
+                self.build = copy.deepcopy(original)
+                self.build["native_compile_receipt"][field] = value
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+
+    def test_discovery_requires_the_selected_three_native_identities_and_preserves_host_presentation(self):
+        component = self.inspect()
+        frontend = {"assembly_parser_owner": "hia-native", "assembly_source_positions_owner": "hia-native",
+                    "assembly_position_presentation_owner": "hosted-python",
+                    "native_assembly_core_selected": True, "native_stdio_frontend_selected": False,
+                    "native_assembly_binding": {key: component[key] for key in (
+                        "source_sha256", "image_sha256", "manifest_sha256")}}
+        manifest = {"selected_capabilities": {"frontend": frontend}}
+        self.assertEqual(integration.validate_native_assembly_discovery(manifest, component), frontend)
+        for field, value in (("assembly_parser_owner", "hosted-python"),
+                             ("assembly_source_positions_owner", "hosted-python"),
+                             ("assembly_position_presentation_owner", "hia-native"),
+                             ("native_assembly_core_selected", False), ("native_stdio_frontend_selected", True),
+                             ("native_assembly_binding", {**frontend["native_assembly_binding"], "image_sha256": "f" * 64})):
+            changed = copy.deepcopy(manifest)
+            changed["selected_capabilities"]["frontend"][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.validate_native_assembly_discovery(changed, component)
+
+    def test_bad_image_control_preserves_every_original_and_changes_only_its_selected_bundle(self):
+        component = self.inspect()
+        bundle = self.root / "bundle.json"
+        selected = {"schema": "hepta.hia.native-helpers.v1", "target": "linux-x86_64-lp64",
+            "abi": "hia-byte-six-argument-v1", "helpers": [
+                {"selector": "HEPTA_HIA_AGENT_IDENTITY_MANIFEST", "manifest_path": "/fixture/identity.json",
+                 "manifest_sha256": "d" * 64},
+                {key: component[key] for key in ("selector", "manifest_path", "manifest_sha256")} ]}
+        integration.write_json(bundle, selected)
+        config = {"state_dir": "/original-controller", "hia_worker": {
+            "worker_sha256": "e" * 64, "backend_sha256": "f" * 64, "catalog_sha256": "c" * 64,
+            "native_helpers_manifest": str(bundle), "native_helpers_sha256": integration.digest(bundle)}}
+        original_config = copy.deepcopy(config)
+        originals = {p: p.read_bytes() for p in (bundle, self.directory / "manifest.json", self.image_path)}
+        path = integration.native_assembly_invalid_image_selection(config, bundle, component, self.root)
+        wrong = json.loads(path.read_bytes())
+        changed_bundle = Path(wrong["hia_worker"]["native_helpers_manifest"])
+        changed = json.loads(changed_bundle.read_bytes())
+        altered = json.loads(Path(changed["helpers"][1]["manifest_path"]).read_bytes())
+        self.assertEqual(config, original_config)
+        self.assertEqual({p: p.read_bytes() for p in originals}, originals)
+        self.assertEqual(changed["helpers"][0], selected["helpers"][0])
+        self.assertEqual(wrong["hia_worker"]["native_helpers_sha256"], integration.digest(changed_bundle))
+        self.assertEqual(altered["image_path"], str(self.image_path))
+        self.assertNotEqual(altered["image_sha256"], component["image_sha256"])
+        for field in ("worker_sha256", "backend_sha256", "catalog_sha256"):
+            self.assertEqual(wrong["hia_worker"][field], config["hia_worker"][field])
+
+
+class NativeAssemblyRendererControls(unittest.TestCase):
+    save = NativeAssemblyCoreControls.save
+
+    def setUp(self):
+        # Reuse only the custody fixture, never its parser tests or any image execution.
+        NativeAssemblyCoreControls.setUp(self)
+        self.source += b"distinct renderer source fixture\n"
+        self.image += b"distinct renderer image fixture\n"
+        self.image_path.write_bytes(self.image)
+        self.source_manifest[integration.NATIVE_ASSEMBLY_RENDERER_SOURCE] = sha256(self.source).hexdigest()
+        self.manifest.update(schema="hepta.hia.assembly-renderer-native.v1",
+            source_sha256=sha256(self.source).hexdigest(), image_sha256=sha256(self.image).hexdigest())
+        self.build.update(schema="hepta.hia.assembly-renderer-build.v1",
+            hia_primitive_Core_assembly_presentation=True,
+            hia_assembly_Core_representation_frontend=False, hia_original_source_position_records=False)
+        self.build["native_compile_receipt"].update(core_u32=len(self.image),
+            input_sha256=self.manifest["source_sha256"], input_bytes=len(self.source),
+            produced_bytes=len(self.image), produced_sha256=self.manifest["image_sha256"])
+        self.save()
+
+    def inspect(self):
+        return integration.inspect_native_assembly_renderer(self.directory,
+            compiler_sha256="a" * 64, cold_report_sha256="b" * 64,
+            cold_profile="fixture-cold-profile", source_manifest=self.source_manifest,
+            source_bytes=self.source)
+
+    def test_renderer_keeps_its_distinct_source_schema_and_complete_cold_owner(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no execution")):
+            result = self.inspect()
+        self.assertEqual(result["selector"], integration.NATIVE_ASSEMBLY_RENDERER_SELECTOR)
+        self.assertEqual(result["image_sha256"], sha256(self.image).hexdigest())
+        original = copy.deepcopy(self.manifest)
+        for field, value in (("schema", "hepta.hia.assembly-core-native.v1"),
+                             ("source_sha256", self.source_manifest[integration.NATIVE_ASSEMBLY_SOURCE]),
+                             ("compiler_sha256", "f" * 64), ("image_path", "../outside.bin"),
+                             ("image_sha256", "f" * 64)):
+            with self.subTest(field=field):
+                self.manifest = {**original, field: value}
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+
+    def test_renderer_receipt_cannot_claim_parser_positions_or_weaken_cold_scope(self):
+        original = copy.deepcopy(self.build)
+        for field, value in (("source_manifest", {}), ("cold_report_sha256", "f" * 64),
+                             ("profile", "other"), ("status", "FAILED"),
+                             ("hia_primitive_Core_assembly_presentation", False),
+                             ("hia_assembly_Core_representation_frontend", True),
+                             ("hia_original_source_position_records", True),
+                             ("hia_original_source_position_records", 0),
+                             ("production_activated", True),
+                             ("all_input_equivalence_proved", True),
+                             ("whole_stack_rewritten_in_hia", True)):
+            with self.subTest(field=field, value=value):
+                self.build = {**copy.deepcopy(original), field: value}
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+
+    def test_renderer_original_machine_bytes_and_native_compile_receipt_are_required(self):
+        self.image_path.write_bytes(self.image + b"changed")
+        with self.assertRaisesRegex(RuntimeError, "image differs"):
+            self.inspect()
+        self.image_path.write_bytes(self.image)
+        original = copy.deepcopy(self.build)
+        for field, value in (("abi_status", False), ("core_u32", True),
+                             ("input_bytes", len(self.source) - 1), ("source_unchanged", False),
+                             ("forbidden_compiler_modules_loaded", ["hosted.compiler"]),
+                             ("produced_sha256", "f" * 64), ("artifact_sha256", "f" * 64),
+                             ("produced_image", str(self.root / "other.bin"))):
+            with self.subTest(field=field):
+                self.build = copy.deepcopy(original)
+                self.build["native_compile_receipt"][field] = value
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+
+    def test_dual_discovery_binds_both_images_and_retains_hosted_position_json(self):
+        renderer = self.inspect()
+        parser = {"source_sha256": "c" * 64, "image_sha256": "d" * 64, "manifest_sha256": "e" * 64}
+        binding = {key: renderer[key] for key in parser}
+        frontend = {"assembly_parser_owner": "hia-native", "assembly_source_positions_owner": "hia-native",
+            "assembly_position_presentation_owner": "hosted-python", "native_assembly_core_selected": True,
+            "native_stdio_frontend_selected": False, "native_assembly_binding": parser,
+            "assembly_renderer_owner": "hia-native", "native_assembly_renderer_selected": True,
+            "native_assembly_renderer_binding": binding}
+        manifest = {"selected_capabilities": {"frontend": frontend}}
+        self.assertEqual(integration.validate_native_assembly_discovery(manifest, parser, renderer), frontend)
+        for field, value in (("assembly_renderer_owner", "hosted-python"),
+                             ("native_assembly_renderer_selected", False),
+                             ("native_assembly_renderer_selected", 1),
+                             ("native_assembly_renderer_binding", parser),
+                             ("native_assembly_renderer_binding", {**binding, "image_sha256": "f" * 64}),
+                             ("assembly_position_presentation_owner", "hia-native")):
+            changed = copy.deepcopy(manifest)
+            changed["selected_capabilities"]["frontend"][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.validate_native_assembly_discovery(changed, parser, renderer)
+
+    def test_wrong_renderer_control_keeps_the_parser_and_every_original_unchanged(self):
+        renderer = self.inspect()
+        bundle = self.root / "bundle.json"
+        helpers = [{"selector": integration.NATIVE_ASSEMBLY_SELECTOR,
+                    "manifest_path": "/authored-parser-fixture/manifest.json", "manifest_sha256": "c" * 64},
+                   {key: renderer[key] for key in ("selector", "manifest_path", "manifest_sha256")}]
+        selected = {"schema": "hepta.hia.native-helpers.v1", "target": "linux-x86_64-lp64",
+                    "abi": "hia-byte-six-argument-v1", "helpers": helpers}
+        integration.write_json(bundle, selected)
+        config = {"hia_worker": {"worker_sha256": "d" * 64, "backend_sha256": "e" * 64,
+            "catalog_sha256": "f" * 64, "native_helpers_manifest": str(bundle),
+            "native_helpers_sha256": integration.digest(bundle)}}
+        originals = {p: p.read_bytes() for p in (bundle, self.directory / "manifest.json", self.image_path)}
+        before = copy.deepcopy(config)
+        path = integration.native_assembly_invalid_image_selection(config, bundle, renderer, self.root)
+        self.assertEqual(path.name, "wrong-native-assembly-renderer-config.json")
+        wrong = json.loads(path.read_bytes())
+        changed_bundle = Path(wrong["hia_worker"]["native_helpers_manifest"])
+        changed = json.loads(changed_bundle.read_bytes())
+        altered = json.loads(Path(changed["helpers"][1]["manifest_path"]).read_bytes())
+        self.assertEqual(config, before)
+        self.assertEqual({p: p.read_bytes() for p in originals}, originals)
+        self.assertEqual(changed["helpers"][0], helpers[0])
+        self.assertEqual(altered["image_path"], str(self.image_path))
+        self.assertNotEqual(altered["image_sha256"], renderer["image_sha256"])
+        self.assertEqual(wrong["hia_worker"]["native_helpers_sha256"], integration.digest(changed_bundle))
+        for name in ("worker_sha256", "backend_sha256", "catalog_sha256"):
+            self.assertEqual(wrong["hia_worker"][name], config["hia_worker"][name])
+
+    def test_renderer_cli_cannot_skip_the_original_parser_scenario(self):
+        arguments = ["--runtime", "/unread-runtime", "--runtime-source", "/unread-source",
+            "--hepta", "/unread-hepta", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", "b" * 40, "--cold-report", "/unread-cold.json",
+            "--output", str(self.root / "must-not-exist"), "--native-assembly-renderer"]
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no process")), \
+                self.assertRaisesRegex(RuntimeError, "retains the explicit native parser"):
+            integration.main(arguments)
+        self.assertFalse((self.root / "must-not-exist").exists())
+
+    def test_rendered_example_keeps_exact_text_core_and_utf8_identity(self):
+        core = {"authored_custody_fixture": "not a program or native execution"}
+        text = "authored canonical text custody fixture #中\n"
+        document = {"schema": "hepta.hia.agent.examples.v1", "core": core, "assembly": text}
+        result = integration.validate_native_assembly_rendered_example(
+            document, expected_core=integration.encoded(core), expected_text=text)
+        self.assertEqual(result["assembly_bytes"], len(text.encode("utf-8")))
+        self.assertEqual(result["assembly_sha256"], sha256(text.encode("utf-8")).hexdigest())
+        for field, value in (("schema", "other"), ("core", {"changed": True}), ("core", []),
+                             ("assembly", text + "\n"), ("assembly", text.encode("utf-8")),
+                             ("assembly", ""), ("assembly", "x" * 1048577)):
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.validate_native_assembly_rendered_example(
+                    {**document, field: value}, expected_core=integration.encoded(core), expected_text=text)
+
+    def test_both_ordinary_routes_select_renderer_and_retained_arm_does_not(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ("hia-common-native-integration.yml", "hia-audited-candidate-integration.yml"):
+            text = (root / ".github/workflows" / name).read_text()
+            self.assertIn("--native-assembly-renderer", text)
+            self.assertLess(text.index("--native-assembly-core"), text.index("--native-assembly-renderer"))
+        retained = (root / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        self.assertNotIn("--native-assembly-renderer", retained)
+        self.assertIn("78dc7aff54ffa76d677ab5e316795b448fb1d78f", retained)
+
+
+class NativeAssemblyPositionAndRefusalControls(unittest.TestCase):
+    def test_paged_map_retains_exact_expanded_origins_source_identity_and_spans(self):
+        nodes = [{"kind": "expanded_value_definition", "path": "function/0/entry/0",
+                  "origin_path": "function/0/argument/0", "start": 10, "end": 14}]
+        mapping = {"schema": "hepta.hia.assembly-source-map.v1", "source_name": "hia://artifact/fixture",
+                   "source_sha256": "a" * 64, "core_sha256": "b" * 64, "nodes": nodes}
+        index = {**mapping, "schema": "hepta.hia.assembly-source-map-index.v1", "complete": True,
+                 "node_count": 1, "pages": [{"uri": "hia://artifact/page", "sha256": "c" * 64}]}
+        index.pop("nodes")
+        pages = [{"source_sha256": "a" * 64, "core_sha256": "b" * 64, "nodes": nodes}]
+        self.assertEqual(integration.validate_native_assembly_positions(index, pages, mapping), mapping)
+        controls = []
+        for field, value in (("complete", False), ("node_count", True), ("source_name", "other"),
+                             ("source_sha256", "f" * 64), ("pages", [])):
+            controls.append(({**copy.deepcopy(index), field: value}, copy.deepcopy(pages)))
+        altered_pages = copy.deepcopy(pages)
+        altered_pages[0]["nodes"][0]["origin_path"] = "different/formal"
+        controls.append((copy.deepcopy(index), altered_pages))
+        altered_pages = copy.deepcopy(pages)
+        altered_pages[0]["nodes"][0]["start"] += 1
+        controls.append((copy.deepcopy(index), altered_pages))
+        controls.append((copy.deepcopy(index), [{**copy.deepcopy(pages[0]), "core_sha256": "f" * 64}]))
+        for changed_index, changed_pages in controls:
+            with self.subTest(index=changed_index, pages=changed_pages), self.assertRaises(RuntimeError):
+                integration.validate_native_assembly_positions(changed_index, changed_pages, mapping)
+
+    def test_no_fallback_evidence_requires_the_original_failed_worker_and_exact_image_error(self):
+        response = {"status": "unknown", "error": {"retry_action": "observe_original"},
+                    "operation": {"job_id": "original-job"}}
+        status = {"job_id": "original-job", "state": "failed", "exit_code": 2,
+                  "terminal_publication_confirmed": True}
+        diagnostic = b"native helper executable identity mismatch\n"
+        capture = {"job_id": "original-job", "status": "COMPLETE", "streams": {
+            "stdout": {"retained_bytes": 0, "sha256": sha256(b"").hexdigest()},
+            "stderr": {"retained_bytes": len(diagnostic), "sha256": sha256(diagnostic).hexdigest()}}}
+        integration.validate_native_assembly_image_refusal(response, status, capture, diagnostic)
+        controls = [(dict(response, status="completed"), status, capture, diagnostic),
+                    (dict(response, error={"retry_action": "correct_input"}), status, capture, diagnostic),
+                    (response, dict(status, job_id="replacement"), capture, diagnostic),
+                    (response, dict(status, state="succeeded"), capture, diagnostic),
+                    (response, dict(status, exit_code=True), capture, diagnostic),
+                    (response, dict(status, terminal_publication_confirmed=False), capture, diagnostic),
+                    (response, status, dict(capture, job_id="replacement"), diagnostic),
+                    (response, status, dict(capture, status="BOUNDED_PREFIX"), diagnostic),
+                    (response, status, dict(capture, streams={"stdout": {"retained_bytes": 1}}), diagnostic),
+                    (response, status, capture, diagnostic + b"changed after capture"),
+                    (response, status, capture, b"unrelated process failure")]
+        for row in controls:
+            with self.subTest(row=row), self.assertRaises(RuntimeError):
+                integration.validate_native_assembly_image_refusal(*row)
+
+    def test_frontend_selection_is_explicit_only_in_the_current_ordinary_mcp_routes(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ("hia-common-native-integration.yml", "hia-audited-candidate-integration.yml"):
+            text = (root / ".github/workflows" / name).read_text()
+            self.assertIn("tests/hia_native_helper_mcp_integration.py \\\n            --native-assembly-core \\\n", text)
+        retained = (root / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        self.assertNotIn("--native-assembly-core", retained)
+        self.assertIn("78dc7aff54ffa76d677ab5e316795b448fb1d78f", retained)
+
+
+class NativeWorkerOriginalCustodyControls(unittest.TestCase):
+    """Actual inert files and strict metadata bindings; never a product launch."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        source = Path(__file__).with_name("hia_complete_pipeline_prepared_context.py")
+        spec = importlib.util.spec_from_file_location("native_worker_custody_controls", source)
+        self.custody = importlib.util.module_from_spec(spec)
+        exec(compile(source.read_bytes(), str(source), "exec"), self.custody.__dict__)
+        self.pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64,
+                     "catalog_sha256": "3" * 64, "native_helpers_sha256": "4" * 64}
+        self.profile = {"host": "loopback", "python_executable": "/usr/bin/python3",
+            "working_directory": str(self.root / "source"), "state_root": str(self.root / "state"),
+            "artifact_roots": [str(self.root / "inputs")], **self.pins,
+            "native_helpers_manifest": str(self.root / "bundle.json"),
+            "timeout_seconds": 120, "memory_max_bytes": 1073741824}
+        self.extra_args = ["--native-helpers-manifest", self.profile["native_helpers_manifest"],
+                           "--expected-native-helpers-sha256", self.pins["native_helpers_sha256"]]
+        self.config = {"state_dir": str(self.root / "controller"), "hia_worker": self.profile,
+            "hosts": {"loopback": {"ssh_target": "ssh://fixture@127.0.0.1:22001",
+                "remote_state_dir": str(self.root / "remote"), "execution_mode": "operator",
+                "platform": "linux", "allow_job_network": True, "allow_detached_fallback": False}}}
+        self.output = self.root / "captured"
+        self.output.mkdir(mode=0o700)
+        self.original = {"tool": "hia_verify", "arguments": {"request_key": "fixture/证明"},
+            "response": {"status": "completed", "result": {"inert": True}}}
+        self.build_originals()
+
+    @staticmethod
+    def wire(value):
+        return (json.dumps(value, sort_keys=True, separators=(",", ":"),
+                           ensure_ascii=False, allow_nan=False) + "\n").encode()
+
+    @staticmethod
+    def put(path, raw):
+        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        path.write_bytes(raw)
+        path.chmod(0o600)
+
+    def build_originals(self):
+        body = {"schema": "hia-agent-worker-request-v1", "tool": self.original["tool"],
+            "arguments": copy.deepcopy(self.original["arguments"]),
+            "profile_sha256": sha256(self.wire(self.profile)[:-1]).hexdigest(),
+            "catalog_sha256": self.pins["catalog_sha256"]}
+        request_sha = sha256(self.wire(body)[:-1]).hexdigest()
+        self.request = {**body, "request_sha256": request_sha}
+        identity = ({"tool": self.original["tool"], "readonly_request_sha256": request_sha}
+                    if self.original["tool"] == "hia_describe" else
+                    {"tool": self.original["tool"], "key": self.original["arguments"].get("request_key")})
+        self.owner = {"id": "inert-original-owner", "host": "loopback", "execution_mode": "operator",
+            "system_jobctl": False, "created_unix_ms": 12345, "request_fingerprint": 23,
+            "launch_error": None,
+            "idempotency_key": "hia-agent-" + sha256(self.wire(identity)[:-1]).hexdigest(),
+            "launch_state": "launched", "executable": self.profile["python_executable"],
+            "cwd": self.profile["working_directory"], "unit": "inert-unit",
+            "ssh_target": self.config["hosts"]["loopback"]["ssh_target"],
+            "args": ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
+                "--state-root", self.profile["state_root"],
+                "--expected-worker-sha256", self.pins["worker_sha256"],
+                "--expected-backend-sha256", self.pins["backend_sha256"],
+                "--expected-catalog-sha256", self.pins["catalog_sha256"],
+                "--artifact-root", self.profile["artifact_roots"][0], *self.extra_args,
+                "--request-json-stdin"]}
+        self.owner_path = Path(self.config["state_dir"]) / "jobs" / (self.owner["id"] + ".json")
+        self.remote = Path(self.config["hosts"]["loopback"]["remote_state_dir"]) / "jobs" / self.owner["id"]
+        self.owner["remote_job_dir"] = str(self.remote)
+        self.process = {"job_id": self.owner["id"], "job_dir": str(self.remote),
+            "stdin_path": str(self.remote / "stdin.bin"), "unit": self.owner["unit"],
+            "launch_nonce": "5" * 32, "terminal_publication_protocol": 1,
+            "platform": "linux", "execution_mode": "operator",
+            "executable": self.owner["executable"], "args": list(self.owner["args"]),
+            "cwd": self.owner["cwd"], "env": {"LC_ALL": "C.UTF-8",
+                "HIA_TRANSPORT_ARGUMENTS_SHA256": sha256(self.wire(self.original["arguments"])[:-1]).hexdigest()},
+            "timeout_seconds": 120, "memory_max_bytes": 1073741824,
+            "cpu_quota_percent": 100, "nice": 0, "allowed_cwd_prefixes": [],
+            "allow_job_network": True, "allow_detached_fallback": False,
+            "default_cwd": str(self.root)}
+        self.owner["env_keys"] = sorted(self.process["env"])
+        self.rebind_process()
+        self.worker = {"schema": "hia-agent-worker-report-v1", "complete": True,
+            "tool": body["tool"], "request_sha256": request_sha,
+            "profile_sha256": body["profile_sha256"], **self.pins,
+            "response": copy.deepcopy(self.original["response"])}
+        stdout = self.wire(self.worker)
+        self.status = {"job_id": self.owner["id"], "state": "succeeded", "exit_code": 0,
+            "launch_nonce": self.process["launch_nonce"], "terminal_publication_protocol": 1,
+            "terminal_publication_confirmed": True, "output_complete": True, "output_durable": True,
+            "automatic_retry": False, "cancelled": False, "timed_out": False,
+            "log_synced": {"stdout": True, "stderr": True},
+            "log_truncated": {"stdout": False, "stderr": False},
+            "log_errors": {"stdout": None, "stderr": None},
+            "log_bytes": {"stdout": {"seen": len(stdout), "stored": len(stdout)},
+                          "stderr": {"seen": 0, "stored": 0}}}
+        self.captured = {"owner": self.owner, "status": self.status, "worker": self.worker,
+            "capture": {"job_id": self.owner["id"], "status": "COMPLETE", "streams": {
+                "stdout": {"path": "original.stdout", "retained_bytes": len(stdout),
+                           "sha256": sha256(stdout).hexdigest()},
+                "stderr": {"path": "original.stderr", "retained_bytes": 0,
+                           "sha256": sha256(b"").hexdigest()}}}}
+        self.write_originals()
+
+    def rebind_process(self):
+        bound = {key: self.process[key] for key in ("args", "cpu_quota_percent", "cwd", "env",
+            "executable", "memory_max_bytes", "nice", "timeout_seconds")}
+        bound.update(host="loopback", stdin=self.wire(self.request).decode())
+        self.process["request_digest"] = self.owner["request_digest"] = sha256(self.wire(bound)[:-1]).hexdigest()
+        self.process["request_fingerprint"] = self.process["request_digest"]
+
+    def write_originals(self):
+        for path, raw in ((self.owner_path, self.wire(self.owner)),
+                (self.remote / "stdin.bin", self.wire(self.request)),
+                (self.remote / "request.json", self.wire(self.process)),
+                (self.output / "original.stdout", self.wire(self.worker)),
+                (self.output / "original.stderr", b"")):
+            self.put(path, raw)
+
+    def retain(self, **kwargs):
+        with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("no product or subprocess")):
+            return self.custody.retain_module_worker(
+                self.config, self.original, self.pins, self.captured, self.output, **kwargs)
+
+    def test_actual_inert_original_files_are_kept_byte_for_byte_without_product_calls(self):
+        originals = {"owner-record.json": self.owner_path.read_bytes(),
+            "request.stdin.bin": (self.remote / "stdin.bin").read_bytes(),
+            "process-request.json": (self.remote / "request.json").read_bytes(),
+            "terminal-observation.json": self.wire(self.status)}
+        self.retain()
+        for name, raw in originals.items():
+            self.assertEqual((self.output / name).read_bytes(), raw)
+        self.assertFalse((self.output / "prepared-context.json").exists())
+        self.assertFalse((self.output / "terminal-after-restart.json").exists())
+
+    def test_readonly_discovery_keeps_its_original_unkeyed_identity(self):
+        self.original = {"tool": "hia_describe", "arguments": {"section": "examples"},
+                         "response": {"status": "completed", "result": {"inert": True}}}
+        self.build_originals()
+        self.retain()
+        self.assertNotIn("request_key", json.loads((self.output / "request.stdin.bin").read_bytes())["arguments"])
+        for tool, arguments in (("hia_describe", {"request_key": "illegal"}),
+                                ("hia_verify", {}), ("hia_verify", {"request_key": 1})):
+            with self.subTest(tool=tool, arguments=arguments):
+                self.setUp()
+                self.original.update(tool=tool, arguments=arguments)
+                self.build_originals()
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.assertFalse((self.output / "owner-record.json").exists())
+
+    def test_successful_process_can_keep_the_exact_expected_rejected_business_result(self):
+        for code in ("E_HIA_ASSEMBLY", "E_HIA_CALL"):
+            with self.subTest(code=code):
+                self.setUp()
+                self.original.update(tool="hia_candidate", response={"status": "rejected", "error": {"code": code}})
+                self.build_originals()
+                self.retain()
+                self.assertEqual(json.loads((self.output / "original.stdout").read_bytes())["response"],
+                                 self.original["response"])
+                self.assertEqual(json.loads((self.output / "terminal-observation.json").read_bytes())["exit_code"], 0)
+
+    def test_current_hosted_owner_and_typed_module_profiles_keep_their_explicit_argv(self):
+        selections = [
+            ({"selfhost_module_profile": "module-built-classic-v9-generational-native-core-object-development-v1"},
+             ["--selfhost-module-profile", "module-built-classic-v9-generational-native-core-object-development-v1"]),
+            ({"hosted_scalar_object_profile": "hosted-arm64-scalar-object-v1"},
+             ["--hosted-scalar-object-profile", "hosted-arm64-scalar-object-v1"]),
+            ({"hosted_scalar_object_proof_profile": "hosted-arm64-scalar-object-proof-v1"},
+             ["--hosted-scalar-object-proof-profile", "hosted-arm64-scalar-object-proof-v1"]),
+            ({"hosted_scalar_object_owner_profile": "native-arm64-owner-v1",
+              "hosted_scalar_object_lowering_manifest": "/inert/lower.json",
+              "hosted_scalar_object_lowering_manifest_sha256": "6" * 64,
+              "hosted_scalar_object_container_manifest": "/inert/container.json",
+              "hosted_scalar_object_container_manifest_sha256": "7" * 64},
+             ["--hosted-scalar-object-owner-profile", "native-arm64-owner-v1",
+              "--hosted-scalar-object-lowering-manifest", "/inert/lower.json",
+              "--hosted-scalar-object-lowering-manifest-sha256", "6" * 64,
+              "--hosted-scalar-object-container-manifest", "/inert/container.json",
+              "--hosted-scalar-object-container-manifest-sha256", "7" * 64]),
+            ({"typed_scalar_workspace_profile": "typed-scalar-workspace-v1",
+              "typed_scalar_workspace_graph_manifest": "/inert/graph.json",
+              "typed_scalar_workspace_graph_manifest_sha256": "6" * 64},
+             ["--typed-scalar-workspace-profile", "typed-scalar-workspace-v1",
+              "--typed-scalar-workspace-graph-manifest", "/inert/graph.json",
+              "--typed-scalar-workspace-graph-manifest-sha256", "6" * 64])]
+        for fields, args in selections:
+            with self.subTest(fields=fields):
+                self.setUp()
+                self.profile.pop("native_helpers_manifest")
+                self.profile.pop("native_helpers_sha256")
+                self.pins.pop("native_helpers_sha256")
+                self.profile.update(fields)
+                self.extra_args = args
+                self.original["tool"] = "hia_emit"
+                self.build_originals()
+                self.retain()
+
+    def test_rehashed_process_cannot_change_selected_argv_environment_or_limits(self):
+        changes = [lambda: self.process.update(timeout_seconds=121),
+            lambda: self.process.update(memory_max_bytes=1073741825),
+            lambda: self.process.update(cpu_quota_percent=101), lambda: self.process.update(nice=1),
+            lambda: self.process["env"].update(PRIVATE_SECRET="must-not-be-retained"),
+            lambda: self.process["args"].extend(["--unexpected", "selection"]),
+            lambda: self.owner.update(ssh_target="another-host"),
+            lambda: self.process.update(cwd="/different/source"),
+            lambda: self.process.update(stdin="unbound inline bytes"),
+            lambda: self.owner.update(private_key="must-not-be-retained"),
+            lambda: self.process.update(default_cwd="relative"),
+            lambda: self.process.update(allow_job_network=False),
+            lambda: self.process.update(allow_detached_fallback=True),
+            lambda: self.process.update(allowed_cwd_prefixes=["/different"]),
+            lambda: self.owner.update(system_jobctl=True),
+            lambda: self.owner.update(launch_error="unexpected")]
+        for change in changes:
+            with self.subTest(change=change):
+                self.setUp();change();self.rebind_process();self.write_originals()
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.assertFalse((self.output / "owner-record.json").exists())
+
+    def test_changed_owner_stdin_process_and_request_digest_are_not_originals(self):
+        changes = [lambda: self.owner.update(idempotency_key="hia-agent-" + "0" * 64),
+            lambda: self.owner.update(remote_job_dir=str(self.root / "foreign")),
+            lambda: self.request["arguments"].update(request_key="replacement"),
+            lambda: self.request.update(request_sha256="0" * 64),
+            lambda: self.process.update(job_id="replacement"),
+            lambda: self.process.update(stdin_path=str(self.root / "foreign")),
+            lambda: self.process.update(request_digest="0" * 64),
+            lambda: self.owner.update(request_digest="0" * 64)]
+        for change in changes:
+            with self.subTest(change=change):
+                self.setUp();change();self.write_originals()
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.assertFalse((self.output / "owner-record.json").exists())
+
+    def test_original_nonce_and_complete_durable_terminal_are_mandatory(self):
+        for key, value in (("launch_nonce", "6" * 32), ("terminal_publication_protocol", True),
+                ("terminal_publication_confirmed", False), ("output_complete", False),
+                ("output_durable", False), ("automatic_retry", True), ("cancelled", True),
+                ("timed_out", True), ("exit_code", False), ("state", "running")):
+            with self.subTest(key=key):
+                self.setUp();self.status[key] = value
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.assertFalse((self.output / "owner-record.json").exists())
+        self.setUp();self.status["log_bytes"]["stdout"]["seen"] += 1
+        with self.assertRaises(RuntimeError):
+            self.retain()
+        for value in (False, 0.0):
+            with self.subTest(log_size=value):
+                self.setUp();self.status["log_bytes"]["stderr"]["stored"] = value
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+
+    def test_unsafe_files_changed_originals_and_existing_outputs_remain_refused(self):
+        for kind in ("symlink", "hardlink", "writable", "changed-owner"):
+            with self.subTest(kind=kind):
+                self.setUp()
+                if kind == "symlink":
+                    foreign = self.root / "foreign.json";foreign.write_bytes(self.owner_path.read_bytes())
+                    self.owner_path.unlink();self.owner_path.symlink_to(foreign)
+                elif kind == "hardlink":
+                    import os
+                    os.link(self.owner_path, self.root / "another-link")
+                elif kind == "writable":
+                    self.owner_path.chmod(0o620)
+                else:
+                    self.owner_path.write_bytes(self.wire({**self.owner, "unit": "changed"}))
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.assertFalse((self.output / "owner-record.json").exists())
+        self.setUp()
+        sentinel = self.output / "owner-record.json";self.put(sentinel, b"existing original\n")
+        with self.assertRaises(FileExistsError):
+            self.retain()
+        self.assertEqual(sentinel.read_bytes(), b"existing original\n")
+
+    def test_after_restart_uses_existing_originals_and_never_creates_an_observation(self):
+        self.retain()
+        original = (self.output / "terminal-observation.json").read_bytes()
+        after = {**self.status, "at_unix_ms": 12345}
+        self.retain(terminal_after_restart=after)
+        self.assertEqual((self.output / "terminal-after-restart.json").read_bytes(), self.wire(after))
+        self.assertEqual((self.output / "terminal-observation.json").read_bytes(), original)
+        self.setUp();self.retain()
+        with self.assertRaises(RuntimeError):
+            self.retain(terminal_after_restart={**self.status, "launch_nonce": "6" * 32})
+        self.assertFalse((self.output / "terminal-after-restart.json").exists())
+        self.setUp();self.retain();self.process["launch_nonce"] = "6" * 32;self.write_originals()
+        with self.assertRaises(RuntimeError):
+            self.retain(terminal_after_restart={**self.status, "launch_nonce": "6" * 32})
+        self.assertFalse((self.output / "terminal-after-restart.json").exists())
+
+    def test_explicit_callback_runs_after_original_checks_with_no_new_rpc(self):
+        fixture = SharedWorkerReportControls()
+        fixture.setUp();self.addCleanup(fixture.doCleanups)
+        written(fixture.stdout, fixture.worker)
+        callback = SimpleNamespace(retain_module_worker=mock.Mock())
+        with (mock.patch.object(integration, "job_ids", return_value=["fixture-job"]),
+              mock.patch.object(integration, "generic_call", return_value=fixture.status) as status,
+              mock.patch.object(integration, "retain_failed_worker_output", return_value=fixture.capture)):
+            result = integration.retain_selected_worker_report(None, fixture.config, fixture.original,
+                fixture.pins, fixture.root, None, custody=callback)
+        self.assertEqual(status.call_count, 1)
+        self.assertEqual(set(result), {"owner", "status", "capture", "worker"})
+        callback.retain_module_worker.assert_called_once_with(fixture.config, fixture.original,
+            fixture.pins, result, fixture.root / "selfhost-shared-worker-output")
+        callback.retain_module_worker.reset_mock()
+        fixture.worker["request_sha256"] = "0" * 64;written(fixture.stdout, fixture.worker)
+        with (mock.patch.object(integration, "job_ids", return_value=["fixture-job"]),
+              mock.patch.object(integration, "generic_call", return_value=fixture.status),
+              mock.patch.object(integration, "retain_failed_worker_output", return_value=fixture.capture),
+              self.assertRaises(RuntimeError)):
+            integration.retain_selected_worker_report(None, fixture.config, fixture.original,
+                fixture.pins, fixture.root, None, custody=callback)
+        callback.retain_module_worker.assert_not_called()
+
+    def test_custody_module_is_git_admitted_without_loader_cache_fallback(self):
+        source = self.root / "repository";directory = source / "tests";directory.mkdir(parents=True)
+        selected = directory / "hia_complete_pipeline_prepared_context.py"
+        self.put(selected, Path(self.custody.__file__).read_bytes())
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(source), *args], stderr=subprocess.STDOUT)
+        git("init", "-q", "--template=", "--initial-branch=fixture")
+        git("add", "tests")
+        git("-c", "user.name=Custody control", "-c", "user.email=fixture@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "-qm", "inert custody source")
+        with mock.patch("importlib.machinery.SourceFileLoader.exec_module",
+                        side_effect=AssertionError("no loader cache")):
+            loaded = integration.load_reviewed_worker_custody(source)
+        self.assertTrue(callable(loaded.retain_module_worker))
+        git("update-index", "--assume-unchanged", "tests/hia_complete_pipeline_prepared_context.py")
+        selected.write_bytes(b"raise AssertionError('changed source must not run')\n")
+        self.assertEqual(git("status", "--porcelain"), b"")
+        with self.assertRaisesRegex(RuntimeError, "custody support differs from current Git"):
+            integration.load_reviewed_worker_custody(source)
 
 
 if __name__ == "__main__":

@@ -778,6 +778,7 @@ fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
 	for format in [
 		"hia-asm.v1",
 		"hia-asm.v2",
+		"hia-asm.v3",
 		"core-json",
 		"typed-workspace-json.v3",
 		"typed-workspace-json.v6",

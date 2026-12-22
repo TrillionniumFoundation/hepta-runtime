@@ -135,7 +135,7 @@ def installation_command(python, hepta, selection):
 
 
 def load_reviewed_support(runtime_source, expected, *, include_object_consumer=False,
-                          include_prepared_context=False):
+                          include_prepared_context=False, include_assembly_handoff=False):
     require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
     actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
         "rev-parse", "HEAD"], text=True, timeout=10).strip()
@@ -147,10 +147,16 @@ def load_reviewed_support(runtime_source, expected, *, include_object_consumer=F
     admitted = {}
     consumer = driver.with_name("hia_complete_pipeline_object_consumer.py")
     prepared = driver.with_name("hia_complete_pipeline_prepared_context.py")
-    require(type(include_object_consumer) is bool and type(include_prepared_context) is bool,
+    handoff = driver.with_name("hia_assembly_pipeline_handoff.py")
+    require(type(include_object_consumer) is bool and type(include_prepared_context) is bool
+            and type(include_assembly_handoff) is bool,
             "explicit consumer and continuation selection required")
+    # A separate assembly handoff also retains its actual Worker originals.
+    # Creating or consuming a prepared continuation keeps its explicit flags.
+    retain_worker_originals = include_prepared_context or include_assembly_handoff
     for path in ((driver, support) + ((consumer,) if include_object_consumer else ())
-                 + ((prepared,) if include_prepared_context else ())):
+                 + ((prepared,) if retain_worker_originals else ())
+                 + ((handoff,) if include_assembly_handoff else ())):
         require(not path.is_symlink(), "qualification code cannot be a symlink")
         name = path.relative_to(runtime_source).as_posix()
         tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
@@ -168,10 +174,14 @@ def load_reviewed_support(runtime_source, expected, *, include_object_consumer=F
     exec(compile(admitted[support], str(support), "exec"), module.__dict__)
     if include_object_consumer:
         module.reviewed_object_consumer_source = admitted[consumer]
-    if include_prepared_context:
+    if retain_worker_originals:
         spec = importlib.util.spec_from_file_location("hia_pipeline_prepared_context", prepared)
         module.prepared_context = importlib.util.module_from_spec(spec)
         exec(compile(admitted[prepared], str(prepared), "exec"), module.prepared_context.__dict__)
+    if include_assembly_handoff:
+        spec = importlib.util.spec_from_file_location("hia_assembly_pipeline_handoff", handoff)
+        module.assembly_handoff = importlib.util.module_from_spec(spec)
+        exec(compile(admitted[handoff], str(handoff), "exec"), module.assembly_handoff.__dict__)
     return module
 
 
@@ -364,17 +374,24 @@ class ToolReadback:
         return decode_json(self.read(ref, label))
 
 
-def scene_inputs(examples, object_consumer=None):
+def scene_inputs(examples, object_consumer=None, assembly_handoff=None):
     """Keep the compile-only workload entry bound to the selected Core."""
+    require(assembly_handoff is None or object_consumer is not None,
+            "assembly handoff requires the original reviewed object consumer")
     if object_consumer is None:
         return encoded(examples["core"]), examples["workload"]
     core = object_consumer.fixture()
     workload = {**examples["workload"], "entry": core["exports"][0]}
-    return encoded(core), workload
+    raw = encoded(core)
+    if assembly_handoff is not None:
+        assembly_handoff.check_preserved()
+        require(assembly_handoff.core == raw, "assembly handoff changed the original reviewed fixture")
+        raw = assembly_handoff.core
+    return raw, workload
 
 
 def run_scene(session, *, selection, originals, sources, pins, output, jobs, object_consumer=None,
-              prepared_context=None):
+              prepared_context=None, assembly_handoff=None):
     client, readback = session.client, ToolReadback(session, output, prepared_context)
     manifest = readback.json(session.discovery["manifest"], "manifest")
     require(manifest == session.manifest and manifest["installation"] == pins,
@@ -394,7 +411,7 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs, obj
             and examples.get("target_executed") is False, "issued example differs from source-object scope")
     # Upload inputs before starting the fixed context clock. Bulk readback is
     # after context-bound calls; no deadline is edited, suspended or replenished.
-    raw_core, workload = scene_inputs(examples, object_consumer)
+    raw_core, workload = scene_inputs(examples, object_consumer, assembly_handoff)
     source = session.artifact(raw_core.decode("utf-8"))
     context_result = session.freeze(workload, objective=examples["objective"],
         budget={"max_candidates": 16, "max_model_tokens": 0,
@@ -456,6 +473,10 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs, obj
             "context changed the existing source/native budgets or acquired execution authority")
     canonical = readback.read(candidate, "canonical-core")
     require(readback.read(source, "original-core") == raw_core, "original Core input changed")
+    if assembly_handoff is not None:
+        require(canonical == raw_core == assembly_handoff.core
+                and source["sha256"] == candidate["sha256"] == assembly_handoff.observation["core_sha256"],
+                "second MCP input or candidate differs from the first canonical Core")
     diagnostic = readback.json(admitted["diagnostics"], "candidate-diagnostic")
     binding_ref = diagnostic["complete_pipeline_binding"]
     binding = readback.json(binding_ref, "candidate-binding")
@@ -489,6 +510,10 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs, obj
     scene = {"original_calls": original_calls, "refusals": refusals, "readback": readback.rows,
         "source_binding": source_binding, "candidate_binding": binding, "inner_receipt": inner,
         "generated_object_executed": False, "inner_limitations_preserved": True}
+    if assembly_handoff is not None:
+        scene["assembly_handoff"] = {**assembly_handoff.summary(), "second_input": source,
+            "second_candidate": candidate, "second_profile": PROFILE,
+            "canonical_Core_transferred_unchanged": True}
     if object_consumer is not None:
         scene["external_object_consumer"] = object_consumer.consume(core=decode_json(canonical),
             files=files, candidate=candidate, installation=pins)
@@ -509,6 +534,9 @@ def main(argv=None):
     parser.add_argument("--existing-dev-root", type=Path)
     parser.add_argument("--execute-reviewed-object", action="store_true",
         help="separately consume the reviewed loop/call fixture with the same-source HIA linker")
+    parser.add_argument("--assembly-core-handoff", type=Path,
+        help="read the original native-assembly qualifier's sealed fixture into a separate MCP worker")
+    parser.add_argument("--expected-assembly-core-handoff-sha256")
     continuation = parser.add_mutually_exclusive_group()
     continuation.add_argument("--prepare-reviewed-continuation", action="store_true",
         help="seal the successful default scene's original producer bytes for a later reviewed scene")
@@ -521,6 +549,10 @@ def main(argv=None):
     require((args.prepared_context is not None) == (args.expected_prepared_context_sha256 is not None)
             and (args.prepared_context is None or args.execute_reviewed_object),
             "prepared continuation requires its original SHA256 and the reviewed object consumer")
+    require((args.assembly_core_handoff is not None) == (args.expected_assembly_core_handoff_sha256 is not None)
+            and (args.assembly_core_handoff is None or args.execute_reviewed_object
+                 and args.prepared_context is None and not args.prepare_reviewed_continuation),
+            "assembly handoff requires its original SHA256 and a separate reviewed consumer scene")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
     workspace = environment_workspace(args, os.environ)
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
@@ -535,6 +567,7 @@ def main(argv=None):
     inputs.mkdir(mode=0o700)
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
     support = ssh = transport = client = journal = object_consumer = prepared_context = None
+    assembly_handoff = None
     continuation_module = None
     report = {"schema": "hepta.runtime.complete-pipeline-source-mcp.v1", "status": "STARTED", "checks": {},
         "environment_profile": args.environment_profile,
@@ -580,7 +613,8 @@ def main(argv=None):
         save()
         support = load_reviewed_support(runtime_source, args.expected_runtime_source,
             include_object_consumer=args.execute_reviewed_object,
-            include_prepared_context=args.prepare_reviewed_continuation or args.prepared_context is not None)
+            include_prepared_context=args.prepare_reviewed_continuation or args.prepared_context is not None,
+            include_assembly_handoff=args.assembly_core_handoff is not None)
         continuation_module = getattr(support, "prepared_context", None)
         journal = (output / "calls.jsonl").open("xb")
         report["sources"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
@@ -654,6 +688,22 @@ def main(argv=None):
             check_sources()
             report["checks"]["same_source_HIA_static_linker_and_independent_Core_controls"] = True
             save()
+        if args.assembly_core_handoff is not None:
+            require(args.assembly_core_handoff.is_absolute()
+                    and args.assembly_core_handoff.is_relative_to(workspace)
+                    and not args.assembly_core_handoff.is_relative_to(output),
+                    "assembly handoff must remain a distinct original in the selected workspace")
+            from hepta.hia_agent_assembly import assemble_program_with_map
+            handoff_module = support.assembly_handoff
+            origins = handoff_module.origin_binding(report, cold_raw=cold_raw,
+                native_sources={name: (hepta / name).read_bytes()
+                                for name in handoff_module.NATIVE_SOURCES.values()})
+            assembly_handoff = handoff_module.ReviewedHandoff(args.assembly_core_handoff,
+                args.expected_assembly_core_handoff_sha256, expected_origins=origins,
+                expected_core=encoded(object_consumer.fixture()), assemble_with_map=assemble_program_with_map)
+            report["assembly_handoff"] = assembly_handoff.summary()
+            report["checks"]["original_assembly_Core_positions_request_worker_and_source_pair"] = True
+            save()
         if args.environment_profile == GITHUB_ENVIRONMENT:
             ssh = support.DisposableSSH(private, output, environment)
             ssh.start()
@@ -691,7 +741,7 @@ def main(argv=None):
         session = Session(client, prefix="complete-pipeline-source")
         scene = run_scene(session, selection=selection, originals=originals, sources=sources,
             pins=pins, output=output, jobs=lambda: support.job_ids(transport, journal),
-            object_consumer=object_consumer, prepared_context=prepared_context)
+            object_consumer=object_consumer, prepared_context=prepared_context, assembly_handoff=assembly_handoff)
         report["scene"] = scene
         report["checks"]["actual_MCP_candidate_Core_proof_native_object_and_complete_originals"] = True
         if object_consumer is not None:
@@ -703,6 +753,14 @@ def main(argv=None):
         require(len({item["owner"]["id"] for item in captures.values()}) == 3,
                 "candidate, Core proof and emission lost their three original owners")
         report["original_workers"] = captures
+        if assembly_handoff is not None:
+            require(assembly_handoff.observation["first_job_id"] not in {
+                        item["owner"]["id"] for item in captures.values()}
+                    and digest(encoded(config["hia_worker"])) != assembly_handoff.observation["first_profile_sha256"]
+                    and "native_helpers_sha256" not in pins
+                    and not any(key.startswith("native_helpers_") for key in config["hia_worker"]),
+                    "assembly and complete-pipeline profiles must retain their separate original workers")
+            report["checks"]["two_distinct_original_MCP_profiles_and_unchanged_Core_handoff"] = True
         if continuation_module is not None:
             for row in scene["original_calls"]:
                 continuation_module.retain_worker(sys.modules[__name__], config, row, pins,
@@ -736,6 +794,9 @@ def main(argv=None):
                                    "hepta": support.source_identity(hepta, args.expected_hepta_source)}
         require(report["sources_after"] == report["sources"], "qualification source identity changed")
         report["checks"]["fixed_sources_and_original_inputs_preserved"] = True
+        if assembly_handoff is not None:
+            assembly_handoff.check_preserved()
+            report["checks"]["original_assembly_handoff_preserved_after_second_worker_restart"] = True
         if prepared_context is not None:
             prepared_context.check_preserved()
             require(digest(runtime.read_bytes()) == report["runtime_binary_sha256"],

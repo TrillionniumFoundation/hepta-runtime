@@ -2,18 +2,107 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`. This exact source contains the default 451,075-byte catalog
+`876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
-The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
+The earlier aeab93f55ee1273d977902dd2aaadb095b7bfb2c source is the real merge of guarded pipeline identity
+`cb91e2e3d986b6d9beddf380e426f6d2e21638b3` and four-platform scalar support
+`18828b20d868320684f6bb695b1c32036a2f322c`, with tree
+`4ef1975d72602eb7fe8fd9df3c7c3efd1d7fc904`. Its capability contract is generated
+from the combined source. The immediately preceding active pin was
+`dc4ef3dd1f170ed91e694897f883c5cc8f971d99`; all existing results remain attached
+to their original exact source pair. The merged source and this Runtime
+revision require their own cold, installed, MCP, consumer and platform results.
+The catalog and the declared backend/proof permissions are unchanged by this
+source selection.
+
+The preceding fixed source `7c7865e98f62d89210e7f9c83ab0921cab3ebebf` is the real merge of the qualified development source
+`f9885db8c7fd729f8546391291c6729f9c67681d` and reviewed main
+`07f621e3582c2f2704b2183ba85c2e4345752f00`, with tree
+`384a36a8b5989d94efd2a9df7d1252afde341492`. It preserves native provenance,
+checked-release behavior and complete escaped returned-loan source positions,
+and includes structural module origins and final ELF relocatable-object maps.
+Its original workflow retains both parents' source and native controls. The
+earlier `f9885db8c7fd729f8546391291c6729f9c67681d` and
+`e199c04953fab277c8ce7cb98d106d4b0011d196` pairs retain their own original cold,
+formal and MCP results; those results do not qualify this new combined source.
+
+The active joint source `876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`, tree
+`4d9bdfab120fc2dc9422da2d0f27f43d67dd2d8e`, preserves both actual parents
+`7c7865e98f62d89210e7f9c83ab0921cab3ebebf` and
+`d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`. It joins the native v2 and
+returned-loan fixes with M3 generation and its separately selected native Core
+composition. Runtime combines the reviewed release candidate with main
+`b8a4cf5a86c02bc153b885eefc3faac570ea2b33`, retaining every one of main's four
+profile routes and the original 60-minute job limit. A supplemental independent
+fourth-profile job builds its own fresh M0/M3 physical custody. Both jobs use
+the same complete source and identity consumer; neither the source pin nor any
+earlier profile result qualifies either new job. The exact Worker identity is observed from these source
+bytes, while SDK catalog and deployment contract bytes remain unchanged.
+
+`config/hia-source-pair.json` binds the exact catalog, registry, support document
+and actual default Worker discovery for this source. The catalog and deployment
+contract are checked against the full clean source. The checked-release and
+module-core gates remain present. This source and the combined Runtime tree
+require their own cold, native, installed and MCP qualification; source pairing
+and the finite source controls do not transfer any earlier execution result.
+
+This Runtime candidate includes protected task-private Python preparation,
+bounded retention of original ARM business and terminal journals, and typed
+in-process reuse of an already validated initial terminal observation. The final
+owner lookup and every original output-page check remain mandatory. Original
+component and workflow budgets, complete refusal controls and separately pinned
+ARM/Worker target domains remain unchanged.
+
+The earlier ordinary pair selected Hepta
+`caed8dc247bd7af3943b78271f65499e1f2dd053`. Its original outcomes remain
+attached to that source. The current pin includes the native renderer,
+fail-closed parser/renderer selection custody and replay identity checks,
+and their integration with the reviewed main source. The current ordinary
+native integration explicitly selects the assembly-to-Core frontend and the
+canonical assembly renderer through the existing pinned native-helper bundle.
+It builds both helpers only from the matching, completed cold B3, then sends v1
+and v2 imports through actual Runtime MCP and its original SSH workers. It also
+reads the native-rendered example through ordinary `hia_describe`, checks that
+text against the independently hosted renderer and its advertised canonical
+Core, and imports that same text through the selected native parser. These
+observations compare canonical Core and complete source-position pages with the
+independent hosted parser, retain each original worker report, and check syntax
+and Core refusals. An incorrect image digest for each selected helper must
+produce a separate failed original worker without falling back to a hosted
+service; restart observation must retain that same job.
+
+The bundle is an explicit operator selection. Source-position presentation,
+JSON transport and the worker journal remain hosted. These finite observations
+do not establish all-input refinement or whole-worker self-hosting. The ARM
+six-owner and Worker-terminal workflows retain their separate `78dc7aff…` pins
+and original qualification requirements. The ordinary pair does not relabel
+those results. The ARM source-custody gate separately pins the exact shared
+Runtime helper bytes, including optional ordinary-MCP additions; it keeps the
+original six-owner exporter, target consumer, 22 objects, 868 cases per target
+and original budgets. Its dependency regression checks the actual current
+Runtime files and still rejects missing or changed pinned members before
+catalog admission. Every new execution remains pending until its original CI
+gate actually completes; catalog equality alone grants no qualification.
+
+The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md)
+and the fourth [M3 native Core composition](HIA_M3_NATIVE_CORE_MCP.md). Their
+installations, Worker selections and original request identities remain distinct.
+The fourth composition's independent job must produce its own complete original
+M0/M3/Core files; earlier retained objects do not restore physical custody.
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
 historical runs retain their original identity and catalog. The active source
 pin advances with the catalog transition; no old pass qualifies the new pair.
-The preceding `ebe67b7b…d82d106` catalog stays available only for observation of
+The immediately preceding `6b6800f9…b5e18` catalog is retained byte for byte for
+original-owner observation. It retains scalar Core equivalence, scalar-call
+execution and complete-source profiles, while continuing to reject v2 assembly
+imports. The current catalog adds only `hia-asm.v2` to the ordinary candidate
+import formats. It does not enlarge any selected backend or proof domain.
+The earlier `ebe67b7b…d82d106` catalog stays available only for observation of
 already retained original owners, including its original scalar-call execution
 and complete-source profiles. Its proof schema does not acquire the new scalar
 Core equivalence method. The earlier `4a5af01c…98abf` view retains complete-source

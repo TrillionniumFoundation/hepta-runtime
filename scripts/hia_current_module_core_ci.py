@@ -92,7 +92,9 @@ def record(path, limit=8 << 20):
             require(key not in result, "duplicate JSON field")
             result[key] = value
         return result
-    value = json.loads(raw, object_pairs_hook=pairs)
+    def invalid_constant(value):
+        raise ValueError("non-JSON numeric constant: " + value)
+    value = json.loads(raw, object_pairs_hook=pairs, parse_constant=invalid_constant)
     require(type(value) is dict, "JSON record must be an object")
     return value, observation
 
@@ -383,6 +385,42 @@ def require_generation_core_scope(scope):
         "M3 Core must retain its original lineage, native budgets and object-only scope")
 
 
+def require_generation_core_process(owner, folder, source_root, command_tail, *, cwd, child_prefix):
+    """Join one original owner to its original request and fixed source entry."""
+    folder, source_root, cwd = map(Path, (folder, source_root, cwd))
+    require(all(path.is_absolute() and path.resolve(strict=True) == path
+                for path in (folder, source_root, cwd)), "canonical original process paths required")
+    request_path = folder / "owner.json.request.json"
+    physical = original_pin(request_path)
+    request, observation = record(request_path)
+    require(physical["sha256"] == observation["sha256"] and physical["bytes"] == observation["bytes"],
+            "original process request changed during capture")
+    implementation = original_pin(source_root / "tools/hia_selfhost_process_owner.py")
+    command = request.get("command")
+    require(request.get("schema") == "hepta.hia.selfhost-process-owner.v1"
+            and owner.get("request_sha256") == observation["sha256"]
+            and owner.get("subreaper_enabled") is True and owner.get("qualification_started") is True
+            and request.get("implementation_sha256") == owner.get("implementation_sha256") == implementation["sha256"]
+            and type(request.get("parent_pid")) is int and request["parent_pid"] > 0
+            and type(owner.get("parent_pid")) is int and request["parent_pid"] == owner["parent_pid"]
+            and all(type(value.get(key)) is int and value[key] == count
+                    for value in (owner, request) for key, count in (
+                        ("qualification_seconds", 20), ("cleanup_seconds", 3)))
+            and type(request.get("started_ns")) is int and type(request.get("deadline_ns")) is int
+            and request["deadline_ns"] - request["started_ns"] == 20_000_000_000
+            and type(command) is list and command and type(command[0]) is str
+            and Path(command[0]).is_absolute() and command[1:] == command_tail
+            and request.get("cwd") == str(cwd)
+            and request.get("stdout_path") == str(folder / (child_prefix + "stdout.raw"))
+            and request.get("stderr_path") == str(folder / (child_prefix + "stderr.raw"))
+            and request.get("receipt_path") == str(folder / "owner.json")
+            and same_bound_value(request.get("env"), {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C",
+                "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1"}),
+            "original Core process request, command, implementation or fixed deadline differs")
+    require(same_bound_value(original_pin(request_path), physical), "original process request custody changed")
+    return request, {**observation, "identity": physical["identity"]}
+
+
 def generation_core_records(root, selection_path, interrupted):
     selected, selected_observation, m3, lineage, generation = generation_manifest_selection_from_file(selection_path)
     root = Path(root)
@@ -449,6 +487,11 @@ def generation_core_records(root, selection_path, interrupted):
             and owner.get("event_overflow") is False and owner.get("interrupted_signals") == []
             and owner.get("cleanup", {}).get("leader_reaped") is True,
             "original Core owner result must bind its exact receipt bytes and supervisor status")
+    _process, process_observation = require_generation_core_process(owner, root / "native",
+        Path(lineage["baseline"]["root"]), ["-I", "-S", "-B",
+            str(Path(lineage["baseline"]["root"]) / "experiments/hia_compiler_modules_v9_generations/build_core_profile.py"),
+            "--output", str(root / "native"), "--child", "--request-sha256", request_observation["sha256"]],
+        cwd=root / "native", child_prefix="child.")
     require_generation_core_scope(proof.get("scope"))
     require(same_bound_value(proof.get("owner"), captured_owner)
             and proof.get("schema") == result["schema"]
@@ -476,7 +519,8 @@ def generation_core_records(root, selection_path, interrupted):
                 "original Core artifact custody changed")
     return result, proof, native, {"root": str(root), "generation_manifest_selection": selected_observation,
         "result": result_observation, "request": request_observation, "native": native_observation,
-        "core_build": proof_observation, "source_before": before, "source_after": after}
+        "core_build": proof_observation, "source_before": before, "source_after": after,
+        "owner": owner_observation, "process_request": process_observation}
 
 
 def select_generation_core_interruption(root, selection_path, observed_exit_code):
@@ -550,6 +594,87 @@ def select_generation_core_manifest(path, build_report, selection_path, interrup
         "selection_only": True, "mcp_qualification_inherited": False}
 
 
+def generation_core_manifest_selection_from_file(path):
+    selected, observation = record(path)
+    require(selected.get("schema") == "hepta.runtime.current-module-core-manifest-selection.v1"
+            and selected.get("kind") == "generation_core", "actual fourth-profile selection required")
+    current = select_generation_core_manifest(selected["manifest"]["path"], selected["build_report"]["path"],
+        selected["generation_manifest_selection"]["path"], selected["interruption_selection"]["path"])
+    require(same_bound_value(current, selected), "original Core selection changed")
+    return current, observation
+
+
+def select_generation_core_controls(root, selection_path):
+    selected, selection_observation = generation_core_manifest_selection_from_file(selection_path)
+    root = Path(root)
+    require(root.is_absolute() and root.resolve(strict=True) == root, "canonical original Core controls required")
+    proof, _ = record(Path(selected["build_report"]["path"]).parent / "core-build.json")
+    report, report_observation = record(root / "report.json", 64 << 20)
+    before, before_observation = snapshot(root / "source-before.json")
+    after, _ = snapshot(root / "source-after.json")
+    refusals = ("release-claim", "old-M0-Core-profile", "extra-file", "foreign-checkout",
+        "missing-nine-field-custody", "whole-worker-claim", "current-source", "wrong-helper",
+        "cold-substitution", "unknown-owner", "native-window", "full-output-tail")
+    require(report.get("schema") == "hepta.audit.current-v9-generation-native-core-controls.v1"
+            and report.get("status") == "ACTUAL_CURRENT_M3_NATIVE_CORE_CONTROLS_PASS"
+            and report.get("manifest_sha256") == selected["manifest"]["sha256"]
+            and report.get("source_unchanged") is True and report.get("head") == proof["checkout"]["head"]
+            and same_bound_value(report.get("source_checkout"), proof["checkout"])
+            and same_bound_value(report.get("source_checkout_after"), proof["checkout"])
+            and before == after and before_observation["sha256"] == proof["source_map_sha256"]
+            and [item.get("name") for item in report.get("package_positives", [])] == [
+                "original-M3-Core-builder-package", "same-bytes-original-custody-retained"]
+            and [item.get("name") for item in report.get("package_rejections", [])] == list(refusals),
+            "all original Core package controls and unchanged source required")
+    scope = report.get("scope", {})
+    require(scope.get("host_declaration_and_body_functions_forbidden_in_native_cases") is True
+            and all(scope.get(name) is False for name in (
+                "rust_mcp_exercised", "ordinary_worker_exercised", "copied_package_restores_physical_custody",
+                "all_input_refinement_proved"))
+            and all(type(scope.get(name)) is int and scope[name] == count for name, count in {
+                "native_case_wall_seconds": 20, "cleanup_seconds": 3, "generated_object_invocations": 0,
+                "input_bytes_limit": 8388608, "nodes_limit": 262144, "depth_limit": 64,
+                "functions_limit": 1024, "blocks_per_function_limit": 4096}.items()),
+            "original Core controls limits and finite scope required")
+    cases = report.get("native_cases", [])
+    require([item.get("case") for item in cases] == ["words", "complete", "borrowed-export"],
+            "all three original Core cases required")
+    source = Path(proof["checkout"]["root"])
+    originals = []
+    for item in cases:
+        folder = root / ("native-" + item["case"])
+        require(item.get("directory") == folder.name, "original Core case directory differs")
+        owner, owner_observation = record(folder / "owner.json")
+        require_owner(owner, 0, 20)
+        captured = item.get("owner", {})
+        require(type(captured) is dict and set(captured) == set(owner) | {"receipt_sha256", "supervisor_returncode"}
+                and captured.get("receipt_sha256") == owner_observation["sha256"]
+                and type(captured.get("supervisor_returncode")) is int and captured["supervisor_returncode"] == 0
+                and same_bound_value({key: value for key, value in captured.items()
+                    if key not in ("receipt_sha256", "supervisor_returncode")}, owner),
+                "original Core control owner receipt differs")
+        _process, process_observation = require_generation_core_process(owner, folder, source,
+            ["-I", "-S", "-B", str(source / "experiments/hia_compiler_modules_v9_generations/run_core_controls.py"),
+             "--manifest", selected["manifest"]["path"], "--manifest-sha256", selected["manifest"]["sha256"],
+             "--expected-head", proof["checkout"]["head"], "--output", str(folder), "--native-case", item["case"]],
+            cwd=source, child_prefix="")
+        result, result_observation = record(folder / "result.json")
+        require(same_bound_value(item.get("result"), result)
+                and item.get("result_sha256") == result_observation["sha256"]
+                and result.get("status") == "ACTUAL_M3_NATIVE_CORE_CASE_PASS"
+                and result.get("head") == proof["checkout"]["head"] and result.get("case") == item["case"]
+                and result.get("source_map_sha256") == proof["source_map_sha256"]
+                and result.get("manifest_sha256") == selected["manifest"]["sha256"]
+                and result.get("source_unchanged") is True,
+                "original Core control case result differs")
+        originals.append({"case": item["case"], "owner": owner_observation,
+                          "process_request": process_observation, "result": result_observation})
+    return {"schema": "hepta.runtime.current-generation-core-controls-selection.v1", "status": "PASS",
+        "manifest_selection": selection_observation, "report": report_observation,
+        "package_positives": 2, "package_refusals": 12, "native_cases": 3, "native_originals": originals,
+        "mcp_qualification_inherited": False}
+
+
 def select_objects(kind, manifest_path, worker_root):
     manifest_value, manifest = record(manifest_path, 1 << 20)
     require(manifest_value.get("profile") == BUILD_STATUSES[kind][1]
@@ -615,6 +740,12 @@ def mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha):
             and scope.get("production_deployed") is False
             and mcp.get("sources", {}).get("runtime", {}).get("commit") == runtime_sha
             and mcp.get("sources", {}).get("hepta", {}).get("commit") == hepta_sha)
+        if kind == "generation_core":
+            mcp_passed = (mcp_passed
+                and scope.get("generational_native_core_composition_selected") is True
+                and scope.get("previous_generation_qualification_inherited") is False
+                and type(scope.get("generated_object_invocations")) is int
+                and scope["generated_object_invocations"] == 0)
     except Exception as exc:
         error = {"type": type(exc).__name__, "message": str(exc)}
     passed = (all(value == "success" for value in required.values()) and mcp_passed
@@ -703,6 +834,9 @@ def main(argv=None):
     core_interruption.add_argument("--root", type=Path, required=True)
     core_interruption.add_argument("--generation-manifest-selection", type=Path, required=True)
     core_interruption.add_argument("--observed-exit-code", type=int, required=True)
+    core_controls = sub.add_parser("generation-core-controls")
+    core_controls.add_argument("--root", type=Path, required=True)
+    core_controls.add_argument("--manifest-selection", type=Path, required=True)
     objects = sub.add_parser("objects")
     objects.add_argument("--kind", choices=tuple(PROFILES), required=True)
     objects.add_argument("--manifest", type=Path, required=True)
@@ -721,7 +855,7 @@ def main(argv=None):
     core_outcomes.add_argument("--runtime-sha", required=True)
     core_outcomes.add_argument("--hepta-sha", required=True)
     for command in (source, manifest, objects, outcomes, generations, interruption, generation_outcomes,
-                    core_interruption, core_outcomes):
+                    core_interruption, core_outcomes, core_controls):
         command.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "source":
@@ -744,6 +878,9 @@ def main(argv=None):
     elif args.command == "generation-core-interruption":
         value = select_generation_core_interruption(args.root, args.generation_manifest_selection,
                                                     args.observed_exit_code)
+        outputs = {}
+    elif args.command == "generation-core-controls":
+        value = select_generation_core_controls(args.root, args.manifest_selection)
         outputs = {}
     elif args.command == "objects":
         value = select_objects(args.kind, args.manifest, args.worker_root)

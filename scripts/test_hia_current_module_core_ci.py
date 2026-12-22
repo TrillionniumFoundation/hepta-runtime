@@ -303,14 +303,29 @@ class SelectionControls(unittest.TestCase):
             "generation": generation, "m3_candidate_pins": candidates, "core_source_pin": core_source_pin,
             "compiler_image_sha256": candidates["compiled.elf"]["sha256"],
             "compiler_payload_sha256": candidates["compiled.linked"]["sha256"]})
+        source_root = Path(lineage["baseline"]["root"])
+        implementation = source_root / "tools/hia_selfhost_process_owner.py"
+        if not implementation.exists():
+            self.write(implementation, b"# inert original process-owner source fixture\n")
+        implementation_pin = sha256(implementation.read_bytes()).hexdigest()
+        process = self.write(root / "native/owner.json.request.json", {
+            "schema": "hepta.hia.selfhost-process-owner.v1", "cwd": str(root / "native"),
+            "command": ["/inert-fixture/python", "-I", "-S", "-B",
+                str(source_root / "experiments/hia_compiler_modules_v9_generations/build_core_profile.py"),
+                "--output", str(root / "native"), "--child", "--request-sha256", sha256(request.read_bytes()).hexdigest()],
+            "qualification_seconds": 20, "cleanup_seconds": 3, "parent_pid": 123,
+            "started_ns": 10, "deadline_ns": 20_000_000_010, "implementation_sha256": implementation_pin,
+            "stdout_path": str(root / "native/child.stdout.raw"), "stderr_path": str(root / "native/child.stderr.raw"),
+            "receipt_path": str(root / "native/owner.json"), "env": {"PATH": "/usr/bin:/bin",
+                "LANG": "C", "LC_ALL": "C", "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1"}})
         owner = self.owner(-15 if interrupted else 0, 20)
         owner.update(status="QUALIFICATION_FAILED" if interrupted else "OWNED_PROCESS_COMPLETED",
-                     event_overflow=False, interrupted_signals=[])
+                     event_overflow=False, interrupted_signals=[], subreaper_enabled=True, parent_pid=123,
+                     implementation_sha256=implementation_pin, request_sha256=sha256(process.read_bytes()).hexdigest())
         owner["cleanup"]["leader_reaped"] = True
         owner_path = self.write(root / "native/owner.json", owner)
         owner = {**owner, "receipt_sha256": sha256(owner_path.read_bytes()).hexdigest(),
                  "supervisor_returncode": 1 if interrupted else 0}
-        self.write(root / "native/owner.json.request.json", {"record_fixture": True})
         self.write(root / "native/core-admission.input.bin", core_source.read_bytes())
         self.write(root / "native/core-admission.image.bin", b"actual M3-produced Core image record fixture")
         aliases = {"core-request.json": "request.json", "core-native.json": native.name,
@@ -758,6 +773,8 @@ class SelectionControls(unittest.TestCase):
         steps.update({name: {"outcome": "success"} for name in ci.PROFILE_STAGES["generation"]})
         mcp = deepcopy(reports["module"])
         mcp["scope"]["selected_profile"] = ci.PROFILES["generation_core"]
+        mcp["scope"].update({"generational_native_core_composition_selected": True,
+                           "previous_generation_qualification_inherited": False})
         path = self.write("generation_core-mcp.json", mcp)
         outcome = lambda values, report=path: ci.generation_core_stage_outcomes(values, report, "a" * 40, "b" * 40)
         self.assertEqual(outcome(steps)["status"], "HOLD")

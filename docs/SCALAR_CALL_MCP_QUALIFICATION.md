@@ -18,6 +18,11 @@ The driver and its controls must first
 be committed in a reviewed descendant of that Runtime product. Running an
 untracked copy beside an old checkout cannot qualify it.
 
+The active driver selects the current exact Hepta source documented in
+[source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md). The starting
+Runtime product above remains the required ancestry anchor; the historical
+Hepta source is not substituted for the current source pin.
+
 Both checkouts must be clean. The selected Runtime checkout must include Git
 history through the starting product. A default depth-one Actions checkout is
 insufficient; use `actions/checkout` with `fetch-depth: 0` for this lane, or
@@ -30,7 +35,7 @@ the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 The current source-pair manifest and the tracked driver's `HEPTA_SOURCE`
-select Hepta `d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`. The starting product
+select Hepta `876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`. The starting product
 above remains the ancestry anchor; it is not the active source-pair pin.
 
 An executable hash identifies bytes. The separate original build and Rust gate
@@ -242,8 +247,8 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --runtime-source /path/to/runtime-source \
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
-  --hepta /path/to/exact-Hepta-d0be133 \
-  --expected-hepta-source d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8 \
+  --hepta /path/to/exact-Hepta-876d1d7 \
+  --expected-hepta-source 876d1d7c3c9e54e0aee61b9107cc19fba0374ac8 \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \

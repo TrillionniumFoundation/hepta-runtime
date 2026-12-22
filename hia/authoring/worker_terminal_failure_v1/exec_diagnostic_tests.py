@@ -54,6 +54,20 @@ def launch_failure_handler():
         body=handler.body, type_ignores=[])), "<actual-supervisor-failure-handler>", "exec")
 
 
+def launch_attempt():
+    module = ast.parse(runner_source())
+    launch, = [node for node in ast.walk(module) if isinstance(node, ast.Try)
+               and any(isinstance(statement, ast.Assign)
+                       and any(isinstance(target, ast.Name) and target.id == "child"
+                               for target in statement.targets)
+                       and isinstance(statement.value, ast.Call)
+                       and isinstance(statement.value.func, ast.Attribute)
+                       and statement.value.func.attr == "Popen"
+                       for statement in node.body)]
+    return compile(ast.fix_missing_locations(ast.Module(
+        body=launch.body, type_ignores=[])), "<actual-supervisor-launch-attempt>", "exec")
+
+
 class WorkerExecDiagnosticTests(unittest.TestCase):
     def setUp(self):
         # Non-program data only. The descriptor is never passed to an exec API.
@@ -148,6 +162,154 @@ class WorkerExecDiagnosticTests(unittest.TestCase):
                 self.assertEqual(len(records), 1)
                 self.assertEqual(records[0][0], "worker-release-launch-diagnostic.json")
                 self.assertEqual(records[0][1]["errno"], errno.EACCES)
+
+
+class ChildPreexecDiagnosticTests(unittest.TestCase):
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(prefix="hia-child-preexec-")
+        self.addCleanup(self.directory.cleanup)
+        # Non-program bytes, with all execute bits absent. Only the existing
+        # supervisor's own preexec callback runs; kernel exec must refuse.
+        image = entry._hr_seal(b"non-program child observation fixture\n", mode=0o400)
+        self.capture = entry.HiaCapturedWorkerEntry(image, os.dup(image),
+            entry._hr_seal(b"original fixture input\n", mode=0o400),
+            "a" * 64, "b" * 64, "c" * 64, time.monotonic() + 8)
+        self.addCleanup(self.capture.close)
+
+    def actual_attempt(self):
+        cwd = os.open(self.directory.name, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        namespace = {"os": os, "fcntl": fcntl, "stat": __import__("stat"),
+            "time": time, "subprocess": subprocess, "pin_workload_cwd": lambda: cwd,
+            "prepare_engine_scratch": lambda: None,
+            "prepare_hia_worker_entry": lambda *args: self.capture,
+            "capture_hia_worker_cgroup": lambda *args: {"diagnostic_fixture": True},
+            "owner_binding": {"diagnostic_fixture": True}, "launch_backend": "systemd",
+            "atomic": lambda *args: None, "process_identity": lambda pid: {"pid": pid},
+            "env": os.environ.copy(), "req": {"hia_worker_release": {},
+                "hia_worker_cgroup_protocol": 1, "job_id": "diagnostic-fixture",
+                "request_digest": "d" * 64},
+            "cancel_requested": False, "selected_worker": None,
+            "selected_worker_deadline": None, "stdin_handle": None, "child": None}
+        try:
+            try:
+                exec(launch_attempt(), namespace)
+            except Exception as error:
+                return error
+            namespace["child"].wait(timeout=2)
+            raise AssertionError("non-program fixture unexpectedly executed")
+        finally:
+            os.close(cwd)
+
+    def test_original_child_birth_maps_and_fd_path_are_retained_before_failed_exec(self):
+        error = self.actual_attempt()
+        self.assertIsInstance(error, PermissionError)
+        self.assertEqual(error.errno, errno.EACCES)
+        readers = (self.capture._launch_read, self.capture._launch_write)
+        result = self.capture.launch_diagnostic(error)
+        child = result["child_preexec"]
+        self.assertEqual(child["status"], "observed", child)
+        self.assertTrue(child["child_birth_identity_observed"])
+        self.assertFalse(child["execution_proved"])
+        self.assertFalse(child["permission_cause_determined"])
+        record = child["record"]
+        self.assertEqual(record["pid"], result["failed_popen"]["child_pid"])
+        self.assertEqual(record["parent_pid"], os.getpid())
+        self.assertGreater(int(record["start_ticks"]), 0)
+        self.assertEqual(record["euid"], os.geteuid())
+        self.assertEqual(record["image"]["mode"], 0o400)
+        self.assertEqual(record["image_path_stat"]["value"], record["image"])
+        self.assertFalse(record["image_path_execute_access"]["value"])
+        self.assertEqual(record["image_descriptor_flags"]["value"], fcntl.FD_CLOEXEC)
+        self.assertLessEqual(child["bytes"], 4096)
+        self.assertEqual(child["sha256"], entry._hr_sha(entry._hr_encode(record)))
+        for fd in readers:
+            with self.assertRaises(OSError) as closed:
+                os.fstat(fd)
+            self.assertEqual(closed.exception.errno, errno.EBADF)
+
+    def test_pipe_allocation_failure_preserves_original_exec_refusal(self):
+        with mock.patch.object(entry._hr_os, "pipe2", side_effect=OSError(errno.EMFILE, "fixture")):
+            error = self.actual_attempt()
+        self.assertIsInstance(error, PermissionError)
+        self.assertEqual(error.errno, errno.EACCES)
+        child = self.capture.launch_diagnostic(error)["child_preexec"]
+        self.assertEqual(child["reason"], "preparation_unavailable")
+        self.assertFalse(child["child_birth_identity_observed"])
+
+    def test_missing_child_metadata_preserves_original_exec_refusal(self):
+        original = os.open
+        def refused_map(path, *args, **kwargs):
+            if path == "/proc/self/uid_map":
+                raise PermissionError(errno.EACCES, "fixture read refusal")
+            return original(path, *args, **kwargs)
+        with mock.patch.object(entry._hr_os, "open", side_effect=refused_map):
+            error = self.actual_attempt()
+        self.assertIsInstance(error, PermissionError)
+        child = self.capture.launch_diagnostic(error)["child_preexec"]
+        self.assertEqual(child["status"], "observed", child)
+        self.assertEqual(child["record"]["kernel_context"]["uid_map"]["status"], "unavailable")
+        self.assertEqual(child["record"]["kernel_context"]["uid_map"]["errno"], errno.EACCES)
+
+    def test_nonblocking_overfull_record_cannot_supply_child_identity(self):
+        self.capture.prepare_launch_diagnostic()
+        os.write(self.capture._launch_write, b"x" * self.capture._launch_limit)
+        error = self.actual_attempt()
+        self.assertIsInstance(error, PermissionError)
+        child = self.capture.launch_diagnostic(error)["child_preexec"]
+        self.assertEqual(child["status"], "unavailable")
+        self.assertFalse(child["child_birth_identity_observed"])
+
+    def test_parent_metadata_cannot_be_substituted_for_original_child(self):
+        self.capture.prepare_launch_diagnostic()
+        self.capture.capture_child_launch_diagnostic()
+        error = self.actual_attempt()
+        self.assertIsInstance(error, PermissionError)
+        child = self.capture.launch_diagnostic(error)["child_preexec"]
+        self.assertEqual(child["status"], "unavailable")
+        self.assertFalse(child["child_birth_identity_observed"])
+
+    def test_original_deadline_still_refuses_the_single_spawn(self):
+        self.capture.deadline = time.monotonic() - 1
+        with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("late spawn")):
+            error = self.actual_attempt()
+        self.assertIsInstance(error, TimeoutError)
+        self.assertIn("original selected Worker deadline expired", str(error))
+        self.assertIsNone(self.capture._launch_read)
+        self.assertIsNone(self.capture._launch_write)
+
+    def test_observation_uses_no_late_pid_lookup_signal_or_wait(self):
+        error = self.actual_attempt()
+        with contextlib.ExitStack() as stack:
+            for name in ("waitpid", "kill", "killpg", "fork", "execv", "execve"):
+                stack.enter_context(mock.patch.object(entry._hr_os, name,
+                    side_effect=AssertionError("late process operation " + name)))
+            result = self.capture.launch_diagnostic(error)
+        self.assertEqual(result["child_preexec"]["status"], "observed")
+        self.assertTrue(result["failed_popen"]["original_wait_observed"])
+
+    def test_deadline_expiring_in_child_still_refuses_the_physical_exec(self):
+        original_monotonic = time.monotonic
+        parent_pid = os.getpid()
+        def child_budget_expired():
+            if os.getpid() != parent_pid:
+                return self.capture.deadline + 1
+            return original_monotonic()
+        # The parent still admits the single Popen. Only the child's clock
+        # crosses the same budget during its optional observation. Without
+        # the final preexec deadline check this reaches the non-program image
+        # and returns EACCES; the original preexec must instead refuse exec.
+        with mock.patch.object(entry._hr_time, "monotonic", child_budget_expired):
+            error = self.actual_attempt()
+        self.assertIsInstance(error, subprocess.SubprocessError)
+        self.assertIn("preexec_fn", str(error))
+        descriptors = (self.capture._launch_read, self.capture._launch_write)
+        diagnostic = self.capture.launch_diagnostic(error)
+        self.assertFalse(diagnostic["execution_proved"])
+        self.assertFalse(diagnostic["child_preexec"]["child_birth_identity_observed"])
+        for descriptor in descriptors:
+            with self.assertRaises(OSError) as closed:
+                os.fstat(descriptor)
+            self.assertEqual(closed.exception.errno, errno.EBADF)
 
 
 class FailedPopenTracebackTests(unittest.TestCase):

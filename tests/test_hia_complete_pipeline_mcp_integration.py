@@ -567,5 +567,146 @@ class PreparedOwnerDataControls(unittest.TestCase):
             self.validate()
 
 
+class HandoffOriginalWorkerCustodyControls(unittest.TestCase):
+    """Source admission and inert original-byte custody, never a product run."""
+
+    rebind_process = PreparedOwnerDataControls.rebind_process
+    successful_terminal = PreparedOwnerDataControls.successful_terminal
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.source = self.root / "source"
+        tests = self.source / "tests"
+        tests.mkdir(parents=True)
+        self.driver = tests / "hia_complete_pipeline_mcp_integration.py"
+        self.prepared_path = tests / "hia_complete_pipeline_prepared_context.py"
+        originals = {
+            self.driver: b"# inert source admission fixture\n",
+            tests / "hia_native_helper_mcp_integration.py": b"SOURCE_CONTROL_ONLY = True\n",
+            tests / "hia_assembly_pipeline_handoff.py": b"SOURCE_CONTROL_ONLY = True\n",
+            self.prepared_path: Path(prepared.__file__).read_bytes(),
+        }
+        for path, raw in originals.items():
+            path.write_bytes(raw)
+            path.chmod(0o600)
+        self.git("init", "-q", "--template=", "--initial-branch=fixture")
+        self.git("add", "tests")
+        self.git("-c", "user.name=HIA source control", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "inert custody source fixture")
+        self.commit = self.git("rev-parse", "HEAD")
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.source), *args], text=True).strip()
+
+    def load(self, *, continuation=False, handoff=False):
+        with patch.object(integration, "__file__", str(self.driver)), patch(
+                "importlib.machinery.SourceFileLoader.exec_module",
+                side_effect=AssertionError("custody source consulted an import-cache loader")):
+            return integration.load_reviewed_support(self.source, self.commit,
+                include_prepared_context=continuation, include_assembly_handoff=handoff)
+
+    def test_handoff_and_explicit_continuation_keep_distinct_selection_meaning(self):
+        for continuation, handoff in ((False, False), (True, False), (False, True), (True, True)):
+            with self.subTest(continuation=continuation, handoff=handoff):
+                loaded = self.load(continuation=continuation, handoff=handoff)
+                self.assertEqual(hasattr(loaded, "assembly_handoff"), handoff)
+                self.assertEqual(hasattr(loaded, "prepared_context"), continuation or handoff)
+                if continuation or handoff:
+                    self.assertEqual(Path(loaded.prepared_context.__file__), self.prepared_path)
+                    self.assertTrue(callable(loaded.prepared_context.retain_worker))
+                    self.assertTrue(callable(loaded.prepared_context.validate_terminal))
+
+    def test_handoff_custody_source_drift_is_rejected_despite_assume_unchanged(self):
+        self.git("update-index", "--assume-unchanged", "tests/hia_complete_pipeline_prepared_context.py")
+        self.prepared_path.write_bytes(b"raise AssertionError('changed custody code must never run')\n")
+        self.assertEqual(self.git("status", "--porcelain", "--untracked-files=no"), "")
+        self.assertFalse(hasattr(self.load(), "prepared_context"))
+        for continuation, handoff in ((True, False), (False, True), (True, True)):
+            with self.subTest(continuation=continuation, handoff=handoff), self.assertRaisesRegex(
+                    RuntimeError, "qualification code differs from Git"):
+                self.load(continuation=continuation, handoff=handoff)
+
+    def test_handoff_refuses_a_linked_custody_source_before_loading_it(self):
+        foreign = self.root / "foreign.py"
+        foreign.write_bytes(b"raise AssertionError('foreign custody code must never run')\n")
+        self.prepared_path.unlink()
+        self.prepared_path.symlink_to(foreign)
+        with self.assertRaisesRegex(RuntimeError, "qualification code cannot be a symlink"):
+            self.load(handoff=True)
+
+    def test_selected_handoff_retains_actual_fixture_bytes_and_refuses_changed_originals(self):
+        custody = self.load(handoff=True).prepared_context
+        PreparedOwnerDataControls.setUp(self)
+        data = self.root / "inert-records"
+
+        def relocate(value):
+            if isinstance(value, dict):
+                return {key: relocate(item) for key, item in value.items()}
+            if isinstance(value, list):
+                return [relocate(item) for item in value]
+            if isinstance(value, str) and value.startswith("/inert/"):
+                return str(data) + value[len("/inert"):]
+            return value
+
+        self.config, self.owner, self.process = map(relocate, (self.config, self.owner, self.process))
+        self.config["state_dir"] = str(data / "controller")
+        self.request["profile_sha256"] = integration.digest(integration.encoded(self.config["hia_worker"]))
+        self.request["request_sha256"] = integration.digest(integration.encoded(
+            {key: value for key, value in self.request.items() if key != "request_sha256"}))
+        self.worker.update({key: self.request[key] for key in ("profile_sha256", "request_sha256")})
+        self.rebind_process()
+        owner_path = Path(self.config["state_dir"]) / "jobs" / (self.owner["id"] + ".json")
+        remote = Path(self.owner["remote_job_dir"])
+        originals = {
+            owner_path: integration.encoded(self.owner) + b"\n",
+            remote / "stdin.bin": integration.encoded(self.request) + b"\n",
+            remote / "request.json": integration.encoded(self.process) + b"\n",
+        }
+        captured = {"owner": self.owner, "worker": self.worker, "status": self.successful_terminal(),
+            "capture": {"streams": {"stdout": {"path": "original.stdout"}}}}
+
+        def put(path, raw):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(raw)
+            path.chmod(0o600)
+
+        def destination(label):
+            output = data / label
+            put(output / "worker-hia_candidate/original.stdout", integration.encoded(self.worker) + b"\n")
+            return output
+
+        for path, raw in originals.items():
+            put(path, raw)
+        output = destination("retained")
+        with patch("subprocess.Popen", side_effect=AssertionError("inert custody must not launch a process")):
+            custody.retain_worker(integration, self.config, self.original, self.pins, captured, output)
+        expected = {"owner-record.json": originals[owner_path],
+            "request.stdin.bin": originals[remote / "stdin.bin"],
+            "process-request.json": originals[remote / "request.json"],
+            "terminal-observation.json": integration.encoded(captured["status"]) + b"\n"}
+        for name, raw in expected.items():
+            self.assertEqual((output / "worker-hia_candidate" / name).read_bytes(), raw)
+        self.assertEqual({path: path.read_bytes() for path in originals}, originals)
+        self.assertFalse((output / "prepared-context.json").exists())
+
+        changed_request = {**self.request, "arguments": {"request_key": "other-inert-request"}}
+        changed_process = {**self.process, "launch_nonce": "2" * 32}
+        for label, path, raw, message in (
+                ("stdin", remote / "stdin.bin", integration.encoded(changed_request) + b"\n", "original MCP request"),
+                ("nonce", remote / "request.json", integration.encoded(changed_process) + b"\n", "original complete durable")):
+            with self.subTest(changed=label):
+                for original_path, original_raw in originals.items():
+                    put(original_path, original_raw)
+                put(path, raw)
+                refused = destination("refused-" + label)
+                with patch("subprocess.Popen", side_effect=AssertionError("inert custody must not launch a process")), \
+                        self.assertRaisesRegex(RuntimeError, message):
+                    custody.retain_worker(integration, self.config, self.original, self.pins, captured, refused)
+                self.assertEqual({item.name for item in (refused / "worker-hia_candidate").iterdir()},
+                                 {"original.stdout"})
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

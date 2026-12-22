@@ -14,9 +14,11 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -657,6 +659,275 @@ class SourceFlowControls(unittest.TestCase):
         self.assertIn('report["runtime_mcp_qualified"] = report["status"] == "PASS"', text)
         self.assertIn('report["status"] = "HOLD"', text)
         self.assertIn('for name in CASES:', text)
+
+
+class ScalarOriginalCustodyControls(unittest.TestCase):
+    """Inert actual files and metadata, never a real Worker or product call."""
+
+    def worker(self, tool="hia_verify", response=None):
+        path = ROOT / "tests/test_hia_native_helper_mcp_integration.py"
+        spec = importlib.util.spec_from_file_location("scalar_custody_inert_originals", path)
+        module = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), module.__dict__)
+        value = module.NativeWorkerOriginalCustodyControls()
+        value.setUp(); self.addCleanup(value.doCleanups)
+        del value.pins["native_helpers_sha256"]
+        del value.profile["native_helpers_sha256"]
+        del value.profile["native_helpers_manifest"]
+        value.profile["scalar_call_execution_profile"] = qualification.PROFILE
+        value.extra_args = ["--scalar-call-execution-profile", qualification.PROFILE]
+        value.original["tool"] = tool
+        if response is not None: value.original["response"] = response
+        value.build_originals()
+        value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+        return value
+
+    def keep(self, value):
+        with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("no product process")):
+            return value.custody.retain_scalar_worker(value.config, value.original, value.pins,
+                value.captured, value.output, existing_owner_raw=value.owner_path.read_bytes())
+
+    def observe(self, value, phase, status):
+        with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("no product process")):
+            return value.custody.observe_scalar_worker(value.config, value.original, value.pins,
+                value.captured, value.output, phase=phase, actual_terminal=status)
+
+    def lease(self, action="acquire"):
+        value = self.worker()
+        value.runtime, value.private = value.root / "runtime", value.root / "private"
+        value.runtime.mkdir(mode=0o700); value.private.mkdir(mode=0o700)
+        value.output = value.root / "case" / ("consumer-" + action)
+        value.output.mkdir(mode=0o700, parents=True)
+        value.profile["python_executable"] = sys.executable
+        value.request = qualification.consumer_request(fixture(), scene(), value.pins, action,
+                                                       None if action == "acquire" else held())
+        sources = {"runtime": {"commit": "a" * 40, "tree": "b" * 40},
+                   "hepta": {"commit": "c" * 40, "tree": "d" * 40}}
+        value.arguments = qualification.consumer_start_arguments(value.request,
+            config=value.config, runtime_source=value.runtime,
+            hepta=Path(value.profile["working_directory"]), sources=sources, private=value.private)
+        for name in ("executable", "args", "cwd"):
+            value.owner[name] = deepcopy(value.arguments[name])
+            value.process[name] = deepcopy(value.arguments[name])
+        value.owner["idempotency_key"] = value.arguments["idempotency_key"]
+        value.owner["env_keys"] = []; value.process["env"] = {}
+        value.rebind_process()
+        value.worker = {"schema": qualification.CONSUMER_SCHEMA, "complete": True,
+            "process_job_id": value.owner["id"], "request_sha256": qualification.digest(qualification.encoded(value.request)),
+            "execution_profile": qualification.PROFILE, "action": action, "installation": value.pins,
+            "sources": sources, "sources_after": deepcopy(sources),
+            "native_worker_release_claimed": False, "retained_receipt_authorizes_execution": False}
+        size = len(value.wire(value.worker))
+        value.status["log_bytes"]["stdout"] = {"seen": size, "stored": size}
+        value.captured = {"owner": value.owner, "status": value.status, "report": value.worker,
+            "capture": {"job_id": value.owner["id"], "status": "COMPLETE", "streams": {
+                "stdout": {"path": "original.stdout", "retained_bytes": size,
+                           "sha256": qualification.digest(value.wire(value.worker))},
+                "stderr": {"path": "original.stderr", "retained_bytes": 0,
+                           "sha256": qualification.digest(b"")}}}}
+        value.write_originals(); value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+        return value
+
+    def keep_lease(self, value, replay=None):
+        with mock.patch.object(subprocess, "Popen", side_effect=AssertionError("no product process")):
+            return value.custody.retain_scalar_lease_consumer(value.config, value.arguments,
+                value.request, value.captured, value.output, existing_owner_raw=value.owner_path.read_bytes(),
+                runtime_source=value.runtime, private=value.private, replay_original=replay)
+
+    def test_all_seven_keyed_tools_keep_existing_owner_and_exact_original_bytes(self):
+        for tool in ("hia_artifact", "hia_context", "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt"):
+            with self.subTest(tool=tool):
+                value = self.worker(tool); before = (value.output / "owner-record.json").stat()
+                selected = self.keep(value)
+                for name, original in (("owner-record.json", value.owner_path),
+                        ("request.stdin.bin", value.remote / "stdin.bin"),
+                        ("process-request.json", value.remote / "request.json")):
+                    self.assertEqual((value.output / name).read_bytes(), original.read_bytes())
+                    self.assertEqual(selected["files"][name]["sha256"], qualification.digest(original.read_bytes()))
+                self.assertEqual((value.output / "owner-record.json").stat().st_ino, before.st_ino)
+                self.assertEqual((value.output / "terminal-observation.json").read_bytes(), value.wire(value.status))
+                self.assertFalse((value.output / "terminal-after-restart.json").exists())
+                self.assertFalse(selected["retained_receipt_authorizes_execution"])
+                with self.assertRaises(FileExistsError): self.keep(value)
+
+    def test_both_object_refusals_and_six_missing_claim_refusals_keep_exact_rejected_results(self):
+        rows = [("hia_emit", "E_HIA_EXECUTION_PROFILE", case) for case in ("repeated", "depth4")]
+        rows += [(tool, "E_HIA_CLAIM_REQUIRED", claim)
+                 for claim in ("core_admission", "behavior_equivalence", "lowering_refinement")
+                 for tool in ("hia_evaluate", "hia_adopt")]
+        for tool, code, reason in rows:
+            with self.subTest(tool=tool, reason=reason):
+                value = self.worker(tool, {"status": "rejected", "error": {"code": code, "message": reason}})
+                self.keep(value)
+                self.assertEqual(json.loads((value.output / "original.stdout").read_bytes())["response"],
+                                 value.original["response"])
+                self.assertEqual(value.status["exit_code"], 0)
+
+    def test_scalar_selection_key_and_generic_five_tool_boundary_are_not_widened(self):
+        for tool in ("hia_artifact", "hia_context", "hia_evaluate", "hia_adopt"):
+            value = self.worker(tool)
+            with self.subTest(generic=tool), self.assertRaises(RuntimeError):
+                value.custody._validate_module_worker(value.config, value.original, value.pins, value.owner,
+                    (value.remote / "stdin.bin").read_bytes(), (value.remote / "request.json").read_bytes(),
+                    (value.output / "original.stdout").read_bytes())
+        for change in ("wrong-profile", "extra-selector", "missing-key", "readonly", "wrong-pin"):
+            value = self.worker()
+            if change == "wrong-profile": value.profile["scalar_call_execution_profile"] = "other"
+            elif change == "extra-selector": value.profile["selfhost_module_profile"] = "other"
+            elif change == "missing-key": del value.original["arguments"]["request_key"]
+            elif change == "readonly": value.original["tool"] = "hia_describe"
+            else: value.pins["backend_sha256"] = "9" * 64
+            value.build_originals(); value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+            with self.subTest(change=change), self.assertRaises(RuntimeError): self.keep(value)
+            self.assertFalse((value.output / "request.stdin.bin").exists())
+
+    def test_rehashed_process_cannot_change_scalar_command_environment_or_budgets(self):
+        changes = {"args": ["-c", "not original"], "env": {}, "timeout_seconds": 121,
+                   "memory_max_bytes": 1073741825, "nice": 1, "cpu_quota_percent": 101,
+                   "cwd": "/other", "terminal_publication_protocol": True, "extra": True}
+        for key, changed in changes.items():
+            value = self.worker(); value.process[key] = changed
+            if key in {"args", "cwd"}: value.owner[key] = changed
+            if key == "env": value.owner["env_keys"] = []
+            value.rebind_process(); value.write_originals()
+            value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+            with self.subTest(key=key), self.assertRaises(RuntimeError): self.keep(value)
+            self.assertFalse((value.output / "request.stdin.bin").exists())
+
+    def test_missing_changed_linked_or_writable_original_files_are_refused(self):
+        for kind in ("missing-stdin", "changed-stdin", "owner-copy", "symlink", "hardlink", "writable"):
+            value = self.worker(); path = value.remote / "stdin.bin"
+            if kind == "missing-stdin": path.unlink()
+            elif kind == "changed-stdin": path.write_bytes(path.read_bytes() + b" ")
+            elif kind == "owner-copy": (value.output / "owner-record.json").write_bytes(b"{}\n")
+            elif kind == "symlink":
+                other = value.root / "other"; path.rename(other); path.symlink_to(other)
+            elif kind == "hardlink": os.link(path, value.root / "other-link")
+            else: path.chmod(0o620)
+            with self.subTest(kind=kind), self.assertRaises((RuntimeError, FileNotFoundError)): self.keep(value)
+            self.assertFalse((value.output / "process-request.json").exists())
+
+
+    def test_original_nonce_and_all_terminal_stream_metadata_remain_mandatory(self):
+        changes = {"launch_nonce": "6" * 32, "output_complete": False, "output_durable": False,
+                   "terminal_publication_protocol": True, "exit_code": False, "automatic_retry": True,
+                   "log_bytes": {"stdout": {"seen": True, "stored": True}, "stderr": {"seen": 0, "stored": 0}}}
+        for key, changed in changes.items():
+            value = self.worker(); value.status[key] = changed
+            with self.subTest(key=key), self.assertRaises(RuntimeError): self.keep(value)
+            self.assertFalse((value.output / "request.stdin.bin").exists())
+
+    def test_actual_same_key_and_runtime_restart_observations_keep_initial_bytes(self):
+        value = self.worker(); self.keep(value)
+        initial = (value.output / "terminal-observation.json").read_bytes()
+        for phase, name in (("same-key", "terminal-same-key-replay.json"),
+                            ("runtime-restart", "terminal-after-restart.json")):
+            status = {**value.status, "observation_fixture": phase}
+            self.observe(value, phase, status)
+            self.assertEqual((value.output / name).read_bytes(), value.wire(status))
+            self.assertEqual((value.output / "terminal-observation.json").read_bytes(), initial)
+        with self.assertRaises(FileExistsError): self.observe(value, "runtime-restart", value.status)
+
+    def test_replay_needs_original_capture_and_refuses_later_owner_or_request_change(self):
+        value = self.worker()
+        with self.assertRaises(FileNotFoundError): self.observe(value, "runtime-restart", value.status)
+        self.assertFalse((value.output / "terminal-after-restart.json").exists())
+        for change in ("owner", "request", "nonce", "phase"):
+            value = self.worker(); self.keep(value)
+            if change == "owner": value.owner_path.write_bytes(b"{}\n")
+            elif change == "request": (value.remote / "request.json").write_bytes(b"{}\n")
+            status = {**value.status, "launch_nonce": "6" * 32} if change == "nonce" else value.status
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                self.observe(value, "unknown" if change == "phase" else "runtime-restart", status)
+            self.assertFalse((value.output / "terminal-after-restart.json").exists())
+
+    def test_worker_stdin_keeps_original_512k_boundary_and_lease_uses_its_64k_domain(self):
+        for extra in (0, 1):
+            value = self.worker("hia_artifact")
+            value.original["arguments"]["source"] = {"kind": "utf8", "text": ""}
+            value.build_originals()
+            room = (512 << 10) - len(value.wire(value.request))
+            value.original["arguments"]["source"]["text"] = "x" * (room + extra)
+            value.build_originals(); value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+            self.assertEqual((value.remote / "stdin.bin").stat().st_size, (512 << 10) + extra)
+            if extra:
+                with self.assertRaises(RuntimeError): self.keep(value)
+            else:
+                self.keep(value)
+                self.assertEqual((value.output / "request.stdin.bin").stat().st_size, 512 << 10)
+        value = self.lease(); (value.remote / "stdin.bin").write_bytes(b"x" * 65537)
+        with self.assertRaises(RuntimeError): self.keep_lease(value)
+        self.assertFalse((value.output / "process-request.json").exists())
+
+    def test_all_four_lease_actions_use_the_separate_actual_process_schema(self):
+        for action in ("acquire", "invoke", "release", "released-invoke"):
+            with self.subTest(action=action):
+                value = self.lease(action); selected = self.keep_lease(value)
+                self.assertEqual(selected["kind"], "lease-consumer")
+                self.assertEqual((value.output / "request.stdin.bin").read_bytes(), value.wire(value.request))
+                process = json.loads((value.output / "process-request.json").read_bytes())
+                self.assertEqual(process["args"][:2], ["-I", "-B"])
+                self.assertEqual(process["env"], {})
+                self.assertEqual((process["timeout_seconds"], process["memory_max_bytes"]), (120, 1073741824))
+                self.assertFalse((value.output / "terminal-after-restart.json").exists())
+
+    def test_lease_rehashed_command_environment_limits_and_worker_schema_substitution_are_refused(self):
+        for key, changed in (("args", ["-c", "other"]), ("env", {"EXTRA": "1"}),
+                             ("timeout_seconds", 121), ("memory_max_bytes", 1073741825), ("cwd", "/other")):
+            value = self.lease(); value.arguments[key] = changed; value.process[key] = changed
+            if key in {"args", "cwd"}: value.owner[key] = changed
+            if key == "env": value.owner["env_keys"] = ["EXTRA"]
+            value.rebind_process(); value.write_originals()
+            value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+            with self.subTest(key=key), self.assertRaises(RuntimeError): self.keep_lease(value)
+        value = self.lease(); value.worker["schema"] = "hia-agent-worker-report-v1"; value.write_originals()
+        with self.assertRaises(RuntimeError): self.keep_lease(value)
+
+    def test_lease_request_digest_source_or_nonce_change_cannot_be_repinned_as_success(self):
+        for change in ("request", "process-digest", "source", "nonce", "owner-copy"):
+            value = self.lease()
+            if change == "request": (value.remote / "stdin.bin").write_bytes(value.wire({**value.request, "arguments": [36]}))
+            elif change == "process-digest": value.process["request_digest"] = "0" * 64; value.write_originals()
+            elif change == "source": value.worker["sources_after"]["runtime"]["commit"] = "e" * 40; value.write_originals()
+            elif change == "nonce": value.status["launch_nonce"] = "6" * 32
+            else: (value.output / "owner-record.json").write_bytes(b"{}\n")
+            with self.subTest(change=change), self.assertRaises(RuntimeError): self.keep_lease(value)
+
+    def test_actual_acquire_replay_keeps_previous_originals_and_cannot_substitute_another_owner(self):
+        value = self.lease(); first = self.keep_lease(value); previous = value.output
+        value.output = previous.with_name("consumer-acquire-restart-replay"); value.output.mkdir(mode=0o700)
+        value.write_originals(); value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+        repeated = self.keep_lease(value, first)
+        self.assertTrue(repeated["observed_runtime_restart_reuse"])
+        for name in ("owner-record.json", "request.stdin.bin", "process-request.json"):
+            self.assertEqual((value.output / name).read_bytes(), (previous / name).read_bytes())
+        value = self.lease(); first = self.keep_lease(value); previous = value.output
+        value.output = previous.with_name("consumer-acquire-restart-replay"); value.output.mkdir(mode=0o700)
+        value.write_originals(); value.put(value.output / "owner-record.json", value.owner_path.read_bytes())
+        (previous / "process-request.json").write_bytes(b"{}\n")
+        with self.assertRaises(RuntimeError): self.keep_lease(value, first)
+        self.assertFalse((value.output / "request.stdin.bin").exists())
+
+    def test_business_hook_and_replay_consume_only_the_existing_original_calls(self):
+        value = self.worker(); output = value.root / "case"; output.mkdir(mode=0o700)
+        directory = output / "worker-00-hia_verify"
+        value.output.rename(directory); value.output = directory; (directory / "owner-record.json").unlink()
+        support = SimpleNamespace(retain_selected_worker_report=mock.Mock(return_value=value.captured),
+            job_ids=mock.Mock(return_value=[value.owner["id"]]), generic_call=mock.Mock(return_value=value.status))
+        with mock.patch.object(qualification, "retain_bytes", wraps=qualification.retain_bytes) as copy_owner:
+            captures = qualification.capture_business_owners(support, None, value.config, [value.original],
+                value.pins, output, None, "worker", custody=value.custody)
+        self.assertEqual(copy_owner.call_count, 1)
+        self.assertEqual(support.retain_selected_worker_report.call_count, 1)
+        self.assertNotIn("custody", support.retain_selected_worker_report.call_args.kwargs)
+        client = SimpleNamespace(call=mock.Mock(return_value=value.original["response"]))
+        for phase in ("same-key", "runtime-restart"):
+            result = qualification.replay_business(support, None, client, [value.original], captures,
+                None, config=value.config, custody=value.custody, phase=phase)
+            self.assertEqual(len(result["original_raw_custody"]), 1)
+        self.assertEqual(client.call.call_count, 2)
+        self.assertEqual(support.generic_call.call_count, 2)
+        self.assertEqual(support.job_ids.call_count, 4)
 
 
 if __name__ == "__main__":
