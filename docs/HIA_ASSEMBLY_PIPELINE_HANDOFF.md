@@ -62,3 +62,22 @@ It does not establish a same-worker combination, an entirely native worker,
 all-input refinement, general program equivalence or cross-platform execution.
 The native audited CI route preserves its existing prerequisites, cases and
 60-minute outer deadline while adding this separate original consumer scene.
+
+## Existing development hosts
+
+Both qualifier commands also accept the explicit
+`--environment-profile existing-dev-ssh-v1` selection, together with
+`--existing-dev-root` and `--existing-dev-ssh-target`. The root must be a canonical
+directory owned by the current non-root user without other writers. The target
+must identify that same user at an explicit `127.0.0.1` SSH port. This route uses
+the existing `ExistingDevSSH` observer and checks the original effective policy,
+SSH inputs, same-user/same-boot file identity and user-systemd resource properties.
+It does not create or change a daemon, key, known-host entry, linger setting or
+system policy. Authentication or host-key refusal remains a failed prerequisite.
+
+The native-helper qualifier rejects disposable setup flags and GitHub provenance
+markers when this development profile is selected. Its default GitHub route and
+all original worker, context, source-admission and consumer limits remain in
+place. Reports retain the selected environment and observed provenance fields.
+Development observations qualify only their exact source, binary and original
+run; they do not replace the independently queued GitHub qualification.

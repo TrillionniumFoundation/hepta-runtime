@@ -3,7 +3,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Qualify a fixed Runtime/Hepta candidate through real stdio MCP and loopback SSH.
 
-This is an explicitly disposable GitHub-hosted-runner integration. The worker
+The default route is an explicitly disposable GitHub-hosted-runner integration.
+An explicit existing-dev route observes the same user's configured loopback SSH
+without changing authentication, services or system policy. The worker
 journal and JSON adapter remain hosted Python; the scalar identity helper and
 emitted workload images execute actual HIA machine code. The optional assembly
 selection adds native v1/v2 parsing and source-position records through the
@@ -48,6 +50,10 @@ import traceback
 from urllib.parse import urlsplit
 
 
+GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
+EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
+
+
 def encoded(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"),
                       ensure_ascii=False).encode("utf-8")
@@ -80,6 +86,38 @@ def clean_environment():
     return {key: value for key, value in os.environ.items()
             if not key.startswith(("HEPTA_HIA_", "HIA_TRANSPORT_"))
             and key not in {"PYTHONPATH", "PYTHONHOME"}}
+
+
+def environment_workspace(args, environment):
+    """Select one explicit qualification environment before creating evidence."""
+    if args.environment_profile == GITHUB_ENVIRONMENT:
+        require(args.existing_dev_root is None and args.existing_dev_ssh_target is None,
+                "existing dev fields require their explicit environment profile")
+        require(args.allow_disposable_sshd and environment.get("GITHUB_ACTIONS") == "true"
+                and environment.get("RUNNER_ENVIRONMENT") == "github-hosted",
+                "this test requires an explicitly authorized disposable GitHub-hosted runner")
+        return Path(environment["RUNNER_TEMP"]).resolve()
+    require(args.environment_profile == EXISTING_DEV_ENVIRONMENT
+            and not args.allow_disposable_sshd and args.existing_dev_root is not None
+            and type(args.existing_dev_ssh_target) is str,
+            "existing dev profile requires its own root and SSH target without disposable setup")
+    require(not any(key in environment for key in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT")),
+            "existing dev qualification cannot claim GitHub runner provenance")
+    root = args.existing_dev_root
+    require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
+            "existing dev root must be an existing canonical directory")
+    observed = root.stat()
+    require(os.getuid() != 0 and observed.st_uid == os.getuid()
+            and stat.S_IMODE(observed.st_mode) & 0o022 == 0,
+            "existing dev root must belong to the current non-root user without other writers")
+    return root
+
+
+def qualification_ssh(args, private, output, environment):
+    if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+        return ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+    require(args.environment_profile == GITHUB_ENVIRONMENT, "unknown qualification environment")
+    return DisposableSSH(private, output, environment)
 
 
 def source_import_inventory(root):
@@ -4526,6 +4564,10 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
+                        default=GITHUB_ENVIRONMENT)
+    parser.add_argument("--existing-dev-ssh-target")
+    parser.add_argument("--existing-dev-root", type=Path)
     parser.add_argument("--native-assembly-core", action="store_true",
                         help="Also select the cold-built native v1/v2 syntax and source-position owner")
     parser.add_argument("--native-assembly-renderer", action="store_true",
@@ -4577,20 +4619,21 @@ def main(argv=None):
             "six-owner qualification retains every original v2, v1 and hosted ARM scenario")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
-    require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
-            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-            "this test requires an explicitly authorized disposable GitHub-hosted runner")
+    workspace = environment_workspace(args, os.environ)
     require(sys.platform == "linux" and os.uname().machine == "x86_64",
             "the selected image contract is Linux x86_64 LP64")
     os.umask(0o077)
     output = args.output.resolve()
-    require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()),
-            "evidence must live in this runner's temporary directory")
+    require(output.is_relative_to(workspace),
+            "evidence must live in the explicitly selected qualification workspace")
     output.mkdir(mode=0o700)
     private = output.with_name(output.name + ".private")
     private.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.hia-native-helper-integration.v1",
               "status": "STARTED", "checks": {}, "transport_sessions": [],
+              "environment_profile": args.environment_profile,
+              "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
+                                          "RUNNER_ENVIRONMENT": os.environ.get("RUNNER_ENVIRONMENT")},
               "scope": {"transport": "actual_stdio_mcp_to_existing_owner_over_loopback_openssh",
                         "native_helpers": ["HEPTA_HIA_AGENT_IDENTITY_MANIFEST"]
                             + ([NATIVE_ASSEMBLY_SELECTOR] if args.native_assembly_core else [])
@@ -4655,6 +4698,8 @@ def main(argv=None):
         observed = [source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"],
                 "Python import sources changed during qualification")
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT and ssh is not None:
+            ssh.check_selection()
 
     def checked_call(tool, arguments):
         check_import_sources()
@@ -4716,8 +4761,11 @@ def main(argv=None):
         report["checks"]["common_catalog_and_native_installation"] = True
         save()
 
-        ssh = DisposableSSH(private, output, env)
+        ssh = qualification_ssh(args, private, output, env)
         ssh.start()
+        if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
+            report["checks"]["existing_same_host_SSH_and_user_resource_properties"] = True
+            save()
         config = {"state_dir": str(private / "controller-state"),
             "controller_workspace_roots": [str(output)],
             "hosts": {"loopback": {
