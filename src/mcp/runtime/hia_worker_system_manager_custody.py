@@ -23,7 +23,9 @@ def setup(sources):
     require(type(sources) is dict and set(sources) == _BASE_SOURCES | {"manager"},
         "fixed owned-parent source closure required")
     _original_setup({key: sources[key] for key in _BASE_SOURCES})
-    manager = namespace(sources["manager"], "system_manager")
+    manager = types.ModuleType("system_manager")
+    exec(compile(sources["manager"], "<compiled-runtime:system_manager>", "exec",
+        dont_inherit=True, optimize=0), manager.__dict__)
     manager.SOURCE_SHA256 = sha(sources["manager"].encode())
     require(manager.PROFILE == _MANAGER_PROFILE and manager.SUDO_PROFILE == _SUDO_MANAGER_PROFILE,
         "fixed manager profiles differ")

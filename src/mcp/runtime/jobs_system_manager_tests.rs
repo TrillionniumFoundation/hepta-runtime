@@ -208,6 +208,6 @@ fn owned_parent_source_controls_cover_cleanup_and_same_keeper_replay() {
 		String::from_utf8_lossy(&output.stderr)
 	);
 	let report = String::from_utf8(output.stderr).unwrap();
-	assert!(report.contains("Ran 35 tests"), "{report}");
+	assert!(report.contains("Ran 36 tests"), "{report}");
 	assert!(!report.contains("skipped"), "{report}");
 }

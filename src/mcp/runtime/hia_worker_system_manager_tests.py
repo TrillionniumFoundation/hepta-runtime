@@ -698,6 +698,35 @@ class CustodySourceControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.scope["setup"](original["COMPILED_SOURCES"])
 
+    def test_actual_seven_source_setup_binds_manager_function_globals(self):
+        manager = self.scope["manager"]
+        sources = self.scope["COMPILED_SOURCES"]
+        request = request_fixture(manager)
+        request["manager_scope"] = manager.SUDO_SCOPE
+        request["hia_worker_terminal"]["terminal"]["selection"]["profile"] = manager.SUDO_PROFILE
+        request["hia_worker_terminal_sources"] = sources
+        identity = manager.source_identity(request)
+        self.assertEqual(identity, {"manager_source_sha256": manager.sha(sources["manager"].encode()),
+            "source_closure_sha256": manager.sha(manager.canonical(sources))})
+        self.assertIs(manager.source_identity.__globals__, manager.__dict__)
+        self.assertEqual(manager.source_identity.__globals__["SOURCE_SHA256"],
+            manager.sha(sources["manager"].encode()))
+        pin = {"path": "/usr/bin/sudo", "device": 1, "inode": 2, "uid": 0, "gid": 0,
+            "mode": 0o4755, "bytes": 17, "sha256": "c" * 64, "mtime_ns": 3, "ctime_ns": 4}
+        with mock.patch.object(manager, "sudo_identity", return_value=pin), \
+            mock.patch.object(manager.subprocess, "run") as run:
+            manager.freeze_request(request, self.deadline)
+            self.scope["_bind_manager"](request, self.deadline)
+            self.assertIs(self.scope["_manager_request"], request)
+            self.assertEqual(manager.validate_request(request, self.deadline),
+                request["system_manager_owner"])
+            changed = copy.deepcopy(request)
+            changed["hia_worker_terminal_sources"]["manager"] += "\n"
+            with self.assertRaisesRegex(ValueError, "source closure differs"):
+                self.scope["_bind_manager"](changed, self.deadline)
+            self.assertIs(self.scope["_manager_request"], request)
+            run.assert_not_called()
+
     def test_cleanup_failure_keeps_lease_and_does_not_publish_proof(self):
         tx = self.transaction()
         tx.keeper.parent.cleanup.side_effect = ValueError("held original parent removal failed")
