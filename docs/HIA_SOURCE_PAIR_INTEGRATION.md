@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`647eb99e022723310a6fecd8cb4f3cb135ace266`. This exact source contains the default 451,075-byte catalog
+`78dc7aff54ffa76d677ab5e316795b448fb1d78f`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
