@@ -1,0 +1,162 @@
+# Explicitly installed Worker manager
+
+This development installation grants one existing nonroot operator permission
+to call one exact, digest-bound, zero-argument gateway. It supports the explicit
+terminal profile `same-boot-system-manager-installed-gateway-development-v1`.
+The default Worker route and both existing system-manager profiles remain
+separate selections. No automatic fallback selects this installation.
+
+## Why installation is explicit
+
+The original Ubuntu 24 default qualification for Runtime
+`660af32e440bcaf780dbbc05b276bad26c9ef978`
+([original job](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50963627830/job/157331859668))
+retained an actual sealed procfd
+execution failure with errno 13. Its matching kernel report named the
+`unprivileged_userns` AppArmor profile and a disconnected
+`/proc/self/fd/20` lookup. The image had the original seals and executable mode;
+changing ordinary file permissions would not establish the required LSM
+execution permission. The read-only retained denial index reports
+`HIA_WORKER_SEALED_EXEC_LSM_PREREQUISITE` when its original identity and time
+joins match. That report is not proof that a Worker executed or a lease released.
+
+This route uses an administrator-installed, bounded system-manager gateway.
+The system manager creates the requested service, then runs its supervisor and
+Worker with the original nonroot UID/GID and original namespace, capability,
+resource, and terminal constraints. It does not change AppArmor profiles, global
+sysctls, user-manager configuration, or SSH authentication. Existing AppArmor
+policy must permit this separately selected route as well; actual refusal is
+retained if it does not.
+
+Installation and removal require an administrator. Runtime callers cannot install
+their own policy, choose another UID/GID, supply root command-line arguments, or
+add a systemd property. The gateway is not a general `sudo systemd-run` grant.
+
+## Reviewed installation package
+
+The production entry point is `install.py`; `qualify_installation.py` is solely
+the explicitly selected disposable CI fixture. First run the side-effect-free
+plan from the exact reviewed Runtime checkout:
+
+```sh
+python3 -I -S -B deploy/worker-manager-gateway/install.py plan
+```
+
+An administrator places the reviewed `install.py` and `gateway.py` bytes in a
+root-owned package directory with root-owned, non-writable ancestry. The
+installer requires the complete externally reviewed SHA256 values of both files
+and checks them before loading the policy. The example below uses placeholders
+that must be replaced by that approved package and the exact intended source
+tuple; it is not an automatic host configuration step.
+
+```sh
+sudo -n /usr/bin/python3 -I -S -B /root/approved-package/install.py install \
+  --operator-uid OPERATOR_UID --operator-gid OPERATOR_PRIMARY_GID \
+  --runtime-commit RUNTIME_COMMIT --runtime-tree RUNTIME_TREE \
+  --core-commit CORE_COMMIT \
+  --installer-sha256 REVIEWED_INSTALLER_SHA256 \
+  --policy-sha256 REVIEWED_GATEWAY_POLICY_SHA256
+```
+
+The original account must exist and have the selected primary GID. The installer
+uses the existing root-owned Python, C compiler, `systemctl`, `systemd-run` and
+`visudo`. It compiles only the fixed C trampoline, validates the complete
+sudoers configuration, then publishes one new grant and immutable configuration.
+The default administrative caps are three active jobs for this installation,
+100 percent CPU quota, 256 MiB memory, and minimum nice value 10. Lower-priority
+requests and tighter resources remain explicit request fields. The CLI accepts
+only the documented bounded administrative cap selections.
+
+The returned `installation` path and `installation_sha256` pin complete canonical
+configuration bytes under
+`/usr/local/libexec/hepta-worker-manager/uUID/INSTALLATION_ID/`. The random
+installation ID is a locator, not a self-authenticating hash. The configuration
+binds the operator, source tuple, actual gateway/policy/tool bytes, and caps.
+Root-owned modes and all actual bytes are checked again on every request.
+
+The sudoers rule names only that compiled gateway, includes its SHA256 digest,
+requires an explicit empty argument string, and sets `NOSETENV`. The trampoline
+requires root real/effective UID/GID, preserves only the original sudo caller
+UID/GID, closes extra descriptors, and invokes the fixed Python policy with
+`-I -S -B`. Requests arrive through bounded canonical JSON on stdin.
+
+## Runtime selection and complete Worker binding
+
+The existing operator configuration field remains the selection entry:
+
+```json
+{
+  "hia_worker_terminal": {
+    "profile": "same-boot-system-manager-installed-gateway-development-v1",
+    "manifest": "/absolute/immutable/terminal/manifest.json",
+    "manifest_sha256": "COMPLETE_MANIFEST_SHA256"
+  }
+}
+```
+
+The terminal manifest must retain all original policy source/image and compiler
+input/output/receipt pins. Only this profile additionally requires
+`manager_installation`, containing the returned absolute installation path and
+complete SHA256. Its capture is frozen in the original request and retained job
+owner. Other profiles reject that authority field. The explicit manager scopes
+remain incompatible with the optional job-observation pool.
+
+The ordinary product selection still requires the actual immutable Worker
+release subject and installed-release ledger, with their original full source,
+inventory and request bindings. An installed gateway or eight sealed fixture
+cases do not supply those business Worker artifacts. The native terminal
+manifest keeps `cold_qualified` and `whole_stack_closure` false.
+
+The closed gateway supports only original parent start, original Worker launch,
+original Worker stop, and original parent stop. Every mutation stores its intent
+under the root registry lock before submitting a command. Unknown results never
+authorize another launch, adoption of a replacement, guessed cleanup or lease
+release. Both actual returned bytes and post-dispatch authority remain required.
+Read-only manager observation is unprivileged and also rechecks installed
+authority before and after its original observation.
+
+## Removal and retained ownership
+
+Use the same reviewed administrator package and exact returned pin:
+
+```sh
+sudo -n /usr/bin/python3 -I -S -B /root/approved-package/install.py remove \
+  --installation /absolute/original/INSTALLATION.json \
+  --installation-sha256 ORIGINAL_INSTALLATION_SHA256 \
+  --installer-sha256 REVIEWED_INSTALLER_SHA256 \
+  --policy-sha256 REVIEWED_GATEWAY_POLICY_SHA256
+```
+
+Removal refuses while any original active or unknown operation owns the
+installation. Under the same root lock it revokes only the exact original
+sudoers grant, removes only the pinned installation members, and validates the
+remaining sudoers configuration. The gateway reloads installed authority inside
+that lock, so a request read before removal cannot regain authority afterwards.
+The production installer never deletes the operator account.
+
+Root ownership records live under `/var/lib/hepta-worker-manager-gateway`.
+Completed records remain replay-blocking tombstones. The registry admits at most
+256 active records, 4096 total retained records, and 64 MiB of retained record
+bytes, plus at most one bounded temporary publication. Record growth is checked
+under the same lock. Capacity exhaustion refuses new work; the installer never
+deletes history to create capacity. Unknown intents require independent
+administrative investigation and are never reset by this command.
+
+## Separate original qualification
+
+`.github/workflows/hia-worker-installed-manager.yml` selects a fresh Ubuntu 24
+runner and new non-admin fixture account. It confirms enabled AppArmor and
+restricted unprivileged user namespaces, installs only this exact grant, tests
+that broad sudo and extra gateway arguments are refused, then invokes the
+original Worker qualifier with the explicit installation pin. The eight original
+cases, source/compiler/ledger binding, fresh recovery, owner identity, seals,
+and 8/25/20-second case budgets are unchanged.
+
+The job retains original command streams, all eight case reports, the original
+root records, three release/five retained decisions, exact removal, and kernel
+policy before/after. The fixture account is deleted only after confirmed removal
+and a fresh match of its original UID/GID/home. Unknown installation or cleanup
+results preserve the account and state for evidence. The old default Ubuntu 24,
+default Ubuntu 22 and existing-manager jobs remain independent qualifications.
+Source tests alone, or an earlier commit's successful qualification, do not
+qualify this newly installed route.

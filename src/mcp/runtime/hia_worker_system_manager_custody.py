@@ -4,7 +4,7 @@
 import stat
 
 # This extension is appended only for the explicit owned-parent profile.
-# The original six-source profile remains byte-for-byte available.
+# Direct six-source selections never load this additional manager authority.
 _original_setup = setup
 _original_query = query
 _original_data = original
@@ -13,6 +13,7 @@ _BASE_SOURCES = frozenset(("protocol", "native", "capture", "terminal", "directo
 _MANAGER_OBSERVATIONS = "worker-system-manager-observations.jsonl"
 _MANAGER_PROFILE = "same-boot-system-manager-owned-parent-development-v1"
 _SUDO_MANAGER_PROFILE = "same-boot-system-manager-owned-parent-sudo-n-development-v1"
+_INSTALLED_MANAGER_PROFILE = "same-boot-system-manager-installed-gateway-development-v1"
 _selected_manager_profile = None
 _manager_request = None
 _manager_deadline = None
@@ -27,13 +28,16 @@ def setup(sources):
     exec(compile(sources["manager"], "<compiled-runtime:system_manager>", "exec",
         dont_inherit=True, optimize=0), manager.__dict__)
     manager.SOURCE_SHA256 = sha(sources["manager"].encode())
-    require(manager.PROFILE == _MANAGER_PROFILE and manager.SUDO_PROFILE == _SUDO_MANAGER_PROFILE,
+    require(manager.PROFILE == _MANAGER_PROFILE and manager.SUDO_PROFILE == _SUDO_MANAGER_PROFILE
+        and manager.INSTALLED_PROFILE == _INSTALLED_MANAGER_PROFILE,
         "fixed manager profiles differ")
     # Same exact HIA source/image and B2 compiler. Only transport selection
     # changes; no new HIA instruction, policy result or kernel fact is invented.
     native.COMPILER_PROFILES[_MANAGER_PROFILE] = native.COMPILER_PROFILES[
         "same-boot-native-terminal-development-v2"]
     native.COMPILER_PROFILES[_SUDO_MANAGER_PROFILE] = native.COMPILER_PROFILES[
+        "same-boot-native-terminal-development-v2"]
+    native.COMPILER_PROFILES[_INSTALLED_MANAGER_PROFILE] = native.COMPILER_PROFILES[
         "same-boot-native-terminal-development-v2"]
     native.PROFILE = _MANAGER_PROFILE
     _selected_manager_profile = None
@@ -45,7 +49,7 @@ def query(q):
     global _selected_manager_profile
     result = _original_query(q)
     selected = q["terminal"]["selection"]["profile"]
-    require(selected in (_MANAGER_PROFILE, _SUDO_MANAGER_PROFILE),
+    require(selected in (_MANAGER_PROFILE, _SUDO_MANAGER_PROFILE, _INSTALLED_MANAGER_PROFILE),
         "owned-parent closure cannot replace an old owner profile")
     require(_selected_manager_profile is None or _selected_manager_profile == selected,
         "original manager authority profile cannot change")

@@ -21,6 +21,7 @@ COMPILER_SHA="515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a"
 SOURCE_SHA="a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08"
 IMAGE_SHA="65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d"
 PROFILE="same-boot-native-terminal-development-v1"
+INSTALLED_GATEWAY_PROFILE="same-boot-system-manager-installed-gateway-development-v1"
 COMPILER_PROFILES={
     PROFILE:COMPILER_SHA,
     "same-boot-native-terminal-development-v2":
@@ -228,13 +229,17 @@ class Native:
             manifest=decode(raw)
             fields={"schema","profile","compiler_sha256","policy_source","policy_image",
                 "compiler_input","compiler_output","compiler_receipt","cold_qualified","whole_stack_closure"}
+            installed = selected["profile"] == INSTALLED_GATEWAY_PROFILE
+            if installed:fields.add("manager_installation")
             require(type(manifest) is dict and set(manifest)==fields and canonical(manifest)==raw
                 and manifest["schema"]=="hepta.hia.worker-terminal-native-manifest.v1"
                 and manifest["profile"]==selected["profile"] and manifest["compiler_sha256"]==compiler_sha
                 and manifest["cold_qualified"] is False and manifest["whole_stack_closure"] is False,
                 "manifest does not select the bounded development profile")
             paths={selected["manifest"]}
-            for key in ("policy_source","policy_image","compiler_input","compiler_output","compiler_receipt"):
+            members=("policy_source","policy_image","compiler_input","compiler_output","compiler_receipt")
+            if installed:members+=("manager_installation",)
+            for key in members:
                 row=manifest[key]
                 require(type(row) is dict and set(row)=={"path","sha256"} and row["path"] not in paths,
                     "immutable manifest member overlaps")

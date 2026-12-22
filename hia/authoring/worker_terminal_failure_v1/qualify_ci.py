@@ -131,7 +131,7 @@ def environment_probe():
     return result
 
 
-def manager_environment_probe(runtime, source_profile):
+def manager_environment_probe(runtime, source_profile, manager_installation=None):
     """Read existing authority inputs; the first owned parent tests control."""
     result = {"schema": "hepta.runtime.worker-system-manager-environment.v1",
         "status": "ENVIRONMENT_UNAVAILABLE", "source_profile": source_profile,
@@ -157,8 +157,15 @@ def manager_environment_probe(runtime, source_profile):
         manager = worker.manager_namespace(sources["manager"])
         result["source_sha256"] = {key: digest(value.encode()) for key, value in sources.items()}
         result["source_closure_sha256"] = digest(manager.canonical(sources))
-        if result["manager_scope"] == manager.SUDO_SCOPE:
+        if result["manager_scope"] in (manager.SUDO_SCOPE,manager.INSTALLED_SCOPE):
             result["sudo_executable"] = manager.sudo_identity(time.monotonic() + 5)
+        if result["manager_scope"] == manager.INSTALLED_SCOPE:
+            result["installed_authority"] = manager.installed_configuration(manager_installation,time.monotonic()+5)
+            installed=result["installed_authority"]["configuration"]
+            require(installed["policy"]["sha256"]==digest((runtime/"deploy/worker-manager-gateway/gateway.py").read_bytes()),
+                "installed root policy is not the current selected Runtime source")
+        else:
+            require(manager_installation is None,"installed authority cannot replace an old manager profile")
         command = ["/usr/bin/systemctl", "--system", "--no-ask-password", "show",
                    "--no-pager", "--property=Version,SystemState"]
         done = subprocess.run(command, env=manager.environment(), stdin=subprocess.DEVNULL,
@@ -386,7 +393,7 @@ def assess_formal(report):
 
 def assess_manager_formal(report, scope):
     value = assess_formal(report)
-    require(scope in ("system-manager-owned-parent-v1", "system-manager-owned-parent-sudo-n-v1")
+    require(scope in ("system-manager-owned-parent-v1", "system-manager-owned-parent-sudo-n-v1", "system-manager-installed-gateway-v1")
         and report.get("manager_scope") == scope, "exact original manager qualification scope differs")
     identity_fields = ("device", "inode", "mode", "mount_id")
     for row in report["cases"]:
@@ -398,16 +405,26 @@ def assess_manager_formal(report, scope):
             and created["manager"]["Id"] == owner["parent_unit"]
             and row["cleanup"].get("lease_release_authorized") is False,
             "original manager owner, parent or teardown scope differs")
-        if scope == "system-manager-owned-parent-sudo-n-v1":
+        if scope in ("system-manager-owned-parent-sudo-n-v1","system-manager-installed-gateway-v1"):
             authority = owner["authority"]
             sudo = authority["sudo"]
-            require(authority["schema"] == "hepta.hia.worker-existing-sudo-authority.v1"
+            expected_schema="hepta.hia.worker-existing-sudo-authority.v1" if scope.endswith("sudo-n-v1") else "hepta.hia.worker-installed-manager-authority.v1"
+            require(authority["schema"] == expected_schema
                 and authority["manager_source_sha256"] == report["source_sha256"]["manager"]
                 and authority["source_closure_sha256"] == report["source_closure_sha256"]
                 and sudo["path"] == "/usr/bin/sudo" and sudo["uid"] == sudo["gid"] == 0
                 and type(sudo["uid"]) is int and type(sudo["gid"]) is int
                 and sudo["mode"] == 0o4755 and type(sudo["bytes"]) is int and sudo["bytes"] > 0,
                 "original fixed existing sudo authority differs")
+            if scope=="system-manager-installed-gateway-v1":
+                installed=authority["configuration"]
+                installed_raw=(json.dumps(installed,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n").encode()
+                require(installed["profile"]=="same-boot-system-manager-installed-gateway-development-v1"
+                    and (installed["operator_uid"],installed["operator_gid"])==(owner["uid"],owner["gid"])
+                    and authority["installation"]["path"]==report["manager_installation"]["path"]
+                    and authority["installation"]["sha256"]==report["manager_installation"]["sha256"]
+                    and authority["installation"]["sha256"]==digest(installed_raw),
+                    "original installed authority or operator binding differs")
         if row["case"] not in CASES[:3]:
             require(row.get("retained_after_test_teardown") is True
                 and row["cleanup"].get("test_teardown_confirmed") is True
@@ -490,8 +507,19 @@ def main():
     parser.add_argument("--probe-only", action="store_true")
     parser.add_argument("--source-profile", choices=tuple(source_profiles.SOURCE_PROFILES),
                         default=source_profiles.CURRENT)
+    parser.add_argument("--manager-installation", type=Path)
+    parser.add_argument("--manager-installation-sha256")
     args = parser.parse_args()
     selected = source_profiles.selected(args.source_profile)
+    installed=args.source_profile==source_profiles.SYSTEM_MANAGER_INSTALLED
+    require(installed==(args.manager_installation is not None and args.manager_installation_sha256 is not None)
+        and (installed or args.manager_installation is None and args.manager_installation_sha256 is None),
+        "installed authority requires its exact explicit profile and both original pins")
+    installation=None
+    if installed:
+        require(args.manager_installation.is_absolute() and re.fullmatch("[0-9a-f]{64}",args.manager_installation_sha256),
+            "canonical complete installed authority selection required")
+        installation={"path":str(args.manager_installation),"sha256":args.manager_installation_sha256}
     require(not sys.flags.optimize and sys.dont_write_bytecode,
             "unoptimized, bytecode-free qualification is required")
     runtime = args.runtime.resolve(strict=True)
@@ -510,13 +538,22 @@ def main():
     try:
         report["runtime"] = checkout(runtime, args.expected_runtime)
         scope = source_profiles.manager_scope(args.source_profile)
-        probe = environment_probe() if scope is None else manager_environment_probe(runtime,args.source_profile)
+        probe = environment_probe() if scope is None else (
+            manager_environment_probe(runtime,args.source_profile,installation) if installed
+            else manager_environment_probe(runtime,args.source_profile))
         save(output / "ENVIRONMENT.json", probe)
         report["environment_sha256"] = digest((output / "ENVIRONMENT.json").read_bytes())
         ready = "EXISTING_USER_MANAGER_READY" if scope is None else "EXISTING_SYSTEM_MANAGER_OBSERVATION_READY"
         if probe["status"] != ready:
             report["status"] = "ENVIRONMENT_UNAVAILABLE"
             return 78
+        if installed:
+            configuration=probe["installed_authority"]["configuration"]
+            require(configuration["runtime_commit"]==args.expected_runtime
+                and configuration["runtime_tree"]==report["runtime"]["tree"]
+                and configuration["core_commit"]==selected["core"],
+                "installed authority is not the exact selected Core/Runtime source pair")
+            report["manager_installation"]=installation
         if args.probe_only:
             report["status"] = "ENVIRONMENT_READY_ONLY"
             return 0
@@ -548,6 +585,8 @@ def main():
               "--hepta", str(hepta), "--terminal-candidate", str(terminal),
               "--ledger-image", str(ledger_image), "--output", str(output / "formal")]
         if scope is not None:formal_command += ["--source-profile",args.source_profile]
+        if installed:formal_command += ["--manager-installation",installation["path"],
+            "--manager-installation-sha256",installation["sha256"]]
         stage("formal-worker", formal_command)
         formal_raw = (output / "formal/REPORT.json").read_bytes()
         report["formal_report_sha256"] = digest(formal_raw)
@@ -557,12 +596,12 @@ def main():
             require(formal["source_sha256"] == probe["source_sha256"]
                 and formal["source_closure_sha256"] == probe["source_closure_sha256"],
                 "actual production manager closure differs from the pinned environment")
-            after_probe = manager_environment_probe(runtime,args.source_profile)
+            after_probe = manager_environment_probe(runtime,args.source_profile,installation) if installed else manager_environment_probe(runtime,args.source_profile)
             save(output / "ENVIRONMENT_AFTER.json",after_probe)
             report["environment_after_sha256"] = digest((output / "ENVIRONMENT_AFTER.json").read_bytes())
             require(after_probe["status"] == ready and all(after_probe.get(field) == probe.get(field)
                 for field in ("uid","euid","gid","egid","source_sha256","source_closure_sha256","sudo_executable",
-                    "apparmor","memfd_noexec","self_cgroup")),
+                    "apparmor","memfd_noexec","self_cgroup","installed_authority")),
                 "original manager sources, executable, identity or host policy changed")
         require(checkout(runtime, args.expected_runtime) == report["runtime"]
                 and checkout(hepta, selected["core"]) == report["hepta"]

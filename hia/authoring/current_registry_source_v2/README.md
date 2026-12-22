@@ -15,7 +15,7 @@ replacements have complete forward and inverse source transforms. The v1
 successor, its five Worker transformations, frozen Hepta relation and every
 older preparation tuple remain unchanged.
 
-The new complete binding has 3426 sources: 3321 predecessor members, 82
+The new complete binding has 3434 sources: 3321 predecessor members, 90
 reviewed additions and twenty-three author/retained files. The ten component
 inputs comprise the HIA source and composition, source author and pseudo input,
 original Rust oracle template, preparation/execution/comparison tools, README
@@ -166,7 +166,7 @@ Twenty-two added files preserve the complete namespace component source,
 generated HIA, native-build and 66-case qualification records. The original
 helper remains d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a.
 All 3404 preceding source paths and 71 reviewed input records are preserved;
-the current domain contains 3426 paths and 93 reviewed input records.
+that component's source domain contains 3426 paths and 93 reviewed input records.
 
 The component retains its declared directory-offset requirement and explicit
 close-error difference from the Python reference. Its exact source, kernel
@@ -174,3 +174,29 @@ observations, refusals and cleanup records remain independently reviewable.
 This source binding does not register the public retirement route, compose
 the complete lock and fence owner, deploy a service or qualify legacy removal.
 The original 3321-source inverses and all production flags remain unchanged.
+
+## Explicit installed Worker authority and retained denial indexing
+
+The next reviewed domain retains all preceding 3426 source paths and 93 input
+records. Five existing Worker qualification/profile/documentation inputs are
+rebound to the explicit installed-manager selection. Five additional reviewed
+inputs cover `failure_evidence.py`, `kernel_audit_tests.py`,
+`kernel_denial_index.py`, `kernel_denial_index_tests.py` and the unchanged
+`observe_kernel_audit.py` dependency. They provide bounded read-only indexing of
+original failed captures and its controls; no index can authorize execution or
+lease release. Three exact 92d physical-domain originals are retained separately
+for the original reader controls: these files existed outside the public
+binding, so their admission must not remove them from the reconstructed physical
+predecessor. The complete domain is 3434 paths and 101 reviewed inputs.
+
+Only the source author's reviewed-input pin changes; its algorithm, complete
+3321-member predecessor inverses, original registration and frozen 03b2 source
+relation remain unchanged.
+The reader controls restore the same 4532 physical predecessor paths, including
+those three complete original files, before executing all sixteen unchanged v1
+controls. No original physical file, mode or refusal condition is dropped.
+
+The separate installed gateway must pass actual
+same-source installation, original eight-case execution and owned removal.
+This source successor claims no native, installed, cold or whole-product
+qualification and transfers no historical result.

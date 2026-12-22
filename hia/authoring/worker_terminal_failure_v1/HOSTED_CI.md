@@ -102,6 +102,31 @@ false.
 
 ## Actual finite controls
 
+### Explicit installed manager selection
+
+The separate `hia-worker-installed-manager.yml` workflow selects
+`current-system-manager-installed-gateway`. It uses the same pinned current
+Core and original eight cases with a new non-admin fixture operator. An explicit
+administrator installation grants only one exact SHA256-bound gateway with zero
+arguments; broad sudo and direct privileged manager commands remain unavailable
+to that operator. The terminal manifest additionally binds the returned
+`manager_installation` path and full canonical-byte SHA256. Other profiles refuse
+this extra authority, and no failed original route selects it automatically.
+
+The production install/remove interface, root record bounds, operator path,
+source/tool freshness and unknown-outcome rules are documented in
+[`deploy/worker-manager-gateway/README.md`](../../../deploy/worker-manager-gateway/README.md).
+This source addition is not an installed/native qualification result. The
+original default Ubuntu 24, default Ubuntu 22 and existing-manager jobs remain
+separate actual lanes. The installed lane must pass its own original reports
+and exact grant/account cleanup with AppArmor and global sysctls unchanged.
+
+On retained default-route failure, the read-only kernel denial index can report
+`HIA_WORKER_SEALED_EXEC_LSM_PREREQUISITE` after matching the original sealed
+capture, Popen-child identity, boot and reported-denial time window. An errno or
+kernel line by itself supplies no execution, kernel-birth or lease-release
+authority. Missing/ambiguous original evidence remains unavailable.
+
 All eight original cases must run in order. The failure, cancellation and
 timeout cases must execute a sealed native fixture, release their original
 lease using the original keeper through a fresh client, and read back the

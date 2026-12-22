@@ -37,6 +37,8 @@ pub enum Profile {
 	SameBootSystemManagerOwnedParentV1,
 	#[serde(rename = "same-boot-system-manager-owned-parent-sudo-n-development-v1")]
 	SameBootSystemManagerOwnedParentSudoNV1,
+	#[serde(rename = "same-boot-system-manager-installed-gateway-development-v1")]
+	SameBootSystemManagerInstalledGatewayV1,
 }
 
 /// Frozen transport authority, never a caller-supplied privileged argument.
@@ -46,6 +48,8 @@ pub(crate) enum ManagerScope {
 	SystemManagerOwnedParentV1,
 	#[serde(rename = "system-manager-owned-parent-sudo-n-v1")]
 	SystemManagerOwnedParentSudoNV1,
+	#[serde(rename = "system-manager-installed-gateway-v1")]
+	SystemManagerInstalledGatewayV1,
 }
 
 impl ManagerScope {
@@ -53,6 +57,7 @@ impl ManagerScope {
 		match self {
 			Self::SystemManagerOwnedParentV1 => "system-manager-owned-parent-v1",
 			Self::SystemManagerOwnedParentSudoNV1 => "system-manager-owned-parent-sudo-n-v1",
+			Self::SystemManagerInstalledGatewayV1 => "system-manager-installed-gateway-v1",
 		}
 	}
 }
@@ -73,7 +78,8 @@ impl Profile {
 			Self::SameBootDevelopmentV1 => COMPILER_IMAGE_SHA256,
 			Self::SameBootDevelopmentV2
 			| Self::SameBootSystemManagerOwnedParentV1
-			| Self::SameBootSystemManagerOwnedParentSudoNV1 => CURRENT_COMPILER_IMAGE_SHA256,
+			| Self::SameBootSystemManagerOwnedParentSudoNV1
+			| Self::SameBootSystemManagerInstalledGatewayV1 => CURRENT_COMPILER_IMAGE_SHA256,
 		}
 	}
 
@@ -84,6 +90,9 @@ impl Profile {
 			}
 			Self::SameBootSystemManagerOwnedParentSudoNV1 => {
 				Some(ManagerScope::SystemManagerOwnedParentSudoNV1)
+			}
+			Self::SameBootSystemManagerInstalledGatewayV1 => {
+				Some(ManagerScope::SystemManagerInstalledGatewayV1)
 			}
 			Self::SameBootDevelopmentV1 | Self::SameBootDevelopmentV2 => None,
 		}
@@ -110,6 +119,8 @@ pub(crate) struct Manifest {
 	pub compiler_input: PinnedFile,
 	pub compiler_output: PinnedFile,
 	pub compiler_receipt: PinnedFile,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub manager_installation: Option<PinnedFile>,
 	pub cold_qualified: bool,
 	pub whole_stack_closure: bool,
 }
@@ -200,6 +211,8 @@ impl Capture {
 			|| value.policy_image.sha256 != POLICY_IMAGE_SHA256
 			|| value.cold_qualified
 			|| value.whole_stack_closure
+			|| value.manager_installation.is_some()
+				!= (value.profile == Profile::SameBootSystemManagerInstalledGatewayV1)
 		{
 			bail!("terminal manifest is outside the explicitly qualified development profile");
 		}
@@ -210,7 +223,10 @@ impl Capture {
 			&value.compiler_input,
 			&value.compiler_output,
 			&value.compiler_receipt,
-		] {
+		]
+		.into_iter()
+		.chain(value.manager_installation.as_ref())
+		{
 			absolute(&row.path)?;
 			pin(&row.sha256)?;
 			if !paths.insert(row.path.as_str()) || row.path == self.selection.manifest {
@@ -241,7 +257,10 @@ impl Capture {
 			&value.compiler_input.path,
 			&value.compiler_output.path,
 			&value.compiler_receipt.path,
-		] {
+		]
+		.into_iter()
+		.chain(value.manager_installation.iter().map(|row| &row.path))
+		{
 			permitted(host, path, &worker.state_root)?;
 			if Path::new(path).starts_with(&journal) {
 				bail!("terminal immutable input overlaps its mutable original release journal");

@@ -66,6 +66,7 @@ fn fixture() -> Capture {
 		compiler_input: row("policy.input.bin", POLICY_SOURCE_SHA256),
 		compiler_output: row("policy.output.bin", &"a".repeat(64)),
 		compiler_receipt: row("policy.receipt.json", &"b".repeat(64)),
+		manager_installation: None,
 		cold_qualified: false,
 		whole_stack_closure: false,
 	};
@@ -107,6 +108,61 @@ fn existing_sudo_profile_requires_its_exact_original_frozen_scope() {
 	assert_eq!(restored.terminal, owner.terminal);
 	assert_eq!(source_bundle_for(&selected).as_object().unwrap().len(), 7);
 	assert_eq!(source_bundle().as_object().unwrap().len(), 6);
+}
+
+#[test]
+fn installed_gateway_requires_its_own_frozen_profile_and_complete_installation_pin() {
+	let mut selected = fixture();
+	let profile = Profile::SameBootSystemManagerInstalledGatewayV1;
+	selected.selection.profile = profile;
+	replace_manifest(&mut selected, |value| {
+		value["profile"] = serde_json::to_value(profile).unwrap();
+		value["compiler_sha256"] = json!(CURRENT_COMPILER_IMAGE_SHA256);
+	});
+	assert!(selected.configuration().is_err());
+	replace_manifest(&mut selected, |value| {
+		value["manager_installation"] = json!({
+			"path": format!("/usr/local/libexec/hepta-worker-manager/u1001/{}/INSTALLATION.json", "f".repeat(64)),
+			"sha256": "e".repeat(64)
+		});
+	});
+	selected.configuration().unwrap();
+	for changed in [
+		json!(null),
+		json!({"path": "/srv/terminal/source.hepta", "sha256": "e".repeat(64)}),
+		json!({"path": "/srv/terminal/manifest.json", "sha256": "e".repeat(64)}),
+		json!({"path": "relative", "sha256": "e".repeat(64)}),
+		json!({"path": "/srv/installation", "sha256": "0".repeat(64)}),
+	] {
+		let mut altered = selected.clone();
+		replace_manifest(&mut altered, |value| {
+			value["manager_installation"] = changed
+		});
+		assert!(altered.configuration().is_err());
+	}
+	let mut old = fixture();
+	let installation = selected
+		.configuration()
+		.unwrap()
+		.manager_installation
+		.unwrap();
+	replace_manifest(&mut old, |value| {
+		value["manager_installation"] = serde_json::to_value(installation).unwrap();
+	});
+	assert!(old.configuration().is_err());
+	let mut owner = super::super::hia_release_ledger::tests::owner();
+	owner.terminal = Some(selected.clone());
+	owner.manager_scope = Some(ManagerScope::SystemManagerOwnedParentSudoNV1);
+	assert!(owner.validate().is_err());
+	owner.manager_scope = Some(ManagerScope::SystemManagerInstalledGatewayV1);
+	owner.validate().unwrap();
+	let frozen = serde_json::to_vec(&owner).unwrap();
+	let restored: super::super::hia_release_owner::FrozenOwner =
+		serde_json::from_slice(&frozen).unwrap();
+	assert_eq!(restored.terminal, owner.terminal);
+	assert_eq!(restored.manager_scope, owner.manager_scope);
+	assert_eq!(source_bundle_for(&selected).as_object().unwrap().len(), 7);
+	assert!(validate_manager_observation_transport(owner.manager_scope, true).is_err());
 }
 
 fn replace_manifest(capture: &mut Capture, change: impl FnOnce(&mut serde_json::Value)) {

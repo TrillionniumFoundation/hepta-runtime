@@ -24,7 +24,9 @@ PROFILE = "same-boot-system-manager-owned-parent-development-v1"
 SCOPE = "system-manager-owned-parent-v1"
 SUDO_PROFILE = "same-boot-system-manager-owned-parent-sudo-n-development-v1"
 SUDO_SCOPE = "system-manager-owned-parent-sudo-n-v1"
-PROFILE_SCOPES = {PROFILE: SCOPE, SUDO_PROFILE: SUDO_SCOPE}
+INSTALLED_PROFILE = "same-boot-system-manager-installed-gateway-development-v1"
+INSTALLED_SCOPE = "system-manager-installed-gateway-v1"
+PROFILE_SCOPES = {PROFILE: SCOPE, SUDO_PROFILE: SUDO_SCOPE, INSTALLED_PROFILE: INSTALLED_SCOPE}
 SOURCE_SHA256 = None  # Set only by the compiled-in source loader.
 BACKEND = "systemd_system_owned_parent"
 START_SHA256 = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
@@ -140,6 +142,200 @@ def sudo_identity(deadline):
         os.close(fd)
 
 
+def installed_decode(raw):
+    def pairs(items):
+        value = {}
+        for key, item in items:
+            require(key not in value, "duplicate installed authority field")
+            value[key] = item
+        return value
+    return json.loads(raw, object_pairs_hook=pairs,
+        parse_constant=lambda _: require(False, "nonfinite installed authority"))
+
+
+def installed_file(path, deadline, *, mode=None, maximum=32 << 20):
+    require(type(path) is str and path.startswith("/") and path != "/"
+        and all(part not in ("", ".", "..") for part in path.split("/")[1:])
+        and os.path.realpath(path) == path, "canonical installed authority path required")
+    for parent in (Path("/"), *list(Path(path).parents)[::-1][1:]):
+        remaining(deadline)
+        info = os.lstat(parent)
+        require(stat.S_ISDIR(info.st_mode) and info.st_uid == info.st_gid == 0
+            and not info.st_mode & 0o022, "installed authority ancestry differs")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_uid == before.st_gid == 0
+            and before.st_nlink == 1 and not before.st_mode & 0o022
+            and (mode is None or stat.S_IMODE(before.st_mode) == mode)
+            and 0 < before.st_size <= maximum, "installed authority ownership, mode or size differs")
+        raw = bytearray()
+        while True:
+            remaining(deadline)
+            part = os.read(fd, min(65536, maximum + 1 - len(raw)))
+            if not part: break
+            raw.extend(part); require(len(raw) <= maximum, "installed authority input exceeds bound")
+        fields = ("st_dev", "st_ino", "st_uid", "st_gid", "st_mode", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+        require(len(raw) == before.st_size and all(all(getattr(value, key) == getattr(before, key) for key in fields)
+            for value in (os.fstat(fd), os.lstat(path))), "installed authority changed during capture")
+        remaining(deadline)
+        return bytes(raw), {"path": path, "device": before.st_dev, "inode": before.st_ino,
+            "uid": before.st_uid, "gid": before.st_gid, "mode": stat.S_IMODE(before.st_mode),
+            "bytes": len(raw), "sha256": sha(raw), "mtime_ns": before.st_mtime_ns, "ctime_ns": before.st_ctime_ns}
+    finally:
+        os.close(fd)
+
+
+def installed_configuration(pin, deadline):
+    require(type(pin) is dict and set(pin) == {"path", "sha256"}
+        and type(pin["sha256"]) is str and re.fullmatch("[0-9a-f]{64}", pin["sha256"]),
+        "explicit complete installed configuration pin required")
+    raw, identity = installed_file(pin["path"], deadline, mode=0o644, maximum=16384)
+    require(sha(raw) == pin["sha256"], "selected installed configuration bytes differ")
+    config = installed_decode(raw)
+    require(type(config) is dict and set(config) == {"schema", "profile", "installation_id", "operator_uid", "operator_gid",
+        "runtime_commit", "runtime_tree", "core_commit", "gateway", "policy", "executables", "limits", "state_root"}
+        and canonical(config) == raw and config["schema"] == "hepta.hia.worker-manager-installation.v1"
+        and config["profile"] == INSTALLED_PROFILE and config["state_root"] == "/var/lib/hepta-worker-manager-gateway"
+        and type(config["installation_id"]) is str and re.fullmatch("[0-9a-f]{64}", config["installation_id"])
+        and type(config["operator_uid"]) is int and config["operator_uid"] == os.geteuid() > 0
+        and type(config["operator_gid"]) is int and config["operator_gid"] == os.getegid() > 0,
+        "installed configuration profile or original operator differs")
+    require(all(type(config[key]) is str and re.fullmatch("[0-9a-f]{40}", config[key])
+        for key in ("runtime_commit", "runtime_tree", "core_commit")), "installed source identity differs")
+    directory = "/usr/local/libexec/hepta-worker-manager/u" + str(config["operator_uid"]) + "/" + config["installation_id"]
+    require(pin["path"] == directory + "/INSTALLATION.json", "installed canonical locator differs")
+    require(type(config["executables"]) is dict and set(config["executables"]) == {"python", "systemctl", "systemd_run"},
+        "installed executable inventory differs")
+    members = {}
+    rows = [("gateway", directory + "/gateway", config["gateway"], 0o755),
+        ("policy", directory + "/policy.py", config["policy"], 0o644)]
+    for name, value in config["executables"].items():
+        require(type(value) is dict and set(value) == {"path", "bytes", "sha256"}, "installed executable pin differs")
+        if name != "python":
+            require(value["path"] == {"systemctl": "/usr/bin/systemctl", "systemd_run": "/usr/bin/systemd-run"}[name],
+                "fixed installed manager executable differs")
+        rows.append((name, value["path"], {k: value[k] for k in ("bytes", "sha256")}, None))
+    for name, path, expected, mode in rows:
+        require(type(expected) is dict and set(expected) == {"bytes", "sha256"}
+            and type(expected["bytes"]) is int and 0 < expected["bytes"] <= 32 << 20
+            and type(expected["sha256"]) is str and re.fullmatch("[0-9a-f]{64}", expected["sha256"]),
+            "installed complete member pin differs")
+        content, member = installed_file(path, deadline, mode=mode)
+        require(len(content) == expected["bytes"] and sha(content) == expected["sha256"],
+            "installed authority member bytes differ: " + name)
+        if name in config["executables"]: require(member["mode"] & 0o111, "installed tool is not executable")
+        members[name] = member
+    limits = config["limits"]
+    require(type(limits) is dict and set(limits) == {"active_jobs", "cpu_quota_percent", "memory_max_bytes", "minimum_nice"},
+        "installed resource limits differ")
+    for key, low, high in (("active_jobs", 1, 16), ("cpu_quota_percent", 1, 1000),
+        ("memory_max_bytes", 16 << 20, 16 << 30), ("minimum_nice", 0, 19)):
+        require(type(limits[key]) is int and low <= limits[key] <= high, "installed resource limit bound differs")
+    return {"configuration": config, "installation": identity, "members": members}
+
+
+def installed_identity(request, deadline):
+    terminal = request["hia_worker_terminal"]["terminal"]
+    require(type(terminal) is dict and set(terminal) == {"selection", "manifest_json"},
+        "original installed terminal capture differs")
+    raw = terminal["manifest_json"].encode()
+    require(len(raw) <= 65536 and sha(raw) == terminal["selection"]["manifest_sha256"],
+        "original installed terminal manifest bytes differ")
+    manifest = installed_decode(raw)
+    require(canonical(manifest) == raw and manifest.get("profile") == INSTALLED_PROFILE,
+        "original installed terminal profile differs")
+    return {"schema": "hepta.hia.worker-installed-manager-authority.v1", **source_identity(request),
+        "sudo": sudo_identity(deadline), **installed_configuration(manifest.get("manager_installation"), deadline)}
+
+
+def installed_gateway_request(argv, request, owner, deadline):
+    require(argv[1:3] == ["--system", "--no-ask-password"], "fixed installed management route differs")
+    authority = owner["authority"]
+    config = authority["configuration"]
+    payload = {}
+    if argv[0] == "/usr/bin/systemctl":
+        require(len(argv) == 5, "installed lifecycle argv differs")
+        choices = {("start", owner["parent_unit"]): "parent-start", ("stop", owner["parent_unit"]): "parent-stop",
+            ("stop", request["unit"] + ".service"): "worker-stop"}
+        require(tuple(argv[3:]) in choices, "installed lifecycle target differs")
+        operation = choices[tuple(argv[3:])]
+    else:
+        require(argv[0] == "/usr/bin/systemd-run", "fixed installed launcher differs")
+        split = argv.index("--") if "--" in argv else -1
+        require(split > 0 and len(argv) == split + 9 and argv[split + 2:split + 5] == ["-I", "-S", "-c"]
+            and argv == launch_command(request, argv[split + 5], argv[split + 7], argv[split + 1])
+            and os.path.realpath(argv[split + 1]) == config["executables"]["python"]["path"],
+            "installed original runner, resource or interpreter differs")
+        operation = "worker-launch"
+        limits = config["limits"]
+        for key, low, high in (("cpu_quota_percent", 1, limits["cpu_quota_percent"]),
+            ("memory_max_bytes", 16 << 20, limits["memory_max_bytes"]), ("nice", limits["minimum_nice"], 19)):
+            require(type(request.get(key)) is int and low <= request[key] <= high,
+                "original request exceeds explicit installed resource authority")
+        payload = {"runner": argv[split + 5], "binding": argv[split + 7], "job_dir": request["job_dir"],
+            "timeout_seconds": request["timeout_seconds"], "custody_seconds": request["hia_worker_terminal"]["custody_seconds"],
+            **{key: request[key] for key in ("allow_job_network", "cpu_quota_percent", "memory_max_bytes", "nice")}}
+    remaining(deadline)
+    return {"schema": "hepta.hia.worker-manager-gateway-request.v1", "operation": operation,
+        "installation_sha256": authority["installation"]["sha256"], "deadline_monotonic_ns": int(deadline * 1e9),
+        "bindings": {**{key: request[key] for key in ("job_id", "unit", "launch_nonce", "request_digest")},
+            "parent_unit": owner["parent_unit"], "uid": owner["uid"], "gid": owner["gid"],
+            "subject_sha256": request["hia_worker_release"]["subject_sha256"]}, "payload": payload}
+
+
+def installed_command(argv, deadline, *, text, request):
+    owner = validate_request(request, deadline)
+    require(owner["scope"] == INSTALLED_SCOPE, "explicit installed gateway scope required")
+    envelope = installed_gateway_request(argv, request, owner, deadline)
+    raw = canonical(envelope)
+    require(len(raw) <= 256 << 10, "installed gateway request exceeds bound")
+    invocation = ["/usr/bin/sudo", "-n", "-u", "root", "-g", "root", "--", owner["authority"]["members"]["gateway"]["path"]]
+    observation = {"schema": "hepta.hia.worker-manager-command.v1", "executable": invocation[0],
+        "argv_sha256": sha(canonical(invocation)), "manager_executable": argv[0], "manager_scope": INSTALLED_SCOPE,
+        "argument_count": len(invocation), "deadline_monotonic_ns": int(deadline * 1e9),
+        "gateway_request_sha256": sha(raw), "state": "awaiting_result", "returncode": None,
+        "stdout": command_stream(None, 16384, False), "stderr": command_stream(None, 4096, False)}
+    try:
+        done = subprocess.run(invocation, input=raw, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=environment(), timeout=min(10.0, remaining(deadline)), check=False)
+        observation["gateway_transport"] = {"returncode": done.returncode,
+            "stdout": command_stream(done.stdout, 32768, True), "stderr": command_stream(done.stderr, 4096, True)}
+        require(len(done.stdout) <= 32768 and len(done.stderr) <= 4096 and done.returncode == 0,
+            "original installed gateway refused or transport failed; no retry")
+        reply = installed_decode(done.stdout)
+        require(canonical(reply) == done.stdout and type(reply) is dict and set(reply) == {
+            "schema", "status", "request_sha256", "installation_sha256", "operation", "sequence", "result",
+            "root_owner_sha256", "worker_execution_qualified", "lease_release_authorized", "full_hia_business_worker_qualified"}
+            and reply["schema"] == "hepta.hia.worker-manager-gateway-result.v1" and reply["status"] == "RETURNED"
+            and reply["request_sha256"] == sha(raw) and reply["installation_sha256"] == envelope["installation_sha256"]
+            and reply["operation"] == envelope["operation"] and type(reply["sequence"]) is int and reply["sequence"] > 0
+            and type(reply["root_owner_sha256"]) is str and re.fullmatch("[0-9a-f]{64}", reply["root_owner_sha256"])
+            and all(reply[key] is False for key in ("worker_execution_qualified", "lease_release_authorized",
+                "full_hia_business_worker_qualified")), "original installed gateway acknowledgement binding differs")
+        result = reply["result"]
+        require(type(result) is dict and set(result) == {"returncode", "stdout_hex", "stderr_hex"}
+            and type(result["returncode"]) is int and result["returncode"] == 0,
+            "original installed management result differs")
+        out, err = bytes.fromhex(result["stdout_hex"]), bytes.fromhex(result["stderr_hex"])
+        require(len(out) <= 16384 and len(err) <= 4096, "original installed management output exceeds bound")
+        validate_request(request, deadline)
+        observation.update(state="returned", returncode=0, gateway_root_owner_sha256=reply["root_owner_sha256"],
+            gateway_sequence=reply["sequence"], stdout=command_stream(out, 16384, True), stderr=command_stream(err, 4096, True))
+        result = subprocess.CompletedProcess(invocation, 0, out.decode("utf-8") if text else out, err.decode("utf-8") if text else err)
+        result.manager_command = observation
+        return result
+    except BaseException as error:
+        if isinstance(error, subprocess.TimeoutExpired):
+            observation.update(state="timed_out", gateway_transport={"stdout": command_stream(error.output, 32768, False),
+                "stderr": command_stream(error.stderr, 4096, False)})
+        elif isinstance(error, OSError) and "gateway_transport" not in observation:
+            observation.update(state="spawn_failed", errno=error.errno)
+        else: observation["state"] = "refused"
+        error.manager_command = observation
+        raise
+
+
 def authorized_argv(argv, request, deadline):
     if request is None:
         return argv, SCOPE
@@ -147,7 +343,7 @@ def authorized_argv(argv, request, deadline):
     scope = owner["scope"]
     if scope == SCOPE:
         return argv, scope
-    require(scope == SUDO_SCOPE and argv[1:3] == ["--system", "--no-ask-password"],
+    require(scope in (SUDO_SCOPE, INSTALLED_SCOPE) and argv[1:3] == ["--system", "--no-ask-password"],
         "fixed existing sudo manager command differs")
     parent, service = owner["parent_unit"], request["unit"] + ".service"
     if argv[0] == "/usr/bin/systemctl":
@@ -173,6 +369,7 @@ def authorized_argv(argv, request, deadline):
             and argv[split + 6] == request["job_dir"] and argv[-1] == "systemd"
             and argv == launch_command(request, argv[split + 5], argv[split + 7], argv[split + 1]),
             "fixed existing sudo launch arguments differ")
+    require(scope == SUDO_SCOPE, "installed management requires its exact gateway; no legacy fallback")
     return ["/usr/bin/sudo", "-n", "--"] + argv, scope
 
 
@@ -182,6 +379,9 @@ def command(argv, deadline, *, text=False, request=None):
         ("/usr/bin/systemctl", "/usr/bin/systemd-run"), "fixed manager executable required")
     require(all(type(value) is str and "\x00" not in value for value in argv),
         "fixed manager argument bytes differ")
+    if request is not None and request.get("manager_scope") == INSTALLED_SCOPE and not (
+            argv[0] == "/usr/bin/systemctl" and len(argv) > 3 and argv[3] == "show"):
+        return installed_command(argv, deadline, text=text, request=request)
     manager_executable = argv[0]
     argv, scope = authorized_argv(argv, request, deadline)
     observation = {"schema": "hepta.hia.worker-manager-command.v1",
@@ -201,6 +401,13 @@ def command(argv, deadline, *, text=False, request=None):
         remaining(deadline)
         require(len(result.stdout) <= 16384 and len(result.stderr) <= 4096,
             "manager result exceeds its fixed bound")
+        if scope == INSTALLED_SCOPE:
+            try:
+                validate_request(request, deadline)
+                observation["installed_authority_after"] = "unchanged"
+            except BaseException:
+                observation["installed_authority_after"] = "refused"
+                raise
         if text:
             result = subprocess.CompletedProcess(argv, result.returncode,
                 result.stdout.decode("utf-8"), result.stderr.decode("utf-8"))
@@ -309,6 +516,8 @@ def freeze_request(request, deadline):
         request["system_manager_owner"]["authority"] = {
             "schema": "hepta.hia.worker-existing-sudo-authority.v1",
             **source_identity(request), "sudo": sudo_identity(deadline)}
+    elif request["manager_scope"] == INSTALLED_SCOPE:
+        request["system_manager_owner"]["authority"] = installed_identity(request, deadline)
     return request["system_manager_owner"]
 
 
@@ -318,7 +527,7 @@ def validate_request(request, deadline=None):
     expected = {"schema": "hepta.hia.worker-system-manager-owner.v1", "scope": request["manager_scope"],
         "uid": os.geteuid(), "gid": os.getegid(), "parent_unit": parent_name(request)}
     fields = set(expected) | {"launch_deadline_monotonic_ns"}
-    if request["manager_scope"] == SUDO_SCOPE:
+    if request["manager_scope"] in (SUDO_SCOPE, INSTALLED_SCOPE):
         fields.add("authority")
     require(type(owner) is dict and set(owner) == fields
         and all(type(owner[k]) is type(v) and owner[k] == v for k, v in expected.items())
@@ -331,6 +540,10 @@ def validate_request(request, deadline=None):
                 time.monotonic() + 3 if deadline is None else deadline)}
         require(type(owner["authority"]) is dict and canonical(owner["authority"]) == canonical(expected_authority),
             "original existing sudo executable or adapter source identity differs")
+    elif request["manager_scope"] == INSTALLED_SCOPE:
+        expected_authority = installed_identity(request, time.monotonic() + 3 if deadline is None else deadline)
+        require(type(owner["authority"]) is dict and canonical(owner["authority"]) == canonical(expected_authority),
+            "original installed gateway, policy, tools or source authority differs")
     return owner
 
 

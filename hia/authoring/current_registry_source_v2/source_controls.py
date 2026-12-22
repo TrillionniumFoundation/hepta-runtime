@@ -20,6 +20,17 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = "authoring/current_registry_source_v2/"
+# These three ordinary files existed in the retained physical reader domain,
+# outside its public binding. Their newly reviewed current entries must not
+# erase them when reconstructing that same 4532-file physical input.
+PHYSICAL_PREDECESSOR = {
+    "authoring/worker_terminal_failure_v1/failure_evidence.py":
+        "97fe446df77beff11894b925e5316d35e7f18a6b94ed7dca2c886c9565786429",
+    "authoring/worker_terminal_failure_v1/kernel_audit_tests.py":
+        "e78b67ca83609934f37b807ffa4b64e9846f7d3760c94cbcc6569f268b61b27d",
+    "authoring/worker_terminal_failure_v1/observe_kernel_audit.py":
+        "048693a521c545974e2a74b320dd3ee123e8fe14b307bbb3838da4dbe4547863",
+}
 
 
 def module(name, path):
@@ -329,7 +340,15 @@ class CurrentServiceSourceControls(unittest.TestCase):
         present = {path.relative_to(self.source).as_posix()
                    for path in self.source.rglob("*") if path.is_file()}
         self.assertTrue(additions <= present)
-        prior_paths = present - additions
+        prior_paths = (present - additions) | set(PHYSICAL_PREDECESSOR)
+        physical_retained = {}
+        for name, expected_sha256 in PHYSICAL_PREDECESSOR.items():
+            selected = HERE + "retained_physical_92d/" + Path(name).name
+            self.assertIn(name, additions)
+            self.assertIn(selected, additions)
+            self.assertEqual(self.author.pin(capture.take(selected))["sha256"], expected_sha256)
+            self.assertEqual(capture.record(selected), self.reviewed["files"][selected])
+            physical_retained[name] = selected
         # The original inode reader also owns native attachments outside the
         # 3321-member public binding. Its complete physical predecessor has
         # 4532 files; a binding-only copy cannot exercise the original reader.
@@ -337,7 +356,7 @@ class CurrentServiceSourceControls(unittest.TestCase):
         self.assertTrue(set(self.original["sources"]) <= prior_paths)
         identities = {}
         for name in sorted(prior_paths):
-            selected = HERE + "retained/" + name if name in retained else name
+            selected = physical_retained.get(name, HERE + "retained/" + name if name in retained else name)
             source = self.source / selected
             raw, before = self.api.physical(source)
             if name in self.original["sources"]:

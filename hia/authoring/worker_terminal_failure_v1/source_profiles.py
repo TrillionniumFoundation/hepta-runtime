@@ -11,6 +11,7 @@ CURRENT = "current"
 HISTORICAL = "historical-e813"
 SYSTEM_MANAGER = "current-system-manager-owned-parent"
 SYSTEM_MANAGER_SUDO_N = "current-system-manager-owned-parent-sudo-n"
+SYSTEM_MANAGER_INSTALLED = "current-system-manager-installed-gateway"
 SOURCE_PROFILES = {
     HISTORICAL: {
         "core": "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9",
@@ -37,6 +38,10 @@ SOURCE_PROFILES[SYSTEM_MANAGER_SUDO_N] = {
     **SOURCE_PROFILES[CURRENT],
     "terminal_profile": "same-boot-system-manager-owned-parent-sudo-n-development-v1",
 }
+SOURCE_PROFILES[SYSTEM_MANAGER_INSTALLED] = {
+    **SOURCE_PROFILES[CURRENT],
+    "terminal_profile": "same-boot-system-manager-installed-gateway-development-v1",
+}
 BRIDGE_PATHS = (
     "hepta/hia_loaded_source.py",
     "hepta/hia_native_admission_io.py",
@@ -58,7 +63,8 @@ def selected(name=CURRENT):
 def manager_scope(name=CURRENT):
     selected(name)
     return {SYSTEM_MANAGER: "system-manager-owned-parent-v1",
-        SYSTEM_MANAGER_SUDO_N: "system-manager-owned-parent-sudo-n-v1"}.get(name)
+        SYSTEM_MANAGER_SUDO_N: "system-manager-owned-parent-sudo-n-v1",
+        SYSTEM_MANAGER_INSTALLED: "system-manager-installed-gateway-v1"}.get(name)
 
 
 def compiler_profile(image_sha256):

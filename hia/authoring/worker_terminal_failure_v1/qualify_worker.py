@@ -160,7 +160,7 @@ def installed_fixture(root,runtime,case):
             "collection_verifier":table["store/"+collection+"/hia-release-set"]}}
     return p.canonical(subject)
 
-def terminal_selection(root,candidate):
+def terminal_selection(root,candidate,manager_installation=None):
     built=p.decode((candidate/"native.json").read_bytes())
     profile=source_profiles.selected(built["source_profile"])
     require(built["compiler_sha256"]==profile["compiler_image_sha256"],
@@ -173,6 +173,9 @@ def terminal_selection(root,candidate):
         "profile":profile["terminal_profile"],
         "compiler_sha256":profile["compiler_image_sha256"],
         "cold_qualified":False,"whole_stack_closure":False}
+    installed=profile["terminal_profile"]=="same-boot-system-manager-installed-gateway-development-v1"
+    require(installed==(manager_installation is not None),"explicit installed selection cannot be omitted or added to an old profile")
+    if installed:document["manager_installation"]=manager_installation
     for key,name in files.items():
         raw=(candidate/name).read_bytes()
         p.publish(directory/name,raw)
@@ -384,7 +387,10 @@ def run_case(case,args,sources,launcher,closure):
     sv=p.decode(subject)
     authority=sha(p.canonical({"host":"fixture-desktop","uid":os.geteuid(),"root":str(root)}))
     selected,config=lease.setup_selection(root,args.hepta,subject,args.ledger_image.read_bytes(),authority,closure)
-    terminal=terminal_selection(root,args.terminal_candidate)
+    installed=None
+    if scope=="system-manager-installed-gateway-v1":
+        installed={"path":str(args.manager_installation),"sha256":args.manager_installation_sha256}
+    terminal=terminal_selection(root,args.terminal_candidate,installed)
     timeout=8
     profile={**sv["profile_overrides"],"host":"fixture-desktop","working_directory":str(root),
         "state_root":str(root/"worker-state"),"artifact_roots":[],
@@ -641,7 +647,16 @@ def main():
     parser.add_argument("--case",action="append")
     parser.add_argument("--source-profile",choices=tuple(source_profiles.SOURCE_PROFILES),
         default=source_profiles.CURRENT)
+    parser.add_argument("--manager-installation",type=Path)
+    parser.add_argument("--manager-installation-sha256")
     args=parser.parse_args()
+    installed=args.source_profile==source_profiles.SYSTEM_MANAGER_INSTALLED
+    require(installed==(args.manager_installation is not None and args.manager_installation_sha256 is not None)
+        and (installed or args.manager_installation is None and args.manager_installation_sha256 is None),
+        "complete installed authority is only accepted by its explicit profile")
+    if installed:
+        require(args.manager_installation.is_absolute() and re.fullmatch("[0-9a-f]{64}",args.manager_installation_sha256),
+            "complete canonical installed authority pin required")
     allowed={"failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
         "lost_keeper","pending_intent","unknown_launch","exec_refused"}
     require(not args.case or all(case in allowed for case in args.case),"unknown formal control case")
@@ -668,6 +683,8 @@ def main():
         report["source_profile"]=args.source_profile
         report["manager_scope"]=source_profiles.manager_scope(args.source_profile)
         report["source_closure_sha256"]=sha(p.canonical(sources))
+    if installed:
+        report["manager_installation"]={"path":str(args.manager_installation),"sha256":args.manager_installation_sha256}
     try:
         for case in args.case or ("failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
                                   "lost_keeper","pending_intent","unknown_launch"):

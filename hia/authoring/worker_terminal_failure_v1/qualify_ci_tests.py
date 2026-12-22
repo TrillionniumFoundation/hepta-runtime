@@ -1213,9 +1213,60 @@ class ManagerQualificationTests(unittest.TestCase):
         self.assertNotIn("polkit",selected)
 
 
+class InstalledManagerQualificationTests(unittest.TestCase):
+    def fixture(self):
+        scope="system-manager-installed-gateway-v1"
+        value=manager_report_fixture(scope)
+        configuration={"schema":"hepta.hia.worker-manager-installation.v1",
+            "profile":"same-boot-system-manager-installed-gateway-development-v1",
+            "operator_uid":1001,"operator_gid":1002}
+        raw=(json.dumps(configuration,sort_keys=True,separators=(",",":"))+"\n").encode()
+        pin={"path":"/usr/local/libexec/hepta-worker-manager/u1001/"+"f"*64+"/INSTALLATION.json",
+            "sha256":gate.digest(raw)}
+        value["manager_installation"]=pin
+        for row in value["cases"]:
+            row["manager_owner"]["authority"].update(schema="hepta.hia.worker-installed-manager-authority.v1",
+                installation=deepcopy(pin),configuration=deepcopy(configuration))
+        return value
+
+    def test_exact_explicit_installation_keeps_all_original_eight_case_requirements(self):
+        value=self.fixture()
+        result=gate.assess_manager_formal(value,value["manager_scope"])
+        self.assertEqual(result["actual_sealed_fixture_worker_exec_cases"],8)
+        for field in ("actual_sealed_worker_exec","actual_sealed_entry_capture","actual_production_start_source"):
+            changed=deepcopy(value);changed["cases"][0][field]=False
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                gate.assess_manager_formal(changed,changed["manager_scope"])
+
+    def test_installed_scope_pin_account_and_configuration_cannot_be_substituted(self):
+        for mutation in ("scope","schema","path","pin","uid","gid","configuration","profile"):
+            value=self.fixture();row=value["cases"][0];authority=row["manager_owner"]["authority"]
+            if mutation=="scope":row["manager_owner"]["scope"]="system-manager-owned-parent-sudo-n-v1"
+            elif mutation=="schema":authority["schema"]="hepta.hia.worker-existing-sudo-authority.v1"
+            elif mutation=="path":authority["installation"]["path"]+=".replacement"
+            elif mutation=="pin":authority["installation"]["sha256"]="0"*64
+            elif mutation in ("uid","gid"):authority["configuration"]["operator_"+mutation]=0
+            elif mutation=="configuration":authority["configuration"]["extra"]="unbound change"
+            else:authority["configuration"]["profile"]="same-boot-system-manager-owned-parent-sudo-n-development-v1"
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):
+                gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_profile_and_both_cli_pins_are_required_before_any_source_or_probe(self):
+        base=["qualify_ci.py","--runtime","/must-not-read","--expected-runtime","0"*40,"--output","/must-not-create"]
+        path=["--manager-installation","/exact/INSTALLATION.json"]
+        digest=["--manager-installation-sha256","a"*64]
+        for selected,pins in ((gate.source_profiles.SYSTEM_MANAGER_INSTALLED,[]),
+            (gate.source_profiles.SYSTEM_MANAGER_INSTALLED,path),(gate.source_profiles.SYSTEM_MANAGER_INSTALLED,digest),
+            (gate.source_profiles.CURRENT,path+digest),(gate.source_profiles.SYSTEM_MANAGER_SUDO_N,path+digest)):
+            with self.subTest(selected=selected,pins=pins),patch.object(sys,"argv",base+["--source-profile",selected]+pins),\
+                patch.object(gate,"checkout") as checkout,patch.object(gate,"manager_environment_probe") as probe:
+                with self.assertRaisesRegex(ValueError,"explicit profile"):gate.main()
+                checkout.assert_not_called();probe.assert_not_called()
+
+
 if __name__ == "__main__":
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls)
-        for cls in (HostedWorkerQualificationTests,ManagerQualificationTests))
+        for cls in (HostedWorkerQualificationTests,ManagerQualificationTests,InstalledManagerQualificationTests))
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     complete = expected > 0 and result.testsRun == expected
