@@ -1,0 +1,52 @@
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Exact source selections for the unchanged finite Worker custody controls.
+
+Each entry is a build input, never an execution receipt. Historical execution
+stays attached to its original Core, Runtime and host. Both compiler images
+must reproduce the same pinned terminal and ledger policy bytes.
+"""
+from __future__ import annotations
+
+CURRENT = "current"
+HISTORICAL = "historical-e813"
+SOURCE_PROFILES = {
+    HISTORICAL: {
+        "core": "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9",
+        "terminal_profile": "same-boot-native-terminal-development-v1",
+        "compiler_source_bytes": 471232,
+        "compiler_source_sha256": "aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c",
+        "compiler_image_bytes": 627843,
+        "compiler_image_sha256": "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+    },
+    CURRENT: {
+        "core": "7f157455a5de6775fee9a9decb638f284bc83958",
+        "terminal_profile": "same-boot-native-terminal-development-v2",
+        "compiler_source_bytes": 468872,
+        "compiler_source_sha256": "30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35",
+        "compiler_image_bytes": 628108,
+        "compiler_image_sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96",
+    },
+}
+BRIDGE_PATHS = (
+    "hepta/hia_loaded_source.py",
+    "hepta/hia_native_admission_io.py",
+    "hepta/hia_json_preflight_native.py",
+    "hepta/hia_installed_release_ledger_protocol.py",
+    "hepta/hia_installed_release_ledger_native.py",
+    "hepta/hia_installed_release_journal.py",
+    "hepta/hia_installed_release_helper_ops.py",
+    "tools/hia_installed_release_ledger_helper.py",
+)
+
+
+def selected(name=CURRENT):
+    if type(name) is not str or name not in SOURCE_PROFILES:
+        raise ValueError("an explicit fixed Worker source profile is required")
+    return dict(SOURCE_PROFILES[name])
+
+
+def compiler_profile(image_sha256):
+    for name, profile in SOURCE_PROFILES.items():
+        if image_sha256 == profile["compiler_image_sha256"]:
+            return name, dict(profile)
+    raise ValueError("unsupported fixed Worker compiler image")

@@ -20,8 +20,8 @@ RETIREMENT_HELPER_SHA256 = "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e10
 RETIREMENT_CURRENT_SCHEMA = "hepta.remote-launch-retirement.v2"
 RETIREMENT_CURRENT_RESULT_SCHEMA = "hepta.process-retire-unobserved-result.v2"
 RETIREMENT_CURRENT_PROFILE = "hepta.launch-retirement-qualified-helpers.v2"
-RETIREMENT_CURRENT_HELPER_SHA256 = "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167"
-RETIREMENT_CURRENT_CLOSURE_SHA256 = "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c"
+RETIREMENT_CURRENT_HELPER_SHA256 = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
+RETIREMENT_CURRENT_CLOSURE_SHA256 = "97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc"
 RETIREMENT_MAX_BYTES = 8192
 _RETIREMENT_BINDING_KEYS = ("job_id", "job_dir", "unit", "request_digest")
 _RETIREMENT_RECORD_KEYS = frozenset({
@@ -47,6 +47,26 @@ _RETIREMENT_PREVIOUS_QUALIFICATION = {
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e",
 }
+_RETIREMENT_RETAINED_QUALIFICATION = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256": "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167",
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": "b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c",
+}
+_RETIREMENT_PRE_DIAGNOSTIC_QUALIFICATION = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256": "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167",
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": "136ec808a18b97a338237b15a7a3c801731f4a7f1214591006332c48f6ffde67",
+}
+# The previously qualified single-compiler consumer can only identify an
+# already published fence; it is not a current management selection.
+_RETIREMENT_SINGLE_COMPILER_QUALIFICATION = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256": "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2",
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": "ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5",
+}
 _RETIREMENT_CURRENT_RECORD_KEYS = (
     _RETIREMENT_RECORD_KEYS - {"old_start_helper_sha256"}
 ) | frozenset(_RETIREMENT_CURRENT_QUALIFICATION)
@@ -57,7 +77,10 @@ def _retirement_qualification(value, retained=False):
         qualification = {key: value.get(key) for key in _RETIREMENT_CURRENT_QUALIFICATION}
         if qualification == _RETIREMENT_CURRENT_QUALIFICATION:
             return dict(qualification)
-        if retained and qualification == _RETIREMENT_PREVIOUS_QUALIFICATION:
+        if retained and qualification in (_RETIREMENT_PREVIOUS_QUALIFICATION,
+                                           _RETIREMENT_RETAINED_QUALIFICATION,
+                                           _RETIREMENT_PRE_DIAGNOSTIC_QUALIFICATION,
+                                           _RETIREMENT_SINGLE_COMPILER_QUALIFICATION):
             return dict(qualification)
         _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
     if value.get("old_start_helper_sha256") == RETIREMENT_HELPER_SHA256:
