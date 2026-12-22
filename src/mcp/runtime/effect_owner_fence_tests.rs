@@ -621,6 +621,144 @@ fn hia_output_observation_source_gate_rejects_replaced_or_duplicate_originals() 
 	}
 }
 
+fn assert_original_hia_internal_observation_gate(
+	provider_source: &str,
+	native_source: &str,
+	jobs_source: &str,
+) {
+	let legacy = compact_owner_body(provider_source, "execute_legacy(");
+	let original =
+		"letoriginal=crate::native::observe_hia_request(prepared.params.clone()).await?;";
+	assert_eq!(
+		legacy.matches(original).count(),
+		1,
+		"one original HIA request observation required"
+	);
+	assert!(!legacy.contains("crate::native::observe_request("));
+	assert_eq!(
+		compact_owner_body(native_source, "observe_hia_request("),
+		"{require_key(&params)?;jobs::observe_hia_request(params).await}"
+	);
+	assert_eq!(
+		compact_owner_body(native_source, "observe_request("),
+		"{require_key(&params)?;jobs::observe_request(params).await}"
+	);
+	assert_eq!(
+		compact_owner_body(jobs_source, "observe_hia_request("),
+		"{observe_request_with_policy(params,true).await}"
+	);
+	assert_eq!(
+		compact_owner_body(jobs_source, "observe_request("),
+		"{observe_request_with_policy(params,false).await}"
+	);
+	let policy = compact_owner_body(jobs_source, "observe_request_with_policy(");
+	let absent = policy
+		.find(concat!(
+			"letSome(existing)=find_idempotent_async(&params.host,key).await?else{",
+			"returnOk(None);};"
+		))
+		.expect("missing binding must remain an observation-only absence");
+	let digest = policy
+		.find("if!matches_request(&existing,&digest)?{")
+		.expect("observation must retain the original full request digest");
+	let bound = policy
+		.find("check_binding(&existing)?;")
+		.expect("observation must retain the original physical binding");
+	let read = policy
+		.find("read_reuse_status(&existing,false,&mutguard,")
+		.expect("observation cannot enable launch reconciliation");
+	assert!(absent < digest && digest < bound && bound < read);
+	let selected = compact_owner_body(jobs_source, "status_hia_request_observation(");
+	let fallback = selected
+		.find(concat!(
+			"if!super::ssh::observation_pool_requested()||record.system_jobctl",
+			"||record.execution_mode!=ExecutionMode::Operator||record.manager_scope.is_some(){",
+			"returnstatus_observation(record,0).await;}"
+		))
+		.expect(
+			"private wait must retain the explicit pool, operator and original manager boundaries",
+		);
+	let fresh = selected
+		.find("check_binding(record)?;")
+		.expect("private wait must freshly check the original binding");
+	let dispatch = selected
+		.find("run_job_observation(")
+		.expect("private wait must use the selected closed observation transport");
+	assert!(fallback < fresh && fresh < dispatch);
+	assert!(selected.contains("JobObservation::PythonHiaRequestStatus{"));
+	for field in [
+		"job_id:&record.id,",
+		"job_dir:&record.remote_job_dir,",
+		"unit:&record.unit,",
+		"request_digest:record.request_digest.as_deref().context(",
+	] {
+		assert!(
+			selected.contains(field),
+			"original observation field absent: {field}"
+		);
+	}
+	for body in [&policy, &selected] {
+		for effect in [
+			"start_job(",
+			"start_job_with_entry(",
+			"start_job_with_policy(",
+			"launch_record_with_entry(",
+			"Command::new(",
+		] {
+			assert!(
+				!body.contains(effect),
+				"observation acquired an effect path: {effect}"
+			);
+		}
+	}
+}
+
+#[test]
+fn hia_internal_observation_source_gate_rejects_replaced_requests_and_policy_expansion() {
+	let provider = include_str!("../hia_provider.rs");
+	let native = include_str!("../../native.rs");
+	let jobs = include_str!("jobs.rs");
+	assert_original_hia_internal_observation_gate(provider, native, jobs);
+	for (reason, selected, function, before, after) in [
+		("original HIA request", 0, "execute_legacy(",
+			"observe_hia_request(prepared.params.clone())", "observe_hia_request(replacement.params.clone())"),
+		("duplicate original observation", 0, "execute_legacy(",
+			"let original = crate::native::observe_hia_request(prepared.params.clone()).await?;",
+			concat!("let original = crate::native::observe_hia_request(prepared.params.clone()).await?;\n",
+				"let original = crate::native::observe_hia_request(prepared.params.clone()).await?;")),
+		("private original key", 1, "observe_hia_request(", "require_key(&params)?;", ""),
+		("unchanged public facade", 1, "observe_request(",
+			"jobs::observe_request(params)", "jobs::observe_hia_request(params)"),
+		("unchanged public policy", 2, "observe_request(",
+			"observe_request_with_policy(params, false)", "observe_request_with_policy(params, true)"),
+		("private policy", 2, "observe_hia_request(",
+			"observe_request_with_policy(params, true)", "observe_request_with_policy(params, false)"),
+		("missing original binding", 2, "observe_request_with_policy(",
+			"return Ok(None);", "return start_job(params).await.map(Some);"),
+		("original full request", 2, "observe_request_with_policy(",
+			"if !matches_request(&existing, &digest)? {", "if false {"),
+		("explicit pool", 2, "status_hia_request_observation(",
+			"!super::ssh::observation_pool_requested()", "false"),
+		("jobctl boundary", 2, "status_hia_request_observation(", "|| record.system_jobctl", ""),
+		("operator boundary", 2, "status_hia_request_observation(",
+			"|| record.execution_mode != ExecutionMode::Operator", ""),
+		("manager boundary", 2, "status_hia_request_observation(", "|| record.manager_scope.is_some()", ""),
+		("fresh physical binding", 2, "status_hia_request_observation(", "check_binding(record)?;", ""),
+		("original digest", 2, "status_hia_request_observation(",
+			".context(\"legacy job has no full observation binding\")?",
+			".unwrap_or(\"replacement\")"),
+	] {
+		let mut changed = [provider.to_owned(), native.to_owned(), jobs.to_owned()];
+		let body = owner_fence_named_body(&changed[selected], function);
+		assert_eq!(body.matches(before).count(), 1, "{reason}");
+		let replacement = body.replacen(before, after, 1);
+		changed[selected] = changed[selected].replacen(body, &replacement, 1);
+		assert!(std::panic::catch_unwind(|| assert_original_hia_internal_observation_gate(
+			&changed[0], &changed[1], &changed[2])).is_err(),
+			"source audit admitted loss of {reason}");
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
@@ -748,10 +886,15 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	assert!(!selected.contains("execute_or_observe"));
 	assert!(!selected.contains("start_job("));
 	assert!(!selected.contains("Command::new("));
+	assert_original_hia_internal_observation_gate(
+		provider_source,
+		include_str!("../../native.rs"),
+		include_str!("jobs.rs"),
+	);
 	let provider = compact_owner_body(provider_source, "execute_legacy(");
 	let observe = provider
-		.find("crate::native::observe_request(")
-		.expect("original HIA observation missing");
+		.find("crate::native::observe_hia_request(prepared.params.clone()).await?;")
+		.expect("original private HIA observation missing");
 	let branch = provider
 		.find("letraw=matchoriginal{Some(raw)=>raw,None=>{")
 		.expect("existing HIA request must stay on the observation branch");
