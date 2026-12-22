@@ -82,6 +82,37 @@ def record(stream, event):
     os.fsync(stream.fileno())
 
 
+def timed_checked_call(check_sources, call, timing_journal, tool, arguments):
+    """Observe all three original stages without caching or skipping either guard."""
+    started = time.monotonic_ns()
+    event = {"schema": "hepta.qualification.checked-call-timing.v1", "tool": tool,
+             "started_monotonic_ns": str(started), "phases": {}, "outcome": "raised"}
+    phase = "pre_source_check"
+    phase_started = started
+    try:
+        check_sources()
+        ended = time.monotonic_ns()
+        event["phases"][phase] = {"elapsed_ns": str(ended - phase_started), "completed": True}
+        phase, phase_started = "transport_call", time.monotonic_ns()
+        response = call(tool, arguments)
+        ended = time.monotonic_ns()
+        event["phases"][phase] = {"elapsed_ns": str(ended - phase_started), "completed": True}
+        phase, phase_started = "post_source_check", time.monotonic_ns()
+        check_sources()
+        ended = time.monotonic_ns()
+        event["phases"][phase] = {"elapsed_ns": str(ended - phase_started), "completed": True}
+        event["outcome"] = "returned"
+        return response
+    except BaseException as exc:
+        event["phases"][phase] = {"elapsed_ns": str(time.monotonic_ns() - phase_started), "completed": False}
+        event["failed_phase"] = phase
+        event["error_type"] = type(exc).__name__
+        raise
+    finally:
+        event["elapsed_before_diagnostic_write_ns"] = str(time.monotonic_ns() - started)
+        record(timing_journal, event)
+
+
 def clean_environment():
     return {key: value for key, value in os.environ.items()
             if not key.startswith(("HEPTA_HIA_", "HIA_TRANSPORT_"))
@@ -1779,6 +1810,27 @@ NATIVE_ASSEMBLY_SELECTOR = "HEPTA_HIA_ASSEMBLY_CORE_MANIFEST"
 NATIVE_ASSEMBLY_SOURCE = "examples/hia_bootstrap/assembly_core_frontend.hepta"
 NATIVE_ASSEMBLY_RENDERER_SELECTOR = "HEPTA_HIA_ASSEMBLY_RENDERER_MANIFEST"
 NATIVE_ASSEMBLY_RENDERER_SOURCE = "examples/hia_bootstrap/assembly_renderer.hepta"
+
+
+def load_reviewed_observation_profile(runtime_source):
+    """Use one exact Git-admitted adapter for both ordinary qualification routes."""
+    relative = "tests/hia_ssh_observation_profile.py"
+    path = runtime_source / relative
+    require(path.resolve(strict=True) == path and path.is_file(), "original observation support path required")
+    metadata = path.lstat()
+    require(stat.S_ISREG(metadata.st_mode) and metadata.st_nlink == 1,
+            "ordinary original observation support required")
+    raw = path.read_bytes()
+    require(0 < len(raw) <= 256 << 10, "observation support exceeds its source bound")
+    tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+        "ls-tree", "-z", "HEAD", "--", relative], timeout=10)
+    blob = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    mode = "100755" if metadata.st_mode & 0o111 else "100644"
+    require(tree == (mode + " blob " + blob + "\t" + relative + "\0").encode(),
+            "observation support differs from current Git")
+    module = module_from_spec(spec_from_file_location("hia_qualification_observation_profile", path))
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    return module
 
 
 def load_reviewed_assembly_handoff(runtime_source):
@@ -4630,6 +4682,8 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--disposable-observation-pool", action="store_true",
+                        help="Explicitly select bounded cached authentication only for job observations")
     parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT),
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
@@ -4668,6 +4722,9 @@ def main(argv=None):
         parser.add_argument("--" + field.replace("_", "-"),
             help="Explicit three-owner Typed compile-only selection; all seven fields are required")
     args = parser.parse_args(argv)
+    require(not args.disposable_observation_pool
+            or args.environment_profile == GITHUB_ENVIRONMENT and args.allow_disposable_sshd,
+            "observation profile requires the explicitly allowed disposable SSH route")
     typed_selection = typed_workspace_selection(args)
     require(not args.native_assembly_renderer or args.native_assembly_core,
             "native assembly renderer qualification retains the explicit native parser scenario")
@@ -4715,6 +4772,7 @@ def main(argv=None):
                         "fresh_model_learning_test": False,
                         "net_optimization_benefit_proved": False}}
     journal = (output / "calls.jsonl").open("xb")
+    timing_journal = (output / "checked-call-timings.jsonl").open("xb")
     ssh = transport = consumer = client = None
     selfhost_client = None
     selfhost_shared_client = None
@@ -4731,6 +4789,7 @@ def main(argv=None):
     assembly_component = None
     renderer_component = None
     reviewed_handoff = None
+    observation_profile = observation_binding = None
     cleanup_errors = []
     started = time.monotonic_ns()
     env = clean_environment()
@@ -4755,14 +4814,21 @@ def main(argv=None):
                 "initialize": transport.initialized, "protocol": transport.protocol_records,
                 "stderr": transport.stderr()})
             transport.close()
+            returncode = transport.process.returncode
+            if observation_binding is not None:
+                report["transport_sessions"][-1]["returncode"] = returncode
             transport = None
             save()
+            if observation_binding is not None:
+                require(returncode == 0, "selected observation Runtime did not close successfully")
 
     def open_transport(config_path):
         check_import_sources()
         from tools.hia_agent_native_transport import MCPStdio
+        observation_arguments = (observation_profile.arguments(observation_binding, config_path, ssh.env)
+                                 if observation_binding is not None else [])
         return MCPStdio([str(runtime), "mcp", "--path", str(output),
-                         "--runtime-config", str(config_path)],
+                         "--runtime-config", str(config_path), *observation_arguments],
                         cwd=runtime_source, env=ssh.env, timeout=180)
 
     def check_import_sources():
@@ -4773,10 +4839,7 @@ def main(argv=None):
             ssh.check_selection()
 
     def checked_call(tool, arguments):
-        check_import_sources()
-        response = transport.call(tool, arguments)
-        check_import_sources()
-        return response
+        return timed_checked_call(check_import_sources, transport.call, timing_journal, tool, arguments)
 
     try:
         save()
@@ -4837,6 +4900,12 @@ def main(argv=None):
         if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
             report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
         ssh.start()
+        if args.disposable_observation_pool:
+            observation_profile = load_reviewed_observation_profile(runtime_source)
+            observation_profile.selected(True, args.environment_profile, args.allow_disposable_sshd)
+            observation_binding = observation_profile.prepare(ssh, output)
+            report["observation_ssh"] = observation_binding
+            save()
         if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
             report["checks"]["existing_same_host_SSH_and_user_resource_properties"] = True
             save()
@@ -7742,6 +7811,8 @@ def main(argv=None):
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}
         require(report["sources_after"] == report["sources"], "candidate source identity drifted")
+        if observation_binding is not None:
+            observation_profile.check(observation_binding, ssh.env)
         report["checks"]["fixed_candidate_source_preserved"] = True
         if reviewed_handoff is not None:
             reviewed_handoff.check_preserved()
@@ -7804,6 +7875,11 @@ def main(argv=None):
             close_transport()
         except Exception as exc:
             cleanup_errors.append("MCP: " + str(exc))
+        if observation_binding is not None:
+            try:
+                report["observation_ssh_cleanup"] = observation_profile.close(observation_binding, ssh.env)
+            except Exception as exc:
+                cleanup_errors.append("observation SSH: " + str(exc))
         if ssh is not None:
             try:
                 cleanup_errors.extend(ssh.close())
@@ -7814,6 +7890,7 @@ def main(argv=None):
             report["status"] = "HOLD"
         save()
         journal.close()
+        timing_journal.close()
     print(json.dumps({"status": report["status"], "output": str(output / "report.json"),
                       "checks": report["checks"]}, sort_keys=True))
     return 0 if report["status"] == "PASS" else 1

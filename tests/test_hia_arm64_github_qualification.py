@@ -575,6 +575,7 @@ class RuntimeSourcePinControls(unittest.TestCase):
     def test_runtime_contract_pins_match_actual_checkout_bytes(self):
         self.assertEqual(set(route.PINS["runtime"]), {
             route.EXPORTER, "tests/hia_native_helper_mcp_integration.py",
+            "tests/hia_ssh_observation_profile.py",
             "tests/hia_complete_pipeline_mcp_integration.py"})
         for path, expected in route.PINS["runtime"].items():
             with self.subTest(path=path):

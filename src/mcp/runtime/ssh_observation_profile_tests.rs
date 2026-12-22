@@ -6,6 +6,67 @@ use sha2::Digest;
 use std::os::unix::fs::{symlink, PermissionsExt};
 
 #[test]
+fn original_aliases_and_exact_disposable_loopback_targets_keep_distinct_identity() {
+	for alias in [
+		"hepta-observation-fixture",
+		"user@existing-host",
+		"127.0.0.1",
+	] {
+		assert_eq!(loopback_destination(alias).unwrap(), None);
+		verify_effective_destination(alias, "existing-host", "existing-user", "22", "pinned-host")
+			.unwrap();
+	}
+	for (target, user, port) in [
+		("ssh://runner@127.0.0.1:1024", "runner", 1024),
+		("ssh://test_user-1@127.0.0.1:65535", "test_user-1", 65535),
+	] {
+		assert_eq!(loopback_destination(target).unwrap(), Some((user, port)));
+		verify_effective_destination(target, "127.0.0.1", user, &port.to_string(), "").unwrap();
+	}
+}
+
+#[test]
+fn loopback_profile_rejects_noncanonical_other_authorities_and_effective_redirection() {
+	for target in [
+		"ssh://root@127.0.0.1:2222",
+		"ssh://@127.0.0.1:2222",
+		"ssh://runner@localhost:2222",
+		"ssh://runner@127.0.0.2:2222",
+		"ssh://runner@[::1]:2222",
+		"ssh://runner@example.com:2222",
+		"ssh://runner@127.0.0.1:22",
+		"ssh://runner@127.0.0.1:0",
+		"ssh://runner@127.0.0.1:65536",
+		"ssh://runner@127.0.0.1:02222",
+		"ssh://runner@127.0.0.1:+2222",
+		"ssh://runner@127.0.0.1:2222/",
+		"ssh://runner@127.0.0.1:2222?command=true",
+		"SSH://runner@127.0.0.1:2222",
+		"ssh://runner@127.0.0.1:2222#other",
+		"ssh://runner@127.0.0.1:2222/path",
+		"ssh://runner%40other@127.0.0.1:2222",
+		"ssh://runner\n@127.0.0.1:2222",
+	] {
+		assert!(loopback_destination(target).is_err(), "accepted {target:?}");
+	}
+	let target = "ssh://runner@127.0.0.1:2222";
+	for (hostname, user, port, host_key_alias) in [
+		("127.0.0.2", "runner", "2222", ""),
+		("localhost", "runner", "2222", ""),
+		("127.0.0.1", "other", "2222", ""),
+		("127.0.0.1", "root", "2222", ""),
+		("127.0.0.1", "runner", "2223", ""),
+		("127.0.0.1", "runner", "02222", ""),
+		("127.0.0.1", "runner", "2222", "other-host"),
+		("127.0.0.1", "runner", "2222", "none"),
+	] {
+		assert!(
+			verify_effective_destination(target, hostname, user, port, host_key_alias).is_err()
+		);
+	}
+}
+
+#[test]
 fn profile_hashes_keep_standard_sha256_bytes() {
 	for (bytes, expected) in [
 		(

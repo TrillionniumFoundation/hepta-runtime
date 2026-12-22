@@ -318,17 +318,20 @@ class NativeHelperEnvironmentSourceControls(unittest.TestCase):
             "report": {"python_source_imports": [{"source": "unchanged"}, {"source": "unchanged"}]},
             "EXISTING_DEV_ENVIRONMENT": support.EXISTING_DEV_ENVIRONMENT,
             "PRIVATE_LOCAL_ENVIRONMENT": support.PRIVATE_LOCAL_ENVIRONMENT, "require": support.require}
-        exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])),
-                     "original_checked_call", "exec"), namespace)
-        ssh.check_selection.side_effect = RuntimeError("original policy changed")
-        with self.assertRaisesRegex(RuntimeError, "original policy changed"):
-            namespace["checked_call"]("hia_describe", {})
-        transport.call.assert_not_called()
-        selected.environment_profile = support.GITHUB_ENVIRONMENT
-        ssh.check_selection.reset_mock()
-        self.assertIs(namespace["checked_call"]("hia_describe", {}), transport.call.return_value)
-        transport.call.assert_called_once_with("hia_describe", {})
-        ssh.check_selection.assert_not_called()
+        with tempfile.TemporaryFile(mode="w+b") as timing_journal:
+            namespace.update(timed_checked_call=support.timed_checked_call,
+                             timing_journal=timing_journal)
+            exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])),
+                         "original_checked_call", "exec"), namespace)
+            ssh.check_selection.side_effect = RuntimeError("original policy changed")
+            with self.assertRaisesRegex(RuntimeError, "original policy changed"):
+                namespace["checked_call"]("hia_describe", {})
+            transport.call.assert_not_called()
+            selected.environment_profile = support.GITHUB_ENVIRONMENT
+            ssh.check_selection.reset_mock()
+            self.assertIs(namespace["checked_call"]("hia_describe", {}), transport.call.return_value)
+            transport.call.assert_called_once_with("hia_describe", {})
+            ssh.check_selection.assert_not_called()
 
 
 class NativeHelperEnvironmentControls(unittest.TestCase):

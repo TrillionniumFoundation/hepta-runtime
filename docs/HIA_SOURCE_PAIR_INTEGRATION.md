@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`f9885db8c7fd729f8546391291c6729f9c67681d`. This exact source contains the default 451,075-byte catalog
+`7c7865e98f62d89210e7f9c83ab0921cab3ebebf`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -18,14 +18,16 @@ revision require their own cold, installed, MCP, consumer and platform results.
 The catalog and the declared backend/proof permissions are unchanged by this
 source selection.
 
-The current fixed source is the real merge of returned-loan source-position
-repair `476755cab7484da97110789f96210296bdf37177` and reviewed main
-`3ecfa7ea5a0782b58e96f276c9393d80ebbe29f2`, with tree
-`d291fc8184f2c09caddc82dc46989840a425610e`. It preserves the earlier native
-provenance and checked-release behavior, complete source-position records for
-escaped returned-loan names and null entries, and current machine-source-map
-controls. The preceding pair `e199c04953fab277c8ce7cb98d106d4b0011d196`
-retains its own original cold, formal and MCP results.
+The current fixed source is the real merge of the qualified development source
+`f9885db8c7fd729f8546391291c6729f9c67681d` and reviewed main
+`07f621e3582c2f2704b2183ba85c2e4345752f00`, with tree
+`384a36a8b5989d94efd2a9df7d1252afde341492`. It preserves native provenance,
+checked-release behavior and complete escaped returned-loan source positions,
+and includes structural module origins and final ELF relocatable-object maps.
+Its original workflow retains both parents' source and native controls. The
+earlier `f9885db8c7fd729f8546391291c6729f9c67681d` and
+`e199c04953fab277c8ce7cb98d106d4b0011d196` pairs retain their own original cold,
+formal and MCP results; those results do not qualify this new combined source.
 
 `config/hia-source-pair.json` binds the exact catalog, registry, support document
 and actual default Worker discovery for this source. The catalog and deployment
@@ -197,6 +199,38 @@ development installations, with generated object invocation, evaluation,
 adoption and production activation unavailable.
 The always-retained raw output is evidence of the actual outcome; a workflow
 file or a historical PASS is insufficient.
+
+## Local catalog-checker prerequisite
+
+The default twelve-tool observer also needs the fixed reviewed checker from
+Runtime `02c390876d4681ddfb90bb9dd6269bbf4e6f6419`. A complete working tree
+does not imply that this historical Git object is present. Before a local
+GitHub, existing-development or private-SSH scene, use the selected Runtime
+repository path:
+
+```sh
+git -C /absolute/hepta-runtime fetch --no-tags --depth=1 \
+  https://github.com/TrillionniumFoundation/hepta-runtime.git \
+  02c390876d4681ddfb90bb9dd6269bbf4e6f6419
+git --no-replace-objects -C /absolute/hepta-runtime cat-file -e \
+  02c390876d4681ddfb90bb9dd6269bbf4e6f6419:deploy/mcp_tool_contract.py
+```
+
+Keep the selected Runtime HEAD unchanged. The common, audited and explicit
+product workflows already fetch this exact object. A missing object remains
+a prerequisite failure; the original historical/current checker comparison
+is required. The independent v9 module observers do not run this crosscheck.
+
+For both v9 routes, configure `selfhost_module_profile` with the selected
+`selfhost_compiler_manifest` and its exact `selfhost_compiler_sha256`.
+The module-only profile is `module-built-classic-v9-object-development-v1`.
+The `module-built-classic-v9-native-core-object-development-v1` profile also
+requires `selfhost_module_native_helpers_sha256`, taken from that
+composition's actual installation discovery. This binds the internally owned
+Core helper in the worker report and proof checker; it does not select an
+independent helper manifest or grant execution/activation. These administrator
+selections remain exclusive with other producers, delivery/execution profiles
+and separately configured native helpers.
 
 ## Explicit existing-development SSH execution
 

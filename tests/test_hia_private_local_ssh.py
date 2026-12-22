@@ -96,13 +96,16 @@ class PrivateLocalSSHControls(unittest.TestCase):
                 "report": {"python_source_imports": [{"source": "unchanged"}, {"source": "unchanged"}]},
                 "EXISTING_DEV_ENVIRONMENT": support.EXISTING_DEV_ENVIRONMENT,
                 "PRIVATE_LOCAL_ENVIRONMENT": support.PRIVATE_LOCAL_ENVIRONMENT, "require": support.require}
-            exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])),
-                         "original_private_checked_call", "exec"), namespace)
-            with self.subTest(fail_after_dispatch=fail_after_dispatch), self.assertRaisesRegex(
-                    RuntimeError, "private selection changed"):
-                namespace["checked_call"]("hia_describe", {})
-            self.assertEqual(transport.call.call_count, int(fail_after_dispatch))
-            self.assertEqual(ssh.check_selection.call_count, 1 + int(fail_after_dispatch))
+            with tempfile.TemporaryFile(mode="w+b") as timing_journal:
+                namespace.update(timed_checked_call=support.timed_checked_call,
+                                 timing_journal=timing_journal)
+                exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])),
+                             "original_private_checked_call", "exec"), namespace)
+                with self.subTest(fail_after_dispatch=fail_after_dispatch), self.assertRaisesRegex(
+                        RuntimeError, "private selection changed"):
+                    namespace["checked_call"]("hia_describe", {})
+                self.assertEqual(transport.call.call_count, int(fail_after_dispatch))
+                self.assertEqual(ssh.check_selection.call_count, 1 + int(fail_after_dispatch))
 
     def test_common_cli_preserves_private_selection_before_any_process(self):
         class SelectionObserved(Exception):

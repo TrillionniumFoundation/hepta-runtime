@@ -31,6 +31,7 @@ import traceback
 DRIVER = "tests/hia_arm64_subject_export.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
+OBSERVATION = "tests/hia_ssh_observation_profile.py"
 HEPTA_SOURCES = frozenset({
     "e271a4c6190bb50e8fc072303a56ba2090f61fbc",
     "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
@@ -222,7 +223,7 @@ def retain_canonical(root, raw):
     return put_bundle(root, name, raw)
 
 
-def load_reviewed_support(runtime_source, expected):
+def load_reviewed_support(runtime_source, expected, *, observation_pool=False):
     """Load only exact tracked helper bytes, without using a bytecode cache."""
     require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
     actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
@@ -230,7 +231,7 @@ def load_reviewed_support(runtime_source, expected):
     require(actual == expected and Path(__file__).resolve() == runtime_source / DRIVER,
             "producer must be the selected exact-head Runtime driver")
     admitted = {}
-    for name in (DRIVER, SUPPORT, COMMON):
+    for name in (DRIVER, SUPPORT, COMMON) + ((OBSERVATION,) if observation_pool else ()):
         raw = read_original(runtime_source / name)
         blob = sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
         entry = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
@@ -768,7 +769,7 @@ def produce_target(argv):
     request_raw = read_original(args.request)
     require(digest(request_raw) == args.request_sha256, "original target request changed")
     request = document(request_raw)
-    require(type(request) is dict and set(request) == {"schema", "runtime", "runtime_source", "hepta",
+    require(type(request) is dict and set(request) - {"observation_ssh"} == {"schema", "runtime", "runtime_source", "hepta",
         "sources", "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
         "config_path", "config_sha256", "source_manifest_sha256", "preparation_path", "preparation_sha256",
         "selection", "installation", "cold_report", "cold_report_sha256"}
@@ -779,7 +780,10 @@ def produce_target(argv):
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
     progress = ProducerProgress(output / "progress.jsonl", request["selection"]["target"])
     progress.record("target_started")
-    support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
+    support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"],
+        observation_pool="observation_ssh" in request)
+    observation_profile = (support.load_reviewed_observation_profile(runtime_source)
+                           if "observation_ssh" in request else None)
     environment = common.preserved_environment(os.environ)
     sources = {"runtime": support.source_identity(runtime_source, request["sources"]["runtime"]["commit"]),
                "hepta": support.source_identity(hepta, hepta_source)}
@@ -850,8 +854,10 @@ def produce_target(argv):
         selected = lanes[index]
         require(read_original(selected["config_path"]) == selected["config_raw"],
                 "original lane Runtime configuration changed before opening or recovery")
+        observation_arguments = (observation_profile.arguments(request["observation_ssh"],
+            selected["config_path"], environment) if observation_profile is not None else [])
         return MCPStdio([str(runtime), "mcp", "--path", str(output),
-                         "--runtime-config", str(selected["config_path"])],
+                         "--runtime-config", str(selected["config_path"]), *observation_arguments],
                         cwd=runtime_source, env=environment, timeout=QUALIFICATION_SECONDS)
 
     def lane(index):
@@ -940,6 +946,8 @@ def produce_target(argv):
             and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
             "original source, binary, configuration or six-owner inputs changed during target production")
     progress.record("source_rechecked")
+    if observation_profile is not None:
+        observation_profile.check(request["observation_ssh"], environment)
     report = {"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
         "request_sha256": digest(request_raw), "sources": sources, "qualification_sources": qualification_sources,
         "source_manifest_sha256": request["source_manifest_sha256"], "installation": pins,
@@ -948,6 +956,8 @@ def produce_target(argv):
         "original_owner_inventory": inventory, "cold_source_binding": cold_binding,
         "python_source_imports": imports, "objects": 11, "cases": 868, "lanes": LANES,
         "target_native_calls": 0, "machine_proof_selected": False, "subjects_published": False}
+    if observation_profile is not None:
+        report["observation_ssh"] = request["observation_ssh"]
     raw_report = wire(report)
     create_file(output / "capture.json", raw_report)
     progress.record("target_complete")
@@ -964,6 +974,8 @@ def argument_parser():
     for name in ("runtime-source", "runtime-binary-sha256", "hepta-source", "cold-report-sha256"):
         parser.add_argument("--expected-" + name, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--disposable-observation-pool", action="store_true",
+                        help="Explicitly select bounded cached authentication only for job observations")
     parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
@@ -1007,6 +1019,7 @@ def run_target(support, request, request_path, *, hepta, environment, source_ide
             and capture.get("request_sha256") == digest(request_raw)
             and capture.get("sources") == request["sources"]
             and capture.get("qualification_sources") == request["qualification_sources"]
+            and capture.get("observation_ssh") == request.get("observation_ssh")
             and capture.get("source_manifest_sha256") == source_manifest_sha256
             and capture.get("target") == request["selection"]["target"]
             and capture.get("installation") == request["installation"]
@@ -1047,6 +1060,9 @@ def run_target(support, request, request_path, *, hepta, environment, source_ide
 
 def main(argv=None):
     args = argument_parser().parse_args(argv)
+    require(not args.disposable_observation_pool
+            or args.environment_profile == GITHUB_ENVIRONMENT and args.allow_disposable_sshd,
+            "observation profile requires the explicitly allowed disposable SSH route")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "exporter requires Python -I -B")
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 producer required")
     hepta_source = selected_hepta_source(args.expected_hepta_source)
@@ -1055,7 +1071,8 @@ def main(argv=None):
             "operator must pin the original Runtime binary and cold report SHA256")
     runtime, runtime_source, hepta, cold_report = (getattr(args, key).resolve(strict=True)
                                                 for key in ("runtime", "runtime_source", "hepta", "cold_report"))
-    support, common, qualification_sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
+    support, common, qualification_sources = load_reviewed_support(runtime_source, args.expected_runtime_source,
+        observation_pool=args.disposable_observation_pool)
     workspace = common.environment_workspace(args, os.environ)
     environment = common.preserved_environment(os.environ)
     os.umask(0o077)
@@ -1085,6 +1102,7 @@ def main(argv=None):
             "production_deployed": False, "retained_bundle_is_execution_authority": False}}
     started = time.monotonic_ns()
     ssh = None
+    observation_profile = observation_binding = None
 
     def save():
         report["elapsed_ns"] = str(time.monotonic_ns() - started)
@@ -1143,6 +1161,11 @@ def main(argv=None):
         else:
             ssh = support.DisposableSSH(private, output, environment)
         ssh.start()
+        if args.disposable_observation_pool:
+            observation_profile = support.load_reviewed_observation_profile(runtime_source)
+            observation_profile.selected(True, args.environment_profile, args.allow_disposable_sshd)
+            observation_binding = observation_profile.prepare(ssh, output)
+            report["observation_ssh"] = observation_binding
         save()
         rows, anchors, backend_pins = [], [], set()
         for selection in support.HOSTED_ARM64_OBJECTS:
@@ -1179,6 +1202,8 @@ def main(argv=None):
                 "preparation_path": str(preparation_path), "preparation_sha256": preparation_sha,
                 "selection": selection, "installation": pins, "cold_report": str(cold_report),
                 "cold_report_sha256": digest(cold_raw)}
+            if observation_binding is not None:
+                request["observation_ssh"] = observation_binding
             selected_rows, anchor, observed = run_target(support, request, requests / (selection["label"] + ".json"),
                 hepta=hepta, environment=ssh.env, source_identity=source_identity,
                 source_manifest_sha256=digest(source_raw), bundle=bundle)
@@ -1196,6 +1221,9 @@ def main(argv=None):
                 and read_original(cold_report) == cold_raw
                 and inspect_preparation(support, preparation_path, preparation_sha) == preparation,
                 "original source, Runtime, cold compiler or owner components changed before publication")
+        if observation_binding is not None:
+            report["observation_ssh_cleanup"] = observation_profile.close(observation_binding, ssh.env)
+            observation_binding = None
         cleanup_errors = ssh.close()
         ssh = None
         require(not cleanup_errors, "original SSH selection changed: " + "; ".join(cleanup_errors))
@@ -1226,13 +1254,20 @@ def main(argv=None):
                       error={"type": type(exc).__name__, "message": str(exc)})
         traceback.print_exc()
     finally:
+        observation_errors = []
+        if observation_binding is not None:
+            try:
+                report["observation_ssh_cleanup"] = observation_profile.close(observation_binding, ssh.env)
+            except BaseException as exc:
+                observation_errors.append("original observation SSH cleanup: " + str(exc))
         if ssh is not None:
             try:
                 errors = ssh.close()
             except BaseException as exc:
                 errors = ["original SSH cleanup: " + str(exc)]
-            if errors:
-                report.update(status="HOLD", subjects_published=False, cleanup_errors=errors)
+            observation_errors.extend(errors)
+        if observation_errors:
+            report.update(status="HOLD", subjects_published=False, cleanup_errors=observation_errors)
         save()
     print(json.dumps({"status": report["status"], "subjects_published": report["subjects_published"],
                       "report": str(output / "report.json"), "subjects": report.get("subjects")}, sort_keys=True))
