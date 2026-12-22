@@ -293,6 +293,27 @@ class ProducerProgressControls(unittest.TestCase):
             self.progress.record("source_verified")
         self.assertEqual(self.path.read_bytes(), b"changed observation\n")
 
+    def test_all_original_fixture_events_and_final_reader_events_fit_original_bound(self):
+        for stage in ("target_started", "source_verified", "owners_verified"):
+            self.progress.record(stage)
+        for lane in range(export.LANES):
+            for stage in ("lane_started", "discovery_complete", "lane_complete"):
+                self.progress.record(stage, lane=lane)
+        for fixture in range(11):
+            for stage in ("fixture_started", "context_created", "source_uploaded", "candidate_imported",
+                          "core_admitted", "object_emitted", "readback_complete", "business_workers_retained",
+                          "fixture_complete"):
+                self.progress.record(stage, lane=fixture % export.LANES, fixture="fixed_%d" % fixture)
+        for stage in ("terminal_inventory_started", "terminal_inventory_complete",
+                      "complete_source_check_started", "complete_source_check_complete",
+                      "import_source_check_started", "import_source_check_complete",
+                      "original_inputs_check_started", "original_inputs_check_complete",
+                      "source_rechecked", "target_complete"):
+            self.progress.record(stage)
+        self.assertEqual(self.progress.events, 121)
+        self.assertEqual(self.progress.MAX_EVENTS, 128)
+        self.assertEqual(self.progress.MAX_BYTES, 64 << 10)
+
 
 def worker_metadata():
     pins = {"worker_sha256": "1" * 64, "backend_sha256": "2" * 64, "catalog_sha256": "3" * 64}
@@ -722,6 +743,162 @@ class RetainedByteControls(unittest.TestCase):
     def test_duplicate_json_never_disappears_during_parsing(self):
         with self.assertRaisesRegex(RuntimeError, "duplicate JSON key"):
             export.document(b'{"request_sha256":"first","request_sha256":"second"}')
+
+
+class FinalSourceRecheckControls(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve(strict=True)
+        self.core = self.root / "Core"
+        self.runtime_source = self.root / "Runtime"
+        self.core.mkdir(); self.runtime_source.mkdir()
+        self.core_file = self.core / "source.py"
+        export.create_file(self.core_file, b"SOURCE = 1\n")
+        self.source_map = {"source.py": {"sha256": export.digest(self.core_file.read_bytes())}}
+        self.source_identity = {"commit": "1" * 40, "tree": "2" * 40, "files": 1, "bytes": 11}
+        self.sources = {"hepta": {"commit": "1" * 40, "tree": "2" * 40},
+                        "runtime": {"commit": "3" * 40, "tree": "4" * 40}}
+        self.imports = [{"files": 1, "source_sha256": "5" * 64},
+                        {"files": 2, "source_sha256": "6" * 64}]
+        self.raw = {"runtime": b"inert original runtime", "config": b"original config",
+                    "cold": b"original cold record", "prepared": b"original preparation"}
+        for name, raw in self.raw.items():
+            export.create_file(self.root / name, raw)
+        self.lanes = []
+        for index in range(export.LANES):
+            path = self.root / ("lane-%d" % index)
+            raw = ("original lane %d" % index).encode()
+            export.create_file(path, raw)
+            self.lanes.append({"config_path": path, "config_raw": raw})
+        self.request = {"runtime": str(self.root / "runtime"), "runtime_source": str(self.runtime_source),
+            "hepta": str(self.core), "runtime_binary_sha256": export.digest(self.raw["runtime"]),
+            "config_path": str(self.root / "config"), "cold_report": str(self.root / "cold"),
+            "preparation_path": str(self.root / "prepared"), "preparation_sha256": export.digest(self.raw["prepared"])}
+        self.prepared = {"test_fixture": True}
+        self.inventory = {"all_original_worker_terminals_confirmed": True}
+        self.calls = []; self.events = []; self.lock = Lock()
+        self.progress = SimpleNamespace(record=self.events.append)
+        self.support = SimpleNamespace(source_identity=self.identity, source_import_inventory=self.import_inventory)
+
+    def note(self, name, path):
+        with self.lock:
+            self.calls.append((name, path))
+
+    def manifest(self, root, expected):
+        self.note("manifest", root)
+        self.assertEqual((root, expected), (self.core, self.sources["hepta"]["commit"]))
+        return deepcopy(self.source_identity), {"source.py": {"sha256": export.digest(self.core_file.read_bytes())}}
+
+    def identity(self, root, expected):
+        self.note("identity", root)
+        self.assertEqual((root, expected), (self.runtime_source, self.sources["runtime"]["commit"]))
+        # Preserve the real helper's internal inventory as well as its caller's
+        # separate later inventory; this test does not authorize source reuse.
+        self.support.source_import_inventory(root)
+        return deepcopy(self.sources["runtime"])
+
+    def import_inventory(self, root):
+        self.note("imports", root)
+        return deepcopy(self.imports[0 if root == self.core else 1])
+
+    def preparation(self, support, path, expected):
+        self.note("preparation", path)
+        self.assertIs(support, self.support)
+        export.require(expected == export.digest(export.read_original(path)), "original fixture preparation changed")
+        return deepcopy(self.prepared)
+
+    def recheck(self):
+        with patch.object(export, "full_source_manifest", self.manifest), \
+                patch.object(export, "inspect_preparation", self.preparation):
+            export.recheck_target_inputs(self.support, self.request, inventory=self.inventory,
+                source_identity=self.source_identity, source_map=self.source_map, sources=self.sources,
+                imports=self.imports, config_raw=self.raw["config"], lanes=self.lanes,
+                cold_raw=self.raw["cold"], prepared=self.prepared, progress=self.progress)
+
+    def test_all_three_fresh_groups_run_concurrently_after_terminal_confirmation(self):
+        barrier = Barrier(3)
+        def progress(stage):
+            with self.lock:
+                self.events.append(stage)
+            if stage.endswith("_started"):
+                barrier.wait(5)
+        self.progress = SimpleNamespace(record=progress)
+        self.recheck()
+        self.assertEqual(len(self.events), 6)
+        self.assertEqual({stage[:-8] for stage in self.events if stage.endswith("_started")},
+                         {"complete_source_check", "import_source_check", "original_inputs_check"})
+        self.assertEqual(self.calls.count(("manifest", self.core)), 1)
+        self.assertEqual(self.calls.count(("identity", self.runtime_source)), 1)
+        self.assertEqual(self.calls.count(("imports", self.core)), 1)
+        self.assertEqual(self.calls.count(("imports", self.runtime_source)), 2)
+        self.assertEqual(self.calls.count(("preparation", self.root / "prepared")), 1)
+        self.assertEqual((export.QUALIFICATION_SECONDS, export.CLEANUP_SECONDS, export.LANES), (180, 3, 3))
+
+    def test_unknown_terminal_starts_no_final_reader(self):
+        for value in (False, None, "true", 1):
+            self.inventory["all_original_worker_terminals_confirmed"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "terminals must be confirmed"):
+                self.recheck()
+        self.assertEqual(self.calls, []); self.assertEqual(self.events, [])
+
+    def test_later_core_byte_change_cannot_reuse_the_previous_manifest(self):
+        self.recheck()
+        self.core_file.write_bytes(b"SOURCE = 2\n")
+        with self.assertRaisesRegex(RuntimeError, "complete Core source changed"):
+            self.recheck()
+        self.assertEqual(self.calls.count(("manifest", self.core)), 2)
+
+    def test_changed_runtime_identity_or_either_import_inventory_is_refused(self):
+        changed = {**self.sources["runtime"], "tree": "0" * 40}
+        with patch.object(self.support, "source_identity", return_value=changed), \
+                self.assertRaisesRegex(RuntimeError, "Runtime source or import inventory changed"):
+            self.recheck()
+        original = self.support.source_import_inventory
+        for selected in (self.core, self.runtime_source):
+            def changed_inventory(root):
+                observed = original(root)
+                if root == selected:
+                    observed["source_sha256"] = "0" * 64
+                return observed
+            with self.subTest(root=selected), patch.object(self.support, "source_import_inventory", changed_inventory), \
+                    self.assertRaisesRegex(RuntimeError, "Runtime source or import inventory changed"):
+                self.recheck()
+
+    def test_every_original_byte_and_preparation_check_remains_fresh(self):
+        paths = [self.root / name for name in ("runtime", "config", "cold", "prepared")]
+        paths += [row["config_path"] for row in self.lanes]
+        for path in paths:
+            before = path.read_bytes()
+            path.write_bytes(before + b"changed")
+            try:
+                with self.subTest(path=path.name), self.assertRaises(RuntimeError):
+                    self.recheck()
+            finally:
+                path.write_bytes(before)
+        with patch.object(self, "preparation", return_value={"test_fixture": "changed"}), \
+                self.assertRaisesRegex(RuntimeError, "six-owner inputs changed"):
+            self.recheck()
+
+    def test_failure_still_joins_other_original_readers_before_returning(self):
+        entered, release_reader = Event(), Event()
+        original = self.preparation
+        def preparation(*args):
+            entered.set()
+            self.assertTrue(release_reader.wait(5))
+            return original(*args)
+        def failed_manifest(*args):
+            raise RuntimeError("original manifest read failed")
+        with patch.object(self, "preparation", preparation), patch.object(self, "manifest", failed_manifest), \
+                ThreadPoolExecutor(max_workers=1) as caller:
+            future = caller.submit(self.recheck)
+            try:
+                self.assertTrue(entered.wait(5))
+                self.assertFalse(future.done(), "a failed reader must not abandon another active reader")
+            finally:
+                release_reader.set()
+            with self.assertRaisesRegex(RuntimeError, "original manifest read failed"):
+                future.result(5)
 
 
 class FullSourceControls(unittest.TestCase):

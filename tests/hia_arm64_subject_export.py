@@ -167,6 +167,9 @@ class ProducerProgress:
         "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
         "business_workers_retained", "fixture_complete", "lane_complete",
         "terminal_inventory_started", "terminal_inventory_complete",
+        "complete_source_check_started", "complete_source_check_complete",
+        "import_source_check_started", "import_source_check_complete",
+        "original_inputs_check_started", "original_inputs_check_complete",
         "source_rechecked", "target_complete",
     })
 
@@ -857,6 +860,51 @@ def retain_terminal_inventory(support, open_transport, lanes, pins, output):
             "all_original_worker_terminals_confirmed": True}
 
 
+def recheck_target_inputs(support, request, *, inventory, source_identity, source_map,
+                          sources, imports, config_raw, lanes, cold_raw, prepared, progress):
+    """Read every original final input after terminal recovery, with three readers.
+
+    The three groups share no transport, request counter, owner or mutable
+    result. Each still performs its original reads and comparisons. No previous
+    observation replaces a fresh read, including the repeated Runtime import
+    inventory inside source_identity and the separate explicit inventory.
+    """
+    require(inventory.get("all_original_worker_terminals_confirmed") is True,
+            "original worker terminals must be confirmed before final source checks")
+    runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
+
+    def complete_source():
+        progress.record("complete_source_check_started")
+        after_identity, after_map = full_source_manifest(hepta, sources["hepta"]["commit"])
+        require(after_identity == source_identity and after_map == source_map,
+                "original complete Core source changed during target production")
+        progress.record("complete_source_check_complete")
+
+    def import_sources():
+        progress.record("import_source_check_started")
+        require(support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
+                and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports,
+                "original Runtime source or import inventory changed during target production")
+        progress.record("import_source_check_complete")
+
+    def original_inputs():
+        progress.record("original_inputs_check_started")
+        require(runtime_binary_digest(runtime) == request["runtime_binary_sha256"]
+                and read_original(Path(request["config_path"])) == config_raw
+                and all(read_original(lane["config_path"]) == lane["config_raw"] for lane in lanes)
+                and read_original(Path(request["cold_report"])) == cold_raw
+                and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
+                "original binary, configuration or six-owner inputs changed during target production")
+        progress.record("original_inputs_check_complete")
+
+    # All readers start after the original terminal inventory. Waiting for all
+    # futures retains every fresh fence before any success record is written.
+    with ThreadPoolExecutor(max_workers=LANES) as executor:
+        futures = [executor.submit(check) for check in (complete_source, import_sources, original_inputs)]
+        for future in futures:
+            future.result()
+
+
 def produce_target(argv):
     parser = argparse.ArgumentParser(description="Internal original-owner target producer; does not publish subjects")
     parser.add_argument("--request", type=Path, required=True)
@@ -1019,16 +1067,9 @@ def produce_target(argv):
     progress.record("terminal_inventory_started")
     inventory = retain_terminal_inventory(support, open_transport, lanes, pins, output)
     progress.record("terminal_inventory_complete")
-    after_identity, after_map = full_source_manifest(hepta, hepta_source)
-    require(after_identity == source_identity and after_map == source_map
-            and support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
-            and [support.source_import_inventory(root) for root in (hepta, runtime_source)] == imports
-            and runtime_binary_digest(runtime) == request["runtime_binary_sha256"]
-            and read_original(Path(request["config_path"])) == config_raw
-            and all(read_original(lane["config_path"]) == lane["config_raw"] for lane in lanes)
-            and read_original(Path(request["cold_report"])) == cold_raw
-            and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
-            "original source, binary, configuration or six-owner inputs changed during target production")
+    recheck_target_inputs(support, request, inventory=inventory, source_identity=source_identity,
+        source_map=source_map, sources=sources, imports=imports, config_raw=config_raw,
+        lanes=lanes, cold_raw=cold_raw, prepared=prepared, progress=progress)
     if observation is not None:
         check_observation_transport(observation, environment, config["hosts"]["loopback"]["ssh_target"])
     progress.record("source_rechecked")
