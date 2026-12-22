@@ -1,0 +1,103 @@
+{
+  "completed": true,
+  "all_passed": true,
+  "source": [
+    {
+      "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+      "bytes": 792075,
+      "sha256": "9b0932fb72e6f59dfd50da1fc35ba3d53fcbd3541540ce6256a874be02ac4042"
+    },
+    {
+      "path": "docs/weight-runtime/F64_ARTIFACT_PATCH.md",
+      "bytes": 2495,
+      "sha256": "1692ead10b4268c5ad551a9620f479b776ed2d643b076615ac951e32d76a4eb4"
+    },
+    {
+      "path": "docs/weight-runtime/NATIVE_ARTIFACTS.md",
+      "bytes": 6648,
+      "sha256": "9717ad96c576a3945792e3bf68ee72f14f68aec9b2dab96c786f880face3e33d"
+    },
+    {
+      "path": "src/mcp/rea_model.rs",
+      "bytes": 18615,
+      "sha256": "de9c155ff4525cd232df1a9a9f1c7b76a3154426d9df21507ef9351d39015b31"
+    },
+    {
+      "path": "src/mcp/server.rs",
+      "bytes": 193368,
+      "sha256": "effd7d2f7712ce4e428830f6700082f4715daef488ae85409378394505a319fb"
+    },
+    {
+      "path": "src/mcp/weight_artifact.rs",
+      "bytes": 19861,
+      "sha256": "6822c543eb3fdaef2694162f7ce0b056029bef8dd5424b880a113f0564651049"
+    },
+    {
+      "path": "src/mcp/weight_artifact_cohort_tests.rs",
+      "bytes": 20833,
+      "sha256": "3002f106e0d45bf7f9376545d8defb9404dd10f055db610f2e0fde5c22ddeec6"
+    },
+    {
+      "path": "src/mcp/weight_artifact_tests.rs",
+      "bytes": 10881,
+      "sha256": "3e664de54de07a3419e822b0f1cd4e990e4f747ad757092b3578f1cfb82f474b"
+    },
+    {
+      "path": "src/mcp/weight_tensor.rs",
+      "bytes": 5700,
+      "sha256": "8a5b0a154f5cd6236b06585833e4ce6fdc98dcad9428f51c308a0baea18c4e6f"
+    },
+    {
+      "path": "src/mcp/weight_tensor_tests.rs",
+      "bytes": 4483,
+      "sha256": "c9fc361963cf22f5f6f28accbd17d706416891d5a4bf4f4ec1dd835341462239"
+    }
+  ],
+  "source_commit_unchanged": true,
+  "steps": [
+    {
+      "index": 0,
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--all-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 406.9819977621082,
+      "original_job": "1a29ac87da1-d253-6593",
+      "original_result_path": "/home/qian-qi/HeptaWspF64RequiredGates0b80V4/RESULT.json",
+      "original_result_sha256": "b8a007acd434d8fe288c3bbc95ee7364a5f0111758b611c330231cae0138f5ee"
+    },
+    {
+      "index": 1,
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "nextest",
+        "run",
+        "--locked",
+        "--all-targets",
+        "--no-default-features",
+        "--test-threads",
+        "1",
+        "--retries",
+        "0",
+        "--no-fail-fast"
+      ],
+      "exit_code": 0,
+      "wall_seconds": 389.63242575502954,
+      "original_result_path": "/home/qian-qi/HeptaWspF64NoDefaultOrdinaryNamespace0b80V7/RESULT.json",
+      "original_result_sha256": "44e81e8b364a2382f69a65d82fe4a0d5c509f2100f6b1c35656f0f353f1c6847"
+    }
+  ],
+  "scope": "two complete required feature-mode suites, same source pins; v4 no-default OS28 failure retained, v7 ordinary namespace after byte-verified own-artifact migration; failed v5/v6 environment attempts retained"
+}

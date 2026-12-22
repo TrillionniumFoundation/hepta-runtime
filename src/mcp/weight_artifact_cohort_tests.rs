@@ -157,6 +157,22 @@ async fn one_global_budget_rejects_individually_valid_members() {
 }
 
 #[tokio::test]
+async fn cohort_norm_contract_keeps_f64_words_outside_its_f32_domain() {
+	let (temp, mut params) = fixture().await;
+	let original = tokio::fs::read(&params.path).await.unwrap();
+	params.members[0].edits[0].expected_hex = hex(&1_f64.to_le_bytes());
+	params.members[0].edits[0].replacement_hex = hex(&2_f64.to_le_bytes());
+	assert!(apply(&temp, params.clone(), Boundary::None)
+		.await
+		.unwrap_err()
+		.to_string()
+		.contains("cohort element bytes"));
+	assert_eq!(published_count(&temp).await, 0);
+	assert_eq!(tokio::fs::read(&params.path).await.unwrap(), original);
+	assert!(represented_value("F64", &hex(&1_f64.to_le_bytes())).is_err());
+}
+
+#[tokio::test]
 async fn member_budget_and_one_wrong_expected_byte_reject_the_whole_group() {
 	let (temp, mut params) = fixture().await;
 	params.members[1].maximum_update_l2_norm = 0.5;

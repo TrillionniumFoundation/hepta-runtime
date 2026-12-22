@@ -1,0 +1,261 @@
+{
+  "all_passed": true,
+  "automatic_retry": false,
+  "binary": {
+    "bytes": 27724608,
+    "compiled_local_source": "3c9ee04059f2e9b5f7258b9f1ed7fa6e80e8283d",
+    "path": "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+    "sha256": "de2ac85fd52b4d5dd455451cc5f43a65a5652b37014e6220d78a13e7580ef9a6"
+  },
+  "binary_unchanged": true,
+  "build_result_sha256": "4731e13366182db7fdbc98a7ec23ca7ff0c4bb3463d14a037a6dedb790ebc838",
+  "completed": true,
+  "local_validation_commit": "3c9ee04059f2e9b5f7258b9f1ed7fa6e80e8283d",
+  "production_services_modified": false,
+  "schema": "hepta.wsp.runtime-f64-release-smokes.v1",
+  "source_tree": "0239a5b8aacf88df4aad5a074962e19b7486b4a6",
+  "source_unchanged": true,
+  "steps": [
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-B",
+        "-u",
+        "/tmp/wsp0b80-runtime-f64-source-v1/tests/rea_javascript_cancellation_external.py",
+        "--runtime",
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "--expected-runtime-sha256",
+        "de2ac85fd52b4d5dd455451cc5f43a65a5652b37014e6220d78a13e7580ef9a6",
+        "--workspace",
+        "/home/qian-qi/HeptaWspF64ReleaseSmokes0b80V1/javascript-cancellation",
+        "--allow-owned-child-signals",
+        "--allow-local-mcp"
+      ],
+      "children_system_seconds": 0.036469999999999995,
+      "children_user_seconds": 0.11373799999999999,
+      "exit_code": 0,
+      "label": "javascript_cancellation",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1290,
+        "sha256": "9898c9eb6a349a97beeefe0f2441ec4242b849d2588afa9e40667b8157e1fe6c"
+      },
+      "wall_seconds": 0.26481286413036287
+    },
+    {
+      "argv": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "/tmp/wsp0b80-runtime-f64-source-v1/tests/check_mcp_diagnostic_backpressure.py",
+        "--binary",
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "--expected-binary-sha256",
+        "de2ac85fd52b4d5dd455451cc5f43a65a5652b37014e6220d78a13e7580ef9a6",
+        "--expected-source",
+        "3c9ee04059f2e9b5f7258b9f1ed7fa6e80e8283d",
+        "--output",
+        "/home/qian-qi/HeptaWspF64ReleaseSmokes0b80V1/diagnostic-backpressure"
+      ],
+      "children_system_seconds": 0.06512000000000001,
+      "children_user_seconds": 0.12464599999999999,
+      "exit_code": 0,
+      "label": "diagnostic_backpressure",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 796,
+        "sha256": "139f4bce35fba8e3c93016c07490aa90656dfcd731adbd1159f05011b58a1043"
+      },
+      "wall_seconds": 0.21446852991357446
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/release.wasm"
+      ],
+      "children_system_seconds": 0.0010010000000000019,
+      "children_user_seconds": 0.0010010000000000019,
+      "exit_code": 0,
+      "label": "wasm_preview",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 800,
+        "sha256": "a4c9d949dcde3eb5ea6670282744d8cbd1b820697757b1e2dfde0009b4b60f5e"
+      },
+      "wall_seconds": 0.003938482142984867
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/release.wasm",
+        "--sandbox-probe"
+      ],
+      "children_system_seconds": 0.0008519999999999917,
+      "children_user_seconds": 0.0008509999999999907,
+      "exit_code": 0,
+      "label": "wasm_syscall_denial",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 46,
+        "sha256": "b6c895bcda77d4f3db5437b539d5d85215912d132b5e7e204756f937a206dcd2"
+      },
+      "wall_seconds": 0.00377549696713686
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/invalid.elf"
+      ],
+      "children_system_seconds": 0.0,
+      "children_user_seconds": 0.0007760000000000267,
+      "exit_code": 1,
+      "label": "truncated_elf_refusal",
+      "stderr": {
+        "bytes": 43,
+        "sha256": "bd36bafc0c981660e318c0c9c32bd1d57fb84ec855d91983c79894f26f73f4a9"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 0.0014841679949313402
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/apk-like.zip"
+      ],
+      "children_system_seconds": 0.0,
+      "children_user_seconds": 0.0011529999999999874,
+      "exit_code": 0,
+      "label": "zip_preview",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1518,
+        "sha256": "797679f3222de22c5f5f444ca28e65d585550be84328ce6beb1657dae59b3cc9"
+      },
+      "wall_seconds": 0.0013245888985693455
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/unsigned-framing.apk"
+      ],
+      "children_system_seconds": 0.0007380000000000025,
+      "children_user_seconds": 0.0,
+      "exit_code": 0,
+      "label": "unsigned_apk_framing_preview",
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 1524,
+        "sha256": "d3c8016a3944f5ad566893a1cbb31d60a14e2cad3af757194ad3b1b6d8612053"
+      },
+      "wall_seconds": 0.001380664063617587
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/bad.zip"
+      ],
+      "children_system_seconds": 0.0006869999999999932,
+      "children_user_seconds": 0.0,
+      "exit_code": 1,
+      "label": "zip_refusal_truncated",
+      "stderr": {
+        "bytes": 59,
+        "sha256": "c196f7f936ce26717d7fd9217fad4d168574f3cf3ba03475472a48e2551e3c39"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 0.0012722520623356104
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/bad.zip"
+      ],
+      "children_system_seconds": 0.0008730000000000127,
+      "children_user_seconds": 0.0,
+      "exit_code": 1,
+      "label": "zip_refusal_duplicate",
+      "stderr": {
+        "bytes": 42,
+        "sha256": "7b18e8405d81b820f132925b38ef8523ed9ad4e14bcd54ebf5b792733a61fd2e"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 0.0012983100023120642
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/bad.zip"
+      ],
+      "children_system_seconds": 0.0,
+      "children_user_seconds": 0.0007179999999999964,
+      "exit_code": 1,
+      "label": "zip_refusal_bad-framing-length",
+      "stderr": {
+        "bytes": 53,
+        "sha256": "d40d3cb2c94b28906cbf0d45935e61e37e5f440376148afb63bbe361fab3f924"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 0.0012865380849689245
+    },
+    {
+      "argv": [
+        "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+        "rea-worker",
+        "--selected-path=/controlled/bad.zip"
+      ],
+      "children_system_seconds": 0.0,
+      "children_user_seconds": 0.0006740000000000079,
+      "exit_code": 1,
+      "label": "zip_refusal_local-crc-disagrees",
+      "stderr": {
+        "bytes": 57,
+        "sha256": "8bcb325a51bc0f5860633fe27ea516656ac09331471fafa85b4c798f2ef8381f"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "wall_seconds": 0.0012880810536444187
+    }
+  ],
+  "validation_commit_scope": "Synthetic local lineage with exact reconstructed remote base tree; not eventual remote publication commit.",
+  "wall_seconds_before_result": 0.5507937010843307
+}

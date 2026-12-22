@@ -1,0 +1,130 @@
+{
+  "all_passed": true,
+  "binary": {
+    "bytes": 27724608,
+    "compiled_local_source": "3c9ee04059f2e9b5f7258b9f1ed7fa6e80e8283d",
+    "path": "/home/qian-qi/HeptaWspF64Target0b80V1/release/hepta-runtime",
+    "sha256": "de2ac85fd52b4d5dd455451cc5f43a65a5652b37014e6220d78a13e7580ef9a6"
+  },
+  "completed": true,
+  "local_commit_scope": "Synthetic local lineage with exact reconstructed remote base tree; not eventual remote publication commit.",
+  "local_source_tree": "0239a5b8aacf88df4aad5a074962e19b7486b4a6",
+  "local_validation_commit": "3c9ee04059f2e9b5f7258b9f1ed7fa6e80e8283d",
+  "prerequisite_tests_sha256": "d6b50807ce350dc3496f99d5dee2ca7948ef7d8bcc7f7802ed41eb66feca8e91",
+  "production_services_modified": false,
+  "source_pins": [
+    {
+      "bytes": 792075,
+      "path": "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+      "sha256": "9b0932fb72e6f59dfd50da1fc35ba3d53fcbd3541540ce6256a874be02ac4042"
+    },
+    {
+      "bytes": 2495,
+      "path": "docs/weight-runtime/F64_ARTIFACT_PATCH.md",
+      "sha256": "1692ead10b4268c5ad551a9620f479b776ed2d643b076615ac951e32d76a4eb4"
+    },
+    {
+      "bytes": 6648,
+      "path": "docs/weight-runtime/NATIVE_ARTIFACTS.md",
+      "sha256": "9717ad96c576a3945792e3bf68ee72f14f68aec9b2dab96c786f880face3e33d"
+    },
+    {
+      "bytes": 18615,
+      "path": "src/mcp/rea_model.rs",
+      "sha256": "de9c155ff4525cd232df1a9a9f1c7b76a3154426d9df21507ef9351d39015b31"
+    },
+    {
+      "bytes": 193368,
+      "path": "src/mcp/server.rs",
+      "sha256": "effd7d2f7712ce4e428830f6700082f4715daef488ae85409378394505a319fb"
+    },
+    {
+      "bytes": 19861,
+      "path": "src/mcp/weight_artifact.rs",
+      "sha256": "6822c543eb3fdaef2694162f7ce0b056029bef8dd5424b880a113f0564651049"
+    },
+    {
+      "bytes": 20833,
+      "path": "src/mcp/weight_artifact_cohort_tests.rs",
+      "sha256": "3002f106e0d45bf7f9376545d8defb9404dd10f055db610f2e0fde5c22ddeec6"
+    },
+    {
+      "bytes": 10881,
+      "path": "src/mcp/weight_artifact_tests.rs",
+      "sha256": "3e664de54de07a3419e822b0f1cd4e990e4f747ad757092b3578f1cfb82f474b"
+    },
+    {
+      "bytes": 5700,
+      "path": "src/mcp/weight_tensor.rs",
+      "sha256": "8a5b0a154f5cd6236b06585833e4ce6fdc98dcad9428f51c308a0baea18c4e6f"
+    },
+    {
+      "bytes": 4483,
+      "path": "src/mcp/weight_tensor_tests.rs",
+      "sha256": "c9fc361963cf22f5f6f28accbd17d706416891d5a4bf4f4ec1dd835341462239"
+    }
+  ],
+  "steps": [
+    {
+      "children_system_seconds": 0.0010939999999999978,
+      "children_user_seconds": 0.013126999999999998,
+      "command": [
+        "git",
+        "add",
+        "--",
+        "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json",
+        "docs/weight-runtime/F64_ARTIFACT_PATCH.md",
+        "docs/weight-runtime/NATIVE_ARTIFACTS.md",
+        "src/mcp/rea_model.rs",
+        "src/mcp/server.rs",
+        "src/mcp/weight_artifact.rs",
+        "src/mcp/weight_artifact_cohort_tests.rs",
+        "src/mcp/weight_artifact_tests.rs",
+        "src/mcp/weight_tensor.rs",
+        "src/mcp/weight_tensor_tests.rs"
+      ],
+      "exit_code": 0,
+      "label": "git_add",
+      "wall_seconds": 0.015526880975812674
+    },
+    {
+      "children_system_seconds": 0.016507999999999995,
+      "children_user_seconds": 0.010295000000000002,
+      "command": [
+        "git",
+        "-c",
+        "user.name=Hepta WSP qualification",
+        "-c",
+        "user.email=wsp-qualification@invalid",
+        "commit",
+        "-m",
+        "Local validation: byte-pinned native F64 artifact patch support"
+      ],
+      "exit_code": 0,
+      "label": "git_local_validation_commit",
+      "wall_seconds": 0.015487357042729855
+    },
+    {
+      "children_system_seconds": 18.130499999999998,
+      "children_user_seconds": 426.986366,
+      "command": [
+        "/home/qian-qi/.cargo/bin/cargo",
+        "+1.95.0",
+        "build",
+        "--locked",
+        "--all-features",
+        "--release",
+        "--bins",
+        "--examples"
+      ],
+      "exit_code": 0,
+      "label": "release_build",
+      "wall_seconds": 445.7903435421176
+    }
+  ],
+  "test_jobs": [
+    "1a29ac87da1-d253-6593",
+    "1a29affca19-d253-6914"
+  ],
+  "wall_seconds_before_result": 445.8674471718259
+}

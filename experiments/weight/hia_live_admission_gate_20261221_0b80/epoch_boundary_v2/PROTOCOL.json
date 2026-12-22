@@ -1,0 +1,77 @@
+{
+  "adopt_calls": 0,
+  "baseline_candidate": "same exact retained canonical Core and same shared artifact",
+  "cases": 8,
+  "catalog_sha256": "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8",
+  "core_unchanged_sha256": "8338290f0a3c2a6b82f7ae1f1349b5863b6b99de04dbe5c19d42e26620904c8d",
+  "correction": "raw reference now compares epoch SHA256-or-zero bytes unconditionally, matching the already declared typed semantics and native function",
+  "frozen_files": [
+    {
+      "bytes": 7489,
+      "path": "/tmp/wsp0b80-hia-admission-epoch-boundary-v2/raw_reference_v2.py",
+      "sha256": "78415163d9164bbcf4ed3735adbd74207e417b81a727b1bee14b97dc57c2b82e"
+    },
+    {
+      "bytes": 15913,
+      "path": "/tmp/wsp0b80-hia-admission-epoch-boundary-v2/RAW_RECORDS.json",
+      "sha256": "74e1b57c2ed14b2271689661fdf088d9e129573d5ccfe498945ab0eea2c657aa"
+    },
+    {
+      "bytes": 69219,
+      "path": "/tmp/wsp0b80-hia-admission-epoch-boundary-v2/TYPED_RECORDS.json",
+      "sha256": "40b1327a07e40d17b4f8629362d203428e562606ea00b896ceb841cfb274ace4"
+    },
+    {
+      "bytes": 1431,
+      "path": "/tmp/wsp0b80-hia-admission-epoch-boundary-v2/EXPECTED.json",
+      "sha256": "4fe463efd1f83f1227ce7a40adff15cb127db5dda053eb1853105f2ef66aba15"
+    },
+    {
+      "bytes": 17472,
+      "path": "/tmp/wsp0b80-hia-admission-epoch-boundary-v2/WORKLOAD.json",
+      "sha256": "e03de7d695954a2ace92d29c05b35c54f304aef59f5b30c8426df5f82ed0d368"
+    },
+    {
+      "bytes": 5417,
+      "path": "/tmp/wsp0b80-hia-admission-epoch-boundary-v2/prepare.py",
+      "sha256": "50c4b52e1526a883105a97ba44e07158d835ad3c9efc4f405a65250ffab86eb6"
+    }
+  ],
+  "input_pins": [
+    {
+      "bytes": 108773,
+      "path": "/tmp/wsp0b80-hia-admission-gate-v1/event/RAW_RECORDS.json",
+      "sha256": "b05fe0ad6c8a79e4e083c0cff17c0ef332c195d646575c559633269da350549d"
+    },
+    {
+      "bytes": 6447,
+      "path": "/tmp/wsp0b80-hia-admission-gate-v1/contract.py",
+      "sha256": "c3de32441f2e33d6324b13069392743afeccdaaa65243ff6e094a9e319bf2876"
+    },
+    {
+      "bytes": 7456,
+      "path": "/tmp/wsp0b80-hia-admission-gate-v1/typed_adapter.py",
+      "sha256": "4e9c0c9c64f6ca0d01ea98e4ee012ef915a627a246c42432f104bc3ee7aeb219"
+    },
+    {
+      "bytes": 7313,
+      "path": "/tmp/wsp0b80-hia-admission-gate-v1/raw_reference.py",
+      "sha256": "ede0b42276e19c2fe478161e7197ee53e9ea695fcd68633be532f88ee57b646f"
+    }
+  ],
+  "known_original_difference": "one-sided missing/empty epoch caused original raw reference to omit EPOCH_MISMATCH; both old/new still reject",
+  "native_not_yet_executed": true,
+  "new_Actor": 0,
+  "new_DP": 0,
+  "new_fit": 0,
+  "original28_files_unchanged": true,
+  "planned_paired_VM_calls": 16,
+  "planned_paired_native_calls": 16,
+  "previous_protocol_sha256": "1f94789f5564a21df50febdf44e069b09156dd9d699564f92c41266e1651cf5a",
+  "production_admission": false,
+  "records": 4,
+  "schema": "hepta.wsp.hia-admission-epoch-boundary-protocol.v2",
+  "scope": "four finite malformed-epoch records only; no universal arbitrary-JSON bitmap-equivalence claim",
+  "server_quality_schema_enforcement": false,
+  "source_unchanged_sha256": "9ee31c2c1c9125c5104fea04249b54b5df15dbc50117b33bd3a7d4812aa28e13"
+}

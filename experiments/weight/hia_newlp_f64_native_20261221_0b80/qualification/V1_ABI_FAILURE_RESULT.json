@@ -1,0 +1,53 @@
+{
+  "CPU_ns": 540787103,
+  "automatic_retry": false,
+  "compiler_entries": {
+    "assemble": 1,
+    "compile": 0,
+    "emit": 1,
+    "verify": 2
+  },
+  "cost": {
+    "Q_words_compared": 0,
+    "actions_compared": 0,
+    "optimizer": 0,
+    "parent_Actor": 0,
+    "python_residual_forward": 0,
+    "real_gate_states": 0,
+    "trace_words_compared": 0,
+    "value_DP": 0
+  },
+  "counts": {
+    "assemble_intents": 1,
+    "assemble_returns": 1,
+    "compile_intents": 0,
+    "compile_returns": 0,
+    "emit_intents": 1,
+    "emit_returns": 0,
+    "input_readonly": 0,
+    "load_intents": 0,
+    "load_returns": 0,
+    "mmap_closed": 0,
+    "mmap_created": 0,
+    "model_calls": 0,
+    "native_intents": 0,
+    "native_returns": 0,
+    "reference_calls": 0,
+    "value_DP_calls": 0
+  },
+  "failure": {
+    "message": "E_HIA_BYTE_ABI: invalid or duplicate borrowed-byte export",
+    "pending": null,
+    "traceback": "Traceback (most recent call last):\n  File \"/tmp/wsp0b80-hia-residual-native-v1/source/run_once.py\", line 89, in main\n    d.event('inputs_checked',pins=len(p['pins']));build=d.compile_once(p)\n                                                        ^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp0b80-hia-residual-native-v1/source/base_driver.py\", line 106, in compile_once\n    image=emit_program_machine(program,foreign_buffer_exports=((TARGET,16<<20),))\n          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp0b80-hia-residual-native-v1/compiler/hepta/hia_program_native.py\", line 804, in emit_program_machine\n    return _emit_program_machine_with_encoding(\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp0b80-hia-residual-native-v1/compiler/hepta/hia_program_native.py\", line 820, in _emit_program_machine_with_encoding\n    byte_exports = normalize_exports(foreign_buffer_exports, checked)\n                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp0b80-hia-residual-native-v1/compiler/hepta/hia_native_byte_abi.py\", line 135, in normalize_exports\n    return _reference_normalize_exports(exports, program)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp0b80-hia-residual-native-v1/compiler/hepta/hia_native_byte_abi.py\", line 40, in _reference_normalize_exports\n    _reject(\"invalid or duplicate borrowed-byte export\", \"E_HIA_BYTE_ABI\")\n  File \"/tmp/wsp0b80-hia-residual-native-v1/compiler/hepta/hia_program_native.py\", line 75, in _reject\n    return _reference_reject(message, code)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/tmp/wsp0b80-hia-residual-native-v1/compiler/hepta/hia_program_native.py\", line 79, in _reference_reject\n    raise HIAProgramNativeRejected(code + \": \" + message)\nhepta.hia_program_native.HIAProgramNativeRejected: E_HIA_BYTE_ABI: invalid or duplicate borrowed-byte export\n",
+    "type": "HIAProgramNativeRejected"
+  },
+  "key": "wsp0b80-native-f64-newLP-fixed177-20261221-v1",
+  "max_rss_KiB": 28380,
+  "output_bytes_before_result": 45660,
+  "passed": false,
+  "protocol_sha256": "73c67a6e2104f5546bb83e6434d42e807015f50fb709848f200d15009b7670ce",
+  "real_cases": [],
+  "reaped_child_CPU_seconds": 0.0,
+  "synthetic_cases": [],
+  "wall_ns": 551924811
+}

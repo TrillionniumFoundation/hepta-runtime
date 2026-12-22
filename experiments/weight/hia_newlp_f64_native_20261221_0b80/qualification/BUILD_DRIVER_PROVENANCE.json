@@ -1,0 +1,33 @@
+{
+  "original_path": "/workspace/scratch/0b80cd98f64f/hia_support_reachability_v2/source/run_once.py",
+  "original_sha256": "63269255e2046fc9c007ec9c4cf8d5f2c3d5b479851a7f4f2f6241dbe06e35a3",
+  "replacements": [
+    [
+      "wsp0b80-hia-support-edit-reach-20261221-v2",
+      "wsp0b80-native-f64-newLP-fixed177-20261221-v1"
+    ],
+    [
+      "hia_support_edit_reach_v1",
+      "hia_residual85_f64_alpha1_v1"
+    ],
+    [
+      "((TARGET,1<<20),)",
+      "((TARGET,16<<20),)"
+    ],
+    [
+      "len(raw)<=4<<20 and WRITTEN+len(raw)<=16<<20",
+      "len(raw)<=16<<20 and WRITTEN+len(raw)<=512<<20"
+    ],
+    [
+      "reach.so",
+      "residual.so"
+    ]
+  ],
+  "functions_used": [
+    "read_pin",
+    "save",
+    "event",
+    "compile_once"
+  ],
+  "original_main_and_invoke_not_called": true
+}

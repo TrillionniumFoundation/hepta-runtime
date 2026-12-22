@@ -162,6 +162,7 @@ jobs:
             --cold-report "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" \
             --expected-cold-report-sha256 "$cold_sha" \
             --allow-disposable-sshd \
+            --observation-transport bounded-job-pool \
             --output "$RUNNER_TEMP/hia-arm-export" \
             2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/export.log"
 
