@@ -36,6 +36,8 @@ HEPTA_SOURCES = frozenset({
     "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
     "6062ee0fff7d8d53db0021c006360c89d2f9debc",
     "2d69147fba56a459417a461ac4fb9e2bdcd40bf3",
+    "647eb99e022723310a6fecd8cb4f3cb135ace266",
+    "78dc7aff54ffa76d677ab5e316795b448fb1d78f",
 })
 PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
 SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
@@ -133,6 +135,61 @@ def create_file(path, raw):
         stream.write(raw)
         stream.flush()
         os.fsync(stream.fileno())
+
+
+class ProducerProgress:
+    """Bounded phase observations survive an original-owner timeout.
+
+    Records contain only closed phase names, fixed fixture identifiers and
+    elapsed time. They never carry requests, configuration, results or authority.
+    """
+
+    MAX_EVENTS = 128
+    MAX_BYTES = 64 << 10
+    STAGES = frozenset({
+        "target_started", "source_verified", "owners_verified", "lane_started",
+        "discovery_complete", "fixture_started", "context_created", "source_uploaded",
+        "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
+        "business_workers_retained", "fixture_complete", "fixture_terminals_confirmed", "lane_complete",
+        "terminal_inventory_started", "terminal_inventory_complete",
+        "source_rechecked", "target_complete",
+    })
+
+    def __init__(self, path, target):
+        require(target in ("arm64-apple-macos13", "aarch64-linux-android"),
+                "closed progress target required")
+        self.path, self.target = path, target
+        self.started = time.monotonic_ns()
+        self.events = self.bytes = 0
+        self.lock = Lock()
+        create_file(path, b"")
+
+    def record(self, stage, *, lane=None, fixture=None):
+        require(type(stage) is str and stage in self.STAGES
+                and (lane is None or type(lane) is int and 0 <= lane < LANES)
+                and (fixture is None or type(fixture) is str
+                     and re.fullmatch("[A-Za-z_][A-Za-z0-9_]{0,63}", fixture)),
+                "closed progress phase, lane and fixture identifiers required")
+        with self.lock:
+            require(self.events < self.MAX_EVENTS, "producer progress event bound exceeded")
+            row = {"schema": "hepta.runtime.arm64-producer-progress.v1",
+                   "target": self.target, "stage": stage, "sequence": self.events + 1,
+                   "elapsed_ns": str(time.monotonic_ns() - self.started)}
+            if lane is not None:
+                row["lane"] = lane
+            if fixture is not None:
+                row["fixture"] = fixture
+            raw = wire(row)
+            require(self.bytes + len(raw) <= self.MAX_BYTES, "producer progress byte bound exceeded")
+            descriptor = os.open(self.path, os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CLOEXEC)
+            with os.fdopen(descriptor, "ab", buffering=0) as stream:
+                info = os.fstat(stream.fileno())
+                require(stat.S_ISREG(info.st_mode) and info.st_uid == os.geteuid()
+                        and info.st_nlink == 1 and info.st_size == self.bytes,
+                        "producer progress file changed")
+                require(stream.write(raw) == len(raw), "producer progress write incomplete")
+            self.events += 1
+            self.bytes += len(raw)
 
 
 def put_bundle(root, name, raw):
@@ -264,6 +321,42 @@ def controller_lane_configuration(config, index):
     return lane
 
 
+class DiscoveryGate:
+    """Initialize the shared store once, without sharing a lane's responses."""
+
+    def __init__(self):
+        self.lock = Lock()
+        self.ready = False
+        self.failed = False
+
+    def session(self, factory, client, *, prefix):
+        with self.lock:
+            require(not self.failed, "original first discovery session failed; no replacement initialization")
+            if not self.ready:
+                try:
+                    session = factory(client, prefix=prefix)
+                except BaseException:
+                    self.failed = True
+                    raise
+                self.ready = True
+                return session
+        # Every later lane still makes its own describe and manifest-read
+        # requests, with all original Worker source and profile checks.
+        return factory(client, prefix=prefix)
+
+
+class FixtureQueue:
+    """Claim each original fixture once; complete its chain in one lane."""
+
+    def __init__(self, fixtures):
+        self.fixtures = iter(fixtures)
+        self.lock = Lock()
+
+    def take(self):
+        with self.lock:
+            return next(self.fixtures, None)
+
+
 def validate_worker_binding(original, config, pins, owner, request_raw, process_raw, report_raw):
     """Bind actual stdin/report bytes to the original durable Rust owner and call."""
     request, process, report = map(document, (request_raw, process_raw, report_raw))
@@ -334,7 +427,8 @@ def validate_worker_binding(original, config, pins, owner, request_raw, process_
         "process_request_sha256": digest(process_raw), "worker_report_sha256": digest(report_raw)}
 
 
-def retain_original_worker(support, transport, config, original, pins, output, journal, label):
+def retain_original_worker(support, transport, config, original, pins, output, journal, label, *,
+                           terminal_tracker, calls):
     captured = support.retain_selected_worker_report(transport, config, original, pins, output, journal,
                                                     directory_name=label)
     owner = captured["owner"]
@@ -357,6 +451,11 @@ def retain_original_worker(support, transport, config, original, pins, output, j
     require(read_original(owner_path) == owner_raw and read_original(remote / "stdin.bin") == request_raw
             and read_original(remote / "request.json") == process_raw,
             "original owner or request changed during retention")
+    # The support helper already made this exact worker's public process_status
+    # request. Adopt it only after the original stdin, report and owner checks;
+    # the lane still rereads its complete owner inventory before and after reuse.
+    terminal_tracker.adopt_business_capture(config, pins, calls, original,
+                                           owner_path, owner_raw, captured["status"])
     return request_raw, report_raw, binding
 
 
@@ -429,8 +528,9 @@ def fixture_workload(fixture):
 
 
 def produce_fixture(support, session, transport, config, pins, selection, fixture, fixture_bytes,
-                    bundle, output, journal):
+                    bundle, output, journal, *, progress, lane_index, terminal_tracker):
     name = fixture["name"]
+    progress.record("fixture_started", lane=lane_index, fixture=name)
     directory = output / name
     directory.mkdir(mode=0o700)
     raw_core = fixture_bytes[name + ".core.json"]
@@ -440,12 +540,15 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     frozen, budget = support.freeze_observed_context(session, fixture_workload(fixture),
         state_root=config["hia_worker"]["state_root"], label=name,
         objective=objective, budget={"max_total_wall_ms": CONTEXT_WALL_MS})
+    progress.record("context_created", lane=lane_index, fixture=name)
     source = session.artifact(raw_core.decode("utf-8"))
     require(source["sha256"] == digest(raw_core), "ordinary artifact upload changed exact fixture bytes")
+    progress.record("source_uploaded", lane=lane_index, fixture=name)
     imported = session.client.result("hia_candidate", session.arguments(change={
         "kind": "import", "format": "core-json", "source": source}))
     import_call = deepcopy(session.client.records[-1])
     candidate = imported["candidate"]
+    progress.record("candidate_imported", lane=lane_index, fixture=name)
     admitted = session.verify(candidate)
     admission_call = deepcopy(session.client.records[-1])
     require(admitted.get("hosted_scalar_object_owner_profile") == PROFILE
@@ -456,11 +559,13 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
             and admitted["checks"][0]["claim"] == "core_admission"
             and admitted["checks"][0]["status"] == "proved",
             "actual Core admission failed or selected a machine-proof claim")
+    progress.record("core_admitted", lane=lane_index, fixture=name)
     emitted = session.emit(candidate, receipts=[admitted["verification_receipt"]], kind="object")
     emission_call = deepcopy(session.client.records[-1])
     budget["emission_observed_unix_ns"] = str(time.time_ns())
     require(int(budget["emission_observed_unix_ns"]) - int(budget["context_created_unix_ns"])
             <= CONTEXT_WALL_MS * 1000000, "original fixture context budget expired before object publication")
+    progress.record("object_emitted", lane=lane_index, fixture=name)
     # Finish the original mutating requests before readback; readback still has
     # to finish inside the original per-target process-owner qualification.
     require(session.read(source) == raw_core, "original raw source readback differs from the exact fixture")
@@ -469,17 +574,22 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     receipt = session.read(emitted["build_receipt"])
     obj = session.read(emitted["native_artifact"])
     verification = session.read(admitted["verification_receipt"])
+    progress.record("readback_complete", lane=lane_index, fixture=name)
     create_file(directory / "verification-receipt.json", verification)
     create_file(directory / "context-budget.json", wire(budget))
     create_file(directory / "original-business-calls.json", wire([import_call, admission_call, emission_call]))
     import_stdin, import_stdout, import_binding = retain_original_worker(
-        support, transport, config, import_call, pins, directory, journal, "import-worker")
+        support, transport, config, import_call, pins, directory, journal, "import-worker",
+        terminal_tracker=terminal_tracker, calls=session.client.records)
     _, _, admission_binding = retain_original_worker(
-        support, transport, config, admission_call, pins, directory, journal, "admission-worker")
+        support, transport, config, admission_call, pins, directory, journal, "admission-worker",
+        terminal_tracker=terminal_tracker, calls=session.client.records)
     emit_stdin, emit_stdout, emit_binding = retain_original_worker(
-        support, transport, config, emission_call, pins, directory, journal, "emit-worker")
+        support, transport, config, emission_call, pins, directory, journal, "emit-worker",
+        terminal_tracker=terminal_tracker, calls=session.client.records)
     require(len({row["owner_id"] for row in (import_binding, admission_binding, emit_binding)}) == 3,
             "three distinct original business requests lost their own workers")
+    progress.record("business_workers_retained", lane=lane_index, fixture=name)
     prefix = "targets/" + selection["label"] + "/" + name + "/"
     row = {"name": name, "target": selection["target"],
         "raw_core": existing_ref(bundle, "fixtures/" + name + ".core.json", raw_core),
@@ -494,6 +604,7 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
             ("worker_request", "emit-request.json", emit_stdin),
             ("worker_report", "emit-report.json", emit_stdout)):
         row[key] = put_bundle(bundle, prefix + filename, raw)
+    progress.record("fixture_complete", lane=lane_index, fixture=name)
     return row, {"name": name, "context": frozen["context"], "source": source,
         "candidate": candidate, "import": import_binding, "core_admission": admission_binding,
         "emit": emit_binding, "verification_receipt_sha256": digest(verification),
@@ -517,49 +628,135 @@ def expected_owner_keys(calls, config, pins):
     return keys
 
 
-def retain_terminal_inventory(support, open_transport, lanes, pins, output):
-    """Confirm all original workers, including discovery/readback, actually ended."""
+def validate_terminal_lanes(lanes):
     require([lane["index"] for lane in lanes] == list(range(LANES))
             and len({lane["config"]["state_dir"] for lane in lanes}) == LANES
             and all(lane["config"]["hia_worker"] == lanes[0]["config"]["hia_worker"] for lane in lanes),
             "terminal recovery requires distinct original controllers and one unchanged Worker profile")
-    directory = output / "original-owner-inventory"
-    directory.mkdir(mode=0o700)
 
-    def observe(lane):
-        index, config, calls = lane["index"], lane["config"], lane["calls"]
-        expected = expected_owner_keys(calls, config, pins)
-        paths = sorted((Path(config["state_dir"]) / "jobs").glob("*.json"))
+
+class LaneTerminalInventory:
+    """Retain each original terminal once, before claiming more fixture work.
+
+    Only the observation schedule changes. Every snapshot rereads all original
+    owner bytes; finalization checks the complete final request/owner inventory.
+    No observation from a different run or controller can initialize this state.
+    """
+
+    def __init__(self, lane, pins, directory):
+        self.index, self.config = lane["index"], lane["config"]
+        require(type(self.index) is int and 0 <= self.index < LANES,
+                "closed original controller lane required")
+        self.config_raw = wire(self.config)
+        self.pins = deepcopy(pins)
+        self.directory = directory
+        self.retained = {}
+
+    def snapshot(self, calls):
+        require(wire(self.config) == self.config_raw, "original lane configuration changed")
+        expected = expected_owner_keys(calls, self.config, self.pins)
+        paths = sorted((Path(self.config["state_dir"]) / "jobs").glob("*.json"))
         originals = [(path, read_original(path)) for path in paths]
         owners = [document(raw) for _, raw in originals]
+        require(all(type(row) is dict and type(row.get("id")) is str
+                    and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", row["id"])
+                    and type(row.get("idempotency_key")) is str
+                    and path.name == row["id"] + ".json"
+                    for row, (path, _) in zip(owners, originals)),
+                "original lane worker inventory has an invalid owner identity")
         require(len(owners) == len(expected) and {row["idempotency_key"] for row in owners} == expected
                 and len({row["id"] for row in owners}) == len(owners),
                 "original lane worker inventory differs from the exact completed MCP requests")
-        results = []
-        with (directory / ("terminal-lane-%d.jsonl" % index)).open("xb") as journal:
-            with open_transport(index) as transport:
-                for owner, (path, raw) in zip(owners, originals):
-                    status = support.generic_call(transport, "process_status",
-                        {"host": "loopback", "job_id": owner["id"]}, journal)
-                    require(status.get("job_id") == owner["id"] and status.get("state") == "succeeded"
-                            and type(status.get("exit_code")) is int and status["exit_code"] == 0
-                            and status.get("terminal_publication_confirmed") is True,
-                            "an original MCP worker has no confirmed successful terminal")
-                    require(read_original(path) == raw, "original worker identity changed during final observation")
-                    create_file(directory / (owner["id"] + ".json"), raw)
-                    results.append({"controller_lane": index, "owner_id": owner["id"],
-                                    "owner_sha256": digest(raw), "status": status})
-            require(transport.process.returncode == 0, "terminal-observation Runtime exited unsuccessfully")
-        return results
+        snapshot = {owner["id"]: (path, raw, owner)
+                    for owner, (path, raw) in zip(owners, originals)}
+        require(set(self.retained) <= set(snapshot), "an observed original worker disappeared")
+        for ident, retained in self.retained.items():
+            require(snapshot[ident][:2] == retained[:2]
+                    and read_original(self.directory / (ident + ".json")) == retained[1],
+                    "original worker identity changed after terminal observation")
+        return snapshot
 
-    with ThreadPoolExecutor(max_workers=LANES) as executor:
-        groups = list(executor.map(observe, lanes))
+    def observe(self, support, transport, calls, journal):
+        for ident, (path, raw, _owner) in self.snapshot(calls).items():
+            if ident in self.retained:
+                continue
+            status = support.generic_call(transport, "process_status",
+                {"host": "loopback", "job_id": ident}, journal)
+            self._retain(ident, path, raw, status)
+
+    def _retain(self, ident, path, raw, status):
+        require(type(status) is dict and status.get("job_id") == ident
+                and status.get("state") == "succeeded"
+                and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                and status.get("terminal_publication_confirmed") is True,
+                "an original MCP worker has no confirmed successful terminal")
+        require(ident not in self.retained, "original terminal was already retained")
+        require(read_original(path) == raw, "original worker identity changed during final observation")
+        create_file(self.directory / (ident + ".json"), raw)
+        self.retained[ident] = (path, raw, deepcopy(status))
+
+    def adopt_business_capture(self, config, pins, calls, original, owner_path, owner_raw, status):
+        """Reuse only this lane's already validated original business capture.
+
+        The caller has just retained the actual public status response and fully
+        bound original stdin/report/owner bytes. This is no cross-run cache and
+        cannot supply observations for another request or controller.
+        """
+        require(wire(config) == self.config_raw and pins == self.pins,
+                "business capture lost its original lane or installation binding")
+        require(original in calls and original.get("tool") in
+                ("hia_candidate", "hia_verify", "hia_emit"),
+                "business capture is not an exact completed original lane request")
+        require(type(owner_raw) is bytes, "business capture omitted its original owner bytes")
+        owner = document(owner_raw)
+        require(type(owner) is dict and type(owner.get("id")) is str,
+                "business capture has no original owner identity")
+        ident = owner["id"]
+        snapshot = self.snapshot(calls)
+        require(ident in snapshot and snapshot[ident][:2] == (owner_path, owner_raw)
+                and owner.get("idempotency_key") in expected_owner_keys([original], config, pins),
+                "business capture differs from its exact original lane owner and request")
+        self._retain(ident, owner_path, owner_raw, status)
+
+    def finish(self, calls):
+        snapshot = self.snapshot(calls)
+        require(set(snapshot) == set(self.retained), "an original worker has no retained terminal observation")
+        return [{"controller_lane": self.index, "owner_id": ident,
+                 "owner_sha256": digest(raw), "status": status}
+                for ident, (_path, raw, status) in sorted(self.retained.items())]
+
+
+def finish_terminal_inventory(trackers, lanes, output):
+    validate_terminal_lanes(lanes)
+    require(len(trackers) == LANES and all(tracker.index == lane["index"]
+            and tracker.config_raw == wire(lane["config"]) for tracker, lane in zip(trackers, lanes)),
+            "terminal observations lost their original lane binding")
+    groups = [tracker.finish(lane["calls"]) for tracker, lane in zip(trackers, lanes)]
     result = sorted((row for group in groups for row in group), key=lambda row: row["owner_id"])
     require(len({row["owner_id"] for row in result}) == len(result),
             "original owner identity occurs in more than one controller lane")
-    create_file(directory / "terminals.json", wire(result))
+    create_file(output / "original-owner-inventory/terminals.json", wire(result))
     return {"workers": len(result), "original_terminals_sha256": digest(wire(result)),
             "all_original_worker_terminals_confirmed": True}
+
+
+def retain_terminal_inventory(support, open_transport, lanes, pins, output):
+    """Retain the original end-of-lane observation entry point and its controls."""
+    validate_terminal_lanes(lanes)
+    directory = output / "original-owner-inventory"
+    directory.mkdir(mode=0o700)
+    trackers = [LaneTerminalInventory(lane, pins, directory) for lane in lanes]
+
+    def observe(lane):
+        index = lane["index"]
+        with (directory / ("terminal-lane-%d.jsonl" % index)).open("xb") as journal:
+            with open_transport(index) as transport:
+                trackers[index].observe(support, transport, lane["calls"], journal)
+            require(transport.process.returncode == 0, "terminal-observation Runtime exited unsuccessfully")
+
+    with ThreadPoolExecutor(max_workers=LANES) as executor:
+        list(executor.map(observe, lanes))
+    return finish_terminal_inventory(trackers, lanes, output)
 
 
 def produce_target(argv):
@@ -580,6 +777,8 @@ def produce_target(argv):
     hepta_source = selected_hepta_source(request["sources"]["hepta"]["commit"])
     runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
+    progress = ProducerProgress(output / "progress.jsonl", request["selection"]["target"])
+    progress.record("target_started")
     support, common, qualification_sources = load_reviewed_support(runtime_source, request["sources"]["runtime"]["commit"])
     environment = common.preserved_environment(os.environ)
     sources = {"runtime": support.source_identity(runtime_source, request["sources"]["runtime"]["commit"]),
@@ -600,6 +799,7 @@ def produce_target(argv):
             and digest(wire(source_map)) == request["source_manifest_sha256"]
             and read_original(bundle / "source-manifest.json") == wire(source_map),
             "complete producer source manifest differs from the original target request")
+    progress.record("source_verified")
     config_raw = read_original(Path(request["config_path"]))
     require(digest(config_raw) == request["config_sha256"], "original Runtime configuration changed")
     config = document(config_raw)
@@ -621,12 +821,14 @@ def produce_target(argv):
             and "native_helpers_manifest" not in config["hia_worker"]
             and "native_helpers_sha256" not in config["hia_worker"],
             "target must select exactly the six original Core-only host owners")
+    progress.record("owners_verified")
     require(not list((Path(config["state_dir"]) / "jobs").glob("*.json")),
             "target producer requires a new controller namespace, never a retry of an unknown run")
     workload, fixture_bytes = fixtures(), fixture_files()
     require(len(workload) == 11 and sum(len(row["cases"]) for row in workload) == 868
             and len(fixture_bytes) == 22, "unchanged eleven-program portable fixture required")
-    discovery_lock = Lock()
+    discovery = DiscoveryGate()
+    pending_fixtures = FixtureQueue(workload)
     lanes = []
     for index in range(LANES):
         lane_output = output / ("lane-%d" % index)
@@ -639,6 +841,11 @@ def produce_target(argv):
         lanes.append({"index": index, "output": lane_output, "config": lane_config,
                       "config_path": lane_path, "config_raw": lane_raw})
 
+    validate_terminal_lanes(lanes)
+    terminal_directory = output / "original-owner-inventory"
+    terminal_directory.mkdir(mode=0o700)
+    terminal_trackers = [LaneTerminalInventory(lane, pins, terminal_directory) for lane in lanes]
+
     def open_transport(index):
         selected = lanes[index]
         require(read_original(selected["config_path"]) == selected["config_raw"],
@@ -648,6 +855,7 @@ def produce_target(argv):
                         cwd=runtime_source, env=environment, timeout=QUALIFICATION_SECONDS)
 
     def lane(index):
+        progress.record("lane_started", lane=index)
         rows, bindings = [], []
         selected = lanes[index]
         lane_output, lane_config = selected["output"], selected["config"]
@@ -657,23 +865,37 @@ def produce_target(argv):
             "runtime_config_path": str(selected["config_path"]),
             "runtime_config_sha256": digest(selected["config_raw"])}
         try:
-            with (lane_output / "calls.jsonl").open("xb") as journal:
+            with ((lane_output / "calls.jsonl").open("xb") as journal,
+                  (terminal_directory / ("terminal-lane-%d.jsonl" % index)).open("xb") as terminal_journal):
                 transport = open_transport(index)
                 listing = transport.list_tools()
                 verify_native(listing)
                 client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                     journal=lambda event: support.record(journal, event))
-                # The identical read-only discovery keys are observed serially;
-                # the independent fixture mutations and readbacks run in parallel.
-                with discovery_lock:
-                    session = Session(client, prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
-                    validate_discovery(session, pins, selection)
+                # First Session construction initializes the shared SQLite and
+                # immutable profile store. Subsequent independent discoveries
+                # do not need to wait for the first lane's four profile reads.
+                session = discovery.session(Session, client,
+                    prefix="arm64-subjects/" + selection["label"] + "/lane-%d" % index)
+                validate_discovery(session, pins, selection)
+                progress.record("discovery_complete", lane=index)
                 report["tools_list"] = listing
-                for fixture in workload[index::LANES]:
+                while True:
+                    fixture = pending_fixtures.take()
+                    if fixture is None:
+                        break
                     row, binding = produce_fixture(support, session, transport, lane_config, pins, selection,
-                        fixture, fixture_bytes, bundle, lane_output, journal)
+                        fixture, fixture_bytes, bundle, lane_output, journal,
+                        progress=progress, lane_index=index, terminal_tracker=terminal_trackers[index])
                     rows.append(row)
                     bindings.append(binding)
+                    # Include original terminal-observation work in the shared
+                    # queue's load balance instead of leaving it all to the tail.
+                    terminal_trackers[index].observe(support, transport, client.records, terminal_journal)
+                    progress.record("fixture_terminals_confirmed", lane=index, fixture=fixture["name"])
+                # A lane that received no fixtures still owns its discovery
+                # Workers. Existing observations are reread, never redispatched.
+                terminal_trackers[index].observe(support, transport, client.records, terminal_journal)
                 report["status"] = "CAPTURED"
         except BaseException as exc:
             report.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc)})
@@ -691,6 +913,7 @@ def produce_target(argv):
                     report["status"] = "HOLD"
             create_file(lane_output / "capture.json", wire(report))
         require(report["status"] == "CAPTURED", "producer Runtime did not close successfully")
+        progress.record("lane_complete", lane=index)
         return rows, bindings, client.records
 
     # Separate streams, controller ownership and request-key namespaces, with
@@ -703,7 +926,9 @@ def produce_target(argv):
             "original target did not produce exactly the eleven portable fixtures")
     for selected, group in zip(lanes, groups):
         selected["calls"] = group[2]
-    inventory = retain_terminal_inventory(support, open_transport, lanes, pins, output)
+    progress.record("terminal_inventory_started")
+    inventory = finish_terminal_inventory(terminal_trackers, lanes, output)
+    progress.record("terminal_inventory_complete")
     after_identity, after_map = full_source_manifest(hepta, hepta_source)
     require(after_identity == source_identity and after_map == source_map
             and support.source_identity(runtime_source, sources["runtime"]["commit"]) == sources["runtime"]
@@ -714,6 +939,7 @@ def produce_target(argv):
             and read_original(Path(request["cold_report"])) == cold_raw
             and inspect_preparation(support, Path(request["preparation_path"]), request["preparation_sha256"]) == prepared,
             "original source, binary, configuration or six-owner inputs changed during target production")
+    progress.record("source_rechecked")
     report = {"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
         "request_sha256": digest(request_raw), "sources": sources, "qualification_sources": qualification_sources,
         "source_manifest_sha256": request["source_manifest_sha256"], "installation": pins,
@@ -724,6 +950,7 @@ def produce_target(argv):
         "target_native_calls": 0, "machine_proof_selected": False, "subjects_published": False}
     raw_report = wire(report)
     create_file(output / "capture.json", raw_report)
+    progress.record("target_complete")
     sys.stdout.buffer.write(wire({"schema": CAPTURE_SCHEMA, "status": "CAPTURED", "target": selection["target"],
                                  "report_sha256": digest(raw_report)}))
     sys.stdout.buffer.flush()

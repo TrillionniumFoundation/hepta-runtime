@@ -4,6 +4,7 @@
 """Source controls for existing-dev selection; no SSH, native or MCP qualification."""
 from __future__ import annotations
 
+import ast
 import importlib.util
 import os
 from pathlib import Path
@@ -13,7 +14,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 def source_module(name, filename):
@@ -194,6 +195,140 @@ class ExistingDevSourceControls(unittest.TestCase):
             self.assertTrue(all(event["status"] == "HOLD" for event in selected.commands))
             self.assertEqual(selected.commands[0]["capture_prefix"], seen[0])
             self.assertNotEqual(selected.commands[0]["capture_prefix"], selected.commands[1]["capture_prefix"])
+
+
+class NativeHelperEnvironmentSourceControls(unittest.TestCase):
+    def test_helper_preserves_every_original_GitHub_requirement(self):
+        environment = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted", "RUNNER_TEMP": "/tmp"}
+        original = dict(environment)
+        self.assertEqual(support.environment_workspace(arguments(), environment), Path("/tmp").resolve())
+        for changed in ({key: value for key, value in environment.items() if key != "GITHUB_ACTIONS"},
+                {key: value for key, value in environment.items() if key != "RUNNER_ENVIRONMENT"},
+                {**environment, "GITHUB_ACTIONS": "false"},
+                {**environment, "RUNNER_ENVIRONMENT": "self-hosted"}):
+            with self.subTest(environment=changed), self.assertRaisesRegex(
+                    RuntimeError, "explicitly authorized disposable GitHub-hosted"):
+                support.environment_workspace(arguments(), changed)
+        with self.assertRaisesRegex(RuntimeError, "explicitly authorized disposable GitHub-hosted"):
+            support.environment_workspace(arguments(allow_disposable_sshd=False), environment)
+        for field, value in (("existing_dev_root", Path("/tmp")),
+                             ("existing_dev_ssh_target", "ssh://fixture@127.0.0.1:22")):
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "explicit environment profile"):
+                support.environment_workspace(arguments(**{field: value}), environment)
+        self.assertEqual(environment, original)
+
+    def test_helper_dev_root_remains_owned_canonical_and_without_other_writers(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            selected = arguments(environment_profile=support.EXISTING_DEV_ENVIRONMENT,
+                allow_disposable_sshd=False, existing_dev_root=root,
+                existing_dev_ssh_target="ssh://fixture@127.0.0.1:22")
+            owner = SimpleNamespace(st_uid=1000, st_mode=stat.S_IFDIR | 0o700)
+            with patch.object(support.os, "getuid", return_value=1000), patch.object(Path, "stat", return_value=owner):
+                self.assertEqual(support.environment_workspace(selected, {}), root)
+                for changes in ({"allow_disposable_sshd": True}, {"existing_dev_root": None},
+                                {"existing_dev_ssh_target": None}):
+                    with self.subTest(changes=changes), self.assertRaisesRegex(RuntimeError, "requires its own root"):
+                        support.environment_workspace(SimpleNamespace(**{**vars(selected), **changes}), {})
+                for owner_id, mode in ((999, 0o700), (1000, 0o702), (1000, 0o720)):
+                    owner.st_uid, owner.st_mode = owner_id, stat.S_IFDIR | mode
+                    with self.subTest(owner=owner_id, mode=mode), self.assertRaisesRegex(
+                            RuntimeError, "current non-root user without other writers"):
+                        support.environment_workspace(selected, {})
+                owner.st_uid, owner.st_mode = 1000, stat.S_IFDIR | 0o700
+                with patch.object(support.os, "getuid", return_value=0), self.assertRaisesRegex(
+                        RuntimeError, "current non-root user"):
+                    support.environment_workspace(selected, {})
+            linked = root / "linked"
+            linked.symlink_to(root)
+            with self.assertRaisesRegex(RuntimeError, "canonical directory"):
+                support.environment_workspace(SimpleNamespace(**{**vars(selected), "existing_dev_root": linked}), {})
+
+    def test_helper_dev_cannot_borrow_or_forge_GitHub_provenance(self):
+        selected = arguments(environment_profile=support.EXISTING_DEV_ENVIRONMENT,
+            allow_disposable_sshd=False, existing_dev_root=Path("/not-read"),
+            existing_dev_ssh_target="ssh://fixture@127.0.0.1:22")
+        for key in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT"):
+            for value in ("true", "false", "github-hosted", ""):
+                environment = {key: value}
+                with self.subTest(key=key, value=value), self.assertRaisesRegex(
+                        RuntimeError, "cannot claim GitHub runner provenance"):
+                    support.environment_workspace(selected, environment)
+                self.assertEqual(environment, {key: value})
+
+    def test_original_transport_classes_are_mutually_exclusive(self):
+        private, output, environment = Path("/fixture/private"), Path("/fixture/output"), {"PATH": "/usr/bin:/bin"}
+        with patch.object(support, "ExistingDevSSH") as existing, patch.object(support, "DisposableSSH") as disposable:
+            selected = arguments(environment_profile=support.EXISTING_DEV_ENVIRONMENT,
+                allow_disposable_sshd=False, existing_dev_ssh_target="ssh://fixture@127.0.0.1:22")
+            self.assertIs(support.qualification_ssh(selected, private, output, environment), existing.return_value)
+            existing.assert_called_once_with(private, output, environment, target=selected.existing_dev_ssh_target)
+            disposable.assert_not_called()
+            existing.return_value.start.assert_not_called()
+            self.assertIs(support.qualification_ssh(arguments(), private, output, environment), disposable.return_value)
+            disposable.assert_called_once_with(private, output, environment)
+            existing.reset_mock()
+            disposable.reset_mock()
+            with self.assertRaisesRegex(RuntimeError, "unknown qualification environment"):
+                support.qualification_ssh(arguments(environment_profile="foreign"), private, output, environment)
+            existing.assert_not_called()
+            disposable.assert_not_called()
+
+    def test_main_requires_explicit_dev_selection_and_keeps_the_GitHub_default(self):
+        class SelectionObserved(Exception):
+            pass
+
+        argv = []
+        for name in ("runtime", "runtime-source", "hepta", "cold-report", "output"):
+            argv.extend(["--" + name, "/unexecuted/" + name])
+        argv.extend(["--expected-runtime-source", "a" * 40, "--expected-hepta-source", "b" * 40])
+        selected = []
+
+        def observe(args, environment):
+            selected.append(vars(args).copy())
+            raise SelectionObserved()
+
+        cases = ([], ["--environment-profile", support.EXISTING_DEV_ENVIRONMENT,
+            "--existing-dev-root", "/unexecuted", "--existing-dev-ssh-target", "ssh://fixture@127.0.0.1:22"])
+        for extra in cases:
+            with patch.object(support, "environment_workspace", side_effect=observe), \
+                    patch.object(support.subprocess, "run", side_effect=AssertionError("no process before selection")), \
+                    self.assertRaises(SelectionObserved):
+                support.main(argv + extra)
+        self.assertEqual(selected[0]["environment_profile"], support.GITHUB_ENVIRONMENT)
+        self.assertIsNone(selected[0]["existing_dev_root"])
+        self.assertIsNone(selected[0]["existing_dev_ssh_target"])
+        self.assertEqual(selected[1]["environment_profile"], support.EXISTING_DEV_ENVIRONMENT)
+        self.assertEqual(selected[1]["existing_dev_root"], Path("/unexecuted"))
+        self.assertEqual(selected[1]["existing_dev_ssh_target"], "ssh://fixture@127.0.0.1:22")
+        self.assertFalse(selected[1]["allow_disposable_sshd"])
+
+    def test_policy_drift_prevents_original_MCP_dispatch_without_changing_the_default(self):
+        tree = ast.parse(Path(support.__file__).read_bytes())
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        nodes = [node for node in main.body if isinstance(node, ast.FunctionDef)
+                 and node.name in {"check_import_sources", "checked_call"}]
+        self.assertEqual(len(nodes), 2)
+        selected = SimpleNamespace(environment_profile=support.EXISTING_DEV_ENVIRONMENT)
+        ssh = Mock()
+        transport = Mock()
+        inventory = Mock(return_value={"source": "unchanged"})
+        namespace = {"args": selected, "ssh": ssh, "transport": transport,
+            "source_import_inventory": inventory, "hepta": "source-one", "runtime_source": "source-two",
+            "report": {"python_source_imports": [{"source": "unchanged"}, {"source": "unchanged"}]},
+            "EXISTING_DEV_ENVIRONMENT": support.EXISTING_DEV_ENVIRONMENT,
+            "PRIVATE_LOCAL_ENVIRONMENT": support.PRIVATE_LOCAL_ENVIRONMENT, "require": support.require}
+        exec(compile(ast.fix_missing_locations(ast.Module(body=nodes, type_ignores=[])),
+                     "original_checked_call", "exec"), namespace)
+        ssh.check_selection.side_effect = RuntimeError("original policy changed")
+        with self.assertRaisesRegex(RuntimeError, "original policy changed"):
+            namespace["checked_call"]("hia_describe", {})
+        transport.call.assert_not_called()
+        selected.environment_profile = support.GITHUB_ENVIRONMENT
+        ssh.check_selection.reset_mock()
+        self.assertIs(namespace["checked_call"]("hia_describe", {}), transport.call.return_value)
+        transport.call.assert_called_once_with("hia_describe", {})
+        ssh.check_selection.assert_not_called()
 
 
 class NativeHelperEnvironmentControls(unittest.TestCase):

@@ -4,6 +4,67 @@
 //! Synthetic contract controls; these do not observe or execute a Worker.
 use super::*;
 
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn assembly_v2_addition_preserves_the_complete_previous_owner_contract() {
+	assert_eq!(RETAINED_6B680_BYTES.len(), 451039);
+	assert_eq!(sha256(RETAINED_6B680_BYTES), RETAINED_6B680_SHA256);
+	let previous: Value = serde_json::from_slice(RETAINED_6B680_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let candidate = restored["tools"]
+		.as_array_mut()
+		.unwrap()
+		.iter_mut()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	let formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]
+		["format"]["enum"]
+		.as_array_mut()
+		.unwrap();
+	assert_eq!(
+		formats
+			.iter()
+			.filter(|value| *value == "hia-asm.v2")
+			.count(),
+		1
+	);
+	formats.retain(|value| value != "hia-asm.v2");
+	assert_eq!(restored, previous);
+
+	let retained = ContractView::for_retained_owner(RETAINED_6B680_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.sha256(), RETAINED_6B680_SHA256);
+	assert!(retained.permits_typed_workspace_profiles());
+	assert!(retained.permits_complete_pipeline_profiles());
+	assert!(retained.permits_scalar_call_profiles());
+	for format in [
+		"hia-asm.v1",
+		"hia-asm.v2",
+		"core-json",
+		"core-workspace-json.v1",
+		"hia-asm.v3",
+	] {
+		let request = json!({"catalog_sha256":RETAINED_6B680_SHA256,
+			"context":{"id":"context","sha256":"a".repeat(64)}, "request_key":"version-check",
+			"change":{"kind":"import","format":format,
+				"source":{"id":"source","sha256":"b".repeat(64),"uri":"hia://artifacts/source"}}});
+		assert_eq!(
+			retained.validate_input("hia_candidate", &request).is_ok(),
+			matches!(
+				format,
+				"hia-asm.v1" | "core-json" | "core-workspace-json.v1"
+			)
+		);
+		assert_eq!(
+			validate_input("hia_candidate", &request).is_ok(),
+			format != "hia-asm.v3"
+		);
+	}
+	let injected = json!({"section":"manifest","observation_catalog_sha256":RETAINED_6B680_SHA256});
+	assert!(retained.validate_input("hia_describe", &injected).is_err());
+	assert!(validate_input("hia_describe", &injected).is_err());
+}
+
 #[test]
 fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	let current = ContractView::for_retained_owner(&catalog_sha256()).unwrap();

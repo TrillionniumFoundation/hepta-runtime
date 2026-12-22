@@ -83,10 +83,13 @@ mod entry_tests;
 
 #[path = "native_observation.rs"]
 mod observation;
-pub(crate) use observation::observation_failure_diagnostic;
 pub use observation::{
 	cancel_request, observe_terminal_output, NativeJobOutcome, NativeOutputObservationTiming,
 	NativeTerminalOutput,
+};
+pub(crate) use observation::{
+	observation_failure_diagnostic, observe_request_with_initial_terminal,
+	observe_terminal_output_from_initial, InitialTerminalObservation,
 };
 
 /// Internal HIA entry with its complete private immutable release binding.
