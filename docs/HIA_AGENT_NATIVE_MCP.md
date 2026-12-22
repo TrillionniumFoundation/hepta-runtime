@@ -118,11 +118,13 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`07f621e3582c2f2704b2183ba85c2e4345752f00`](https://github.com/TrillionniumFoundation/Hepta/commit/07f621e3582c2f2704b2183ba85c2e4345752f00).
+[`ef7f24fb489a60c217ecd2880bd3063bbdede4c7`](https://github.com/TrillionniumFoundation/Hepta/commit/ef7f24fb489a60c217ecd2880bd3063bbdede4c7).
 Runtime embeds its exact 451,075-byte default catalog:
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
+
+The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
 
 The v2 increment adds `hia-asm.v2` to the `hia_candidate` import-format enum.
 The other input alternatives and complete output schemas retain their prior
