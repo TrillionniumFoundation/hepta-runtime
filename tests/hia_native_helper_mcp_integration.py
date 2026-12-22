@@ -108,8 +108,11 @@ def environment_workspace(args, environment):
             "existing dev profile requires its own root and SSH target without disposable setup")
     require(not any(key in environment for key in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT")),
             "existing dev qualification cannot claim GitHub runner provenance")
+    require(not any(key.startswith(("HEPTA_HIA_", "HIA_TRANSPORT_")) for key in environment),
+            "existing dev qualification rejects inherited producer overrides")
     root = args.existing_dev_root
-    require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
+    require(isinstance(root, Path) and root.is_absolute()
+            and root.resolve(strict=True) == root and root.is_dir(),
             "existing dev root must be an existing canonical directory")
     observed = root.stat()
     require(os.getuid() != 0 and observed.st_uid == os.getuid()
@@ -129,6 +132,15 @@ def qualification_ssh(args, private, output, environment, *,
         return ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
     require(args.environment_profile == GITHUB_ENVIRONMENT, "unknown qualification environment")
     return DisposableSSH(private, output, environment)
+
+
+def environment_ssh(args, *, runtime_source, private, output, environment):
+    """Keep both reviewed callers on one source-bound SSH selection."""
+    require(args.environment_profile in (GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT,
+                                         PRIVATE_LOCAL_ENVIRONMENT),
+            "unknown qualification SSH environment")
+    return qualification_ssh(args, private, output, environment, runtime_source=runtime_source,
+                             expected_runtime_source=args.expected_runtime_source)
 
 
 def source_import_inventory(root):
@@ -4820,8 +4832,8 @@ def main(argv=None):
         report["checks"]["common_catalog_and_native_installation"] = True
         save()
 
-        ssh = qualification_ssh(args, private, output, env, runtime_source=runtime_source,
-                                expected_runtime_source=args.expected_runtime_source)
+        ssh = environment_ssh(args, runtime_source=runtime_source,
+                              private=private, output=output, environment=env)
         if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
             report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
         ssh.start()

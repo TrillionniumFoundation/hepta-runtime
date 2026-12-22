@@ -185,3 +185,35 @@ development installations, with generated object invocation, evaluation,
 adoption and production activation unavailable.
 The always-retained raw output is evidence of the actual outcome; a workflow
 file or a historical PASS is insufficient.
+
+## Explicit existing-development SSH execution
+
+The default twelve-tool observer also accepts `existing-dev-ssh-v1`, using the
+same nonmutating `ExistingDevSSH` prerequisite as the complete-source and v9
+observers. Add these fields to its original source-pinned invocation:
+
+```text
+--environment-profile existing-dev-ssh-v1
+--existing-dev-root /absolute/owned/qualification-root
+--existing-dev-ssh-target ssh://current-user@127.0.0.1:22
+--assembly-v2
+--native-slot-status
+```
+
+The root must already exist, belong to the current non-root user, be canonical
+and exclude group/world writers. The SSH target must name that same user,
+literal loopback address and explicit port. This selection rejects disposable
+and private-daemon fields and inherited HIA producer/transport overrides.
+It checks the existing system client, effective SSH policy, source and
+known-host inputs, same-host original marker, and existing user-systemd bus.
+It rechecks the selected inputs around MCP calls and transport restart and
+preserves changed files as failures during cleanup.
+
+The observer retains all original tools, refusals, budgets, keyed replay,
+restart and native slot-status scenes. Its report records this distinct
+environment profile and does not inherit a GitHub-hosted qualification.
+The existing-development route creates no SSH daemon or credentials and does
+not change authentication, system services or linger. The default GitHub
+profile still requires its original disposable-runner authorization and
+environment. The independent [private local profile](HIA_PRIVATE_LOCAL_SSH.md)
+remains available with its own explicit selection and execution evidence.
