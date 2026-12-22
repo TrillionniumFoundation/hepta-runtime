@@ -15,6 +15,7 @@ import json
 import os
 from pathlib import Path
 import stat
+import struct
 import subprocess
 import sys
 import time
@@ -39,6 +40,237 @@ def canonical(value):
 
 def identity(value):
     return {key: getattr(value, key) for key in FIELDS}
+
+
+ELF_LIMIT = 16 << 20
+RELATIVE_LIBRARY_PATH = b"$ORIGIN/../lib"
+
+
+def inspect_loader(raw):
+    """Inspect the bounded ELF64 x86-64 layout that can be derived in place.
+
+    Headers and dynamic entries remain intact. Every supported string-table
+    user is joined before one non-aliased RPATH/RUNPATH string can change.
+    Unknown string-table users and loader features are refused.
+    """
+    require(type(raw) is bytes and 64 <= len(raw) <= ELF_LIMIT, "ELF size is unsupported")
+
+    def span(offset, size):
+        require(type(offset) is int and type(size) is int and 0 <= offset <= len(raw)
+                and 0 <= size <= len(raw) - offset, "ELF range leaves the original bytes")
+        return raw[offset:offset + size]
+
+    header = struct.unpack("<16sHHIQQQIHHHHHH", span(0, 64))
+    ident, kind, machine, version, _, phoff, shoff, flags, ehsize, phsize, phnum, shsize, shnum, shnames = header
+    require(ident[:7] == b"\x7fELF\x02\x01\x01" and ident[7] in (0, 3)
+            and ident[8:] == b"\0" * 8 and kind in (2, 3) and machine == 62
+            and version == 1 and flags == 0 and ehsize == 64,
+            "only ELF64 little-endian x86-64 executables are supported")
+    require(phsize == 56 and 1 <= phnum <= 128 and shsize == 64
+            and 1 <= shnum <= 4096 and 0 < shnames < shnum, "ELF header tables are unsupported")
+    span(phoff, phsize * phnum)
+    span(shoff, shsize * shnum)
+    programs = [struct.unpack("<IIQQQQQQ", span(phoff + index * 56, 56)) for index in range(phnum)]
+    sections = [struct.unpack("<IIQQQQIIQQ", span(shoff + index * 64, 64)) for index in range(shnum)]
+    for row in programs:
+        span(row[2], row[5])
+        require(row[5] <= row[6], "ELF segment file size exceeds memory size")
+    for row in sections:
+        if row[1] != 8:
+            span(row[4], row[5])
+
+    def program(kind):
+        rows = [row for row in programs if row[0] == kind]
+        require(len(rows) == 1, "ELF requires one interpreter and one dynamic segment")
+        return rows[0]
+
+    interpreter_row, dynamic = program(3), program(2)
+    interpreter_raw = span(interpreter_row[2], interpreter_row[5])
+    require(interpreter_raw.endswith(b"\0") and b"\0" not in interpreter_raw[:-1],
+            "ELF interpreter string is malformed")
+    interpreter = interpreter_raw[:-1].decode("ascii")
+    require(interpreter.startswith("/") and str(Path(interpreter)) == interpreter
+            and ".." not in Path(interpreter).parts and "$" not in interpreter,
+            "ELF interpreter must remain an ordinary absolute loader path")
+    require(dynamic[5] % 16 == 0 and 1 <= dynamic[5] // 16 <= 16384,
+            "ELF dynamic table is unsupported")
+    entries, ended = [], False
+    allowed = set(range(0, 14)) | set(range(15, 31)) | set(range(32, 38)) | {
+        0x6FFFFEF5, 0x6FFFFEF6, 0x6FFFFEF7, 0x6FFFFFF0, 0x6FFFFFF9,
+        0x6FFFFFFA, 0x6FFFFFFB, 0x6FFFFFFE, 0x6FFFFFFF}
+    for offset in range(dynamic[2], dynamic[2] + dynamic[5], 16):
+        tag, value = struct.unpack("<qQ", span(offset, 16))
+        if ended:
+            require(tag == value == 0, "ELF dynamic data follows its terminator")
+        elif tag == 0:
+            require(value == 0, "ELF dynamic terminator is malformed")
+            ended = True
+        else:
+            require(tag in allowed, "ELF has an unsupported dynamic loader tag")
+            entries.append((tag, value, offset))
+    require(ended, "ELF dynamic table lacks a terminator")
+    for tag in {row[0] for row in entries} - {1}:
+        require(sum(row[0] == tag for row in entries) == 1, "ELF dynamic entry is duplicated")
+
+    def one(tag):
+        rows = [row for row in entries if row[0] == tag]
+        require(len(rows) == 1, "ELF required dynamic entry is absent or duplicated")
+        return rows[0]
+
+    def file_offset(address, size):
+        matches = [row[2] + address - row[3] for row in programs if row[0] == 1
+            and row[3] <= address and 0 <= size <= row[5]
+            and address - row[3] <= row[5] - size]
+        require(len(matches) == 1, "ELF virtual address is not uniquely file-backed")
+        span(matches[0], size)
+        return matches[0]
+
+    protected_ranges = ((0, 64), (phoff, phsize * phnum), (shoff, shsize * shnum),
+                        (interpreter_row[2], interpreter_row[5]), (dynamic[2], dynamic[5]))
+    return _inspect_loader_strings(raw, span, sections, dynamic, entries,
+                                   kind, interpreter, one, file_offset, protected_ranges)
+
+
+def _inspect_loader_strings(raw, span, sections, dynamic, entries,
+                            kind, interpreter, one, file_offset, protected_ranges):
+    string_address, string_size = one(5)[1], one(10)[1]
+    require(1 <= string_size <= 1 << 20, "ELF dynamic strings exceed the bound")
+    string_offset = file_offset(string_address, string_size)
+    string_sections = [(index, row) for index, row in enumerate(sections)
+        if row[1] == 3 and row[3:6] == (string_address, string_offset, string_size)]
+    require(len(string_sections) == 1 and string_sections[0][1][2] == 2,
+            "ELF dynamic strings lack one read-only allocated section")
+    string_index = string_sections[0][0]
+    other_ranges = [(row[4], row[5]) for index, row in enumerate(sections)
+                    if index != string_index and row[1] != 8 and row[5]]
+    require(all(offset + size <= string_offset or offset >= string_offset + string_size
+                for offset, size in [*protected_ranges, *other_ranges]),
+            "ELF dynamic strings overlap other headers or sections")
+    strings = span(string_offset, string_size)
+    require(strings[:1] == strings[-1:] == b"\0", "ELF dynamic string table is malformed")
+    references = []
+
+    def string(index, owner):
+        require(type(index) is int and 0 <= index < string_size, "ELF string offset is outside its table")
+        require(len(references) < 16384, "ELF dynamic string references exceed the bound")
+        end = strings.find(b"\0", index, min(string_size, index + 4097))
+        require(end >= index, "ELF dynamic string is unterminated")
+        value = strings[index:end].decode("ascii")
+        require(all(32 <= ord(char) < 127 for char in value), "ELF dynamic string has control bytes")
+        references.append((index, end + 1, owner))
+        return value
+
+    paths = [row for row in entries if row[0] in (15, 29)]
+    require(len(paths) == 1, "ELF requires exactly one RPATH or RUNPATH entry")
+    path_tag, path_index, path_entry = paths[0]
+    path = string(path_index, "library_path")
+    require(path, "ELF library search path is empty")
+    path_end = path_index + len(path.encode("ascii")) + 1
+    needed = [string(row[1], "needed") for row in entries if row[0] == 1]
+    require(1 <= len(needed) <= 128 and len(needed) == len(set(needed))
+            and all(name and all(char.isascii() and (char.isalnum() or char in "._-") for char in name)
+                    and name not in (".", "..") for name in needed)
+            and sum(name.startswith("libpython") for name in needed) == 1,
+            "ELF dependencies must be distinct bare sonames including one libpython")
+    linked = [(index, row) for index, row in enumerate(sections) if row[6] == string_index]
+    require(all(row[1] in (6, 11, 0x6FFFFFFE) for _, row in linked),
+            "ELF has an unsupported dynamic-string section user")
+    dynamic_sections = [row for _, row in linked if row[1] == 6]
+    require(len(dynamic_sections) == 1 and dynamic_sections[0][4:6] == (dynamic[2], dynamic[5])
+            and dynamic_sections[0][9] == 16, "ELF dynamic section and segment disagree")
+    symbols = [row for _, row in linked if row[1] == 11]
+    require(len(symbols) == 1 and symbols[0][9] == one(11)[1] == 24
+            and symbols[0][3] == one(6)[1] and 1 <= symbols[0][5] // 24 <= 8192
+            and symbols[0][5] % 24 == 0
+            and file_offset(one(6)[1], symbols[0][5]) == symbols[0][4],
+            "ELF dynamic symbol section disagrees with the loader")
+    for offset in range(symbols[0][4], symbols[0][4] + symbols[0][5], 24):
+        string(struct.unpack("<I", span(offset, 4))[0], "symbol")
+    versions = [row for _, row in linked if row[1] == 0x6FFFFFFE]
+    version_tags = [row for row in entries if row[0] in (0x6FFFFFFE, 0x6FFFFFFF)]
+    require((not versions and not version_tags) or (len(versions) == 1 and len(version_tags) == 2),
+            "ELF version dependency metadata disagrees")
+    version_records = 0
+    if versions:
+        section = versions[0]
+        require(file_offset(one(0x6FFFFFFE)[1], section[5]) == section[4]
+                and 1 <= one(0x6FFFFFFF)[1] <= 128,
+                "ELF version dependency range is unsupported")
+        position, seen = 0, set()
+
+        def version_bytes(offset, size):
+            require(0 <= offset <= section[5] and size <= section[5] - offset,
+                    "ELF version dependency leaves its section")
+            return span(section[4] + offset, size)
+
+        while True:
+            require(position not in seen and len(seen) < 128, "ELF version dependency repeats")
+            seen.add(position)
+            vversion, count, name, auxiliary, following = struct.unpack("<HHIII", version_bytes(position, 16))
+            require(vversion == 1 and 1 <= count <= 128 and auxiliary >= 16,
+                    "ELF version dependency header is unsupported")
+            string(name, "version_file")
+            aux_position, aux_seen = position + auxiliary, set()
+            for index in range(count):
+                require(aux_position not in aux_seen, "ELF version auxiliary repeats")
+                aux_seen.add(aux_position)
+                _, _, _, name, next_aux = struct.unpack("<IHHII", version_bytes(aux_position, 16))
+                string(name, "version_name")
+                require((index + 1 == count and next_aux == 0)
+                        or (index + 1 < count and next_aux >= 16),
+                        "ELF version auxiliary chain is malformed")
+                aux_position += next_aux
+            version_records += 1
+            if following == 0:
+                break
+            require(following >= 16, "ELF version dependency chain is malformed")
+            position += following
+        require(version_records == one(0x6FFFFFFF)[1], "ELF version dependency count differs")
+    for start, end, owner in references:
+        require(owner == "library_path" or end <= path_index or start >= path_end,
+                "ELF library path aliases another loader string")
+    return {"schema": "hepta.runtime.private-python-elf.v1", "elf_class": 64,
+        "endian": "little", "machine": "x86_64", "type": kind,
+        "interpreter": interpreter, "needed": needed,
+        "path_tag": "DT_RPATH" if path_tag == 15 else "DT_RUNPATH",
+        "path_dynamic_entry_offset": path_entry, "string_table_offset": string_offset,
+        "string_table_bytes": string_size, "path_offset": string_offset + path_index,
+        "path_capacity": path_end - path_index, "path": path,
+        "dynamic_entries": len(entries), "string_references": len(references),
+        "version_dependency_records": version_records}
+
+
+def derive_loader_path(raw, source_prefix):
+    """Derive only the original absolute path bytes; never instructions/headers."""
+    source_prefix = str(source_prefix)
+    require(source_prefix.startswith("/") and source_prefix not in ("/", "/usr")
+            and str(Path(source_prefix)) == source_prefix and ".." not in Path(source_prefix).parts
+            and not source_prefix.startswith("//")
+            and all(32 <= ord(char) < 127 and char not in "$:" for char in source_prefix),
+            "ELF source prefix is not an ordinary canonical absolute path")
+    original = inspect_loader(raw)
+    require(original["path"] == source_prefix + "/lib",
+            "ELF library path must exactly match the observed source prefix/lib")
+    start, capacity = original["path_offset"], original["path_capacity"]
+    require(len(RELATIVE_LIBRARY_PATH) + 1 <= capacity, "ELF original string has insufficient capacity")
+    replacement = RELATIVE_LIBRARY_PATH + b"\0" * (capacity - len(RELATIVE_LIBRARY_PATH))
+    derived = raw[:start] + replacement + raw[start + capacity:]
+    observed = inspect_loader(derived)
+    require(observed["path"] == RELATIVE_LIBRARY_PATH.decode("ascii")
+            and {key: value for key, value in original.items() if key not in ("path", "path_capacity")}
+            == {key: value for key, value in observed.items() if key not in ("path", "path_capacity")}
+            and len(raw) == len(derived) and raw[:start] == derived[:start]
+            and raw[start + capacity:] == derived[start + capacity:],
+            "ELF derivation changed data outside the original library path")
+    receipt = {"schema": "hepta.runtime.private-python-loader-derivation.v1",
+        "source_prefix": source_prefix, "bytes": len(raw),
+        "original_sha256": hashlib.sha256(raw).hexdigest(),
+        "derived_sha256": hashlib.sha256(derived).hexdigest(),
+        "allowed_difference": {"offset": start, "bytes": capacity,
+            "original_hex": raw[start:start + capacity].hex(), "derived_hex": replacement.hex()},
+        "original_elf": original, "derived_elf": observed,
+        "shared_source_modified": False, "loader_environment_used": False}
+    return derived, receipt
 
 
 class Deadline:
@@ -303,6 +535,103 @@ def copy_prefix(source, destination, deadline):
     return source_rows, destination_rows
 
 
+def derive_private_executable(source, executable, destination, old, new, output, deadline):
+    """Change one verified string in the task copy, with the original inode bound.
+
+    Only this task's copied executable is briefly owner-writable. Its original
+    0555 mode is restored before any probe, including after a failed write.
+    The shared source is never opened for writing or chmod.
+    """
+    relative = str(executable.relative_to(source))
+    require(Path(relative).parent == Path("bin"), "private interpreter must be directly inside bin")
+    selected = destination / relative
+    parent = DirectoryBinding(selected.parent)
+    fd = write_fd = None
+    try:
+        before = new[relative]
+        require(before["kind"] == "file" and before["bytes"] <= ELF_LIMIT
+                and stat.S_IMODE(before["identity"]["st_mode"]) == 0o555
+                and before["identity"]["st_uid"] == os.getuid()
+                and before["identity"]["st_nlink"] == 1,
+                "private interpreter is not an owned protected bounded copy")
+        fd = os.open(selected.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                     dir_fd=parent.fd)
+        require(identity(os.fstat(fd)) == before["identity"], "private interpreter changed before derivation")
+
+        def read_bound():
+            os.lseek(fd, 0, os.SEEK_SET)
+            parts, count = [], 0
+            while count <= before["bytes"]:
+                deadline.remaining()
+                chunk = os.read(fd, min(1 << 20, before["bytes"] + 1 - count))
+                if not chunk:
+                    break
+                parts.append(chunk)
+                count += len(chunk)
+            require(count == before["bytes"], "private interpreter size changed during derivation")
+            return b"".join(parts)
+
+        raw = read_bound()
+        require(hashlib.sha256(raw).hexdigest() == before["sha256"] == old[relative]["sha256"]
+                and identity(os.fstat(fd)) == before["identity"]
+                == identity(os.stat(selected.name, dir_fd=parent.fd, follow_symlinks=False)),
+                "private interpreter no longer equals the observed source")
+        write_new(output / "source-executable.elf", raw)
+        original_elf = inspect_loader(raw)
+        write_new(output / "source-executable-elf.json", canonical(original_elf) + b"\n")
+        if original_elf["path"] == RELATIVE_LIBRARY_PATH.decode("ascii"):
+            parent.check()
+            return None
+        derived, receipt = derive_loader_path(raw, source)
+        parent.check()
+        require(identity(os.fstat(fd)) == before["identity"],
+                "private interpreter changed after its original ELF inspection")
+        os.fchmod(fd, 0o755)
+        try:
+            write_fd = os.open(selected.name, os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                               dir_fd=parent.fd)
+            current = identity(os.fstat(fd))
+            require(current == identity(os.fstat(write_fd))
+                    == identity(os.stat(selected.name, dir_fd=parent.fd, follow_symlinks=False))
+                    and all(current[key] == before["identity"][key]
+                        for key in ("st_dev", "st_ino", "st_uid", "st_gid", "st_nlink", "st_size"))
+                    and stat.S_IMODE(current["st_mode"]) == 0o755,
+                    "private interpreter object changed before its bounded write")
+            change = receipt["allowed_difference"]
+            remaining, offset = memoryview(derived)[change["offset"]:change["offset"] + change["bytes"]], change["offset"]
+            while remaining:
+                deadline.remaining()
+                written = os.pwrite(write_fd, remaining, offset)
+                require(written > 0, "short private interpreter string write")
+                remaining, offset = remaining[written:], offset + written
+            os.fsync(write_fd)
+        finally:
+            os.fchmod(fd, 0o555)
+            if write_fd is not None:
+                os.close(write_fd)
+                write_fd = None
+        observed = read_bound()
+        after = identity(os.fstat(fd))
+        require(observed == derived and after == identity(os.stat(selected.name,
+                dir_fd=parent.fd, follow_symlinks=False))
+                and all(after[key] == before["identity"][key]
+                    for key in ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink", "st_size")),
+                "private interpreter changed beyond its permitted string derivation")
+        new[relative] = {"kind": "file", "identity": after,
+                         "bytes": len(derived), "sha256": receipt["derived_sha256"]}
+        parent.check()
+        write_new(output / "private-executable.elf", derived)
+        write_new(output / "loader-derivation.json", canonical({**receipt,
+            "relative_executable": relative, "private_before": before, "private_after": new[relative]}) + b"\n")
+        return raw, derived, receipt
+    finally:
+        if write_fd is not None:
+            os.close(write_fd)
+        if fd is not None:
+            os.close(fd)
+        parent.close()
+
+
 PROBE = r'''
 import bz2, ctypes, datetime, hashlib, json, lzma, math, os, ssl, struct, sys, sysconfig, zlib
 from pathlib import Path
@@ -417,7 +746,7 @@ def probe(executable, prefix, output, label, deadline):
     return value
 
 
-def compare_probes(source, destination, source_root, destination_root):
+def compare_probes(source, destination, source_root, destination_root, loader_derivation=None):
     require(source["version"] == destination["version"] and source["shared_libpython"] == destination["shared_libpython"],
             "private Python version or link mode differs")
     for key in ("modules", "stdlib_paths"):
@@ -429,8 +758,27 @@ def compare_probes(source, destination, source_root, destination_root):
             "private Python search path differs")
     old, new = source["mapped_identities"], destination["mapped_identities"]
     require(old.keys() == new.keys(), "private Python mapped dependency set differs")
+    changed = None
+    if loader_derivation is not None:
+        require(type(loader_derivation) is tuple and len(loader_derivation) == 3,
+                "private loader derivation is incomplete")
+        original, derived, receipt = loader_derivation
+        expected, expected_receipt = derive_loader_path(original, source_root)
+        require(derived == expected and canonical(receipt) == canonical(expected_receipt),
+                "private loader derivation differs from its original ELF bytes")
+        relative = Path(source["proc_self_exe"]).relative_to(source_root)
+        require(relative.parent == Path("bin") and source["executable"] == source["proc_self_exe"]
+                and destination["executable"] == destination["proc_self_exe"] == str(destination_root / relative),
+                "private loader derivation does not bind both actual interpreters")
+        changed = "prefix/" + str(relative)
+        require(changed in old and changed in new
+                and old[changed]["bytes"] == new[changed]["bytes"] == receipt["bytes"]
+                and old[changed]["sha256"] == receipt["original_sha256"]
+                and new[changed]["sha256"] == receipt["derived_sha256"],
+                "private loader mapping differs from the exact derived executable")
     for name in old:
-        require((old[name]["bytes"], old[name]["sha256"]) == (new[name]["bytes"], new[name]["sha256"]),
+        require(name == changed or (old[name]["bytes"], old[name]["sha256"])
+                == (new[name]["bytes"], new[name]["sha256"]),
                 "private Python mapped dependency bytes differ")
         if not name.startswith("prefix/"):
             require(old[name] == new[name], "external system dependency changed between probes")
@@ -464,8 +812,10 @@ def prepare(output):
         os.close(owned.mkdir("empty-cwd"))
         selected = destination / executable.relative_to(source)
         original_probe = probe(executable, source, output, "source-probe", deadline)
+        derivation = (derive_private_executable(source, executable, destination, old, new, output, deadline)
+                      if original_probe["shared_libpython"] == 1 else None)
         private_probe = probe(selected, destination, output, "private-probe", deadline)
-        compare_probes(original_probe, private_probe, source, destination)
+        compare_probes(original_probe, private_probe, source, destination, derivation)
         owned.check()
         parent.check()
         require(old == inventory(source, deadline), "source prefix changed during probes")
@@ -481,8 +831,10 @@ def prepare(output):
             selected_identity=new[str(executable.relative_to(source))],
             source_probe=original_probe, private_probe=private_probe,
             source_prefix_unchanged=True, private_prefix_unchanged=True,
+            loader_derivation=None if derivation is None else derivation[2],
             probe_source_sha256=hashlib.sha256(PROBE.encode()).hexdigest(),
-            scope="same Python bytes with protected private modes; original installed-MCP gate still required")
+            scope="protected private Python with an explicitly bound loader-string derivation when required; "
+                  "all other executable/library bytes unchanged; original installed-MCP gate still required")
     except BaseException as exc:
         report["error"] = {"type": type(exc).__name__, "message": str(exc)}
         raise
