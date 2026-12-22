@@ -1,0 +1,194 @@
+{
+  "complete_cold_qualified": false,
+  "current_product_qualified": false,
+  "current_source_count": 3399,
+  "frozen_source_successor": {
+    "current": {
+      "commit": "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+      "tree": "fba47fd1fb257411a68c8f3f0ae3f29716151ae4"
+    },
+    "native_qualification_transferred": false,
+    "predecessor": {
+      "commit": "b8fa324d4d10c3b9baa4daba6db27daba1842e60",
+      "tree": "54a601df95b719fc1aa5aa89f2d484961c791718"
+    },
+    "relation": {
+      "bytes": 445693,
+      "sha256": "1abef4be8b0e6ea2fe44f263712e1603a61cb2bed3b733079067bb2e1cd7376f"
+    },
+    "unchanged_hia_programs": 66,
+    "unchanged_prepared_files": 226,
+    "whole_original_source_inverse_exact": true
+  },
+  "hepta_source": {
+    "commit": "03b2e88c5c4b512d72331cc9870909ef59ea5556",
+    "tree": "fba47fd1fb257411a68c8f3f0ae3f29716151ae4"
+  },
+  "historical_qualification_transferred": false,
+  "installed_qualified": false,
+  "integration_base": {
+    "commit": "bdf0af06a287d45a851c33f7d4814e5d19b7b731",
+    "src_tree": "7e3933c0c6fb1e686ef82358f1cf2347342c91d3",
+    "tree": "d33d222e144c9fbf9c161c04a77e7a708d4ff5ea"
+  },
+  "native_qualified": false,
+  "new_source_paths": [
+    "authoring/current_registry_source_v3/BASELINE.json",
+    "authoring/current_registry_source_v3/INPUTS.json",
+    "authoring/current_registry_source_v3/README.md",
+    "authoring/current_registry_source_v3/SOURCE_RELATION.json",
+    "authoring/current_registry_source_v3/integrate_source.py",
+    "authoring/current_registry_source_v3/retained/.github/scripts/hia_native_prepare.py",
+    "authoring/current_registry_source_v3/retained/.github/scripts/hia_runtime_public_source_relation.json",
+    "authoring/current_registry_source_v3/retained/authoring/worker_terminal_failure_v1/HOSTED_CI.md",
+    "authoring/current_registry_source_v3/retained/authoring/worker_terminal_failure_v1/source_profiles.py",
+    "authoring/current_registry_source_v3/retained/native/README.md",
+    "authoring/current_registry_source_v3/retained/native/migration.json",
+    "authoring/current_registry_source_v3/retained/native/runtime_mcp_sources.json",
+    "authoring/current_registry_source_v3/retained/scripts/hia_native_public_source.py",
+    "authoring/current_registry_source_v3/source_controls.py"
+  ],
+  "old_pins_changed": false,
+  "old_stack_removal_qualified": false,
+  "original_inode_source_count": 1539,
+  "original_native_source_count": 296,
+  "original_public_source_count": 1554,
+  "original_source_registration_unchanged": true,
+  "predecessor_commit": "e319ade322f659d6315e155e841d15d88cc02501",
+  "predecessor_source_count": 3385,
+  "predecessor_source_successor": {
+    "bytes": 650411,
+    "path": "authoring/current_registry_source_v2/SOURCE_RELATION.json",
+    "sha256": "e46eccadf38192920011ce83782c5a309743db6ece2e0519c5282c0c0e6368af"
+  },
+  "predecessor_tree": "17349bb44920593a22a15ff731d661704f781b24",
+  "production_activated": false,
+  "programs": {
+    "authoring/worker_terminal_failure_v1/HOSTED_CI.md": {
+      "changes": [
+        [
+          "# Hosted Linux qualification of original Worker custody\n\nThe `hia-worker-terminal-native.yml` workflow executes the original production\n`START_CODE`, sealed entry capture, supervisor and same-keeper recovery route\nin independent GitHub-hosted Ubuntu 24.04 and Ubuntu 22.04 jobs. The controller authority, installation\nsubject and tiny native business programs are explicit test fixtures. This\nqualifies neither a complete HIA business Worker nor the default MCP route.\n\n## Environment and execution admission\n\nThe runner must already have an unprivileged, same-UID systemd user manager,\nprivate runtime directory, owned user-bus socket, Linux x86-64, cgroup v2,\nmemfd and pidfd support. The driver reads the existing manager state. It does\nnot start a manager, enable linger, select a different identity, change host\nsecurity policy, or weaken the original unit properties.\n\nThe official runner-image source at\n[runner-images fcb8dfea](https://github.com/actions/runner-images/blob/fcb8dfea3825c8b71bc5a8a9a3a553f2ead7a319/images/ubuntu/assets/post-gen/systemd-linger.sh)\ncontains user-session preparation. That source motivates using an existing\nsession; it is not a guarantee about the VM allocated to this job. The actual\n`ENVIRONMENT.json` records the image version variables, kernel, interpreter,\nruntime directory, bus identity, manager query and read-only kernel facts.\nAn absent required facility produces `ENVIRONMENT_UNAVAILABLE` and exit 78.\nA probe alone can report only `ENVIRONMENT_READY_ONLY`.\n\nExecution must still succeed through the original sealed-file mechanism.\nCaptured entry bytes, the expected-exec-refusal control, and an available\nmanager cannot substitute for crossing exec. A refusal is retained as a\nfailed qualification. Existing host refusal evidence remains unchanged.\n\n## Explicit platform matrix\n\nBoth matrix entries run all eight original cases, with the same sealed image\nand stdin requirements, unit constraints, original-keeper recovery and\nretained-lease controls. `fail-fast: false` lets each platform finish even if\nthe other refuses execution. Neither entry permits an expected exec refusal\nto count as a successful execution. The Ubuntu 24.04 entry keeps its original\njob name, interpreter selection, commands and artifact name. The Ubuntu 22.04\nentry uses Python 3.12 to satisfy the fixed compiler's Python 3.11-or-later\nrequirement and appends `-ubuntu-22.04` to its artifact name.\n\nUbuntu 22.04 is a deprecated-image capability comparison. The\n[official runner-image retirement notice](https://github.com/actions/runner-images/issues/14254)\nsets its retirement to April 17, 2027. This entry does not establish a\nsupported production platform, qualify Ubuntu 24.04, or resolve the retained\nUbuntu 24.04 AppArmor refusal. No global host policy is changed. Each result\nis limited to the exact Runtime and fixed development Core revisions, runner\nimage, kernel, interpreter, effective namespace and LSM observations retained\nin that run's `ENVIRONMENT.json` and original Worker evidence. An image label\nalone does not establish those properties or predict the next allocation.\n\nThe separate `hia-worker-hosted-comparison.yml` remains an explicitly selected\nhistorical comparison with Python 3.14, Core\n`e8135d70116bd9894dd738e5cf7aca4a6b6cdca9` and `--source-profile historical-e813`.\nIt retains its own read-only context controls and artifacts. Its results are\nindependent of the active matrix; an old pass does not qualify a current pair.\n\n## Exact paired source and compiler profiles\n\nThe automatic matrix checks out the exact Runtime event commit and Hepta\n`1c85f6154f774ded300f8bdedad584b4d26944ae`, using `--source-profile current`.\nThis matches the active common, audited, explicit-product and ARM selection.\n`source_profiles.py` keeps the historical and current compiler inputs explicit:\n\n| Input | Historical e813 profile | Current paired profile |\n| --- | --- | --- |\n| Terminal selector | `same-boot-native-terminal-development-v1` | `same-boot-native-terminal-development-v2` |\n| Complete compiler source bytes | 471,232 | 468,872 |\n| Compiler source SHA-256 | `aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c` | `30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35` |\n| B1/B2/B3 image bytes | 627,843 | 628,108 |\n| Compiler image SHA-256 | `515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a` | `b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96` |\n\nThe current compiler source and eight captured Core helper/ledger bridge files\nwere checked against this exact commit. The bridge records must match the\noriginal source-restoration manifest before compilation and after qualification.\nThe unchanged API is exercised by the same original keeper and eight real\nWorker cases. The Runtime Rust selector and isolated Python loader both bind\neach terminal profile to its one exact compiler image; a v1/v2 crossed compiler\nor compile receipt is refused. Existing v1 owner captures retain their original\nselection and are not upgraded.\n\nBoth tracked and untracked checkout changes are refused. Every ordinary tracked file is also read through a\nnonblocking, no-follow descriptor and compared with the original commit's Git\nblob, independently of index flags and stat caches; the complete comparison is\nrepeated after qualification. The driver rebuilds the foreign B0 seed and native\nB1/B2/B3 fixed point from the complete pinned HIA source, then builds the\nterminal policy and installed-release ledger. It checks the exact source and\nimage identities used by this development profile and retains complete\ncompiler inputs, outputs and receipts. The freshly compiled terminal image must\nstill be the original 56,303-byte `65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d`\nand the ledger the original 99,429-byte `b8c912b75456ed0858f71c770cca7b4f1355d7f5236c7175080552602290d1c3`.\nThe independent Core 6d build reproduced all three current compiler generations\nand those two policy images before the current-source migration; that build\nobservation establishes no Worker or new-pair execution result. Every matrix\njob must rebuild and execute its own exact pair.\n\nThis is a new execution of a fixed development profile. It does not transfer\nhistorical native results or any cold qualification to current source. The\nreport keeps cold, default routing, cross-boot recovery, installed production\nlease consumption, complete HIA business execution and whole-stack closure\nfalse.\n\n## Actual finite controls\n\nAll eight original cases must run in order. The failure, cancellation and\ntimeout cases must execute a sealed native fixture, release their original\nlease using the original keeper through a fresh client, and read back the\nsame proof idempotently. Live-descendant, incomplete-cleanup, lost-keeper,\npending-intent and unknown-launch controls must execute the fixture and retain\ntheir original bound lease. No new keeper or recaptured descriptors authorize\nrecovery after original custody is lost.\n\nThe outer gate also checks complete integer image/stdin seals, original\n`NoNewPrivileges`, `ProtectControlGroups`, delegation, kill mode, restart and\nretained-unit properties, exact terminal outcomes, original proof identity\nand negative-control refusal. A missing, duplicate, reordered or incomplete\ncase list fails.\n\nThe sibling `qualify_ci_tests.py` checks these admission decisions with\nexplicit hosted fixtures and temporary Git repositories. Its source\ncontrols include the original loaded-unit and bounded-origin-wait checks plus\ncomplete original transport-byte retention, explicit compiler/profile separation,\nchanged bridge-source refusal and compile-receipt binding. They do not execute HIA or a Worker. Its entry rejects an empty or partial\nsuite, skips, expected failures and unexpected successes. Native qualification\nrequires the separate real workflow execution.\n\n## Retained historical Ubuntu 22.04 execution\n\nThe original [run 50807458261](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50807458261),\n[job 156796739808](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50807458261/job/156796739808),\nactually passed all eight sealed Worker cases with Runtime\n`6a1003e0303ceb5c9d7e5967b39b2a93768dcbed` and historical Core\n`e8135d70116bd9894dd738e5cf7aca4a6b6cdca9`. Its original artifact\n`17440891248` contains the complete report, compiler receipts and environment.\nIt records three same-original-keeper terminal releases, five retained negative\nleases and no expected-exec-refusal substitution.\n\nThe retained environment is Ubuntu 22.04 image `20261213.390.1`, kernel\n`6.8.0-1077-azure`, systemd `249.11-0ubuntu3.23` and Python `3.12.16`.\nNo host security policy changed. These historical facts qualify neither the\ncurrent source pair nor Ubuntu 24.04, and the report's complete HIA business\nWorker, cold, default-route, installed production lease and whole-stack flags\nremain false. The original artifact and source revisions remain authoritative.\n\n## Running and retaining evidence\n\nOn a supported existing user session:\n\n```sh\npython3 -B hia/authoring/worker_terminal_failure_v1/qualify_ci.py \\\n  --runtime /absolute/runtime-checkout \\\n  --hepta /absolute/pinned-Hepta-checkout \\\n  --expected-runtime <complete-runtime-commit> \\\n  --source-profile current \\\n  --output /absolute/new-output-directory\n```\n\nThe output directory must be new. Each external qualification stage has a\nfinite deadline and keeps its original exit or timeout, duration and complete\nlog; the complete job also has a finite deadline. The job always uploads\nthe output tree and source-control log, including environment refusals and\npartial failed-stage evidence, for 14 days. This workflow publishes no release\nand changes no active installed service or production selection.\n",
+          "# Hosted Linux qualification of original Worker custody\n\nThe `hia-worker-terminal-native.yml` workflow executes the original production\n`START_CODE`, sealed entry capture, supervisor and same-keeper recovery route\nin independent GitHub-hosted Ubuntu 24.04 and Ubuntu 22.04 jobs. The controller authority, installation\nsubject and tiny native business programs are explicit test fixtures. This\nqualifies neither a complete HIA business Worker nor the default MCP route.\n\n## Environment and execution admission\n\nThe runner must already have an unprivileged, same-UID systemd user manager,\nprivate runtime directory, owned user-bus socket, Linux x86-64, cgroup v2,\nmemfd and pidfd support. The driver reads the existing manager state. It does\nnot start a manager, enable linger, select a different identity, change host\nsecurity policy, or weaken the original unit properties.\n\nThe official runner-image source at\n[runner-images fcb8dfea](https://github.com/actions/runner-images/blob/fcb8dfea3825c8b71bc5a8a9a3a553f2ead7a319/images/ubuntu/assets/post-gen/systemd-linger.sh)\ncontains user-session preparation. That source motivates using an existing\nsession; it is not a guarantee about the VM allocated to this job. The actual\n`ENVIRONMENT.json` records the image version variables, kernel, interpreter,\nruntime directory, bus identity, manager query and read-only kernel facts.\nAn absent required facility produces `ENVIRONMENT_UNAVAILABLE` and exit 78.\nA probe alone can report only `ENVIRONMENT_READY_ONLY`.\n\nExecution must still succeed through the original sealed-file mechanism.\nCaptured entry bytes, the expected-exec-refusal control, and an available\nmanager cannot substitute for crossing exec. A refusal is retained as a\nfailed qualification. Existing host refusal evidence remains unchanged.\n\n## Explicit platform matrix\n\nBoth matrix entries run all eight original cases, with the same sealed image\nand stdin requirements, unit constraints, original-keeper recovery and\nretained-lease controls. `fail-fast: false` lets each platform finish even if\nthe other refuses execution. Neither entry permits an expected exec refusal\nto count as a successful execution. The Ubuntu 24.04 entry keeps its original\njob name, interpreter selection, commands and artifact name. The Ubuntu 22.04\nentry uses Python 3.12 to satisfy the fixed compiler's Python 3.11-or-later\nrequirement and appends `-ubuntu-22.04` to its artifact name.\n\nUbuntu 22.04 is a deprecated-image capability comparison. The\n[official runner-image retirement notice](https://github.com/actions/runner-images/issues/14254)\nsets its retirement to April 17, 2027. This entry does not establish a\nsupported production platform, qualify Ubuntu 24.04, or resolve the retained\nUbuntu 24.04 AppArmor refusal. No global host policy is changed. Each result\nis limited to the exact Runtime and fixed development Core revisions, runner\nimage, kernel, interpreter, effective namespace and LSM observations retained\nin that run's `ENVIRONMENT.json` and original Worker evidence. An image label\nalone does not establish those properties or predict the next allocation.\n\nThe separate `hia-worker-hosted-comparison.yml` remains an explicitly selected\nhistorical comparison with Python 3.14, Core\n`e8135d70116bd9894dd738e5cf7aca4a6b6cdca9` and `--source-profile historical-e813`.\nIt retains its own read-only context controls and artifacts. Its results are\nindependent of the active matrix; an old pass does not qualify a current pair.\n\n## Exact paired source and compiler profiles\n\nThe automatic matrix checks out the exact Runtime event commit and Hepta\n`78dc7aff54ffa76d677ab5e316795b448fb1d78f`, using `--source-profile current`.\nThis matches the active common, audited, explicit-product and ARM selection.\n`source_profiles.py` keeps the historical and current compiler inputs explicit:\n\n| Input | Historical e813 profile | Current paired profile |\n| --- | --- | --- |\n| Terminal selector | `same-boot-native-terminal-development-v1` | `same-boot-native-terminal-development-v2` |\n| Complete compiler source bytes | 471,232 | 468,872 |\n| Compiler source SHA-256 | `aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c` | `30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35` |\n| B1/B2/B3 image bytes | 627,843 | 628,108 |\n| Compiler image SHA-256 | `515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a` | `b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96` |\n\nThe current compiler source and eight captured Core helper/ledger bridge files\nwere checked against this exact commit. The bridge records must match the\noriginal source-restoration manifest before compilation and after qualification.\nThe unchanged API is exercised by the same original keeper and eight real\nWorker cases. The Runtime Rust selector and isolated Python loader both bind\neach terminal profile to its one exact compiler image; a v1/v2 crossed compiler\nor compile receipt is refused. Existing v1 owner captures retain their original\nselection and are not upgraded.\n\nBoth tracked and untracked checkout changes are refused. Every ordinary tracked file is also read through a\nnonblocking, no-follow descriptor and compared with the original commit's Git\nblob, independently of index flags and stat caches; the complete comparison is\nrepeated after qualification. The driver rebuilds the foreign B0 seed and native\nB1/B2/B3 fixed point from the complete pinned HIA source, then builds the\nterminal policy and installed-release ledger. It checks the exact source and\nimage identities used by this development profile and retains complete\ncompiler inputs, outputs and receipts. The freshly compiled terminal image must\nstill be the original 56,303-byte `65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d`\nand the ledger the original 99,429-byte `b8c912b75456ed0858f71c770cca7b4f1355d7f5236c7175080552602290d1c3`.\nThe independent Core 6d build reproduced all three current compiler generations\nand those two policy images before the current-source migration; that build\nobservation establishes no Worker or new-pair execution result. Every matrix\njob must rebuild and execute its own exact pair.\n\nThis is a new execution of a fixed development profile. It does not transfer\nhistorical native results or any cold qualification to current source. The\nreport keeps cold, default routing, cross-boot recovery, installed production\nlease consumption, complete HIA business execution and whole-stack closure\nfalse.\n\n## Actual finite controls\n\nAll eight original cases must run in order. The failure, cancellation and\ntimeout cases must execute a sealed native fixture, release their original\nlease using the original keeper through a fresh client, and read back the\nsame proof idempotently. Live-descendant, incomplete-cleanup, lost-keeper,\npending-intent and unknown-launch controls must execute the fixture and retain\ntheir original bound lease. No new keeper or recaptured descriptors authorize\nrecovery after original custody is lost.\n\nThe outer gate also checks complete integer image/stdin seals, original\n`NoNewPrivileges`, `ProtectControlGroups`, delegation, kill mode, restart and\nretained-unit properties, exact terminal outcomes, original proof identity\nand negative-control refusal. A missing, duplicate, reordered or incomplete\ncase list fails.\n\nThe sibling `qualify_ci_tests.py` checks these admission decisions with\nexplicit hosted fixtures and temporary Git repositories. Its source\ncontrols include the original loaded-unit and bounded-origin-wait checks plus\ncomplete original transport-byte retention, explicit compiler/profile separation,\nchanged bridge-source refusal and compile-receipt binding. They do not execute HIA or a Worker. Its entry rejects an empty or partial\nsuite, skips, expected failures and unexpected successes. Native qualification\nrequires the separate real workflow execution.\n\n## Retained historical Ubuntu 22.04 execution\n\nThe original [run 50807458261](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50807458261),\n[job 156796739808](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/50807458261/job/156796739808),\nactually passed all eight sealed Worker cases with Runtime\n`6a1003e0303ceb5c9d7e5967b39b2a93768dcbed` and historical Core\n`e8135d70116bd9894dd738e5cf7aca4a6b6cdca9`. Its original artifact\n`17440891248` contains the complete report, compiler receipts and environment.\nIt records three same-original-keeper terminal releases, five retained negative\nleases and no expected-exec-refusal substitution.\n\nThe retained environment is Ubuntu 22.04 image `20261213.390.1`, kernel\n`6.8.0-1077-azure`, systemd `249.11-0ubuntu3.23` and Python `3.12.16`.\nNo host security policy changed. These historical facts qualify neither the\ncurrent source pair nor Ubuntu 24.04, and the report's complete HIA business\nWorker, cold, default-route, installed production lease and whole-stack flags\nremain false. The original artifact and source revisions remain authoritative.\n\n## Running and retaining evidence\n\nOn a supported existing user session:\n\n```sh\npython3 -B hia/authoring/worker_terminal_failure_v1/qualify_ci.py \\\n  --runtime /absolute/runtime-checkout \\\n  --hepta /absolute/pinned-Hepta-checkout \\\n  --expected-runtime <complete-runtime-commit> \\\n  --source-profile current \\\n  --output /absolute/new-output-directory\n```\n\nThe output directory must be new. Each external qualification stage has a\nfinite deadline and keeps its original exit or timeout, duration and complete\nlog; the complete job also has a finite deadline. The job always uploads\nthe output tree and source-control log, including environment refusals and\npartial failed-stage evidence, for 14 days. This workflow publishes no release\nand changes no active installed service or production selection.\n"
+        ]
+      ],
+      "current": {
+        "bytes": 9833,
+        "sha256": "50102629e69da6b86e4f88342f9765f47fe6d4ca0cf106189908c96e9ab0dd0a"
+      },
+      "prior": {
+        "bytes": 9833,
+        "sha256": "41c0d55d76e0a826863ab9f95cb36829f961c819d9d7c0d5878d87ab72a6c2ad"
+      },
+      "whole_original_source_inverse_exact": true
+    },
+    "authoring/worker_terminal_failure_v1/source_profiles.py": {
+      "changes": [
+        [
+          "# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0\n\"\"\"Exact source selections for the unchanged finite Worker custody controls.\n\nEach entry is a build input, never an execution receipt. Historical execution\nstays attached to its original Core, Runtime and host. Both compiler images\nmust reproduce the same pinned terminal and ledger policy bytes.\n\"\"\"\nfrom __future__ import annotations\n\nCURRENT = \"current\"\nHISTORICAL = \"historical-e813\"\nSOURCE_PROFILES = {\n    HISTORICAL: {\n        \"core\": \"e8135d70116bd9894dd738e5cf7aca4a6b6cdca9\",\n        \"terminal_profile\": \"same-boot-native-terminal-development-v1\",\n        \"compiler_source_bytes\": 471232,\n        \"compiler_source_sha256\": \"aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c\",\n        \"compiler_image_bytes\": 627843,\n        \"compiler_image_sha256\": \"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a\",\n    },\n    CURRENT: {\n        \"core\": \"1c85f6154f774ded300f8bdedad584b4d26944ae\",\n        \"terminal_profile\": \"same-boot-native-terminal-development-v2\",\n        \"compiler_source_bytes\": 468872,\n        \"compiler_source_sha256\": \"30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35\",\n        \"compiler_image_bytes\": 628108,\n        \"compiler_image_sha256\": \"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96\",\n    },\n}\nBRIDGE_PATHS = (\n    \"hepta/hia_loaded_source.py\",\n    \"hepta/hia_native_admission_io.py\",\n    \"hepta/hia_json_preflight_native.py\",\n    \"hepta/hia_installed_release_ledger_protocol.py\",\n    \"hepta/hia_installed_release_ledger_native.py\",\n    \"hepta/hia_installed_release_journal.py\",\n    \"hepta/hia_installed_release_helper_ops.py\",\n    \"tools/hia_installed_release_ledger_helper.py\",\n)\n\n\ndef selected(name=CURRENT):\n    if type(name) is not str or name not in SOURCE_PROFILES:\n        raise ValueError(\"an explicit fixed Worker source profile is required\")\n    return dict(SOURCE_PROFILES[name])\n\n\ndef compiler_profile(image_sha256):\n    for name, profile in SOURCE_PROFILES.items():\n        if image_sha256 == profile[\"compiler_image_sha256\"]:\n            return name, dict(profile)\n    raise ValueError(\"unsupported fixed Worker compiler image\")\n",
+          "# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0\n\"\"\"Exact source selections for the unchanged finite Worker custody controls.\n\nEach entry is a build input, never an execution receipt. Historical execution\nstays attached to its original Core, Runtime and host. Both compiler images\nmust reproduce the same pinned terminal and ledger policy bytes.\n\"\"\"\nfrom __future__ import annotations\n\nCURRENT = \"current\"\nHISTORICAL = \"historical-e813\"\nSOURCE_PROFILES = {\n    HISTORICAL: {\n        \"core\": \"e8135d70116bd9894dd738e5cf7aca4a6b6cdca9\",\n        \"terminal_profile\": \"same-boot-native-terminal-development-v1\",\n        \"compiler_source_bytes\": 471232,\n        \"compiler_source_sha256\": \"aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c\",\n        \"compiler_image_bytes\": 627843,\n        \"compiler_image_sha256\": \"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a\",\n    },\n    CURRENT: {\n        \"core\": \"78dc7aff54ffa76d677ab5e316795b448fb1d78f\",\n        \"terminal_profile\": \"same-boot-native-terminal-development-v2\",\n        \"compiler_source_bytes\": 468872,\n        \"compiler_source_sha256\": \"30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35\",\n        \"compiler_image_bytes\": 628108,\n        \"compiler_image_sha256\": \"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96\",\n    },\n}\nBRIDGE_PATHS = (\n    \"hepta/hia_loaded_source.py\",\n    \"hepta/hia_native_admission_io.py\",\n    \"hepta/hia_json_preflight_native.py\",\n    \"hepta/hia_installed_release_ledger_protocol.py\",\n    \"hepta/hia_installed_release_ledger_native.py\",\n    \"hepta/hia_installed_release_journal.py\",\n    \"hepta/hia_installed_release_helper_ops.py\",\n    \"tools/hia_installed_release_ledger_helper.py\",\n)\n\n\ndef selected(name=CURRENT):\n    if type(name) is not str or name not in SOURCE_PROFILES:\n        raise ValueError(\"an explicit fixed Worker source profile is required\")\n    return dict(SOURCE_PROFILES[name])\n\n\ndef compiler_profile(image_sha256):\n    for name, profile in SOURCE_PROFILES.items():\n        if image_sha256 == profile[\"compiler_image_sha256\"]:\n            return name, dict(profile)\n    raise ValueError(\"unsupported fixed Worker compiler image\")\n"
+        ]
+      ],
+      "current": {
+        "bytes": 2216,
+        "sha256": "8c9e9230089b1ecebef4996c6d69cb6f3a1983bd1bd4ab2f050e1f6608ceca86"
+      },
+      "prior": {
+        "bytes": 2216,
+        "sha256": "5a0c3c674c869e5d14e6b8626ac8cd4f672f35919c274475b7cd719d1c830303"
+      },
+      "whole_original_source_inverse_exact": true
+    }
+  },
+  "retained_manifest": {
+    "bytes": 2231,
+    "sha256": "9908c687068d24ccb83a7e272b9d104eef67083b6c477119a5e15a26453690d4"
+  },
+  "reviewed_inputs": {
+    "bytes": 1812,
+    "sha256": "9a3951e89632f7fc7d893730a4bfd7a429f344a28a2deaef7c2dc375f09f3472"
+  },
+  "schema": "hepta.runtime.current-registry-source-successor.v3",
+  "source_inputs": {
+    "authoring/current_registry_source_v3/BASELINE.json": {
+      "bytes": 2231,
+      "git_blob": "d5aca85e0239ea72779aa6775465b6179277c7e8",
+      "mode": 420,
+      "sha256": "9908c687068d24ccb83a7e272b9d104eef67083b6c477119a5e15a26453690d4"
+    },
+    "authoring/current_registry_source_v3/INPUTS.json": {
+      "bytes": 1812,
+      "git_blob": "042801677c9cdd8d6b695088f5fb0dc1aa7abadd",
+      "mode": 420,
+      "sha256": "9a3951e89632f7fc7d893730a4bfd7a429f344a28a2deaef7c2dc375f09f3472"
+    },
+    "authoring/current_registry_source_v3/README.md": {
+      "bytes": 2909,
+      "git_blob": "05e7e64550b71e29c6cd46ac147b8ebe48198d1b",
+      "mode": 420,
+      "sha256": "cb3fefabca21758ef46c808d8755eaf3b27631710c3447f52c3fa4f76f5e5b2f"
+    },
+    "authoring/current_registry_source_v3/integrate_source.py": {
+      "bytes": 21253,
+      "git_blob": "30262ae21c4f21dc7306b85446401bd82f166138",
+      "mode": 420,
+      "sha256": "4ca5870e182997ffd2b8394a462783008ba9b76f1a617658f4cacb90eb0745c1"
+    },
+    "authoring/current_registry_source_v3/retained/.github/scripts/hia_native_prepare.py": {
+      "bytes": 113548,
+      "git_blob": "faa0eb880e1bba734482e7e4b9f2ceb5bf219eb7",
+      "mode": 420,
+      "sha256": "bbbcf077de5402773b57899556aa44869d02243ef6a8e70385927e91aab0aaf9"
+    },
+    "authoring/current_registry_source_v3/retained/.github/scripts/hia_runtime_public_source_relation.json": {
+      "bytes": 985037,
+      "git_blob": "2c836964669c55c5e0abe171517864fc7e90e8fe",
+      "mode": 420,
+      "sha256": "d62a7ad6e9b0d2b64937d615307fa08716f7aff1efdf469911efd0cfc5e63b85"
+    },
+    "authoring/current_registry_source_v3/retained/authoring/worker_terminal_failure_v1/HOSTED_CI.md": {
+      "bytes": 9833,
+      "git_blob": "ffc369026b99d255ec74da0ab5ae4701b75f79f2",
+      "mode": 420,
+      "sha256": "41c0d55d76e0a826863ab9f95cb36829f961c819d9d7c0d5878d87ab72a6c2ad"
+    },
+    "authoring/current_registry_source_v3/retained/authoring/worker_terminal_failure_v1/source_profiles.py": {
+      "bytes": 2216,
+      "git_blob": "ebdc4434222433ed5fdbad8b5dab36d894c0b250",
+      "mode": 420,
+      "sha256": "5a0c3c674c869e5d14e6b8626ac8cd4f672f35919c274475b7cd719d1c830303"
+    },
+    "authoring/current_registry_source_v3/retained/native/README.md": {
+      "bytes": 19098,
+      "git_blob": "3ede22bfee0f9124f4831514e99f1610b57a26ff",
+      "mode": 420,
+      "sha256": "383f8a4db6ace2e796c34f983fac1a7176f168948cb50ad05175f5ec252eb72e"
+    },
+    "authoring/current_registry_source_v3/retained/native/migration.json": {
+      "bytes": 132897,
+      "git_blob": "58a7242b9fe251fb772260ae34ff30e5b28edc29",
+      "mode": 420,
+      "sha256": "0357897a0d32af34d9d6f00fc3cb38dc3129c39057ad222eadec6884adc23e65"
+    },
+    "authoring/current_registry_source_v3/retained/native/runtime_mcp_sources.json": {
+      "bytes": 698593,
+      "git_blob": "d1705b38b75bd7216985d53cd004098b64e25873",
+      "mode": 420,
+      "sha256": "f3e823f4e436458d730895c83787c6a2859ddb23f7323f0dfb68521e272ffd21"
+    },
+    "authoring/current_registry_source_v3/retained/scripts/hia_native_public_source.py": {
+      "bytes": 21519,
+      "git_blob": "0a8c9da33465ee1f3d3709328f3facc2abee2b11",
+      "mode": 420,
+      "sha256": "eb6f7b2800b55f199cfeac5281588c853ff5528ab7d7cf7f3c5e5722ff9300cb"
+    },
+    "authoring/current_registry_source_v3/source_controls.py": {
+      "bytes": 20257,
+      "git_blob": "c089ba7e8f397664962aee3711bcd3e6f85faead",
+      "mode": 420,
+      "sha256": "2e55396c331bcd775c74c621f03aa1c85239bc45743efcbee2d190757839b9e2"
+    }
+  },
+  "whole_predecessor_binding_inverse_exact": true,
+  "whole_predecessor_map_inverse_exact": true,
+  "whole_runtime_replaced": false
+}

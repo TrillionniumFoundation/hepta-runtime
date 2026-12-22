@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Physical source refusal controls, with no native or installed execution."""
+from __future__ import annotations
+
+import ast
+from contextlib import contextmanager
+import copy
+import importlib.util
+import json
+import os
+from pathlib import Path
+import shutil
+import stat
+import sys
+import tempfile
+import types
+import unittest
+from unittest.mock import patch
+
+ROOT = Path(__file__).resolve().parents[2]
+HERE = "authoring/current_registry_source_v3/"
+
+
+def module(name, path):
+    raw = path.read_bytes()
+    result = types.ModuleType(name)
+    result.__file__ = str(path)
+    sys.modules[name] = result
+    try:
+        exec(compile(raw, str(path), "exec", dont_inherit=True), result.__dict__)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    return result
+
+
+class CurrentServiceSourceControls(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        # Put the physical fixture on the source filesystem, not a RAM-backed
+        # system temporary directory. Every file is an independent ordinary copy.
+        cls.temporary = tempfile.TemporaryDirectory(prefix="current-service-source-",
+                                                     dir=ROOT.parent.parent)
+        cls.base = Path(cls.temporary.name)
+        cls.source = cls.base / "source"
+        shutil.copytree(ROOT, cls.source, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        cls.author = module("current_service_source_under_test", cls.source / HERE / "integrate_source.py")
+        cls.api = cls.author.api_at(cls.source)
+        cls.original = cls.api.decode((cls.source / HERE / "retained/native/runtime_mcp_sources.json").read_bytes())
+        cls.reviewed = cls.api.decode((cls.source / HERE / "INPUTS.json").read_bytes())
+        cls.verified = cls.author.generate(cls.source)
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.temporary.cleanup()
+
+    @contextmanager
+    def changed(self, name, body=None, mode=None):
+        path = self.source / name
+        before, old_mode = path.read_bytes(), stat.S_IMODE(path.stat().st_mode)
+        try:
+            if body is not None:
+                path.write_bytes(body)
+            if mode is not None:
+                path.chmod(mode)
+            yield path
+        finally:
+            path.write_bytes(before)
+            path.chmod(old_mode)
+
+    def rejects(self):
+        with self.assertRaises((ValueError, FileNotFoundError, KeyError, TypeError)):
+            self.author.generate(self.source)
+
+    def test_complete_replay_keeps_original_registration_and_false_qualification(self):
+        result = self.author.generate(self.source)
+        current = self.api.decode((self.source / self.author.BINDING).read_bytes())
+        self.assertEqual(result, self.verified)
+        self.assertEqual(result["predecessor_source_count"], 3385)
+        self.assertEqual(result["current_source_count"], self.reviewed["current_source_count"])
+        for name in ("source_registration", "current_layout", "current_catalog_validator"):
+            self.assertEqual(current[name], self.original[name])
+        for name in self.author.FALSE_FLAGS:
+            self.assertIs(result[name], False)
+
+    def test_author_function_bodies_preserve_original_checks(self):
+        original = (self.source / "authoring/current_registry_source_v2/integrate_source.py").read_text()
+        current = (self.source / self.author.SELF).read_text()
+        for before, after in (
+            ("hepta.runtime.current-registry-retained-source.v2", "hepta.runtime.current-registry-retained-source.v3"),
+            ("hepta.runtime.current-registry-reviewed-source-inputs.v2", "hepta.runtime.current-registry-reviewed-source-inputs.v3"),
+            ("hepta.runtime.current-registry-source-successor.v2", "hepta.runtime.current-registry-source-successor.v3"),
+            ("whole 3321-source binding inverse differs", "whole 3385-source binding inverse differs"),
+        ):
+            self.assertEqual(current.count(after), 1)
+            current = current.replace(after, before, 1)
+        functions = lambda text: {node.name: ast.dump(node, include_attributes=False)
+                                  for node in ast.parse(text).body
+                                  if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        self.assertEqual(functions(current), functions(original))
+
+    def test_all_complete_retained_bodies_are_required(self):
+        for name in self.author.RETAINED:
+            selected = HERE + "retained/" + name
+            with self.subTest(name=name), self.changed(selected, (self.source / selected).read_bytes() + b"\n"):
+                self.rejects()
+
+    def test_current_compiler_and_worker_inputs_are_not_replaced_by_new_hashes(self):
+        for name in ("scripts/public_hia_service_g3.py",
+                     "authoring/worker_terminal_failure_v1/qualify_worker.py",
+                     "native/public_hia_service_current_sources.json"):
+            with self.subTest(name=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
+                self.rejects()
+
+    def test_actual_input_modes_and_symlink_are_refused(self):
+        name = "scripts/public_hia_service_g3.py"
+        for mode in (0o600, 0o755):
+            with self.subTest(mode=mode), self.changed(name, mode=mode):
+                self.rejects()
+        path = self.source / name
+        raw = path.read_bytes()
+        replacement = self.base / "original-g3.py"
+        replacement.write_bytes(raw)
+        path.unlink()
+        try:
+            path.symlink_to(replacement)
+            self.rejects()
+        finally:
+            path.unlink()
+            path.write_bytes(raw)
+            path.chmod(0o644)
+
+    def test_reviewed_manifest_is_complete_and_duplicate_json_is_refused(self):
+        path = self.source / self.author.INPUTS
+        original = path.read_bytes()
+        for mutated in (original + b"\n", b'{"files":{},"files":{}}\n'):
+            with self.subTest(raw=mutated[:60]), self.changed(self.author.INPUTS, mutated):
+                self.rejects()
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            self.api.decode(b'{"one":1,"one":2}')
+
+    def test_all_whole_program_inverses_preserve_every_old_byte(self):
+        relation = self.api.decode((self.source / self.author.RELATION).read_bytes())
+        self.assertEqual(set(relation["programs"]), set(self.author.CHANGED))
+        for name, row in relation["programs"].items():
+            old = (self.source / HERE / "retained" / name).read_bytes()
+            current = (self.source / name).read_bytes()
+            rebuilt, proof = self.author.replace(old, row["changes"])
+            self.assertEqual(rebuilt, current)
+            self.assertEqual(proof, row)
+            self.assertEqual(row["changes"], [[old.decode(), current.decode()]])
+
+    def test_extra_and_missing_binding_member_are_rejected(self):
+        path = self.source / self.author.BINDING
+        original = self.api.decode(path.read_bytes())
+        for mutation in ("extra", "missing"):
+            current = copy.deepcopy(original)
+            if mutation == "extra":
+                current["sources"]["unreviewed.py"] = {"bytes": 0, "sha256": "0" * 64}
+            else:
+                del current["sources"]["scripts/public_hia_service_g3.py"]
+            with self.subTest(mutation=mutation), self.changed(self.author.BINDING, self.api.encode(current)):
+                self.rejects()
+
+    def test_map_additions_and_qualification_flags_are_not_blindly_rehashed(self):
+        path = self.source / self.author.MAP
+        original = self.api.decode(path.read_bytes())
+        for mutation in ("new_hash", "qualification", "missing_native"):
+            current = copy.deepcopy(original)
+            if mutation == "new_hash":
+                current["additions"]["scripts/public_hia_service_g3.py"]["sha256"] = "0" * 64
+            elif mutation == "qualification":
+                current["production_activated"] = True
+            else:
+                current["native_implementation_additions"].pop()
+            with self.subTest(mutation=mutation), self.changed(self.author.MAP, self.api.encode(current)):
+                self.rejects()
+
+    def test_original_source_owner_is_changed_only_at_its_explicit_map_pin(self):
+        path = self.source / self.author.OWNER
+        old = (self.source / HERE / "retained" / self.author.OWNER).read_bytes()
+        mapping = (self.source / self.author.MAP).read_bytes()
+        before = "MAP_PIN = " + repr(self.author.pin((self.source / HERE / "retained" / self.author.MAP).read_bytes())) + "\n"
+        after = "MAP_PIN = " + repr(self.author.pin(mapping)) + "\n"
+        expected, _ = self.author.replace(old, [[before, after]])
+        self.assertEqual(path.read_bytes(), expected)
+        with self.changed(self.author.OWNER, expected + b"\n"):
+            self.rejects()
+
+    def test_preparation_keeps_all_original_profiles_and_function_bodies(self):
+        old = (self.source / HERE / "retained" / self.author.PREPARE).read_bytes()
+        new = (self.source / self.author.PREPARE).read_bytes()
+        functions = lambda raw: {node.name: ast.dump(node, include_attributes=False)
+                                for node in ast.parse(raw).body
+                                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        self.assertEqual(functions(old), functions(new))
+        def profiles(raw):
+            node, = [node for node in ast.parse(raw).body if isinstance(node, ast.Assign)
+                     and any(isinstance(target, ast.Name) and target.id == "NATIVE_PUBLIC_PROFILES"
+                             for target in node.targets)]
+            self.assertIsInstance(node.value, ast.Dict)
+            self.assertTrue(all(isinstance(key, ast.Constant) and isinstance(key.value, str)
+                                for key in node.value.keys))
+            names = [key.value for key in node.value.keys]
+            self.assertEqual(len(names), len(set(names)))
+            # Original profiles contain named constants as well as literals.
+            # Compare their complete expression trees without evaluating or
+            # rewriting the original source, including each constant reference.
+            return {key.value: ast.dump(value, include_attributes=False)
+                    for key, value in zip(node.value.keys, node.value.values, strict=True)}
+        before, after = profiles(old), profiles(new)
+        self.assertEqual(set(after) - set(before), {self.author.PROFILE})
+        self.assertEqual({name: after[name] for name in before}, before)
+        self.assertEqual((self.source / self.author.MIGRATION).read_bytes(),
+                         (self.source / HERE / "retained" / self.author.MIGRATION).read_bytes())
+
+    def test_original_physical_readers_keep_1554_1539_and_296_domains(self):
+        prepare = module("current_service_original_preparation", self.source / self.author.PREPARE)
+        restored, excluded, report = prepare.historical_native_graph(self.source)
+        self.assertEqual(report["public_extension_prior_source_count"], 1554)
+        self.assertEqual(report["complete_prior_bound_sources"], 1539)
+        self.assertEqual(report["historical_input_native_sources"], 296)
+        self.assertIs(report["complete_prior_source_bytes_and_modes_checked"], True)
+        self.assertIs(report["historical_admission_only"], True)
+        self.assertIs(report["current_product_qualified"], False)
+        self.assertTrue(restored)
+        self.assertTrue(excluded)
+        unknown = self.source / "native/unreviewed-current-service-control.S"
+        unknown.write_bytes(b"unreviewed current native source\n")
+        try:
+            with self.assertRaisesRegex(ValueError, "unknown or mixed members"):
+                prepare.historical_native_graph(self.source)
+        finally:
+            unknown.unlink()
+
+    def test_whole_predecessor_binding_and_map_inverses_are_byte_identical(self):
+        capture = self.author.Capture(self.source, self.api)
+        old = self.author.retained(self.source, self.api, capture)
+        relation = self.api.decode((self.source / self.author.RELATION).read_bytes())
+        mapping = self.api.decode((self.source / self.author.MAP).read_bytes())
+        binding = self.api.decode((self.source / self.author.BINDING).read_bytes())
+        self.assertEqual(self.author.inverse_mapping(self.api, old, mapping, relation), old[self.author.MAP])
+        self.assertEqual(self.author.inverse_binding(self.api, old, binding, relation), old[self.author.BINDING])
+        capture.recheck()
+
+    def test_path_replacement_after_actual_owner_admission_is_refused(self):
+        api = self.author.api_at(self.source)
+        original_module = api.module
+        selected = "authoring/worker_terminal_failure_v1/source_profiles.py"
+        path = self.source / selected
+        raw = path.read_bytes()
+        changed = False
+        def loader(root, name, captured=None):
+            nonlocal changed
+            value = original_module(root, name, captured)
+            if name == self.author.OWNER:
+                verify = value.verify_current
+                def observe_then_replace(candidate):
+                    nonlocal changed
+                    report = verify(candidate)
+                    replacement = self.base / "changed-after-owner.md"
+                    replacement.write_bytes(raw + b"changed after actual admission\n")
+                    replacement.chmod(0o644)
+                    os.replace(replacement, path)
+                    changed = True
+                    return report
+                value.verify_current = observe_then_replace
+            return value
+        try:
+            with patch.object(self.author, "api_at", return_value=api), patch.object(api, "module", side_effect=loader):
+                with self.assertRaisesRegex(ValueError, "captured source changed after admission"):
+                    self.author.generate(self.source)
+            self.assertTrue(changed)
+        finally:
+            path.write_bytes(raw)
+            path.chmod(0o644)
+
+
+    def test_complete_3385_source_predecessor_replays_unchanged_v2_author(self):
+        previous = self.base / "complete-predecessor-3385"
+        previous.mkdir()
+        capture = self.author.Capture(self.source, self.api)
+        retained = self.author.retained(self.source, self.api, capture)
+        names = set(self.original["sources"]) | set(self.author.RETAINED)
+        for name in sorted(names):
+            if name in retained:
+                raw = retained[name]
+                mode = stat.S_IMODE((self.source / HERE / "retained" / name).stat().st_mode)
+            else:
+                source = self.source / name
+                raw = source.read_bytes()
+                mode = stat.S_IMODE(source.stat().st_mode)
+            if name in self.original["sources"]:
+                self.assertEqual(self.author.pin(raw), self.original["sources"][name])
+            destination = previous / name
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_bytes(raw)
+            destination.chmod(mode)
+        original_author = "authoring/current_registry_source_v2/integrate_source.py"
+        prior = module("unchanged_3385_source_predecessor", previous / original_author)
+        result = prior.generate(previous)
+        self.assertEqual(result["predecessor_source_count"], 3321)
+        self.assertEqual(result["current_source_count"], 3385)
+        self.assertEqual((previous / prior.BINDING).read_bytes(), retained[self.author.BINDING])
+        self.assertEqual((previous / prior.MAP).read_bytes(), retained[self.author.MAP])
+        self.assertEqual((previous / prior.PREPARE).read_bytes(), retained[self.author.PREPARE])
+        for name in prior.FALSE_FLAGS:
+            self.assertIs(result[name], False)
+        capture.recheck()
+
+
+    def test_original_executable_qualifier_modes_are_preserved(self):
+        name = "authoring/worker_terminal_failure_v1/qualify_worker.py"
+        for selected in (name, "authoring/current_registry_source_v1/retained/" + name):
+            with self.subTest(path=selected):
+                self.assertEqual(stat.S_IMODE((self.source / selected).stat().st_mode), 0o755)
+                with self.changed(selected, mode=0o644):
+                    self.rejects()
+
+
+    def test_original_predecessor_source_controls_execute_unchanged(self):
+        previous = self.base / "predecessor-original-controls-3385"
+        previous.mkdir()
+        capture = self.author.Capture(self.source, self.api)
+        retained = self.author.retained(self.source, self.api, capture)
+        relation = self.api.decode((self.source / self.author.RELATION).read_bytes())
+        additions = set(relation["new_source_paths"])
+        present = {path.relative_to(self.source).as_posix()
+                   for path in self.source.rglob("*") if path.is_file()}
+        self.assertTrue(additions <= present)
+        prior_paths = present - additions
+        # The original inode reader also owns native attachments outside the
+        # 3385-member public binding. Its complete physical predecessor has
+        # 4596 files; a binding-only copy cannot exercise the original reader.
+        self.assertEqual(len(prior_paths), 4596)
+        self.assertTrue(set(self.original["sources"]) <= prior_paths)
+        identities = {}
+        for name in sorted(prior_paths):
+            selected = HERE + "retained/" + name if name in retained else name
+            source = self.source / selected
+            raw, before = self.api.physical(source)
+            if name in self.original["sources"]:
+                self.assertEqual(self.author.pin(raw), self.original["sources"][name])
+            target = previous / name
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(raw)
+            target.chmod(stat.S_IMODE(source.stat().st_mode))
+            copied, after = self.api.physical(target)
+            self.assertEqual(copied, raw)
+            identities[name] = (selected, before, after)
+        # Keep the complete bytes in independent owned files while the original
+        # controls allocate their own snapshots. Recheck both physical identities
+        # and every copied byte afterward without a second in-memory source tree.
+        del raw, copied
+        original = module("unchanged_registry_v2_controls",
+                          previous / "authoring/current_registry_source_v2/source_controls.py")
+        suite = unittest.defaultTestLoader.loadTestsFromTestCase(original.CurrentServiceSourceControls)
+        self.assertEqual(suite.countTestCases(), 18)
+        result = unittest.TextTestRunner(verbosity=2).run(suite)
+        self.assertEqual(result.testsRun, 18)
+        self.assertTrue(result.wasSuccessful())
+        self.assertFalse(result.skipped or result.expectedFailures or result.unexpectedSuccesses)
+        for name, (selected, before, after) in identities.items():
+            current, current_identity = self.api.physical(self.source / selected)
+            copied, copy_identity = self.api.physical(previous / name)
+            self.assertEqual(current_identity, before)
+            self.assertEqual(copy_identity, after)
+            self.assertEqual(current, copied)
+        capture.recheck()
+
+    def test_each_added_component_input_retains_its_complete_reviewed_bytes(self):
+        for name in self.reviewed["files"]:
+            with self.subTest(path=name), self.changed(name, (self.source / name).read_bytes() + b"\n"):
+                self.rejects()
+
+
+if __name__ == "__main__":
+    suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentServiceSourceControls)
+    expected = suite.countTestCases()
+    result = unittest.TextTestRunner(verbosity=2).run(suite)
+    complete = expected == 18 and result.testsRun == expected
+    clean = not (result.errors or result.failures or result.skipped
+                 or result.expectedFailures or result.unexpectedSuccesses)
+    raise SystemExit(0 if complete and clean and result.wasSuccessful() else 1)
