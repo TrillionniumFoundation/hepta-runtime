@@ -148,9 +148,18 @@ Source MCP and installed MCP have separate reports; byte relocation and fresh
 discovery alone cannot promote the installed MCP scope. Installed cold and
 combined-profile routes remain unqualified.
 Before these gates, a separate fixed 120-second preparation copies the complete
-setup-python prefix into a protected task-owned directory. It preserves every
-file byte and internal relative link, checks complete before/after inventories,
-and actually probes original and copied Python with `-I -S -B` and no loader or
+setup-python prefix into a protected task-owned directory. Its initial copy
+preserves every file byte and internal relative link. A shared ELF interpreter
+with one exact absolute source-prefix library path then receives one explicit
+task-copy string derivation to `$ORIGIN/../lib` within the original capacity.
+Headers, dynamic entries, instructions and all library bytes remain unchanged;
+aliases, duplicates, overlapping ranges and unsupported layouts are refused.
+Original/derived ELF bytes, hashes and the exact permitted range are retained.
+The private inode stays bound and is protected again before execution. The
+mapped comparison recomputes this one executable derivation; it cannot excuse
+a changed library or external dependency. Complete source and post-derivation
+private inventories are checked. Preparation actually probes original and
+copied Python with `-I -S -B` and no loader or
 Python environment overrides. Mapped device/inode identities bind libpython and
 external system dependencies. This avoids modifying a shared world-writable
 toolcache executable while retaining both original `07022` admission checks.

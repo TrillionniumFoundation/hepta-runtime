@@ -4,10 +4,12 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 import os
 from pathlib import Path
 import stat
+import struct
 import subprocess
 import sys
 import tempfile
@@ -430,6 +432,349 @@ class ProbeControls(PrefixFixture, unittest.TestCase):
             mutate(changed)
             with self.assertRaises(ValueError):
                 prepare.compare_probes(source, changed, self.source, self.destination)
+
+
+def elf_fixture(prefix="/opt/hostedtoolcache/Python/3.14.10/x64", *, path=None, path_tag=29,
+                extra_dynamic=()):
+    """Non-executed ELF data with independently specified table offsets."""
+    raw = bytearray(0xC00)
+    address = 0x400000
+    strings, offsets = bytearray(b"\0"), {}
+    for key, value in (("python", "libpython3.14.so.1.0"), ("libc", "libc.so.6"),
+                       ("symbol", "Py_BytesMain"), ("version", "GLIBC_2.34"),
+                       ("path", prefix + "/lib" if path is None else path)):
+        offsets[key] = len(strings)
+        strings.extend(value.encode("ascii") + b"\0")
+    raw[0x500:0x500 + len(strings)] = strings
+    interpreter = b"/lib64/ld-linux-x86-64.so.2\0"
+    raw[0x200:0x200 + len(interpreter)] = interpreter
+    dynamic = [(1, offsets["python"]), (1, offsets["libc"]), (5, address + 0x500),
+               (10, len(strings)), (6, address + 0x700), (11, 24), (path_tag, offsets["path"]),
+               (0x6FFFFFFE, address + 0x780), (0x6FFFFFFF, 1), *extra_dynamic, (0, 0), (0, 0)]
+    for index, row in enumerate(dynamic):
+        struct.pack_into("<qQ", raw, 0x300 + index * 16, *row)
+    ident = b"\x7fELF\x02\x01\x01" + b"\0" * 9
+    struct.pack_into("<16sHHIQQQIHHHHHH", raw, 0, ident, 3, 62, 1, address + 0xB00,
+                     64, 0x900, 0, 64, 56, 3, 64, 7, 4)
+    programs = ((1, 5, 0, address, address, len(raw), len(raw), 0x1000),
+                (3, 4, 0x200, address + 0x200, address + 0x200, len(interpreter), len(interpreter), 1),
+                (2, 6, 0x300, address + 0x300, address + 0x300, 16 * len(dynamic), 16 * len(dynamic), 8))
+    for index, row in enumerate(programs):
+        struct.pack_into("<IIQQQQQQ", raw, 64 + index * 56, *row)
+    sections = ((0, 0, 0, 0, 0, 0, 0, 0, 0, 0),
+                (0, 3, 2, address + 0x500, 0x500, len(strings), 0, 0, 1, 0),
+                (0, 6, 3, address + 0x300, 0x300, len(dynamic) * 16, 1, 0, 8, 16),
+                (0, 11, 2, address + 0x700, 0x700, 48, 1, 1, 8, 24),
+                (0, 3, 0, 0, 0x800, 1, 0, 0, 1, 0),
+                (0, 0x6FFFFFFE, 2, address + 0x780, 0x780, 32, 1, 1, 8, 0),
+                (0, 1, 6, address + 0xB00, 0xB00, 16, 0, 0, 8, 0))
+    for index, row in enumerate(sections):
+        struct.pack_into("<IIQQQQIIQQ", raw, 0x900 + index * 64, *row)
+    struct.pack_into("<IBBHQQ", raw, 0x718, offsets["symbol"], 0x12, 0, 0, 0, 0)
+    struct.pack_into("<HHIII", raw, 0x780, 1, 1, offsets["libc"], 16, 0)
+    struct.pack_into("<IHHII", raw, 0x790, 123, 0, 2, offsets["version"], 0)
+    raw[0xB00:0xB10] = b"NOT EXECUTABLE!!"
+    return bytes(raw), offsets
+
+
+class ELFControls(unittest.TestCase):
+    def test_only_one_original_string_slot_changes_for_each_supported_tag(self):
+        for tag, name in ((15, "DT_RPATH"), (29, "DT_RUNPATH")):
+            with self.subTest(tag=tag):
+                raw, offsets = elf_fixture(path_tag=tag)
+                derived, receipt = prepare.derive_loader_path(raw, "/opt/hostedtoolcache/Python/3.14.10/x64")
+                start = 0x500 + offsets["path"]
+                old = b"/opt/hostedtoolcache/Python/3.14.10/x64/lib\0"
+                new = b"$ORIGIN/../lib" + b"\0" * (len(old) - len(b"$ORIGIN/../lib"))
+                self.assertEqual(derived, raw[:start] + new + raw[start + len(old):])
+                self.assertEqual(receipt["allowed_difference"], {"offset": start, "bytes": len(old),
+                    "original_hex": old.hex(), "derived_hex": new.hex()})
+                self.assertEqual(receipt["original_elf"]["path_tag"], name)
+                self.assertEqual(receipt["original_elf"]["interpreter"], "/lib64/ld-linux-x86-64.so.2")
+                self.assertEqual(receipt["original_elf"]["needed"], ["libpython3.14.so.1.0", "libc.so.6"])
+                self.assertEqual(receipt["original_sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertEqual(receipt["derived_sha256"], hashlib.sha256(derived).hexdigest())
+                self.assertFalse(receipt["shared_source_modified"])
+                self.assertFalse(receipt["loader_environment_used"])
+
+    def test_source_path_must_match_the_observed_prefix_exactly(self):
+        raw, _ = elf_fixture()
+        for prefix in ("/another/prefix", "/", "/usr", "relative", "/path/../prefix", "//prefix", "/a:/b", "/$ORIGIN", "/prefix\n"):
+            with self.subTest(prefix=prefix), self.assertRaises(ValueError):
+                prepare.derive_loader_path(raw, prefix)
+
+    def test_multiple_search_paths_or_environment_substitutions_are_not_rewritten(self):
+        for path in ("/opt/hostedtoolcache/Python/3.14.10/x64/lib:/other", "$ORIGIN/../lib", "/other/lib", ""):
+            raw, _ = elf_fixture(path=path)
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                prepare.derive_loader_path(raw, "/opt/hostedtoolcache/Python/3.14.10/x64")
+
+    def test_short_original_storage_does_not_extend_a_segment(self):
+        raw, _ = elf_fixture(prefix="/a")
+        with self.assertRaisesRegex(ValueError, "insufficient capacity"):
+            prepare.derive_loader_path(raw, "/a")
+
+    def test_duplicate_or_mixed_library_path_entries_are_refused(self):
+        for tag in (15, 29):
+            raw, _ = elf_fixture(extra_dynamic=[(tag, 1)])
+            with self.subTest(tag=tag), self.assertRaises(ValueError):
+                prepare.inspect_loader(raw)
+
+    def test_duplicate_string_table_and_symbol_metadata_are_refused(self):
+        for tag, value in ((5, 0x400500), (10, 7), (6, 0x400700), (11, 24)):
+            raw, _ = elf_fixture(extra_dynamic=[(tag, value)])
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "duplicated"):
+                prepare.inspect_loader(raw)
+
+
+    def test_duplicate_or_nonbare_dependencies_are_refused(self):
+        raw, offsets = elf_fixture()
+        for index in (offsets["python"], offsets["path"]):
+            changed = bytearray(raw)
+            struct.pack_into("<Q", changed, 0x318, index)
+            with self.subTest(index=index), self.assertRaisesRegex(ValueError, "distinct bare"):
+                prepare.inspect_loader(bytes(changed))
+
+    def test_path_offset_and_dynamic_string_range_are_bounded(self):
+        raw, _ = elf_fixture()
+        for offset, value in ((0x300 + 6 * 16 + 8, 1 << 32), (0x300 + 2 * 16 + 8, 1 << 48),
+                              (0x300 + 3 * 16 + 8, 1 << 40)):
+            changed = bytearray(raw)
+            struct.pack_into("<Q", changed, offset, value)
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                prepare.inspect_loader(bytes(changed))
+
+    def test_symbol_string_cannot_alias_the_modified_path_or_its_suffix(self):
+        raw, offsets = elf_fixture()
+        for start in (offsets["path"], offsets["path"] + 5):
+            changed = bytearray(raw)
+            struct.pack_into("<I", changed, 0x718, start)
+            with self.subTest(start=start), self.assertRaisesRegex(ValueError, "aliases"):
+                prepare.inspect_loader(bytes(changed))
+
+    def test_needed_string_cannot_alias_the_path_suffix(self):
+        raw, offsets = elf_fixture()
+        changed = bytearray(raw)
+        suffix = offsets["path"] + len("/opt/hostedtoolcache/Python/3.14.10/x64/")
+        struct.pack_into("<Q", changed, 0x318, suffix)
+        with self.assertRaisesRegex(ValueError, "aliases"):
+            prepare.inspect_loader(bytes(changed))
+
+    def test_version_file_and_version_name_cannot_alias_modified_storage(self):
+        raw, offsets = elf_fixture()
+        for position in (0x784, 0x798):
+            changed = bytearray(raw)
+            struct.pack_into("<I", changed, position, offsets["path"])
+            with self.subTest(position=position), self.assertRaisesRegex(ValueError, "aliases"):
+                prepare.inspect_loader(bytes(changed))
+
+    def test_unknown_dynamic_string_users_are_refused(self):
+        for tag in (14, 0x6FFFFEFC, 0x7FFFFFFF, 0x6FFFFFFC):
+            raw, _ = elf_fixture(extra_dynamic=[(tag, 1)])
+            with self.subTest(tag=tag), self.assertRaisesRegex(ValueError, "unsupported dynamic loader"):
+                prepare.inspect_loader(raw)
+        raw, _ = elf_fixture()
+        changed = bytearray(raw)
+        struct.pack_into("<I", changed, 0x900 + 6 * 64 + 40, 1)
+        with self.assertRaisesRegex(ValueError, "unsupported dynamic-string section"):
+            prepare.inspect_loader(bytes(changed))
+
+    def test_other_file_sections_cannot_overlap_the_dynamic_strings(self):
+        raw, _ = elf_fixture()
+        changed = bytearray(raw)
+        struct.pack_into("<Q", changed, 0x900 + 6 * 64 + 24, 0x501)
+        with self.assertRaisesRegex(ValueError, "overlap"):
+            prepare.inspect_loader(bytes(changed))
+
+
+    def test_wrong_class_machine_truncation_and_header_offsets_are_refused(self):
+        raw, _ = elf_fixture()
+        mutations = []
+        for offset, value in ((4, 1), (5, 2), (18, 183)):
+            changed = bytearray(raw)
+            changed[offset] = value
+            mutations.append(bytes(changed))
+        changed = bytearray(raw)
+        struct.pack_into("<Q", changed, 32, 1 << 50)
+        mutations.append(bytes(changed))
+        mutations.extend((raw[:63], raw[:0x950], raw + b"X" * prepare.ELF_LIMIT))
+        for index, changed in enumerate(mutations):
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                prepare.inspect_loader(changed)
+
+    def test_unterminated_dynamic_data_and_nonzero_after_null_are_refused(self):
+        raw, _ = elf_fixture()
+        for position in (0x300 + 9 * 16, 0x300 + 10 * 16):
+            changed = bytearray(raw)
+            struct.pack_into("<qQ", changed, position, 12, 0x400B00)
+            with self.subTest(position=position):
+                if position == 0x300 + 9 * 16:
+                    struct.pack_into("<qQ", changed, position + 16, 13, 0x400B08)
+                with self.assertRaises(ValueError):
+                    prepare.inspect_loader(bytes(changed))
+
+    def test_version_range_chain_and_count_mutations_are_refused(self):
+        raw, _ = elf_fixture()
+        for offset, fmt, value in ((0x78C, "I", 8), (0x788, "I", 10000),
+                                   (0x79C, "I", 16), (0x300 + 8 * 16 + 8, "Q", 2)):
+            changed = bytearray(raw)
+            struct.pack_into("<" + fmt, changed, offset, value)
+            with self.subTest(offset=offset), self.assertRaises(ValueError):
+                prepare.inspect_loader(bytes(changed))
+
+
+class PrivateDerivationControls(PrefixFixture, unittest.TestCase):
+    def prepared_copy(self, *, path=None):
+        raw, _ = elf_fixture(prefix=str(self.source), path=path)
+        (self.source / "bin/python3.14").write_bytes(raw)
+        old, new = self.copied()
+        output = self.root / "observations"
+        output.mkdir(mode=0o700)
+        return raw, old, new, output
+
+    def derive(self, old, new, output):
+        return prepare.derive_private_executable(self.source, self.source / "bin/python3.14",
+            self.destination, old, new, output, prepare.Deadline())
+
+    def test_task_copy_has_one_bound_derivation_and_original_source_is_unchanged(self):
+        raw, old, new, output = self.prepared_copy()
+        original_private_inode = new["bin/python3.14"]["identity"]["st_ino"]
+        original, derived, receipt = self.derive(old, new, output)
+        self.assertEqual(original, raw)
+        self.assertEqual((self.destination / "bin/python3.14").read_bytes(), derived)
+        self.assertEqual(new, prepare.inventory(self.destination, prepare.Deadline(), protected=True))
+        self.assertEqual(old, prepare.inventory(self.source, prepare.Deadline()))
+        self.assertEqual(new["bin/python3.14"]["identity"]["st_ino"], original_private_inode)
+        self.assertEqual(stat.S_IMODE((self.destination / "bin/python3.14").stat().st_mode), 0o555)
+        self.assertEqual(stat.S_IMODE((self.source / "bin/python3.14").stat().st_mode), 0o777)
+        self.assertEqual((output / "source-executable.elf").read_bytes(), raw)
+        self.assertEqual((output / "private-executable.elf").read_bytes(), derived)
+        self.assertEqual(json.loads((output / "loader-derivation.json").read_bytes())["derived_sha256"],
+                         receipt["derived_sha256"])
+
+    def failed_write(self, **mock_arguments):
+        _, old, new, output = self.prepared_copy()
+        with mock.patch.object(prepare.os, "pwrite", **mock_arguments), self.assertRaises((ValueError, OSError)):
+            self.derive(old, new, output)
+        self.assertEqual(stat.S_IMODE((self.destination / "bin/python3.14").stat().st_mode), 0o555)
+        self.assertEqual(old, prepare.inventory(self.source, prepare.Deadline()))
+        self.assertFalse((output / "loader-derivation.json").exists())
+
+    def test_failed_private_write_restores_protection(self):
+        self.failed_write(side_effect=OSError("controlled write failure"))
+
+    def test_zero_length_private_write_restores_protection(self):
+        self.failed_write(return_value=0)
+
+    def test_path_replacement_during_private_write_cannot_receive_a_receipt(self):
+        _, old, new, output = self.prepared_copy()
+        selected = self.destination / "bin/python3.14"
+        original_pwrite = os.pwrite
+        def replace(fd, data, offset):
+            result = original_pwrite(fd, data, offset)
+            selected.parent.chmod(0o700)
+            replacement = selected.with_name("replacement")
+            replacement.write_bytes(selected.read_bytes())
+            replacement.chmod(0o555)
+            replacement.replace(selected)
+            selected.parent.chmod(0o500)
+            return result
+        with mock.patch.object(prepare.os, "pwrite", side_effect=replace), self.assertRaisesRegex(ValueError, "beyond"):
+            self.derive(old, new, output)
+        self.assertFalse((output / "loader-derivation.json").exists())
+        self.assertEqual(old, prepare.inventory(self.source, prepare.Deadline()))
+
+    def test_replaced_private_inode_is_refused_before_writing(self):
+        _, old, new, output = self.prepared_copy()
+        selected = self.destination / "bin/python3.14"
+        selected.parent.chmod(0o700)
+        selected.unlink()
+        selected.write_bytes((self.source / "bin/python3.14").read_bytes())
+        selected.chmod(0o555)
+        selected.parent.chmod(0o500)
+        with self.assertRaisesRegex(ValueError, "changed before derivation"):
+            self.derive(old, new, output)
+
+    def test_writable_private_interpreter_is_not_admitted_as_original_copy(self):
+        _, old, new, output = self.prepared_copy()
+        (self.destination / "bin/python3.14").chmod(0o755)
+        with self.assertRaisesRegex(ValueError, "changed before derivation"):
+            self.derive(old, new, output)
+
+    def test_already_relative_original_needs_no_byte_exception(self):
+        raw, old, new, output = self.prepared_copy(path="$ORIGIN/../lib")
+        self.assertIsNone(self.derive(old, new, output))
+        self.assertEqual((self.destination / "bin/python3.14").read_bytes(), raw)
+        self.assertEqual(new, prepare.inventory(self.destination, prepare.Deadline(), protected=True))
+        self.assertFalse((output / "loader-derivation.json").exists())
+
+
+class DerivedProbeControls(unittest.TestCase):
+    def observations(self):
+        source_root = Path("/opt/hostedtoolcache/Python/3.14.10/x64")
+        private_root = Path("/owned/task/prefix")
+        original, _ = elf_fixture()
+        derived, receipt = prepare.derive_loader_path(original, source_root)
+        common = {"version": "fixture only", "shared_libpython": 1,
+                  "mapped_identities": {"prefix/bin/python3.14": {"bytes": len(original),
+                      "sha256": receipt["original_sha256"]},
+                      "prefix/lib/libpython3.14.so.1.0": {"bytes": 17, "sha256": "a" * 64},
+                      "/system/libc.so": {"bytes": 29, "sha256": "b" * 64, "identity": {"st_ino": 82}}}}
+        source = copy.deepcopy(common)
+        destination = copy.deepcopy(common)
+        for value, root in ((source, source_root), (destination, private_root)):
+            value.update(executable=str(root / "bin/python3.14"), proc_self_exe=str(root / "bin/python3.14"),
+                modules={"os": str(root / "lib/python3.14/os.py")},
+                stdlib_paths={"stdlib": str(root / "lib/python3.14")}, sys_path=[str(root / "lib/python3.14")])
+        destination["mapped_identities"]["prefix/bin/python3.14"]["sha256"] = receipt["derived_sha256"]
+        return source, destination, source_root, private_root, (original, derived, receipt)
+
+    def test_only_recomputed_derivation_can_bind_the_changed_actual_interpreter(self):
+        values = self.observations()
+        prepare.compare_probes(*values)
+        with self.assertRaisesRegex(ValueError, "dependency bytes differ"):
+            prepare.compare_probes(*values[:-1])
+
+    def test_receipt_offset_length_original_and_derived_hash_cannot_be_caller_claims(self):
+        for change in (lambda row: row["allowed_difference"].update(offset=0),
+                       lambda row: row["allowed_difference"].update(bytes=999),
+                       lambda row: row.update(original_sha256="0" * 64),
+                       lambda row: row.update(derived_sha256="0" * 64),
+                       lambda row: row.update(loader_environment_used=True)):
+            values = list(self.observations())
+            original, derived, receipt = values[-1]
+            change(receipt)
+            values[-1] = original, derived, receipt
+            with self.subTest(receipt=receipt), self.assertRaisesRegex(ValueError, "original ELF bytes"):
+                prepare.compare_probes(*values)
+
+    def test_extra_derived_byte_or_unrelated_actual_executable_is_refused(self):
+        values = list(self.observations())
+        original, derived, receipt = values[-1]
+        values[-1] = original, derived[:-1] + b"X", receipt
+        with self.assertRaisesRegex(ValueError, "original ELF bytes"):
+            prepare.compare_probes(*values)
+        values = self.observations()
+        values[1]["proc_self_exe"] = "/unobserved/python"
+        with self.assertRaisesRegex(ValueError, "both actual interpreters"):
+            prepare.compare_probes(*values)
+
+    def test_loader_derivation_cannot_excuse_changed_library_or_external_inode(self):
+        for key, fields in (("prefix/lib/libpython3.14.so.1.0", {"sha256": "0" * 64}),
+                            ("/system/libc.so", {"identity": {"st_ino": 83}}),
+                            ("prefix/bin/python3.14", {"sha256": "0" * 64})):
+            values = self.observations()
+            values[1]["mapped_identities"][key].update(fields)
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                prepare.compare_probes(*values)
+
+    def test_changed_original_elf_cannot_be_rebound_to_an_observed_other_executable(self):
+        values = list(self.observations())
+        original = values[-1][0][:-1] + b"X"
+        derived, receipt = prepare.derive_loader_path(original, values[2])
+        values[-1] = original, derived, receipt
+        with self.assertRaisesRegex(ValueError, "exact derived executable"):
+            prepare.compare_probes(*values)
 
 
 if __name__ == "__main__":
