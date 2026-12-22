@@ -394,7 +394,9 @@ def main():
             head = owner.initialize(artifact, {'dtype': 'f32le', 'shape': [768, 768],
                 'initial_sha256': artifact['sha256'], 'tensor_name': 'snapshot.parent_scorer_1',
                 'source_role': 'original_torch_effective_norm_anchor',
-                'inference_representation': 'nested_factor', 'inference_equivalence_attested': False})
+                'inference_representation': 'nested_factor', 'inference_equivalence_attested': False,
+                'parent_effective_anchor_sha256': artifact['sha256'],
+                'numeric_contract_id': None, 'numeric_contract_sha256': None})
             start = len(backend.log)
             staged = owner.stage('actual-undo', head, leases[mode], actual_edits,
                                  candidate_sha256=pin(actual_base)['sha256'], mode=mode)

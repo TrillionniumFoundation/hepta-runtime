@@ -27,6 +27,18 @@ class PagedF32Owner(SnapshotOwner):
                 or type(binding.get('inference_representation')) is not str
                 or binding.get('inference_equivalence_attested') is not False):
             raise OwnerRejected('E_WSP_BINDING', 'tensor identity, extent and representation must be explicit')
+        if binding['inference_representation'] == 'nested_factor':
+            if binding.get('parent_effective_anchor_sha256') != artifact['sha256']:
+                raise OwnerRejected('E_WSP_NUMERIC_ANCHOR', 'nested factors require the exact parent effective anchor')
+            if 'numeric_contract_id' not in binding or 'numeric_contract_sha256' not in binding:
+                raise OwnerRejected('E_WSP_NUMERIC_CONTRACT', 'numeric contract identity must be explicit, including unknown')
+            contract, digest = binding['numeric_contract_id'], binding['numeric_contract_sha256']
+            if (contract is None) != (digest is None):
+                raise OwnerRejected('E_WSP_NUMERIC_CONTRACT', 'partial numeric contract identity is forbidden')
+            if contract is not None and (type(contract) is not str or not 1 <= len(contract) <= 200
+                    or type(digest) is not str or len(digest) != 64
+                    or any(c not in '0123456789abcdef' for c in digest)):
+                raise OwnerRejected('E_WSP_NUMERIC_CONTRACT', 'numeric contract identity is malformed')
         head = {'generation': 0, 'epoch': 0, 'artifact': artifact,
                 'byte_length': len(data), 'tensor_binding': binding,
                 'state': 'ready', 'reservation': None, 'pending_stage': None,
@@ -180,6 +192,17 @@ class PagedF32Owner(SnapshotOwner):
             raise OwnerRejected('E_WSP_QUALITY_BINDING', 'quality evidence binds another full object')
         if type(decision.get('accepted')) is not bool or decision.get('evaluation_complete') is not True:
             raise OwnerRejected('E_WSP_QUALITY_INCOMPLETE', 'quality evaluation is incomplete')
+        binding = expected['tensor_binding']
+        if decision['accepted'] and binding['inference_representation'] == 'nested_factor':
+            # Exact effective weights do not prove stable nested B(Ax).
+            if (binding.get('numeric_contract_id') is None
+                    or binding.get('numeric_contract_sha256') is None
+                    or decision.get('numeric_contract_id') != binding['numeric_contract_id']
+                    or decision.get('numeric_contract_sha256') != binding['numeric_contract_sha256']
+                    or decision.get('parent_effective_anchor_sha256') != binding['parent_effective_anchor_sha256']
+                    or decision.get('numeric_contract_verified') is not True
+                    or decision.get('nested_forward_qualified') is not True):
+                raise OwnerRejected('E_WSP_NUMERIC_CONTRACT', 'nested-factor publication requires verified parent-bound numerical evidence')
         replay = self._begin(key, request, expected, 'quality_pending')
         if replay is not None:
             return replay
