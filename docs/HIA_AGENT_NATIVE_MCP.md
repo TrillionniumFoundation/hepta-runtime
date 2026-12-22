@@ -118,14 +118,17 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`e271a4c6190bb50e8fc072303a56ba2090f61fbc`](https://github.com/TrillionniumFoundation/Hepta/commit/e271a4c6190bb50e8fc072303a56ba2090f61fbc).
-Runtime embeds its exact 451,039-byte default catalog:
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+[`67970a49062af6567644b4ed9520e8f46a816e42`](https://github.com/TrillionniumFoundation/Hepta/commit/67970a49062af6567644b4ed9520e8f46a816e42).
+Runtime embeds its exact 451,075-byte default catalog:
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
-All twelve caller input schemas retain their original JSON values. The
-complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
+The v2 increment adds `hia-asm.v2` to the `hia_candidate` import-format enum.
+The other input alternatives and complete output schemas retain their prior
+values. The exact preceding `6b6800…5e18` catalog is now an observation-only
+view for already retained original owners; it cannot admit new work.
+The earlier complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
 descriptions for that finite route; those definitions remain intact. The current
 scalar-call execution increment added the evaluate/adopt descriptions and optional
 execution marker with mutual exclusion from the selfhost execution marker.
@@ -158,6 +161,29 @@ Neither retained view is current admission or authorizes a replacement job. The 
 `c703-native-v1` family continues to reject this selection. New source pair
 results must come from the original native gates described in
 [Source pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
+
+## Current v2 and checked release qualification
+
+The audited native integration keeps its original Core-JSON and lease controls
+and adds `--assembly-v2`: all twelve tools consume explicit v2 source through
+verification, native evaluation, adoption, rollback and keyed slot status. After
+restarting the actual Rust controller, the original v2 import and slot response
+must replay without a new worker job. The native journal/slot-ledger scene stays
+an additional independent observation.
+
+The scalar-call integration also discovers `hia-checked-release-v1`, passes the
+issued objective artifact to an independent context and binds its acceptance
+profile. Its original repeated-call and depth-four execution cases remain
+required. The profile is limited to the installed checked execution domain and
+adds no tool field or general execution authority.
+
+[The source-pair manifest](../config/hia-source-pair.json) records the selected
+Hepta source, exact catalog, registry/SUPPORT digests and default Worker/backend
+identities. Optional producers, native helpers and execution selectors require
+their own actual installation manifest; the default pins cannot replace those
+identities. Source pairing does not assert a successful cold, MCP or deployed
+service outcome. See [catalog synchronization](HIA_CATALOG_SYNCHRONIZATION.md)
+and [source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
 
 ## Retained scalar-call source pins
 

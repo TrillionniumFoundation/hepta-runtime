@@ -4130,6 +4130,8 @@ def main(argv=None):
     parser.add_argument("--allow-disposable-sshd", action="store_true")
     parser.add_argument("--native-slot-status", action="store_true",
                         help="Also qualify keyed slot snapshots through the actual native journal and slot ledger")
+    parser.add_argument("--assembly-v2", action="store_true",
+                        help="Also run all twelve tools from v2 source and replay its import and slot snapshot after restart")
     parser.add_argument("--selfhost-object-producer", action="store_true",
                         help="Also qualify the pinned standalone selfhost object path")
     parser.add_argument("--selfhost-scalar-shared-producer", action="store_true",
@@ -4386,6 +4388,27 @@ def main(argv=None):
         report["checks"]["native_lease_survives_rollback_and_release_refuses"] = True
         save()
 
+        if args.assembly_v2:
+            v2_client = ToolClient(checked_call, catalog_path=catalog_path,
+                journal=lambda event: record(journal, {"assembly_v2": True, **event}))
+            v2_campaign = campaign_binding("assembly-v2-" + args.expected_runtime_source[:12]
+                                           + "-" + args.expected_hepta_source[:12])
+            v2_session = Session(v2_client, prefix=v2_campaign["request_prefix"])
+            v2_scenario = scripted_loop(v2_session, target_slot=v2_campaign["target_slot"],
+                                       source_format="hia-asm.v2")
+            require({call["tool"] for call in v2_client.records} == expected_tools,
+                    "v2 scene did not traverse the complete current twelve-tool surface")
+            v2_imports = [call for call in v2_client.records if call["tool"] == "hia_candidate"]
+            require(len(v2_imports) == 2
+                    and all(call["arguments"]["change"]["format"] == "hia-asm.v2"
+                            for call in v2_imports),
+                    "v2 qualification substituted a different source intake")
+            report["assembly_v2"] = {"status": "PASS", "campaign": v2_campaign,
+                "scenario": v2_scenario, "calls": v2_client.records,
+                "restart_replays": [], "cold_agent_model_learning_claimed": False}
+            report["checks"]["assembly_v2_twelve_tool_native_cycle"] = True
+            save()
+
         original = next(row for row in client.records if row["tool"] == "hia_artifact"
                         and row.get("response", {}).get("status") == "completed")
         ids_before = job_ids(transport, journal)
@@ -4436,6 +4459,17 @@ def main(argv=None):
         report["replayed_response"] = replay
         report["checks"]["restart_exact_replay_without_new_job"] = True
         report["checks"]["old_operation_observed_through_native_owner"] = True
+        if args.assembly_v2:
+            for tool in ("hia_candidate", "hia_slot_status"):
+                original_v2 = next(row for row in report["assembly_v2"]["calls"] if row["tool"] == tool)
+                observed_v2 = checked_call(tool, original_v2["arguments"])
+                require(observed_v2 == original_v2["response"],
+                        "v2 restart replay changed the retained response: " + tool)
+                require(job_ids(transport, journal) == ids_before,
+                        "v2 restart replay launched a replacement worker: " + tool)
+                report["assembly_v2"]["restart_replays"].append({"tool": tool,
+                    "arguments": original_v2["arguments"], "response": observed_v2})
+            report["checks"]["assembly_v2_restart_replays_without_new_job"] = True
         save()
 
         close_transport()

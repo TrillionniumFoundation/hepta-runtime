@@ -431,14 +431,19 @@ fn complete_pipeline_preflight_refusals_keep_typed_diagnostics_and_no_operation(
 		"change":{"kind":"import", "format":"hia-asm.v1",
 			"source":{"id":"input", "sha256":"c".repeat(64), "uri":"hia://artifacts/input"}}
 	});
-	let cases = [
-		("hia_candidate", candidate),
+	let mut cases = vec![
+		("hia_candidate", candidate.clone()),
 		("hia_verify", c703_supplied_object_arguments(true)),
 		("hia_emit", c703_scenario_arguments("hia_emit")),
 		("hia_evaluate", c703_scenario_arguments("hia_evaluate")),
 		("hia_adopt", c703_scenario_arguments("hia_adopt")),
 		("hia_rollback", c703_scenario_arguments("hia_rollback")),
 	];
+	if !hia_contract::C703_CONTRACT_SELECTED {
+		let mut asm_v2 = candidate;
+		asm_v2["change"]["format"] = json!("hia-asm.v2");
+		cases.push(("hia_candidate", asm_v2));
+	}
 	for (tool, arguments) in cases {
 		hia_contract::validate_input(tool, &arguments).unwrap();
 		prepare_request(&config(), tool, arguments.clone(), Path::new("/controller")).unwrap();

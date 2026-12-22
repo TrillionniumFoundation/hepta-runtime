@@ -53,11 +53,11 @@ fn response() -> Value {
 }
 
 #[test]
-fn current_catalog_has_only_the_three_reviewed_core_equivalence_result_deltas() {
+fn retained_6b680_has_only_the_three_reviewed_core_equivalence_result_deltas() {
 	assert_eq!(RETAINED_EBE_BYTES.len(), 440719);
 	assert_eq!(sha256(RETAINED_EBE_BYTES), RETAINED_EBE_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_EBE_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(RETAINED_6B680_BYTES).unwrap();
 	let verify = restored["tools"]
 		.as_array_mut()
 		.unwrap()
@@ -89,6 +89,8 @@ fn current_core_equivalence_requires_its_actual_baseline_claim_and_checker() {
 	ContractView::current()
 		.validate_output("hia_verify", &ordinary)
 		.unwrap();
+	let retained = ContractView::for_retained_owner(RETAINED_6B680_SHA256).unwrap();
+	retained.validate_output("hia_verify", &ordinary).unwrap();
 	for (pointer, value) in [
 		("/result/checks/0/subject/base_program", Value::Null),
 		("/result/checks/0/subject/base_core_sha256", Value::Null),
@@ -106,6 +108,10 @@ fn current_core_equivalence_requires_its_actual_baseline_claim_and_checker() {
 		*changed.pointer_mut(pointer).unwrap() = value;
 		assert!(
 			validate_output("hia_verify", &changed).is_err(),
+			"{pointer}"
+		);
+		assert!(
+			retained.validate_output("hia_verify", &changed).is_err(),
 			"{pointer}"
 		);
 	}

@@ -29,8 +29,8 @@ DRIVER = "tests/hia_scalar_call_mcp_integration.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
 PRODUCT_BASE = "e4f87155d28e06759d2331fe0a597df30d4bfce2"
-HEPTA_SOURCE = "2d69147fba56a459417a461ac4fb9e2bdcd40bf3"
-CATALOG_SHA256 = "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18"
+HEPTA_SOURCE = "67970a49062af6567644b4ed9520e8f46a816e42"
+CATALOG_SHA256 = "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f"
 CASES = ("repeated", "depth4")
 CONTEXT_WALL_MS = 600000
 NATIVE_WALL_MS = 10000
@@ -228,6 +228,75 @@ def validate_discovery(session, readback, pins):
     readback.read(manifest["resources"]["scalar_call_execution_guide"], "execution-guide")
     return {"manifest": manifest, "backend": backend, "proof_profile": proof,
             "validation_profile": validation}
+
+
+def validate_checked_release_binding(manifest, description, objective, context, result, arguments, pins):
+    """Check retained issued bytes; this predicate alone is not MCP evidence."""
+    profiles, resources = manifest["profiles"], manifest["resources"]
+    profile = profiles.get("checked_release")
+    required = ["core_admission", "behavior_equivalence", "lowering_refinement"]
+    require(type(profile) is dict and profile.get("id") == "hia-checked-release-v1"
+            and resources.get("checked_release") == manifest["profile_manifests"].get("checked_release")
+            and profile.get("sha256") == resources["checked_release"]["sha256"]
+            and description.get("schema") == "hepta.hia.agent.checked-release.v1"
+            and description.get("profile") == profile["id"] and description.get("available") is True
+            and description.get("installation") == pins
+            and description.get("execution_profile") == PROFILE
+            and description.get("backend_profile") == profiles["backend"]
+            and description.get("core_validation_profile") == profiles["validation"]
+            and description.get("native_validation_profile") == profiles["validation_scalar_calls"]
+            and description.get("required_claims") == required,
+            "checked release discovery lost its installed finite proof profile")
+    require(description.get("claims", {}).get("execution_authority_granted") is False
+            and description["claims"].get("absolute_safety_proved") is False
+            and description["claims"].get("whole_language_soundness_proved") is False
+            and description.get("selection", {}).get("tool") == "hia_context"
+            and description["selection"].get("argument") == "objective"
+            and description["selection"].get("resource") == "checked_release_objective",
+            "checked release discovery overstated authority or changed its existing context selection")
+    require(objective.get("schema") == "hepta.hia.agent.objective.v1"
+            and objective.get("required_claims") == required
+            and arguments["objective"] == resources.get("checked_release_objective")
+            and context.get("objective") == arguments["objective"]
+            and context.get("acceptance_profile") == profile
+            and context.get("installation") == pins
+            and context.get("catalog_sha256") == pins["catalog_sha256"]
+            and all(context.get(key) == arguments[key] for key in (
+                "compiler_profile", "target_profile", "baseline_program", "workload", "budget"))
+            and result["context"]["sha256"] == result["manifest"]["sha256"]
+            and result.get("context_is_execution_authority") is False
+            and context.get("context_is_execution_authority") is False,
+            "checked release context did not bind the issued objective, profile and original budget")
+
+
+def checked_release_context_scene(session, readback, pins):
+    """Observe an additional context through the actual MCP client, without execution."""
+    first = len(session.client.records)
+    manifest = readback.json(session.discovery["manifest"], "release-manifest")
+    require(manifest == session.manifest and manifest["installation"] == pins,
+            "checked release discovery changed its original installation")
+    resources = manifest["resources"]
+    description = readback.json(resources["checked_release"], "release-profile")
+    objective = readback.json(resources["checked_release_objective"], "release-objective")
+    example = readback.json(resources["examples"], "release-example")
+    arguments = session.arguments(context=False, compiler_profile=session.profiles["compiler"],
+        target_profile=session.profiles["target"], baseline_program=session.artifact(example["core"]),
+        workload=session.artifact(example["workload"]), objective=resources["checked_release_objective"],
+        budget={"max_candidates": 128, "max_model_tokens": 0,
+            "max_total_wall_ms": CONTEXT_WALL_MS, "max_native_wall_ms": NATIVE_WALL_MS,
+            "max_memory_bytes": str(CHILD_MEMORY_BYTES),
+            "cost_policy": session.artifact(example["cost_policy"])})
+    result = session.client.result("hia_context", arguments)
+    context = readback.json(result["manifest"], "release-context")
+    validate_checked_release_binding(manifest, description, objective, context, result, arguments, pins)
+    calls = [row for row in session.client.records[first:] if "request_key" in row["arguments"]]
+    require(len(calls) == 4 and all(row.get("response", {}).get("status") == "completed" for row in calls)
+            and len({row["arguments"]["request_key"] for row in calls}) == len(calls),
+            "checked release context requires four original completed artifact/context requests")
+    return {"selection_observed": True, "execution_observed": False, "adoption_qualified": False,
+        "description": description, "objective": objective, "context": context,
+        "context_result": result, "context_arguments": arguments, "original_calls": calls,
+        "readback": readback.rows}
 
 
 def business_scene(session, fixture, pins):
@@ -942,6 +1011,9 @@ def replay_business(support, transport, client, calls, captures, journal, *, con
 
 def retained_owner_ids(report):
     result = set()
+    for capture in report.get("checked_release_context", {}).get("original_workers", []):
+        if capture.get("capture", {}).get("status") == "COMPLETE":
+            result.add(capture["owner"]["id"])
     for case in report["cases"]:
         captures = [*case.get("original_workers", []), *case.get("consumers", {}).values()]
         for capture in captures:
@@ -1127,6 +1199,19 @@ def main(argv=None):
                            journal=lambda event: support.record(journal, event))
         with scalar_call_execution_scope(PROFILE):
             require(installation_manifest() == pins, "source consumer and actual Worker installation differ")
+            release_output = output / "checked-release-context"
+            release_output.mkdir(mode=0o700)
+            release_session = Session(client, prefix="scalar-mcp-checked-release-context")
+            release_readback = common.ToolReadback(release_session, release_output)
+            release_scene = checked_release_context_scene(release_session, release_readback, pins)
+            report["checked_release_context"] = release_scene
+            save()
+            release_scene["original_workers"] = capture_business_owners(
+                support, transport, config, release_scene["original_calls"], pins,
+                release_output, journal, "release-context-worker-original")
+            write_json(release_output / "report.json", release_scene)
+            report["checks"]["actual_MCP_checked_release_issued_objective_context_binding"] = True
+            save()
             for name in CASES:
                 case_output = output / name
                 case_output.mkdir(mode=0o700)

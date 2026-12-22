@@ -157,13 +157,18 @@ fn hia_retained_owner_cannot_admit_a_new_request_or_current_subject() {
 		Path::new("/controller"),
 	)
 	.is_err());
-	let mut stale_configuration = config.clone();
-	stale_configuration
-		.hia_worker
-		.as_mut()
-		.unwrap()
-		.catalog_sha256 = hia_contract::RETAINED_EF881_SHA256.into();
-	assert!(validate_profile(&stale_configuration).is_err());
+	for digest in [
+		hia_contract::RETAINED_EF881_SHA256,
+		hia_contract::RETAINED_6B680_SHA256,
+	] {
+		let mut stale_configuration = config.clone();
+		stale_configuration
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.catalog_sha256 = digest.into();
+		assert!(validate_profile(&stale_configuration).is_err());
+	}
 
 	let contract = owner.validate_retained().unwrap();
 	let subject = WorkerReleaseSubject::parse_with_contract(

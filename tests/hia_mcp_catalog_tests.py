@@ -13,7 +13,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 
-from hia_mcp_catalog import freeze, registered_tools, verify_native
+from hia_mcp_catalog import freeze, registered_tools, registered_tools_from_catalog, verify_native
 from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contract
 
 
@@ -124,6 +124,25 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+    def _before_asm_v2(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451039)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        return registered_tools_from_catalog(json.loads(raw))
+
+    def test_asm_v2_adds_only_its_reviewed_import_format_to_the_complete_catalog(self):
+        from hia_mcp_catalog import catalog_path
+        prior = json.loads((ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes())
+        current = json.loads(catalog_path("default").read_bytes())
+        candidate = next(tool for tool in current["tools"] if tool["name"] == "hia_candidate")
+        formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"][
+            "format"]["enum"]
+        self.assertEqual(formats, ["hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1"])
+        formats.remove("hia-asm.v2")
+        self.assertEqual(canonical(current), canonical(prior))
+
     def _without_scalar_call_equivalence(self, actual):
         actual = copy.deepcopy(actual)
         if actual["name"] != "hia_verify":
@@ -184,7 +203,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106")
         prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._before_asm_v2()}
         self.assertEqual(set(current), set(prior))
         self.assertEqual(len(current), 12)
         for name, original in prior.items():
@@ -200,7 +219,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf")
         prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._before_asm_v2()}
         self.assertEqual(set(current), set(prior))
         self.assertEqual(len(current), 12)
         for name, original in prior.items():
@@ -228,7 +247,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18",
+            "default": "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -245,7 +264,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(old_bytes).hexdigest(),
                          "ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29")
         old = json.loads(old_bytes)["tools"]
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._before_asm_v2()}
         self.assertEqual(len(old), 11)
         for tool in old:
             with self.subTest(tool=tool["name"]):
@@ -319,7 +338,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(parent_raw).hexdigest(),
                          "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771")
         parent = {tool["name"]: tool for tool in json.loads(parent_raw)["tools"]}
-        current = {tool["name"]: tool for tool in registered_tools()}
+        current = {tool["name"]: tool for tool in self._before_asm_v2()}
         self.assertEqual(set(current), set(parent))
         self.assertEqual(len(current), 12)
         for name, old in parent.items():
