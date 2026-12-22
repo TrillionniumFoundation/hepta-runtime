@@ -7,7 +7,9 @@ The bounded failure diagnostics remain a separate observation. This archive
 preserves complete successful captures and terminal records for independent
 review. It never dispatches, replays, observes, signals or qualifies a process.
 Only fixed public fixture paths and exact terminal-indexed owner records are
-read. Supervisor environments, Runtime configs and private SSH files stay out.
+read. An interrupted producer can additionally retain owners named by complete
+status-journal pairs, without claiming a complete inventory or qualification.
+Supervisor environments, Runtime configs and private SSH files stay out.
 """
 from __future__ import annotations
 
@@ -67,11 +69,10 @@ def expected_owner_arguments(request, preparation):
     return flags
 
 
-def admit_owner(raw, terminal, request, preparation):
+def admit_owner_shape(raw, ident, request, preparation):
     """Reject arbitrary job commands and environment-bearing records before copying."""
     owner = route.document(raw)
     require(type(owner) is dict and set(owner) == OWNER_FIELDS, "closed original HIA owner schema")
-    ident = terminal["owner_id"]
     args = owner["args"]
     require(type(args) is list and args[:5] == ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker"]
             and args[-1:] == ["--request-json-stdin"] and (len(args) - 6) % 2 == 0,
@@ -95,7 +96,97 @@ def admit_owner(raw, terminal, request, preparation):
             and type(owner["created_unix_ms"]) is int and 0 <= owner["created_unix_ms"] < 1 << 128
             and type(owner["request_fingerprint"]) is int and 0 <= owner["request_fingerprint"] < 1 << 64,
             "original disposable HIA owner identity or environment keys differ")
+
+
+def admit_owner(raw, terminal, request, preparation):
+    admit_owner_shape(raw, terminal["owner_id"], request, preparation)
     require(route.digest(raw) == terminal["owner_sha256"], "original terminal owner digest differs")
+
+
+def partial_terminal_rows(raw, lane):
+    """Read the complete prefix of the original flushed status journal only.
+
+    A missing final index cannot authenticate an earlier owner digest. These
+    rows locate public original bytes for diagnosis; they do not replace the
+    complete producer's indexed-digest checks or any terminal observation.
+    """
+    rows, pending, seen, offset = [], None, set(), 0
+    detail = {"complete_pairs": 0, "complete_index_available": False,
+              "stop": "journal_end", "bytes_parsed": 0}
+    for line_number, line in enumerate(raw.splitlines(keepends=True), 1):
+        if line_number > 2 * MAX_WORKERS_PER_TARGET + 1:
+            detail["stop"] = "record_limit"
+            break
+        if not line.endswith(b"\n"):
+            detail["stop"] = "unfinished_line"
+            break
+        try:
+            value = route.document(line)
+            require(type(value) is dict and value.get("tool") == "process_status",
+                    "original status journal row required")
+            if pending is None:
+                require(set(value) == {"phase", "tool", "arguments"}
+                        and value["phase"] == "owner_intent", "original status intent required")
+                arguments = value["arguments"]
+                require(type(arguments) is dict and set(arguments) == {"host", "job_id"}
+                        and arguments["host"] == "loopback", "closed original status arguments required")
+                ident = arguments["job_id"]
+                require(type(ident) is str
+                        and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", ident)
+                        and ident not in seen, "unique closed original status identity required")
+                pending = (ident, line_number, offset)
+            else:
+                require(set(value) == {"phase", "tool", "result"}
+                        and value["phase"] == "owner_response", "original status response required")
+                result = value["result"]
+                require(type(result) is dict and set(result) == {"content", "isError"}
+                        and result["isError"] is False, "successful original MCP status envelope required")
+                content = result["content"]
+                require(type(content) is list and len(content) == 1
+                        and type(content[0]) is dict and set(content[0]) == {"type", "text"}
+                        and content[0]["type"] == "text" and type(content[0]["text"]) is str,
+                        "one complete original status document required")
+                status_raw = content[0]["text"].encode("utf-8")
+                status = route.document(status_raw)
+                ident, intent_line, start = pending
+                require(type(status) is dict and status.get("job_id") == ident
+                        and status.get("state") == "succeeded"
+                        and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                        and status.get("terminal_publication_confirmed") is True
+                        and type(status.get("terminal_publication_protocol")) is int
+                        and status["terminal_publication_protocol"] == 1
+                        and status.get("output_complete") is True and status.get("output_durable") is True
+                        and status.get("timed_out") is False and status.get("cancelled") is False,
+                        "complete original successful status required")
+                rows.append({"controller_lane": lane, "owner_id": ident,
+                             "intent_line": intent_line, "response_line": line_number,
+                             "journal_bytes": [start, offset + len(line)],
+                             "original_status_sha256": route.digest(status_raw)})
+                seen.add(ident)
+                pending = None
+            offset += len(line)
+        except (RuntimeError, ValueError, TypeError, KeyError, RecursionError):
+            detail["stop"] = "invalid_journal_row"
+            break
+    if pending is not None and detail["stop"] == "journal_end":
+        detail["stop"] = "unfinished_intent"
+    detail.update(complete_pairs=len(rows), bytes_parsed=offset)
+    return rows, detail
+
+
+def original_index_absent(path):
+    """Require an absent final directory entry, not a failed path resolution."""
+    try:
+        parent = path.parent
+        require(parent.resolve(strict=True) == parent
+                and stat.S_ISDIR(parent.lstat().st_mode), "canonical existing index parent required")
+        try:
+            path.lstat()
+        except FileNotFoundError:
+            return True
+    except (OSError, RuntimeError, ValueError):
+        pass
+    return False
 
 
 def retain(export_output, output, identity, pair):
@@ -144,19 +235,59 @@ def retain(export_output, output, identity, pair):
             require(type(value) is dict and set(value) == REQUEST_FIELDS, "closed public producer request")
         keep(name, public_request if name.startswith("requests/") else None)
 
-    def retained_json(name):
+    def retained_raw(name):
         require(report["files"].get(name, {}).get("state") == "retained", "original bytes unavailable")
-        return route.document(route.ordinary(output / name, limit=CAPTURE_BYTES))
+        raw = route.ordinary(output / name, limit=CAPTURE_BYTES, empty=name.endswith(".jsonl"))
+        expected = report["files"][name]
+        require(len(raw) == expected["bytes"] and route.digest(raw) == expected["sha256"],
+                "retained original bytes changed")
+        return raw
+
+    def retained_json(name):
+        return route.document(retained_raw(name))
+
+    def retain_partial(prefix, state, request, preparation):
+        inventory = prefix + "original-owner-inventory/"
+        partial = {"scope": "completed_status_journal_prefix_original_bytes_only",
+                   "complete_inventory_proved": False, "indexed_owner_digest_authenticated": False,
+                   "journals": {}, "owners": []}
+        state["partial_originals"] = partial
+        candidates = []
+        for lane in range(3):
+            name = inventory + "terminal-lane-%d.jsonl" % lane
+            try:
+                raw = retained_raw(name)
+                rows, detail = partial_terminal_rows(raw, lane)
+                partial["journals"][name] = dict(detail, sha256=route.digest(raw))
+                candidates.extend(dict(row, journal=name) for row in rows)
+            except (OSError, RuntimeError, ValueError, TypeError, KeyError, RecursionError) as error:
+                partial["journals"][name] = {"stop": "unavailable", "error_type": type(error).__name__}
+        # Never let a duplicated identity select a controller or an additional
+        # path. Only the bounded public inventory directory is read below.
+        counts = {}
+        for row in candidates:
+            ident = row["owner_id"]
+            counts[ident] = counts.get(ident, 0) + 1
+        for row in candidates[:MAX_WORKERS_PER_TARGET]:
+            ident = row["owner_id"]
+            if counts[ident] != 1:
+                partial["owners"].append(dict(row, state="ambiguous_original_identity"))
+                continue
+            name = inventory + ident + ".json"
+            raw = keep(name, lambda value: admit_owner_shape(value, ident, request, preparation))
+            partial["owners"].append(dict(row, path=name, **report["files"][name]))
+            state["original_workers_retained"] += raw is not None
+        partial["candidate_bound_exceeded"] = len(candidates) > MAX_WORKERS_PER_TARGET
+        if state["original_workers_retained"]:
+            state.update(state="partial_originals_retained", independent_terminal_review_required=True)
 
     for label, target in zip(("macos", "android"), route.TARGETS):
         prefix = "targets/" + label + "/"
         state = {"state": "unavailable", "original_workers_retained": 0}
         report["targets"][label] = state
+        request_admitted = False
         try:
             request = retained_json("requests/" + label + ".json")
-            capture = retained_json(prefix + "capture.json")
-            summary = retained_json(prefix + "producer-summary.json")
-            stdout = retained_json(prefix + "producer.stdout.json")
             preparation = retained_json(PREPARATION)
             require(request["schema"] == "hepta.runtime.arm64-six-owner-producer-request.v1"
                     and request["sources"] == {name: {key: pair["sources"][name][key] for key in ("commit", "tree")}
@@ -168,6 +299,10 @@ def retain(export_output, output, identity, pair):
                     and request["preparation_sha256"] == report["files"][PREPARATION]["sha256"]
                     and request["selection"]["label"] == label and request["selection"]["target"] == target,
                     "original public request/source/preparation binding differs")
+            request_admitted = True
+            capture = retained_json(prefix + "capture.json")
+            summary = retained_json(prefix + "producer-summary.json")
+            stdout = retained_json(prefix + "producer.stdout.json")
             require(capture["schema"] == "hepta.runtime.arm64-six-owner-producer-capture.v1"
                     and capture["status"] == "CAPTURED" and capture["target"] == target
                     and capture["lanes"] == 3 and capture["objects"] == 11 and capture["cases"] == 868
@@ -203,6 +338,15 @@ def retain(export_output, output, identity, pair):
                          independent_terminal_review_required=True)
         except (OSError, RuntimeError, ValueError, TypeError, KeyError, RecursionError) as error:
             state["error_type"] = type(error).__name__
+            index = prefix + "original-owner-inventory/terminals.json"
+            # An available final index keeps all its original digest checks.
+            # A malformed or changed index must never select this fallback.
+            if request_admitted and report["files"].get(index, {}).get("state") == "missing":
+                if original_index_absent(export_output / index):
+                    retain_partial(prefix, state, request, preparation)
+                else:
+                    report["files"][index] = {"state": "unavailable",
+                                             "error_type": "OriginalIndexAbsenceUnconfirmed"}
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     if (all(row["state"] == "retained" for row in report["files"].values())
             and all(row["state"] == "originals_retained" for row in report["targets"].values())):
