@@ -95,7 +95,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      HEPTA_SOURCE_SHA: 'aeab93f55ee1273d977902dd2aaadb095b7bfb2c'
+      HEPTA_SOURCE_SHA: '817700e6f4fccf3a29d45940271b9cec3b0cda4e'
       RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -183,6 +183,16 @@ jobs:
           python -B tests/test_hia_selfhost_language_coverage.py --output "$RUNNER_TEMP/hia-pair-language.json" \
             2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/language.log"
 
+      - name: Original current author contract and complete captured source replay
+        id: authors
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/qualify_hia_mcp_author_closure.py --check-contract \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/current-author-contract.log"
+          python -I -B tools/qualify_hia_mcp_author_closure.py --output "$RUNNER_TEMP/hia-pair-authors" \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/current-author-replay.log"
+
       - name: Original full ordinary MCP lifecycle using the retained release binary
         id: mcp
         run: |
@@ -205,6 +215,7 @@ jobs:
             --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
             --hepta "$GITHUB_WORKSPACE/hia-source" --unpacked-runtime "$RUNNER_TEMP/hia-pair-runtime" \
             --common "$RUNNER_TEMP/hia-pair-common" --cold-report "$RUNNER_TEMP/hia-pair-cold.json" \
+            --author-report "$RUNNER_TEMP/hia-pair-authors" \
             --solver-wheel "${solver[0]}" --output "$RUNNER_TEMP/hia-pair-output" \
             2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/pair-package.log"
 
@@ -227,6 +238,7 @@ jobs:
           SOURCE_CONTROLS_OUTCOME: ${{ steps.source_controls.outcome }}
           COLD_OUTCOME: ${{ steps.cold.outcome }}
           LANGUAGE_OUTCOME: ${{ steps.language.outcome }}
+          AUTHORS_OUTCOME: ${{ steps.authors.outcome }}
           MCP_OUTCOME: ${{ steps.mcp.outcome }}
           PAIR_OUTCOME: ${{ steps.pair.outcome }}
         run: |
@@ -236,7 +248,7 @@ jobs:
           root = Path(os.environ['RUNNER_TEMP']) / 'hia-pair-stage'
           root.mkdir(exist_ok=True)
           outcomes = {name.lower(): os.environ[name + '_OUTCOME'] for name in (
-              'UNPACK', 'DEPENDENCIES', 'SOURCE_CONTROLS', 'COLD', 'LANGUAGE', 'MCP', 'PAIR')}
+              'UNPACK', 'DEPENDENCIES', 'SOURCE_CONTROLS', 'COLD', 'LANGUAGE', 'AUTHORS', 'MCP', 'PAIR')}
           value = {'schema': 'hepta.runtime.private-release-stages.v1',
                    'status': 'PASS' if all(row == 'success' for row in outcomes.values()) else 'HOLD',
                    'runtime_source': os.environ['RUNTIME_SOURCE_SHA'], 'hepta_source': os.environ['HEPTA_SOURCE_SHA'],
@@ -257,6 +269,7 @@ jobs:
             ${{ runner.temp }}/hia-pair-language.json
             ${{ runner.temp }}/hia-pair-language.assertions.json
             ${{ runner.temp }}/hia-pair-language.evidence/
+            ${{ runner.temp }}/hia-pair-authors/
             ${{ runner.temp }}/hia-pair-common/
             ${{ runner.temp }}/hia-pair-output/hepta-source-before.json
             ${{ runner.temp }}/hia-pair-output/wheel-installation/package*
