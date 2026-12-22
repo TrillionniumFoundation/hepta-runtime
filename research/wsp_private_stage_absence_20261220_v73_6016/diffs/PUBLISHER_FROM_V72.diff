@@ -1,0 +1,170 @@
+--- v72/publish_public_ml_release_v72.py
++++ v73/publish_private_stage_absence_v73.py
+@@ -2,7 +2,7 @@
+ """Publish one reviewed additive release; no task, credential or old-code writes.
+ 
+ The manifest is a fixed local source document whose digest must be supplied by
+-the reviewer. Inspect is read-only. Stage creates three new release directories.
++the reviewer. Inspect is read-only. Stage creates two new release directories.
+ Activate changes the operator release map, then the ordinary compute entry.
+ Every effect is journalled. An interrupted operation is not retried implicitly.
+ """
+@@ -17,19 +17,18 @@
+ import sys
+ import time
+ 
+-ROOT = Path('/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72')
++ROOT = Path('/home/qian-qi/.local/share/hepta-research/wsp601614-private-stage-absence-v73')
+ DEPLOY = ROOT / 'deployment'
+ HOME_ROOT = Path('/home/qian-qi')
+ MAP = HOME_ROOT / '.config/hepta-colab/release-map.json'
+ CLI = HOME_ROOT / '.local/bin/hepta-compute'
+ UNCHANGED_ACCOUNT_CLI = HOME_ROOT / '.local/bin/hepta-colab-account'
+ DESTINATIONS = {
+-    'job': HOME_ROOT / '.hepta-colab-releases/public-ml-workfiles-v1',
+-    'control': HOME_ROOT / '.hepta-colab-releases/public-ml-complete-stage-control-v1',
+-    'router': HOME_ROOT / '.hepta-kaggle-adoption-releases/v15-public-ml-workfiles-v1',
++    'control': HOME_ROOT / '.hepta-colab-releases/public-ml-stage-absence-control-v1',
++    'router': HOME_ROOT / '.hepta-kaggle-adoption-releases/v16-private-stage-absence-v1',
+ }
+-OLD_MAP_SHA = 'f21a77fe04f205897b59ae18de266b5b238c51f8d33f80b89990f7673801dce2'
+-OLD_CLI_SHA = '0bef35e8979494b225d2524eb262d3768e8377b33eea10d20bce80c996eedefe'
++OLD_MAP_SHA = 'b645a8ae36fd5349c44b6a5e8d890436077849b0b55a5e5d4b928b52c7fe98dd'
++OLD_CLI_SHA = 'e3c3ceb43a2f290f4056911120b6e2ace0356c7eac3aea4580d512269fd4c9fd'
+ ACCOUNT_CLI_SHA = '783869c4188386b38a798d1eadf37dfb55fd56a921cb154934ae91592849d95a'
+ INTERPRETER_SHA = '52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41'
+ DISPATCHER_SHA = 'e9b28803bd7a83dcbc9524fb98dbdc5c586c0d9c7f84a8ff9bffe1f3f471dbba'
+@@ -101,7 +100,7 @@
+ def source_bytes(item):
+     rel = relative_name(item['source']) if '/' not in item['source'] else Path(item['source'])
+     require(not rel.is_absolute() and '..' not in rel.parts, 'SOURCE_PATH')
+-    require(rel.parts[0] in ('proposed','integration','review'), 'SOURCE_ROOT')
++    require(rel.parts[0] in ('integration','router_integration','review'), 'SOURCE_ROOT')
+     raw = stable_read(ROOT / rel, item['sha256'])
+     require(len(raw) == item['bytes'], 'SOURCE_SIZE')
+     return raw
+@@ -134,61 +133,85 @@
+ def load_review(digest):
+     require(len(digest) == 64 and all(c in '0123456789abcdef' for c in digest), 'MANIFEST_SHA')
+     manifest = json.loads(stable_read(DEPLOY/'RELEASE_MANIFEST_FROZEN.json', digest))
+-    require(manifest['schema'] == 'hepta-public-ml-additive-release-v72', 'MANIFEST_SCHEMA')
++    require(manifest['schema'] == 'hepta-private-stage-absence-additive-release-v73', 'MANIFEST_SCHEMA')
+     require(set(manifest['releases']) == set(DESTINATIONS), 'DESTINATION_SET')
+-    old = json.loads(stable_read(ROOT/'review/ORIGINAL_RELEASE_MAP.private.json', OLD_MAP_SHA))
++    old = json.loads(stable_read(ROOT/'review/PRIOR_RELEASE_MAP.private.json', OLD_MAP_SHA))
++    prior = json.loads(stable_read(ROOT/'review/PRIOR_V72_MANIFEST.json',
++        '9633518eae7af18c4b4b22aecbf930c2ad521d88dede61423c6cbc88303157be'))
+     candidate_bytes = source_bytes(manifest['release_map'])
+     candidate = json.loads(candidate_bytes)
+-    require(candidate['schema'] == 2, 'MAP_SCHEMA')
+-    releases = candidate['job_registry']['releases']
+-    previous = old['job_registry']['releases']
+-    require(len(previous) == 10 and len(releases) == 11, 'RELEASE_COUNT')
+-    require(all(releases.get(k) == v for k,v in previous.items()), 'OLD_RELEASE_CHANGED')
+-    require(set(releases)-set(previous) == {'public-ml-workfiles-v1'}, 'NEW_RELEASE_SET')
+-    require(candidate['job_registry']['current'] == 'public-ml-workfiles-v1', 'CURRENT_RELEASE')
+-    job = releases['public-ml-workfiles-v1']; control = candidate['control']
+-    require(control['label'] == 'public-ml-complete-stage-control-v1', 'CONTROL_LABEL')
++    require(candidate['schema'] == old['schema'] == 2, 'MAP_SCHEMA')
++    require(set(candidate) == set(old) and all(candidate[k] == old[k] for k in old if k != 'control'),
++            'NON_CONTROL_MAP_CHANGED')
++    require(candidate['job_registry'] == old['job_registry'] and len(old['job_registry']['releases']) == 11,
++            'OLD_JOB_REGISTRY_CHANGED')
++    require(old['job_registry']['current'] == 'public-ml-workfiles-v1', 'CURRENT_RELEASE_CHANGED')
++    job = old['job_registry']['releases']['public-ml-workfiles-v1']
++    control = candidate['control']
++    require(control['label'] == 'public-ml-stage-absence-control-v1', 'CONTROL_LABEL')
+     require(control['base_job_release'] == 'public-ml-workfiles-v1', 'CONTROL_BASE')
+     require(control['base_job_release_sha256'] == descriptor_digest('hepta.colab.job-release.v1',job),
+             'CONTROL_BASE_SHA')
+     unsigned = {k:v for k,v in control.items() if k != 'sha256'}
+     require(control['sha256'] == descriptor_digest('hepta.colab.control-closure.v1',unsigned), 'CONTROL_SHA')
+-    for role, desc in [('job',job),('control',control)]:
+-        require(desc['directory'] == str(DESTINATIONS[role]), 'RELEASE_DIRECTORY')
+-        declared = manifest['releases'][role]
+-        require(set(declared) == set(desc['files']), 'RELEASE_FILE_SET')
+-        for name, pin in declared.items():
+-            require(relative_name(name).suffix == '.py' and pin['sha256'] == desc['files'][name], 'RELEASE_PIN')
+-            source_bytes(pin)
+-        require(desc['runner_sha256'] == desc['files']['remote_runner.py'], 'RUNNER_PIN')
+-        require(desc['python_sha256'] == INTERPRETER_SHA, 'INTERPRETER_PIN')
+-        require(desc['files']['release_dispatcher.py'] == DISPATCHER_SHA, 'DISPATCHER_CHANGED')
++    require(control['directory'] == str(DESTINATIONS['control']), 'RELEASE_DIRECTORY')
++    declared = manifest['releases']['control']
++    new_control_modules = {'stage_absence_backend.py','stage_absence_contract.py','stage_absence_control.py'}
++    require(set(control['files']) == set(old['control']['files']) | new_control_modules
++            and len(control['files']) == 22, 'CONTROL_FILE_SET')
++    require(set(declared) == set(control['files']), 'RELEASE_FILE_SET')
++    require(all(control['files'][n] == h for n,h in old['control']['files'].items()
++                if n != 'manage_colab.py'), 'EXISTING_CONTROL_DEPENDENCY_CHANGED')
++    for name,pin in declared.items():
++        require(relative_name(name).suffix == '.py' and pin['sha256'] == control['files'][name], 'RELEASE_PIN')
++        source_bytes(pin)
++    require(control['runner_sha256'] == control['files']['remote_runner.py'], 'RUNNER_PIN')
++    require(control['python_sha256'] == job['python_sha256'] == INTERPRETER_SHA, 'INTERPRETER_PIN')
++    require(control['files']['release_dispatcher.py'] == DISPATCHER_SHA, 'DISPATCHER_CHANGED')
+     require(all(control['files'][n] == job['files'][n] for n in CONTROL_BINDING), 'CONTROL_BINDING')
+     require(control['python'] == job['python'] and control['runner_sha256'] == job['runner_sha256'],
+             'CONTROL_RUNTIME_BINDING')
+     router = manifest['releases']['router']
+-    require(len(router) == 19 and {'bootstrap_fixed.py','runtime-files.json'} <= router.keys(), 'ROUTER_FILES')
+-    for name, pin in router.items():
++    new_router_modules = {'stage_absence_router.py','stage_absence_contract.py',
++                          'stage_failure_evidence.py','stage_phase_receipts.py'}
++    require(set(router) == set(prior['releases']['router']) | new_router_modules
++            and len(router) == 23, 'ROUTER_FILES')
++    changed_router = {'hepta_compute_base.py','hepta_compute_adoption.py','bootstrap_fixed.py','runtime-files.json'}
++    require(all(router[n]['sha256'] == item['sha256'] for n,item in prior['releases']['router'].items()
++                if n not in changed_router), 'EXISTING_ROUTER_DEPENDENCY_CHANGED')
++    for name,pin in router.items():
+         relative_name(name); source_bytes(pin)
++    require(all(router[n]['sha256'] == control['files'][n] for n in (
++        'stage_absence_contract.py','stage_failure_evidence.py','stage_phase_receipts.py')),
++        'SHARED_ABSENCE_CONTRACT_CHANGED')
+     router_manifest = json.loads(source_bytes(router['runtime-files.json']))
+     require(router_manifest['schema'] == 'hepta-kaggle-adoption-runtime-files-v1', 'ROUTER_SCHEMA')
+     require(set(router_manifest['files']) == set(router)-{'bootstrap_fixed.py','runtime-files.json'}, 'ROUTER_CLOSURE')
+     require(all(router[n]['sha256'] == s for n,s in router_manifest['files'].items()), 'ROUTER_CLOSURE_SHA')
+-    require(manifest['cli']['source'] == 'proposed/hepta-compute', 'CLI_SOURCE')
+-    source_bytes(manifest['cli'])
++    require(manifest['cli']['source'] == 'integration/hepta-compute', 'CLI_SOURCE')
++    original_cli = stable_read(ROOT/'review/PRIOR_COMPUTE_ENTRY', OLD_CLI_SHA)
++    before = b'/v15-public-ml-workfiles-v1/bootstrap_fixed.py'
++    require(original_cli.count(before) == 1, 'PRIOR_CLI_IDENTITY')
++    require(source_bytes(manifest['cli']) == original_cli.replace(before,
++            b'/v16-private-stage-absence-v1/bootstrap_fixed.py'), 'CLI_UNRELATED_CHANGE')
+     stable_read(UNCHANGED_ACCOUNT_CLI, ACCOUNT_CLI_SHA)
+     stable_read(Path('/usr/bin/python3.14'), INTERPRETER_SHA, private=False, maximum=16<<20)
+     return manifest, old, candidate_bytes
+ 
+ def verify_old_files(old):
+     count = 0
+-    for desc in old['job_registry']['releases'].values():
++    descriptors = list(old['job_registry']['releases'].values()) + [old['control']]
++    for desc in descriptors:
+         base = Path(desc['directory'])
+         require(base.parent == HOME_ROOT/'.hepta-colab-releases', 'OLD_RELEASE_PATH')
+-        for name, digest in desc['files'].items():
+-            relative_name(name)
+-            stable_read(base/name, digest, private=False)
+-            count += 1
++        for name,digest in desc['files'].items():
++            relative_name(name); stable_read(base/name,digest,private=False); count += 1
++    prior = json.loads(stable_read(ROOT/'review/PRIOR_V72_MANIFEST.json',
++        '9633518eae7af18c4b4b22aecbf930c2ad521d88dede61423c6cbc88303157be'))
++    router_root = HOME_ROOT/'.hepta-kaggle-adoption-releases/v15-public-ml-workfiles-v1'
++    for name,pin in prior['releases']['router'].items():
++        relative_name(name); stable_read(router_root/name,pin['sha256'],private=False); count += 1
++    require(count == 176, 'OLD_RELEASE_FILE_COUNT')
+     return count
+ 
+ def verify_staged(manifest):
+@@ -261,7 +284,7 @@
+             replacements=[(MAP,candidate,0o600,OLD_MAP_SHA),(CLI,cli,0o700,OLD_CLI_SHA)]
+             pending=[]
+             for target,raw,mode,digest in replacements:
+-                tmp=target.with_name('.'+target.name+'.public-ml-v72.pending')
++                tmp=target.with_name('.'+target.name+'.private-stage-absence-v73.pending')
+                 write_fresh(tmp,raw,mode,strict_parent=True); pending.append((target,tmp,raw,digest))
+             stable_read(MAP,OLD_MAP_SHA); stable_read(CLI,OLD_CLI_SHA)
+             for target,tmp,raw,digest in pending:

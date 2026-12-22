@@ -1,0 +1,19 @@
+--- v72/hepta_compute_adoption.py
++++ v73/hepta_compute_adoption.py
+@@ -352,7 +352,7 @@
+                                  help="Explicit public-ML work-file contract; incompatible with private inputs")
+             command.add_argument("--colab-private-inputs-v1", action="store_true",
+                                  help="Explicit versioned CPU/60s private-file and child-process contract")
+-    for name in ("execute", "inspect", "collect", "adoption-intent", "authorize-adoption"):
++    for name in ("execute", "inspect", "collect", "adoption-intent", "authorize-adoption", "retire-private-stage-absent"):
+         help_text = {"adoption-intent":"Export the frozen intent for the current Mac to sign",
+                      "authorize-adoption":"Verify the transported Mac signature and freeze the provider plan"}.get(name)
+         command = commands.add_parser(name, help=help_text)
+@@ -386,6 +386,7 @@
+                 colab_resource_profile=args.colab_resource_profile)
+         elif args.command == "execute": out = router.execute(args.request_id)
+         elif args.command == "inspect": out = router.inspect(args.request_id)
++        elif args.command == "retire-private-stage-absent": out = router.retire_private_stage_absent(args.request_id)
+         else: out = router.collect(args.request_id, max_bytes=args.max_bytes)
+         print(canonical({"ok":True, "result":out}).decode())
+         return 0

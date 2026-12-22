@@ -1,0 +1,41 @@
+--- v72/hepta_compute_base.py
++++ v73/hepta_compute_base.py
+@@ -28,7 +28,7 @@
+ import colab_private_protocol as colab_private
+ import resource_profiles as resources
+ 
+-VERSION = "0.1.8-public-ml-workfile-v1"
++VERSION = "0.1.9-private-stage-absence-v1"
+ SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
+ PROVIDERS = ("kaggle", "colab")
+ RETIRED_REMOTE_ABSENT = "RETIRED_REMOTE_ABSENT"
+@@ -1136,6 +1136,11 @@
+             result["blockers"].append(exc.code)
+         result["completed_at"] = now()
+         return result
++
++    def retire_private_stage_absent(self, request_id):
++        """Retire the original reservation using the versioned absence proof."""
++        from stage_absence_router import retire
++        return retire(self, request_id)
+ 
+     def retire_absent_locked(self, record, max_bytes=1024 ** 3):
+         """Caller holds the original request and account locks."""
+@@ -2054,7 +2059,7 @@
+             command.add_argument("--internet", action="store_true", help="Explicit Kaggle internet access, frozen in the task intent")
+             for kind in INPUT_REFERENCE_KINDS:
+                 command.add_argument("--" + kind + "-source", action="append", default=[])
+-    for name in ("execute", "inspect", "collect"):
++    for name in ("execute", "inspect", "collect", "retire-private-stage-absent"):
+         command = commands.add_parser(name)
+         command.add_argument("--request-id", required=True)
+         if name == "collect":
+@@ -2080,6 +2085,8 @@
+             out = router.execute(args.request_id)
+         elif args.command == "inspect":
+             out = router.inspect(args.request_id)
++        elif args.command == "retire-private-stage-absent":
++            out = router.retire_private_stage_absent(args.request_id)
+         else:
+             out = router.collect(args.request_id, max_bytes=args.max_bytes)
+         print(json.dumps({"ok": True, "result": out}, ensure_ascii=False))

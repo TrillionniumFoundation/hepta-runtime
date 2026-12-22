@@ -1,0 +1,68 @@
+--- v72/manage_colab.py
++++ v73/manage_colab.py
+@@ -27,6 +27,7 @@
+ import time
+ from contextlib import nullcontext
+ import stale_bound_contract as stale_bound
++import stage_absence_contract as stage_absence
+ from stage_failure_evidence import ContinuationError
+ import uuid
+ from urllib.parse import quote, urlsplit
+@@ -602,6 +603,8 @@
+ 
+ 
+ def public_record(record):
++    if record.get("phase") == stage_absence.PHASE:
++        return stage_absence.public_retirement(record)
+     if record.get("phase") == stale_bound.MANAGER_PHASE:
+         stale_bound.validate_manager_terminal(record)
+         return json.loads(canonical(record))
+@@ -628,6 +631,8 @@
+         if record["account_email"].casefold() != self.backend.account["account_email"].casefold():
+             raise BootstrapError("AUTH_ACCOUNT_MISMATCH")
+         resources.from_record(record)
++        if record.get("phase") == stage_absence.PHASE:
++            stage_absence.validate_retained(record)
+         if record.get("phase") == stale_bound.MANAGER_PHASE:
+             stale_bound.validate_manager_terminal(record)
+         if record.get("phase") == "allocation_absent":
+@@ -777,6 +782,8 @@
+             return self._reconcile(record)
+ 
+     def _reconcile(self, record):
++        if record.get("phase") == stage_absence.PHASE:
++            return stage_absence.public_retirement(record)
+         if record.get("phase") == stale_bound.MANAGER_PHASE:
+             stale_bound.validate_manager_terminal(record)
+             return public_record(record)
+@@ -995,6 +1002,8 @@
+     def _release(self, key, jobs_state_dir, unstarted=False):
+         with self.journal.locked():
+             record = self._record(key)
++            if record.get("phase") == stage_absence.PHASE:
++                return stage_absence.public_retirement(record)
+             if record.get("phase") == stale_bound.MANAGER_PHASE:
+                 stale_bound.validate_manager_terminal(record)
+                 return public_record(record)
+@@ -1108,6 +1117,9 @@
+     continuation = commands.add_parser("stage-continue-complete")
+     continuation.add_argument("--key", required=True)
+     continuation.add_argument("--job-id", required=True)
++    retirement = commands.add_parser("stage-retire-absent")
++    retirement.add_argument("--key", required=True)
++    retirement.add_argument("--job-id", required=True)
+     reconcile = commands.add_parser("reconcile")
+     reconcile.add_argument("--key", required=True)
+     bind = commands.add_parser("bind")
+@@ -1159,6 +1171,11 @@
+                         from stage_continuation import continue_original_stage
+                         result = continue_original_stage(manager, args.key, args.job_id,
+                             adapter=original_adapter, manager_api=sys.modules[__name__])
++                    elif args.command == "stage-retire-absent":
++                        import hepta_colab as original_adapter
++                        from stage_absence_control import retire_original_stage
++                        result = retire_original_stage(manager, args.key, args.job_id,
++                            adapter=original_adapter, manager_api=sys.modules[__name__])
+                     elif args.command == "reconcile":
+                         result = manager.reconcile(args.key)
+                     elif args.command == "bind":

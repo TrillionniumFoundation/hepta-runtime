@@ -1,0 +1,22 @@
+--- v72/bootstrap_fixed.py
++++ v73/bootstrap_fixed.py
+@@ -53,7 +53,7 @@
+     mode=sys.argv[1]
+     expected=Path("/Users/qianqi") if mode=="mac-sign" else Path("/home/qian-qi")
+     if Path(pwd.getpwuid(os.geteuid()).pw_dir)!=expected:refuse("ADOPTION_CONFIGURED_HOST_REQUIRED")
+-    release=expected/".hepta-kaggle-adoption-releases/v15-public-ml-workfiles-v1"
++    release=expected/".hepta-kaggle-adoption-releases/v16-private-stage-absence-v1"
+     environment=expected/".hepta-kaggle-adoption-releases/sdk-20261109-v1/venv"
+     if Path(sys.prefix)!=environment or Path(__file__).absolute()!=release/"bootstrap_fixed.py":
+         refuse("ADOPTION_FIXED_RELEASE_REQUIRED")
+@@ -72,7 +72,9 @@
+             "kaggle_jobs.py","kaggle_transport.py","hepta_compute_base.py","hepta_compute_adoption.py",
+             "hepta_kaggle_adoption.py","mac_sign_adoption.py","cpu08_registered_target.json",
+             "register_mac_authority.py","trusted/account_launcher.py","hepta_compute_batch.py",
+-            "reservation_retirement.py","colab_private_protocol.py","resource_profiles.py"}
++            "reservation_retirement.py","colab_private_protocol.py","resource_profiles.py",
++            "stage_absence_router.py","stage_absence_contract.py","stage_failure_evidence.py",
++            "stage_phase_receipts.py"}
+         if set(manifest["files"])!=required:refuse("ADOPTION_RELEASE_MANIFEST_INVALID")
+         for name,expected_hash in manifest["files"].items():
+             if hashlib.sha256(checked_file(release/name)).hexdigest()!=expected_hash:
