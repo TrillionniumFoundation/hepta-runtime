@@ -13,6 +13,7 @@ import unittest
 from unittest.mock import patch
 
 import observe_kernel_audit as audit
+from kernel_denial_index_tests import KernelDenialIndexTests
 
 
 BOOT = "12345678-1234-1234-1234-123456789abc"

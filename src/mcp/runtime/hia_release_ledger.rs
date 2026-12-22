@@ -11,15 +11,35 @@ use std::path::Path;
 use std::time::Duration;
 
 use super::config::{HostConfig, RuntimeConfig};
-use super::hia_release_owner::{Authority, FrozenOwner, ReleaseLeaseSubject};
+use super::hia_release_binding::{OriginalReleaseOwner, ReleaseVersion};
+#[cfg(test)]
+use super::hia_release_owner::FrozenOwner;
+use super::hia_release_owner::{Authority, ReleaseLeaseSubject};
 use crate::mcp::hia_contract::sha256;
 use crate::mcp::hia_provider::{canonical, HiaWorkerProfile};
 use crate::mcp::hia_worker_release::{canonical_lf, WorkerReleaseSubject};
 
 pub(crate) const CONFIG_SCHEMA: &str = "hepta.hia.installed-release-ledger-helper-config.v1";
 pub(crate) const REQUEST_SCHEMA: &str = "hepta.hia.installed-release-ledger-helper-request.v1";
-const RESULT_SCHEMA: &str = "hepta.hia.installed-release-ledger-helper-result.v1";
+pub(crate) const RESULT_SCHEMA: &str = "hepta.hia.installed-release-ledger-helper-result.v1";
 const TRANSPORT: &str = include_str!("hia_release_ledger_transport.py");
+pub(crate) const NATIVE_READ_CONFIG_SCHEMA: &str =
+	"hepta.hia.installed-release-ledger-helper-config.v2";
+pub(crate) const NATIVE_READ_REQUEST_SCHEMA: &str =
+	"hepta.hia.installed-release-ledger-helper-request.v2";
+pub(crate) const NATIVE_READ_RESULT_SCHEMA: &str =
+	"hepta.hia.installed-release-ledger-helper-result.v2";
+pub(crate) const NATIVE_READ_MODULES: [&str; 9] = [
+	"hepta.hia_loaded_source",
+	"hepta.hia_native_admission_io",
+	"hepta.hia_json_preflight_native",
+	"hepta.hia_installed_release_ledger_protocol",
+	"hepta.hia_installed_release_ledger_native",
+	"hepta.hia_installed_release_journal",
+	"hepta.hia_native_read_release_subject",
+	"hepta.hia_native_read_release_journal",
+	"hepta.hia_native_read_release_helper_ops",
+];
 const MAX_CONFIG_BYTES: usize = 65536;
 pub(crate) const MODULES: [&str; 7] = [
 	"hepta.hia_loaded_source",
@@ -91,6 +111,14 @@ fn permitted_read(host: &HostConfig, path: &str) -> Result<()> {
 
 impl LedgerCapture {
 	pub(crate) fn configuration(&self) -> Result<HelperConfig> {
+		self.configuration_for(CONFIG_SCHEMA, &MODULES)
+	}
+
+	pub(crate) fn configuration_native_read(&self) -> Result<HelperConfig> {
+		self.configuration_for(NATIVE_READ_CONFIG_SCHEMA, &NATIVE_READ_MODULES)
+	}
+
+	fn configuration_for(&self, schema: &str, modules: &[&str]) -> Result<HelperConfig> {
 		absolute(&self.config_path)?;
 		pin(&self.config_sha256)?;
 		if self.config_json.is_empty()
@@ -102,7 +130,7 @@ impl LedgerCapture {
 		let value: HelperConfig = serde_json::from_str(&self.config_json)
 			.context("invalid closed private release helper configuration")?;
 		if canonical_lf(&serde_json::to_value(&value)?)? != self.config_json.as_bytes()
-			|| value.schema != CONFIG_SCHEMA
+			|| value.schema != schema
 		{
 			bail!("private release helper configuration is not canonical or has the wrong schema");
 		}
@@ -113,7 +141,7 @@ impl LedgerCapture {
 			.keys()
 			.map(String::as_str)
 			.collect::<BTreeSet<_>>()
-			!= MODULES.into_iter().collect::<BTreeSet<_>>()
+			!= modules.iter().copied().collect::<BTreeSet<_>>()
 		{
 			bail!("private release helper module closure differs");
 		}
@@ -258,21 +286,21 @@ pub(crate) struct HelperRequest {
 	pub job_sha256: String,
 }
 
-pub(crate) fn request(owner: &FrozenOwner) -> Result<HelperRequest> {
-	owner.validate()?;
+pub(crate) fn request(owner: &impl OriginalReleaseOwner) -> Result<HelperRequest> {
+	owner.validate_current()?;
 	let mut job = b"hepta.hia.worker-release-job.v1\0".to_vec();
-	job.extend_from_slice(owner.job_id.as_bytes());
+	job.extend_from_slice(owner.job_id().as_bytes());
 	let lease = serde_json::json!({
-		"schema":"hepta.hia.worker-release-lease.v1","owner_key":owner.owner_key,
-		"job_id":owner.job_id,"subject_sha256":owner.lease_subject.subject_sha256,
-		"authority_sha256":owner.lease_subject.authority_sha256
+		"schema":"hepta.hia.worker-release-lease.v1","owner_key":owner.owner_key(),
+		"job_id":owner.job_id(),"subject_sha256":owner.lease_subject().subject_sha256,
+		"authority_sha256":owner.lease_subject().authority_sha256
 	});
 	Ok(HelperRequest {
-		schema: REQUEST_SCHEMA.to_owned(),
+		schema: owner.helper_request_schema().to_owned(),
 		operation: "bind_first_owner".to_owned(),
-		subject_sha256: owner.lease_subject.subject_sha256.clone(),
+		subject_sha256: owner.lease_subject().subject_sha256.clone(),
 		lease_sha256: sha256(&canonical(&lease)?),
-		body_sha256: super::jobs::request_digest(&owner.prepared.params)?,
+		body_sha256: super::jobs::request_digest(owner.params())?,
 		job_sha256: sha256(&job),
 	})
 }
@@ -323,18 +351,22 @@ pub(crate) struct HelperResult<Lease = RetainedLease> {
 }
 
 impl<Lease> HelperResult<Lease> {
-	fn validate_identity(&self, owner: &FrozenOwner, request: &HelperRequest) -> Result<()> {
-		let config = owner.ledger.configuration()?;
+	fn validate_identity(
+		&self,
+		owner: &impl OriginalReleaseOwner,
+		request: &HelperRequest,
+	) -> Result<()> {
+		let config = owner.ledger_configuration()?;
 		let expected_modules: BTreeMap<_, _> = config
 			.modules
 			.iter()
 			.map(|(name, row)| (name.clone(), row.sha256.clone()))
 			.collect();
-		if self.schema != RESULT_SCHEMA
-			|| self.subject_sha256 != owner.lease_subject.subject_sha256
-			|| self.collection_sha256 != owner.lease_subject.collection_sha256
-			|| self.worker_inventory_sha256 != owner.lease_subject.inventory_sha256
-			|| self.authority_sha256 != owner.lease_subject.authority_sha256
+		if self.schema != owner.helper_result_schema()
+			|| self.subject_sha256 != owner.lease_subject().subject_sha256
+			|| self.collection_sha256 != owner.lease_subject().collection_sha256
+			|| self.worker_inventory_sha256 != owner.lease_subject().inventory_sha256
+			|| self.authority_sha256 != owner.lease_subject().authority_sha256
 			|| self.lease_sha256 != request.lease_sha256
 			|| self.body_sha256 != request.body_sha256
 			|| self.job_sha256 != request.job_sha256
@@ -345,7 +377,7 @@ impl<Lease> HelperResult<Lease> {
 			|| self.recovered_original_update
 			|| self.process_launch_authorized
 			|| self.installed_release_deletion_authorized
-			|| self.config_sha256 != owner.ledger.config_sha256
+			|| self.config_sha256 != owner.ledger().config_sha256
 			|| self.helper_sha256 != config.helper.sha256
 			|| self.policy_image_sha256 != config.policy_image.sha256
 			|| self.policy_source_sha256 != config.policy_source.sha256
@@ -361,7 +393,11 @@ impl<Lease> HelperResult<Lease> {
 }
 
 impl HelperResult {
-	pub(crate) fn validate(&self, owner: &FrozenOwner, request: &HelperRequest) -> Result<()> {
+	pub(crate) fn validate(
+		&self,
+		owner: &impl OriginalReleaseOwner,
+		request: &HelperRequest,
+	) -> Result<()> {
 		self.validate_identity(owner, request)?;
 		if self.operation != "bind_first_owner"
 			|| self.status != "BOUND"
@@ -386,7 +422,11 @@ impl HelperResult {
 pub(crate) type HelperObservation = HelperResult<Option<RetainedLease>>;
 
 impl HelperResult<Option<RetainedLease>> {
-	fn validate_observation(&self, owner: &FrozenOwner, request: &HelperRequest) -> Result<()> {
+	fn validate_observation(
+		&self,
+		owner: &impl OriginalReleaseOwner,
+		request: &HelperRequest,
+	) -> Result<()> {
 		self.validate_identity(owner, request)?;
 		if request.operation != "observe"
 			|| self.operation != "observe"
@@ -521,13 +561,13 @@ pub(crate) fn observe_unpublished_owner<T>(
 }
 
 async fn invoke_helper(
-	owner: &FrozenOwner,
+	owner: &impl OriginalReleaseOwner,
 	host: &HostConfig,
 	request: &HelperRequest,
 	deadline: tokio::time::Instant,
 ) -> Result<String> {
-	let config = owner.ledger.configuration()?;
-	let seconds = owner.prepared.profile.timeout_seconds.min(15);
+	let config = owner.ledger_configuration()?;
+	let seconds = owner.helper_timeout_seconds();
 	if seconds == 0 {
 		bail!("original helper budget must be finite and nonzero");
 	}
@@ -550,12 +590,16 @@ async fn invoke_helper(
 	let remaining = deadline
 		.checked_duration_since(tokio::time::Instant::now())
 		.context("original private helper deadline expired before transport")?;
+	let transport = match owner.version() {
+		ReleaseVersion::LegacyV1 => TRANSPORT.to_owned(),
+		ReleaseVersion::NativeReadV2 => super::hia_native_read_sources::ledger_transport()?,
+	};
 	let output: TransportResult = super::ssh::run_isolated_python_json(
 		host,
-		TRANSPORT,
+		&transport,
 		&serde_json::json!({
-			"operation":operation,"config_path":owner.ledger.config_path,
-			"config_sha256":owner.ledger.config_sha256,"config_json":owner.ledger.config_json,
+			"operation":operation,"config_path":owner.ledger().config_path,
+			"config_sha256":owner.ledger().config_sha256,"config_json":owner.ledger().config_json,
 			"helper_path":config.helper.path,"helper_sha256":config.helper.sha256,
 			"request_json":String::from_utf8(canonical_lf(&serde_json::to_value(request)?)?)?,
 			"timeout_seconds":seconds
@@ -580,12 +624,12 @@ async fn invoke_helper(
 }
 
 pub(crate) async fn bind_first_owner(
-	owner: &FrozenOwner,
+	owner: &impl OriginalReleaseOwner,
 	host: &HostConfig,
 ) -> Result<HelperResult> {
 	let request = request(owner)?;
-	let deadline = tokio::time::Instant::now()
-		+ Duration::from_secs(owner.prepared.profile.timeout_seconds.min(15));
+	let deadline =
+		tokio::time::Instant::now() + Duration::from_secs(owner.helper_timeout_seconds());
 	let raw = invoke_helper(owner, host, &request, deadline).await?;
 	let result: HelperResult = decode_result(&raw)?;
 	result.validate(owner, &request)?;
@@ -593,7 +637,7 @@ pub(crate) async fn bind_first_owner(
 }
 
 pub(crate) async fn observe_original(
-	owner: &FrozenOwner,
+	owner: &impl OriginalReleaseOwner,
 	host: &HostConfig,
 	deadline: tokio::time::Instant,
 ) -> Result<HelperObservation> {

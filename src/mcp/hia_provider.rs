@@ -18,6 +18,14 @@ use super::hia_contract::{self, sha256, ContractView, MAX_WORKER_BYTES};
 use super::runtime::config::{runtime_config, valid_name, Platform, RuntimeConfig};
 use super::runtime::jobs::ProcessStartParams;
 
+#[path = "hia_legacy_observation.rs"]
+mod legacy_observation;
+pub use legacy_observation::LegacyObservationProfile;
+
+pub(super) fn validate_legacy_observation(config: &RuntimeConfig) -> Result<()> {
+	legacy_observation::validate_selection(config)
+}
+
 const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
@@ -170,7 +178,54 @@ pub enum SelfhostModuleProfile {
 	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 }
 
+/// Build-source support only. This does not observe an installed Worker or target.
+#[derive(Serialize)]
+pub(crate) struct ModuleSourceCapability {
+	profile: SelfhostModuleProfile,
+	available_in_current_source_pair: bool,
+	unavailable_reason: Option<&'static str>,
+	installed_identity_verified: bool,
+	target_probe_performed: bool,
+}
+
 impl SelfhostModuleProfile {
+	pub(crate) const ALL: [Self; 4] = [
+		Self::ClassicV9ObjectDevelopmentV1,
+		Self::ClassicV9NativeCoreObjectDevelopmentV1,
+		Self::ClassicV9GenerationalObjectDevelopmentV1,
+		Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+	];
+
+	fn current_source_unavailability(self) -> Option<&'static str> {
+		if hia_contract::C703_CONTRACT_SELECTED {
+			return Some("current_v9_modules_not_in_c703_contract");
+		}
+		match self {
+			Self::ClassicV9ObjectDevelopmentV1 | Self::ClassicV9NativeCoreObjectDevelopmentV1 => {
+				None
+			}
+			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
+				Some("missing_current_core_generational_module_producer")
+			}
+			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
+				Some("missing_current_core_generational_native_core_producer")
+			}
+		}
+	}
+
+	pub(crate) fn source_capabilities() -> [ModuleSourceCapability; 4] {
+		Self::ALL.map(|profile| {
+			let unavailable_reason = profile.current_source_unavailability();
+			ModuleSourceCapability {
+				profile,
+				available_in_current_source_pair: unavailable_reason.is_none(),
+				unavailable_reason,
+				installed_identity_verified: false,
+				target_probe_performed: false,
+			}
+		})
+	}
+
 	fn as_str(self) -> &'static str {
 		match self {
 			Self::ClassicV9ObjectDevelopmentV1 => "module-built-classic-v9-object-development-v1",
@@ -753,6 +808,12 @@ fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile)
 	if hia_contract::C703_CONTRACT_SELECTED {
 		bail!("the c703-native-v1 build contract does not admit v9 module operator profiles");
 	}
+	if let Some(reason) = profile
+		.selfhost_module_profile
+		.and_then(SelfhostModuleProfile::current_source_unavailability)
+	{
+		bail!("HIA module profile is unavailable in the current source pair: {reason}");
+	}
 	if config.host(&profile.host)?.execution_mode != super::runtime::config::ExecutionMode::Operator
 	{
 		bail!("HIA module compilation requires an explicit operator host");
@@ -982,6 +1043,25 @@ fn normalize_capture_path(
 	if arguments["source"]["kind"] != "path" {
 		return Ok(());
 	}
+	let selected = capture_path_identity(arguments, workdir, profile, config)?;
+	let host = config.host(&profile.host)?;
+	if !inside(&selected, &host.allowed_read_path_prefixes)
+		|| inside(&selected, &host.protected_path_prefixes)
+	{
+		bail!("HIA capture path is outside its fixed worker and artifact policy");
+	}
+	arguments["source"]["path"] = json!(selected);
+	Ok(())
+}
+
+/// Resolve only the original caller spelling; this opens no path. Current
+/// admission separately checks today's read policy before any capture effect.
+fn capture_path_identity(
+	arguments: &Value,
+	workdir: &Path,
+	profile: &HiaWorkerProfile,
+	config: &RuntimeConfig,
+) -> Result<String> {
 	let path = arguments["source"]["path"]
 		.as_str()
 		.context("artifact path missing")?;
@@ -1013,7 +1093,7 @@ fn normalize_capture_path(
 			)
 		}
 	};
-	let (name, host) = config
+	let (name, _) = config
 		.host_by_alias(&alias)
 		.context("HIA capture host is not configured")?;
 	if name != profile.host
@@ -1021,13 +1101,10 @@ fn normalize_capture_path(
 		|| port_explicit
 		|| !super::rea_provider::absolute_normal_path(&selected)
 		|| !inside(&selected, &profile.artifact_roots)
-		|| !inside(&selected, &host.allowed_read_path_prefixes)
-		|| inside(&selected, &host.protected_path_prefixes)
 	{
 		bail!("HIA capture path is outside its fixed worker and artifact policy");
 	}
-	arguments["source"]["path"] = json!(selected);
-	Ok(())
+	Ok(selected)
 }
 
 /// A request outside the selected Typed workspace's finite scope.
@@ -1041,6 +1118,14 @@ impl std::fmt::Display for TypedWorkspaceScopeError {
 }
 
 impl std::error::Error for TypedWorkspaceScopeError {}
+
+fn typed_workspace_import(arguments: &Value) -> bool {
+	arguments["change"]["kind"] == "import"
+		&& matches!(
+			arguments["change"]["format"].as_str(),
+			Some("core-workspace-json.v1" | "module-workspace-json.v1")
+		)
+}
 
 /// Reject known out-of-scope Typed operations before constructing a worker
 /// request or durable owner. The other build/profile paths retain their admission.
@@ -1063,10 +1148,7 @@ fn validate_typed_request_scope(
 				"HIA Typed workspace request does not admit execution or activation"
 			));
 		}
-		"hia_candidate"
-			if arguments["change"]["kind"] != "import"
-				|| arguments["change"]["format"] != "core-workspace-json.v1" =>
-		{
+		"hia_candidate" if !typed_workspace_import(arguments) => {
 			bail!(TypedWorkspaceScopeError(
 				"HIA Typed workspace request requires a canonical workspace import"
 			));
@@ -2147,8 +2229,7 @@ fn validate_result_bindings_with_contract(
 		bail!("HIA resource result changed its exact issued URI");
 	}
 	if tool == "hia_candidate" {
-		let workspace_import = arguments["change"]["kind"] == "import"
-			&& arguments["change"]["format"] == "core-workspace-json.v1";
+		let workspace_import = typed_workspace_import(arguments);
 		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
 			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
 		}
@@ -2365,7 +2446,7 @@ async fn execute_legacy(tool: &str, arguments: Value, workdir: &Path) -> Result<
 		Ok(prepared) => prepared,
 		Err(error) => return admission_failure(tool, &arguments, config, &error),
 	};
-	let original = crate::native::observe_request(prepared.params.clone()).await?;
+	let original = crate::native::observe_hia_request(prepared.params.clone()).await?;
 	let raw = match original {
 		Some(raw) => raw,
 		None => {
@@ -2413,7 +2494,13 @@ async fn observe_prepared_with_contract(
 ) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	match crate::native::observe_terminal_output_after_observation(
+		&prepared.params,
+		MAX_WORKER_BYTES,
+		&raw,
+	)
+	.await
+	{
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]
@@ -2603,6 +2690,12 @@ async fn execute_selected(
 /// operator manifest cannot change the old stdin, profile, host or effect.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
+	if let Some(prepared) = legacy_observation::prepare(config, tool, &arguments, workdir)? {
+		return legacy_observation::observe(prepared).await;
+	}
+	if config.hia_native_read.is_some() {
+		return super::hia_native_read_provider::execute(tool, arguments, config).await;
+	}
 	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
 	});
@@ -2623,6 +2716,19 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 		return admission_failure(tool, &arguments, config, &error);
 	}
 	execute_selected(tool, arguments, workdir, config, held).await
+}
+
+pub(super) fn tool_enabled(config: &RuntimeConfig, tool: &str) -> bool {
+	if !hia_contract::TOOLS.contains(&tool) {
+		return false;
+	}
+	match (&config.hia_worker, &config.hia_native_read) {
+		(Some(_), None) => true,
+		(None, Some(_)) => {
+			super::hia_native_read_contract::NativeReadSubjectV2::admit_tool(tool).is_ok()
+		}
+		_ => false,
+	}
 }
 
 #[cfg(test)]

@@ -1,0 +1,150 @@
+// Copyright 2026 Muvon Un Limited
+// Copyright 2026 TrillionniumFoundation
+// SPDX-License-Identifier: Apache-2.0
+//! Explicit private entry formats share one physical job publication path.
+
+use super::config::{HostConfig, RuntimeConfig};
+use super::hia_native_read_release::NativeReadAdmission;
+use super::hia_release_binding::{OriginalReleaseOwner, ReleaseVersion};
+use super::hia_release_owner::{Admission, Authority, OwnerLock};
+use super::hia_release_terminal_profile::{Capture, ManagerScope};
+use super::jobs::ProcessStartParams;
+use anyhow::{bail, Context, Result};
+use serde_json::{json, Value};
+use std::sync::Arc;
+
+#[derive(Debug)]
+pub(crate) enum SelectedAdmission {
+	Legacy(Arc<Admission>),
+	NativeRead(Arc<NativeReadAdmission>),
+}
+
+fn add_terminal<O: OriginalReleaseOwner>(
+	owner: &O,
+	lock: &OwnerLock,
+	request: &mut Value,
+	job_dir: &str,
+	unit: &str,
+) -> Result<()> {
+	if let Some(terminal) = owner.terminal() {
+		let bindings = super::hia_release_terminal::bindings(
+			owner,
+			lock.retained_original_sha256(owner)?,
+			job_dir.into(),
+			unit.into(),
+		)?;
+		request["hia_worker_terminal"] =
+			super::hia_release_terminal_profile::envelope(owner, &bindings)?;
+		request["hia_worker_terminal_sources"] =
+			super::hia_release_terminal_profile::source_bundle_for_version(
+				terminal,
+				owner.version(),
+			)?;
+	}
+	Ok(())
+}
+
+impl SelectedAdmission {
+	pub(crate) fn version(&self) -> ReleaseVersion {
+		match self {
+			Self::Legacy(_) => ReleaseVersion::LegacyV1,
+			Self::NativeRead(_) => ReleaseVersion::NativeReadV2,
+		}
+	}
+	pub(crate) fn params(&self) -> &ProcessStartParams {
+		match self {
+			Self::Legacy(owner) => &owner.prepared.params,
+			Self::NativeRead(owner) => &owner.prepared.params,
+		}
+	}
+	pub(crate) fn terminal(&self) -> Option<&Capture> {
+		match self {
+			Self::Legacy(owner) => owner.terminal.as_ref(),
+			Self::NativeRead(owner) => owner.terminal.as_ref(),
+		}
+	}
+	pub(crate) fn manager_scope(&self) -> Option<ManagerScope> {
+		self.terminal()
+			.and_then(|terminal| terminal.selection.profile.manager_scope())
+	}
+	pub(crate) fn validate_authority(&self, config: &RuntimeConfig) -> Result<()> {
+		let (actual, expected) = match self {
+			Self::Legacy(owner) => (&owner.authority, Authority::capture(config)?),
+			Self::NativeRead(owner) => {
+				let profile = config
+					.hia_native_read
+					.as_ref()
+					.context("native Read selection absent")?;
+				(
+					&owner.authority,
+					Authority::capture_for(config, &profile.host, &profile.state_root)?,
+				)
+			}
+		};
+		if actual != &expected {
+			bail!("selected entry differs from its original configured authority");
+		}
+		Ok(())
+	}
+	pub(crate) fn persist_first_owner(&self, job_id: &str) -> Result<()> {
+		match self {
+			Self::Legacy(owner) => owner.persist_first_owner(job_id),
+			Self::NativeRead(owner) => owner.persist_first_owner(job_id),
+		}
+	}
+	pub(crate) fn bind_and_persist_native_lease(
+		&self,
+		job_id: &str,
+		handle: &tokio::runtime::Handle,
+		host: &HostConfig,
+	) -> Result<()> {
+		match self {
+			Self::Legacy(owner) => owner.bind_and_persist_native_lease(job_id, handle, host),
+			Self::NativeRead(owner) => owner.bind_and_persist_native_lease(job_id, handle, host),
+		}
+	}
+	pub(crate) fn bind_launch(
+		&self,
+		request: &mut Value,
+		job_id: &str,
+		job_dir: &str,
+		unit: &str,
+	) -> Result<()> {
+		request["hia_worker_cgroup_protocol"] = json!(1);
+		match self {
+			Self::Legacy(admission) => {
+				request["hia_worker_release"] = serde_json::to_value(&admission.capture)?;
+				let owner = admission.frozen(job_id)?;
+				add_terminal(&owner, &admission.lock, request, job_dir, unit)
+			}
+			Self::NativeRead(admission) => {
+				request["hia_worker_release"] = serde_json::to_value(&admission.capture)?;
+				let owner = admission.frozen(job_id)?;
+				add_terminal(&owner, &admission.lock, request, job_dir, unit)
+			}
+		}
+	}
+	pub(crate) fn launch_code(&self, original_start: &str) -> Result<String> {
+		let (entry, start) = match self.version() {
+			ReleaseVersion::LegacyV1 => (
+				include_str!("hia_worker_entry.py").to_owned(),
+				original_start.to_owned(),
+			),
+			ReleaseVersion::NativeReadV2 => (
+				super::hia_native_read_sources::entry_bundle()?,
+				super::hia_native_read_sources::start_code(original_start)?,
+			),
+		};
+		let start = if let Some(scope) = self.manager_scope() {
+			super::hia_release_terminal_profile::manager_launch_code_for(&start, scope)?
+		} else {
+			start
+		};
+		Ok(format!(
+			"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
+			serde_json::to_string(&entry)?,
+			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
+			start
+		))
+	}
+}

@@ -3,31 +3,57 @@ name: HIA common candidate native integration
 on:
   push:
     branches:
+      - main
       - 'codex/hia-native-helper-runtime-*'
       - 'codex/hia-three-loop-*'
   pull_request:
     paths:
-      - 'src/mcp/hia_*'
+      # Shared Runtime owners and all active selectors belong to this source pair.
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_scalar_call_mcp_integration.py'
+      - 'tests/hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/test_hia_explicit_product_integration.py'
       - '.github/workflows/hia-common-native-integration.yml'
+      - '.github/workflows/hia-audited-candidate-integration.yml'
+      - '.github/workflows/hia-explicit-product-integration.yml'
+      - '.github/workflows/hia-source-pair-integration.yml'
+      - '.github/workflows/hia-arm64-retained-subjects.yml'
   workflow_dispatch:
+  workflow_call:
+    inputs:
+      ubuntu_22_04:
+        description: Run the unchanged qualification on the independent Ubuntu 22.04 lane
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: 'd0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8'
+  HEPTA_SOURCE_SHA: '82624c4070a947982595e49b49d1a428675f6dd0'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
   PYTHONDONTWRITEBYTECODE: '1'
+  HIA_LLVM_CODENAME: ${{ inputs.ubuntu_22_04 && 'jammy' || 'noble' }}
 
 jobs:
   common-native:
     name: Fixed candidate cold, language, MCP and native lease integration
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     timeout-minutes: 45
     steps:
       - name: Checkout exact Runtime candidate
@@ -73,11 +99,19 @@ jobs:
         id: dependencies
         run: |
           set -euo pipefail
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_CODENAME" = "$HIA_LLVM_CODENAME"
+          printf '%s\n' "ID=$ID" "VERSION_ID=$VERSION_ID" "VERSION_CODENAME=$VERSION_CODENAME" \
+            "ImageOS=${ImageOS-}" "ImageVersion=${ImageVersion-}" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" \
+            > "$RUNNER_TEMP/hia-common-stage/hosted-platform.txt"
+          uname -a >> "$RUNNER_TEMP/hia-common-stage/hosted-platform.txt"
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
           fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
           test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
           sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
-          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/%s/ llvm-toolchain-%s-20 main\n' \
+            "$HIA_LLVM_CODENAME" "$HIA_LLVM_CODENAME" | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
           sudo apt-get update
           sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
           printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
@@ -91,6 +125,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
+          python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/existing-dev-source-tests.log"
 
       - name: Install pinned Runtime toolchain
         run: |

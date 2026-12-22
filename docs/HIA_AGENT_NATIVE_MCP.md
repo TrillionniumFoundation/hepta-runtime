@@ -117,27 +117,58 @@ execution/terminal-consumer authority.
 
 ## Complete source producer and current catalog
 
+### Current source selection
+
 The selected Hepta source is
-[`d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`](https://github.com/TrillionniumFoundation/Hepta/commit/d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8).
-Runtime embeds its exact 451,075-byte default catalog:
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+[`82624c4070a947982595e49b49d1a428675f6dd0`](https://github.com/TrillionniumFoundation/Hepta/commit/82624c4070a947982595e49b49d1a428675f6dd0).
+Runtime embeds its exact 451,842-byte default catalog:
+`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
-The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
+The active common, audited, explicit product and ARM workflows and both
+execution drivers select this same revision. The Runtime half is the exact
+candidate commit recorded by each original qualification. The source-pair
+record retains both complete Git trees, the executable, matching cold and
+ordinary MCP owners. Installed identity and recovery come from the actual
+selected installation. See [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
 
-The v2 increment adds `hia-asm.v2` to the `hia_candidate` import-format enum.
-The other input alternatives and complete output schemas retain their prior
-values. The exact preceding `6b6800…5e18` catalog is now an observation-only
-view for already retained original owners; it cannot admit new work.
-The earlier complete-source increment from `967184…e771` to `4a5af01c…98abf` added three
-descriptions for that finite route; those definitions remain intact. The current
-scalar-call execution increment added the evaluate/adopt descriptions and optional
-execution marker with mutual exclusion from the selfhost execution marker.
-The current increment adds the scalar-call Core equivalence method and its
-baseline/claim/checker constraints in three verification result branches. The
-preceding 440,719-byte EBE catalog remains an exact retained-owner view; its
-original scalar and complete-source selections remain observable.
+### Catalog behavior and retained observations
+
+The current increment adds `module-workspace-json.v1` to the explicit Typed
+workspace import and describes its native graph, admitted Core, original wrapper,
+deterministic old-wire projection and separately retained contract receipt.
+Runtime checks the same selected Typed profile before dispatch and when accepting
+a completed candidate. The other eleven tools, every result schema and every
+annotation retain their exact prior values. This import grants no execution or
+activation authority. The separate `c703-native-v1` family is unchanged.
+
+The preceding 451,075-byte `28673d…be2f` catalog is retained byte for byte as
+`hia_tool_catalog_retained_28673_v1.json`. Only a complete original owner may
+select that observation view. It keeps its original Typed, complete-source,
+scalar-call and Core-equivalence capabilities, including `hia-asm.v2` imports,
+but cannot acquire module imports or admit a fresh request under its old pin.
+
+The previous surface syntax increment added `hia-asm.v2`; it normalizes to the
+existing Core representation and canonical `hia-asm.v1` output without selecting
+an optimizer or granting execution authority. The separate C703 family continues
+to reject v2 assembly and module workspace imports.
+
+The preceding 451,039-byte `6b6800…5e18` catalog is retained byte for byte as
+`hia_tool_catalog_retained_6b68_v1.json`. Only an already bound original owner
+may use that view. It keeps its original Typed, complete-source, scalar-call
+execution and Core-equivalence result observations. It does not admit fresh
+requests or v2 input, and does not transfer a historical qualification to this
+source pair.
+
+The earlier complete-source increment from `967184…e771` to `4a5af01c…98abf`
+added three descriptions for that finite route; those definitions remain intact.
+The scalar-call execution increment added the evaluate/adopt descriptions and
+optional execution marker with mutual exclusion from the selfhost execution
+marker. The subsequent `6b6800…5e18` increment added the scalar-call Core
+equivalence method and its baseline/claim/checker constraints in three
+verification result branches. The 440,719-byte EBE catalog remains an exact
+retained-owner view with its original scalar and complete-source selections.
 See [the explicit scalar-call profile](HIA_SCALAR_CALL_EXECUTION_MCP.md) and
 [its administrator example](../config/hia-worker-scalar-call-execution.example.json).
 Only `hia_emit` and `hia_verify` result schemas gain the explicit
@@ -382,6 +413,99 @@ Object production does not extend the MCP verifier's independent Safe Core
 machine-proof range. That existing entry remains the advertised v1 shared-image
 profile; a selfhost object or a build receipt does not become an independent
 machine proof merely because emission completed.
+
+## Explicit current v9 module producer
+
+The operator can select the current-source module compiler with
+`hia_worker.selfhost_module_profile:
+"module-built-classic-v9-object-development-v1"`. Both
+`selfhost_compiler_manifest` and `selfhost_compiler_sha256` are required and
+refer to the exact outer `module-manifest.json` bytes of the
+`hepta.audit.current-v9-module-worker-installation.v1` installation. The
+existing absolute-path, read-policy, protected-root and mutable-state checks
+apply. The installed worker separately validates the closed source inventory,
+native images, internal compiler manifest and original build evidence.
+
+Discover the worker identities using the same three fixed selections that
+the runtime forwards:
+
+```sh
+python3 -B -E -s -m hepta.hia_agent_worker \
+  --installation-manifest \
+  --selfhost-module-profile module-built-classic-v9-object-development-v1 \
+  --selfhost-compiler-manifest /srv/hepta-install/module-manifest.json \
+  --selfhost-compiler-sha256 ACTUAL_LOWERCASE_MANIFEST_SHA256
+```
+
+Use the returned worker, backend and catalog pins for this installation.
+The value is an administrator field and cannot be supplied in tool arguments.
+It is omitted from serialized profiles when absent, preserving existing
+request identities. Selecting it changes the profile and request digests
+while retaining the existing mutation-key conflict and original-job rules.
+The frozen v5 module value is not an alias for this current v9 installation.
+
+This producer accepts its declared v8/v9 Core domain and canonical `object`
+emission. Completed emission retains `codegen_backend: "hia-selfhost"`,
+`linker_used: false`, `native_execution_observed: false` and `adopted: false`.
+It excludes helper bundles, other producer selections, Worker releases and
+all delivery or execution overrides, including partial configurations.
+Evaluation, adoption, rollback and slot observation remain refused for this
+profile; an otherwise valid completed report cannot grant those operations.
+The separately built `c703-native-v1` contract does not admit this new profile.
+
+The ordinary worker protocol and tool catalog remain unchanged. Actual Rust
+MCP delivery requires its own source-bound integration qualification after
+the exact Core installation is built. Passing a local worker call does not
+establish that qualification or replace the hosted protocol and persistence.
+
+## Current v9 module producer with native Core admission
+
+The distinct operator profile
+`module-built-classic-v9-native-core-object-development-v1` composes the
+current v9 module producer with the existing HIA primitive Core admission
+owner. `selfhost_compiler_manifest` and `selfhost_compiler_sha256` identify
+its outer `module-core-manifest.json`, whose schema is
+`hepta.audit.current-v9-module-native-core-installation.v1`. The outer
+manifest retains the original module installation and its source-built
+Core image. It selects exactly one internal helper bundle.
+
+Discover the actual installation using the same worker command as above,
+with this new profile and the exact outer composition path and digest.
+The returned `native_helpers_sha256` is the hash of the selected internal
+`core-helpers.json`. Configure it as the additional operator reply pin
+`hia_worker.selfhost_module_native_helpers_sha256`, alongside the returned
+worker, backend and catalog identities. This field is mandatory only for
+the native Core composition and is refused for every other profile.
+
+The reply pin does not select another helper. Runtime forwards no extra
+helper CLI argument; the pinned outer composition determines the only
+helper that the worker can select. Separate `native_helpers_manifest` or
+`native_helpers_sha256` operator fields remain refused, including partial
+selections. Runtime requires the actual internal helper digest in every
+worker terminal report, every verification checker installation, and the
+proof native-selection identity. Omitted, changed or foreign values refuse
+the report instead of discarding the helper field.
+
+Omitting this new selection and reply pin preserves existing serialized
+profile bytes and command arguments. Changing the reply pin changes the
+original profile and request digests while keeping the mutation key: the
+existing original-job rules detect conflicting reuse. Neither field can
+be supplied as a public tool argument, and the `c703-native-v1` contract
+continues to refuse current v9 module profiles.
+
+The worker records a completed HIA Core entry for the exact canonical
+program bytes; a selected manifest or an earlier observation is not a new
+admission execution. Durable replay retains the original observation.
+The HIA owner checks primitive declarations and bodies. Strict decoding,
+normalization, bounded source snapshots, `VerifiedProgram` custody,
+process ownership, artifact publication and the worker journal remain
+hosted responsibilities.
+
+Emission stays canonical object-only, with no linker, generated-target
+execution or adoption. Evaluation, adoption, rollback and slot observation
+remain refused. Actual source-bound Core, worker, Rust and ordinary MCP
+qualification is required for this composition; the earlier module-only
+profile's results do not qualify it.
 
 ## Explicit scalar shared producer
 
@@ -1113,3 +1237,40 @@ own sources and scopes. Source tests in
 `tests/test_hia_slot_status_mcp_integration.py` exercise hostile data and refusal
 controls without executing their synthetic images; passing them does not
 qualify the actual native MCP scene or deploy a worker.
+
+The retained 451,356-byte `b23e18…5bee` catalog remains a closed view for
+observing its complete original owners. The current catalog adds the explicitly
+selected v4 ARM64 position-aware output profile; the retained v3 ARM producer
+qualification keeps its original six owners, inputs, limits and consumers.
+Neither source selection inherits an earlier execution result.
+
+## Explicit independent M3 source pair
+
+The retained M3 qualification selects Runtime
+529d2c1d53226b6670feed6e841ea777924a68cb and Core
+cc9c4ec0951037cf42123b6fa5330b38af5534c4. Its source-pair bytes are preserved
+in config/hia-m3-cc9-source-pair.json. The independent
+hia-m3-generational-source-pair.yml workflow checks those original bytes
+after checking out the exact Runtime, then runs the original 60-minute chain:
+all 19 generation stages and 175 calls, the controlled 16-call interruption,
+fresh 16-call installation, actual Worker objects and original Rust MCP
+observer. Every original catalog, source, owner, recovery and refusal check
+remains in that chain. Its record identifies both the dispatcher commit and
+the different Runtime commit actually built and invoked.
+
+The current default Core 82624c4070a947982595e49b49d1a428675f6dd0 has no
+generational Worker CLI profile or M3 generation installation tools. Its
+default catalog is 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
+The independent cc9 catalog remains
+28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f.
+Retaining the explicit Runtime M3 selector does not make that route available
+under the current Core. The effective configuration reports the same closed
+module-profile support registry used by request admission: M3 is unavailable
+because the current Core generational producer is missing. Configuration and
+request preparation refuse that selection before target or path observation.
+The registry records source support only, with no installation or target probe.
+A missing or mismatched selection must refuse; an old
+catalog's retained-owner view cannot admit a new M3 request. Integrating M3
+into the current Core/Runtime product pair remains an unqualified separate
+task requiring new matching source, installation and MCP evidence.
+
