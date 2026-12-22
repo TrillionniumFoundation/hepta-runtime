@@ -170,6 +170,25 @@ or `0444` and directory mode `0500`. Internal relative links are retained;
 escaping, dangling, cyclic and special filesystem entries are refused. Owned
 output-parent descriptors remain bound to their original path, owner and mode.
 
+Each copied regular file also retains its observed source modification time to
+nanosecond precision. Preparation sets this time through the already-open private
+file descriptor, checks its readback and requires the same time in the complete
+copy comparison. Source files, cached bytecode contents and protected modes are
+unchanged by this metadata preservation.
+
+This matters for timestamp-based standard-library bytecode caches. Python `-B`
+prevents cache writes but still reads a valid existing cache. Copying identical
+`.py` and `.pyc` bytes while changing the source modification time can invalidate
+that cache and force source compilation in every fresh isolated child. The copy
+preserves the original cache applicability; it does not regenerate bytecode or
+make a previously stale cache valid. The source controls run a genuine timestamp
+cache in a fresh `-I -S -B` interpreter while refusing source compilation. They
+also retain stale-timestamp and source-size-mismatch refusals, reject nanosecond
+metadata drift and fail if the descriptor timestamp update is ignored. The
+pre-existing prefix, identity, loader and refusal controls remain unchanged.
+These controls do not establish the cache-header mode of every historical file,
+attribute an entire earlier cold timeout to this defect, or qualify a new pair.
+
 The supplied Linux x86-64 shared Python can contain an absolute `DT_RUNPATH`
 pointing back to the shared toolcache. For that layout, preparation derives only
 the selected private executable's single `DT_RPATH` or `DT_RUNPATH` string from

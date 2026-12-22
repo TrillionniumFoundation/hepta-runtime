@@ -37,6 +37,9 @@ REQUEST_FIELDS = frozenset({"schema", "runtime", "runtime_source", "hepta", "sou
     "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
     "config_path", "config_sha256", "source_manifest_sha256", "preparation_path",
     "preparation_sha256", "selection", "installation", "cold_report", "cold_report_sha256"})
+OBSERVATION_FIELDS = frozenset({"schema", "target", "directory", "source_sha256", "files",
+    "agent_socket", "socket_parent", "preparation_elapsed_ns"})
+OBSERVATION_FILES = frozenset({"ssh_config", "known_hosts", "profile.json"})
 OWNER_FIELDS = frozenset({"execution_mode", "system_jobctl", "id", "host", "ssh_target",
     "unit", "remote_job_dir", "executable", "args", "cwd", "env_keys", "created_unix_ms",
     "idempotency_key", "request_fingerprint", "request_digest", "launch_state", "launch_error"})
@@ -54,6 +57,89 @@ FIXED = ("report.json", "original-cold-report.json", PREPARATION) + tuple(
 
 def require(condition, message):
     route.require(condition, message)
+
+
+def public_path(value):
+    require(type(value) is str and re.fullmatch(r"/[A-Za-z0-9_./-]+", value)
+            and str(Path(value)) == value and ".." not in Path(value).parts,
+            "canonical public observation path required")
+    return Path(value)
+
+
+def observation_identity(value, length, mode, uid=None):
+    require(type(value) is list and len(value) == length
+            and all(type(item) is int and 0 <= item < 1 << 128 for item in value)
+            and value[4] < 1 << 32
+            and stat.S_IFMT(value[4]) == mode and (uid is None or value[2] == uid),
+            "closed public observation identity required")
+
+
+def admit_public_observation(binding, request):
+    """Retain public metadata without reopening a closed agent or private inputs.
+
+    Live profile admission belongs to the original producer. Custody checks the
+    closed metadata shape and its request/source/capture joins only; it neither
+    loads the SSH files nor revalidates a socket after the original cleanup.
+    """
+    require(type(binding) is dict and set(binding) == OBSERVATION_FIELDS
+            and binding["schema"] == "hepta.qualification.disposable-observation-selection.v1",
+            "closed public observation selection required")
+    match = (re.fullmatch(r"ssh://([A-Za-z0-9_-]{1,64})@127\.0\.0\.1:([1-9][0-9]{0,4})",
+                         binding["target"]) if type(binding["target"]) is str else None)
+    require(match is not None and match[1] != "root" and 1024 <= int(match[2]) <= 65535,
+            "original non-root loopback observation target required")
+    source = "tests/hia_ssh_observation_profile.py"
+    require(binding["source_sha256"] == route.PINS["runtime"][source]
+            and type(request["qualification_sources"]) is dict
+            and request["qualification_sources"].get(source) == binding["source_sha256"],
+            "original observation source pin required")
+    require(type(binding["preparation_elapsed_ns"]) is str
+            and re.fullmatch(r"[0-9]{1,39}", binding["preparation_elapsed_ns"]),
+            "bounded original preparation duration required")
+
+    def directory(record, expected=None, uid=None):
+        require(type(record) is dict and set(record) == {"path", "identity"},
+                "closed public observation directory required")
+        path = public_path(record["path"])
+        observation_identity(record["identity"], 5, stat.S_IFDIR, uid)
+        require(stat.S_IMODE(record["identity"][4]) == 0o700
+                and (expected is None or path == expected), "original private directory metadata differs")
+        return path, record["identity"][2]
+
+    output = public_path(request["output"])
+    require(len(output.parents) >= 2, "public target output requires its original parent")
+    root = output.parents[1]
+    profile, uid = directory(binding["directory"], root / "observation-ssh")
+    socket_parent, _ = directory(binding["socket_parent"], uid=uid)
+    require(re.fullmatch(r"/tmp/hio-[A-Za-z0-9_]+", str(socket_parent)),
+            "original temporary socket parent required")
+    agent = binding["agent_socket"]
+    require(type(agent) is dict and set(agent) == {"path", "identity", "parent"},
+            "closed public agent socket metadata required")
+    private, _ = directory(agent["parent"], public_path(request["private"]).parent, uid)
+    require(public_path(agent["path"]) == private / "agent.sock", "original agent socket path differs")
+    observation_identity(agent["identity"], 9, stat.S_IFSOCK, uid)
+    require(type(binding["files"]) is dict and set(binding["files"]) == OBSERVATION_FILES,
+            "closed public observation file set required")
+    for name, record in binding["files"].items():
+        require(type(record) is dict and set(record) == {"path", "identity", "bytes", "sha256"}
+                and public_path(record["path"]) == profile / name,
+                "closed public observation file metadata required")
+        observation_identity(record["identity"], 9, stat.S_IFREG, uid)
+        require(stat.S_IMODE(record["identity"][4]) == 0o600 and record["identity"][5] == 1
+                and type(record["bytes"]) is int and 0 < record["bytes"] <= 256 << 10
+                and record["identity"][6] == record["bytes"]
+                and type(record["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", record["sha256"]),
+                "bounded original observation file identity required")
+
+
+def admit_public_request(raw):
+    value = route.document(raw)
+    require(type(value) is dict and set(value) in (REQUEST_FIELDS, REQUEST_FIELDS | {"observation_ssh"}),
+            "closed public producer request")
+    if "observation_ssh" in value:
+        admit_public_observation(value["observation_ssh"], value)
+    return value
 
 
 def expected_owner_arguments(request, preparation):
@@ -91,6 +177,7 @@ def admit_owner_shape(raw, ident, request, preparation):
             and owner["launch_state"] == "launched" and owner["launch_error"] is None
             and type(owner["ssh_target"]) is str
             and re.fullmatch(r"ssh://[A-Za-z0-9_.-]{1,64}@127\.0\.0\.1:[0-9]{1,5}", owner["ssh_target"])
+            and ("observation_ssh" not in request or owner["ssh_target"] == request["observation_ssh"]["target"])
             and type(owner["idempotency_key"]) is str
             and re.fullmatch(r"hia-agent-[0-9a-f]{64}", owner["idempotency_key"])
             and type(owner["request_digest"]) is str
@@ -288,10 +375,7 @@ def retain(export_output, output, identity, pair):
 
     for name in FIXED:
         # Public producer requests contain paths and digests, never an env map.
-        def public_request(raw):
-            value = route.document(raw)
-            require(type(value) is dict and set(value) == REQUEST_FIELDS, "closed public producer request")
-        keep(name, public_request if name.startswith("requests/") else None)
+        keep(name, admit_public_request if name.startswith("requests/") else None)
 
     def retained_raw(name):
         require(report["files"].get(name, {}).get("state") == "retained", "original bytes unavailable")
@@ -384,6 +468,8 @@ def retain(export_output, output, identity, pair):
                     and capture["lanes"] == 3 and capture["objects"] == 11 and capture["cases"] == 868
                     and capture["request_sha256"] == report["files"]["requests/" + label + ".json"]["sha256"]
                     and capture["sources"] == request["sources"]
+                    and capture.get("observation_ssh") == request.get("observation_ssh")
+                        == retained_json("report.json").get("observation_ssh")
                     and stdout["report_sha256"] == summary["original_capture_sha256"]
                         == report["files"][prefix + "capture.json"]["sha256"],
                     "original terminal does not bind the complete target capture")

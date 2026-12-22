@@ -87,6 +87,28 @@ identifies `macos-15` as ARM64. The job independently requires observed
 `hw.optional.arm64 == 1`, and runner OS/architecture metadata. The existing
 Apple SDK path and version are observed; its full tree is not claimed hashed.
 
+### Original observation custody
+
+The public capture retainer accepts the explicitly selected observation binding
+as an optional, closed field in the original producer request. Its original
+request bytes remain unchanged. The binding's source pin, non-root loopback
+target, bounded directory/socket/file metadata and exact public path relations
+are checked before copying. Unknown nested fields, private environment maps,
+foreign source pins and malformed metadata are refused. The complete original
+target capture and exporter report must carry the identical binding, and each
+indexed Worker must retain that same SSH destination. Custody does not reopen
+private SSH inputs or a socket already removed by the original cleanup.
+
+This fixes the retention failure in the original Runtime `d4058e54` run
+[51137837004](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/51137837004):
+both target producers published their 22 objects, but the previous closed
+request schema rejected the newly added `observation_ssh` field in both public
+requests. The original run retained 33 files and no indexed Worker files, so
+its subsequent native consumer correctly did not run. The original failure is
+preserved. The successor must complete its own unchanged producer, full
+retention and native consumer gates; accepting the original request metadata
+alone does not requalify that failed run.
+
 ### Independent Ubuntu 22.04 producer and Mac consumer
 
 The same workflow body accepts a closed `ubuntu_22_04` boolean for the

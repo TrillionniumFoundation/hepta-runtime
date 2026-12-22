@@ -437,6 +437,13 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
                     rows[full] = read_regular(fd, name, observed, deadline, output)
                     if output is not None:
                         os.fchmod(output, 0o555 if observed.st_mode & 0o111 else 0o444)
+                        # Timestamp-based .pyc files still validate their .py
+                        # mtime under -B. Preserve the observed source timestamp
+                        # on this already-bound private descriptor so unchanged
+                        # copied caches do not force source compilation per child.
+                        os.utime(output, ns=(observed.st_atime_ns, observed.st_mtime_ns))
+                        require(os.fstat(output).st_mtime_ns == observed.st_mtime_ns,
+                                "private prefix modification time differs")
                 finally:
                     if output is not None:
                         os.close(output)
@@ -516,6 +523,8 @@ def compare_copy(source, destination):
         if old["kind"] == "file":
             require((old["bytes"], old["sha256"]) == (new["bytes"], new["sha256"]),
                     "private prefix bytes differ")
+            require(old["identity"]["st_mtime_ns"] == new["identity"]["st_mtime_ns"],
+                    "private prefix modification time differs")
             expected = 0o555 if old["identity"]["st_mode"] & 0o111 else 0o444
             require(stat.S_IMODE(new["identity"]["st_mode"]) == expected,
                     "private prefix executable mode differs")

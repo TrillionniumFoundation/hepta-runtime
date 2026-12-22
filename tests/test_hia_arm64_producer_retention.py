@@ -535,6 +535,144 @@ class RetentionControls(unittest.TestCase):
             retention.retain(self.export, self.export / "sub", self.identity, self.pair)
 
 
+class ObservationRetentionControls(unittest.TestCase):
+    setUp = RetentionControls.setUp
+    put = RetentionControls.put
+    run_retention = RetentionControls.run_retention
+    owner_name = RetentionControls.owner_name
+
+    def select_observation(self):
+        def directory(path):
+            return {"path": str(path), "identity": [1, 2, 1001, 1001, 0o40700]}
+        profile = self.export / "observation-ssh"
+        private = self.export.with_name("export.private")
+        binding = {"schema": "hepta.qualification.disposable-observation-selection.v1",
+            "target": "ssh://runner@127.0.0.1:2222", "directory": directory(profile),
+            "source_sha256": route.PINS["runtime"]["tests/hia_ssh_observation_profile.py"],
+            "socket_parent": directory("/tmp/hio-original"), "preparation_elapsed_ns": "1",
+            "agent_socket": {"path": str(private / "agent.sock"), "parent": directory(private),
+                "identity": [1, 3, 1001, 1001, 0o140600, 1, 0, 1, 1]},
+            "files": {name: {"path": str(profile / name), "bytes": 1, "sha256": "a" * 64,
+                "identity": [1, 4, 1001, 1001, 0o100600, 1, 1, 1, 1]}
+                for name in retention.OBSERVATION_FILES}}
+        self.put("report.json", {"observation_ssh": binding})
+        for label in self.requests:
+            request = self.requests[label]
+            request["observation_ssh"] = deepcopy(binding)
+            request["qualification_sources"] = {
+                "tests/hia_ssh_observation_profile.py": binding["source_sha256"]}
+            raw = self.put("requests/" + label + ".json", request)
+            name = "targets/" + label + "/capture.json"
+            capture = route.document((self.export / name).read_bytes())
+            capture.update(request_sha256=route.digest(raw), observation_ssh=deepcopy(binding))
+            self.put_capture(label, capture)
+        return binding
+
+    def put_capture(self, label, capture):
+        prefix = "targets/" + label + "/"
+        raw = self.put(prefix + "capture.json", capture)
+        self.put(prefix + "producer-summary.json", {"original_capture_sha256": route.digest(raw)})
+        self.put(prefix + "producer.stdout.json", {"report_sha256": route.digest(raw)})
+
+    def test_selected_public_binding_retains_exact_requests_without_private_reads(self):
+        binding = self.select_observation()
+        before = {name: (self.export / name).read_bytes() for name in retention.FIXED}
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_retention()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertEqual([v["original_workers_retained"] for v in result["targets"].values()], [3, 3])
+        for name, raw in before.items():
+            self.assertEqual((self.output / name).read_bytes(), raw)
+        self.assertTrue(all(call.args[0].is_relative_to(self.export)
+                            or call.args[0].is_relative_to(self.output) for call in reader.call_args_list))
+        self.assertFalse(Path(binding["agent_socket"]["path"]).exists())
+        self.assertFalse(result["processes_started_observed_or_signalled"])
+        self.assertFalse(result["producer_qualification_accepted"])
+
+    def test_private_or_unknown_nested_fields_are_not_copied(self):
+        self.select_observation()
+        original = self.requests["macos"]
+        containers = [(), ("observation_ssh",), ("observation_ssh", "directory"),
+            ("observation_ssh", "agent_socket"), ("observation_ssh", "agent_socket", "parent"),
+            ("observation_ssh", "files"), ("observation_ssh", "files", "profile.json")]
+        for index, path in enumerate(containers):
+            with self.subTest(path=path):
+                self.output = self.root / ("refused-private-%d" % index)
+                request = deepcopy(original)
+                target = request
+                for key in path:
+                    target = target[key]
+                target["private_environment"] = {"SECRET": "never-copy-this-private-sentinel"}
+                self.put("requests/macos.json", request)
+                result = self.run_retention()
+                self.assertEqual(result["files"]["requests/macos.json"]["state"], "unavailable")
+                self.assertFalse((self.output / "requests/macos.json").exists())
+                self.assertNotIn(b"never-copy-this-private-sentinel", (self.output / "retention.json").read_bytes())
+
+    def test_malformed_or_foreign_public_binding_refuses(self):
+        self.select_observation()
+        original = self.requests["macos"]
+        mutations = [
+            lambda r: r.update(output="/"),
+            lambda r: r["observation_ssh"].update(target="ssh://root@127.0.0.1:2222"),
+            lambda r: r["observation_ssh"].update(target="ssh://runner@192.0.2.1:2222"),
+            lambda r: r["observation_ssh"].update(source_sha256="0" * 64),
+            lambda r: r.update(qualification_sources={}),
+            lambda r: r["observation_ssh"]["directory"].update(path="/tmp/foreign"),
+            lambda r: r["observation_ssh"]["socket_parent"].update(path="/tmp/hio-a/../b"),
+            lambda r: r["observation_ssh"]["agent_socket"].update(path="/tmp/foreign.sock"),
+            lambda r: r["observation_ssh"]["files"]["ssh_config"].update(bytes=True),
+            lambda r: r["observation_ssh"]["files"]["ssh_config"]["identity"].__setitem__(4, 1 << 120),
+            lambda r: r["observation_ssh"]["files"]["ssh_config"]["identity"].__setitem__(2, 1002),
+            lambda r: r["observation_ssh"].update(preparation_elapsed_ns="1" * 40),
+        ]
+        for index, mutate in enumerate(mutations):
+            with self.subTest(index=index):
+                request = deepcopy(original)
+                mutate(request)
+                with self.assertRaises(RuntimeError):
+                    retention.admit_public_request(route.wire(request))
+
+    def test_capture_or_export_cannot_substitute_an_observation_binding(self):
+        self.select_observation()
+        original_capture = route.document((self.export / "targets/macos/capture.json").read_bytes())
+        for index, changed in enumerate(("capture", "export", "absent-capture")):
+            with self.subTest(changed=changed):
+                self.output = self.root / ("refused-binding-%d" % index)
+                self.select_observation()
+                if changed == "export":
+                    self.put("report.json", {"observation_ssh": {}})
+                else:
+                    capture = deepcopy(original_capture)
+                    if changed == "capture":
+                        capture["observation_ssh"]["preparation_elapsed_ns"] = "2"
+                    else:
+                        del capture["observation_ssh"]
+                    self.put_capture("macos", capture)
+                result = self.run_retention()
+                self.assertEqual(result["status"], "INCOMPLETE")
+                self.assertEqual(result["targets"]["macos"]["original_workers_retained"], 0)
+
+    def test_indexed_worker_cannot_switch_selected_observation_destination(self):
+        self.select_observation()
+        name = self.owner_name()
+        owner = route.document((self.export / name).read_bytes())
+        owner["ssh_target"] = "ssh://runner@127.0.0.1:3333"
+        # Even a recomputed terminal digest cannot change the original target.
+        raw = self.put(name, owner)
+        terminal_name = "targets/macos/original-owner-inventory/terminals.json"
+        terminals = route.document((self.export / terminal_name).read_bytes())
+        terminals[0]["owner_sha256"] = route.digest(raw)
+        raw = self.put(terminal_name, terminals)
+        capture = route.document((self.export / "targets/macos/capture.json").read_bytes())
+        capture["original_owner_inventory"]["original_terminals_sha256"] = route.digest(raw)
+        self.put_capture("macos", capture)
+        result = self.run_retention()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["files"][name]["state"], "unavailable")
+        self.assertFalse((self.output / name).exists())
+
+
 class WorkflowControls(unittest.TestCase):
     def test_original_owners_and_failure_diagnostics_precede_independent_retention(self):
         workflow = (PATH.parents[1] / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
