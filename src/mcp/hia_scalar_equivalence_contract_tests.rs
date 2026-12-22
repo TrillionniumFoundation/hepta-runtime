@@ -216,6 +216,8 @@ fn current_core_equivalence_requires_its_actual_baseline_claim_and_checker() {
 	ContractView::current()
 		.validate_output("hia_verify", &ordinary)
 		.unwrap();
+	let retained = ContractView::for_retained_owner(RETAINED_6B68_SHA256).unwrap();
+	retained.validate_output("hia_verify", &ordinary).unwrap();
 	for (pointer, value) in [
 		("/result/checks/0/subject/base_program", Value::Null),
 		("/result/checks/0/subject/base_core_sha256", Value::Null),
@@ -233,6 +235,10 @@ fn current_core_equivalence_requires_its_actual_baseline_claim_and_checker() {
 		*changed.pointer_mut(pointer).unwrap() = value;
 		assert!(
 			validate_output("hia_verify", &changed).is_err(),
+			"{pointer}"
+		);
+		assert!(
+			retained.validate_output("hia_verify", &changed).is_err(),
 			"{pointer}"
 		);
 	}

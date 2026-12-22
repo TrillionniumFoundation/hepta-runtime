@@ -12,7 +12,7 @@ fn ordinary_ssh_preserves_identity_and_original_policy_without_learning_host_key
 		"remote_state_dir": "/private/jobs"
 	}))
 	.unwrap();
-	let command = ssh_base(&host);
+	let command = ssh_base(&host).unwrap();
 	let original = command.as_std();
 	assert_eq!(original.get_program(), "ssh");
 	assert!(original.get_envs().next().is_none());

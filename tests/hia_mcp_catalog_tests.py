@@ -15,7 +15,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 
-from hia_mcp_catalog import freeze, registered_tools, verify_native, verify_worker_profiles
+from hia_mcp_catalog import (freeze, registered_tools, registered_tools_from_catalog,
+                             verify_native, verify_worker_profiles)
 from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contract
 
 
@@ -125,9 +126,132 @@ class ContractIndexTests(unittest.TestCase):
 
 
 
+class Retained61325Tests(unittest.TestCase):
+    def setUp(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_61325_v1.json").read_bytes()
+        self.assertEqual(len(raw), 226542)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8")
+        self.catalog = json.loads(raw)
+        self.tools = {tool["name"]: tool for tool in self.catalog["tools"]}
+
+    def test_original_catalog_is_not_a_current_or_c703_registration(self):
+        from hia_mcp_catalog import LEGACY_TOOL_NAMES
+        self.assertEqual(len(self.catalog["tools"]), 11)
+        self.assertEqual(set(self.tools), LEGACY_TOOL_NAMES)
+        with self.assertRaisesRegex(ValueError, "allowlist"):
+            registered_tools_from_catalog(self.catalog)
+        # This only constructs an eleven-tool observation for comparison. It
+        # must not turn the distinct historical bytes into the C703 contract.
+        observation = registered_tools_from_catalog(self.catalog, "c703-native-v1")
+        for build in ("default", "c703-native-v1"):
+            with self.subTest(build=build), self.assertRaises(ValueError):
+                verify_native(observation, build)
+        self.assertNotIn("hia_slot_status", self.tools)
+
+    def test_original_language_and_proof_scope_are_not_extended(self):
+        candidate = self.tools["hia_candidate"]["inputSchema"]["properties"]
+        self.assertEqual(candidate["change"]["oneOf"][0]["properties"]["format"]["enum"],
+                         ["hia-asm.v1", "core-json"])
+        emission = self.tools["hia_emit"]
+        self.assertEqual([branch["properties"]["kind"]["const"] for branch in
+                          emission["inputSchema"]["properties"]["codegen"]["oneOf"]],
+                         ["canonical", "agent_plan"])
+        self.assertEqual(emission["outputSchema"]["properties"]["result"][
+            "properties"]["codegen_backend"], {"const": "hia-direct"})
+        proof = self.tools["hia_verify"]["outputSchema"]["properties"]["result"][
+            "properties"]["checks"]["items"]["properties"]
+        checker = proof["checker"]
+        self.assertNotIn("native_selection_sha256", checker["properties"])
+        self.assertNotIn("native_selection_sha256", checker["required"])
+        self.assertEqual(set(checker["properties"]["installation"]["properties"]),
+                         {"worker_sha256", "backend_sha256", "catalog_sha256"})
+        self.assertEqual(proof["global_safety_proved"], {"const": False})
+        self.assertEqual(proof["execution_authority_granted"], {"const": False})
+
+
 class BuildContractProfileTests(unittest.TestCase):
-    def _without_module_workspace(self, actual):
+    def _before_asm_v2(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451039)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        return registered_tools_from_catalog(json.loads(raw))
+
+    def test_asm_v2_adds_only_its_reviewed_import_format_to_the_complete_catalog(self):
+        import hashlib
+        prior = json.loads((ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes())
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_28673_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451075)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
+        current = json.loads(raw)
+        candidate = next(tool for tool in current["tools"] if tool["name"] == "hia_candidate")
+        formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"][
+            "format"]["enum"]
+        self.assertEqual(formats, ["hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1"])
+        formats.remove("hia-asm.v2")
+        self.assertEqual(canonical(current), canonical(prior))
+
+    def _without_arm64_v4_owner(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] in {"hia_verify", "hia_emit"}:
+            result = actual["outputSchema"]["properties"]["result"]
+            branches = (result, result["allOf"][0]["else"],
+                        result["allOf"][0]["else"]["allOf"][0]["else"])
+            previous = ["hepta.hia.program.arm64-scalar-hia-lowering-object.v" + str(i)
+                        for i in (1, 2, 3)]
+            for branch in branches:
+                profiles = branch["properties"]["hosted_scalar_object_owner_profile"]["enum"]
+                self.assertEqual(profiles, [*previous,
+                    "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"])
+                profiles.pop()
+        return actual
+
+    def test_arm64_v4_owner_changes_only_six_current_output_enums(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_b23_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451356)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee")
+        prior = json.loads(raw)["tools"]
+        current = registered_tools()
+        self.assertEqual([tool["name"] for tool in current], [tool["name"] for tool in prior])
+        self.assertEqual(len(current), 12)
+        for actual, original in zip(current, prior, strict=True):
+            with self.subTest(tool=actual["name"]):
+                self.assertEqual(canonical(actual["inputSchema"]), canonical(original["inputSchema"]))
+                restored = self._without_arm64_v4_owner(actual)
+                restored.pop("title")
+                self.assertEqual(canonical(restored), canonical(original))
+
+    def test_arm64_v4_enum_drift_is_rejected_in_every_result_branch(self):
+        for name in ("hia_verify", "hia_emit"):
+            for branch_index in range(3):
+                for mutation in ("missing", "wrong_version", "wrong_type", "duplicate"):
+                    actual = registered_tools()
+                    tool = next(tool for tool in actual if tool["name"] == name)
+                    result = tool["outputSchema"]["properties"]["result"]
+                    branches = (result, result["allOf"][0]["else"],
+                                result["allOf"][0]["else"]["allOf"][0]["else"])
+                    profiles = branches[branch_index]["properties"][
+                        "hosted_scalar_object_owner_profile"]["enum"]
+                    if mutation == "missing":
+                        profiles.pop()
+                    elif mutation == "wrong_version":
+                        profiles[-1] = "hepta.hia.program.arm64-scalar-hia-lowering-object.v5"
+                    elif mutation == "wrong_type":
+                        profiles[-1] = True
+                    else:
+                        profiles.append(profiles[-1])
+                    with self.subTest(tool=name, branch=branch_index, mutation=mutation):
+                        with self.assertRaisesRegex(ValueError, name):
+                            verify_native({"tools": actual})
+
+    def _without_module_workspace(self, actual):
+        actual = self._without_arm64_v4_owner(actual)
         if actual["name"] == "hia_candidate":
             formats = actual["inputSchema"]["properties"]["change"]["oneOf"][0][
                 "properties"]["format"]["enum"]
@@ -319,9 +443,10 @@ class BuildContractProfileTests(unittest.TestCase):
         # The current family adds the keyed slot snapshot and the explicit
         # scoped scalar-call checker method to its reviewed output schema.
         # Only the current ordinary import admits explicit hia-asm.v2 and module-workspace-json.v1.
+        # The current output admits the explicit v4 ARM64 owner profile.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee",
+            "default": "6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

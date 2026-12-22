@@ -120,9 +120,9 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`4b1ab3c564d0c381e039f569f9769f1a9d11a879`](https://github.com/TrillionniumFoundation/Hepta/commit/4b1ab3c564d0c381e039f569f9769f1a9d11a879).
-Runtime embeds its exact 451,356-byte default catalog:
-`b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee`.
+[`82624c4070a947982595e49b49d1a428675f6dd0`](https://github.com/TrillionniumFoundation/Hepta/commit/82624c4070a947982595e49b49d1a428675f6dd0).
+Runtime embeds its exact 451,842-byte default catalog:
+`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -194,6 +194,29 @@ Neither retained view is current admission or authorizes a replacement job. The 
 `c703-native-v1` family continues to reject this selection. New source pair
 results must come from the original native gates described in
 [Source pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
+
+## Current v2 and checked release qualification
+
+The audited native integration keeps its original Core-JSON and lease controls
+and adds `--assembly-v2`: all twelve tools consume explicit v2 source through
+verification, native evaluation, adoption, rollback and keyed slot status. After
+restarting the actual Rust controller, the original v2 import and slot response
+must replay without a new worker job. The native journal/slot-ledger scene stays
+an additional independent observation.
+
+The scalar-call integration also discovers `hia-checked-release-v1`, passes the
+issued objective artifact to an independent context and binds its acceptance
+profile. Its original repeated-call and depth-four execution cases remain
+required. The profile is limited to the installed checked execution domain and
+adds no tool field or general execution authority.
+
+[The source-pair manifest](../config/hia-source-pair.json) records the selected
+Hepta source, exact catalog, registry/SUPPORT digests and default Worker/backend
+identities. Optional producers, native helpers and execution selectors require
+their own actual installation manifest; the default pins cannot replace those
+identities. Source pairing does not assert a successful cold, MCP or deployed
+service outcome. See [catalog synchronization](HIA_CATALOG_SYNCHRONIZATION.md)
+and [source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
 
 ## Retained scalar-call source pins
 
@@ -1205,3 +1228,9 @@ own sources and scopes. Source tests in
 `tests/test_hia_slot_status_mcp_integration.py` exercise hostile data and refusal
 controls without executing their synthetic images; passing them does not
 qualify the actual native MCP scene or deploy a worker.
+
+The retained 451,356-byte `b23e18…5bee` catalog remains a closed view for
+observing its complete original owners. The current catalog adds the explicitly
+selected v4 ARM64 position-aware output profile; the retained v3 ARM producer
+qualification keeps its original six owners, inputs, limits and consumers.
+Neither source selection inherits an earlier execution result.

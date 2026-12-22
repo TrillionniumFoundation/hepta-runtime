@@ -1,0 +1,30 @@
+--- source_review_v1/prepare_continuation.DRAFT.py
++++ prepare_continuation.DRAFT.py
+@@ -372,7 +372,7 @@
+         raise RuntimeError('no network authority in input continuation')
+ 
+ def main():
+-    global DIRECTORY_COUNT
++    global DIRECTORY_COUNT, METADATA_BYTES
+     resource.setrlimit(resource.RLIMIT_CPU,(60,62))
+     resource.setrlimit(resource.RLIMIT_AS,(768*MiB,)*2)
+     resource.setrlimit(resource.RLIMIT_FSIZE,(32*MiB,)*2)
+@@ -392,7 +392,7 @@
+     need(not os.path.lexists(OUT), 'new continuation metadata root')
+     fs = os.statvfs(BASE)
+     need(fs.f_bavail*fs.f_frsize >= RESOURCE_CONTRACT['disk_free_initial_bytes'], 'initial continuation space')
+-    OUT.mkdir(mode=0o700); TOUCHED_DIRS.add(OUT)
++    OUT.mkdir(mode=0o700); TOUCHED_DIRS.update((OUT,OUT.parent))
+     sys.addaudithook(deny_external)
+     signal.signal(signal.SIGALRM,timeout_signal); signal.alarm(280)
+     report = {'schema':'wsp.x230-fixed-input-continuation-result.v2', 'completed':False,
+@@ -435,6 +435,9 @@
+         added_pin = save('ADDED_VENDOR_MANIFEST.json',[expected[x] for x in sorted(written)])
+         config = ('[net]\noffline = true\n[source.crates-io]\nreplace-with = "wsp-pinned"\n'
+                   '[source.wsp-pinned]\ndirectory = "'+str(VENDOR)+'"\n').encode()
++        need(len(config) <= 4*MiB and METADATA_BYTES + len(config) <= 16*MiB,
++             'prewrite Cargo configuration metadata budget')
++        METADATA_BYTES += len(config)
+         write_new(OUT/'cargo_home/config.toml',config)
+         report['source_after'] = source_check(protocol,old)
+         need(report['source_before'] == report['source_after'], 'source unchanged')

@@ -41,6 +41,7 @@ fn main() -> ExitCode {
 	}
 	println!("cargo:rerun-if-env-changed=HEPTA_HIA_BUILD_CONTRACT_PROFILE");
 	println!("cargo:rerun-if-changed=src/mcp/hia_tool_catalog.json");
+	println!("cargo:rerun-if-changed=src/mcp/hia_tool_catalog_retained_b23_v1.json");
 	println!("cargo:rerun-if-changed=src/mcp/hia_tool_catalog_c703_native_v1.json");
 	println!("cargo:rustc-check-cfg=cfg(hia_c703_native_contract)");
 	match env::var("HEPTA_HIA_BUILD_CONTRACT_PROFILE") {

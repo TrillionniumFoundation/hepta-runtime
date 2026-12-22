@@ -36,7 +36,25 @@ struct EffectiveConfigSummary<'a> {
 	hosts: Vec<HostSummary<'a>>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	hia_worker: Option<HiaWorkerSummary<'a>>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	hia_native_read: Option<HiaNativeReadSummary<'a>>,
 	limits: SummaryLimits,
+}
+
+#[derive(Serialize)]
+struct HiaNativeReadSummary<'a> {
+	scope: &'static str,
+	host: &'a str,
+	implementation: &'static str,
+	subject_schema: &'static str,
+	tools: [&'static str; 1],
+	artifact_resource_read: bool,
+	request_bytes: u64,
+	native_process_seconds: u64,
+	worker_probe_performed: bool,
+	installed_identity_verified: bool,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
 }
 
 #[derive(Serialize)]
@@ -217,6 +235,25 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			.as_ref()
 			.map(|selection| HiaTerminalDeploymentSummary::new(selection.profile)),
 	});
+	let hia_native_read = config
+		.hia_native_read
+		.as_ref()
+		.map(|profile| HiaNativeReadSummary {
+			scope: "configured_profile_only",
+			host: &profile.host,
+			implementation: "native-hia-read",
+			subject_schema: "hepta.hia.worker-release-subject.v2",
+			tools: ["hia_read"],
+			artifact_resource_read: true,
+			request_bytes: profile.limits.request_bytes,
+			native_process_seconds: profile.limits.native_process_seconds,
+			worker_probe_performed: false,
+			installed_identity_verified: false,
+			terminal_deployment: config
+				.hia_worker_terminal
+				.as_ref()
+				.map(|selection| HiaTerminalDeploymentSummary::new(selection.profile)),
+		});
 	// This DTO is an allowlist. Serializing RuntimeConfig and removing selected
 	// keys would expose new configuration fields by default. No digest is offered:
 	// even a hash of hidden policy can become an oracle for low-entropy secrets.
@@ -233,6 +270,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 		},
 		hosts,
 		hia_worker,
+		hia_native_read,
 		limits: SummaryLimits {
 			concurrent_execution: "unbounded_by_runtime",
 			maximum_summary_host_entries: MAX_HOST_ENTRIES,

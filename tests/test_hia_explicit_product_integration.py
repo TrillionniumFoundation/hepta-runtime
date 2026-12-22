@@ -209,6 +209,12 @@ class ActivePairControls(unittest.TestCase):
             self.assertEqual(pins, [selected], name)
         catalog = ROOT / "src/mcp/hia_tool_catalog.json"
         self.assertEqual(assignments["CATALOG_SHA256"], hashlib.sha256(catalog.read_bytes()).hexdigest())
+        pair = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
+        self.assertEqual(pair["hepta_source_sha"], selected)
+        self.assertEqual(pair["catalog_sha256"], assignments["CATALOG_SHA256"])
+        self.assertEqual(pair["catalog_bytes"], catalog.stat().st_size)
+        self.assertEqual(pair["default_worker_installation"]["catalog_sha256"], pair["catalog_sha256"])
+        self.assertIs(pair["production_activated"], False)
 
         arm = ROOT / "tests/hia_arm64_github_qualification.py"
         arm_assignments = {

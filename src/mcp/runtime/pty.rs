@@ -12,7 +12,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::{SystemTime, UNIX_EPOCH};
 use tokio::io::{AsyncRead, AsyncReadExt, AsyncWrite, AsyncWriteExt};
-use tokio::process::{ChildStdin, Command};
+use tokio::process::ChildStdin;
 use tokio::sync::Mutex as AsyncMutex;
 
 use super::config::{check_environment, check_execution, runtime_config, valid_name};
@@ -389,7 +389,7 @@ pub async fn start_pty(params: PtyStartParams) -> Result<String> {
 	if system_jobctl {
 		remote = format!("stty -echo rows {rows} cols {cols}; exec sudo -n /usr/local/libexec/hepta-runtime-jobctl");
 	}
-	let mut command = Command::new("ssh");
+	let mut command = super::ssh::configured_ssh(host)?;
 	command
 		.arg("-tt")
 		.arg("-o")

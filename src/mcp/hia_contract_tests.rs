@@ -384,6 +384,7 @@ fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v4",
 				])
 			);
 		} else {
@@ -403,7 +404,7 @@ fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 			"ELF64",
 		),
 	] {
-		for version in [1, 2, 3] {
+		for version in [1, 2, 3, 4] {
 			let response = json!({
 				"contract_version":CONTRACT_VERSION, "request_id":"versioned-object", "status":"completed",
 				"result":{
@@ -466,7 +467,7 @@ fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 				for (field, value) in [
 					(
 						"hosted_scalar_object_owner_profile",
-						json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v4"),
+						json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v5"),
 					),
 					(
 						"object_format",
@@ -745,7 +746,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee"
+		"6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b"
 	);
 	assert_eq!(
 		sha256(c703),

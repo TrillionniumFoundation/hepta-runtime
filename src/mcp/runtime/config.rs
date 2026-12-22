@@ -65,6 +65,10 @@ pub struct HostConfig {
 	pub execution_mode: ExecutionMode,
 	/// OpenSSH config alias or user@host target. Never supplied by a tool call.
 	pub ssh_target: String,
+	/// Optional administrator-only, private loopback OpenSSH configuration.
+	/// Absence preserves the existing OpenSSH selection and command arguments.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub ssh_config_file: Option<super::ssh::PrivateSshConfig>,
 	#[serde(default)]
 	pub platform: Platform,
 	/// Absolute per-host directory holding durable job state and logs.
@@ -123,6 +127,9 @@ pub struct RuntimeConfig {
 	/// Pinned HIA installation and private operator artifact namespace; absent disables HIA.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker: Option<crate::mcp::hia_provider::HiaWorkerProfile>,
+	/// Explicit native Read installation; mutually exclusive with the legacy Worker.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hia_native_read: Option<crate::mcp::hia_native_read_contract::NativeReadProfile>,
 	/// Exact predecessor inputs for observing already admitted HIA jobs only.
 	/// This is separate from the current Worker profile and request identity.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
@@ -253,6 +260,9 @@ impl RuntimeConfig {
 			{
 				bail!("host `{name}` has an invalid ssh_target");
 			}
+			if let Some(profile) = &host.ssh_config_file {
+				profile.verified_path(&host.ssh_target)?;
+			}
 			if host.allow_execute || host.allow_pty {
 				let state = Path::new(&host.remote_state_dir);
 				if !state.is_absolute() {
@@ -301,6 +311,7 @@ impl RuntimeConfig {
 		crate::mcp::weight_config::validate_profiles(self)?;
 		crate::mcp::rea_provider::validate_profiles(self)?;
 		crate::mcp::hia_provider::validate_profile(self)?;
+		super::hia_native_read_release::validate_config(self)?;
 		crate::mcp::hia_provider::validate_legacy_observation(self)?;
 		if let Some(profile) = &self.hia_worker_terminal {
 			profile.validate(self)?;

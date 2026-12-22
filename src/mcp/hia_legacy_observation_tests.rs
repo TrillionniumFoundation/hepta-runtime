@@ -27,7 +27,7 @@ fn ordinary_predecessor_is_not_a_release_owner_or_public_catalog() {
 		assert_eq!(hia_contract::TOOLS.len(), 12);
 		assert_eq!(
 			hia_contract::catalog_sha256(),
-			"b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee"
+			"6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b"
 		);
 		assert!(view
 			.validate_input(

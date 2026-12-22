@@ -275,7 +275,8 @@ def remote_call(q, op, path, **fields):
     candidates=[root for root in roots if path==root or path.startswith(root.rstrip('/')+'/')]
     if not candidates:raise PermissionError('remote document outside configured roots')
     payload={'op':op,'path':path,'root':max(candidates,key=len),**fields}
-    args=['ssh','-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ForwardAgent=no',
+    args=(['/usr/bin/ssh','-F',config['ssh_config_file']] if 'ssh_config_file' in config else ['ssh'])
+    args+=['-T','-o','BatchMode=yes','-o','StrictHostKeyChecking=yes','-o','ForwardAgent=no',
           '-o','ConnectTimeout=8',config['ssh_target'],'/usr/bin/python3 -I -c '+shlex.quote(q['file_helper'])]
     result=subprocess.run(args,input=json.dumps(payload),text=True,capture_output=True,timeout=25)
     if result.returncode:raise RuntimeError('remote document file operation: '+result.stderr[-2000:])

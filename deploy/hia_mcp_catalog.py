@@ -63,6 +63,11 @@ def tool_names(build_contract_profile):
 
 def registered_tools(build_contract_profile="default"):
     catalog = json.loads(catalog_path(build_contract_profile).read_bytes())
+    return registered_tools_from_catalog(catalog, build_contract_profile)
+
+
+def registered_tools_from_catalog(catalog, build_contract_profile="default"):
+    """Apply the same closed registration rules to an explicit source catalog."""
     tools = catalog["tools"]
     expected_names = tool_names(build_contract_profile)
     if len(tools) != len(expected_names) or {tool["name"] for tool in tools} != expected_names:
@@ -167,7 +172,12 @@ def verify_worker_profiles(configurations, core_source=None):
 
 
 def freeze(build_contract_profile="default"):
-    result = make_contract(registered_tools(build_contract_profile))
+    catalog = json.loads(catalog_path(build_contract_profile).read_bytes())
+    return freeze_catalog(catalog, build_contract_profile)
+
+
+def freeze_catalog(catalog, build_contract_profile="default"):
+    result = make_contract(registered_tools_from_catalog(catalog, build_contract_profile))
     result["name"] = "Hepta HIA Agent Native Tools"
     if build_contract_profile != "default":
         result["name"] += " — " + build_contract_profile

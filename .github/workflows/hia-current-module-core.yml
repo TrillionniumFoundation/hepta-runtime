@@ -1,0 +1,401 @@
+name: HIA current v9 module and native Core
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'config/hia-source-pair.json'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'scripts/sync_hia_catalog.py'
+      - 'scripts/test_sync_hia_catalog.py'
+      - 'scripts/check_hia_source_pair.py'
+      - 'scripts/test_hia_source_pair.py'
+      - 'scripts/hia_current_module_core_ci.py'
+      - 'scripts/test_hia_current_module_core_ci.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
+      - 'tests/hia_private_local_ssh.py'
+      - 'tests/test_hia_private_local_ssh.py'
+      - '.github/workflows/hia-current-module-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  current-module-core:
+    name: Exact source pair and both module compiler MCP profiles
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Initialize new evidence directory
+        run: mkdir -m 700 "$RUNNER_TEMP/hia-current-module-core"
+
+      - name: Checkout exact Runtime source
+        id: runtime_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Select exact Hepta source from the tracked pair
+        id: pair
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_current_module_core_ci.py source \
+            --pair config/hia-source-pair.json \
+            --output "$RUNNER_TEMP/hia-current-module-core/source-pair-selection.json"
+
+      - name: Checkout exact paired Hepta source
+        id: hepta_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ steps.pair.outputs.hepta_source_sha }}
+          path: hia-source
+          persist-credentials: false
+
+      - name: Install qualification Python
+        id: python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Retain exact clean source identities
+        id: identities
+        env:
+          EXPECTED_RUNTIME: ${{ github.sha }}
+          EXPECTED_HEPTA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_RUNTIME"
+          test "$(git -C hia-source rev-parse HEAD)" = "$EXPECTED_HEPTA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test -z "$(git -C hia-source status --porcelain --untracked-files=no)"
+          git rev-parse HEAD 'HEAD^{tree}' > "$RUNNER_TEMP/hia-current-module-core/runtime-source.txt"
+          git -C hia-source rev-parse HEAD 'HEAD^{tree}' > "$RUNNER_TEMP/hia-current-module-core/hepta-source.txt"
+
+      - name: Install original native and SSH prerequisites
+        id: dependencies
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-current-module-core/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-current-module-core/clang.txt"
+          /usr/bin/ld --version > "$RUNNER_TEMP/hia-current-module-core/ld.txt"
+
+      - name: Require exact catalog agreement
+        id: catalog
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/sync_hia_catalog.py --check \
+            --hepta-root "$GITHUB_WORKSPACE/hia-source" --expected-hepta-sha "$HEPTA_SOURCE_SHA" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/catalog.log"
+          python -I -B scripts/check_hia_source_pair.py \
+            --hepta-root "$GITHUB_WORKSPACE/hia-source" --observe-default-worker \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/source-pair-check.log"
+
+      - name: Require generated language registry and selfhost source closure
+        id: contracts
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/generate_hia_language_registry.py --check 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/registry.log"
+          python -I -B tools/generate_hia_selfhost_contract.py --check 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/support.log"
+
+      - name: Check CI evidence and source selection controls
+        id: ci_controls
+        run: |
+          set -euo pipefail
+          python -I -B scripts/test_hia_current_module_core_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/ci-controls.log"
+          python -I -B scripts/test_hia_source_pair.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/source-pair-controls.log"
+          python -I -B tests/test_hia_private_local_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/private-ssh-controls.log"
+          python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/existing-ssh-controls.log"
+
+      - name: Check existing module and native Core source contracts
+        id: source_controls
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/run_hia_unittest_gate.py \
+            tests.test_hia_module_compiler_v9_producer tests.test_hia_module_compiler_v9_core_producer \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/source-controls.log"
+
+      - name: Install pinned Rust toolchain
+        id: rust
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+          rustc --version > "$RUNNER_TEMP/hia-current-module-core/rustc.txt"
+          cargo --version > "$RUNNER_TEMP/hia-current-module-core/cargo.txt"
+
+      - name: Build the exact Runtime binary
+        id: build
+        run: |
+          set -euo pipefail
+          cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/runtime-build.log"
+          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-current-module-core/runtime-binary.sha256"
+
+      - name: Run original cold replay with 180-second owner and 3-second cleanup
+        id: cold
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/replay_hia_selfhost_cold.py \
+            --output "$RUNNER_TEMP/hia-current-module-core/cold.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/cold.log"
+
+      - name: Build current v9 module compiler from this cold
+        id: module_build
+        working-directory: hia-source
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B experiments/hia_compiler_modules_v9_worker/build.py \
+            --root "$GITHUB_WORKSPACE/hia-source" --expected-head "$HEPTA_SOURCE_SHA" \
+            --cold "$RUNNER_TEMP/hia-current-module-core/cold.json" \
+            --output "$RUNNER_TEMP/hia-current-module-core/module-build" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/module-build.log"
+
+      - name: Pin the newly published module manifest
+        id: module_pin
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py manifest --kind module \
+            --path "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --build-report "$RUNNER_TEMP/hia-current-module-core/module-build/report.json" \
+            --output "$RUNNER_TEMP/hia-current-module-core/module-manifest-selection.json"
+
+      - name: Run actual bridge and HIA packer controls
+        id: bridge
+        working-directory: hia-source
+        env:
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_bridge_controls.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --manifest-sha256 "$MODULE_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/bridge-controls" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/bridge-controls.log"
+
+      - name: Run actual module installation admission controls
+        id: admission
+        working-directory: hia-source
+        env:
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_admission_controls.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --manifest-sha256 "$MODULE_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/admission-controls" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/admission-controls.log"
+
+      - name: Qualify the module-only installed worker
+        id: module_worker
+        working-directory: hia-source
+        env:
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_worker_qualification.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --manifest-sha256 "$MODULE_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/module-worker" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/module-worker.log"
+
+      - name: Build the paired native Core owner
+        id: core_build
+        working-directory: hia-source
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/build_core_profile.py \
+            --module-manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$MODULE_SHA256" --expected-head "$HEPTA_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/hia-current-module-core/core-build" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/core-build.log"
+
+      - name: Pin the newly published native Core composition
+        id: core_pin
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py manifest --kind core \
+            --path "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
+            --build-report "$RUNNER_TEMP/hia-current-module-core/core-build/report.json" \
+            --output "$RUNNER_TEMP/hia-current-module-core/core-manifest-selection.json"
+
+      - name: Run actual native Core and package refusal controls
+        id: core_controls
+        working-directory: hia-source
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          CORE_SHA256: ${{ steps.core_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_core_controls.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
+            --manifest-sha256 "$CORE_SHA256" --expected-head "$HEPTA_SOURCE_SHA" \
+            --output "$RUNNER_TEMP/hia-current-module-core/core-controls" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/core-controls.log"
+
+      - name: Qualify the native-Core installed worker on both complete subjects
+        id: core_worker
+        working-directory: hia-source
+        env:
+          CORE_SHA256: ${{ steps.core_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_worker_qualification.py --native-core \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
+            --manifest-sha256 "$CORE_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/core-worker" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/core-worker.log"
+
+      - name: Derive both object pins from this successful native-Core worker
+        id: core_objects
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py objects --kind core \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-module-core/core-worker" \
+            --output "$RUNNER_TEMP/hia-current-module-core/core-object-selection.json"
+
+      - name: Qualify native-Core module objects over actual Rust MCP and SSH
+        id: core_mcp
+        working-directory: hia-source
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          CORE_SHA256: ${{ steps.core_pin.outputs.manifest_sha256 }}
+          WORD_SHA256: ${{ steps.core_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.core_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.core_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.core_objects.outputs.complete_object_bytes }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+            --worker-profile module-built-classic-v9-native-core-object-development-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
+            --expected-manifest-sha256 "$CORE_SHA256" \
+            --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
+            --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-current-module-core/core-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/core-mcp.log"
+
+      - name: Derive both module-only object pins from its successful worker
+        id: module_objects
+        if: ${{ !cancelled() && steps.module_worker.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py objects --kind module \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-module-core/module-worker" \
+            --output "$RUNNER_TEMP/hia-current-module-core/module-object-selection.json"
+
+      - name: Qualify module-only objects over actual Rust MCP and SSH
+        id: module_mcp
+        if: ${{ !cancelled() && steps.module_objects.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+          WORD_SHA256: ${{ steps.module_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.module_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.module_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.module_objects.outputs.complete_object_bytes }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+            --worker-profile module-built-classic-v9-object-development-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --expected-manifest-sha256 "$MODULE_SHA256" \
+            --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
+            --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-current-module-core/module-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/module-mcp.log"
+
+      - name: Preserve all stage outcomes and require the complete original chain
+        if: always()
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-current-module-core"
+          if test -f scripts/hia_current_module_core_ci.py; then
+            python3 -I -B scripts/hia_current_module_core_ci.py outcomes \
+              --module-mcp-report "$RUNNER_TEMP/hia-current-module-core/module-mcp/report.json" \
+              --core-mcp-report "$RUNNER_TEMP/hia-current-module-core/core-mcp/report.json" \
+              --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
+              --output "$RUNNER_TEMP/hia-current-module-core/stage-outcomes.json"
+          else
+            python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          record = {"status": "HOLD", "runtime_mcp_qualified": False,
+                    "reason": "Runtime checkout did not provide the stage consumer",
+                    "steps": json.loads(os.environ["HIA_CI_STEPS_JSON"])}
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-module-core/stage-outcomes.json"
+          path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+          raise SystemExit(1)
+          PY
+          fi
+
+      - name: Retain original reports, owner streams and object artifacts
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-current-module-core-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-current-module-core/*.json
+            ${{ runner.temp }}/hia-current-module-core/*.log
+            ${{ runner.temp }}/hia-current-module-core/*.txt
+            ${{ runner.temp }}/hia-current-module-core/*.sha256
+            ${{ runner.temp }}/hia-current-module-core/cold.cold/
+            ${{ runner.temp }}/hia-current-module-core/module-build/
+            ${{ runner.temp }}/hia-current-module-core/bridge-controls/
+            ${{ runner.temp }}/hia-current-module-core/admission-controls/
+            ${{ runner.temp }}/hia-current-module-core/module-worker/
+            ${{ runner.temp }}/hia-current-module-core/core-build/
+            ${{ runner.temp }}/hia-current-module-core/core-controls/
+            ${{ runner.temp }}/hia-current-module-core/core-worker/
+            ${{ runner.temp }}/hia-current-module-core/core-mcp/
+            ${{ runner.temp }}/hia-current-module-core/module-mcp/
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

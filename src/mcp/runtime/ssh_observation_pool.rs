@@ -7,7 +7,7 @@ mod activity;
 #[path = "ssh_observation_postspawn.rs"]
 mod postspawn;
 #[path = "ssh_observation_profile.rs"]
-mod profile;
+pub(super) mod profile;
 #[path = "ssh_observation_validation.rs"]
 mod validation;
 use activity::{Activity, Lease};

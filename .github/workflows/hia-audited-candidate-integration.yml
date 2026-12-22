@@ -76,7 +76,7 @@ permissions:
 env:
   # Direct events qualify the explicit current catalog/source pair. Earlier
   # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '4b1ab3c564d0c381e039f569f9769f1a9d11a879' }}
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '82624c4070a947982595e49b49d1a428675f6dd0' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -137,6 +137,13 @@ jobs:
           git rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-common-stage/runtime-tree.txt"
           git -C hia-source rev-parse HEAD > "$RUNNER_TEMP/hia-common-stage/hepta-commit.txt"
           git -C hia-source rev-parse 'HEAD^{tree}' > "$RUNNER_TEMP/hia-common-stage/hepta-tree.txt"
+
+      - name: Require the complete generated catalog from the exact Hepta checkout
+        run: |
+          set -euo pipefail
+          python3 -B scripts/sync_hia_catalog.py --check \
+            --hepta-root "$GITHUB_WORKSPACE/hia-source" \
+            --expected-hepta-sha "$HEPTA_SOURCE_SHA"
 
       - name: Install qualification Python
         uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
@@ -363,6 +370,8 @@ jobs:
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-common-native" \
+            --assembly-v2 \
+            --native-slot-status \
             --selfhost-object-producer \
             --selfhost-scalar-shared-producer \
             --selfhost-scalar-shared-execution \
