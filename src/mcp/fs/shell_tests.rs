@@ -451,6 +451,9 @@ async fn a_scratch_heredoc_and_a_piped_read_run() {
 	let out = execute_with_timeout(&call, Duration::from_secs(5), None)
 		.await
 		.expect("runs");
-	assert!(out.resource_uri.is_none(), "the completed command stays inline");
+	assert!(
+		out.resource_uri.is_none(),
+		"the completed command stays inline"
+	);
 	assert!(out.text.contains("hello"), "{}", out.text);
 }
