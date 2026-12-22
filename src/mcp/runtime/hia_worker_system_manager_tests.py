@@ -1,0 +1,525 @@
+# Copyright 2026 Muvon Un Limited
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+"""Source controls only; no manager service or native policy image is executed."""
+import ast
+from contextlib import contextmanager
+import copy
+import errno
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import tempfile
+import time
+import types
+import unittest
+from unittest import mock
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[2]
+
+
+def load_manager():
+    spec = importlib.util.spec_from_file_location("owned_parent_manager", HERE / "hia_worker_system_manager.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def source_constant(name):
+    match = re.search(r"const " + name + r': &str = r#"(.*?)"#;', (HERE / "jobs.rs").read_text(), re.S)
+    if match is None:
+        raise AssertionError(name)
+    return match.group(1)
+
+
+def request_fixture(manager):
+    request = {"manager_scope": manager.SCOPE, "execution_mode": "operator", "platform": "linux",
+        "hia_worker_cgroup_protocol": 1, "job_id": "original-job",
+        "job_dir": "/srv/runtime/jobs/original-job", "unit": "hepta-runtime-job-original-job",
+        "request_digest": "a" * 64, "launch_nonce": "1" * 32, "timeout_seconds": 30,
+        "allow_job_network": False, "nice": 0, "cpu_quota_percent": 37,
+        "memory_max_bytes": 16 * 1024 * 1024,
+        "hia_worker_release": {"subject_sha256": "b" * 64}}
+    request["hia_worker_terminal"] = {"schema": "hepta.hia.worker-terminal-custody-request.v1",
+        "bindings": {key: request[key] for key in ("job_id", "job_dir", "unit", "request_digest")},
+        "terminal": {"selection": {"profile": manager.PROFILE}}, "ledger": {},
+        "timeout_seconds": 10, "custody_seconds": 90}
+    request["hia_worker_terminal"]["bindings"]["subject_sha256"] = "b" * 64
+    return request
+
+
+def parent_props(manager, request, active, invocation="2" * 32):
+    name = manager.parent_name(request)
+    return {"Id": name, "LoadState": "loaded", "ActiveState": "active" if active else "inactive",
+        "SubState": "active" if active else "dead", "ControlGroup": "/" + name if active else "",
+        "InvocationID": invocation if active else "", "StopWhenUnneeded": "no",
+        "FragmentPath": "", "SourcePath": "", "DropInPaths": "", "Transient": "no"}
+
+
+def load_custody(*, owned_parent):
+    sources = {"protocol": (ROOT / "hia/authoring/worker_terminal_failure_v1/protocol.py").read_text(),
+        "native": (HERE / "hia_worker_terminal_native.py").read_text(),
+        "custody": (HERE / "hia_worker_terminal_custody.py").read_text(),
+        "terminal": (HERE / "hia_release_terminal.py").read_text(),
+        "capture": (HERE / "hia_release_ledger_transport.py").read_text(),
+        "directory": source_constant("PRIVATE_DIRECTORY_CODE")}
+    if owned_parent:
+        sources["manager"] = (HERE / "hia_worker_system_manager.py").read_text()
+        sources["custody"] += "\n" + (HERE / "hia_worker_system_manager_custody.py").read_text()
+    scope = {"__name__": "source_only_custody_control"}
+    exec(compile(sources["custody"], "<source-only-custody-control>", "exec"), scope)
+    scope["setup"](sources)
+    return scope
+
+
+class ManagerSourceControls(unittest.TestCase):
+    def setUp(self):
+        self.manager = load_manager()
+        self.identity = [mock.patch.object(self.manager.os, name, return_value=value)
+            for name, value in (("getuid", 1001), ("geteuid", 1001), ("getgid", 1002), ("getegid", 1002))]
+        for patch in self.identity:
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.request = request_fixture(self.manager)
+        self.deadline = time.monotonic() + 10
+        self.manager.freeze_request(self.request, self.deadline)
+
+    def test_explicit_scope_fixes_uid_gid_parent_and_original_deadline(self):
+        owner = self.manager.validate_request(self.request)
+        self.assertEqual((owner["uid"], owner["gid"]), (1001, 1002))
+        self.assertEqual(owner["launch_deadline_monotonic_ns"], int(self.deadline * 1e9))
+        self.assertEqual(owner["parent_unit"], self.manager.parent_name(self.request))
+        for key, value in (("uid", 0), ("gid", 0), ("scope", "user"), ("parent_unit", "unrelated.slice"),
+            ("launch_deadline_monotonic_ns", True)):
+            changed = copy.deepcopy(self.request)
+            changed["system_manager_owner"][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.manager.validate_request(changed)
+        with self.assertRaises(ValueError):
+            self.manager.freeze_request(self.request, self.deadline)
+
+    def test_old_absent_or_crossed_profile_never_selects_manager(self):
+        for key, value in (("manager_scope", None), ("execution_mode", "isolated"), ("platform", "macos")):
+            changed = copy.deepcopy(self.request)
+            changed[key] = value
+            with self.subTest(key=key), mock.patch.object(self.manager.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    self.manager.launch_command(changed, "pass", "{}", "/usr/bin/python3")
+                run.assert_not_called()
+        changed = copy.deepcopy(self.request)
+        changed["hia_worker_terminal"]["terminal"]["selection"]["profile"] = "same-boot-native-terminal-development-v2"
+        with self.assertRaises(ValueError):
+            self.manager.validate_request(changed)
+
+    def test_complete_original_binding_is_required_for_observation(self):
+        query = {key: self.request[key] for key in ("manager_scope", "job_id", "job_dir", "unit", "request_digest")}
+        self.manager.validate_observation(query, self.request)
+        for key in query:
+            changed = dict(query, **{key: None})
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.manager.validate_observation(changed, self.request)
+        for key in ("job_id", "launch_nonce", "request_digest"):
+            changed = copy.deepcopy(self.request)
+            changed[key] = "f" * (32 if key == "launch_nonce" else 64) if key != "job_id" else "other-job"
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                self.manager.validate_request(changed)
+
+    def test_command_keeps_resources_and_nonroot_manager_boundary(self):
+        self.request["args"] = ["--property", "User=0", "--system"]
+        argv = self.manager.launch_command(self.request, "pass", "{}", "/usr/bin/python3")
+        self.assertEqual(argv[:4], ["/usr/bin/systemd-run", "--system", "--no-ask-password", "--quiet"])
+        split = argv.index("--")
+        properties = argv[:split]
+        for value in ("User=1001", "Group=1002", "CPUQuota=37%", "MemoryMax=16777216",
+            "RuntimeMaxSec=30s", "PrivateUsers=yes", "NoNewPrivileges=yes", "ProtectControlGroups=yes",
+            "PrivateNetwork=yes", "RestrictAddressFamilies=AF_UNIX AF_NETLINK"):
+            self.assertIn(value, properties)
+        self.assertNotIn("User=0", properties)
+        self.assertFalse(any("sudo" in value for value in argv))
+        self.assertEqual(argv[split + 1:], ["/usr/bin/python3", "-I", "-S", "-c",
+            "pass", self.request["job_dir"], "{}", "systemd"])
+
+    def test_actual_expired_deadline_refuses_before_manager_submission(self):
+        self.request["system_manager_owner"]["launch_deadline_monotonic_ns"] = time.monotonic_ns() - 1
+        with mock.patch.object(self.manager.subprocess, "run") as run, self.assertRaises(ValueError):
+            self.manager.launch(self.request, "pass", "{}", "/usr/bin/python3")
+        run.assert_not_called()
+
+    def test_system_bus_environment_cannot_change_the_frozen_manager(self):
+        with mock.patch.dict(self.manager.os.environ,
+            {"DBUS_SYSTEM_BUS_ADDRESS": "unix:path=/other", "SYSTEMD_UNIT_PATH": "/other"}):
+            env = self.manager.environment()
+        self.assertNotIn("DBUS_SYSTEM_BUS_ADDRESS", env)
+        self.assertNotIn("DBUS_SESSION_BUS_ADDRESS", env)
+        self.assertNotIn("SYSTEMD_UNIT_PATH", env)
+
+    def test_permission_failure_never_falls_back_or_claims_cleanup(self):
+        records = []
+        absent = FileNotFoundError(errno.ENOENT, "absent")
+        with mock.patch.object(self.manager, "show", return_value=parent_props(self.manager, self.request, False)), \
+            mock.patch.object(self.manager, "open_cgroup", side_effect=absent), \
+            mock.patch.object(self.manager.subprocess, "run",
+                return_value=subprocess.CompletedProcess([], 1, b"", b"Access denied")) as run:
+            with self.assertRaises(ValueError) as raised:
+                self.manager.OwnedParent(self.request, self.deadline, lambda *args: records.append(args))
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(run.call_args.args[0][:4],
+            ["/usr/bin/systemctl", "--system", "--no-ask-password", "start"])
+        failure = raised.exception.manager_creation_failure
+        self.assertFalse(failure["start_acknowledged"])
+        self.assertFalse(failure["cleanup_attempted"])
+        self.assertFalse(failure["lease_release_authorized"])
+        self.assertEqual(records[-1][0], "creation_incomplete")
+
+    def test_canonical_start_expansion_preserves_original_supervisor_body(self):
+        original = source_constant("START_CODE")
+        expanded = self.manager.launch_source(original)
+        def runner(source):
+            return next(node.value.value for node in ast.walk(ast.parse(source))
+                if isinstance(node, ast.Assign) and isinstance(node.value, ast.Constant)
+                and isinstance(node.value.value, str)
+                and any(isinstance(target, ast.Name) and target.id == "runner" for target in node.targets))
+        self.assertEqual(runner(original), runner(expanded))
+        self.assertIn("retention_decision", runner(expanded))
+        self.assertIn("hia_original_terminal.before_exec", runner(expanded))
+        self.assertNotIn('"systemd-run", "--user"', expanded)
+        with self.assertRaises(ValueError):
+            self.manager.launch_source(original + "\n")
+        for name, kind in (("STATUS_CODE", "status"), ("READ_CODE", "read"), ("CANCEL_CODE", "cancel")):
+            self.assertIsInstance(ast.parse(self.manager.observation_source(source_constant(name), kind)), ast.Module)
+            with self.assertRaises(ValueError):
+                self.manager.observation_source(source_constant(name) + "\n", kind)
+
+    def test_started_parent_show_failure_is_retained_without_guessed_stop(self):
+        records = []
+        with mock.patch.object(self.manager, "show", side_effect=[
+            parent_props(self.manager, self.request, False), ValueError("post-start show failed")]), \
+            mock.patch.object(self.manager, "open_cgroup", side_effect=FileNotFoundError(errno.ENOENT, "absent")), \
+            mock.patch.object(self.manager, "control") as control:
+            with self.assertRaises(ValueError) as caught:
+                self.manager.OwnedParent(self.request, self.deadline, lambda *row: records.append(row))
+        self.assertEqual([call.args[0] for call in control.call_args_list], ["start"])
+        failure = caught.exception.manager_creation_failure
+        self.assertTrue(failure["start_acknowledged"])
+        self.assertIsNone(failure["original_invocation"])
+        self.assertFalse(failure["original_descriptor_custody"])
+        self.assertEqual(failure["cleanup_status"], "not_attempted")
+        self.assertFalse(failure["lease_release_authorized"])
+        self.assertEqual(records[-1], ("creation_incomplete", failure))
+
+    def test_started_parent_open_failure_keeps_invocation_but_never_adopts_a_path(self):
+        records = []
+        with mock.patch.object(self.manager, "show", side_effect=[
+            parent_props(self.manager, self.request, False), parent_props(self.manager, self.request, True)]), \
+            mock.patch.object(self.manager, "open_cgroup", side_effect=[
+                FileNotFoundError(errno.ENOENT, "absent"), PermissionError(errno.EACCES, "open failed")]), \
+            mock.patch.object(self.manager, "control") as control:
+            with self.assertRaises(PermissionError) as caught:
+                self.manager.OwnedParent(self.request, self.deadline, lambda *row: records.append(row))
+        failure = caught.exception.manager_creation_failure
+        self.assertEqual(failure["original_invocation"], "2" * 32)
+        self.assertFalse(failure["original_descriptor_custody"])
+        self.assertFalse(failure["cleanup_attempted"])
+        self.assertEqual([call.args[0] for call in control.call_args_list], ["start"])
+
+    def test_record_failure_after_original_custody_cleans_only_that_empty_parent(self):
+        records = []
+        d = {"device": 1, "inode": 2, "mode": 0o40755, "mount_id": 3, "link": "/sys/fs/cgroup/original"}
+        e = dict(d, inode=4, mode=0o100444, link=d["link"] + "/cgroup.events")
+        pin = types.SimpleNamespace(directory=101, stream=102, initial={"directory": d, "events_fd": e})
+        observations = [{"state": "retained_empty_original", "events": {"populated": "0"}},
+            {"state": "removed_original_kernel_object"}]
+        def observe(record=None):
+            value = observations.pop(0)
+            if record:
+                record(value)
+            return value
+        pin.observe_terminal = mock.Mock(side_effect=observe)
+        pin.close = mock.Mock()
+        def record(kind, value):
+            if kind == "created":
+                raise OSError(errno.EIO, "created observation append failed")
+            records.append((kind, value))
+        with mock.patch.object(self.manager, "show", side_effect=[
+            parent_props(self.manager, self.request, False), parent_props(self.manager, self.request, True),
+            parent_props(self.manager, self.request, True), parent_props(self.manager, self.request, False)]), \
+            mock.patch.object(self.manager, "open_cgroup", side_effect=[
+                FileNotFoundError(errno.ENOENT, "absent"), 99]), \
+            mock.patch.object(self.manager, "fd_identity", side_effect=lambda fd: e if fd == 102 else d), \
+            mock.patch.object(self.manager.os, "close"), \
+            mock.patch.object(self.manager, "OriginalCgroup", return_value=pin), \
+            mock.patch.object(self.manager, "control") as control:
+            with self.assertRaises(OSError) as caught:
+                self.manager.OwnedParent(self.request, self.deadline, record)
+        failure = caught.exception.manager_creation_failure
+        self.assertEqual([call.args[0] for call in control.call_args_list], ["start", "stop"])
+        self.assertTrue(failure["original_descriptor_custody"])
+        self.assertTrue(failure["cleanup_attempted"])
+        self.assertEqual(failure["cleanup_status"], "removed_original_parent")
+        self.assertEqual(len(failure["cleanup_observations"]), 2)
+        self.assertFalse(failure["workload_launch_acknowledged"])
+        self.assertFalse(failure["lease_release_authorized"])
+        pin.close.assert_called_once()
+        self.assertEqual(records[-1][0], "creation_incomplete")
+
+    def test_live_or_lost_original_parent_cannot_be_cleaned_after_creation_failure(self):
+        parent = self.manager.OwnedParent.__new__(self.manager.OwnedParent)
+        parent.name = self.manager.parent_name(self.request)
+        parent.creation_stage = "after_original_fd_before_ready"
+        parent.start_acknowledged = True
+        parent.invocation = "2" * 32
+        parent.original = types.SimpleNamespace()
+        parent.check = mock.Mock(side_effect=ValueError("original FD lost"))
+        with mock.patch.object(self.manager, "control") as control:
+            failed = parent.incomplete_creation(ValueError("initial failure"), self.deadline)
+        self.assertEqual(failed["cleanup_status"], "incomplete")
+        self.assertFalse(failed["cleanup_attempted"])
+        control.assert_not_called()
+
+    def test_cleanup_requires_third_zero_before_stop_and_retains_removed_original(self):
+        parent = self.manager.OwnedParent.__new__(self.manager.OwnedParent)
+        parent.name = self.manager.parent_name(self.request)
+        parent.request = self.request
+        parent.invocation = "2" * 32
+        parent.original = types.SimpleNamespace(initial={"directory": {"inode": 7}})
+        parent.zero_reads = [{"first": 0}, {"second": 0}]
+        parent.removal = None
+        events = []
+        def zero(label, deadline):
+            self.assertEqual(label, "before_cleanup")
+            events.append("third_zero")
+            parent.zero_reads.append({"third": 0})
+        parent.zero = zero
+        parent.verify_removed = mock.Mock(side_effect=lambda deadline:
+            events.append("same_fd_removed") or {"kernel": {"state": "removed_original_kernel_object"}})
+        origin = {"invocation_id": "3" * 32, "supervisor_pid": 55, "cgroup_path": "/original/unit.service"}
+        props = {"LoadState": "loaded", "ActiveState": "active", "SubState": "exited",
+            "Result": "success", "MainPID": "0", "ExecMainPID": "55", "InvocationID": "3" * 32,
+            "RemainAfterExit": "yes", "Restart": "no", "KillMode": "control-group",
+            "ProtectControlGroups": "yes", "NoNewPrivileges": "yes", "Delegate": "no",
+            "Description": "Hepta Runtime job original-job " + "1" * 32, "ControlGroup": ""}
+        with mock.patch.object(self.manager, "show", return_value=props), \
+            mock.patch.object(self.manager, "control", side_effect=lambda action, unit, deadline:
+                events.append("stop_parent" if unit.endswith(".slice") else "stop_unit")):
+            result = parent.cleanup(origin, self.deadline)
+        self.assertEqual(events, ["third_zero", "stop_unit", "stop_parent", "same_fd_removed"])
+        self.assertEqual(result["terminal_zero"], [{"first": 0}, {"second": 0}])
+        self.assertEqual(result["before_cleanup_zero"], {"third": 0})
+        self.assertTrue(result["cleanup_complete"])
+        with self.assertRaises(ValueError):
+            parent.cleanup(origin, self.deadline)
+
+    def test_failed_or_another_service_is_never_stopped_as_completed(self):
+        origin = {"invocation_id": "3" * 32, "supervisor_pid": 55,
+            "cgroup_path": "/original/unit.service"}
+        complete = {"LoadState": "loaded", "ActiveState": "active", "SubState": "exited",
+            "Result": "success", "MainPID": "0", "ExecMainPID": "55", "InvocationID": "3" * 32,
+            "RemainAfterExit": "yes", "Restart": "no", "KillMode": "control-group",
+            "ProtectControlGroups": "yes", "NoNewPrivileges": "yes", "Delegate": "no",
+            "Description": "Hepta Runtime job original-job " + "1" * 32, "ControlGroup": ""}
+        for key, value in (("Result", "exit-code"), ("Result", "timeout"), ("Result", "signal"),
+            ("ActiveState", "failed"), ("InvocationID", "4" * 32), ("ExecMainPID", "56"),
+            ("MainPID", "55"), ("ControlGroup", "/another/unit.service"),
+            ("ProtectControlGroups", "no"), ("Delegate", "yes")):
+            parent = self.manager.OwnedParent.__new__(self.manager.OwnedParent)
+            parent.request, parent.removal, parent.zero_reads = self.request, None, [{}, {}]
+            parent.zero = mock.Mock(side_effect=lambda *args: parent.zero_reads.append({}))
+            parent.verify_removed = mock.Mock()
+            with self.subTest(key=key, value=value), \
+                mock.patch.object(self.manager, "show", return_value=dict(complete, **{key: value})), \
+                mock.patch.object(self.manager, "control") as control:
+                with self.assertRaises(ValueError):
+                    parent.cleanup(origin, self.deadline)
+                control.assert_not_called()
+                parent.verify_removed.assert_not_called()
+
+
+class CustodySourceControls(unittest.TestCase):
+    """Exercise the production transaction; HIA and kernel boundaries are explicit fakes."""
+    def setUp(self):
+        ManagerSourceControls.setUp(self)
+        self.scope = load_custody(owned_parent=True)
+
+    def transaction(self):
+        scope = self.scope
+        keeper = scope["Keeper"].__new__(scope["Keeper"])
+        keeper.b = {"job_dir": self.request["job_dir"], "lease_sha256": "1" * 64,
+            "request_digest": "a" * 64, "job_sha256": "2" * 64}
+        keeper.q = {"ledger": {"config_sha256": "3" * 64}}
+        keeper.custody_raw = b"original custody"
+        keeper.origin_raw = b"original origin"
+        keeper.manager_cleanup = None
+        keeper.check = mock.Mock()
+        keeper.pin = types.SimpleNamespace(check=mock.Mock())
+        keeper.parent = types.SimpleNamespace(zero=mock.Mock(), verify_removed=mock.Mock())
+        cleanup = {"schema": "hepta.hia.worker-owned-parent-cleanup.v1",
+            "cleanup_complete": True, "cleanup_errors": [], "original_fd_test_marker": 17}
+        keeper.parent.cleanup = mock.Mock(return_value=cleanup)
+        logs = {"stdout": b"full original stdout\n", "stderr": b"full original stderr\n"}
+        files = {scope["RETAIN_FILE"]: bytes(256), "exit.json": b"original exit",
+            "exit.witness.json": b"original witness"}
+        def read(name, maximum, missing=False):
+            if name not in files:
+                if missing:
+                    return None
+                raise FileNotFoundError(name)
+            raw = files[name]
+            self.assertLessEqual(len(raw), maximum)
+            return raw
+        keeper.job = types.SimpleNamespace(deadline=self.deadline, read=read)
+        data = {"request_raw": b"original request", "request": self.request,
+            "started_raw": b"original started", "origin_raw": keeper.origin_raw,
+            "origin": {"invocation_id": "3" * 32}, "binding": b"b" * 448}
+        wire = bytearray(3008)
+        wire[256:704] = data["binding"]
+        wire[232:240] = time.monotonic_ns().to_bytes(8, "little")
+        for index, name in enumerate(("stdout", "stderr")):
+            digest = bytes.fromhex(scope["sha"](logs[name]))
+            wire[2752 + 64 * index:2816 + 64 * index] = digest * 2
+        wire = bytes(wire)
+        evidence = {"request": scope["sha"](data["request_raw"]),
+            "started": scope["sha"](data["started_raw"]), "origin": scope["sha"](data["origin_raw"]),
+            "exit": scope["sha"](files["exit.json"]), "witness": scope["sha"](files["exit.witness.json"]),
+            "custody": scope["sha"](keeper.custody_raw), "query": scope["sha"](scope["p"].canonical(keeper.q))}
+        facts = {"input_sha256": scope["sha"](wire), "private_evidence_sha256": evidence}
+        scope["original"] = mock.Mock(return_value=data)
+        scope["packet"] = mock.Mock(return_value=(wire, facts))
+        scope["decision"] = mock.Mock(return_value={"action": 2, "outcome": 2})
+        scope["p"].capture = mock.Mock(side_effect=lambda path, limit: logs[path.stem])
+        keeper.policy = types.SimpleNamespace(once=mock.Mock(return_value=b"native result"))
+        row = {"state": 1, "receipt": "0" * 64, "lease": keeper.b["lease_sha256"],
+            "body": keeper.b["request_digest"], "job": keeper.b["job_sha256"]}
+        lp = types.SimpleNamespace(BOUND=1, FENCED=2, RELEASED=3, RELEASE=7,
+            digest_bytes=bytes.fromhex,
+            snapshot=lambda state: {"leases": [dict(row)], "sequence": 5, "phase": 3})
+        journal = types.SimpleNamespace(observe=mock.Mock(return_value={"intent": None, "state": b"state"}))
+        def release(operation, **values):
+            self.assertEqual(operation, lp.RELEASE)
+            self.assertIn(scope["PROOF_FILE"], files)
+            self.assertIsNotNone(keeper.manager_cleanup)
+            row.update(state=lp.RELEASED, receipt=values["receipt"].hex())
+            return types.SimpleNamespace(recovered_original_update=False, changed=True)
+        journal.apply_observed = mock.Mock(side_effect=release)
+        config = {"policy_source": {"sha256": "4" * 64}, "policy_image": {"sha256": "5" * 64},
+            "modules": {"module": {"sha256": "6" * 64}}}
+        @contextmanager
+        def capture():
+            yield config, journal, lp, mock.Mock()
+        keeper.journal = capture
+        def publish(job, name, raw):
+            self.assertNotIn(name, files)
+            files[name] = raw
+        scope["private_publish"] = mock.Mock(side_effect=publish)
+        return types.SimpleNamespace(keeper=keeper, journal=journal, row=row, files=files,
+            logs=logs, wire=wire, facts=facts)
+
+    def test_explicit_seven_source_setup_does_not_change_old_six_source_policy(self):
+        original = load_custody(owned_parent=False)
+        self.assertEqual(len(original["COMPILED_SOURCES"]), 6)
+        self.assertEqual(len(self.scope["COMPILED_SOURCES"]), 7)
+        self.assertNotIn(self.manager.PROFILE, original["native"].COMPILER_PROFILES)
+        self.assertEqual(self.scope["native"].COMPILER_PROFILES[self.manager.PROFILE],
+            original["native"].COMPILER_PROFILES["same-boot-native-terminal-development-v2"])
+        for name in ("native", "protocol", "capture", "directory", "terminal"):
+            self.assertEqual(original["COMPILED_SOURCES"][name], self.scope["COMPILED_SOURCES"][name])
+        self.assertEqual(original["native"].SOURCE_SHA, self.scope["native"].SOURCE_SHA)
+        self.assertEqual(original["native"].IMAGE_SHA, self.scope["native"].IMAGE_SHA)
+        self.assertIs(original["p"].kernel_snapshot.__globals__["show"], original["p"].show)
+        self.assertIs(self.scope["p"].kernel_snapshot.__globals__["show"], self.scope["_manager_show"])
+        with self.assertRaises(ValueError):
+            self.scope["setup"](original["COMPILED_SOURCES"])
+
+    def test_cleanup_failure_keeps_lease_and_does_not_publish_proof(self):
+        tx = self.transaction()
+        tx.keeper.parent.cleanup.side_effect = ValueError("held original parent removal failed")
+        with self.assertRaisesRegex(ValueError, "removal failed"):
+            tx.keeper.consume()
+        self.assertEqual(tx.row["state"], 1)
+        self.assertIsNone(tx.keeper.manager_cleanup)
+        tx.journal.apply_observed.assert_not_called()
+        self.scope["private_publish"].assert_not_called()
+        tx.keeper.parent.verify_removed.assert_not_called()
+        self.assertEqual([call.args[0] for call in tx.keeper.parent.zero.call_args_list],
+            ["terminal_before", "terminal_after"])
+
+    def test_failed_publication_after_cleanup_cannot_recapture_or_release(self):
+        tx = self.transaction()
+        self.scope["private_publish"].side_effect = OSError(errno.ENOSPC, "proof publication failed")
+        with self.assertRaises(OSError):
+            tx.keeper.consume()
+        self.assertIsNotNone(tx.keeper.manager_cleanup)
+        self.assertNotIn(self.scope["PROOF_FILE"], tx.files)
+        with self.assertRaisesRegex(ValueError, "no replacement capture"):
+            tx.keeper.consume()
+        tx.journal.apply_observed.assert_not_called()
+        self.scope["packet"].assert_called_once()
+        tx.keeper.parent.cleanup.assert_called_once()
+
+    def test_release_and_same_keeper_replay_use_original_proof_and_held_parent(self):
+        tx = self.transaction()
+        first = tx.keeper.consume()
+        proof = tx.files[self.scope["PROOF_FILE"]]
+        second = tx.keeper.consume()
+        self.assertTrue(first["changed"])
+        self.assertFalse(second["changed"])
+        self.assertEqual(first["proof_json"].encode(), proof)
+        self.assertEqual(second["proof_json"].encode(), proof)
+        self.assertEqual(first["manager_scope"], self.manager.SCOPE)
+        self.assertFalse(first["whole_stack_closure"])
+        self.assertFalse(first["process_launch_authorized"])
+        self.scope["packet"].assert_called_once()
+        tx.keeper.parent.cleanup.assert_called_once()
+        tx.journal.apply_observed.assert_called_once()
+        self.assertEqual(tx.keeper.parent.verify_removed.call_count, 2)
+
+    def test_replay_refuses_changed_output_proof_or_lost_original_keeper(self):
+        for kind in ("stdout", "stderr", "proof", "keeper"):
+            with self.subTest(kind=kind):
+                tx = self.transaction()
+                tx.keeper.consume()
+                if kind in tx.logs:
+                    tx.logs[kind] += b"changed"
+                elif kind == "proof":
+                    proof = self.scope["p"].decode(tx.files[self.scope["PROOF_FILE"]])
+                    proof["owned_parent_cleanup"]["original_fd_test_marker"] = 18
+                    tx.files[self.scope["PROOF_FILE"]] = self.scope["p"].canonical(proof)
+                else:
+                    tx.keeper.manager_cleanup = None
+                with self.assertRaises(ValueError):
+                    tx.keeper.consume()
+                self.scope["packet"].assert_called_once()
+                tx.keeper.parent.cleanup.assert_called_once()
+                tx.journal.apply_observed.assert_called_once()
+
+    def test_initialization_failure_has_create_only_original_binding_evidence(self):
+        scope = self.scope
+        failure = {"cleanup_status": "incomplete", "start_acknowledged": True,
+            "original_invocation": None, "original_descriptor_custody": False,
+            "lease_release_authorized": False}
+        error = ValueError("post-start original show failed")
+        error.manager_creation_failure = failure
+        raw = scope["p"].canonical(self.request)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory)
+            fd = os.open(path, os.O_RDONLY | os.O_DIRECTORY)
+            self.addCleanup(os.close, fd)
+            job = types.SimpleNamespace(fd=fd, deadline=self.deadline, check=mock.Mock(),
+                read=lambda name, maximum: (path / name).read_bytes())
+            def first(keeper, query):
+                keeper.request_raw, keeper.job, keeper.b = raw, job, {"request_digest": "a" * 64}
+            with mock.patch.object(scope["_OriginalKeeper"], "__init__", first), \
+                mock.patch.object(scope["_OriginalKeeper"], "close"), \
+                mock.patch.object(scope["manager"], "OwnedParent", side_effect=error):
+                with self.assertRaisesRegex(ValueError, "post-start"):
+                    scope["Keeper"]({})
+            evidence = scope["p"].decode((path / "worker-system-manager-incomplete.json").read_bytes())
+            self.assertEqual(evidence["creation_failure"], failure)
+            self.assertEqual(evidence["bindings"], {"request_digest": "a" * 64})
+            self.assertEqual(evidence["request_sha256"], scope["sha"](raw))
+            self.assertFalse(evidence["whole_stack_closure"])
+            self.assertFalse((path / scope["PROOF_FILE"]).exists())
+

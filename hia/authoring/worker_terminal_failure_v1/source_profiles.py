@@ -9,6 +9,7 @@ from __future__ import annotations
 
 CURRENT = "current"
 HISTORICAL = "historical-e813"
+SYSTEM_MANAGER = "current-system-manager-owned-parent"
 SOURCE_PROFILES = {
     HISTORICAL: {
         "core": "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9",
@@ -26,6 +27,10 @@ SOURCE_PROFILES = {
         "compiler_image_bytes": 628108,
         "compiler_image_sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96",
     },
+}
+SOURCE_PROFILES[SYSTEM_MANAGER] = {
+    **SOURCE_PROFILES[CURRENT],
+    "terminal_profile": "same-boot-system-manager-owned-parent-development-v1",
 }
 BRIDGE_PATHS = (
     "hepta/hia_loaded_source.py",

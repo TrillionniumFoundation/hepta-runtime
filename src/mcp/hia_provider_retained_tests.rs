@@ -77,6 +77,7 @@ pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
 	};
 	let owner = FrozenOwner {
 		terminal: None,
+		manager_scope: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: key,
 		job_id: "synthetic-ef881-original-job".into(),

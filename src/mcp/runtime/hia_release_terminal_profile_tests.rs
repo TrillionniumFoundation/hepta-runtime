@@ -1,7 +1,56 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 use super::*;
 use serde_json::json;
+
+#[test]
+fn owned_parent_profile_freezes_transport_without_replacing_old_source_bundles() {
+	let legacy = fixture();
+	assert_eq!(source_bundle_for(&legacy), source_bundle());
+	let mut selected = fixture();
+	let profile = Profile::SameBootSystemManagerOwnedParentV1;
+	selected.selection.profile = profile;
+	replace_manifest(&mut selected, |value| {
+		value["profile"] = serde_json::to_value(profile).unwrap();
+		value["compiler_sha256"] = json!(CURRENT_COMPILER_IMAGE_SHA256);
+	});
+	selected.configuration().unwrap();
+	let mut owner = super::super::hia_release_ledger::tests::owner();
+	owner.terminal = Some(selected.clone());
+	assert!(owner.validate().is_err());
+	owner.manager_scope = selected.selection.profile.manager_scope();
+	owner.validate().unwrap();
+	let frozen = serde_json::to_vec(&owner).unwrap();
+	let restored: super::super::hia_release_owner::FrozenOwner =
+		serde_json::from_slice(&frozen).unwrap();
+	assert_eq!(
+		restored.manager_scope,
+		Some(ManagerScope::SystemManagerOwnedParentV1)
+	);
+	assert_eq!(restored.terminal, owner.terminal);
+	let bundle = source_bundle_for(&selected);
+	assert_eq!(bundle.as_object().unwrap().len(), 7);
+	for field in ["protocol", "native", "capture", "terminal", "directory"] {
+		assert_eq!(bundle[field], source_bundle()[field]);
+	}
+	assert_eq!(
+		bundle["manager"],
+		include_str!("hia_worker_system_manager.py")
+	);
+	assert_eq!(
+		bundle["custody"],
+		format!(
+			"{}\n{}",
+			include_str!("hia_worker_terminal_custody.py"),
+			include_str!("hia_worker_system_manager_custody.py")
+		)
+	);
+	owner.terminal = Some(legacy);
+	assert!(owner.validate().is_err());
+	owner.manager_scope = None;
+	owner.validate().unwrap();
+}
 
 fn fixture() -> Capture {
 	let row = |name: &str, sha: &str| PinnedFile {
@@ -75,6 +124,11 @@ fn versioned_compiler_identity_preserves_original_owners_and_refuses_crossed_pin
 			CURRENT_COMPILER_IMAGE_SHA256,
 			COMPILER_IMAGE_SHA256,
 		),
+		(
+			Profile::SameBootSystemManagerOwnedParentV1,
+			CURRENT_COMPILER_IMAGE_SHA256,
+			COMPILER_IMAGE_SHA256,
+		),
 	] {
 		let mut selected = fixture();
 		selected.selection.profile = profile;
@@ -118,6 +172,7 @@ fn absent_selection_preserves_original_owner_bytes_and_worker_hashes() {
 	let owner = super::super::hia_release_ledger::tests::owner();
 	let value = serde_json::to_value(&owner).unwrap();
 	assert!(value.get("terminal").is_none());
+	assert!(value.get("manager_scope").is_none());
 	let bytes = crate::mcp::hia_provider::canonical(&value).unwrap();
 	let restored: super::super::hia_release_owner::FrozenOwner =
 		serde_json::from_slice(&bytes).unwrap();

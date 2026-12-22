@@ -248,6 +248,8 @@ macro_rules! job_record_schema {
 			execution_mode: ExecutionMode,
 			#[serde(default)]
 			system_jobctl: bool,
+			#[serde(default, skip_serializing_if = "Option::is_none")]
+			manager_scope: Option<super::hia_release_terminal_profile::ManagerScope>,
 			id: String,
 			host: String,
 			ssh_target: $text,
@@ -283,6 +285,7 @@ impl JobRecordData<BorrowedJobString<'_>> {
 		JobRecord {
 			execution_mode: self.execution_mode,
 			system_jobctl: self.system_jobctl,
+			manager_scope: self.manager_scope,
 			id: self.id,
 			host: self.host,
 			ssh_target: self.ssh_target.into_owned(),
@@ -2567,6 +2570,26 @@ fn bound_remote_code(code: &str) -> Result<String> {
 	))
 }
 
+fn bound_remote_code_for(record: &JobRecord, code: &str) -> Result<String> {
+	if record.manager_scope.is_none() {
+		return bound_remote_code(code);
+	}
+	let kind = if code == STATUS_CODE {
+		"status"
+	} else if code == READ_CODE {
+		"read"
+	} else if code == CANCEL_CODE {
+		"cancel"
+	} else {
+		bail!("unsupported original system-manager observation");
+	};
+	let source = super::hia_release_terminal_profile::manager_observation_code(code, kind)?;
+	private_remote_code(&format!(
+		"{LAUNCH_RETIREMENT_CODE}\n_RETIREMENT_OBSERVATION_KIND = {}\n{BOUND_OBSERVATION_CODE}\n{source}",
+		serde_json::to_string(kind)?
+	))
+}
+
 pub(super) fn observation_script(kind: super::ssh::ObservationScript) -> Result<String> {
 	bound_remote_code(match kind {
 		super::ssh::ObservationScript::Status => STATUS_CODE,
@@ -4117,6 +4140,24 @@ fn check_binding(record: &JobRecord) -> Result<()> {
 	if host.ssh_target != record.ssh_target || host.execution_mode != record.execution_mode {
 		bail!("host binding changed; refusing to operate an old job");
 	}
+	if record.manager_scope.is_some()
+		&& (record.system_jobctl
+			|| record.execution_mode != ExecutionMode::Operator
+			|| host.platform != Platform::Linux)
+	{
+		bail!("original system-manager Worker lane differs");
+	}
+	Ok(())
+}
+
+fn bind_manager_query(record: &JobRecord, request: &mut Value) -> Result<()> {
+	super::hia_release_terminal_profile::validate_manager_observation_transport(
+		record.manager_scope,
+		super::ssh::observation_pool_requested(),
+	)?;
+	if let Some(scope) = record.manager_scope {
+		request["manager_scope"] = serde_json::to_value(scope)?;
+	}
 	Ok(())
 }
 
@@ -4136,16 +4177,17 @@ async fn status_record(record: &JobRecord, wait_seconds: u64) -> Result<Value> {
 			tokio::time::sleep(Duration::from_millis(100)).await;
 		}
 	}
-	let request = json!({
+	let mut request = json!({
 		"job_id": record.id,
 		"job_dir": record.remote_job_dir,
 		"request_digest": record.request_digest,
 		"unit": record.unit,
 		"wait_seconds": wait_seconds.min(30),
 	});
+	bind_manager_query(record, &mut request)?;
 	run_python_json(
 		host,
-		&bound_remote_code(STATUS_CODE)?,
+		&bound_remote_code_for(record, STATUS_CODE)?,
 		&request,
 		Duration::from_secs(wait_seconds.min(30) + 10),
 	)
@@ -4155,6 +4197,10 @@ async fn status_record(record: &JobRecord, wait_seconds: u64) -> Result<Value> {
 /// Public observation routes opt in explicitly. Start/reuse reconciliation
 /// continues to call the unchanged status_record above.
 async fn status_observation(record: &JobRecord, wait_seconds: u64) -> Result<Value> {
+	super::hia_release_terminal_profile::validate_manager_observation_transport(
+		record.manager_scope,
+		super::ssh::observation_pool_requested(),
+	)?;
 	if !super::ssh::observation_pool_requested() {
 		return status_record(record, wait_seconds).await;
 	}
@@ -4252,6 +4298,13 @@ struct LaunchOutcome {
 fn trusted_launch_ack(record: &JobRecord, value: &Value) -> bool {
 	if value["ok"] != true {
 		return false;
+	}
+	if record.manager_scope.is_some() {
+		return record.execution_mode == ExecutionMode::Operator
+			&& !record.system_jobctl
+			&& value["backend"] == "systemd_system_owned_parent"
+			&& value["manager_scope"] == "system-manager-owned-parent-v1"
+			&& value["unit"].as_str() == Some(&record.unit);
 	}
 	if record.system_jobctl && record.execution_mode == ExecutionMode::Isolated {
 		return value["backend"] == "systemd_system"
@@ -4454,9 +4507,18 @@ where
 		"allow_job_network": host.allow_job_network,
 		"allow_detached_fallback": host.allow_detached_fallback,
 	});
+	bind_manager_query(record, &mut request)?;
 	if let Some(selected) = selected {
 		if record.system_jobctl || record.execution_mode != ExecutionMode::Operator {
 			bail!("selected Worker image capture is unavailable for this original job lane");
+		}
+		if record.manager_scope
+			!= selected
+				.terminal
+				.as_ref()
+				.and_then(|terminal| terminal.selection.profile.manager_scope())
+		{
+			bail!("original job manager scope differs from the selected owner");
 		}
 		request["hia_worker_release"] = serde_json::to_value(&selected.capture)?;
 		request["hia_worker_cgroup_protocol"] = json!(1);
@@ -4471,7 +4533,12 @@ where
 			request["hia_worker_terminal"] =
 				super::hia_release_terminal_profile::envelope(&original, &bindings)?;
 			request["hia_worker_terminal_sources"] =
-				super::hia_release_terminal_profile::source_bundle();
+				super::hia_release_terminal_profile::source_bundle_for(
+					selected
+						.terminal
+						.as_ref()
+						.context("original terminal selection is absent")?,
+				);
 		}
 	}
 	let launch_code = if selected.is_some() {
@@ -4479,7 +4546,11 @@ where
 			"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
 			serde_json::to_string(include_str!("hia_worker_entry.py"))?,
 			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
-			START_CODE
+			if record.manager_scope.is_some() {
+				super::hia_release_terminal_profile::manager_launch_code(START_CODE)?
+			} else {
+				START_CODE.to_owned()
+			}
 		)
 	} else {
 		START_CODE.to_owned()
@@ -4672,6 +4743,7 @@ pub(crate) async fn consume_hia_release_terminal(
 			|| record.ssh_target != owner.authority.ssh_target
 			|| record.execution_mode != owner.authority.execution_mode
 			|| record.system_jobctl
+			|| record.manager_scope != owner.manager_scope
 			|| record.unit != format!("hepta-runtime-job-{}", owner.job_id)
 			|| record.idempotency_key.as_deref() != Some(owner.owner_key.as_str())
 			|| !matches_request(&record, &digest)?
@@ -4783,6 +4855,13 @@ where
 	G: Send + 'static,
 {
 	validate_start(&params)?;
+	super::hia_release_terminal_profile::validate_manager_observation_transport(
+		selected
+			.as_ref()
+			.and_then(|owner| owner.terminal.as_ref())
+			.and_then(|terminal| terminal.selection.profile.manager_scope()),
+		super::ssh::observation_pool_requested(),
+	)?;
 	let lane = start_lock(&params.host, params.idempotency_key.as_deref())?;
 	let mut start_guard = Some(Arc::new(lane.lock_owned().await));
 	// Cross-process owner fence: retain the shared admission lock from
@@ -4878,6 +4957,10 @@ where
 	let record = JobRecord {
 		system_jobctl: host.platform == Platform::Linux
 			&& host.execution_mode == ExecutionMode::Isolated,
+		manager_scope: selected
+			.as_ref()
+			.and_then(|owner| owner.terminal.as_ref())
+			.and_then(|terminal| terminal.selection.profile.manager_scope()),
 		execution_mode: host.execution_mode,
 		id: id.clone(),
 		host: params.host.clone(),
@@ -4981,7 +5064,7 @@ pub async fn read_job(params: ProcessReadParams) -> Result<String> {
 	};
 	let record = check_ref(&reference)?;
 	let host = runtime_config()?.host(&record.host)?;
-	let request = json!({
+	let mut request = json!({
 		"job_id": record.id,
 		"job_dir": record.remote_job_dir,
 		"request_digest": record.request_digest,
@@ -4990,6 +5073,7 @@ pub async fn read_job(params: ProcessReadParams) -> Result<String> {
 		"stderr_offset": params.stderr_offset.unwrap_or(0),
 		"limit": params.limit.unwrap_or(65_536).min(MAX_LOG_READ_BYTES),
 	});
+	bind_manager_query(&record, &mut request)?;
 	let output: Value = if super::ssh::observation_pool_requested() {
 		use super::ssh::{run_job_observation, JobObservation};
 		let observation = if record.system_jobctl {
@@ -5020,7 +5104,7 @@ pub async fn read_job(params: ProcessReadParams) -> Result<String> {
 	} else {
 		run_python_json(
 			host,
-			&bound_remote_code(READ_CODE)?,
+			&bound_remote_code_for(&record, READ_CODE)?,
 			&request,
 			Duration::from_secs(15),
 		)
@@ -5064,13 +5148,14 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 	// fenced off. Carry that verified binding, without acquiring a new owner.
 	let record = Arc::new(check_ref(&reference)?);
 	let host = runtime_config()?.host(&record.host)?;
-	let request = json!({
+	let mut request = json!({
 		"job_id": record.id,
 		"job_dir": record.remote_job_dir,
 		"request_digest": record.request_digest,
 		"unit": record.unit,
 		"grace_seconds": params.grace_seconds.unwrap_or(10).min(30),
 	});
+	bind_manager_query(&record, &mut request)?;
 	let intent = prepare_audit(
 		"process_cancel_intent",
 		&params.host,
@@ -5084,7 +5169,7 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 	} else {
 		run_python_json(
 			host,
-			&bound_remote_code(CANCEL_CODE)?,
+			&bound_remote_code_for(&record, CANCEL_CODE)?,
 			&request,
 			Duration::from_secs(45),
 		)
@@ -5210,6 +5295,7 @@ fn validate_retirement_authorization(
 		|| record.host != params.host
 		|| record.launch_state != "launch_unknown"
 		|| record.system_jobctl
+		|| record.manager_scope.is_some()
 		|| record.execution_mode != ExecutionMode::Operator
 	{
 		bail!("explicit original operator launch_unknown retirement binding required");
@@ -5732,3 +5818,7 @@ mod retirement_tests;
 #[cfg(all(test, unix))]
 #[path = "jobs_inline_argument_tests.rs"]
 mod inline_argument_tests;
+
+#[cfg(test)]
+#[path = "jobs_system_manager_tests.rs"]
+mod system_manager_tests;

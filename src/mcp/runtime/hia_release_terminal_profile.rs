@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Optional prospective terminal custody for a newly selected native Worker.
@@ -32,13 +33,43 @@ pub enum Profile {
 	SameBootDevelopmentV1,
 	#[serde(rename = "same-boot-native-terminal-development-v2")]
 	SameBootDevelopmentV2,
+	#[serde(rename = "same-boot-system-manager-owned-parent-development-v1")]
+	SameBootSystemManagerOwnedParentV1,
+}
+
+/// Frozen transport authority, never a caller-supplied privileged argument.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub(crate) enum ManagerScope {
+	#[serde(rename = "system-manager-owned-parent-v1")]
+	SystemManagerOwnedParentV1,
+}
+
+pub(crate) fn validate_manager_observation_transport(
+	scope: Option<ManagerScope>,
+	pool_requested: bool,
+) -> Result<()> {
+	if scope.is_some() && pool_requested {
+		bail!("system-manager owned-parent profile does not support the explicitly selected observation pool; no direct fallback");
+	}
+	Ok(())
 }
 
 impl Profile {
 	fn compiler_image_sha256(self) -> &'static str {
 		match self {
 			Self::SameBootDevelopmentV1 => COMPILER_IMAGE_SHA256,
-			Self::SameBootDevelopmentV2 => CURRENT_COMPILER_IMAGE_SHA256,
+			Self::SameBootDevelopmentV2 | Self::SameBootSystemManagerOwnedParentV1 => {
+				CURRENT_COMPILER_IMAGE_SHA256
+			}
+		}
+	}
+
+	pub(crate) fn manager_scope(self) -> Option<ManagerScope> {
+		match self {
+			Self::SameBootSystemManagerOwnedParentV1 => {
+				Some(ManagerScope::SystemManagerOwnedParentV1)
+			}
+			Self::SameBootDevelopmentV1 | Self::SameBootDevelopmentV2 => None,
 		}
 	}
 }
@@ -107,6 +138,10 @@ fn permitted(host: &HostConfig, path: &str, mutable_worker: &str) -> Result<()> 
 
 impl OperatorProfile {
 	pub(crate) fn validate(&self, config: &RuntimeConfig) -> Result<()> {
+		validate_manager_observation_transport(
+			self.profile.manager_scope(),
+			super::ssh::observation_pool_requested(),
+		)?;
 		let worker = config
 			.hia_worker
 			.as_ref()
@@ -245,6 +280,59 @@ pub(crate) fn source_bundle() -> serde_json::Value {
 	})
 }
 
+pub(crate) fn source_bundle_for(terminal: &Capture) -> serde_json::Value {
+	let mut sources = source_bundle();
+	if terminal.selection.profile.manager_scope().is_some() {
+		sources["manager"] = serde_json::json!(include_str!("hia_worker_system_manager.py"));
+		sources["custody"] = serde_json::json!(format!(
+			"{}\n{}",
+			include_str!("hia_worker_terminal_custody.py"),
+			include_str!("hia_worker_system_manager_custody.py")
+		));
+	}
+	sources
+}
+
+pub(crate) fn manager_launch_code(source: &str) -> Result<String> {
+	manager_code_argument(format!(
+		"import types\n_hia_system_manager=types.ModuleType('_hia_system_manager')\nexec(compile({},'<compiled-runtime:system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\nexec(compile(_hia_system_manager.launch_source({}),'<compiled-runtime:system-manager-start>','exec',dont_inherit=True,optimize=0),globals())\n",
+		serde_json::to_string(include_str!("hia_worker_system_manager.py"))?,
+		serde_json::to_string(source)?
+	))
+}
+
+pub(crate) fn manager_observation_code(source: &str, kind: &str) -> Result<String> {
+	manager_code_argument(format!(
+		"if _original_query.get('manager_scope') is None:\n    if _bound_request.get('manager_scope') is not None:\n        raise SystemExit('original manager scope is missing')\n    exec(compile({},'<compiled-runtime:original-observation>','exec',dont_inherit=True,optimize=0),globals())\nelse:\n    import types\n    _hia_system_manager=types.ModuleType('_hia_system_manager')\n    exec(compile({},'<compiled-runtime:system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\n    _hia_system_manager.validate_observation(_original_query,_bound_request)\n    exec(compile(_hia_system_manager.observation_source({},{}),'<compiled-runtime:system-manager-observation>','exec',dont_inherit=True,optimize=0),globals())\n",
+		serde_json::to_string(source)?,
+		serde_json::to_string(include_str!("hia_worker_system_manager.py"))?,
+		serde_json::to_string(source)?,
+		serde_json::to_string(kind)?
+	))
+}
+
+fn manager_code_argument(source: String) -> Result<String> {
+	use base64::Engine;
+	use std::io::Write;
+
+	// These are compiled-in source bytes, never an executable or property from
+	// a tool request. Keep the full original helper under Linux's argv bound.
+	if source.len() > 1 << 20 {
+		bail!("compiled system-manager helper exceeds its source bound");
+	}
+	let mut encoder = flate2::write::ZlibEncoder::new(Vec::new(), flate2::Compression::best());
+	encoder.write_all(source.as_bytes())?;
+	let encoded = base64::engine::general_purpose::STANDARD.encode(encoder.finish()?);
+	let argument = format!(
+		"import base64,zlib\nexec(compile(zlib.decompress(base64.b64decode({})), '<compiled-runtime:system-manager-expansion>', 'exec', dont_inherit=True, optimize=0), globals())\n",
+		serde_json::to_string(&encoded)?
+	);
+	if argument.len() >= 64 * 1024 {
+		bail!("compiled system-manager argument exceeds its fixed transport bound");
+	}
+	Ok(argument)
+}
+
 pub(super) fn envelope(
 	owner: &super::hia_release_owner::FrozenOwner,
 	bindings: &super::hia_release_terminal::Bindings,
@@ -301,6 +389,10 @@ struct Receipt {
 	observer_restart_qualified: bool,
 	cold_qualified: bool,
 	whole_stack_closure: bool,
+	#[serde(default)]
+	manager_scope: Option<ManagerScope>,
+	#[serde(default)]
+	owned_parent_cleanup: Option<serde_json::Value>,
 }
 
 pub(super) async fn invoke(
@@ -315,7 +407,11 @@ pub(super) async fn invoke(
 	// Carry the compiled closure on stdin. An inline SSH/Python argument can
 	// exceed the kernel per-argument limit even when the request is bounded.
 	let code = "import json,sys,time\nsys.dont_write_bytecode=True\nx=json.load(sys.stdin)\nSOURCES=x['sources']\nexec(compile(SOURCES['custody'],'<compiled-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\nsetup(SOURCES)\nq=x['query']\nresult=contact(q,'consume',time.monotonic()+q['timeout_seconds'])\nprint(json.dumps(result,sort_keys=True,ensure_ascii=False,separators=(',',':')))\n";
-	let transport = serde_json::json!({"sources": source_bundle(), "query": q});
+	let terminal = owner
+		.terminal
+		.as_ref()
+		.context("original terminal selection is absent")?;
+	let transport = serde_json::json!({"sources": source_bundle_for(terminal), "query": q});
 	let remaining = deadline
 		.checked_duration_since(tokio::time::Instant::now())
 		.context("original custody deadline expired")?;
@@ -360,6 +456,7 @@ pub(super) async fn invoke(
 		|| r.observer_restart_qualified
 		|| r.cold_qualified
 		|| r.whole_stack_closure
+		|| r.manager_scope != owner.manager_scope
 	{
 		bail!("original native terminal receipt differs from its frozen owner");
 	}
@@ -387,6 +484,27 @@ pub(super) async fn invoke(
 		|| r.terminal_decision["lease_sha256"] != bindings.lease_sha256
 	{
 		bail!("original custody proof or native decision has another owner");
+	}
+	if owner.manager_scope.is_some() {
+		let cleanup = r
+			.owned_parent_cleanup
+			.as_ref()
+			.context("original parent cleanup is missing")?;
+		if proof["manager_scope"] != serde_json::to_value(owner.manager_scope)?
+			|| proof["owned_parent_cleanup"] != *cleanup
+			|| cleanup["schema"] != "hepta.hia.worker-owned-parent-cleanup.v1"
+			|| cleanup["manager_scope"] != serde_json::to_value(owner.manager_scope)?
+			|| cleanup["cleanup_complete"] != true
+			|| cleanup["cleanup_errors"] != serde_json::json!([])
+			|| cleanup["terminal_zero"]
+				.as_array()
+				.is_none_or(|values| values.len() != 2)
+			|| cleanup["removed"]["kernel"]["state"] != "removed_original_kernel_object"
+		{
+			bail!("original owned parent cleanup is incomplete or differs");
+		}
+	} else if r.owned_parent_cleanup.is_some() {
+		bail!("old terminal owner cannot adopt a manager cleanup profile");
 	}
 	Ok((r.proof_sha256, r.sequence, r.changed))
 }
