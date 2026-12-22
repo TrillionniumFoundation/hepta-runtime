@@ -15,7 +15,7 @@ replacements have complete forward and inverse source transforms. The v1
 successor, its five Worker transformations, frozen Hepta relation and every
 older preparation tuple remain unchanged.
 
-The new complete binding has 3371 sources: 3321 predecessor members, twenty-seven
+The new complete binding has 3385 sources: 3321 predecessor members, forty-one
 reviewed additions and twenty-three author/retained files. The ten component
 inputs comprise the HIA source and composition, source author and pseudo input,
 original Rust oracle template, preparation/execution/comparison tools, README
@@ -106,3 +106,34 @@ observation rows, 36 admission controls, twelve actual differentials, four
 invalid requests, cancellation and output-owner closure. No helper image
 profile, route registration, whole-graph qualification or old-stack removal
 is authorized by adding this compiler profile.
+
+## Current record-data component and qualified 03b2 helper profile
+
+The thirteen authoring/public_process_retirement_fence_record_v2/ inputs
+contain the current v1/v2 record-data predicate implementation, final HIA,
+reproducible author/build/qualification entries and complete observed results.
+Its 703 native and independent-VM observations agree over complete buffers;
+671 cases also execute the current reference predicates. Another 703 calls
+to the frozen unadapted native image establish complete-buffer agreement
+after a private ASCII decoder optimization. The original 8,000,000-step VM
+budget, 65,536-byte JSON limit, 8,192-byte record limit, 512-node limit and
+64-level preflight remain unchanged. Four exact v2 retained record tuples
+and canonical-byte precedence are included. The component receives filesystem
+identities as data; controller locks, durable publication and the public
+retirement route still require their own filesystem and service integration.
+
+native/current_service_helper_03b2e88c_g3.json is the exact helper profile
+emitted by the complete original G3 run on Runtime
+0f3abce6650a5c7ab72db3e03d4b6b85a681e62f and Core
+03b2e88c5c4b512d72331cc9870909ef59ea5556. Both original 600-second stages
+passed, with eight fresh images, 328 policy observations, 490 observation
+rows, 36 admission controls, twelve actual differentials, four invalid
+requests, cancellation and output-owner closure. Its runtime qualification
+identity remains that observed tuple. The named compiler-v3 profile and
+its original physical backing are preserved.
+
+All 3371 previous bound paths, all 38 prior reviewed records and the complete
+3321-source inverse remain intact. The public registration, layout and
+catalog are unchanged. The next current-source qualification must freshly
+build the entire dependency graph through the original service builder;
+these component observations do not transfer a whole-service result.
