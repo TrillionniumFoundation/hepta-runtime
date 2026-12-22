@@ -6011,7 +6011,7 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
 	let (unselected, transferred) = candidate_report(&config(), workspace);
 	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
-	for format in ["core-json", "hia-asm.v1"] {
+	for format in ["core-json", "hia-asm.v1", "hia-asm.v2"] {
 		let change = json!({"kind":"import","format":format,"source":artifact});
 		let (legacy, original) = candidate_report(&config(), change.clone());
 		validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();

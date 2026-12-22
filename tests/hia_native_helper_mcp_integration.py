@@ -13,6 +13,7 @@ it does not enable the separate borrowed-resource profile or execution routes.
 from __future__ import annotations
 
 import argparse
+import gzip
 import zipfile
 import tarfile
 import struct
@@ -2075,6 +2076,67 @@ def hosted_arm64_installed_inventory(installed):
     return entries
 
 
+def inspect_hosted_arm64_sdist(archive, expected, modes, deadline):
+    """Verify every declared input in one forward gzip/tar pass.
+
+    Named extraction after getmembers() repeatedly rewinds a compressed tar
+    when source declarations are not in archive order. A streaming tar reader
+    retains the same complete input checks without replaying gzip prefixes.
+    Other ordinary archive members remain permitted, but every member's path
+    and type are checked, including members outside the selected input set.
+    """
+    require(set(expected) == set(modes), "source distribution input modes differ")
+    started = time.monotonic()
+    roots, paths, inspected = set(), set(), set()
+    members = payload_bytes = 0
+    with gzip.open(archive, "rb") as decoded:
+        with tarfile.open(fileobj=decoded, mode="r|") as bundle:
+            for member in bundle:
+                require(time.monotonic() < deadline,
+                        "source distribution inspection exhausted its original deadline")
+                require(member.isfile() or member.isdir(),
+                        "source distribution contains a nonordinary member")
+                name = member.name[:-1] if member.isdir() and member.name.endswith("/") else member.name
+                parts = name.split("/")
+                require(all(part not in {"", ".", ".."} for part in parts)
+                        and not Path(name).is_absolute(),
+                        "source distribution contains a noncanonical member path")
+                require(name not in paths, "source distribution contains a duplicate member path")
+                paths.add(name)
+                roots.add(parts[0])
+                require(len(roots) == 1, "source distribution has more than one package root")
+                members += 1
+                if member.isfile():
+                    payload_bytes += member.size
+                relative = "/".join(parts[1:])
+                if relative not in expected:
+                    continue
+                require(member.isfile() and member.mode == modes[relative],
+                        "source distribution changed an installed input type or mode")
+                raw = bundle.extractfile(member).read()
+                require({"bytes": len(raw), "sha256": sha256(raw).hexdigest()} == expected[relative],
+                        "source distribution omitted or changed an installed input")
+                inspected.add(relative)
+        # Tar stops at its end marker. Finish this same gzip stream so a
+        # truncated trailer or bad CRC cannot disappear behind that marker.
+        while decoded.read(65536):
+            require(time.monotonic() < deadline,
+                    "source distribution inspection exhausted its original deadline")
+        scanned_bytes = decoded.tell()
+    require(len(roots) == 1, "source distribution has more than one package root")
+    require(inspected == set(expected), "source distribution omitted or changed an installed input")
+    require(time.monotonic() < deadline,
+            "source distribution inspection exhausted its original deadline")
+    return {"schema": "hepta.runtime.arm64-proof-sdist-inspection.v1", "status": "PASS",
+        "archive_sha256": digest(archive), "archive_bytes": archive.stat().st_size,
+        "read_mode": "one forward gzip stream and streaming tar iteration",
+        "uncompressed_bytes_scanned": scanned_bytes, "members_checked": members,
+        "member_payload_bytes": payload_bytes, "expected_inputs": len(expected),
+        "inputs_verified": len(inspected), "input_modes_verified": len(inspected),
+        "input_bytes_verified": sum(row["bytes"] for row in expected.values()),
+        "elapsed_seconds": time.monotonic() - started}
+
+
 def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
     """Build a real sdist/wheel and bind its installed package to admitted source."""
     started = time.monotonic()
@@ -2087,7 +2149,7 @@ def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
     source.mkdir(mode=0o700)
     names = subprocess.check_output(["git", "--no-replace-objects", "-C", str(hepta),
                                      "ls-tree", "-r", "-z", "HEAD"])
-    copied = {}
+    copied, copied_modes = {}, {}
     for row in names.split(b"\0"):
         if not row:
             continue
@@ -2108,6 +2170,7 @@ def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
         target.write_bytes(raw)
         target.chmod(0o755 if mode == b"100755" else 0o644)
         copied[name] = {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+        copied_modes[name] = 0o755 if mode == b"100755" else 0o644
     write_json(evidence / "source-copy.json", copied)
     collections = ("DISCOVERY_FILES", "NATIVE_SOURCE_FILES", "SOURCE_BUILD_FILES", "COMPILER_BUILD_FILES",
         "SCALAR_LEAF_BUILD_FILES", "PUBLICATION_BUILD_FILES", "BACKEND_BUILD_FILES", "EMITTER_BUILD_FILES", "BYTE_WRAPPER_BUILD_FILES",
@@ -2147,17 +2210,10 @@ def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
     archives = list((evidence / "sdist").glob("*.tar.gz"))
     require(len(archives) == 1, "package did not publish exactly one source distribution")
     archive = archives[0]
-    with tarfile.open(archive) as bundle:
-        members = bundle.getmembers()
-        require(all(member.isfile() or member.isdir() for member in members),
-                "source distribution contains a nonordinary member")
-        roots = {Path(member.name).parts[0] for member in members}
-        require(len(roots) == 1, "source distribution has more than one package root")
-        prefix = next(iter(roots)) + "/"
-        for name in (*modules, *resources):
-            raw = bundle.extractfile(prefix + name).read()
-            require({"bytes": len(raw), "sha256": sha256(raw).hexdigest()} == copied[name],
-                    "source distribution omitted or changed an installed input")
+    inputs = {name: copied[name] for name in (*modules, *resources)}
+    inspection = inspect_hosted_arm64_sdist(archive, inputs,
+        {name: copied_modes[name] for name in inputs}, deadline)
+    write_json(evidence / "sdist-inspection.json", inspection)
     run("wheel", ["-m", "pip", "wheel", "--no-index", "--no-deps", "--no-build-isolation",
                    "--wheel-dir", evidence / "wheels", archive])
     wheels = list((evidence / "wheels").glob("*.whl"))

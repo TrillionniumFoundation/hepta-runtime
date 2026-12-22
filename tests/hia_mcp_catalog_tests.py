@@ -124,8 +124,31 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
-    def _without_scalar_call_equivalence(self, actual):
+    def _without_assembly_v2(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] == "hia_candidate":
+            formats = actual["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]["enum"]
+            self.assertEqual(formats.count("hia-asm.v2"), 1)
+            formats.remove("hia-asm.v2")
+        return actual
+
+    def test_assembly_v2_is_the_only_delta_from_the_retained_current_catalog(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b68_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451039)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(set(current), set(prior))
+        for name, original in prior.items():
+            with self.subTest(tool=name):
+                actual = self._without_assembly_v2(current[name])
+                actual.pop("title")
+                self.assertEqual(canonical(actual), canonical(original))
+
+    def _without_scalar_call_equivalence(self, actual):
+        actual = self._without_assembly_v2(actual)
         if actual["name"] != "hia_verify":
             return actual
         method = "independent_scalar_call_core_equivalence"
@@ -228,7 +251,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18",
+            "default": "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

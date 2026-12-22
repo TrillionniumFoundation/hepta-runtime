@@ -29,13 +29,25 @@ permissions:
   contents: read
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  # Preserve old runs while each exact source head enters both original OS gates.
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
   cancel-in-progress: false
 
 jobs:
   original-worker-custody:
-    name: Original sealed Worker and same-keeper recovery
-    runs-on: ubuntu-24.04
+    name: Original sealed Worker and same-keeper recovery${{ matrix.name_suffix }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      # Each platform must finish its own unchanged execution controls.
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            name_suffix: ''
+            artifact_suffix: ''
+          - runner: ubuntu-22.04
+            name_suffix: ' (Ubuntu 22.04)'
+            artifact_suffix: '-ubuntu-22.04'
     timeout-minutes: 25
     defaults:
       run:
@@ -51,13 +63,19 @@ jobs:
           path: runtime
           persist-credentials: false
 
-      - name: Checkout the fixed development HIA compiler and ledger
+      - name: Checkout the exact paired HIA compiler and ledger
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: e8135d70116bd9894dd738e5cf7aca4a6b6cdca9
+          ref: 78dc7aff54ffa76d677ab5e316795b448fb1d78f
           path: Hepta
           persist-credentials: false
+
+      - name: Install qualification Python on Ubuntu 22.04
+        if: matrix.runner == 'ubuntu-22.04'
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.12'
 
       - name: Hosted admission refusal controls
         run: |
@@ -81,13 +99,14 @@ jobs:
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --hepta "$GITHUB_WORKSPACE/Hepta" \
             --expected-runtime "$EXPECTED_RUNTIME" \
+            --source-profile current \
             --output "$RUNNER_TEMP/hia-worker-terminal"
 
       - name: Retain complete qualification and environment evidence
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: original-worker-terminal-${{ github.event.pull_request.head.sha || github.sha }}
+          name: original-worker-terminal-${{ github.event.pull_request.head.sha || github.sha }}${{ matrix.artifact_suffix }}
           path: |
             ${{ runner.temp }}/hia-worker-terminal
             ${{ runner.temp }}/hia-worker-terminal-source.log

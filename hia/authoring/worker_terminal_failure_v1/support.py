@@ -10,8 +10,10 @@ from pathlib import Path
 import sys
 import types
 
-COMPILER_SHA="515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a"
-COMPILER_SOURCE_SHA="aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c"
+import source_profiles
+
+COMPILER_SHA=source_profiles.selected()["compiler_image_sha256"]
+COMPILER_SOURCE_SHA=source_profiles.selected()["compiler_source_sha256"]
 LOADER_SHA="c9fdb41614b566f3b99fd832da61ec28c9e87fdb5673223ee9921a7fed14b56f"
 SOURCE_PATH="hia/native/worker_terminal_failure_policy_v1.hepta"
 
@@ -29,13 +31,14 @@ def load_author(runtime):
     spec.loader.exec_module(module)
     return module
 
-def loader(runtime):
+def loader(runtime,compiler_sha=COMPILER_SHA):
+    source_profiles.compiler_profile(compiler_sha)
     require(not sys.flags.optimize,"native qualification requires assertions")
     path=runtime/"hia/authoring/public_process_wait_v1/diagnose_native.py"
     raw=path.read_bytes()
     require(len(raw)==28217 and sha(raw)==LOADER_SHA,"complete diagnostic loader differs")
     old=b"COMPILER_SHA = 'cb47c1688d72db1fa8ea6867629125a7a2332ae7af3a3135904175c891c4fc03'"
-    new=("COMPILER_SHA = '"+COMPILER_SHA+"'").encode()
+    new=("COMPILER_SHA = '"+compiler_sha+"'").encode()
     require(raw.count(old)==1 and new not in raw,"diagnostic compiler pin anchor differs")
     derived=raw.replace(old,new,1)
     require(derived.replace(new,old,1)==raw,"diagnostic loader inverse differs")
@@ -47,28 +50,31 @@ def loader(runtime):
     exec(compile(derived,module.__file__,"exec",dont_inherit=True),module.__dict__)
     return module
 
-def compile_candidate(runtime,hepta,bootstrap,output):
+def compile_candidate(runtime,hepta,bootstrap,output,source_profile=source_profiles.CURRENT):
+    selected=source_profiles.selected(source_profile)
+    compiler_sha=selected["compiler_image_sha256"]
+    compiler_source_sha=selected["compiler_source_sha256"]
     require(not sys.flags.optimize,"native qualification requires assertions")
     output.mkdir(mode=0o700,parents=True,exist_ok=False)
     source=(runtime/SOURCE_PATH).read_bytes()
     require(load_author(runtime).generate(hepta)==source,"tracked HIA source differs from author")
     compiler_source=(hepta/"examples/hia_bootstrap/selfhost.hepta").read_bytes()
-    require(len(compiler_source)==471232 and sha(compiler_source)==COMPILER_SOURCE_SHA,"compiler source differs")
+    require(len(compiler_source)==selected["compiler_source_bytes"] and sha(compiler_source)==compiler_source_sha,"compiler source differs")
     for index,label in enumerate(("B1","B2","B3")):
         raw=(bootstrap/(label+".image.bin")).read_bytes()
         receipt=json.loads((bootstrap/(label+".receipt.json")).read_text())
         full=(bootstrap/(label+".output.bin")).read_bytes()
-        require(len(raw)==627843 and sha(raw)==COMPILER_SHA,"development compiler image differs")
+        require(len(raw)==selected["compiler_image_bytes"] and sha(raw)==compiler_sha,"development compiler image differs")
         require((bootstrap/(label+".input.bin")).read_bytes()==compiler_source,"bootstrap input differs")
         require(len(full)==1<<20 and full[:len(raw)]==raw and sha(full)==receipt["output_sha256"],"bootstrap full output differs")
         require(receipt["status"]=="returned" and type(receipt["abi_status"]) is int
             and receipt["abi_status"]==0 and receipt["source_unchanged"] is True
             and receipt["forbidden_compiler_modules_loaded"]==[]
-            and receipt["input_sha256"]==COMPILER_SOURCE_SHA
-            and receipt["produced_sha256"]==COMPILER_SHA
+            and receipt["input_sha256"]==compiler_source_sha
+            and receipt["produced_sha256"]==compiler_sha
             and receipt["produced_bytes"]==receipt["core_u32"]==receipt["result_u64"]==len(raw),"bootstrap receipt differs")
         if index:
-            require(receipt["artifact_sha256"]==receipt["image_sha256"]==COMPILER_SHA,"bootstrap predecessor differs")
+            require(receipt["artifact_sha256"]==receipt["image_sha256"]==compiler_sha,"bootstrap predecessor differs")
     sys.path.insert(0,str(hepta))
     from tools import qualify_hia_selfhost as compiler
     before=compiler.source_manifest()
@@ -79,6 +85,7 @@ def compile_candidate(runtime,hepta,bootstrap,output):
         "image_sha256":sha(image.read_bytes()),"compile_receipt":str(output/"policy.receipt.json")}
     require(compiler.source_manifest()==before and (runtime/SOURCE_PATH).read_bytes()==source,"source changed during compile")
     document={"schema":"hepta.runtime.worker-terminal-failure.native-development.v1",
+        "source_profile":source_profile,"compiler_sha256":compiler_sha,
         "row":row,"compiler_source_manifest":before,"compiler_checkout":compiler.checkout_identity(),
         "development_fixed_point":True,"cold_qualified":False,"default_route_enabled":False,
         "installed_release_lease_consumed":False,"successful_consumer_changed":False}
@@ -93,6 +100,8 @@ class Native:
         document=json.loads(self.inputs.read(manifest))
         require(document["schema"]=="hepta.runtime.worker-terminal-failure.native-development.v1","development manifest differs")
         require(document["cold_qualified"] is False and document["default_route_enabled"] is False,"development scope differs")
+        compiler_sha=document.get("compiler_sha256",source_profiles.selected(source_profiles.HISTORICAL)["compiler_image_sha256"])
+        self.loader=loader(runtime,compiler_sha)
         self.row=document["row"]
         require(self.inputs.read(runtime/SOURCE_PATH)==self.inputs.read(self.row["source"]),"native source differs from checkout")
         self.image=self.loader.Image(self.row,self.inputs)
@@ -128,6 +137,7 @@ if __name__=="__main__":
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("runtime","hepta","bootstrap","output"):
         parser.add_argument("--"+name,type=Path,required=True)
+    parser.add_argument("--source-profile",choices=tuple(source_profiles.SOURCE_PROFILES),default=source_profiles.CURRENT)
     args=parser.parse_args()
     print(compile_candidate(args.runtime.resolve(strict=True),args.hepta.resolve(strict=True),
-        args.bootstrap.resolve(strict=True),args.output.absolute()))
+        args.bootstrap.resolve(strict=True),args.output.absolute(),args.source_profile))

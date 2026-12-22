@@ -340,6 +340,10 @@ class HiaCapturedWorkerEntry:
         self.subject_sha256 = subject_sha256
         self.entry_sha256 = entry_sha256
         self.deadline = deadline
+        self._launch_read = self._launch_write = None
+        self._launch_owner = self._launch_started = self._launch_boot = None
+        self._launch_limit = 4096
+        self._launch_unavailable = "not_prepared"
 
     @property
     def executable(self):
@@ -347,7 +351,187 @@ class HiaCapturedWorkerEntry:
 
     @property
     def inherited(self):
-        return (self.image, self.anchor)
+        return (self.image, self.anchor) + (() if self._launch_write is None
+                                           else (self._launch_write,))
+
+    def prepare_launch_diagnostic(self):
+        """Allocate one optional, private, nonblocking pre-exec witness pipe.
+
+        Its reader is never passed to the workload. The writer is closed by
+        the existing single-threaded preexec callback before the unchanged
+        exec operation. Allocation failure only leaves diagnostics unavailable.
+        """
+        if self._launch_unavailable != "not_prepared":
+            return
+        try:
+            _hr_remaining(self.deadline)
+            self._launch_started = _hr_time.monotonic()
+            self._launch_owner = _hr_os.getpid()
+            boot_fd = _hr_os.open("/proc/sys/kernel/random/boot_id",
+                _hr_os.O_RDONLY | _hr_os.O_CLOEXEC | _hr_os.O_NONBLOCK | _hr_os.O_NOFOLLOW)
+            try:
+                boot = _hr_os.read(boot_fd, 65)
+            finally:
+                _hr_os.close(boot_fd)
+            if len(boot) != 37 or boot[-1:] != b"\n":
+                raise ValueError("kernel boot identity unavailable")
+            self._launch_boot = boot.decode("ascii").strip()
+            self._launch_read, self._launch_write = _hr_os.pipe2(
+                _hr_os.O_CLOEXEC | _hr_os.O_NONBLOCK)
+            self._launch_limit = min(4096, _hr_os.fpathconf(self._launch_write, "PC_PIPE_BUF"))
+            self._launch_unavailable = "child_record_unavailable"
+        except Exception:
+            self._close_launch_diagnostic()
+            self._launch_unavailable = "preparation_unavailable"
+
+    def _close_launch_diagnostic(self):
+        for name in ("_launch_read", "_launch_write"):
+            fd = getattr(self, name)
+            setattr(self, name, None)
+            if fd is not None:
+                try:
+                    _hr_os.close(fd)
+                except OSError:
+                    pass
+
+    def capture_child_launch_diagnostic(self):
+        """Observe this original child's own fixed kernel/FD metadata only.
+
+        No policy, mode, credential, namespace, image byte or exec route is
+        changed. Reads and the sole pipe write are bounded and nonblocking;
+        there is no child wait, retry or new deadline. Kernel syscall latency
+        remains inside the existing outer execution budget.
+        """
+        writer = self._launch_write
+        if writer is None:
+            return
+        try:
+            # Popen temporarily makes pass_fds inheritable. Reinstate CLOEXEC
+            # before collecting anything, as well as closing the writer below.
+            _hr_fcntl.fcntl(writer, _hr_fcntl.F_SETFD, _hr_fcntl.FD_CLOEXEC)
+            def text(path, maximum):
+                _hr_remaining(self.deadline)
+                fd = _hr_os.open(path, _hr_os.O_RDONLY | _hr_os.O_CLOEXEC
+                                  | _hr_os.O_NONBLOCK | _hr_os.O_NOFOLLOW)
+                try:
+                    raw = bytearray()
+                    while len(raw) <= maximum:
+                        _hr_remaining(self.deadline)
+                        part = _hr_os.read(fd, min(4096, maximum + 1 - len(raw)))
+                        if not part:
+                            return {"text": raw.decode("utf-8", errors="replace"), "complete": True}
+                        raw.extend(part)
+                    return {"text": raw[:maximum].decode("utf-8", errors="replace"), "complete": False}
+                finally:
+                    _hr_os.close(fd)
+            def observed(operation):
+                _hr_remaining(self.deadline)
+                try:
+                    return {"status": "observed", "value": operation()}
+                except Exception as exc:
+                    return {"status": "unavailable", "error_type": type(exc).__name__,
+                            "errno": getattr(exc, "errno", None)}
+            def file_stat(info):
+                return {"device": info.st_dev, "inode": info.st_ino,
+                        "uid": info.st_uid, "gid": info.st_gid,
+                        "mode": _hr_stat.S_IMODE(info.st_mode), "bytes": info.st_size}
+            started = _hr_time.monotonic()
+            pid = _hr_os.getpid()
+            birth = text("/proc/self/stat", 4096)
+            prefix, separator, tail = birth["text"].rpartition(") ")
+            if (not birth["complete"] or not separator
+                    or prefix.split(" (", 1)[0] != str(pid)):
+                raise ValueError("original child birth unavailable")
+            ticks = tail.split()[19]
+            if not ticks.isascii() or not ticks.isdigit() or int(ticks) <= 0:
+                raise ValueError("original child birth unavailable")
+            status = text("/proc/self/status", 16384)
+            fields = {}
+            for line in status["text"].splitlines():
+                name, separator, value = line.partition(":")
+                if separator and name in ("Uid", "Gid", "NoNewPrivs", "Seccomp"):
+                    fields[name] = value.strip()
+            record = {
+                "schema": "hepta.hia.worker-child-preexec.v1",
+                "pid": pid, "parent_pid": _hr_os.getppid(), "start_ticks": ticks,
+                "boot_id": text("/proc/sys/kernel/random/boot_id", 64),
+                "started_monotonic": started,
+                "uid": _hr_os.getuid(), "euid": _hr_os.geteuid(),
+                "gid": _hr_os.getgid(), "egid": _hr_os.getegid(),
+                "process_status": {"fields": fields, "complete": status["complete"]},
+                "image": file_stat(_hr_os.fstat(self.image)),
+                "image_descriptor_flags": observed(lambda: _hr_fcntl.fcntl(self.image, _hr_fcntl.F_GETFD)),
+                "image_seals": observed(lambda: _hr_fcntl.fcntl(self.image, _hr_fcntl.F_GET_SEALS)),
+                "image_filesystem_flags": observed(lambda: _hr_os.fstatvfs(self.image).f_flag),
+                "image_path_stat": observed(lambda: file_stat(_hr_os.stat(self.executable))),
+                "image_path_link": observed(lambda: _hr_os.readlink(self.executable)),
+                "image_path_execute_access": observed(lambda: _hr_os.access(
+                    self.executable, _hr_os.X_OK, effective_ids=True)),
+                "kernel_context": {name: observed(lambda path=path: text(path, 256))
+                    for name, path in (("uid_map", "/proc/self/uid_map"),
+                                       ("gid_map", "/proc/self/gid_map"),
+                                       ("lsm_current", "/proc/self/attr/current"))},
+                "namespaces": {name: observed(lambda name=name:
+                    _hr_os.readlink("/proc/self/ns/" + name))
+                    for name in ("user", "mnt", "pid", "cgroup")},
+            }
+            record["finished_monotonic"] = _hr_time.monotonic()
+            raw = _hr_encode(record)
+            _hr_remaining(self.deadline)
+            if len(raw) <= self._launch_limit:
+                # <= PIPE_BUF and O_NONBLOCK: one complete record or unavailable.
+                _hr_os.write(writer, raw)
+        except Exception:
+            pass
+        finally:
+            self._launch_write = None
+            try:
+                _hr_os.close(writer)
+            except OSError:
+                pass
+
+    def _child_launch_diagnostic(self, failed_popen):
+        result = {"status": "unavailable", "reason": self._launch_unavailable,
+                  "diagnostic_only": True, "execution_proved": False,
+                  "permission_cause_determined": False,
+                  "child_birth_identity_observed": False}
+        try:
+            if self._launch_read is None:
+                return result
+            writer, self._launch_write = self._launch_write, None
+            if writer is not None:
+                _hr_os.close(writer)
+            raw = _hr_os.read(self._launch_read, self._launch_limit + 1)
+            if not raw or len(raw) > self._launch_limit or _hr_os.read(self._launch_read, 1):
+                return result
+            record = _hr_json_value(raw)
+            image = _hr_os.fstat(self.image)
+            if (failed_popen.get("status") != "observed"
+                    or failed_popen.get("original_wait_observed") is not True
+                    or record.get("schema") != "hepta.hia.worker-child-preexec.v1"
+                    or type(record.get("pid")) is not int
+                    or record["pid"] != failed_popen.get("child_pid")
+                    or record.get("parent_pid") != self._launch_owner
+                    or record.get("boot_id") != {"text": self._launch_boot + "\n", "complete": True}
+                    or not self._launch_started <= record["started_monotonic"]
+                        <= record["finished_monotonic"] <= self.deadline
+                    or record["image"]["device"] != image.st_dev
+                    or record["image"]["inode"] != image.st_ino
+                    or type(record.get("start_ticks")) is not str
+                    or not record["start_ticks"].isascii() or not record["start_ticks"].isdigit()
+                    or int(record["start_ticks"]) <= 0):
+                result["reason"] = "original_failed_child_binding_unavailable"
+                return result
+            result.update({"status": "observed", "reason": None,
+                           "child_birth_identity_observed": True,
+                           "record": record, "bytes": len(raw), "sha256": _hr_sha(raw)})
+            return result
+        except Exception as exc:
+            result.update({"reason": "child_record_unavailable",
+                           "error_type": type(exc).__name__, "errno": getattr(exc, "errno", None)})
+            return result
+        finally:
+            self._close_launch_diagnostic()
 
     def launch_diagnostic(self, error):
         """Read bounded supervisor/FD facts after a launch exception, before close.
@@ -426,6 +610,7 @@ class HiaCapturedWorkerEntry:
                 "error_type": type(exc).__name__, "errno": getattr(exc, "errno", None),
                 "diagnostic_only": True, "execution_proved": False,
                 "child_birth_identity_observed": False}
+        result["child_preexec"] = self._child_launch_diagnostic(result["failed_popen"])
         # Only fixed kernel metadata paths are read. Never capture environ,
         # command arguments, secret material, arbitrary paths or another process.
         paths = {
@@ -445,6 +630,7 @@ class HiaCapturedWorkerEntry:
         return result
 
     def close(self):
+        self._close_launch_diagnostic()
         for name in ("image", "anchor", "stdin"):
             fd = getattr(self, name)
             if fd is not None:
