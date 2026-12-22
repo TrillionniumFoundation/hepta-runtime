@@ -46,13 +46,13 @@ PROGRESS_PHASES = {
     "lane": frozenset({"lane_started", "discovery_complete", "lane_complete"}),
     "fixture": frozenset({"fixture_started", "context_created", "source_uploaded",
         "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
-        "business_workers_retained", "fixture_complete"}),
+        "business_workers_retained", "fixture_complete", "fixture_terminals_confirmed"}),
 }
 EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "2d2709da2b796d05ff3de7e22be9f20fb440f12f4a7235c4ae2dc423d66bf184",
+        EXPORTER: "2868b3a6c86e89eb911c0645256e1468afc199d163e5dbb560841084b3facf10",
         "tests/hia_native_helper_mcp_integration.py": "a4636db79619fdc01fca5f1a291fb90c9c5ef894121ce1276a52023324d66198",
         "tests/hia_complete_pipeline_mcp_integration.py": "9fe78b8116bef929e147abf4e3b23a780d64f36ae0881bb1497f5bda9b2e32db",
     },
