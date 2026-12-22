@@ -6,6 +6,7 @@
 These tests never execute native images and do not produce release qualification.
 """
 import copy
+import errno
 import importlib.util
 import io
 import json
@@ -498,11 +499,11 @@ class ColdNestedReportRetentionTests(unittest.TestCase):
         def put(path,raw):
             path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
         formal=b"def admit_all(*args):\n    return {'profiles':{}}\n"
-        inspector=(b"from pathlib import Path\nimport json\n"
+        inspector=(b"from pathlib import Path\nimport json\nfrom hashlib import sha256\n"
                    b"def admit_cold_compiler(core, report):\n"
-                   b"    raw=report.read_bytes();cold=json.loads(raw)\n"
-                   b"    return (report.parent/'cold.cold/B3',raw,"
-                   b"{'nested_report_sha256':cold['nested_report_sha256']})\n")
+                   b"    raw=report.read_bytes();cold=json.loads(raw);compiler=report.parent/'cold.cold/B3'\n"
+                   b"    return (compiler,raw,{'nested_report_sha256':cold['nested_report_sha256'],"
+                   b"'compiler_sha256':sha256(compiler.read_bytes()).hexdigest()})\n")
         source={'sources':{},'catalog':release.pin(b'inert catalog')}
         names={'runtime':{'scripts/hia_release_formal.py':formal,
                           'tests/hia_native_helper_mcp_integration.py':inspector},
@@ -515,6 +516,7 @@ class ColdNestedReportRetentionTests(unittest.TestCase):
         cold.update(profile='inert profile',source_manifest={name:release.pin(data)['sha256']
                     for name,data in names['hepta'].items()})
         put(self.evidence/'cold.json',release.canonical(cold));put(self.directory/'B3',b'inert B3')
+        binding['compiler_sha256']=release.pin(b'inert B3')['sha256']
         language={'schema':'hepta.hia.selfhost-language-qualification.v1',
                   'status':'SELFHOST_LANGUAGE_COVERAGE_PASS','profile':cold['profile'],
                   'source_manifest':cold['source_manifest'],'checks':{'inert':True},
@@ -561,6 +563,182 @@ class ColdNestedReportRetentionTests(unittest.TestCase):
             self.run_inert_package(args,build,source)
         self.assertEqual(changed,[True])
         self.assertFalse((args[5]/'archive.json').exists())
+
+
+class ColdCompilerRetentionTests(unittest.TestCase):
+    """Exercise original package staging with inert, explicitly pinned B3 bytes."""
+
+    def fixture(self):
+        fixture=ColdNestedReportRetentionTests('test_package_refuses_initial_drift_before_creating_output')
+        fixture.setUp();self.addCleanup(fixture.doCleanups)
+        args,build,source,_=fixture.package_fixture()
+        compiler=fixture.directory/'B3'
+        return args,build,source,compiler,compiler.read_bytes()
+
+    def run_package(self,args,build,source,seal):
+        with (patch.object(release,'admit_build',return_value=(build,b'inert build')),
+              patch.object(release,'contract',return_value=({'profile':'inert profile'},b'inert contract')),
+              patch.object(release,'snapshot',return_value=source),
+              patch.object(release,'seal_bundle',side_effect=seal)):
+            return release.package(*args)
+
+    def assert_closed(self,descriptors):
+        self.assertTrue(descriptors)
+        for fd in descriptors:
+            with self.assertRaises(OSError) as caught:os.fstat(fd)
+            self.assertEqual(caught.exception.errno,errno.EBADF)
+
+    def test_original_admitted_bytes_are_staged_and_reported(self):
+        args,build,source,compiler,raw=self.fixture();opened=[];sealed=[]
+        original=release.opened_regular
+        def capture(path,*rest):
+            result=original(path,*rest)
+            if Path(path)==compiler:opened.append(result[0])
+            return result
+        def seal(output,bundle,report):
+            self.assert_closed(opened)
+            self.assertEqual((bundle/'core/cold-B3.bin').read_bytes(),raw)
+            self.assertEqual(report['qualification']['cold_B3'],release.pin(raw))
+            self.assertEqual(report['files']['core/cold-B3.bin'],{**release.pin(raw),'mode':'0400'})
+            self.assertEqual(stat.S_IMODE((bundle/'core/cold-B3.bin').stat().st_mode),0o400)
+            sealed.append(True);return {'inert_seal_observed':True}
+        with patch.object(release,'opened_regular',capture):
+            self.assertEqual(self.run_package(args,build,source,seal),{'inert_seal_observed':True})
+        self.assertEqual(sealed,[True]);self.assert_closed(opened)
+        self.assertFalse((args[5]/'archive.json').exists())
+
+    def test_mismatched_compiler_capture_refuses_before_output(self):
+        args,build,source,compiler,raw=self.fixture();changed=[];sealed=[];opened=[]
+        original=release.opened_regular
+        def capture(path,*rest):
+            if Path(path)==compiler and not changed:
+                compiler.write_bytes(b'BAD B3!!');changed.append(True)
+            result=original(path,*rest)
+            if Path(path)==compiler:opened.append(result[0])
+            return result
+        with patch.object(release,'opened_regular',capture),self.assertRaisesRegex(ValueError,'original cold compiler'):
+            self.run_package(args,build,source,lambda *args:sealed.append(True))
+        self.assertEqual(len(raw),8);self.assertEqual(changed,[True]);self.assertEqual(sealed,[])
+        self.assertFalse(args[5].exists());self.assert_closed(opened)
+
+    def test_changed_admitted_compiler_before_staging_is_refused(self):
+        args,build,source,compiler,raw=self.fixture();changed=[];sealed=[]
+        original=release.validate_mcp
+        def validate(*parameters):
+            original(*parameters)
+            self.assertEqual(parameters[-1]['compiler_sha256'],release.pin(raw)['sha256'])
+            compiler.write_bytes(b'BAD B3!!');changed.append(True)
+        with patch.object(release,'validate_mcp',validate),self.assertRaisesRegex(ValueError,'original cold compiler'):
+            self.run_package(args,build,source,lambda *args:sealed.append(True))
+        self.assertEqual(changed,[True]);self.assertEqual(sealed,[])
+        self.assertEqual((args[5]/'bundle/core/cold-B3.bin').read_bytes(),raw)
+        self.assertFalse((args[5]/'archive.json').exists())
+
+    def test_same_bytes_new_inode_after_admission_is_refused(self):
+        args,build,source,compiler,raw=self.fixture();sealed=[];opened=[]
+        original_validate=release.validate_mcp;original_open=release.opened_regular
+        original_inode=compiler.stat().st_ino
+        def capture(path,*rest):
+            result=original_open(path,*rest)
+            if Path(path)==compiler:opened.append(result[0])
+            return result
+        def validate(*parameters):
+            original_validate(*parameters)
+            replacement=compiler.with_name('replacement');replacement.write_bytes(raw)
+            os.replace(replacement,compiler)
+            self.assertNotEqual(compiler.stat().st_ino,original_inode)
+        with (patch.object(release,'opened_regular',capture),patch.object(release,'validate_mcp',validate),
+              self.assertRaisesRegex(ValueError,'original cold compiler')):
+            self.run_package(args,build,source,lambda *args:sealed.append(True))
+        self.assertEqual(compiler.read_bytes(),raw);self.assertEqual(sealed,[]);self.assert_closed(opened)
+
+    def test_same_object_same_length_write_during_staging_is_refused(self):
+        args,build,source,compiler,raw=self.fixture();changed=[];sealed=[]
+        original=release.write_new;inode=compiler.stat().st_ino
+        def write(path,data,mode=0o600):
+            original(path,data,mode)
+            if Path(path)==args[5]/'bundle/core/cold-B3.bin':
+                compiler.write_bytes(b'BAD B3!!');changed.append(True)
+        with patch.object(release,'write_new',write),self.assertRaisesRegex(ValueError,'original cold compiler'):
+            self.run_package(args,build,source,lambda *args:sealed.append(True))
+        self.assertEqual(compiler.stat().st_ino,inode);self.assertEqual(compiler.stat().st_size,len(raw))
+        self.assertEqual(changed,[True]);self.assertEqual(sealed,[])
+        self.assertEqual((args[5]/'bundle/core/cold-B3.bin').read_bytes(),raw)
+
+    def test_original_compiler_pin_is_required_before_output(self):
+        for value in (None,True,'A'*64,'f'*63,'0'*64):
+            with self.subTest(value=value):
+                args,build,source,compiler,_=self.fixture();sealed=[]
+                path=args[0]/'tests/hia_native_helper_mcp_integration.py'
+                raw=path.read_bytes();old=b"'compiler_sha256':sha256(compiler.read_bytes()).hexdigest()"
+                self.assertEqual(raw.count(old),1)
+                raw=raw.replace(old,b'' if value is None else ("'compiler_sha256':"+repr(value)).encode())
+                path.write_bytes(raw)
+                for row in source['sources']['runtime']['files']:
+                    if row['path']=='tests/hia_native_helper_mcp_integration.py':row.update(release.pin(raw))
+                report_path=args[4]/'mcp/report.json';report=release.decode(report_path.read_bytes())
+                report['client_sha256']=release.pin(raw)['sha256']
+                if value is None:report['cold_source_binding'].pop('compiler_sha256')
+                else:report['cold_source_binding']['compiler_sha256']=value
+                report_path.write_bytes(release.canonical(report))
+                with self.assertRaisesRegex(ValueError,'original cold compiler'):
+                    self.run_package(args,build,source,lambda *args:sealed.append(True))
+                self.assertEqual(sealed,[]);self.assertFalse(args[5].exists())
+
+    def test_final_capture_error_never_seals_and_closes_original(self):
+        args,build,source,compiler,_=self.fixture();sealed=[];opened=[]
+        original=release.opened_regular;failure=OSError(errno.EIO,'injected final B3 read failure')
+        def capture(path,*rest):
+            if Path(path)==compiler and opened:raise failure
+            result=original(path,*rest)
+            if Path(path)==compiler:opened.append(result[0])
+            return result
+        with patch.object(release,'opened_regular',capture),self.assertRaises(OSError) as caught:
+            self.run_package(args,build,source,lambda *args:sealed.append(True))
+        self.assertIs(caught.exception,failure);self.assertEqual(sealed,[]);self.assert_closed(opened)
+
+    def test_named_compiler_special_file_replacement_remains_refused(self):
+        for kind in ('symlink','hardlink','fifo'):
+            with self.subTest(kind=kind):
+                args,build,source,compiler,raw=self.fixture();sealed=[]
+                original=release.validate_mcp
+                def validate(*parameters):
+                    original(*parameters)
+                    alias=compiler.with_name('alias');alias.write_bytes(raw);compiler.unlink()
+                    if kind=='symlink':compiler.symlink_to(alias)
+                    elif kind=='hardlink':os.link(alias,compiler)
+                    else:os.mkfifo(compiler)
+                with patch.object(release,'validate_mcp',validate),self.assertRaises(ValueError):
+                    self.run_package(args,build,source,lambda *args:sealed.append(True))
+                self.assertEqual(sealed,[])
+
+    def test_admitted_pin_cannot_drift_with_replaced_bytes(self):
+        args,build,source,compiler,_=self.fixture();sealed=[]
+        original=release.validate_mcp
+        def validate(*parameters):
+            original(*parameters);compiler.write_bytes(b'BAD B3!!')
+            parameters[-1]['compiler_sha256']=release.pin(b'BAD B3!!')['sha256']
+        with patch.object(release,'validate_mcp',validate),self.assertRaisesRegex(ValueError,'original cold compiler'):
+            self.run_package(args,build,source,lambda *args:sealed.append(True))
+        self.assertEqual(sealed,[])
+
+    def test_compiler_capture_close_failure_refuses_before_archive(self):
+        args,build,source,compiler,_=self.fixture();sealed=[];opened=[];failed=[]
+        original_open=release.opened_regular;original_close=os.close
+        failure=OSError(errno.EIO,'injected retained B3 close failure')
+        def capture(path,*rest):
+            result=original_open(path,*rest)
+            if Path(path)==compiler:opened.append(result[0])
+            return result
+        def close(fd):
+            original_close(fd)
+            if opened and fd==opened[0] and not failed:
+                failed.append(True);raise failure
+        with (patch.object(release,'opened_regular',capture),patch.object(release.os,'close',close),
+              self.assertRaises(OSError) as caught):
+            self.run_package(args,build,source,lambda *args:sealed.append(True))
+        self.assertIs(caught.exception,failure);self.assertEqual(failed,[True]);self.assertEqual(sealed,[])
+        self.assert_closed(opened);self.assertFalse((args[5]/'archive.json').exists())
 
 
 if __name__=='__main__':

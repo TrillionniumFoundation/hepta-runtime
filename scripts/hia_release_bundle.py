@@ -355,6 +355,14 @@ def validate_mcp(report, sources, binary_sha, catalog_sha, cold_sha, binding):
 
 
 def package(runtime, core, expected_runtime, build_dir, evidence, output, formal_dir):
+    # Keep the admitted compiler object alive through staging and the final
+    # fresh capture.  No archive is sealed before every retained FD is closed.
+    with ExitStack() as opened:
+        bundle,report = _stage_package(runtime,core,expected_runtime,build_dir,evidence,output,formal_dir,opened)
+    return seal_bundle(Path(output),bundle,report)
+
+
+def _stage_package(runtime, core, expected_runtime, build_dir, evidence, output, formal_dir, opened):
     runtime,core,evidence,output,formal_dir = map(Path,(runtime,core,evidence,output,formal_dir))
     require(evidence.is_absolute() and evidence.resolve(strict=True)==evidence, 'canonical original evidence root required')
     require(output.is_absolute() and not output.exists() and output.parent.resolve(strict=True)==output.parent
@@ -378,6 +386,13 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output, formal
     exec(compile(inspector_raw,str(inspector_path),'exec',dont_inherit=True),inspector.__dict__)
     compiler,cold_raw,binding = inspector.admit_cold_compiler(core,evidence/'cold.json')
     require(compiler.is_relative_to(evidence) and compiler.resolve(strict=True)==compiler, 'original cold compiler in evidence root required')
+    compiler_sha = binding.get('compiler_sha256') if type(binding) is dict else None
+    require(type(compiler_sha) is str and re.fullmatch('[0-9a-f]{64}',compiler_sha) is not None,
+            'original cold compiler admission pin required')
+    compiler_fd,compiler_raw,compiler_object = opened_regular(compiler)
+    opened.callback(os.close,compiler_fd)
+    compiler_pin = pin(compiler_raw)
+    require(compiler_pin['sha256']==compiler_sha, 'original cold compiler bytes differ from admission')
     cold = decode(cold_raw)
     language_raw = regular(evidence/'language.json', 32 << 20); language = decode(language_raw)
     assertions_raw = regular(evidence/'language.assertions.json', 1 << 20); assertions = decode(assertions_raw)
@@ -428,7 +443,7 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output, formal
             stage('qualification/formal/'+profile+'/'+name,regular(directory/name),int(row['mode'],8),row)
     formal_report_raw=canonical(formal_report)
     stage('qualification/formal-admission.json',formal_report_raw,0o600)
-    stage('core/cold-B3.bin',regular(compiler),0o400)
+    stage('core/cold-B3.bin',compiler_raw,0o400,compiler_pin)
     require(snapshot(runtime,core,expected_runtime)==source, 'complete source changed while staging release')
     require(admit_build(runtime,core,expected_runtime,build_dir)[1]==build_raw, 'original build changed while staging release')
     require(formal.admit_all(runtime,core,expected_runtime,formal_dir,source)==formal_report,
@@ -437,9 +452,16 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output, formal
             and retain_cold_nested_report(evidence,cold,binding)==cold_nested_raw
             and regular(evidence/'language.assertions.json')==assertions_raw
             and regular(evidence/'mcp/report.json',128 << 20)==mcp_raw, 'original qualification changed while staging release')
+    fresh_fd,fresh_raw,fresh_object = opened_regular(compiler)
+    opened.callback(os.close,fresh_fd)
+    require(compiler.resolve(strict=True)==compiler
+            and identity(compiler.lstat())==identity(os.fstat(compiler_fd))
+                ==identity(compiler_object)==identity(os.fstat(fresh_fd))==identity(fresh_object)
+            and fresh_raw==compiler_raw and pin(fresh_raw)['sha256']==compiler_sha,
+            'original cold compiler object or bytes changed while staging release')
     report={'schema':SCHEMA,'profile':selected['profile'],'sources':sources,
         'source_manifest':pin(canonical(source)),'catalog':source['catalog'],'build':build,
-        'qualification':{'cold':pin(cold_raw),'cold_B3':pin(regular(compiler)),
+        'qualification':{'cold':pin(cold_raw),'cold_B3':compiler_pin,
             'language':pin(language_raw),'language_assertions':pin(assertions_raw),
             'mcp':pin(mcp_raw),'required_mcp_checks':sorted(MCP_REQUIRED),
             'formal':pin(formal_report_raw),'original_formal_profiles':sorted(formal_report['profiles'])},
@@ -448,7 +470,7 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output, formal
             'whole_worker_native':False,'full_language_formally_proved':False,
             'mac_or_android_release_qualified':False,'service_installed':False,'cross_boot_recovery_qualified':False},
         'files':files}
-    return seal_bundle(output,bundle,report)
+    return bundle,report
 
 
 def seal_bundle(output, bundle, report):
