@@ -11,7 +11,7 @@ use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
 use super::hia_release_terminal_profile::{ManagerScope, Profile as TerminalProfile};
 use crate::mcp::hia_provider::{
 	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
-	HostedScalarObjectProofProfile, ModuleSourceCapability, ScalarCallExecutionProfile,
+	HostedScalarObjectProofProfile, ModuleSourceCapabilities, ScalarCallExecutionProfile,
 	SelfhostModuleProfile, TypedScalarWorkspaceProfile,
 };
 use crate::utils::json_size::serialized_json_size;
@@ -66,7 +66,7 @@ struct HiaWorkerSummary<'a> {
 	worker_probe_performed: bool,
 	installed_identity_verified: bool,
 	selected_profiles: HiaProfileSummary,
-	module_profiles: [ModuleSourceCapability; 3],
+	module_profiles: ModuleSourceCapabilities,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
 }

@@ -188,6 +188,9 @@ pub(crate) struct ModuleSourceCapability {
 	target_probe_performed: bool,
 }
 
+pub(crate) type ModuleSourceCapabilities =
+	[ModuleSourceCapability; SelfhostModuleProfile::ALL.len()];
+
 impl SelfhostModuleProfile {
 	pub(crate) const ALL: [Self; 4] = [
 		Self::ClassicV9ObjectDevelopmentV1,
@@ -213,7 +216,7 @@ impl SelfhostModuleProfile {
 		}
 	}
 
-	pub(crate) fn source_capabilities() -> [ModuleSourceCapability; 4] {
+	pub(crate) fn source_capabilities() -> ModuleSourceCapabilities {
 		Self::ALL.map(|profile| {
 			let unavailable_reason = profile.current_source_unavailability();
 			ModuleSourceCapability {
