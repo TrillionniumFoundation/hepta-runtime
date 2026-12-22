@@ -124,9 +124,9 @@ def unpack_runtime(archive_path, manifest_path, output, runtime_source, expected
     return receipt
 
 
-def admit_mcp(report, *, runtime_identity, hepta_identity, binary_sha256, client_sha256,
-              cold_sha256, catalog_sha256):
-    """Require this exact binary and source pair's original successful common gate."""
+def admit_mcp_payload(report, *, runtime_identity, hepta_identity, binary_sha256, client_sha256,
+                      cold_sha256, catalog_sha256):
+    """Check common bytes and controls; this alone grants no environment scope."""
     expected = {"runtime": {key: runtime_identity[key] for key in ("commit", "tree")},
                 "hepta": {key: hepta_identity[key] for key in ("commit", "tree")}}
     require(report.get("schema") == "hepta.runtime.hia-native-helper-integration.v1"
@@ -144,11 +144,19 @@ def admit_mcp(report, *, runtime_identity, hepta_identity, binary_sha256, client
             and scope.get("worker_json_and_journal") == "hosted_python"
             and all(scope.get(key) is False for key in ("production_deployed", "whole_worker_native",
                 "fresh_model_learning_test", "net_optimization_benefit_proved")), "common MCP scope changed")
+    require(report.get("installation", {}).get("catalog_sha256") == catalog_sha256,
+            "MCP catalog differs from the packaged contract")
+
+
+def admit_mcp(report, *, runtime_identity, hepta_identity, binary_sha256, client_sha256,
+              cold_sha256, catalog_sha256):
+    """Require the original genuine GitHub gate for a private Actions release."""
+    admit_mcp_payload(report, runtime_identity=runtime_identity, hepta_identity=hepta_identity,
+        binary_sha256=binary_sha256, client_sha256=client_sha256,
+        cold_sha256=cold_sha256, catalog_sha256=catalog_sha256)
     require(report.get("environment_profile") == "github-disposable-ssh-v1"
             and report.get("environment_observation") == {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"},
             "private Actions release requires its own genuine GitHub runner observation")
-    require(report.get("installation", {}).get("catalog_sha256") == catalog_sha256,
-            "MCP catalog differs from the packaged contract")
 
 
 def admit_current_authors(report, manifest_raw, source_files, public_names, generated):
@@ -651,7 +659,9 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, author, so
                    expected=launcher["identity"])
     for name in ("installed-mcp-process.json", "installed-mcp.stdout", "installed-mcp.stderr"):
         stage.file(output / name, "provenance/" + name)
-    stage.bytes("INSTALL.md", install_instructions(installed).encode())
+    stage.bytes("INSTALL.md", install_instructions(installed, runtime_source=expected_runtime,
+        runtime_binary_sha256=build["binaries"]["hepta-runtime"]["sha256"],
+        solver_sha256=wheel["solver"]["sha256"]).encode())
     runtime_after = source_snapshot(runtime, expected_runtime)
     hepta_after = source_snapshot(hepta, HEPTA_SOURCE)
     require(canonical(runtime_after) == canonical(runtime_before)
@@ -686,60 +696,111 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, author, so
         "qualification_artifact_only": True}, "hepta-hia-private-pair.tar.gz")
 
 
-def install_instructions(installation):
+def install_instructions(installation, *, runtime_source=None, runtime_binary_sha256=None, solver_sha256=None):
+    runtime_source = runtime_source or "${EXPECTED_RUNTIME_SOURCE:?set the complete published Runtime commit}"
+    runtime_binary_sha256 = runtime_binary_sha256 or "${EXPECTED_RUNTIME_SHA256:?set the qualified binary digest}"
+    solver_sha256 = solver_sha256 or "${EXPECTED_SOLVER_SHA256:?set the original solver wheel digest}"
     return """# Private Linux x86_64 release pair
 
 This artifact retains the actual Runtime release binaries, matching Hepta source,
 sdist/wheel and solver wheel, three original native component images/manifests,
-the current 12-tool contract, and the original same-binary source MCP/cold evidence.
-It is an operator-reviewed candidate. It does not install or replace a service.
+the current 12-tool contract, and original same-binary source/installed MCP evidence.
+The following installer creates an isolated local qualification and an inactive
+profile candidate. It does not install, restart or replace a service.
 
-After verifying every member against manifest.json, unpack in a new private
-directory. Create a private Python >= 3.11 environment and install both wheels:
+## Explicit prerequisites
+
+Use a non-root Linux x86_64 account and a protected Python >= 3.11 environment with
+pip and the dependencies already used by the original source qualification. The
+interpreter and its actual executable must pass the original 07022 permission
+check. If a shared toolcache is writable, use the included
+`deploy/prepare_hia_private_python.py` to prepare a separate protected prefix;
+do not change the shared prefix or use LD environment overrides.
+
+Supply complete clean Git checkouts of the exact Runtime and Hepta commits below,
+a completed original current-cold qualification for that Hepta checkout, and its
+completed original common MCP report using this exact retained Runtime binary
+and the explicit `private-local-ssh-v1` profile. Their original public builders
+must have produced all three native components. This first installer requires
+these local source inputs; a source tarball without Git history and an old CI
+cold report with foreign paths do not satisfy them. It does not relabel those
+old reports, recreate their paths or silently rerun a previously passed source
+qualification.
+
+Obtain the manifest digest from the independent trusted publication. Set the
+following variables to explicit absolute paths: `HIA_PYTHON`, `RUNTIME_SOURCE`,
+`HEPTA_SOURCE`, `PAIR_ARCHIVE`, `HIA_UNPACK_ROOT`, `HIA_INSTALL_ROOT`,
+`LOCAL_COMMON`, and `LOCAL_COLD`. Both output roots must be new private directories
+under an existing owned parent, outside every input root. Set
+`PAIR_MANIFEST_SHA256` to that independent digest and `LOCAL_COMMON_SHA256` to the
+original completed local report digest. The manifest digest cannot be embedded
+inside this member of its own archive.
+
+## Install and execute the original local qualification
+
+Run the installer from the independently verified complete Runtime source:
 
 ```sh
-python3 -m venv ./venv
-./venv/bin/python -m pip install --no-index --no-deps ./python/*.whl
-./venv/bin/python -I -B -m hepta.hia_agent_worker --installation-manifest \\
-  --native-helpers-manifest "$PWD/native/native-helpers.json" \\
-  --expected-native-helpers-sha256 %s
+"$HIA_PYTHON" -I -B "$RUNTIME_SOURCE/deploy/install_hia_pair.py" \\
+  --archive "$PAIR_ARCHIVE" --unpack-root "$HIA_UNPACK_ROOT" \\
+  --runtime-source "$RUNTIME_SOURCE" --hepta "$HEPTA_SOURCE" \\
+  --common "$LOCAL_COMMON" --cold-report "$LOCAL_COLD" \\
+  --output "$HIA_INSTALL_ROOT" \\
+  --expected-manifest-sha256 "${PAIR_MANIFEST_SHA256:?independent manifest digest required}" \\
+  --expected-runtime-source "%s" \\
+  --expected-hepta-source "%s" \\
+  --expected-runtime-sha256 "%s" \\
+  --expected-native-helpers-sha256 "%s" \\
+  --expected-solver-sha256 "%s" \\
+  --expected-source-mcp-sha256 "${LOCAL_COMMON_SHA256:?original local report digest required}" \\
+  --environment-profile private-local-ssh-v1 --allow-private-local-sshd
 ```
 
-The last command must return the exact four identities below. This artifact is
-created only after a separate actual installed MCP gate passes with these wheel
-and native component bytes and the retained Runtime binary. Its task-owned entry
-uses the actual pinned interpreter with -I -S -B, forwards original Runtime argv
-and stdin, and admits only inventoried installed Hepta modules without pyc reads.
-The independent installed consumer executes through the original service lease.
-The archive retains the complete original lifecycle/refusal/owner observations,
-all loaded Hepta origins, original request streams and full payload readback.
+`--archive` safely materializes only the closed, digest-bound ordinary member set;
+links, traversal, duplicates and changed modes or bytes are refused. If an exact
+pair has already been safely unpacked, replace `--archive` and `--unpack-root`
+with `--pair-root "$HIA_UNPACK_ROOT"`. Only this latter form accepts
+`--check-inputs`, which performs admission without installing or executing HIA.
 
-The source checkout was used only by the independent test controller and its
-original public oracle helpers. The installed Worker and lease consumer did not
-import those modules. No installed compiler cold rebuild, phone/ARM/Mac target,
-combined helper/complete-pipeline/Typed profile or production activation is
-qualified. Those guards remain unchanged.
+The installer consumes the exact packaged wheel and solver offline and checks
+every installed module/resource, the public CLI and both RECORD files. It copies
+the original selected native image, component-manifest and relative bundle bytes.
+Local genuine build receipts are stored separately from historical package build
+receipts; both digests are retained, and the local source/compiler/image binding
+must match. No wheel or replacement machine image is rebuilt by this command.
+
+The original 60+3-second installation owner and complete twenty-control installed
+MCP lifecycle remain required. Worker, transport and consumer-response deadlines
+remain 120, 180 and 30 seconds. This new operator installation has a separate
+2700-second budget, reserving its final 30 seconds for cleanup; a forced cleanup
+or unobserved terminal remains HOLD. Its actual cost and the reused local source
+execution are reported separately, not as one continuous CI run.
+
+On actual success, `installation-report.json` records
+`INSTALLED_MCP_PASS_PROFILE_CANDIDATE`. New local worker/consumer entries bind
+the actual interpreter with -I -S -B, preserve argv/stdin, and load only the
+inventoried installed Hepta modules. The consumer retains the original service
+lease authority. A separate discovery verifies the newly created application
+entry paths. `profile-candidate.json` remains `EXPLICIT_HOST_BINDING_REQUIRED`:
+its worker fragment deliberately contains no host credential, host configuration,
+service activation or newly executed application MCP scenario. Host binding must
+be reviewed independently before activating a profile.
+
+The original installed discovery identities are:
 
 ```json
 %s
 ```
 
-For a subsequent operator-reviewed installation, use the existing
-Runtime hia_worker configuration fields: the already-authorized host, the absolute
-installed entry/interpreter, an owned working directory/state_root/artifact_roots,
-these worker/backend/catalog/native_helpers SHA values, and the absolute relocated
-native_helpers_manifest path. Host authentication, allowed paths and execution
-policy must come from that operator's existing configuration. The retained
-qualification entry files are evidence tied to their original paths and payload;
-they must not be executed as a launcher for a different installation. A new
-installation needs its own entry binding and actual qualification. No host policy or
-credential is included or broadened by this package. This is not the legacy Mac
-11-tool release-lock/activation protocol.
-
-Original reports retain their original runner paths. They are historical source
-qualification evidence, not executable instructions to recreate those paths.
-Rebuilding or changing any file requires a new qualification and manifest.
-""" % (installation["native_helpers_sha256"], json.dumps(installation, indent=2, sort_keys=True))
+The complete fixed source checkouts serve the independent controller/oracle;
+installed Workers and lease consumers cannot import them or cached Hepta bytecode.
+This installer does not qualify an installed compiler cold rebuild, a combined
+helper/complete-pipeline/Typed profile, whole-worker native execution, another
+CPU/OS or production activation. The legacy Mac eleven-tool release-lock and
+activation protocol is unchanged. Retained CI launchers remain historical
+evidence and must never be executed at a different installation path.
+""" % (runtime_source, HEPTA_SOURCE, runtime_binary_sha256, installation["native_helpers_sha256"],
+         solver_sha256, json.dumps(installation, indent=2, sort_keys=True))
 
 
 def main(argv=None):

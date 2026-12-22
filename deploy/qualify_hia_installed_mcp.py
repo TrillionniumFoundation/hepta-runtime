@@ -17,6 +17,7 @@ import subprocess
 import sys
 import time
 import traceback
+from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import package_private_release as base
@@ -24,9 +25,57 @@ import package_hia_release_pair as pair
 import hia_installed_worker_entry as entry
 
 SCHEMA = "hepta.runtime.installed-mcp-integration.v1"
+GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
+PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
 EXTRA_CHECKS = frozenset({"installed_payload_matches_wheel_before_and_after",
     "actual_isolated_installed_worker_and_consumer_origins", "all_original_worker_stdin_stdout_and_owners_bound",
     "same_retained_runtime_binary_before_and_after", "package_native_paths_and_bytes_preserved"})
+
+
+def qualification_workspace(args, environment, helper):
+    """Select one explicit original fixture without granting public arguments authority."""
+    profile = getattr(args, "environment_profile", GITHUB_ENVIRONMENT)
+    base.require(profile in (GITHUB_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT),
+                 "installed qualification requires an explicit reviewed environment")
+    base.require(getattr(args, "existing_dev_root", None) is None
+        and getattr(args, "existing_dev_ssh_target", None) is None,
+        "installed qualification cannot mix an existing-dev selection")
+    if profile == PRIVATE_LOCAL_ENVIRONMENT:
+        base.require(not any(key in environment for key in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT")),
+                     "private operator qualification cannot claim GitHub provenance")
+    selected = SimpleNamespace(**vars(args))
+    selected.environment_profile = profile
+    selected.existing_dev_root = selected.existing_dev_ssh_target = None
+    selected.allow_private_local_sshd = getattr(args, "allow_private_local_sshd", False)
+    selected.private_local_root = getattr(args, "private_local_root", None)
+    return helper.environment_workspace(selected, environment), selected
+
+
+def controller_inventory():
+    """Bind the independently selected controller; it is not the Runtime build."""
+    roots = {"qualifier": Path(__file__).resolve(strict=True),
+        "release_base": Path(base.__file__).resolve(strict=True),
+        "pair_contract": Path(pair.__file__).resolve(strict=True),
+        "installed_entry": Path(entry.__file__).resolve(strict=True)}
+    base.require(len({path.parent for path in roots.values()}) == 1,
+                 "operator controller modules must share their selected source directory")
+    directory = next(iter(roots.values())).parent
+    base.require(not (directory / "__pycache__").exists()
+        and not any(directory.glob("*.pyc")) and not any(directory.glob("*.pyo")),
+        "operator controller refuses cached or bytecode-only source imports")
+    return {name: {"path": str(path), **base.capture(path)[1]} for name, path in roots.items()}
+
+
+def admit_private_source_mcp(report, *, fixture_sha256, **identities):
+    """Separate operator admission; the Actions packager remains GitHub-only."""
+    pair.admit_mcp_payload(report, **identities)
+    base.require(report.get("environment_profile") == PRIVATE_LOCAL_ENVIRONMENT
+        and report.get("environment_observation") == {"GITHUB_ACTIONS": None, "RUNNER_ENVIRONMENT": None}
+        and type(fixture_sha256) is str and len(fixture_sha256) == 64
+        and all(character in "0123456789abcdef" for character in fixture_sha256)
+        and report.get("private_local_ssh_fixture_sha256") == fixture_sha256
+        and report.get("checks", {}).get("private_same_user_host_and_resource_properties_observed") is True,
+        "operator source MCP lacks its original private fixture and actual local environment")
 
 
 def make_launcher(path, configuration, python):
@@ -164,7 +213,9 @@ def worker_argv(profile):
 
 
 def admit_report(report, *, sources, binary, client_sha256, wheel, wheel_raw,
-                 source_mcp_raw, cold_raw, native_files):
+                 source_mcp_raw, cold_raw, native_files,
+                 environment_profile=GITHUB_ENVIRONMENT, private_fixture_sha256=None,
+                 operator_controller=None):
     """No source-only/discovery/fixture result can authorize this new scope."""
     expected_scope = {"controller": "fixed_source_oracle_and_original_public_qualification_helpers",
         "worker_and_lease_consumer": "actual_wheel_installed_public_entries",
@@ -195,9 +246,24 @@ def admit_report(report, *, sources, binary, client_sha256, wheel, wheel_raw,
         and base.canonical(report.get("budgets")) == base.canonical(
             {"worker_seconds": 120, "transport_seconds": 180, "consumer_response_seconds": 30}),
         "installed MCP omitted a control, changed a budget or escalated its scope")
-    base.require(report.get("environment_profile") == "github-disposable-ssh-v1"
-        and report.get("environment_observation") == {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"},
-        "installed MCP lost its original actual runner provenance")
+    if environment_profile == GITHUB_ENVIRONMENT:
+        base.require(private_fixture_sha256 is None and operator_controller is None
+            and report.get("environment_profile") == GITHUB_ENVIRONMENT
+            and report.get("environment_observation") == {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"},
+            "installed MCP lost its original actual runner provenance")
+    else:
+        base.require(environment_profile == PRIVATE_LOCAL_ENVIRONMENT
+            and type(private_fixture_sha256) is str and len(private_fixture_sha256) == 64
+            and all(character in "0123456789abcdef" for character in private_fixture_sha256)
+            and report.get("environment_profile") == PRIVATE_LOCAL_ENVIRONMENT
+            and report.get("environment_observation") == {"GITHUB_ACTIONS": None, "RUNNER_ENVIRONMENT": None}
+            and report.get("private_local_ssh_fixture_sha256") == private_fixture_sha256
+            and type(operator_controller) is dict and set(operator_controller) == {
+                "qualifier", "release_base", "pair_contract", "installed_entry"}
+            and base.canonical(report.get("operator_controller")) == base.canonical(operator_controller)
+            and base.canonical(report.get("operator_controller_after")) == base.canonical(operator_controller)
+            and operator_controller["qualifier"]["sha256"] == client_sha256,
+            "installed operator report lost its distinct local fixture or controller source binding")
     origins = report.get("installed_execution_origins", {})
     base.require(type(origins.get("worker_count")) is int and origins["worker_count"] > 0
         and type(origins.get("workers")) is list and len(origins["workers"]) == origins["worker_count"]
@@ -309,16 +375,15 @@ def qualify(args):
                  "installed MCP controller requires Python -I -B")
     base.require(sys.platform == "linux" and os.uname().machine == "x86_64",
                  "installed MCP qualification is Linux x86_64 LP64")
-    base.require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
-        and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-        "installed MCP requires the original explicitly authorized disposable CI environment")
-    workspace = Path(os.environ["RUNNER_TEMP"]).resolve(strict=True)
     runtime, runtime_source, hepta, installed_root, native_root, common, cold_path = (
         path.resolve(strict=True) for path in (args.runtime, args.runtime_source, args.hepta,
             args.installed_root, args.native_root, args.common, args.cold_report))
+    helper = pair.load_module("release_installed_original_common_gate",
+                              runtime_source / "tests/hia_native_helper_mcp_integration.py")
+    workspace, args = qualification_workspace(args, os.environ, helper)
     output = args.output.absolute()
     base.require(output.is_relative_to(workspace) and output.resolve() == output,
-                 "installed MCP evidence must use a fresh canonical runner directory")
+                 "installed MCP evidence must use a fresh canonical selected workspace")
     os.umask(0o077)
     output.mkdir(mode=0o700)
     private = output.with_name(output.name + ".private")
@@ -326,10 +391,8 @@ def qualify(args):
     cwd, observations, inputs = private / "empty-cwd", output / "entry-observations", output / "inputs"
     for directory in (cwd, observations, inputs):
         directory.mkdir(mode=0o700)
-    helper = pair.load_module("release_installed_original_common_gate",
-                              runtime_source / "tests/hia_native_helper_mcp_integration.py")
     report = {"schema": SCHEMA, "status": "STARTED", "checks": {}, "transport_sessions": [],
-        "environment_profile": helper.GITHUB_ENVIRONMENT,
+        "environment_profile": args.environment_profile,
         "environment_observation": {key: os.environ.get(key) for key in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT")},
         "scope": {"controller": "fixed_source_oracle_and_original_public_qualification_helpers",
             "worker_and_lease_consumer": "actual_wheel_installed_public_entries",
@@ -398,6 +461,8 @@ def qualify(args):
         report["runtime_binary"] = base.capture(runtime)[1]
         report["runtime_binary_sha256"] = report["runtime_binary"]["sha256"]
         report["client_sha256"] = base.capture(Path(__file__))[1]["sha256"]
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            report["operator_controller"] = controller_inventory()
         report["python"] = {"path": str(Path(sys.executable).resolve(strict=True)), "version": sys.version}
         report["controller_source_imports"] = helper.prepare_source_imports(
             [hepta, runtime_source], private / "controller-import-cache")
@@ -405,7 +470,10 @@ def qualify(args):
         _, cold_raw, cold_binding = helper.admit_cold_compiler(hepta, cold_path)
         source_report_raw = base.capture(common / "report.json", maximum=64 << 20)[0]
         source_report = base.document(source_report_raw)
-        pair.admit_mcp(source_report, runtime_identity=source_before["runtime"],
+        admission = pair.admit_mcp if args.environment_profile == GITHUB_ENVIRONMENT else admit_private_source_mcp
+        environment_binding = {} if args.environment_profile == GITHUB_ENVIRONMENT else {
+            "fixture_sha256": source_before["runtime"]["files"][helper.PRIVATE_LOCAL_FIXTURE]["sha256"]}
+        admission(source_report, **environment_binding, runtime_identity=source_before["runtime"],
             hepta_identity=source_before["hepta"], binary_sha256=report["runtime_binary_sha256"],
             client_sha256=source_before["runtime"]["files"]["tests/hia_native_helper_mcp_integration.py"]["sha256"],
             cold_sha256=base.sha256(cold_raw), catalog_sha256=pair.CATALOG_SHA256)
@@ -457,7 +525,12 @@ def qualify(args):
             "actual installed entry does not preserve original discovery identities")
         report["installation"] = pins
         report["checks"]["common_catalog_and_native_installation"] = True
-        ssh = helper.DisposableSSH(private, output, environment)
+        ssh = helper.environment_ssh(args, runtime_source=runtime_source,
+                                     private=private, output=output, environment=environment)
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            base.require(ssh.source_sha256 == environment_binding["fixture_sha256"],
+                         "installed operator fixture differs from its selected source")
+            report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
         ssh.start()
         config = {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
             "hosts": {"loopback": {"execution_mode": "operator", "ssh_target": ssh.target, "platform": "linux",
@@ -469,6 +542,8 @@ def qualify(args):
             "hia_worker": {"host": "loopback", "python_executable": launchers["worker"]["path"],
                 "working_directory": str(cwd), "state_root": str(state_root), "artifact_roots": [str(inputs)],
                 **pins, "native_helpers_manifest": str(bundle), "timeout_seconds": 120, "memory_max_bytes": 1073741824}}
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            config["hosts"]["loopback"]["ssh_config_file"] = str(ssh.ssh_config_file)
         worker_argv(config["hia_worker"])
         config_path = output / "runtime-config.json"
         base.write_json(config_path, config)
@@ -663,6 +738,10 @@ def qualify(args):
             and base.capture(cold_path, maximum=4 << 20)[0] == cold_raw,
             "an original qualification receipt changed")
         report["checks"]["fixed_candidate_source_preserved"] = True
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            report["operator_controller_after"] = controller_inventory()
+            base.require(base.canonical(report["operator_controller_after"])
+                == base.canonical(report["operator_controller"]), "operator controller source changed during qualification")
         base.require(set(report["checks"]) == pair.REQUIRED_CHECKS | EXTRA_CHECKS
             and all(value is True for value in report["checks"].values()),
             "installed MCP did not run every original positive, refusal and source control")
@@ -711,6 +790,18 @@ def qualify(args):
         report["cleanup_errors"] = cleanup_errors
         report["status"] = "PASS" if scenario_complete and not cleanup_errors else "HOLD"
         report["scope"]["installed_MCP_verified"] = report["status"] == "PASS"
+        if report["status"] == "PASS" and args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            try:
+                report["operator_admission"] = admit_report(report, sources=source_before,
+                    binary=report["runtime_binary"], client_sha256=report["client_sha256"],
+                    wheel=wheel, wheel_raw=wheel_raw, source_mcp_raw=source_report_raw,
+                    cold_raw=cold_raw, native_files=native_files, environment_profile=PRIVATE_LOCAL_ENVIRONMENT,
+                    private_fixture_sha256=environment_binding["fixture_sha256"],
+                    operator_controller=report["operator_controller"])
+            except BaseException as exc:
+                report["status"] = "HOLD"
+                report["scope"]["installed_MCP_verified"] = False
+                report["error"] = {"type": type(exc).__name__, "message": str(exc), "traceback": traceback.format_exc()}
         save()
         journal.close()
     return report
@@ -723,6 +814,10 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT),
+                        default=GITHUB_ENVIRONMENT)
+    parser.add_argument("--allow-private-local-sshd", action="store_true")
+    parser.add_argument("--private-local-root", type=Path)
     args = parser.parse_args(argv)
     report = qualify(args)
     print(json.dumps({"schema": report["schema"], "status": report["status"],

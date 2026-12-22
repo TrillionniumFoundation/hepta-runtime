@@ -209,6 +209,72 @@ Raw preparation observations and failures are retained separately. A `PREPARED`
 receipt, or passing the source controls, never sets `installed_MCP_verified`;
 the same-binary installed-MCP lifecycle must still actually complete.
 
+## Explicit operator installation
+
+`deploy/install_hia_pair.py` consumes a qualified pair on a non-root Linux x86_64
+host. Generated `INSTALL.md` contains its concrete command and the package's
+Runtime, Hepta, native-bundle and solver identities. The manifest digest must
+come from an independent trusted publication; embedding that digest in a file
+covered by the manifest would be circular. The exact complete Runtime checkout
+provides the bootstrap installer, whose bytes must also match the package.
+
+This first entry requires complete clean Git checkouts and already completed
+local original cold/common MCP qualifications for the exact source and retained
+binary. It accepts only the explicit `private-local-ssh-v1` profile and its
+authorization flag. It refuses GitHub environment claims and ambient HIA or
+loader overrides. The original GitHub packager and disposable-SSH admission
+remain unchanged. A source tarball without Git objects, an old CI cold report
+with foreign absolute paths, or a source/discovery-only result cannot replace
+these prerequisites.
+
+`--archive` materializes only the closed ordinary member set under an explicit
+new private root. It checks the independent manifest digest, every member's
+hash/length/mode, bounded size, duplicate names and parent identities. Links,
+traversal, undeclared members and input/output overlap are refused; it does not
+call `extractall`. `--pair-root` accepts an already verified private tree and
+also permits the read-only `--check-inputs` mode. Neither form changes host
+authorization, global Python, active Runtime configuration or a service.
+
+Archive admission also bounds implicit tar metadata before the standard library
+reads its payload. Ordinary file limits remain 512 MiB per member and 8 GiB in
+aggregate, checked independently against raw headers, effective PAX sizes and the
+manifest. Extension records are limited to 64 KiB each and 16 MiB of padded
+payload in total, with at most eight nested extension records and 100,000 raw
+headers. The existing 50,000 visible-member limit remains. Standard PAX timestamps
+and long paths, and bounded GNU long-name records, remain supported. Sparse
+headers/maps, nondecimal or out-of-bound PAX size overrides, and directory
+payloads are refused before any implicit sparse-map or oversized metadata read.
+These are explicit installer archive-admission rules; the product and CI time
+limits are unchanged. The source-control receipt identifies the Python version
+and exact `tarfile` source used to exercise these processing hooks. It does not
+qualify untested interpreter versions or replace the actual installation gate.
+
+Installation consumes the package's exact wheel and solver with offline pip,
+retains all installed file identities, and checks every source-owned module and
+resource plus the CLI and RECORD files. Selected image, component-manifest and
+relative-bundle bytes come from the package and must equal the local genuine
+builder outputs. Local `build.json` receipts bind the local original cold and
+remain separately identified from the package's historical build receipts;
+those old receipts stay untouched in the package. The installer never rewrites
+their paths or calls the local receipt a byte-identical historical report.
+
+The original 60+3-second installation owner and all twenty installed MCP controls
+still run. Worker/transport/consumer deadlines stay 120/180/30 seconds. The new
+operator installer has its own 2700-second limit, with a final 30-second cleanup
+reserve inside it. It records reused source-execution cost separately, not as a
+single uninterrupted CI run. Failed, timed-out or interrupted subprocesses retain
+their original result; unobserved termination stays UNKNOWN and cannot qualify.
+
+Only after actual installed qualification does it construct new local -I -S -B
+worker and consumer entries and run a separate discovery at those new paths.
+`installation-report.json` can then report `INSTALLED_MCP_PASS_PROFILE_CANDIDATE`.
+The inactive `profile-candidate.json` has `EXPLICIT_HOST_BINDING_REQUIRED` and
+contains no host, credentials, host configuration or activation. Its new
+application entries have been discovered, not given a new application MCP result.
+Operator host binding remains a separate reviewed action. Installed cold,
+combined helper/complete-pipeline/Typed profiles, whole-worker native execution
+and other CPU/OS targets remain outside this qualification.
+
 ## Evidence and failures
 
 The workflow preserves raw cold, language, author, source-control, MCP and packaging
@@ -239,3 +305,12 @@ controls. These exercise unchanged raw bytes, early refusal, actual executable
 identity, source/cache fallback refusal, unloaded-resource and native-byte drift,
 complete owner joins and false qualification claims. They execute no Runtime,
 HIA machine code, SSH or model, and never count as the actual installed MCP gate.
+
+`tests/test_hia_installed_operator.py` preserves separate private/GitHub admission
+and every original report, owner, profile, budget and controller binding.
+`tests/test_hia_pair_installer.py` adds bounded archive and manifest refusals,
+actual isolated controller imports, package/local native-receipt separation,
+offline wheel-child wiring, interruption/UNKNOWN cleanup and inactive local-entry
+controls. Its synthetic payloads never execute Runtime, HIA or SSH. All these
+source controls run in the existing release workflow; only an actual installation
+run can qualify the new installer on an operator host.

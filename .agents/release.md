@@ -169,6 +169,24 @@ See `docs/PRIVATE_HIA_RELEASE_PAIR.md`. Historical Mac activation and its eleven
 tool release-lock protocol are unchanged. Outputs are private Actions artifacts;
 the new PR trigger does not deploy or publish a service.
 
+The packaged `deploy/install_hia_pair.py` is an explicit non-root Linux x86_64
+operator entry. Its generated INSTALL command binds the independent manifest
+digest, complete Git source pair, exact retained binary/solver/native bytes and
+already completed local original cold/common MCP report. It can safely unpack a
+closed pair archive into a new private directory or check an already unpacked
+pair without executing a product. Its private-loopback authorization is separate
+from the original GitHub environment admission; neither is silently substituted.
+The exact package wheels and native executable bytes are consumed. Genuine local
+build receipts are separately retained from historical package receipts.
+The original 60+3 installation owner and twenty installed MCP controls, including
+120/180/30 component limits, remain required. This new operator command has a
+separate 2700-second limit and does not count reused source execution as one
+continuous CI gate. Only actual success followed by new-path discovery creates
+an inactive profile candidate without host authority or service activation.
+The release workflow also executes its archive/identity/cleanup refusal controls
+and the distinct private-operator admission suite; no source test grants an
+installed-MCP qualification.
+
 ## Documentation and version metadata
 
 Use the Hepta build and deployment instructions at the beginning of README and
