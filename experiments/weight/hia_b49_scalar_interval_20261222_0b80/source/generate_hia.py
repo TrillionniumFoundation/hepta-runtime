@@ -74,3 +74,88 @@ def source_text():
         negative=b.cmp('ne',b.binary('bit.and',word,b.const(SIGN,'u64')),zero)
         folded=choose(negative,b.binary('bit.xor',word,b.const(MAG,'u64')),word)
         return b.cast(folded,'i64')
+    def negate(word):return norm(b.binary('bit.xor',word,b.const(SIGN,'u64')))
+    def permitted(j):return b.cmp('ne',b.binary('bit.and',mask,b.const(1<<j,'u64')),zero)
+
+    q=[norm(b.load(c['g'],at,16+8*j)) for j in range(4)]
+    qk=[key(x) for x in q]
+    nq=[negate(x) for x in q];nqk=[key(x) for x in nq]
+    legal=[permitted(j) for j in range(6)]
+    fixed=b.cmp('lt',teacher,b.const(4,'u64'))
+    t4=b.cmp('eq',teacher,b.const(4,'u64'))
+    t5=b.cmp('eq',teacher,b.const(5,'u64'))
+    score,scorek,negative_score,negative_scorek=q[3],qk[3],nq[3],nqk[3]
+    for j in (2,1,0):
+        selected=b.cmp('eq',teacher,b.const(j,'u64'))
+        score,scorek=choose(selected,q[j],score),choose(selected,qk[j],scorek)
+        negative_score=choose(selected,nq[j],negative_score)
+        negative_scorek=choose(selected,nqk[j],negative_scorek)
+    lost=[]
+    for j in range(4):
+        earlier=b.cmp('lt',b.const(j,'u64'),teacher)
+        later=b.cmp('gt',b.const(j,'u64'),teacher)
+        bad=b.any(b.all(earlier,b.cmp('le',scorek,qk[j])),
+                  b.all(later,b.cmp('lt',scorek,qk[j])))
+        lost.append(b.all(legal[j],bad))
+    lost=b.all(fixed,b.any(*lost))
+    update_lo=b.all(legal[4],b.cmp('gt',negative_scorek,kn))
+    fl,flk=choose(update_lo,negative_score,negative_one),choose(update_lo,negative_scorek,kn)
+    update_hi=b.all(legal[5],b.cmp('lt',scorek,ko))
+    fu,fuk=choose(update_hi,score,one),choose(update_hi,scorek,ko)
+
+    # Terminal 4 has strict upper bounds from all earlier fixed actions.
+    u4,u4k,u4open=one,ko,false
+    for j in range(4):
+        tighter=b.all(legal[j],b.cmp('lt',nqk[j],u4k))
+        equal=b.all(legal[j],b.cmp('eq',nqk[j],u4k))
+        u4open=choose(tighter,true,b.any(u4open,equal))
+        u4,u4k=choose(tighter,nq[j],u4),choose(tighter,nqk[j],u4k)
+    tighter=b.all(legal[5],b.cmp('lt',kz,u4k))
+    u4open=choose(tighter,false,u4open)  # Equal closed bound keeps prior strictness.
+    u4,u4k=choose(tighter,zero,u4),choose(tighter,kz,u4k)
+
+    # Terminal 5 strictly beats every earlier action, including terminal 4.
+    l5,l5k,l5open=negative_one,kn,false
+    for j in range(4):
+        tighter=b.all(legal[j],b.cmp('gt',qk[j],l5k))
+        equal=b.all(legal[j],b.cmp('eq',qk[j],l5k))
+        l5open=choose(tighter,true,b.any(l5open,equal))
+        l5,l5k=choose(tighter,q[j],l5),choose(tighter,qk[j],l5k)
+    tighter=b.all(legal[4],b.cmp('gt',kz,l5k))
+    equal=b.all(legal[4],b.cmp('eq',kz,l5k))
+    l5open=choose(tighter,true,b.any(l5open,equal))
+    l5,l5k=choose(tighter,zero,l5),choose(tighter,kz,l5k)
+    lower=choose(t5,l5,choose(t4,negative_one,fl))
+    lowerk=choose(t5,l5k,choose(t4,kn,flk))
+    upper=choose(t4,u4,choose(t5,one,fu))
+    upperk=choose(t4,u4k,choose(t5,ko,fuk))
+    loopen=b.all(t5,l5open);upopen=b.all(t4,u4open)
+    incompatible=b.any(b.cmp('gt',lowerk,upperk),
+        b.all(b.cmp('eq',lowerk,upperk),b.any(loopen,upopen)))
+    empty=b.any(lost,incompatible)
+    reason=choose(lost,b.const(1,'u64'),choose(incompatible,b.const(2,'u64'),zero))
+    lower,upper=choose(lost,zero,lower),choose(lost,zero,upper)
+    loopen=b.all(b.op('bool.not',[lost],'bool'),loopen)
+    upopen=b.all(b.op('bool.not',[lost],'bool'),upopen)
+    flags=b.add(b.add(choose(loopen,b.const(1,'u64'),zero),choose(upopen,b.const(2,'u64'),zero)),
+                choose(empty,b.const(4,'u64'),zero))
+    dst=b.add(b.const(64),b.mul(c['i'],b.const(32)))
+    for offset,value in [(0,lower),(8,upper),(16,flags),(24,reason)]:
+        b.op('buffer.store.u64.le',[c['out'],b.add(dst,b.const(offset)),value])
+    first_here=b.all(empty,b.cmp('eq',c['first'],b.const(NONE,'u64')))
+    first=choose(first_here,b.cast(c['i'],'u64'),c['first'])
+    b.jump('apply_loop',[c[k] for k,_ in common]+[b.add(c['i'],b.const(1)),
+        b.add(c['empty'],choose(empty,b.const(1,'u64'),zero)),first])
+    c=b.block('finish',finish)
+    n=b.cast(c['n'],'u64')
+    for offset,value in [(0,b.const(MAGIC_OUT,'u64')),(8,b.const(1,'u64')),(16,n),
+                         (24,b.binary('int.sub.checked',n,c['empty'])),(32,c['empty']),
+                         (40,c['first']),(48,b.const(32,'u64')),(56,b.const(1,'u64'))]:
+        b.op('buffer.store.u64.le',[c['out'],b.const(offset),value])
+    b.ret(b.const(0,'u32'))
+    for code in range(4,9):
+        c=b.block('row_error_'+str(code),[('i','usize')])
+        ordinal=b.add(b.cast(c['i'],'u32'),b.const(1,'u32'))
+        b.ret(b.add(b.mul(ordinal,b.const(16,'u32')),b.const(code,'u32')))
+    b.end()
+    return '\n'.join(b.lines)+'\n'
