@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import tempfile
@@ -49,7 +50,7 @@ class CatalogSynchronizationTests(unittest.TestCase):
             return subprocess.run(["git", "-C", str(self.hepta), *args],
                                   capture_output=True, text=True, check=True).stdout.strip()
         git("init", "--quiet")
-        git("add", str(SOURCE_CATALOG))
+        git("add", "--all")
         git("-c", "user.name=Catalog fixture", "-c", "user.email=fixture@example.invalid",
             "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Synthetic source fixture")
         return git("rev-parse", "HEAD")
@@ -145,6 +146,7 @@ class CatalogSynchronizationTests(unittest.TestCase):
         pin = self.pin_source()
         result = synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
         self.assertTrue(result["source_revision_checked"])
+        self.assertTrue(result["source_bytes_checked"])
         self.assertEqual(result["hepta_source_sha"], pin)
         before = self.snapshot()
         with self.assertRaisesRegex(ValueError, "source revision differs"):
@@ -167,6 +169,63 @@ class CatalogSynchronizationTests(unittest.TestCase):
                         str(SOURCE_CATALOG)], capture_output=True, check=True)
         self.source.write_bytes(self.raw + b"\n")
         with self.assertRaisesRegex(ValueError, "catalog bytes differ from the pinned source blob"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def worker_source(self):
+        source = self.hepta / "hepta/hia_agent_worker.py"
+        source.parent.mkdir(exist_ok=True)
+        source.write_bytes(b"VALUE = 1\n")
+        return source
+
+    def source_git(self, *arguments):
+        return subprocess.run(["git", "-C", str(self.hepta), *arguments],
+                              capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_index_flags_cannot_hide_changed_non_catalog_source(self):
+        source = self.worker_source()
+        pin = self.pin_source()
+        original = source.read_bytes()
+        for flag in ("assume-unchanged", "skip-worktree"):
+            with self.subTest(flag=flag):
+                source.write_bytes(original)
+                self.source_git("update-index", "--" + flag, "hepta/hia_agent_worker.py")
+                source.write_bytes(b"VALUE = 2\n")
+                self.assertEqual(self.source_git("status", "--porcelain=v1"), "")
+                before = self.snapshot()
+                with self.assertRaisesRegex(ValueError, "source bytes differ from the pinned blob"):
+                    synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+                self.assertEqual(self.snapshot(), before)
+                self.source_git("update-index", "--no-" + flag, "hepta/hia_agent_worker.py")
+
+    def test_unmodified_index_flags_do_not_change_actual_source_identity(self):
+        self.worker_source()
+        pin = self.pin_source()
+        for flag in ("assume-unchanged", "skip-worktree"):
+            with self.subTest(flag=flag):
+                self.source_git("update-index", "--" + flag, "hepta/hia_agent_worker.py")
+                result = synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+                self.assertTrue(result["source_bytes_checked"])
+                self.source_git("update-index", "--no-" + flag, "hepta/hia_agent_worker.py")
+
+    def test_hidden_executable_mode_change_is_refused(self):
+        source = self.worker_source()
+        pin = self.pin_source()
+        self.source_git("config", "core.fileMode", "false")
+        source.chmod(0o755)
+        self.assertEqual(self.source_git("status", "--porcelain=v1"), "")
+        with self.assertRaisesRegex(ValueError, "source mode differs from the pinned tree"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def test_hidden_symlink_cannot_stand_in_for_the_tracked_worker(self):
+        source = self.worker_source()
+        pin = self.pin_source()
+        self.source_git("update-index", "--assume-unchanged", "hepta/hia_agent_worker.py")
+        retained = self.root / "outside-worker.py"
+        retained.write_bytes(source.read_bytes())
+        source.unlink()
+        os.symlink(retained, source)
+        self.assertEqual(self.source_git("status", "--porcelain=v1"), "")
+        with self.assertRaisesRegex(ValueError, "source must be a regular file"):
             synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
 
     def test_unpinned_write_requires_source_and_revision_requires_explicit_source(self):

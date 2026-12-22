@@ -14,8 +14,9 @@ import argparse
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 import re
+import stat
 import subprocess
 import sys
 import tempfile
@@ -66,6 +67,69 @@ def _git(root, *arguments):
     return result.stdout.strip()
 
 
+def _tracked_source_bytes(root, expected_sha):
+    """Compare actual regular files with every blob in the selected Git tree.
+
+    Index flags and cached stat information are not byte evidence. In particular,
+    assume-unchanged and skip-worktree must not hide a changed Worker or verifier.
+    This is a fresh read of the source tree, not a trust cache for later execution.
+    """
+    root = Path(root).resolve()
+    tree = subprocess.run(["git", "-C", str(root), "ls-tree", "-r", "-z",
+                           "--full-tree", expected_sha], capture_output=True,
+                          check=False, timeout=15)
+    if tree.returncode:
+        raise ValueError("cannot read the pinned Hepta source tree")
+
+    def stamp(value):
+        return (value.st_dev, value.st_ino, value.st_mode, value.st_size,
+                value.st_mtime_ns, value.st_ctime_ns)
+
+    count = 0
+    for member in tree.stdout.split(b"\0"):
+        if not member:
+            continue
+        metadata, separator, raw_path = member.partition(b"\t")
+        fields = metadata.split()
+        if (not separator or len(fields) != 3 or fields[0] not in (b"100644", b"100755")
+                or fields[1] != b"blob" or re.fullmatch(rb"[0-9a-f]{40}", fields[2]) is None):
+            raise ValueError("pinned Hepta source tree requires regular tracked files")
+        relative = PurePosixPath(raw_path.decode("utf-8"))
+        if relative.is_absolute() or not relative.parts or ".." in relative.parts:
+            raise ValueError("invalid path in the pinned Hepta source tree")
+        path = root.joinpath(*relative.parts)
+        for parent in path.parents:
+            if parent == root:
+                break
+            if parent.is_symlink():
+                raise ValueError("tracked Hepta source parent is a symlink: " + str(relative))
+        before = path.lstat()
+        if not stat.S_ISREG(before.st_mode):
+            raise ValueError("tracked Hepta source must be a regular file: " + str(relative))
+        executable = bool(before.st_mode & stat.S_IXUSR)
+        if executable != (fields[0] == b"100755"):
+            raise ValueError("tracked Hepta source mode differs from the pinned tree: " + str(relative))
+        # Git's object digest binds the blob header and the exact file bytes.
+        # It is used here for functional Git object identity, not authorization.
+        digest = hashlib.sha1(usedforsecurity=False)
+        digest.update(b"blob " + str(before.st_size).encode("ascii") + b"\0")
+        flags = os.O_RDONLY | getattr(os, "O_BINARY", 0) | getattr(os, "O_NOFOLLOW", 0)
+        with os.fdopen(os.open(path, flags), "rb") as stream:
+            if stamp(os.fstat(stream.fileno())) != stamp(before):
+                raise ValueError("tracked Hepta source changed before reading: " + str(relative))
+            for chunk in iter(lambda: stream.read(1 << 20), b""):
+                digest.update(chunk)
+            if (stamp(os.fstat(stream.fileno())) != stamp(before)
+                    or stamp(path.lstat()) != stamp(before)):
+                raise ValueError("tracked Hepta source changed while reading: " + str(relative))
+        if digest.hexdigest().encode("ascii") != fields[2]:
+            raise ValueError("tracked Hepta source bytes differ from the pinned blob: " + str(relative))
+        count += 1
+    if not count:
+        raise ValueError("pinned Hepta source tree is empty")
+    return count
+
+
 def check_source_revision(hepta_root, expected_sha):
     if re.fullmatch(r"[0-9a-f]{40}", expected_sha) is None:
         raise ValueError("expected Hepta source SHA must be 40 lowercase hexadecimal characters")
@@ -81,6 +145,9 @@ def check_source_revision(hepta_root, expected_sha):
                           capture_output=True, check=False, timeout=15)
     if blob.returncode or blob.stdout != (hepta_root / SOURCE_CATALOG).read_bytes():
         raise ValueError("Hepta catalog bytes differ from the pinned source blob")
+    _tracked_source_bytes(hepta_root, expected_sha)
+    if _git(hepta_root, "rev-parse", "HEAD") != expected_sha:
+        raise ValueError("Hepta source revision changed during byte observation")
     return actual
 
 
@@ -131,6 +198,7 @@ def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, 
         "cross_repository_checked": hepta_root is not None,
         "hepta_source_sha": source_sha,
         "source_revision_checked": expected_hepta_sha is not None,
+        "source_bytes_checked": expected_hepta_sha is not None,
         "catalog_sha256": hashlib.sha256(raw).hexdigest(),
         "deployment_contract_sha256": hashlib.sha256(generated).hexdigest(),
         "tool_count": 12,
