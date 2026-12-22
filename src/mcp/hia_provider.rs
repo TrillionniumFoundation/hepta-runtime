@@ -156,6 +156,27 @@ impl ScalarCallExecutionProfile {
 	}
 }
 
+/// Development-only v9 module producers selected by the administrator.
+/// Both routes retain the complete compiler subject and forbid target execution.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum SelfhostModuleProfile {
+	#[serde(rename = "module-built-classic-v9-object-development-v1")]
+	ClassicV9ObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-native-core-object-development-v1")]
+	ClassicV9NativeCoreObjectDevelopmentV1,
+}
+
+impl SelfhostModuleProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::ClassicV9ObjectDevelopmentV1 => "module-built-classic-v9-object-development-v1",
+			Self::ClassicV9NativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-native-core-object-development-v1"
+			}
+		}
+	}
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
@@ -194,6 +215,13 @@ pub struct HiaWorkerProfile {
 	pub selfhost_compiler_manifest: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_compiler_sha256: Option<String>,
+	/// Select the paired module manifest instead of the legacy compiler manifest.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_module_profile: Option<SelfhostModuleProfile>,
+	/// The Core composition owns this helper internally. This pin authenticates
+	/// its report/proof identity; it never selects a separate helper CLI scope.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub selfhost_module_native_helpers_sha256: Option<String>,
 	/// Explicit finite shared delivery; absence preserves the canonical object producer.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_delivery_profile: Option<String>,
@@ -381,6 +409,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	{
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
+	validate_module_selection(config, profile)?;
 	validate_scalar_call_execution_selection(config, profile)?;
 	validate_complete_pipeline_selection(config, profile)?;
 	let typed_pairs = match (
@@ -672,6 +701,64 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&& !inside(&profile.working_directory, &host.allowed_cwd_prefixes)
 	{
 		bail!("HIA installation exceeds its host execution roots");
+	}
+	Ok(())
+}
+
+/// Resolve the internal Core helper and the legacy helper as distinct selections.
+/// A module helper pin is never an independent native-helper authority.
+fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&str>> {
+	let external =
+		profile.native_helpers_manifest.is_some() || profile.native_helpers_sha256.is_some();
+	match (
+		profile.selfhost_module_profile,
+		profile.selfhost_module_native_helpers_sha256.as_deref(),
+	) {
+		(None, None) => Ok(profile.native_helpers_sha256.as_deref()),
+		(Some(SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1), None) if !external => Ok(None),
+		(Some(SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1), Some(digest))
+			if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
+		_ => bail!("HIA module Core helper identity requires exactly its paired module profile without an external helper selection"),
+	}
+}
+
+/// Only the two explicit development module routes may use the paired manifest.
+/// Manifest path/hash admission remains the ordinary selfhost compiler boundary.
+fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile) -> Result<()> {
+	selected_native_helpers_sha256(profile)?;
+	if profile.selfhost_module_profile.is_none() {
+		return Ok(());
+	}
+	if hia_contract::C703_CONTRACT_SELECTED {
+		bail!("the c703-native-v1 build contract does not admit v9 module operator profiles");
+	}
+	if config.host(&profile.host)?.execution_mode != super::runtime::config::ExecutionMode::Operator
+	{
+		bail!("HIA module compilation requires an explicit operator host");
+	}
+	if profile.selfhost_compiler_manifest.is_none() || profile.selfhost_compiler_sha256.is_none() {
+		bail!("HIA module compilation requires both administrator manifest pins");
+	}
+	let selected = serde_json::to_value(profile)?;
+	if profile.selfhost_delivery_profile.is_some()
+		|| profile.selfhost_execution_profile.is_some()
+		|| profile.scalar_call_execution_profile.is_some()
+		|| selected
+			.as_object()
+			.context("HIA profile is not an object")?
+			.keys()
+			.any(|name| {
+				[
+					"worker_release_",
+					"native_helpers_",
+					"hosted_scalar_",
+					"typed_scalar_workspace_",
+					"complete_pipeline_source_",
+				]
+				.iter()
+				.any(|prefix| name.starts_with(prefix))
+			}) {
+		bail!("HIA module compilation excludes other helpers, producers, delivery, execution and Worker releases");
 	}
 	Ok(())
 }
@@ -1203,6 +1290,9 @@ fn process_params(
 			digest.clone(),
 		]);
 	}
+	if let Some(module) = profile.selfhost_module_profile {
+		args.extend(["--selfhost-module-profile".into(), module.as_str().into()]);
+	}
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		args.extend(["--selfhost-delivery-profile".into(), delivery.clone()]);
 	}
@@ -1461,6 +1551,12 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	if profile.selfhost_module_profile.is_some()
+		&& (hia_contract::C703_CONTRACT_SELECTED
+			|| contract.sha256() != hia_contract::catalog_sha256())
+	{
+		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");
+	}
 	if !contract.requires_native_selection_binding()
 		&& serde_json::to_value(profile)?
 			.as_object()
@@ -1499,6 +1595,13 @@ fn validate_result_bindings_with_contract(
 	validate_retained_native_profile_scope(contract, profile)?;
 	if response["status"] != "completed" {
 		return Ok(());
+	}
+	if profile.selfhost_module_profile.is_some()
+		&& matches!(
+			tool,
+			"hia_evaluate" | "hia_adopt" | "hia_rollback" | "hia_slot_status"
+		) {
+		bail!("HIA module object delivery does not admit completed execution, activation or slot access");
 	}
 	if profile.hosted_scalar_object_profile.is_some()
 		&& matches!(tool, "hia_evaluate" | "hia_adopt" | "hia_rollback")
@@ -1693,6 +1796,19 @@ fn validate_result_bindings_with_contract(
 		if result["codegen_backend"] != expected {
 			bail!("HIA emission changed the administrator-selected producer");
 		}
+		if profile.selfhost_module_profile.is_some()
+			&& [
+				"linker_used",
+				"native_execution_observed",
+				"adopted",
+				"llvm_codegen_used",
+				"external_assembler_used",
+			]
+			.iter()
+			.any(|field| result[*field] != false)
+		{
+			bail!("HIA module emission changed its unexecuted object-only scope");
+		}
 		if profile.complete_pipeline_source_profile.is_some()
 			&& [
 				"linker_used",
@@ -1834,7 +1950,7 @@ fn validate_result_bindings_with_contract(
 		// Its helper package remains bound by the complete original owner and
 		// the WorkerReport envelope; never rewrite its original proof object.
 		if contract.requires_native_selection_binding() {
-			if let Some(digest) = &profile.native_helpers_sha256 {
+			if let Some(digest) = selected_native_helpers_sha256(profile)? {
 				installation["native_helpers_sha256"] = json!(digest);
 			}
 		}
@@ -1842,7 +1958,7 @@ fn validate_result_bindings_with_contract(
 		// A valid digest string alone does not identify the configured checker.
 		let native_selection_sha256 = sha256(&canonical(&json!({
 			"schema":"hepta.hia.agent.proof-native-selection.v1",
-			"native_helpers_sha256":profile.native_helpers_sha256
+			"native_helpers_sha256":selected_native_helpers_sha256(profile)?
 		}))?);
 		for check in checks {
 			if profile.scalar_call_execution_profile.is_some()
@@ -2093,7 +2209,8 @@ fn validate_report_with_contract(
 		|| report.catalog_sha256 != request.catalog_sha256
 		|| report.worker_sha256 != prepared.profile.worker_sha256
 		|| report.backend_sha256 != prepared.profile.backend_sha256
-		|| report.native_helpers_sha256 != prepared.profile.native_helpers_sha256
+		|| report.native_helpers_sha256.as_deref()
+			!= selected_native_helpers_sha256(&prepared.profile)?
 	{
 		bail!("HIA terminal report does not match the exact admitted request and installed code");
 	}

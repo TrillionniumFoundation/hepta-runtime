@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`d71a4a03c977576e15e3bae782da791caf40747c`. This exact source contains the default 451,075-byte catalog
+`37430bbb73729feb2bc7d1e32258406f5aee161c`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -127,6 +127,38 @@ development installations, with generated object invocation, evaluation,
 adoption and production activation unavailable.
 The always-retained raw output is evidence of the actual outcome; a workflow
 file or a historical PASS is insufficient.
+
+## Local catalog-checker prerequisite
+
+The default twelve-tool observer also needs the fixed reviewed checker from
+Runtime `02c390876d4681ddfb90bb9dd6269bbf4e6f6419`. A complete working tree
+does not imply that this historical Git object is present. Before a local
+GitHub, existing-development or private-SSH scene, use the selected Runtime
+repository path:
+
+```sh
+git -C /absolute/hepta-runtime fetch --no-tags --depth=1 \
+  https://github.com/TrillionniumFoundation/hepta-runtime.git \
+  02c390876d4681ddfb90bb9dd6269bbf4e6f6419
+git --no-replace-objects -C /absolute/hepta-runtime cat-file -e \
+  02c390876d4681ddfb90bb9dd6269bbf4e6f6419:deploy/mcp_tool_contract.py
+```
+
+Keep the selected Runtime HEAD unchanged. The common, audited and explicit
+product workflows already fetch this exact object. A missing object remains
+a prerequisite failure; the original historical/current checker comparison
+is required. The independent v9 module observers do not run this crosscheck.
+
+For both v9 routes, configure `selfhost_module_profile` with the selected
+`selfhost_compiler_manifest` and its exact `selfhost_compiler_sha256`.
+The module-only profile is `module-built-classic-v9-object-development-v1`.
+The `module-built-classic-v9-native-core-object-development-v1` profile also
+requires `selfhost_module_native_helpers_sha256`, taken from that
+composition's actual installation discovery. This binds the internally owned
+Core helper in the worker report and proof checker; it does not select an
+independent helper manifest or grant execution/activation. These administrator
+selections remain exclusive with other producers, delivery/execution profiles
+and separately configured native helpers.
 
 ## Explicit existing-development SSH execution
 

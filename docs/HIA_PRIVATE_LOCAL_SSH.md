@@ -62,6 +62,24 @@ Do not combine these with `--allow-disposable-sshd` or existing-dev selections.
 The profile rejects inherited HIA producer overrides. No GitHub environment
 variables are manufactured or required.
 
+Before the default twelve-tool observer, make the fixed reviewed catalog
+checker available in the selected Runtime repository, including in a shallow
+or exact-commit checkout:
+
+```sh
+git -C /absolute/hepta-runtime fetch --no-tags --depth=1 \
+  https://github.com/TrillionniumFoundation/hepta-runtime.git \
+  02c390876d4681ddfb90bb9dd6269bbf4e6f6419
+git --no-replace-objects -C /absolute/hepta-runtime cat-file -e \
+  02c390876d4681ddfb90bb9dd6269bbf4e6f6419:deploy/mcp_tool_contract.py
+```
+
+This adds the exact historical object without changing the selected checkout.
+The observer still executes its original reviewed-checker comparison against
+that fixed source and the current checker. The common, audited and explicit
+product workflows already fetch this object. The separate v9 observers do
+not invoke that catalog crosscheck.
+
 For the default twelve-tool scene, use
 `tests/hia_native_helper_mcp_integration.py` with its original exact source,
 runtime binary and cold-report arguments, plus `--assembly-v2 --native-slot-status`.
@@ -75,6 +93,18 @@ the original exact installation and newly observed object pins. Run
 `module-built-classic-v9-native-core-object-development-v1` separately.
 Each needs its own fresh output directory. The full compiler subject, worker
 limits, MCP limits and refusal controls remain unchanged.
+
+The v9 selection is administrator configuration: `selfhost_module_profile`
+selects one of those two profiles and the existing
+`selfhost_compiler_manifest` / `selfhost_compiler_sha256` pair binds its
+complete installation. Runtime forwards the explicit module profile to the
+worker. The native-Core profile additionally binds
+`selfhost_module_native_helpers_sha256` to the installation's returned
+`native_helpers_sha256`; the module-only profile omits that field. The Core
+composition owns its internal helper selection. A separately supplied
+`native_helpers_manifest` is not part of this route. The selected helper
+identity remains bound in the worker envelope and proof-checker records.
+These private fields do not extend the twelve public tool schemas.
 
 ## Original evidence and cleanup
 
