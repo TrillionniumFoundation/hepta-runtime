@@ -1,0 +1,57 @@
+--- tests/qualify_two_fixture_followup_v2.py
++++ tests/qualify_manager_fixture_followup_v3.py
+@@ -1,5 +1,5 @@
+ #!/usr/bin/env python3
+-"""Two-case fixture repair; original 20-case failure is immutable, no production source change."""
++"""One-case fixture import repair; all original results remain immutable and production source is unchanged."""
+ import ast, copy, errno, hashlib, importlib, importlib.abc, importlib.util
+ import io, json, os, resource, signal, stat, sys, time, traceback, types, unittest
+ from contextlib import contextmanager, nullcontext, redirect_stdout
+@@ -7,7 +7,7 @@
+ from pathlib import Path
+ 
+ ROOT = Path("/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72")
+-OUT = Path("/home/qian-qi/wsp601614-public-ml-qualification-followup-v72")
++OUT = Path("/home/qian-qi/wsp601614-public-ml-qualification-manager-v72")
+ EXPECTED_INDEX_SHA = "1dac15c6a330fe4ba19b1b8c47d03d3f279cf943fbf63b387c1f8da30b84a331"
+ PRIVATE = "public-ml-600s-work1g-art32m-v1"
+ INTERPRETER_SHA = "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+@@ -51,7 +51,7 @@
+ OUT.mkdir(mode=0o700)
+ os.chdir(OUT)
+ put(OUT / "CLAIM.json", {"schema": "wsp-public-ml-offline-qualification-v1",
+-    "key": "wsp601614-public-ml-v72-two-fixture-followup-v2",
++    "key": "wsp601614-public-ml-v72-manager-fixture-followup-v3",
+     "cloud_dispatches": 0, "installed_mutations": 0,
+     "source_index_sha256": EXPECTED_INDEX_SHA, "interpreter_sha256": INTERPRETER_SHA,
+     "parent_CPU_soft_hard": [5, 6], "wall_guard": 15,
+@@ -605,24 +605,22 @@
+         super().stopTest(test)
+ 
+ stream = io.StringIO()
+-suite = unittest.TestSuite(ContractTests(name) for name in (
+-    "test_08_manager_create_bind_preserves_contract",
+-    "test_13_collect_stops_before_oversized_fetch_or_release"))
+-# Keep the copied router namespace available for its real delayed imports.
+-with frozen_modules("proposed/router"):
++suite = unittest.TestSuite([ContractTests("test_08_manager_create_bind_preserves_contract")])
++# Keep the copied Colab namespace available for its unchanged ledger import.
++with frozen_modules("proposed/colab"):
+     run = unittest.TextTestRunner(stream=stream, verbosity=2, resultclass=RecordingResult).run(suite)
+ put(OUT / "UNITTEST_OUTPUT.txt", stream.getvalue().encode())
+ # Complete source pin readback is metadata, not another target execution.
+ for rel, item in INDEX.items(): checked_raw(ROOT / rel, item["sha256"])
+ checked_raw(Path(sys.executable).resolve(), INTERPRETER_SHA)
+ counts_ok = (COUNTS["network_attempts"] == 0 and COUNTS["actual_local_fixture_children"] == 0
+-             and COUNTS["adapter_fixture_execute_calls"] == 0 and len(RESULTS) == 2)
++             and COUNTS["adapter_fixture_execute_calls"] == 0 and len(RESULTS) == 1)
+ result = {"schema": "wsp-public-ml-offline-qualification-v1", "passed": run.wasSuccessful() and counts_ok,
+           "tests_run": run.testsRun, "failures": len(run.failures), "errors": len(run.errors),
+           "test_results": RESULTS, "counts": COUNTS, "counts_ok": counts_ok,
+           "observations": OBSERVATIONS, "source_end_hashes_all_match": True,
+           "installed_mutations": 0, "cloud_calls": 0, "scientific_or_model_calls": 0,
+-          "scope": "only the two previously blocked fixture cases; no local runner child and no provider qualification",
++          "scope": "only manager bind fixture with the frozen Colab import namespace; no local runner child and no provider qualification",
+           "self_CPU_seconds": time.process_time() - START_CPU,
+           "waited_children_rusage": {"user": resource.getrusage(resource.RUSAGE_CHILDREN).ru_utime,
+                                     "system": resource.getrusage(resource.RUSAGE_CHILDREN).ru_stime},

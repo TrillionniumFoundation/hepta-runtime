@@ -1,0 +1,35 @@
+--- original/colab/stage_registered_runner.py
++++ proposed/colab/stage_registered_runner.py
+@@ -18,13 +18,19 @@
+     "906eb5d98e44274c1f2638aa90203293cb11ffc63c919eee7be942ace716f594",  # original private-v1
+     "309b2e4011a718a5f93be648963337045bce745121c5d6ecc3227bd9923ef259",  # qualified future sink
+     "0f6cd786bbe622fd3f45a9088cb5817cbaf098a6c19e296ebeebf31f65fb1417",  # qualified chunks; unchanged readonly ABI
++    "6bad4f2ecaaa054f663d412d3416d1da38ea00e47650a93f67bd2afe509b5dcb",  # public work-file contract; retained readonly adapter methods
+ })
+ COMMON_SOURCE_PINS = {
+     "account_launcher.py": "6fea463d8a842193823f7629be35a60954f5e7aa847619301e29399e8370726b",
+     "authorize_colab.py": "2d4a8013e1645c4c46c646a5e9c941e10ecd9e00cadd265499de74ff18a878a9",
+     "launch_authorization.py": "67141c1be3cf7bf6015def09406c5661d294338352033844ce749d093230add8",
+-    "resource_profiles.py": "f037d5b1b2bc9faeead014a19fd00d3c69d1183ebf270b6f9677331e4e7512f1",
+     "colab_private_protocol.py": "c0b0e80b5441697b507425872ba8c7ca3fc1e0751b1f682f13ffc44458a38aae",
++}
++PROFILE_SOURCE_BY_ADAPTER = {
++    "906eb5d98e44274c1f2638aa90203293cb11ffc63c919eee7be942ace716f594": "f037d5b1b2bc9faeead014a19fd00d3c69d1183ebf270b6f9677331e4e7512f1",
++    "309b2e4011a718a5f93be648963337045bce745121c5d6ecc3227bd9923ef259": "f037d5b1b2bc9faeead014a19fd00d3c69d1183ebf270b6f9677331e4e7512f1",
++    "0f6cd786bbe622fd3f45a9088cb5817cbaf098a6c19e296ebeebf31f65fb1417": "f037d5b1b2bc9faeead014a19fd00d3c69d1183ebf270b6f9677331e4e7512f1",
++    "6bad4f2ecaaa054f663d412d3416d1da38ea00e47650a93f67bd2afe509b5dcb": "fc664542ce0db61828506a24d700295cc0a386518eb271bdf36201af6aba6b45",
+ }
+ DISPATCHER_SHA256 = "e9b28803bd7a83dcbc9524fb98dbdc5c586c0d9c7f84a8ff9bffe1f3f471dbba"
+ 
+@@ -122,6 +128,11 @@
+     for name, expected in COMMON_SOURCE_PINS.items():
+         need(control["files"].get(name) == original["files"].get(name) == expected,
+              "STAGE_REGISTERED_COMMON_SOURCE_UNSUPPORTED")
++    for retained in (control, original):
++        expected_profile_source = PROFILE_SOURCE_BY_ADAPTER.get(retained["files"].get("hepta_colab.py"))
++        need(expected_profile_source is not None
++             and retained["files"].get("resource_profiles.py") == expected_profile_source,
++             "STAGE_REGISTERED_RESOURCE_SOURCE_PAIR_UNSUPPORTED")
+     need(control["python"] == original["python"]
+          and control["python_sha256"] == original["python_sha256"],
+          "STAGE_REGISTERED_SDK_IDENTITY_MISMATCH")

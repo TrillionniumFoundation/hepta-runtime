@@ -1,0 +1,113 @@
+--- original/colab/hepta_colab.py
++++ proposed/colab/hepta_colab.py
+@@ -25,6 +25,7 @@
+ import uuid
+ import colab_private_protocol as private
+ import stage_phase_receipts as phase_receipts
++import resource_profiles as resources
+ 
+ TERMINAL = frozenset({"succeeded", "failed", "cancelled", "timed_out"})
+ ACTIVE = frozenset({"queued", "dispatched", "running", "cancel_requested", "unknown"})
+@@ -86,6 +87,7 @@
+     max_output_bytes: int = 8388608
+     auth_provider: str = "oauth2"
+     expected_account_email: str | None = None
++    resource_contract: dict | None = None
+ 
+     def __post_init__(self):
+         if any(not isinstance(getattr(self, k), str) or not getattr(self, k)
+@@ -103,10 +105,21 @@
+             raise IntegrityError("byte_limits_out_of_range")
+         if self.auth_provider not in ("oauth2", "adc"):
+             raise IntegrityError("unsupported_auth_provider")
++        if self.resource_contract is not None:
++            try:
++                resources.profile_public_contract(self)
++            except resources.ResourceProfileError as exc:
++                raise IntegrityError(exc.code) from None
++
++    def record(self):
++        value = asdict(self)
++        if value["resource_contract"] is None:
++            value.pop("resource_contract")
++        return value
+ 
+     @property
+     def fingerprint(self):
+-        return sha256(canonical(asdict(self)))
++        return sha256(canonical(self.record()))
+ 
+     @classmethod
+     def load(cls, path):
+@@ -210,6 +223,7 @@
+             "artifacts": names, "wall_seconds": wall_seconds,
+             "runner_sha256": runner_sha, "adapter_schema": 1}
+         if private_snapshot is not None:
++            private.require(profile.resource_contract is None, "PUBLIC_RESOURCE_PRIVATE_INPUTS_FORBIDDEN")
+             declaration, bundle = private_snapshot
+             private.require(wall_seconds == private.PROCESS_PROFILE['wall_seconds']
+                 and {private.ATTESTATION, private.RESOURCE_ATTESTATION} <= set(names)
+@@ -246,7 +260,7 @@
+                 payload_sha256,code_sha256,runner_sha256,code,artifacts_json,wall_seconds,
+                 endpoint,kernel_id,session_id,remote_dir,state,created_at,updated_at,private_input_json)
+                 VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+-                (job_id, idempotency_key, profile.fingerprint, canonical(asdict(profile)).decode(),
++                (job_id, idempotency_key, profile.fingerprint, canonical(profile.record()).decode(),
+                  request_hash, sha256(code.encode()), runner_sha, code, canonical(names).decode(),
+                  wall_seconds, profile.endpoint, profile.kernel_id, profile.session_id,
+                  f"{profile.remote_root}/{job_id}", "queued", now, now, private_record))
+@@ -341,6 +355,9 @@
+ def check_identity(job, document):
+     if not isinstance(document, dict) or any(document.get(k) != v for k, v in identity(job).items()):
+         raise IntegrityError("cloud_identity_mismatch")
++    expected = resources.receipt_fields(job["profile"])
++    if expected and any(canonical(document.get(k)) != canonical(v) for k, v in expected.items()):
++        raise IntegrityError("cloud_resource_contract_mismatch")
+ 
+ 
+ def public_job(job):
+@@ -354,7 +371,7 @@
+                 "cloud_execution_stopped": bool(receipt and receipt.get("cloud_execution_stopped")),
+                 "artifacts": job["manifest"].get("entries", {}) if job.get("manifest") else {},
+                 "local_only_cancel": job["state"] == "cancelled" and job["submit_attempts"] == 0,
+-            }
++            } | resources.receipt_fields(job["profile"])
+ 
+ 
+ 
+@@ -442,7 +459,8 @@
+                                      "wall_seconds": job["wall_seconds"],
+                                      "artifacts": job["artifacts"],
+                                      "private_inputs": job['private_input']['contract']
+-                                         if job.get('private_input') else None}}
++                                         if job.get('private_input') else None,
++                                     **resources.receipt_fields(job['profile'])}}
+ 
+ 
+ class Engine:
+@@ -464,6 +482,8 @@
+                private_manifest=None, private_context=None):
+         frozen = None
+         if private_manifest is not None or private_context is not None:
++            private.require(self.profile.resource_contract is None,
++                            "PUBLIC_RESOURCE_PRIVATE_INPUTS_FORBIDDEN")
+             private.require(private_manifest is not None and private_context is not None,
+                             'PRIVATE_MANIFEST_AND_CONTEXT_REQUIRED')
+             expected = private.unique_json(private.regular_bytes(private_context, 32768,
+@@ -501,6 +521,7 @@
+                 "remote_dir": job["remote_dir"], "wall_seconds": job["wall_seconds"],
+                 "artifacts": job["artifacts"], "max_artifact_bytes": self.profile.max_artifact_bytes,
+                 "max_output_bytes": self.profile.max_output_bytes}
++            payload.update(resources.payload_fields(self.profile))
+             if job.get('private_input'):
+                 payload['private_inputs'] = job['private_input']['contract']
+                 payload['phase_capture'] = job['private_input'].get('phase_capture')
+@@ -954,7 +975,7 @@
+                       endpoint=session.endpoint, kernel_id=session.kernel_id,
+                       session_id=session.session_id, auth_provider=auth_provider,
+                       expected_account_email=expected_email)
+-    publish_no_clobber(Path(profile_path), canonical(asdict(profile)) + b"\n")
++    publish_no_clobber(Path(profile_path), canonical(profile.record()) + b"\n")
+     return {"profile_path": profile_path, "profile_hash": profile.fingerprint,
+             "endpoint": profile.endpoint, "kernel_id": profile.kernel_id,
+             "session_id": profile.session_id, "session_name": profile.session_name,

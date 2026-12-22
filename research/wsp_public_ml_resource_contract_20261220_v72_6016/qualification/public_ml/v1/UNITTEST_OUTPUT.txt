@@ -1,0 +1,55 @@
+test_01_legacy_contract_bytes (__main__.ContractTests.test_01_legacy_contract_bytes) ... ok
+test_02_legacy_profile_fingerprint (__main__.ContractTests.test_02_legacy_profile_fingerprint) ... ok
+test_03_explicit_profile_rejections (__main__.ContractTests.test_03_explicit_profile_rejections) ... ok
+test_04_router_closed_contract (__main__.ContractTests.test_04_router_closed_contract) ... ok
+test_05_default_plan_digest_unchanged (__main__.ContractTests.test_05_default_plan_digest_unchanged) ... ok
+test_06_new_plan_digest_and_same_key_conflict (__main__.ContractTests.test_06_new_plan_digest_and_same_key_conflict) ... ok
+test_07_adoption_normal_plan_carries_contract (__main__.ContractTests.test_07_adoption_normal_plan_carries_contract) ... ok
+test_08_manager_create_bind_preserves_contract (__main__.ContractTests.test_08_manager_create_bind_preserves_contract) ... ERROR
+test_09_adapter_payload_and_private_guard (__main__.ContractTests.test_09_adapter_payload_and_private_guard) ... ok
+test_10_router_full_offline_effect_chain (__main__.ContractTests.test_10_router_full_offline_effect_chain) ... ok
+test_11_mismatch_preserves_unknown_and_never_repeats_effect (__main__.ContractTests.test_11_mismatch_preserves_unknown_and_never_repeats_effect) ... ok
+test_12_retained_per_file_and_aggregate_gates (__main__.ContractTests.test_12_retained_per_file_and_aggregate_gates) ... ok
+test_13_collect_stops_before_oversized_fetch_or_release (__main__.ContractTests.test_13_collect_stops_before_oversized_fetch_or_release) ... ERROR
+test_14_release_registry_and_readonly_pairs (__main__.ContractTests.test_14_release_registry_and_readonly_pairs) ... ok
+test_15_remote_validation_before_claim (__main__.ContractTests.test_15_remote_validation_before_claim) ... ok
+test_16_legacy_actual_32m_boundary (__main__.ContractTests.test_16_legacy_actual_32m_boundary) ... ok
+test_17_new_actual_1g_boundary (__main__.ContractTests.test_17_new_actual_1g_boundary) ... ok
+test_18_large_work_rejected_as_artifact (__main__.ContractTests.test_18_large_work_rejected_as_artifact) ... ok
+test_19_short_lived_log_still_rejected (__main__.ContractTests.test_19_short_lived_log_still_rejected) ... ok
+test_20_terminal_identity_binds_resource_contract (__main__.ContractTests.test_20_terminal_identity_binds_resource_contract) ... ok
+
+======================================================================
+ERROR: test_08_manager_create_bind_preserves_contract (__main__.ContractTests.test_08_manager_create_bind_preserves_contract)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/tests/qualify_public_ml_contract_v1.py", line 347, in test_08_manager_create_bind_preserves_contract
+    bound = manager.bind("offline-bind", root / "profile.json", jobs_state_dir=root / "jobs")
+  File "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/proposed/colab/manage_colab.py", line 865, in bind
+    fd, _ = _open_status_parent(str(path))
+            ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/proposed/colab/authorize_colab.py", line 69, in _open_status_parent
+    raise AuthFailure("AUTH_STATUS_PATH_UNSAFE")
+authorize_colab.AuthFailure: AUTH_STATUS_PATH_UNSAFE
+
+======================================================================
+ERROR: test_13_collect_stops_before_oversized_fetch_or_release (__main__.ContractTests.test_13_collect_stops_before_oversized_fetch_or_release)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/tests/qualify_public_ml_contract_v1.py", line 456, in test_13_collect_stops_before_oversized_fetch_or_release
+    obj.collect("oversized", max_bytes=64 << 20)
+    ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/proposed/router/hepta_compute_base.py", line 1909, in collect
+    if self.try_retire_absent_locked(record, max_bytes=max_bytes):
+       ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/proposed/router/hepta_compute_base.py", line 1165, in try_retire_absent_locked
+    return self.retire_absent_locked(record, max_bytes=max_bytes)
+           ~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/proposed/router/hepta_compute_base.py", line 1142, in retire_absent_locked
+    from reservation_retirement import age_seconds, evidence_for
+ModuleNotFoundError: No module named 'reservation_retirement'
+
+----------------------------------------------------------------------
+Ran 20 tests in 0.698s
+
+FAILED (errors=2)

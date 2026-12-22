@@ -1,0 +1,41 @@
+--- original/router/hepta_compute_adoption.py
++++ proposed/router/hepta_compute_adoption.py
+@@ -78,7 +78,10 @@
+ 
+     def plan(self, request_id, source, *, provider=None, account=None, accelerator="T4",
+              wall_seconds=120, artifacts=(), internet=False, dataset_sources=(), kernel_sources=(),
+-             model_sources=(), competition_sources=(), private_input_manifest=None, colab_private_inputs_v1=False):
++             model_sources=(), competition_sources=(), private_input_manifest=None, colab_private_inputs_v1=False,
++             colab_resource_profile=None):
++        resource_fields = base.colab_resource_request(colab_resource_profile, provider,
++                                                     private_input_manifest, colab_private_inputs_v1)
+         # Preserve the base transaction, with the route included in the very
+         # first durable row. There is no crash window containing a legacy route.
+         if not base.SAFE_ID.fullmatch(request_id): raise base.RouterError("INVALID_REQUEST_ID")
+@@ -102,6 +105,7 @@
+         intent = {"source_sha256":sha(payload), "timeout":wall_seconds, "accelerator":accelerator,
+                   "requested_provider":provider, "requested_account":account, "artifacts":names,
+                   "kaggle_internet":internet, "kaggle_private":True}
++        intent.update(resource_fields)
+         for kind, values in zip(base.INPUT_REFERENCE_KINDS, (dataset_sources, kernel_sources, model_sources, competition_sources)):
+             references = base.input_references(values, kind)
+             if references:
+@@ -344,6 +348,8 @@
+             for label in base.INPUT_REFERENCE_KINDS:
+                 command.add_argument("--" + label + "-source", action="append", default=[])
+             command.add_argument("--private-input-manifest", type=Path, help="Complete task-owned private dataset declaration")
++            command.add_argument("--colab-resource-profile", choices=(base.resources.PUBLIC_ML,),
++                                 help="Explicit public-ML work-file contract; incompatible with private inputs")
+             command.add_argument("--colab-private-inputs-v1", action="store_true",
+                                  help="Explicit versioned CPU/60s private-file and child-process contract")
+     for name in ("execute", "inspect", "collect", "adoption-intent", "authorize-adoption"):
+@@ -376,7 +382,8 @@
+                 accelerator=args.accelerator, wall_seconds=args.timeout, artifacts=args.artifact,
+                 internet=args.internet, dataset_sources=args.dataset_source, kernel_sources=args.kernel_source,
+                 model_sources=args.model_source, competition_sources=args.competition_source,
+-                private_input_manifest=args.private_input_manifest, colab_private_inputs_v1=args.colab_private_inputs_v1)
++                private_input_manifest=args.private_input_manifest, colab_private_inputs_v1=args.colab_private_inputs_v1,
++                colab_resource_profile=args.colab_resource_profile)
+         elif args.command == "execute": out = router.execute(args.request_id)
+         elif args.command == "inspect": out = router.inspect(args.request_id)
+         else: out = router.collect(args.request_id, max_bytes=args.max_bytes)

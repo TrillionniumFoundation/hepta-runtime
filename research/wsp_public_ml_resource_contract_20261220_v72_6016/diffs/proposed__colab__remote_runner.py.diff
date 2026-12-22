@@ -1,0 +1,100 @@
+--- original/colab/remote_runner.py
++++ proposed/colab/remote_runner.py
+@@ -39,7 +39,7 @@
+     if (not isinstance(capture, dict)
+             or capture.get("schema") != "hepta-colab-stage-receipts-v1"
+             or capture.get("adapter_source_sha256") !=
+-            "0f6cd786bbe622fd3f45a9088cb5817cbaf098a6c19e296ebeebf31f65fb1417"
++            "6bad4f2ecaaa054f663d412d3416d1da38ea00e47650a93f67bd2afe509b5dcb"
+             or capture.get("sink_source_sha256") !=
+             "0d7a935f3ff89a6fdf796e14d2b2225ccca4a421115f283daf455528ed9504c4"):
+         raise ValueError("private_chunk_source_binding_mismatch")
+@@ -89,6 +89,34 @@
+     }
+ 
+ 
++def _hepta_public_resource_contract(payload):
++    """Validate the fixed public work-file contract before claim or child."""
++    if not {"resource_contract", "max_work_file_bytes"}.intersection(payload):
++        return None
++    if payload.get("private_inputs") is not None:
++        raise ValueError("public_resource_private_inputs_forbidden")
++    import hashlib
++    import json
++    value = {"schema": "hepta-colab-resource-v2",
++             "name": "public-ml-600s-work1g-art32m-v1",
++             "limits": {"max_wall_seconds": 600,
++                        "max_artifact_bytes": 32 << 20,
++                        "max_output_bytes": 8 << 20,
++                        "max_work_file_bytes": 1 << 30}}
++    canonical = lambda item: json.dumps(item, sort_keys=True, separators=(",", ":"),
++                                        allow_nan=False).encode()
++    expected = value | {"sha256": hashlib.sha256(canonical(value)).hexdigest()}
++    if (not isinstance(payload.get("resource_contract"), dict)
++            or canonical(payload["resource_contract"]) != canonical(expected)):
++        raise ValueError("public_resource_contract_mismatch")
++    for name in ("max_artifact_bytes", "max_output_bytes", "max_work_file_bytes"):
++        if type(payload.get(name)) is not int or payload[name] != value["limits"][name]:
++            raise ValueError("public_resource_limit_mismatch")
++    if type(payload.get("wall_seconds")) is not int or not 1 <= payload["wall_seconds"] <= 600:
++        raise ValueError("public_resource_wall_limit")
++    return expected
++
++
+ def _hepta_validate_resources(payload):
+     """Reject malformed resource payloads before any remote claim or child."""
+     for name, maximum in (("wall_seconds", 3600),
+@@ -99,10 +127,11 @@
+             raise ValueError("invalid_resource_" + name)
+     if payload["max_output_bytes"] > payload["max_artifact_bytes"]:
+         raise ValueError("output_budget_exceeds_artifact_budget")
++    return _hepta_public_resource_contract(payload)
+ 
+ 
+ def _hepta_main(payload):
+-    _hepta_validate_resources(payload)
++    resource_contract = _hepta_validate_resources(payload)
+     capture = _hepta_phase_capture(payload)
+     transport = _hepta_chunk_transport_context(payload, capture)
+     import hashlib
+@@ -120,6 +149,8 @@
+         "job_id", "payload_sha256", "endpoint", "kernel_id", "session_id"
+     )}
+     receipt_context = {"phase_capture": capture, "private_archive_transport": transport} if capture is not None else {}
++    resource_context = {"resource_contract": resource_contract} if resource_contract is not None else {}
++    receipt_context.update(resource_context)
+     root = Path(payload["remote_dir"])
+     # Refuse every symlink ancestor before and after creating the owned root.
+     for candidate in (root, *root.parents):
+@@ -140,6 +171,8 @@
+         observed = json.loads(existing.read_text())
+         if any(observed.get(k) != v for k, v in identity.items()):
+             raise RuntimeError("remote_claim_identity_mismatch")
++        if resource_contract is not None and observed.get("resource_contract") != resource_contract:
++            raise RuntimeError("remote_claim_resource_contract_mismatch")
+         if observed.get("phase_capture") != capture:
+             raise RuntimeError("remote_claim_capture_mismatch")
+         if transport is not None and observed.get("private_archive_transport") != transport:
+@@ -233,9 +266,11 @@
+     with open(root / "stdout.bin", "xb", buffering=0) as stdout, \
+          open(root / "stderr.bin", "xb", buffering=0) as stderr:
+         try:
++            work_file_limit = (payload["max_work_file_bytes"] if resource_contract is not None
++                               else payload["max_artifact_bytes"])
+             bootstrap = ("import resource,runpy,sys; "
+-                f"resource.setrlimit(resource.RLIMIT_FSIZE, ({payload['max_artifact_bytes']}, "
+-                f"{payload['max_artifact_bytes']})); "
++                f"resource.setrlimit(resource.RLIMIT_FSIZE, ({work_file_limit}, "
++                f"{work_file_limit})); "
+                 "runpy.run_path(sys.argv[1], run_name='__main__')")
+             if payload.get('private_inputs') is not None:
+                 private_inputs = stage_before_child(payload, work)
+@@ -340,7 +375,7 @@
+             artifact_errors.append({"artifact": name, "error": type(exc).__name__})
+     if artifact_errors and state == "succeeded":
+         state, reason = "failed", "artifact_contract_failed"
+-    manifest = {**identity, "entries": entries, "errors": artifact_errors}
++    manifest = {**identity, **resource_context, "entries": entries, "errors": artifact_errors}
+     atomic_json("artifacts.json", manifest)
+     manifest_sha, manifest_size = digest_file(root / "artifacts.json")
+     final = {**initial, "state": state, "reason": reason,

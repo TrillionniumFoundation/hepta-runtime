@@ -1,0 +1,57 @@
+{
+  "schema": "wsp-public-ml-contract-functional-qualification-v1",
+  "key": "wsp601614-public-ml-v72-offline-contract-v1",
+  "scope": "non-scientific offline API/contract qualification; all provider/auth SDK boundaries are in-memory fixtures",
+  "source": {
+    "path": "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/tests/qualify_public_ml_contract_v1.py",
+    "bytes": 38035,
+    "sha256": "b0bad6fc61d33b744aeced013b082849b3ead18670ee9939d87a4bc06a98f318"
+  },
+  "input": {
+    "path": "/home/qian-qi/.local/share/hepta-research/wsp601614-public-ml-resource-contract-v72/review/SOURCE_COMPLETE_METADATA.private.json",
+    "bytes": 35051,
+    "sha256": "1dac15c6a330fe4ba19b1b8c47d03d3f279cf943fbf63b387c1f8da30b84a331"
+  },
+  "limits": {
+    "parent_cpu_soft_hard": [
+      12,
+      14
+    ],
+    "parent_memory_bytes": 536870912,
+    "global_wall_seconds": 45,
+    "external_timeout_seconds": 60,
+    "local_runner_fixture_children": 4,
+    "child_wall_seconds_each": 5,
+    "maximum_preserved_logical_raw_bytes": 100663296
+  },
+  "tests": 20,
+  "fixture_scope": {
+    "network_attempts": 0,
+    "cloud_allocations": 0,
+    "cloud_runs": 0,
+    "installed_release_changes": 0,
+    "models": 0,
+    "pip": 0,
+    "auth": 0
+  },
+  "runner_cases": [
+    "legacy 32MiB boundary; sparse file exact cap+EFBIG and unlink only that fixture",
+    "new 1GiB boundary; same sparse boundary without reading/allocating GiB",
+    "new workspace permits 32MiB+1 but artifact declaration is rejected",
+    "8MiB+1 short-lived stdout rejected by final gate"
+  ],
+  "source_pre_post_sha": true,
+  "preserve_all_results": true,
+  "automatic_retry": false,
+  "observed_python": {
+    "path": "/usr/bin/python3.14",
+    "size": 7477160,
+    "sha256": "52e0a13e60a981d8c4b6478be2ba5176f69da07948a056bf49cf6f077e30cb41"
+  },
+  "notes": [
+    "No installed release is imported or changed; copied original/proposed sources are byte-bound.",
+    "Manager cloud contacts and router provider calls are explicit fixtures; their counters are never called actual cloud dispatch.",
+    "The real _hepta_main uses four own local finite children, not a Colab runtime.",
+    "Profile log limit is existing polling plus final success gate; it is not a separate instantaneous OS fd limit."
+  ]
+}

@@ -1,0 +1,14 @@
+--- original/colab/manage_colab.py
++++ proposed/colab/manage_colab.py
+@@ -922,9 +922,9 @@
+                 state_file=str(self.journal.state_file), endpoint=record["endpoint"],
+                 kernel_id=record["kernel_id"], session_id=record["client_session_id"],
+                 expected_account_email=record["account_email"],
+-                **resources.from_record(record)["limits"])
++                **resources.profile_values(record))
+             checked_resources = resources.verify_profile(record, profile, bound=False)
+-            private_write(path, asdict(profile), no_clobber=True)
++            private_write(path, profile.record(), no_clobber=True)
+             record.update(phase="bound", profile_path=str(path), profile_hash=profile.fingerprint,
+                           bound_resource_contract_sha256=checked_resources["sha256"])
+             self.journal.save(record)

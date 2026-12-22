@@ -1,0 +1,41 @@
+--- public-ml/manage_colab.py
++++ complete-stage-control/manage_colab.py
+@@ -27,6 +27,7 @@
+ import time
+ from contextlib import nullcontext
+ import stale_bound_contract as stale_bound
++from stage_failure_evidence import ContinuationError
+ import uuid
+ from urllib.parse import quote, urlsplit
+ 
+@@ -1104,6 +1105,9 @@
+     stage_inspect = commands.add_parser("stage-inspect")
+     stage_inspect.add_argument("--key", required=True)
+     stage_inspect.add_argument("--job-id", required=True)
++    continuation = commands.add_parser("stage-continue-complete")
++    continuation.add_argument("--key", required=True)
++    continuation.add_argument("--job-id", required=True)
+     reconcile = commands.add_parser("reconcile")
+     reconcile.add_argument("--key", required=True)
+     bind = commands.add_parser("bind")
+@@ -1150,6 +1154,11 @@
+                         result = manager.readiness()
+                     elif args.command == "create":
+                         result = manager.create(args.key, args.kind, args.accelerator, args.shape, args.resource_profile)
++                    elif args.command == "stage-continue-complete":
++                        import hepta_colab as original_adapter
++                        from stage_continuation import continue_original_stage
++                        result = continue_original_stage(manager, args.key, args.job_id,
++                            adapter=original_adapter, manager_api=sys.modules[__name__])
+                     elif args.command == "reconcile":
+                         result = manager.reconcile(args.key)
+                     elif args.command == "bind":
+@@ -1163,7 +1172,7 @@
+                         result = manager.release(args.key, args.jobs_state_dir)
+         except AuthFailure as exc:
+             result, rc = {"status": "authorization_required", "error_code": exc.code}, 3
+-        except (BootstrapError, resources.ResourceProfileError, stale_bound.ContractError) as exc:
++        except (BootstrapError, resources.ResourceProfileError, stale_bound.ContractError, ContinuationError) as exc:
+             result, rc = {"status": "blocked", "error_code": exc.code}, 2
+         except BaseException:
+             result, rc = {"status": "blocked", "error_code": "BOOTSTRAP_OPERATION_FAILED"}, 2

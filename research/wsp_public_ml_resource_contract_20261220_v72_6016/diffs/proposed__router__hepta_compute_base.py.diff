@@ -1,0 +1,191 @@
+--- original/router/hepta_compute_base.py
++++ proposed/router/hepta_compute_base.py
+@@ -26,8 +26,9 @@
+ import time
+ import uuid
+ import colab_private_protocol as colab_private
+-
+-VERSION = "0.1.7-colab-private-inputs-v1-process-limits"
++import resource_profiles as resources
++
++VERSION = "0.1.8-public-ml-workfile-v1"
+ SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
+ PROVIDERS = ("kaggle", "colab")
+ RETIRED_REMOTE_ABSENT = "RETIRED_REMOTE_ABSENT"
+@@ -351,7 +352,38 @@
+         raise RouterError('COLAB_PRIVATE_MANIFEST_OR_BYTES_REJECTED') from None
+ 
+ 
++
++def colab_resource_request(selector, provider, private_manifest, private_protocol):
++    try:
++        return resources.validate_router_request(selector, provider, private_manifest, private_protocol)
++    except resources.ResourceProfileError as exc:
++        raise RouterError(exc.code) from None
++
++
++def colab_resource_contract(intent, provider=None):
++    try:
++        return resources.router_contract(intent, provider=provider)
++    except resources.ResourceProfileError as exc:
++        raise RouterError(exc.code) from None
++
++
++def verify_colab_resource_receipt(record, receipt, stage):
++    if record["provider"] != "colab":
++        return
++    try:
++        resources.verify_router_receipt(record["intent"], receipt, stage=stage)
++    except resources.ResourceProfileError as exc:
++        raise RouterError(exc.code) from None
++
++
++def colab_allocation_arguments(intent):
++    try:
++        return resources.allocation_arguments(intent)
++    except resources.ResourceProfileError as exc:
++        raise RouterError(exc.code) from None
++
+ def validate_provider_intent(provider, intent, payload):
++    colab_resource_contract(intent, provider)
+     if type(intent.get("kaggle_internet", False)) is not bool:
+         raise RouterError("INVALID_INTERNET_SETTING")
+     refs = {kind: input_references(intent.get("kaggle_" + kind + "_sources", []), kind)
+@@ -498,6 +530,7 @@
+                "dataset_ref", "dataset_id", "dataset_version", "is_private", "files", "total_bytes",
+                "mount_verification_required", "observations", "private_inputs", "remote_dir"}
+     out = {k: v for k, v in data.items() if k in allowed}
++    out.update(resources.safe_receipt_fields(data))
+     if isinstance(out.get("last_error"), dict):
+         out["last_error"] = {k: v for k, v in out["last_error"].items() if k in ("code", "type")}
+     evidence = public_allocation_evidence(data.get("allocation_evidence"))
+@@ -1162,7 +1195,9 @@
+ 
+     def plan(self, request_id, source, *, provider=None, account=None, accelerator="T4", wall_seconds=120, artifacts=(),
+              internet=False, dataset_sources=(), kernel_sources=(), model_sources=(), competition_sources=(),
+-             private_input_manifest=None, colab_private_inputs_v1=False):
++             private_input_manifest=None, colab_private_inputs_v1=False, colab_resource_profile=None):
++        resource_fields = colab_resource_request(colab_resource_profile, provider,
++                                                private_input_manifest, colab_private_inputs_v1)
+         if not SAFE_ID.fullmatch(request_id):
+             raise RouterError("INVALID_REQUEST_ID")
+         source = Path(source)
+@@ -1186,6 +1221,7 @@
+         intent = {"source_sha256": digest(payload), "timeout": wall_seconds, "accelerator": accelerator,
+                   "requested_provider": provider, "requested_account": account, "artifacts": names,
+                   "kaggle_internet": internet, "kaggle_private": True}
++        intent.update(resource_fields)
+         # Omit empty new fields so old default intents retain their exact digest.
+         for kind, values in zip(INPUT_REFERENCE_KINDS, (dataset_sources, kernel_sources, model_sources, competition_sources)):
+             references = input_references(values, kind)
+@@ -1324,6 +1360,12 @@
+         self.store.save(record, {"event": "effect_intent_persisted", "stage": stage})
+         try:
+             output = self.call(record, args, timeout=timeout)
++            if stage in {"allocate", "bind", "submit_local", "run"}:
++                try:
++                    verify_colab_resource_receipt(record, output, stage)
++                except RouterError:
++                    record["receipts"][stage] = safe_receipt(output)
++                    raise
+         except RouterError as exc:
+             record["effects"][stage].update(status="unknown", error_code=exc.code)
+             record["state"] = "RECONCILIATION_REQUIRED"
+@@ -1398,6 +1440,7 @@
+                             or receipt.get("cloud_execution_stopped") is not True):
+                         receipt = self.call(record, args)
+                     record["receipts"]["observation"] = safe_receipt(receipt)
++                    verify_colab_resource_receipt(record, receipt, "observe")
+                     manifest = receipt.get("artifacts") or {}
+                     record["artifact_manifest"] = {name: {k: item.get(k) for k in ("size", "sha256")}
+                         for name, item in manifest.items() if isinstance(item, dict)
+@@ -1415,6 +1458,7 @@
+                 elif "allocate" in record["effects"]:
+                     receipt = self.call(record, ["manage", "reconcile", "--key", record["provision_key"]])
+                     record["receipts"]["provision_observation"] = safe_receipt(receipt)
++                    verify_colab_resource_receipt(record, receipt, "allocate")
+                     if receipt.get("phase") in COLAB_READY_PHASES:
+                         if not self.require_colab_ownership(record, receipt):
+                             return record
+@@ -1479,6 +1523,8 @@
+         evidence = {key: lookup.get(key) for key in ("found", "idempotency_key", "profile_hash", "ledger_present", "absence_verified")}
+         if lookup.get("found") is True:
+             job, intent = lookup.get("job", {}), lookup.get("request", {})
++            verify_colab_resource_receipt(record, job, "lookup")
++            verify_colab_resource_receipt(record, intent, "lookup")
+             payload = Path(record["source"]).read_bytes()
+             code_hash = (digest(payload) if record['intent'].get('colab_private_input_protocol') else
+                 digest(payload.decode("utf-8").replace("\r\n", "\n").replace("\r", "\n").encode()))
+@@ -1502,6 +1548,7 @@
+             record["adapter_job_id"] = job_id
+             evidence["job"] = safe_receipt(job)
+             evidence["request"] = {key: intent.get(key) for key in ("code_sha256", "wall_seconds", "artifacts", "runner_sha256", "runner_matches_current")}
++            evidence["request"].update(resources.safe_receipt_fields(intent))
+         elif lookup.get("found") is not False:
+             raise RouterError("LOCAL_SUBMIT_LOOKUP_INVALID")
+         record["submit_lookup"] = evidence
+@@ -1657,7 +1704,8 @@
+                     else:
+                         model = "NONE" if intent["accelerator"] == "cpu" else intent["accelerator"]
+                         allocation = self.effect(record, "allocate", ["manage", "create", "--key", record["provision_key"],
+-                            "--kind", "cpu" if model == "NONE" else "gpu", "--accelerator", model, "--shape", "standard"], timeout=150)
++                            "--kind", "cpu" if model == "NONE" else "gpu", "--accelerator", model, "--shape", "standard",
++                            *colab_allocation_arguments(intent)], timeout=150)
+                         if allocation.get("phase") not in COLAB_READY_PHASES:
+                             raise RouterError("ALLOCATION_NOT_CONFIRMED")
+                         if not self.require_colab_ownership(record, allocation):
+@@ -1747,6 +1795,7 @@
+         raise RouterError("LOG_COLLECTION_LIMIT")
+ 
+     def verify_retained_outputs(self, record, max_bytes):
++        resource_contract = colab_resource_contract(record["intent"], record["provider"])
+         outputs = record.get("outputs") or {}
+         directory = self.store.job_dir(record["request_id"]) / "outputs"
+         if outputs.get("directory") != str(directory):
+@@ -1763,6 +1812,9 @@
+                 raise RouterError("RETAINED_OUTPUT_INTEGRITY_MISMATCH")
+             if entry.get("bytes", -1) < 0 or entry["bytes"] > max_bytes:
+                 raise RouterError("ARTIFACT_COLLECTION_LIMIT")
++            if (resource_contract is not None
++                    and entry["bytes"] > resource_contract["limits"]["max_artifact_bytes"]):
++                raise RouterError("PUBLIC_ARTIFACT_FILE_LIMIT")
+             payload = path.read_bytes()
+             if len(payload) != entry["bytes"] or digest(payload) != entry.get("sha256"):
+                 raise RouterError("RETAINED_OUTPUT_INTEGRITY_MISMATCH")
+@@ -1848,6 +1900,7 @@
+             raise RouterError("INVALID_COLLECTION_BYTE_LIMIT")
+         with self.store.request_lock(request_id):
+             record = self.store.get(request_id)
++            resource_contract = colab_resource_contract(record["intent"], record["provider"])
+             if record["state"] in TERMINAL:
+                 return record
+             if record["state"] in ("PLANNED", "PREPARING") and not record["effects"]:
+@@ -1947,6 +2000,9 @@
+                             continue
+                         if not isinstance(entry, dict) or not isinstance(entry.get("size"), int):
+                             raise RouterError("ARTIFACT_MANIFEST_UNVERIFIED")
++                        if (resource_contract is not None
++                                and entry["size"] > resource_contract["limits"]["max_artifact_bytes"]):
++                            raise RouterError("PUBLIC_ARTIFACT_FILE_LIMIT")
+                         total += entry["size"]
+                         if total > max_bytes or entry["size"] < 0:
+                             raise RouterError("ARTIFACT_COLLECTION_LIMIT")
+@@ -1991,6 +2047,8 @@
+             command.add_argument("--source", type=Path, required=True)
+             command.add_argument("--artifact", action="append", default=[])
+             command.add_argument("--private-input-manifest", type=Path, help="Complete task-owned private input manifest; never inline payload chunks")
++            command.add_argument("--colab-resource-profile", choices=(resources.PUBLIC_ML,),
++                                 help="Explicit public-ML work-file contract; incompatible with private inputs")
+             command.add_argument("--colab-private-inputs-v1", action="store_true",
+                                  help="Explicit versioned CPU/60s private-file and child-process contract")
+             command.add_argument("--internet", action="store_true", help="Explicit Kaggle internet access, frozen in the task intent")
+@@ -2016,7 +2074,8 @@
+                               accelerator=args.accelerator, wall_seconds=args.timeout, artifacts=args.artifact,
+                               internet=args.internet, dataset_sources=args.dataset_source, kernel_sources=args.kernel_source,
+                               model_sources=args.model_source, competition_sources=args.competition_source,
+-                              private_input_manifest=args.private_input_manifest, colab_private_inputs_v1=args.colab_private_inputs_v1)
++                              private_input_manifest=args.private_input_manifest, colab_private_inputs_v1=args.colab_private_inputs_v1,
++                              colab_resource_profile=args.colab_resource_profile)
+         elif args.command == "execute":
+             out = router.execute(args.request_id)
+         elif args.command == "inspect":
