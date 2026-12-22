@@ -742,6 +742,49 @@ class ExistingDevSSH:
             return ["existing dev SSH inputs: " + str(exc)]
 
 
+PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
+PRIVATE_LOCAL_FIXTURE = "tests/hia_private_local_ssh.py"
+
+
+def private_local_workspace(args, environment):
+    require(args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT
+            and getattr(args, "allow_private_local_sshd", False)
+            and not args.allow_disposable_sshd
+            and getattr(args, "existing_dev_root", None) is None
+            and getattr(args, "existing_dev_ssh_target", None) is None,
+            "private local SSH requires its explicit profile and authorization without other SSH selections")
+    require(not any(key.startswith(("HEPTA_HIA_", "HIA_TRANSPORT_")) for key in environment),
+            "private local qualification rejects inherited producer overrides")
+    root = getattr(args, "private_local_root", None)
+    require(isinstance(root, Path) and root.is_absolute()
+            and root.resolve(strict=True) == root and root.is_dir(),
+            "private local root must be an existing canonical directory")
+    observed = root.stat()
+    require(os.getuid() != 0 and observed.st_uid == os.getuid()
+            and stat.S_IMODE(observed.st_mode) & 0o022 == 0,
+            "private local root must belong to the current non-root user without other writers")
+    return root
+
+
+def private_local_ssh_fixture(runtime_source, expected, private, output, environment):
+    require(re.fullmatch(r"[0-9a-f]{40}", expected) is not None,
+            "private SSH fixture requires a complete Runtime source commit")
+    path = runtime_source / PRIVATE_LOCAL_FIXTURE
+    require(path.resolve(strict=True) == path and path.is_file(),
+            "private SSH fixture must be an ordinary selected source")
+    raw = path.read_bytes()
+    expected_raw = subprocess.check_output(
+        ["git", "--no-replace-objects", "-C", str(runtime_source), "show",
+         expected + ":" + PRIVATE_LOCAL_FIXTURE], timeout=15)
+    require(raw == expected_raw, "private SSH fixture differs from selected Git bytes")
+    namespace = {"__file__": str(path), "__name__": "hia_selected_private_local_ssh"}
+    exec(compile(raw, str(path), "exec"), namespace)
+    selected = namespace["PrivateLocalSSH"](private, output, environment,
+        run_command=retained_selfhost_command, validate_policy=existing_dev_ssh_policy)
+    selected.source_sha256 = sha256(raw).hexdigest()
+    return selected
+
+
 def generic_call(transport, name, arguments, journal):
     record(journal, {"phase": "owner_intent", "tool": name, "arguments": arguments})
     result = transport.rpc("tools/call", {"name": name, "arguments": arguments})
@@ -4128,6 +4171,10 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--environment-profile", choices=("github-disposable-ssh-v1", PRIVATE_LOCAL_ENVIRONMENT),
+                        default="github-disposable-ssh-v1")
+    parser.add_argument("--allow-private-local-sshd", action="store_true")
+    parser.add_argument("--private-local-root", type=Path)
     parser.add_argument("--native-slot-status", action="store_true",
                         help="Also qualify keyed slot snapshots through the actual native journal and slot ledger")
     parser.add_argument("--assembly-v2", action="store_true",
@@ -4171,20 +4218,30 @@ def main(argv=None):
             "six-owner qualification retains every original v2, v1 and hosted ARM scenario")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
-    require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
-            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-            "this test requires an explicitly authorized disposable GitHub-hosted runner")
+    if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        workspace = private_local_workspace(args, os.environ)
+    else:
+        require(not args.allow_private_local_sshd and args.private_local_root is None,
+                "private local fields require their explicit environment profile")
+        require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
+                and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
+                "this test requires an explicitly authorized disposable GitHub-hosted runner")
+        workspace = Path(os.environ["RUNNER_TEMP"]).resolve()
     require(sys.platform == "linux" and os.uname().machine == "x86_64",
             "the selected image contract is Linux x86_64 LP64")
     os.umask(0o077)
     output = args.output.resolve()
-    require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()),
-            "evidence must live in this runner's temporary directory")
+    require(output.is_relative_to(workspace),
+            "evidence must live in the explicit qualification workspace")
     output.mkdir(mode=0o700)
     private = output.with_name(output.name + ".private")
     private.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.hia-native-helper-integration.v1",
               "status": "STARTED", "checks": {}, "transport_sessions": [],
+              "environment_profile": args.environment_profile,
+              "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
+                  "RUNNER_ENVIRONMENT": os.environ.get("RUNNER_ENVIRONMENT")},
+              "original_github_qualification_inherited": False,
               "scope": {"transport": "actual_stdio_mcp_to_existing_owner_over_loopback_openssh",
                         "native_helpers": ["HEPTA_HIA_AGENT_IDENTITY_MANIFEST"],
                         "worker_json_and_journal": "hosted_python",
@@ -4244,6 +4301,8 @@ def main(argv=None):
         observed = [source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"],
                 "Python import sources changed during qualification")
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT and ssh is not None:
+            ssh.check_selection()
 
     def checked_call(tool, arguments):
         check_import_sources()
@@ -4292,7 +4351,11 @@ def main(argv=None):
         report["checks"]["common_catalog_and_native_installation"] = True
         save()
 
-        ssh = DisposableSSH(private, output, env)
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            ssh = private_local_ssh_fixture(runtime_source, args.expected_runtime_source, private, output, env)
+            report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
+        else:
+            ssh = DisposableSSH(private, output, env)
         ssh.start()
         config = {"state_dir": str(private / "controller-state"),
             "controller_workspace_roots": [str(output)],
@@ -4309,6 +4372,9 @@ def main(argv=None):
                 "artifact_roots": [str(inputs)], **pins,
                 "native_helpers_manifest": str(bundle),
                 "timeout_seconds": 120, "memory_max_bytes": 1073741824}}
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            config["hosts"]["loopback"]["ssh_config_file"] = str(ssh.ssh_config_file)
+            report["checks"]["private_same_user_host_and_resource_properties_observed"] = True
         config_path = output / "runtime-config.json"
         write_json(config_path, config)
         consumer = Consumer(

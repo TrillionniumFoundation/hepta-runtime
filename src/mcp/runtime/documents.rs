@@ -310,6 +310,9 @@ async fn execute(path: &str, mut input: Value, write: bool) -> Result<CallToolRe
 			}
 		}
 		input["remote"] = json!({"ssh_target":host.ssh_target,"read_roots":host.allowed_read_path_prefixes,"write_roots":host.allowed_write_path_prefixes});
+		if let Some(profile) = &host.ssh_config_file {
+			input["remote"]["ssh_config_file"] = json!(profile.verified_path(&host.ssh_target)?);
+		}
 		input["file_helper"] = json!(concat!(
 			include_str!("file_metadata.py"),
 			"\n",

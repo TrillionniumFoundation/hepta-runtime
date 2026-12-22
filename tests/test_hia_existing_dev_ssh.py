@@ -164,9 +164,9 @@ class ExistingDevSourceControls(unittest.TestCase):
 
     def test_probe_matches_the_actual_runtime_constructor_in_both_modes(self):
         source = (Path(__file__).resolve().parents[1] / "src/mcp/runtime/ssh.rs").read_text()
-        pattern = (r'pub fn ssh_base\(host: &HostConfig\) -> Command \{\s*'
-            r'let mut command = Command::new\("ssh"\);\s*command'
-            r'((?:\s*\.arg\("[^"\\]+"\))+)\s*\.arg\(&host.ssh_target\);\s*command\s*\}')
+        pattern = (r'pub fn ssh_base\(host: &HostConfig\) -> Result<Command> \{\s*'
+            r'let mut command = configured_ssh\(host\)\?;\s*command'
+            r'((?:\s*\.arg\("[^"\\]+"\))+)\s*\.arg\(&host.ssh_target\);\s*Ok\(command\)\s*\}')
         matched = re.search(pattern, source)
         self.assertIsNotNone(matched, "reviewed Runtime constructor changed; inspect actual argument parity")
         options = re.findall(r'\.arg\("([^"\\]+)"\)', matched.group(1))

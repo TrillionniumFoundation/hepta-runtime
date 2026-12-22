@@ -65,6 +65,10 @@ pub struct HostConfig {
 	pub execution_mode: ExecutionMode,
 	/// OpenSSH config alias or user@host target. Never supplied by a tool call.
 	pub ssh_target: String,
+	/// Optional administrator-only, private loopback OpenSSH configuration.
+	/// Absence preserves the existing OpenSSH selection and command arguments.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub ssh_config_file: Option<super::ssh::PrivateSshConfig>,
 	#[serde(default)]
 	pub platform: Platform,
 	/// Absolute per-host directory holding durable job state and logs.
@@ -248,6 +252,9 @@ impl RuntimeConfig {
 				|| host.ssh_target.contains(['\0', '\n', '\r'])
 			{
 				bail!("host `{name}` has an invalid ssh_target");
+			}
+			if let Some(profile) = &host.ssh_config_file {
+				profile.verified_path(&host.ssh_target)?;
 			}
 			if host.allow_execute || host.allow_pty {
 				let state = Path::new(&host.remote_state_dir);

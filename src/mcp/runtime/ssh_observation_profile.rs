@@ -50,7 +50,7 @@ struct Specification {
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct Stamp {
+pub(in crate::mcp::runtime::ssh) struct Stamp {
 	pub dev: u64,
 	pub ino: u64,
 	pub uid: u32,
@@ -77,21 +77,21 @@ impl Stamp {
 	pub(super) fn link_count(&self) -> u64 {
 		self.nlink
 	}
-	pub(super) fn same_directory(&self, other: &Self) -> bool {
+	pub(in crate::mcp::runtime::ssh) fn same_directory(&self, other: &Self) -> bool {
 		(self.dev, self.ino, self.uid, self.mode) == (other.dev, other.ino, other.uid, other.mode)
 	}
 }
 
 /// Only the fixed, root-owned refusal executable may be a multicall hardlink.
 /// Its positive initial link count remains part of the exact immutable stamp.
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug)]
 enum FileLinks {
 	Single,
 	FixedRefusal,
 }
 
-#[derive(Clone)]
-struct PinnedFile {
+#[derive(Clone, Debug)]
+pub(in crate::mcp::runtime::ssh) struct PinnedFile {
 	path: PathBuf,
 	stamp: Stamp,
 	digest: [u8; 32],
@@ -101,7 +101,7 @@ struct PinnedFile {
 	links: FileLinks,
 }
 
-pub(super) fn absolute(path: &Path) -> Result<()> {
+pub(in crate::mcp::runtime::ssh) fn absolute(path: &Path) -> Result<()> {
 	let text = path
 		.to_str()
 		.context("observation profile path is not UTF-8")?;
@@ -149,7 +149,7 @@ pub(super) fn open_absolute(path: &Path, directory: bool) -> Result<File> {
 	Ok(current)
 }
 
-pub(super) fn private_directory(path: &Path) -> Result<Stamp> {
+pub(in crate::mcp::runtime::ssh) fn private_directory(path: &Path) -> Result<Stamp> {
 	let opened = open_absolute(path, true)?;
 	let info = opened.metadata()?;
 	if !info.is_dir() || info.uid() != unsafe { libc::geteuid() } || info.mode() & 0o7777 != 0o700 {
@@ -250,7 +250,7 @@ fn hex_digest(value: &str) -> Result<[u8; 32]> {
 }
 
 impl PinnedFile {
-	fn load(
+	pub(in crate::mcp::runtime::ssh) fn load(
 		path: &Path,
 		expected: Option<&str>,
 		maximum: usize,
@@ -305,7 +305,7 @@ impl PinnedFile {
 		}
 		Ok(())
 	}
-	fn verify(&self) -> Result<()> {
+	pub(in crate::mcp::runtime::ssh) fn verify(&self) -> Result<()> {
 		self.verify_checked(&|| Ok(()))
 	}
 	fn verify_checked(&self, check_current: &impl Fn() -> Result<()>) -> Result<()> {

@@ -50,6 +50,7 @@ fn health_only_accepts_exact_configured_host_names() {
 fn health_schema_rejects_targets_commands_and_timeout_overrides() {
 	for extra in [
 		"ssh_target",
+		"ssh_config_file",
 		"address",
 		"command",
 		"timeout_seconds",
@@ -64,7 +65,7 @@ fn health_schema_rejects_targets_commands_and_timeout_overrides() {
 #[test]
 fn health_pins_ssh_identity_command_and_read_only_options() {
 	let host = host("administrator-alias");
-	let command = probe_command(&host);
+	let command = probe_command(&host).unwrap();
 	let args: Vec<_> = command
 		.as_std()
 		.get_args()
