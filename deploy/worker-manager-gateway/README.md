@@ -82,6 +82,22 @@ UID/GID, closes extra descriptors, and invokes the fixed Python policy with
 
 ## Runtime selection and complete Worker binding
 
+The read-only `effective_config` result reports the selected terminal profile
+under `hia_worker.terminal_deployment`. It names the existing profile enum and
+manager scope, the Linux x86-64 operator requirement, same-boot restriction,
+immutable Worker release and original ledger requirements, and whether that
+selection permits the job-observation pool. The installed gateway selection
+explicitly requires the installed gateway; it does not select another route if
+that authority is absent.
+
+This is a projection of already validated configuration, available before a
+Worker can start. It performs no SSH, manager, filesystem or LSM probe and
+publishes no private paths, installation pins or sudo arguments. Target
+prerequisites, sealed execution and the whole business Worker remain explicitly
+unqualified in this configuration result. Absence of `terminal_deployment`
+means no explicit terminal profile was selected; it does not establish that
+the default sealed execution route is usable.
+
 The existing operator configuration field remains the selection entry:
 
 ```json
