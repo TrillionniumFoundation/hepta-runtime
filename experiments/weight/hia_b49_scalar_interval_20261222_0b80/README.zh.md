@@ -91,3 +91,5 @@
 已完成全档案 SHA、418 CRC、417 成员 SHA、完整成员集合核验，没有重新运行 native/参考/模型/DP/PMF。完整路径、版本和回读收据见 [PRIVATE_ARCHIVE_INDEX](PRIVATE_ARCHIVE_INDEX.json) 与 [归档回读](verification/FULL_ARCHIVE_READBACK.json)。Library 已有配额拒绝记录，本包没有冒称保存到 Library；原件保留在 ROG 私有目录和本地完整回收副本。
 
 公开部分仅包含源、ABI、协议、有限结果摘要、控制回执和档案身份。实际 Q 原字、真实区间载荷、原始页与其他私有数据不随 Git 发布。此交付证明指定研究内核在固定范围内的功能正确性；其外层输入真实性、风险含义和质量准入仍由原已审 client/来源合同承担。
+
+ROOT 另做了一次独立完整字节审阅：418 成员、417 全 SHA、138 个冻结输入与源、148 个整页、18 个拒绝案例整输出页和真实 1,236 条区间记录均通过。该审阅没有重跑任何 native 或科学调用；原收据见 [ROOT_COMPLETE_NATIVE_BYTE_READBACK](verification/ROOT_COMPLETE_NATIVE_BYTE_READBACK.json)。
