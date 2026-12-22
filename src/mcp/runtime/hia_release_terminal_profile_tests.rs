@@ -63,6 +63,37 @@ fn fixed_development_manifest_refuses_rehashed_unsupported_admission() {
 }
 
 #[test]
+fn versioned_compiler_identity_preserves_original_owners_and_refuses_crossed_pins() {
+	for (profile, compiler, other) in [
+		(
+			Profile::SameBootDevelopmentV1,
+			COMPILER_IMAGE_SHA256,
+			CURRENT_COMPILER_IMAGE_SHA256,
+		),
+		(
+			Profile::SameBootDevelopmentV2,
+			CURRENT_COMPILER_IMAGE_SHA256,
+			COMPILER_IMAGE_SHA256,
+		),
+	] {
+		let mut selected = fixture();
+		selected.selection.profile = profile;
+		replace_manifest(&mut selected, |value| {
+			value["profile"] = serde_json::to_value(profile).unwrap();
+			value["compiler_sha256"] = json!(compiler);
+		});
+		selected.configuration().unwrap();
+		for unsupported in [other.to_string(), "c".repeat(64)] {
+			let mut crossed = selected.clone();
+			replace_manifest(&mut crossed, |value| {
+				value["compiler_sha256"] = json!(unsupported);
+			});
+			assert!(crossed.configuration().is_err());
+		}
+	}
+}
+
+#[test]
 fn original_terminal_capture_rejects_overlap_noncanonical_and_changed_bytes() {
 	for path in [
 		"/srv/terminal/source.hepta",

@@ -14,6 +14,24 @@ is unchanged. Its `identity` export restriction cannot qualify these eleven
 portable functions, so the new producer submits the actual fixture programs
 and finishes with the original strict `RetainedScalarSubjects` consumer.
 
+## Current source selection
+
+The additional `hia-arm64-retained-subjects.yml` workflow selects Hepta
+`78dc7aff54ffa76d677ab5e316795b448fb1d78f` and the exact Runtime event head.
+It runs the existing Linux ordinary MCP exporter with disposable SSH, then
+transfers the complete original bundle to the same-source native Mac retained
+consumer. The two target producers retain their original 180/3 owners, three
+MCP lanes, 22 subjects and 868 cases per target. The Mac consumer retains its
+original mode, SDK/loader/ABI observations and external 90-second terminal.
+See [the current-source workflow](HIA_ARM64_GITHUB_QUALIFICATION.md).
+
+The exporter adds this exact revision and its reviewed parent
+`647eb99e022723310a6fecd8cb4f3cb135ace266` to the four main-source selections
+already admitted, including `2d69147fba56a459417a461ac4fb9e2bdcd40bf3`.
+Every selection still requires its own matching cold and complete fresh
+producer qualification. The frozen table and source reviews below retain
+their historical wording and identities; they do not qualify the new pair.
+
 ## Frozen inputs and actual entry points
 
 The operator explicitly selects one of these complete Hepta revisions:
@@ -116,15 +134,19 @@ subject uses ordinary MCP:
    diagnostics, Core receipt, build receipt and object bytes. No local object
    emitter supplies or repairs an output.
 
-Three independent MCP streams process disjoint fixture subsets. Their
+Three independent MCP streams claim each original fixture exactly once from
+a shared bounded queue and finish its complete chain before claiming another.
+The final subject rows retain the original fixture order. Their
 request-key namespaces and controller state directories differ, while their
 frozen Worker profile is identical within a target. Each lane retains its
 original Runtime configuration; only `state_dir` differs from the target's
 base configuration. The remote owner directory, Worker state, six selected
 owners and resource limits stay unchanged. Runtime exclusively locks its
 controller directory, so parallel processes cannot share that directory.
-Shared read-only discovery keys are first observed serially. This scheduling
-changes no context, Worker or process-owner deadline.
+The first Session construction initializes the shared store under a gate;
+later lanes still obtain their own discovery responses and validate their own
+profiles. A failed first Session cannot be replaced by another initialization.
+This scheduling changes no context, Worker or process-owner deadline.
 
 ## Original budgets and terminal requirements
 
