@@ -66,6 +66,18 @@ fn native_read_source_order_retains_original_custody() {
 	assert!(with_manager.ends_with(include_str!("hia_worker_system_manager_custody.py")));
 }
 
+#[test]
+fn native_read_manager_receives_the_complete_pinned_launcher() {
+	let original = super::super::jobs::original_start_for_native_read_tests();
+	let source = start_code(original).unwrap();
+	assert_eq!(source.len(), 25224);
+	assert_eq!(
+		sha256(source.as_bytes()),
+		super::super::hia_native_read_success_contract::START_SHA256
+	);
+	assert_ne!(sha256(source.as_bytes()), sha256(original.as_bytes()));
+}
+
 #[cfg(target_os = "linux")]
 #[test]
 fn native_read_original_pipe_process_and_publication_controls() {
@@ -112,7 +124,7 @@ fn native_read_original_pipe_process_and_publication_controls() {
 	for (name, expected) in [
 		("hia_native_read_pipe_tests.py", 31),
 		("hia_native_read_entry_process_tests.py", 25),
-		("hia_native_read_job_tests.py", 26),
+		("hia_native_read_job_tests.py", 33),
 	] {
 		run_python_controls(directory.path(), name, expected);
 	}

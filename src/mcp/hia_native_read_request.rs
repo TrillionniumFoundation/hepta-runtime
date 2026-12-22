@@ -255,3 +255,15 @@ impl PreparedNativeRead {
 #[cfg(test)]
 #[path = "hia_native_read_request_tests.rs"]
 mod tests;
+
+#[cfg(all(test, not(hia_c703_native_contract)))]
+pub(crate) fn retained_request_test_fixture(
+	subject: &NativeReadSubjectV2,
+	profile: &NativeReadProfile,
+	entry: &NativeReadEntryContract,
+	tool: &str,
+	arguments: &Value,
+	contract: ContractView,
+) -> Result<PreparedNativeRead> {
+	tests::retained_request_test_fixture(subject, profile, entry, tool, arguments, contract)
+}

@@ -17,6 +17,7 @@ pub mod execution;
 pub mod health;
 pub(crate) mod hia_native_read_release;
 pub(crate) mod hia_native_read_sources;
+pub(crate) mod hia_native_read_success_contract;
 pub(crate) mod hia_release_binding;
 pub(crate) mod hia_release_ledger;
 pub(crate) mod hia_release_owner;

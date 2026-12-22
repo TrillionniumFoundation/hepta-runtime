@@ -92,6 +92,154 @@ pub(crate) fn fixture() -> (RuntimeConfig, NativeReadOwner) {
 	(config, owner)
 }
 
+/// Keep the current configured selector and reconstruct an independently frozen
+/// old owner from the original retained-catalog contract fixture.
+#[cfg(not(hia_c703_native_contract))]
+fn retained_owner_fixture() -> (RuntimeConfig, NativeReadOwner) {
+	let (config, mut owner) = fixture();
+	let (subject, mut profile, entry, contract) =
+		crate::mcp::hia_native_read_contract::retained_request_test_fixture();
+	assert!(!contract.is_current());
+	assert_eq!(profile.host, owner.authority.host);
+	assert_eq!(profile.state_root, owner.authority.worker_state_root);
+	let mut helper = owner.ledger.configuration_native_read().unwrap();
+	helper.subject = PinnedFile {
+		path: profile.selection.subject.path.clone(),
+		sha256: profile.selection.subject.sha256.clone(),
+	};
+	let config_json = String::from_utf8(
+		crate::mcp::hia_worker_release::canonical_lf(&serde_json::to_value(helper).unwrap())
+			.unwrap(),
+	)
+	.unwrap();
+	owner.ledger = LedgerCapture {
+		config_path: profile.selection.ledger.path.clone(),
+		config_sha256: sha256(config_json.as_bytes()),
+		config_json,
+	};
+	profile.selection.ledger.sha256 = owner.ledger.config_sha256.clone();
+	owner.transport_arguments["catalog_sha256"] = json!(profile.identity.catalog_sha256);
+	owner.prepared = crate::mcp::hia_native_read_request::retained_request_test_fixture(
+		&subject,
+		&profile,
+		&entry,
+		&owner.tool,
+		&owner.transport_arguments,
+		contract,
+	)
+	.unwrap();
+	owner.owner_key = owner.prepared.params.idempotency_key.clone().unwrap();
+	owner.capture = NativeReadCapture {
+		subject_json: String::from_utf8(
+			crate::mcp::hia_worker_release::canonical_lf(&serde_json::to_value(&subject).unwrap())
+				.unwrap(),
+		)
+		.unwrap(),
+		subject_sha256: profile.selection.subject.sha256.clone(),
+		profile_json: String::from_utf8(
+			canonical(&serde_json::to_value(&profile).unwrap()).unwrap(),
+		)
+		.unwrap(),
+		entry_json: String::from_utf8(canonical(&serde_json::to_value(entry).unwrap()).unwrap())
+			.unwrap(),
+	};
+	owner.lease_subject = lease_binding(&subject, &owner.authority).unwrap();
+	owner.validate_with_contract(contract).unwrap();
+	validate_config(&config).unwrap();
+	(config, owner)
+}
+
+#[test]
+#[cfg(not(hia_c703_native_contract))]
+fn retained_owner_trait_observes_original_after_current_selector_migration() {
+	let (mut config, owner) = retained_owner_fixture();
+	let before = canonical(&serde_json::to_value(&owner).unwrap()).unwrap();
+	assert!(owner.validate_current().is_err());
+	let retained = owner.validate_original().unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(
+		retained.sha256(),
+		owner.prepared.profile.identity.catalog_sha256
+	);
+	assert_ne!(
+		config
+			.hia_native_read
+			.as_ref()
+			.unwrap()
+			.identity
+			.catalog_sha256,
+		owner.prepared.profile.identity.catalog_sha256
+	);
+	owner.observe_current_authority(&config).unwrap();
+	let current = config.hia_native_read.as_mut().unwrap();
+	current
+		.selection
+		.subject
+		.path
+		.push_str(".current-reselected");
+	current.selection.subject.sha256 = "a".repeat(64);
+	current
+		.selection
+		.ledger
+		.path
+		.push_str(".current-reselected");
+	current.selection.ledger.sha256 = "b".repeat(64);
+	let host = config.hosts.get_mut("worker").unwrap();
+	host.allow_execute = false;
+	host.allow_write = false;
+	validate_config(&config).unwrap();
+	owner.observe_current_authority(&config).unwrap();
+	owner.validate_observation_policy(&config, false).unwrap();
+	owner
+		.observe_retained(&owner.tool, &owner.transport_arguments, &config)
+		.unwrap();
+	assert!(owner.validate_current().is_err());
+	assert_eq!(
+		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+		before
+	);
+}
+
+#[test]
+#[cfg(not(hia_c703_native_contract))]
+fn retained_owner_trait_still_refuses_changed_authority_or_original_body() {
+	let (config, owner) = retained_owner_fixture();
+	for changed_field in ["ssh-target", "controller-state", "worker-state"] {
+		let mut changed = config.clone();
+		match changed_field {
+			"ssh-target" => {
+				changed.hosts.get_mut("worker").unwrap().ssh_target = "other-host".into()
+			}
+			"controller-state" => {
+				changed.state_dir = "/controller-native-read-control-other".into()
+			}
+			_ => changed
+				.hia_native_read
+				.as_mut()
+				.unwrap()
+				.state_root
+				.push_str("-other"),
+		}
+		assert!(
+			owner.observe_current_authority(&changed).is_err(),
+			"{changed_field}"
+		);
+	}
+	let mut different_call = owner.transport_arguments.clone();
+	different_call["max_bytes"] = json!(1024);
+	assert!(owner
+		.observe_retained(&owner.tool, &different_call, &config)
+		.is_err());
+	let mut changed_owner = owner.clone();
+	changed_owner.transport_arguments = different_call;
+	assert!(changed_owner.validate_original().is_err());
+	assert!(changed_owner.observe_current_authority(&config).is_err());
+	let mut changed_owner = owner.clone();
+	changed_owner.authority.ssh_target = "other-original-host".into();
+	assert!(changed_owner.validate_original().is_err());
+	assert!(changed_owner.observe_current_authority(&config).is_err());
+}
+
 #[test]
 fn native_owner_is_explicit_closed_v2_with_original_lease_and_job_domains() {
 	let (_, owner) = fixture();

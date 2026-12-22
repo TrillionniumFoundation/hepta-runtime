@@ -12,6 +12,7 @@ def run_hia_native_read_job():
     sinks = {}
     raw = {"stdout": b"", "stderr": b""}
     observed = primary = outer_deadline = None
+    custody_kind = None
     cleanup_errors = []
     log_errors = {"stdout": None, "stderr": None}
     log_synced = {"stdout": False, "stderr": False}
@@ -59,6 +60,17 @@ def run_hia_native_read_job():
             raise RuntimeError("native Read has no explicit captured v2 selection")
         if type(req.get("hia_worker_cgroup_protocol")) is not int or req["hia_worker_cgroup_protocol"] != 1:
             raise RuntimeError("native Read original cgroup protocol is unavailable")
+        custody_query = req.get("hia_worker_terminal")
+        if custody_query is not None:
+            if type(custody_query) is not dict:
+                raise RuntimeError("native Read custody request must be an explicit object")
+            schema = custody_query.get("schema")
+            if schema == "hepta.hia.worker-terminal-custody-request.v1":
+                custody_kind = "failure"
+            elif schema == "hepta.hia.worker-terminal-success-custody-request.v1":
+                custody_kind = "success"
+            else:
+                raise RuntimeError("native Read custody request has no supported explicit outcome policy")
         for label in raw:
             fd = os.open(label + ".log", os.O_WRONLY | os.O_CREAT | os.O_EXCL
                          | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600,
@@ -122,7 +134,7 @@ def run_hia_native_read_job():
         except BaseException as error:
             failure(error)
     return _finish_hia_native_read_job(child, observed, primary, cleanup_errors,
-        log_errors, log_synced, log_bytes)
+        log_errors, log_synced, log_bytes, custody_kind)
 
 
 def _publish_hia_native_read_entry(selected, deadline):
@@ -176,7 +188,7 @@ def _store_hia_native_read_logs(raw, observed, sinks, errors, synced, counts, re
                 failure(error, True)
 
 
-def _finish_hia_native_read_job(child, observed, primary, cleanup_errors, log_errors, log_synced, log_bytes):
+def _finish_hia_native_read_job(child, observed, primary, cleanup_errors, log_errors, log_synced, log_bytes, custody_kind):
     observed = observed or {}
     cleanup_errors = list(observed.get("cleanup_errors", [])) + cleanup_errors
     truncated = observed.get("output_truncated", {"stdout": False, "stderr": False})
@@ -207,10 +219,14 @@ def _finish_hia_native_read_job(child, observed, primary, cleanup_errors, log_er
                 if primary is not None else "native original completion remains unconfirmed",
             supervisor_cleanup_errors=cleanup_errors,
             child_group_signal=observed.get("child_group_signal", "not_submitted"))
-    # The original keeper policy covers nonzero failure/cancellation outcomes.
-    # A successful original child exits normally; the separate terminal consumer
-    # can release its lease only after authenticating the empty original cgroup.
-    if req.get("hia_worker_terminal") is not None and completed and rc != 0:
+    # A profile owns one explicit physical outcome class. A success profile
+    # cannot fall back to failure custody, and the original failure profile
+    # still lets successful children reach the normal post-exit consumer.
+    retain_custody = completed and ((custody_kind == "failure" and rc != 0)
+                                   or (custody_kind == "success" and rc == 0))
+    if custody_kind == "success" and completed and rc != 0:
+        terminal["hia_terminal_custody"] = "HOLD"
+    if retain_custody:
         try:
             terminal = hia_original_terminal.retain_supervisor(req["hia_worker_terminal"],
                 terminal, child, time.monotonic() + req["hia_worker_terminal"]["timeout_seconds"])
@@ -218,7 +234,7 @@ def _finish_hia_native_read_job(child, observed, primary, cleanup_errors, log_er
             terminal["hia_terminal_custody"] = "HOLD"
     publish_terminal(terminal)
     supervisor_rc = rc
-    if req.get("hia_worker_terminal") is not None and "hia_terminal" in terminal and rc != 0:
+    if retain_custody and "hia_terminal" in terminal:
         try:
             if hia_original_terminal.retention_decision(req["hia_worker_terminal"],
                     time.monotonic() + req["hia_worker_terminal"]["timeout_seconds"]):

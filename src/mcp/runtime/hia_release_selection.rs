@@ -135,8 +135,8 @@ impl SelectedAdmission {
 				super::hia_native_read_sources::start_code(original_start)?,
 			),
 		};
-		let start = if self.manager_scope().is_some() {
-			super::hia_release_terminal_profile::manager_launch_code(&start)?
+		let start = if let Some(scope) = self.manager_scope() {
+			super::hia_release_terminal_profile::manager_launch_code_for(&start, scope)?
 		} else {
 			start
 		};

@@ -154,7 +154,7 @@ impl NativeReadOwner {
 			&self.lease_subject,
 		)?;
 		if let Some(terminal) = &self.terminal {
-			terminal.configuration()?;
+			terminal.configuration_for(ReleaseVersion::NativeReadV2)?;
 		}
 		if self.manager_scope
 			!= self
@@ -226,7 +226,6 @@ impl OriginalReleaseOwner for NativeReadOwner {
 		self.manager_scope
 	}
 	fn observe_current_authority(&self, config: &RuntimeConfig) -> Result<()> {
-		self.validate()?;
 		self.observe_retained(&self.tool, &self.transport_arguments, config)?;
 		Ok(())
 	}

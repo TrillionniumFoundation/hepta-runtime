@@ -2585,7 +2585,13 @@ fn bound_remote_code_for(record: &JobRecord, code: &str) -> Result<String> {
 	} else {
 		bail!("unsupported original system-manager observation");
 	};
-	let source = super::hia_release_terminal_profile::manager_observation_code(code, kind)?;
+	let source = super::hia_release_terminal_profile::manager_observation_code_for(
+		code,
+		kind,
+		record
+			.manager_scope
+			.context("original manager scope is absent")?,
+	)?;
 	private_remote_code(&format!(
 		"{LAUNCH_RETIREMENT_CODE}\n_RETIREMENT_OBSERVATION_KIND = {}\n{BOUND_OBSERVATION_CODE}\n{source}",
 		serde_json::to_string(kind)?
@@ -4690,7 +4696,13 @@ pub(crate) async fn consume_hia_release_terminal<O: OriginalReleaseOwner>(
 	}
 	// Current path policy still applies. Do not select a new manifest or require
 	// new execution permission to finish bookkeeping for an existing owner.
-	owner.validate_observation_policy(config, prospective_failure)?;
+	let route = super::hia_release_terminal_profile::terminal_route(
+		owner.version(),
+		owner.terminal().map(|terminal| terminal.selection.profile),
+		prospective_failure,
+	)?;
+	let needs_custody = route != super::hia_release_terminal_profile::TerminalRoute::Normal;
+	owner.validate_observation_policy(config, needs_custody)?;
 	let lane = start_lock(&owner.authority().host, Some(owner.owner_key()))?;
 	let guard = tokio::time::timeout_at(deadline, lane.lock_owned())
 		.await
@@ -4744,7 +4756,7 @@ pub(crate) async fn consume_hia_release_terminal<O: OriginalReleaseOwner>(
                 "process_launch_authorized":false,"installed_release_deletion_authorized":false}),
 		))?;
 		check_deadline()?;
-		let terminal_result = if prospective_failure {
+		let terminal_result = if needs_custody {
 			handle.block_on(super::hia_release_terminal_profile::invoke(
 				&owner, &bindings, &host, deadline,
 			))

@@ -1300,3 +1300,13 @@ mod tests;
 pub(crate) fn request_test_fixture() -> (NativeReadSubjectV2, NativeReadProfile) {
 	tests::request_test_fixture()
 }
+
+#[cfg(all(test, not(hia_c703_native_contract)))]
+pub(crate) fn retained_request_test_fixture() -> (
+	NativeReadSubjectV2,
+	NativeReadProfile,
+	NativeReadEntryContract,
+	ContractView,
+) {
+	tests::retained_request_test_fixture()
+}

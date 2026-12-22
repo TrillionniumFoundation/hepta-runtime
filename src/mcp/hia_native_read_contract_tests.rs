@@ -930,6 +930,21 @@ fn retained_fixture() -> (Fixture, ContractView) {
 	(f, view)
 }
 
+#[cfg(not(hia_c703_native_contract))]
+pub(super) fn retained_request_test_fixture() -> (
+	NativeReadSubjectV2,
+	NativeReadProfile,
+	NativeReadEntryContract,
+	ContractView,
+) {
+	let (fixture, contract) = retained_fixture();
+	let entry = fixture
+		.subject
+		.entry_with_contract(&fixture.profile, contract)
+		.unwrap();
+	(fixture.subject, fixture.profile, entry, contract)
+}
+
 #[test]
 #[cfg(not(hia_c703_native_contract))]
 fn native_read_retained_entry_observation_uses_only_the_original_catalog_view() {

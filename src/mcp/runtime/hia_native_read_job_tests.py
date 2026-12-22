@@ -19,6 +19,8 @@ import types
 import unittest
 
 HERE = Path(__file__).parent
+FAILURE_SCHEMA = "hepta.hia.worker-terminal-custody-request.v1"
+SUCCESS_SCHEMA = "hepta.hia.worker-terminal-success-custody-request.v1"
 
 
 class Proxy:
@@ -75,6 +77,17 @@ class Custody:
         if not (self.harness.job / "exit.witness.json").is_file():
             raise AssertionError("custody decision preceded original terminal witness")
         return self.released
+
+
+class SuccessCustody(Custody):
+    def retain_supervisor(self, envelope, terminal, child, deadline):
+        self.retained += 1
+        if (envelope.get("schema") != SUCCESS_SCHEMA or terminal["exit_code"] != 0
+                or terminal["child_exit_code"] != 0 or not terminal["output_complete"]):
+            raise AssertionError("success custody received another policy or physical outcome")
+        if self.raise_retain:
+            raise OSError("success-custody-control")
+        return {**terminal, "hia_terminal": {"control": "synthetic-success-custody"}}
 
 
 class Harness:
@@ -209,15 +222,71 @@ class NativeReadJobFaultTests(unittest.TestCase):
         self.assertEqual(self.h.spawn_count, 1)
 
     def test_success_exits_for_normal_terminal_consumer_without_failure_policy(self):
-        self.h.n["req"]["hia_worker_terminal"] = {"timeout_seconds": 15}
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": FAILURE_SCHEMA, "timeout_seconds": 15}
         self.assertEqual(self.h.run(), 0)
         self.assertEqual((self.h.custody.before, self.h.custody.retained, self.h.custody.decisions), (1, 0, 0))
         self.assertNotIn("hia_terminal", self.h.terminal())
         self.assertNotIn("hia_terminal_custody", self.h.terminal())
         self.assertTrue((self.h.job / "exit.witness.json").is_file())
 
-    def test_custody_failure_is_hold_without_a_release_decision(self):
+    def select_success_custody(self):
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": SUCCESS_SCHEMA, "timeout_seconds": 15}
+        self.h.custody = SuccessCustody(self.h)
+        self.h.n["hia_original_terminal"] = self.h.custody
+
+    def test_success_profile_retains_only_its_complete_physical_success(self):
+        self.select_success_custody()
+        self.h.custody.released = True
+        self.assertEqual(self.h.run(), 0)
+        self.assertEqual((self.h.custody.before, self.h.custody.retained, self.h.custody.decisions), (1, 1, 1))
+        terminal = self.h.terminal()
+        self.assertEqual((terminal["exit_code"], terminal["child_exit_code"]), (0, 0))
+        self.assertEqual(terminal["hia_terminal"]["control"], "synthetic-success-custody")
+        witness = json.loads((self.h.job / "exit.witness.json").read_bytes())
+        self.assertEqual(witness["exit_sha256"], hashlib.sha256((self.h.job / "exit.json").read_bytes()).hexdigest())
+
+    def test_success_profile_failure_is_hold_without_failure_policy_fallback(self):
+        self.select_success_custody()
+        self.h.returncode = 5
+        self.assertEqual(self.h.run(), 5)
+        self.assertEqual((self.h.custody.before, self.h.custody.retained, self.h.custody.decisions), (1, 0, 0))
+        self.assertEqual(self.h.terminal()["hia_terminal_custody"], "HOLD")
+        self.assertNotIn("hia_terminal", self.h.terminal())
+
+    def test_success_profile_incomplete_result_cannot_retain_or_decide(self):
+        self.select_success_custody()
+        self.h.process_error = {"timed_out": True, "cleanup_errors": ["original-wait-unconfirmed"]}
+        self.assertEqual(self.h.run(), 124)
+        self.assert_unknown(124)
+        self.assertEqual((self.h.custody.before, self.h.custody.retained, self.h.custody.decisions), (1, 0, 0))
+
+    def test_success_custody_exception_remains_hold_without_decision(self):
+        self.select_success_custody()
+        self.h.custody.raise_retain = True
+        self.assertEqual(self.h.run(), 0)
+        self.assertEqual(self.h.terminal()["hia_terminal_custody"], "HOLD")
+        self.assertEqual((self.h.custody.retained, self.h.custody.decisions), (1, 0))
+
+    def test_success_profile_cannot_use_the_original_failure_policy_double(self):
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": SUCCESS_SCHEMA, "timeout_seconds": 15}
+        self.assertEqual(self.h.run(), 0)
+        self.assertEqual(self.h.terminal()["hia_terminal_custody"], "HOLD")
+        self.assertEqual((self.h.custody.retained, self.h.custody.decisions), (1, 0))
+
+    def test_unknown_custody_schema_is_refused_before_capture_or_launch(self):
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": "unknown", "timeout_seconds": 15}
+        self.assertEqual(self.h.run(), 125)
+        self.assert_unknown()
+        self.assertEqual((self.h.capture_count, self.h.spawn_count, self.h.custody.before), (0, 0, 0))
+
+    def test_missing_custody_schema_is_refused_before_capture_or_launch(self):
         self.h.n["req"]["hia_worker_terminal"] = {"timeout_seconds": 15}
+        self.assertEqual(self.h.run(), 125)
+        self.assert_unknown()
+        self.assertEqual((self.h.capture_count, self.h.spawn_count, self.h.custody.before), (0, 0, 0))
+
+    def test_custody_failure_is_hold_without_a_release_decision(self):
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": FAILURE_SCHEMA, "timeout_seconds": 15}
         self.h.returncode = 5
         self.h.custody.raise_retain = True
         self.assertEqual(self.h.run(), 5)
@@ -225,7 +294,7 @@ class NativeReadJobFaultTests(unittest.TestCase):
         self.assertEqual(self.h.custody.decisions, 0)
 
     def test_complete_nonzero_retains_original_failure_custody(self):
-        self.h.n["req"]["hia_worker_terminal"] = {"timeout_seconds": 15}
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": FAILURE_SCHEMA, "timeout_seconds": 15}
         self.h.returncode = 5
         self.assertEqual(self.h.run(), 5)
         self.assertEqual(self.h.terminal()["exit_code"], 5)
@@ -233,7 +302,7 @@ class NativeReadJobFaultTests(unittest.TestCase):
         self.assertIn("hia_terminal", self.h.terminal())
 
     def test_original_failure_policy_release_only_changes_supervisor_status(self):
-        self.h.n["req"]["hia_worker_terminal"] = {"timeout_seconds": 15}
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": FAILURE_SCHEMA, "timeout_seconds": 15}
         self.h.returncode = 5
         self.h.custody.released = True
         self.assertEqual(self.h.run(), 0)
@@ -249,7 +318,7 @@ class NativeReadJobFaultTests(unittest.TestCase):
         self.assertEqual((self.h.custody.before, self.h.custody.retained, self.h.custody.decisions), (0, 0, 0))
 
     def test_incomplete_result_cannot_enter_failure_custody(self):
-        self.h.n["req"]["hia_worker_terminal"] = {"timeout_seconds": 15}
+        self.h.n["req"]["hia_worker_terminal"] = {"schema": FAILURE_SCHEMA, "timeout_seconds": 15}
         self.h.process_error = {"timed_out": True, "cleanup_errors": ["original-wait-unconfirmed"]}
         self.assertEqual(self.h.run(), 124)
         self.assert_unknown(124)

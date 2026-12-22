@@ -5,6 +5,72 @@
 
 use super::*;
 
+/// Build one synthetic persisted body without opening a retained admission API.
+/// The original production request/process validators still check every field.
+#[cfg(not(hia_c703_native_contract))]
+pub(super) fn retained_request_test_fixture(
+	subject: &NativeReadSubjectV2,
+	profile: &NativeReadProfile,
+	entry: &NativeReadEntryContract,
+	tool: &str,
+	arguments: &Value,
+	contract: ContractView,
+) -> Result<PreparedNativeRead> {
+	if contract.is_current() {
+		bail!("test fixture requires a retained catalog");
+	}
+	let mut worker = ReadWorkerRequest {
+		schema: "hia-agent-worker-request-v1".into(),
+		tool: tool.into(),
+		arguments: arguments.clone(),
+		request_sha256: String::new(),
+		profile_sha256: hia_contract::sha256(&canonical(&serde_json::to_value(profile)?)?),
+		catalog_sha256: profile.identity.catalog_sha256.clone(),
+	};
+	worker.request_sha256 = hia_contract::sha256(&canonical(&worker_body(&worker))?);
+	let prepared = PreparedNativeRead {
+		params: process_params(profile, entry, &worker)?,
+		worker,
+		profile: profile.clone(),
+	};
+	prepared.validate_frozen(subject, entry, tool, arguments, contract)?;
+	Ok(prepared)
+}
+
+#[test]
+#[cfg(not(hia_c703_native_contract))]
+fn retained_body_fixture_cannot_admit_a_new_current_request() {
+	let (subject, profile, entry, contract) =
+		super::super::hia_native_read_contract::retained_request_test_fixture();
+	let arguments = json!({"catalog_sha256":profile.identity.catalog_sha256,
+		"artifact":{"id":"native-retained-request-control", "sha256":"1".repeat(64),
+			"uri":"hia://artifacts/native-retained-request-control"}, "max_bytes":512});
+	let prepared =
+		retained_request_test_fixture(&subject, &profile, &entry, "hia_read", &arguments, contract)
+			.unwrap();
+	let key = ReadWorkerRequest::lookup_key("hia_read", &arguments).unwrap();
+	assert_eq!(
+		prepared.params.idempotency_key.as_deref(),
+		Some(key.as_str())
+	);
+	assert!(ReadWorkerRequest::new(&profile, "hia_read", &arguments).is_err());
+	assert!(PreparedNativeRead::prepare(&subject, &profile, "hia_read", &arguments).is_err());
+	assert!(prepared
+		.validate_frozen(
+			&subject,
+			&entry,
+			"hia_read",
+			&arguments,
+			ContractView::current(),
+		)
+		.is_err());
+	let mut changed = arguments.clone();
+	changed["max_bytes"] = json!(1024);
+	assert!(prepared
+		.validate_frozen(&subject, &entry, "hia_read", &changed, contract)
+		.is_err());
+}
+
 fn setup(
 	tool: &str,
 ) -> (
