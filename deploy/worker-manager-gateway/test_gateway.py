@@ -281,6 +281,58 @@ class RootIntentControls(unittest.TestCase):
         self.assertFalse(self.store.completed)
         self.assertEqual(len(self.manager.calls), 2)
 
+    def assert_unresolved_intent_preserved(self):
+        original = copy.deepcopy(self.store.record)
+        calls = copy.deepcopy(self.manager.calls)
+        self.manager.next_returncode = 0
+        self.manager.worker_active = False  # A later empty observation cannot resolve an intent.
+        for operation in ("worker-launch", "worker-stop", "parent-stop"):
+            with self.subTest(operation=operation):
+                with self.assertRaises(g.Refusal): self.execute(operation)
+                self.assertEqual(self.manager.calls, calls)
+                self.assertEqual(self.store.record, original)
+                self.assertFalse(self.store.completed)
+
+    def test_unknown_launch_cannot_be_closed_by_later_empty_parent(self):
+        self.execute("parent-start")
+        self.manager.next_failure = subprocess.TimeoutExpired("systemd-run", 10)
+        with self.assertRaises(subprocess.TimeoutExpired): self.execute("worker-launch")
+        self.assert_unresolved_intent_preserved()
+
+    def test_nonzero_launch_cannot_be_closed_by_later_empty_parent(self):
+        self.execute("parent-start"); self.manager.next_returncode = 1
+        with self.assertRaises(g.Refusal): self.execute("worker-launch")
+        self.assert_unresolved_intent_preserved()
+
+    def test_unknown_stop_cannot_be_closed_by_later_empty_parent(self):
+        self.active(); self.manager.next_failure = subprocess.TimeoutExpired("systemctl", 10)
+        with self.assertRaises(subprocess.TimeoutExpired): self.execute("worker-stop")
+        self.assert_unresolved_intent_preserved()
+
+    def test_unconfirmed_post_launch_observation_cannot_be_closed_by_empty_parent(self):
+        self.execute("parent-start")
+        original = self.manager.observe
+        def failed_observation(unit, fields, deadline):
+            result = original(unit, fields, deadline)
+            if unit.endswith(".service") and self.manager.worker_active: result["InvocationID"] = ""
+            return result
+        self.manager.observe = failed_observation
+        with self.assertRaises(g.Refusal): self.execute("worker-launch")
+        self.manager.observe = original
+        self.assert_unresolved_intent_preserved()
+
+    def test_known_empty_parent_without_worker_still_cleans_up(self):
+        self.execute("parent-start")
+        self.execute("parent-stop")
+        self.assertTrue(self.store.completed)
+        self.assertEqual(len(self.manager.calls), 2)
+
+    def test_confirmed_launch_with_observed_natural_exit_still_cleans_up(self):
+        self.active(); self.manager.worker_active = False
+        self.execute("parent-stop")
+        self.assertTrue(self.store.completed)
+        self.assertEqual(len(self.manager.calls), 3)
+
     def test_replaced_parent_invocation_is_never_stopped(self):
         self.active(); self.manager.parent_invocation = "9" * 32
         with self.assertRaises(g.Refusal): self.execute("worker-stop")

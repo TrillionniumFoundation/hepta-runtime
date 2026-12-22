@@ -559,6 +559,9 @@ def execute_validated(config, value, store, *, run=command, observe=show, read_z
     else:
         record = store.load(value)
         require(record["parent_state"] == "active", "original parent is absent or has an unresolved management intent")
+        require(record["worker_state"] in ("not_launched", "active", "stopped")
+                and all(event["result"] is not None for event in record["events"]),
+                "original management intent is unresolved; retain ownership without another mutation")
         parent_properties(observe(parent, PARENT_PROPERTIES, deadline), parent, active=True,
                           invocation=record["parent_invocation"])
     if operation == "worker-launch":
