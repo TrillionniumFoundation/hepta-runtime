@@ -127,7 +127,10 @@ an operator host or change active services.
 The original build/test job retains its 90-minute budget. A separate 45-minute
 downstream job verifies that same-run artifact, runs the original current Hepta
 source-only cold/language/common MCP gates with the **retained release binary**,
-and packages a source-bound HIA pair. Cold remains 180 + 3 seconds. The separate
+and packages a source-bound HIA pair. The original current-author contract check
+and complete captured author source replay also run; the archive retains their
+original report and every regenerated source, without granting native-route
+qualification. Cold remains 180 + 3 seconds. The separate
 sdist/wheel/install/fresh Worker discovery chain uses the original process owner
 with 60 + 3 seconds. The new pair archive retains actual Runtime binaries,
 complete source archives, wheel and pinned solver wheel, the three native helper

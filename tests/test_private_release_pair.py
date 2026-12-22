@@ -250,6 +250,164 @@ class ReleaseControls(unittest.TestCase):
             with self.subTest(number=number), self.assertRaises(ValueError):
                 pair.admit_mcp(changed, **identities)
 
+    def author_fixture(self):
+        inputs = {"tools/current_author.py": b"# nonexecuted captured author fixture\n",
+                  "examples/first.hepta": b"NONEXECUTED-FIRST\n",
+                  "examples/second.hepta": b"NONEXECUTED-SECOND\n",
+                  "examples/supplemental.hepta": b"NONEXECUTED-SUPPLEMENTAL\n"}
+        source = {name: {"sha256": base.sha256(raw), "bytes": len(raw), "mode": "100644"}
+                  for name, raw in inputs.items()}
+        roles = {"first": "examples/first.hepta", "first_alias": "examples/first.hepta",
+                 "second": "examples/second.hepta"}
+        supplemental = ["examples/supplemental.hepta"]
+        absent = "hepta/_data/native/default/full_cost/pin.json"
+        manifest = {"schema": "hepta.hia.mcp-current-author-sources.v1", "source_file_count": len(source),
+            "files": {name: {"sha256": row["sha256"], "bytes": row["bytes"], "mode": 0o644}
+                      for name, row in source.items()}, "absent_inputs": [absent],
+            "author_closure": {"roles": roles, "canonical_role_count": len(roles),
+                "canonical_unique_sources": len(set(roles.values())), "supplemental_sources": supplemental},
+            "external_runtime_adapters": ["external-runtime-fixture"]}
+        raw = base.canonical(manifest) + b"\n"
+        generated = self.root / "author-generated"
+        names = set(roles.values()) | set(supplemental)
+        for name in names:
+            self.file(generated, name, inputs[name], 0o600)
+        public = ("fixture_describe", "fixture_read")
+        report = {"schema": "hepta.hia.mcp-current-author-replay.v1", "status": "CURRENT_AUTHORS_REPRODUCED",
+            "source_manifest": {"bytes": len(raw), "sha256": base.sha256(raw)}, "source_members": len(source),
+            "canonical_roles": roles, "canonical_role_count": len(roles), "canonical_unique_source_count": 2,
+            "supplemental_source_count": 1, "public_tools": list(public), "public_tool_count": len(public),
+            "sources": {name: {"sha256": source[name]["sha256"], "bytes": source[name]["bytes"],
+                               "schema": "nonexecuted-fixture", "operations": 1} for name in names},
+            "loaded_sources": {"tools/current_author.py": {key: source["tools/current_author.py"][key]
+                                                          for key in ("sha256", "bytes")}},
+            "opened_inputs": ["tools/current_author.py", absent],
+            "all_current_sources_rechecked": True, "all_materialized_inputs_rechecked": True,
+            "all_outputs_complete_core_round_trip": True, "external_runtime_adapters": manifest["external_runtime_adapters"],
+            "native_target_entries": 0, "native_compiler_qualified": False, "cold_qualified": False,
+            "public_route_qualified": False, "default_route_enabled": False}
+        return report, raw, source, public, generated
+
+    def test_complete_current_author_replay_preserves_source_only_scope_and_original_outputs(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        binding = pair.admit_current_authors(report, manifest, source, public, generated)
+        self.assertEqual((binding["canonical_role_count"], binding["canonical_unique_source_count"],
+                          binding["supplemental_source_count"]), (3, 2, 1))
+        self.assertEqual(binding["native_target_entries"], 0)
+        for key in ("native_compiler_qualified", "cold_qualified", "public_route_qualified", "default_route_enabled"):
+            self.assertIs(binding[key], False)
+        stage = base.Stager(self.root / "author-stage")
+        pair.retain_current_author_outputs(stage, report, generated)
+        for name in report["sources"]:
+            self.assertEqual(base.capture(stage.root / "provenance/current-author/generated" / name),
+                             base.capture(generated / name))
+
+    def test_stale_current_author_contract_is_rejected_against_actual_source(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        for field, value in (("bytes", source["tools/current_author.py"]["bytes"] + 1), ("sha256", "f" * 64)):
+            changed = copy.deepcopy(source)
+            changed["tools/current_author.py"][field] = value
+            with self.subTest(field=field), self.assertRaisesRegex(ValueError, "actual fixed source"):
+                pair.admit_current_authors(report, manifest, changed, public, generated)
+
+    def test_current_author_foreign_report_manifest_roles_or_tool_catalog_rejected(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        mutations = [lambda r: r.update(status="FAILED"),
+            lambda r: r["source_manifest"].update(sha256="e" * 64),
+            lambda r: r["canonical_roles"].pop("first_alias"),
+            lambda r: r["public_tools"].__setitem__(0, "foreign_tool")]
+        for number, mutation in enumerate(mutations):
+            changed = copy.deepcopy(report)
+            mutation(changed)
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                pair.admit_current_authors(changed, manifest, source, public, generated)
+
+    def test_current_author_partial_bool_like_counts_and_scope_escalation_rejected(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        mutations = [("source_members", 1), ("canonical_role_count", 2), ("canonical_unique_source_count", 1),
+            ("supplemental_source_count", 0), ("public_tool_count", 2.0), ("native_target_entries", False),
+            ("all_current_sources_rechecked", 1), ("all_materialized_inputs_rechecked", False),
+            ("all_outputs_complete_core_round_trip", False), ("native_compiler_qualified", True),
+            ("cold_qualified", 0), ("public_route_qualified", True), ("default_route_enabled", True)]
+        for field, value in mutations:
+            changed = copy.deepcopy(report)
+            changed[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                pair.admit_current_authors(changed, manifest, source, public, generated)
+
+    def test_current_author_report_must_include_canonical_and_supplemental_sources(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        for name in ("examples/first.hepta", "examples/supplemental.hepta"):
+            changed = copy.deepcopy(report)
+            changed["sources"].pop(name)
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "omitted"):
+                pair.admit_current_authors(changed, manifest, source, public, generated)
+
+    def test_current_author_generated_missing_extra_or_link_is_rejected(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        path, extra = generated / "examples/first.hepta", generated / "foreign.hepta"
+        raw = path.read_bytes()
+        for kind in ("missing", "extra", "link"):
+            if kind == "extra":
+                extra.write_bytes(b"foreign")
+            else:
+                path.unlink()
+                if kind == "link":
+                    path.symlink_to(generated / "examples/second.hepta")
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                pair.admit_current_authors(report, manifest, source, public, generated)
+            if kind == "extra":
+                extra.unlink()
+            else:
+                path.unlink(missing_ok=True)
+                path.write_bytes(raw)
+
+    def test_current_author_generated_bytes_cannot_be_relabelled_by_changing_report(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        raw = b"DIFFERENT NONEXECUTED FIXTURE\n"
+        (generated / "examples/first.hepta").write_bytes(raw)
+        report["sources"]["examples/first.hepta"].update(bytes=len(raw), sha256=base.sha256(raw))
+        with self.assertRaisesRegex(ValueError, "original source"):
+            pair.admit_current_authors(report, manifest, source, public, generated)
+
+    def test_current_author_loader_and_opened_input_binding_is_not_reporter_selected(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        mutations = [lambda r: r.update(loaded_sources={}),
+            lambda r: r["loaded_sources"].update({"foreign.py": {"bytes": 1, "sha256": "f" * 64}}),
+            lambda r: r["loaded_sources"]["tools/current_author.py"].update(sha256="f" * 64),
+            lambda r: r["opened_inputs"].append("foreign.py")]
+        for number, mutation in enumerate(mutations):
+            changed = copy.deepcopy(report)
+            mutation(changed)
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                pair.admit_current_authors(changed, manifest, source, public, generated)
+
+    def test_current_author_declared_absent_input_is_allowed_but_cannot_appear(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        pair.admit_current_authors(report, manifest, source, public, generated)
+        hepta = self.root / "author-source"
+        hepta.mkdir()
+        pair.recheck_author_absence(hepta, manifest)
+        name = base.document(manifest)["absent_inputs"][0]
+        path = self.file(hepta, name, b"foreign optional authority")
+        with self.assertRaisesRegex(ValueError, "required-absent"):
+            pair.recheck_author_absence(hepta, manifest)
+        source[name] = source["tools/current_author.py"]
+        with self.assertRaisesRegex(ValueError, "required-absent"):
+            pair.admit_current_authors(report, manifest, source, public, generated)
+        path.unlink()
+        path.symlink_to(self.root / "missing-target")
+        with self.assertRaisesRegex(ValueError, "required-absent"):
+            pair.recheck_author_absence(hepta, manifest)
+
+    def test_current_author_output_mutation_after_admission_is_rejected_at_copy_time(self):
+        report, manifest, source, public, generated = self.author_fixture()
+        pair.admit_current_authors(report, manifest, source, public, generated)
+        (generated / "examples/first.hepta").write_bytes(b"post-admission mutation")
+        stage = base.Stager(self.root / "author-stage")
+        with self.assertRaisesRegex(ValueError, "before retention"):
+            pair.retain_current_author_outputs(stage, report, generated)
+
     def component_fixture(self):
         hepta, common = self.root / "hepta", self.root / "common"
         hepta.mkdir()
@@ -389,6 +547,28 @@ class ReleaseControls(unittest.TestCase):
         self.assertEqual(base.canonical(frozen), base.canonical(catalog.freeze()))
         catalog.verify_native({"tools": catalog.registered_tools()})
 
+    def test_new_wheel_owner_records_only_its_explicit_private_environment(self):
+        with mock.patch.dict(os.environ, {"GITHUB_TOKEN": "NONSECRET-FIXTURE", "ACTIONS_RUNTIME_TOKEN": "NONSECRET-FIXTURE",
+                "HEPTA_HIA_ASSEMBLY_CORE_MANIFEST": "/foreign", "PYTHONPATH": "/foreign", "PIP_INDEX_URL": "https://example.invalid"}):
+            value = pair.wheel_environment("/task/python/bin/python", self.root / "home", self.root / "tmp")
+        self.assertEqual(set(value), {"PATH", "HOME", "TMPDIR", "LANG", "LC_ALL", "TZ", "PYTHONDONTWRITEBYTECODE",
+                                     "PIP_CONFIG_FILE", "PIP_NO_INPUT", "PIP_NO_INDEX", "PIP_DISABLE_PIP_VERSION_CHECK"})
+        self.assertEqual(value["PATH"], "/task/python/bin:/usr/bin:/bin")
+        self.assertEqual(value["HOME"], str(self.root / "home"))
+        self.assertEqual(value["TMPDIR"], str(self.root / "tmp"))
+        self.assertEqual(value["PIP_CONFIG_FILE"], os.devnull)
+        self.assertEqual(value["PIP_NO_INDEX"], "1")
+        self.assertNotIn("NONSECRET-FIXTURE", json.dumps(value))
+
+    def test_only_new_wheel_chain_uses_the_minimal_environment(self):
+        import ast
+        source = (ROOT / "deploy/package_hia_release_pair.py").read_text()
+        tree = ast.parse(source)
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)]
+        self.assertEqual(sum(isinstance(node.func, ast.Name) and node.func.id == "wheel_environment" for node in calls), 1)
+        self.assertFalse(any(isinstance(node.func, ast.Attribute) and node.func.attr == "clean_environment" for node in calls))
+        self.assertIn("qualification_seconds=60, cleanup_seconds=3", source)
+
     def test_workflow_keeps_original_gate_and_automatic_private_packaging(self):
         source = (ROOT / ".github/workflows/release.yml").read_text()
         self.assertIn("  pull_request:\n    paths:", source)
@@ -404,6 +584,11 @@ class ReleaseControls(unittest.TestCase):
         self.assertIn("actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093", source)
         self.assertIn('--runtime "$RUNNER_TEMP/hia-pair-runtime/bin/hepta-runtime"', source)
         self.assertIn("--native-assembly-core --native-assembly-renderer", source)
+        self.assertIn("python -I -B tools/qualify_hia_mcp_author_closure.py --check-contract", source)
+        self.assertIn('python -I -B tools/qualify_hia_mcp_author_closure.py --output "$RUNNER_TEMP/hia-pair-authors"', source)
+        self.assertIn('--author-report "$RUNNER_TEMP/hia-pair-authors"', source)
+        self.assertIn("AUTHORS_OUTCOME: ${{ steps.authors.outcome }}", source)
+        self.assertIn("${{ runner.temp }}/hia-pair-authors/", source)
         self.assertIn("HEPTA_SOURCE_SHA: '" + pair.HEPTA_SOURCE + "'", source)
         self.assertIn("hepta-hia-private-pair.tar.gz", source)
         self.assertNotIn("workflow_dispatch:", source.split("  pull_request:", 1)[1].split("permissions:", 1)[0])

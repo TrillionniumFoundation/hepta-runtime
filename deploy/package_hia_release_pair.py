@@ -26,10 +26,11 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from package_private_release import (BINARIES, Stager, admit_build, canonical, capture,
     document, git, relative, require, sha256, source_snapshot, write_json, write_new)
 
-HEPTA_SOURCE = "aeab93f55ee1273d977902dd2aaadb095b7bfb2c"
-HEPTA_TREE = "4ef1975d72602eb7fe8fd9df3c7c3efd1d7fc904"
+HEPTA_SOURCE = "817700e6f4fccf3a29d45940271b9cec3b0cda4e"
+HEPTA_TREE = "609ec2c4b649c6de779d765eff195136dec97e4b"
 CATALOG_SHA256 = "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f"
 SCHEMA = "hepta.runtime.private-hia-release-pair.v1"
+AUTHOR_MANIFEST = "docs/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json"
 COMPONENTS = (
     ("identity", "native-helper", "HEPTA_HIA_AGENT_IDENTITY_MANIFEST", "agent-identity",
      "examples/hia_bootstrap/agent_identity.hepta"),
@@ -147,6 +148,94 @@ def admit_mcp(report, *, runtime_identity, hepta_identity, binary_sha256, client
             "private Actions release requires its own genuine GitHub runner observation")
     require(report.get("installation", {}).get("catalog_sha256") == catalog_sha256,
             "MCP catalog differs from the packaged contract")
+
+
+def admit_current_authors(report, manifest_raw, source_files, public_names, generated):
+    """Admit the original complete source replay without granting native routes."""
+    manifest = document(manifest_raw)
+    require(manifest.get("schema") == "hepta.hia.mcp-current-author-sources.v1"
+            and type(manifest.get("files")) is dict and bool(manifest["files"]), "invalid current author source contract")
+    for name, expected in manifest["files"].items():
+        relative(name)
+        actual = source_files.get(name)
+        require(type(actual) is dict
+                and canonical({key: actual[key] for key in ("sha256", "bytes")})
+                    == canonical({key: expected[key] for key in ("sha256", "bytes")})
+                and type(expected.get("mode")) is int
+                and expected["mode"] == {"100644": 0o644, "100755": 0o755}.get(actual["mode"]),
+                "current author contract differs from actual fixed source: " + name)
+    closure = manifest["author_closure"]
+    roles, supplemental = closure["roles"], closure["supplemental_sources"]
+    names = set(roles.values()) | set(supplemental)
+    require(report.get("schema") == "hepta.hia.mcp-current-author-replay.v1"
+            and report.get("status") == "CURRENT_AUTHORS_REPRODUCED"
+            and canonical(report.get("source_manifest")) == canonical({"bytes": len(manifest_raw), "sha256": sha256(manifest_raw)})
+            and canonical(report.get("canonical_roles")) == canonical(roles), "complete current author replay has a foreign manifest or role map")
+    for field, expected in (("source_members", len(manifest["files"])), ("canonical_role_count", len(roles)),
+            ("canonical_unique_source_count", len(set(roles.values()))), ("supplemental_source_count", len(supplemental)),
+            ("public_tool_count", len(public_names)), ("native_target_entries", 0)):
+        require(type(report.get(field)) is int and report[field] == expected, "complete author count/scope changed: " + field)
+    require(type(report.get("public_tools")) is list and len(report["public_tools"]) == len(public_names)
+            and set(report["public_tools"]) == set(public_names)
+            and all(report.get(key) is True for key in ("all_current_sources_rechecked",
+                "all_materialized_inputs_rechecked", "all_outputs_complete_core_round_trip"))
+            and all(report.get(key) is False for key in ("native_compiler_qualified", "cold_qualified",
+                "public_route_qualified", "default_route_enabled"))
+            and report.get("external_runtime_adapters") == manifest["external_runtime_adapters"],
+            "author source replay lost original checks or gained native/route authority")
+    require(type(report.get("sources")) is dict and set(report["sources"]) == names,
+            "author replay omitted canonical or supplemental output")
+    actual_paths = set()
+    for path in generated.rglob("*"):
+        require(not path.is_symlink(), "author generated output contains a symbolic link")
+        if path.is_file():
+            actual_paths.add(str(path.relative_to(generated)))
+        else:
+            require(path.is_dir(), "author generated output is not ordinary")
+    require(actual_paths == names, "author generated file inventory differs")
+    for name in sorted(names):
+        raw = capture(generated / relative(name))[0]
+        expected = {key: source_files[name][key] for key in ("sha256", "bytes")}
+        require(canonical({"sha256": sha256(raw), "bytes": len(raw)}) == canonical(expected)
+                == canonical({key: report["sources"][name][key] for key in ("sha256", "bytes")}),
+                "complete author output differs from its original source")
+    loaded = report.get("loaded_sources")
+    require(type(loaded) is dict and bool(loaded) and set(loaded) <= set(manifest["files"]),
+            "author source replay omitted or substituted its captured loader inputs")
+    for name, identity in loaded.items():
+        require(canonical(identity) == canonical({key: manifest["files"][name][key] for key in ("sha256", "bytes")}),
+                "author loaded source differs from its admitted source")
+    absent = manifest.get("absent_inputs")
+    require(type(absent) is list and all(type(name) is str for name in absent)
+            and len(set(absent)) == len(absent), "author absent-input contract differs")
+    for name in absent:
+        relative(name)
+        require(name not in source_files, "author required-absent input is present in source")
+    require(type(report.get("opened_inputs")) is list
+            and set(report["opened_inputs"]) <= set(manifest["files"]) | set(absent),
+            "author opened a foreign input")
+    return {"source_manifest_sha256": sha256(manifest_raw), "canonical_role_count": len(roles),
+            "canonical_unique_source_count": len(set(roles.values())), "supplemental_source_count": len(supplemental),
+            "source_members": len(manifest["files"]), "public_tool_count": len(public_names),
+            "native_target_entries": 0, "native_compiler_qualified": False, "cold_qualified": False,
+            "public_route_qualified": False, "default_route_enabled": False}
+
+
+def retain_current_author_outputs(stage, report, generated):
+    """Retain the bytes admitted by the original replay, including at copy time."""
+    for name, expected in sorted(report["sources"].items()):
+        raw, info = capture(generated / relative(name))
+        require(canonical({key: info[key] for key in ("sha256", "bytes")})
+                == canonical({key: expected[key] for key in ("sha256", "bytes")}),
+                "author generated output changed before retention")
+        stage.bytes("provenance/current-author/generated/" + name, raw, int(info["mode"], 8))
+
+
+def recheck_author_absence(hepta, manifest_raw):
+    for name in document(manifest_raw)["absent_inputs"]:
+        path = hepta / relative(name)
+        require(not any(item.is_symlink() for item in (path, *path.parents))
+                and not path.exists(), "author required-absent input appeared after its replay")
 
 
 def native_components(stage, common, hepta, cold, compiler_sha256, report):
@@ -338,6 +427,14 @@ print(json.dumps({'installation':json.loads(output.buffer.getvalue()),'loaded_mo
 '''
 
 
+def wheel_environment(python, home, temporary):
+    """The recorded new wheel owner needs no ambient CI credentials or selectors."""
+    return {"PATH": str(Path(python).parent) + os.pathsep + "/usr/bin:/bin",
+            "HOME": str(home), "TMPDIR": str(temporary), "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+            "TZ": "UTC", "PYTHONDONTWRITEBYTECODE": "1", "PIP_CONFIG_FILE": os.devnull,
+            "PIP_NO_INPUT": "1", "PIP_NO_INDEX": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
+
+
 def wheel_child(hepta, snapshot_path, output, bundle, bundle_sha, solver):
     """Entire sdist -> wheel -> install -> discovery chain, under one external 60s owner."""
     import importlib.metadata
@@ -395,7 +492,7 @@ def wheel_child(hepta, snapshot_path, output, bundle, bundle_sha, solver):
         "production_activated": False})
 
 
-def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, solver, output, expected_runtime):
+def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, author, solver, output, expected_runtime):
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode, "release packager requires Python -I -B")
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "this release target is Linux x86_64")
     require(os.environ.get("GITHUB_ACTIONS") == "true" and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
@@ -421,6 +518,13 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, solver, ou
     frozen = document(capture(runtime / "deploy/contracts/hepta-hia-agent-native-v1.json")[0])
     require(canonical(frozen) == canonical(catalog.freeze()) and len(catalog.TOOL_NAMES) == 12,
             "current twelve-tool contract differs")
+    require(not (author / "FAILURE.json").exists(), "current author replay retained an original failure")
+    author_raw = capture(author / "REPORT.json", maximum=16 << 20)[0]
+    author_manifest = capture(hepta / AUTHOR_MANIFEST, maximum=1 << 20)[0]
+    author_report = document(author_raw)
+    author_binding = admit_current_authors(author_report, author_manifest, hepta_before["files"],
+                                          catalog.TOOL_NAMES, author / "generated")
+    recheck_author_absence(hepta, author_manifest)
     for field, inspect, directory, source in (
         ("native_assembly_component", helper.inspect_native_assembly_core, "native-assembly-core", COMPONENTS[1][4]),
         ("native_assembly_renderer_component", helper.inspect_native_assembly_renderer, "native-assembly-renderer", COMPONENTS[2][4])):
@@ -438,6 +542,9 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, solver, ou
             stage.file(runtime / name, name)
     stage.bytes("contracts/hia_tool_catalog.json", capture(runtime / "src/mcp/hia_tool_catalog.json")[0])
     stage.bytes("contracts/hepta-hia-agent-native-v1.json", capture(runtime / "deploy/contracts/hepta-hia-agent-native-v1.json")[0])
+    stage.bytes("contracts/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json", author_manifest)
+    stage.bytes("provenance/current-author/REPORT.json", author_raw)
+    retain_current_author_outputs(stage, author_report, author / "generated")
     components = native_components(stage, common, hepta, cold, cold_binding["compiler_sha256"], report)
     compiler_raw = capture(compiler)[0]
     require(sha256(compiler_raw) == cold_binding["compiler_sha256"], "cold compiler changed before packaging")
@@ -446,8 +553,10 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, solver, ou
     installation = output / "wheel-installation"
     installation.mkdir()
     owner = load_module("release_original_process_owner", hepta / "tools/hia_selfhost_process_owner.py")
-    environment = helper.clean_environment()
-    environment["PYTHONDONTWRITEBYTECODE"] = "1"
+    home, temporary = installation / "home", installation / "tmp"
+    home.mkdir(mode=0o700)
+    temporary.mkdir(mode=0o700)
+    environment = wheel_environment(sys.executable, home, temporary)
     command = [sys.executable, "-I", "-B", str(Path(__file__).resolve()), "wheel-child",
         "--hepta", str(hepta), "--source-snapshot", str(output / "hepta-source-before.json"),
         "--output", str(installation), "--bundle", str(stage.root / "native/native-helpers.json"),
@@ -502,10 +611,13 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, solver, ou
     hepta_after = source_snapshot(hepta, HEPTA_SOURCE)
     require(canonical(runtime_after) == canonical(runtime_before)
             and canonical(hepta_after) == canonical(hepta_before), "source pair changed during packaging")
+    recheck_author_absence(hepta, author_manifest)
     for name in BINARIES:
         require(canonical(capture(unpacked_runtime / "bin" / name)[1]) == canonical(build["binaries"][name]), "qualified Runtime binary changed")
     require(capture(common / "report.json", maximum=64 << 20)[0] == report_raw
-            and capture(cold_path, maximum=4 << 20)[0] == cold_raw, "original qualification reports changed")
+            and capture(cold_path, maximum=4 << 20)[0] == cold_raw
+            and capture(author / "REPORT.json", maximum=16 << 20)[0] == author_raw,
+            "original qualification reports changed")
     return stage.finish(output, {
         "schema": SCHEMA, "status": "SOURCE_PAIR_AND_INSTALLED_DISCOVERY_PASS",
         "sources": {"runtime": {key: runtime_before[key] for key in ("commit", "tree")},
@@ -513,7 +625,9 @@ def package_pair(runtime, hepta, unpacked_runtime, common, cold_path, solver, ou
         "target": "linux-x86_64-lp64", "runtime_build": build, "catalog_sha256": CATALOG_SHA256,
         "hia_tool_count": 12, "source_mcp_report_sha256": sha256(report_raw), "cold_report_sha256": sha256(cold_raw),
         "native_components": components, "installed_discovery": installed,
+        "current_author_source_replay": {**author_binding, "report_sha256": sha256(author_raw)},
         "scope": {"same_binary_source_MCP_verified": True, "same_source_cold_rebuild_verified": True,
+                  "current_author_source_contract_verified": True, "complete_current_author_source_replay_verified": True,
                   "relocatable_native_component_bytes_packaged": True, "installed_fresh_process_discovery_verified": True,
                   "installed_cold_rebuild_verified": False, "installed_MCP_verified": False,
                   "complete_pipeline_or_Typed_combined_profile_verified": False,
@@ -574,7 +688,7 @@ def main(argv=None):
         unpack.add_argument("--" + name, type=Path, required=True)
     unpack.add_argument("--expected-runtime-source", required=True)
     pair = commands.add_parser("package-pair")
-    for name in ("runtime-source", "hepta", "unpacked-runtime", "common", "cold-report", "solver-wheel", "output"):
+    for name in ("runtime-source", "hepta", "unpacked-runtime", "common", "cold-report", "author-report", "solver-wheel", "output"):
         pair.add_argument("--" + name, type=Path, required=True)
     pair.add_argument("--expected-runtime-source", required=True)
     child = commands.add_parser("wheel-child")
@@ -589,7 +703,8 @@ def main(argv=None):
         result = {"schema": "hepta.runtime.private-wheel-installation.v1", "status": "PASS"}
     else:
         result = package_pair(args.runtime_source.resolve(), args.hepta.resolve(), args.unpacked_runtime.resolve(),
-            args.common.resolve(), args.cold_report.resolve(), args.solver_wheel.resolve(), args.output.absolute(), args.expected_runtime_source)
+            args.common.resolve(), args.cold_report.resolve(), args.author_report.resolve(), args.solver_wheel.resolve(),
+            args.output.absolute(), args.expected_runtime_source)
     print(json.dumps({"schema": result["schema"], "status": result.get("status", "PASS")}, sort_keys=True))
     return 0
 
