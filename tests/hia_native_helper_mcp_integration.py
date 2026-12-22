@@ -29,6 +29,7 @@ from contextlib import ExitStack
 from hashlib import sha1, sha256
 from importlib.machinery import PathFinder
 from importlib.util import module_from_spec
+from importlib.util import spec_from_file_location
 import json
 import os
 from pathlib import Path
@@ -1674,6 +1675,28 @@ NATIVE_ASSEMBLY_SELECTOR = "HEPTA_HIA_ASSEMBLY_CORE_MANIFEST"
 NATIVE_ASSEMBLY_SOURCE = "examples/hia_bootstrap/assembly_core_frontend.hepta"
 NATIVE_ASSEMBLY_RENDERER_SELECTOR = "HEPTA_HIA_ASSEMBLY_RENDERER_MANIFEST"
 NATIVE_ASSEMBLY_RENDERER_SOURCE = "examples/hia_bootstrap/assembly_renderer.hepta"
+
+
+def load_reviewed_assembly_handoff(runtime_source):
+    """Compile only current Git-admitted qualifier bytes, without reading caches."""
+    modules = []
+    for name in ("hia_assembly_pipeline_handoff", "hia_complete_pipeline_object_consumer"):
+        path = runtime_source / "tests" / (name + ".py")
+        require(path.resolve(strict=True) == path and path.is_file(), "original handoff support path required")
+        raw = path.read_bytes()
+        relative = path.relative_to(runtime_source).as_posix()
+        tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+            "ls-tree", "-z", "HEAD", "--", relative], timeout=10)
+        blob = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+        require(tree in {(mode + " blob " + blob + "\t" + relative + "\0").encode()
+                         for mode in ("100644", "100755")}, "handoff support differs from current Git")
+        spec = spec_from_file_location(name, path)
+        module = module_from_spec(spec)
+        exec(compile(raw, str(path), "exec"), module.__dict__)
+        modules.append(module)
+    return tuple(modules)
+
+
 NATIVE_ASSEMBLY_CASES = (
     ("hia-asm.v1", """hia-asm.v1 hepta.hia.program.v6 sums
 exports(total)
@@ -4507,6 +4530,8 @@ def main(argv=None):
                         help="Also select the cold-built native v1/v2 syntax and source-position owner")
     parser.add_argument("--native-assembly-renderer", action="store_true",
                         help="Also select the distinct cold-built native assembly presentation owner")
+    parser.add_argument("--write-reviewed-core-handoff", action="store_true",
+                        help="Retain a fresh v2/Core-v8 fixture for a separate source-pipeline MCP qualifier")
     parser.add_argument("--native-slot-status", action="store_true",
                         help="Also qualify keyed slot snapshots through the actual native journal and slot ledger")
     parser.add_argument("--selfhost-object-producer", action="store_true",
@@ -4534,6 +4559,8 @@ def main(argv=None):
     typed_selection = typed_workspace_selection(args)
     require(not args.native_assembly_renderer or args.native_assembly_core,
             "native assembly renderer qualification retains the explicit native parser scenario")
+    require(not args.write_reviewed_core_handoff or args.native_assembly_core and args.native_assembly_renderer,
+            "reviewed handoff requires both original native assembly selections")
     require(not args.selfhost_scalar_leaf_execution or args.selfhost_scalar_shared_execution,
             "native leaf qualification retains every original object/shared/execution control")
     require(not args.selfhost_scalar_shared_execution or args.selfhost_scalar_shared_producer,
@@ -4589,6 +4616,7 @@ def main(argv=None):
     config_path = None
     assembly_component = None
     renderer_component = None
+    reviewed_handoff = None
     cleanup_errors = []
     started = time.monotonic_ns()
     env = clean_environment()
@@ -4803,6 +4831,49 @@ def main(argv=None):
                 report["checks"]["ordinary_mcp_native_assembly_renderer_discovery_roundtrip"] = True
             report["native_assembly_scene"] = assembly_scene
             report["checks"]["ordinary_mcp_native_v1_v2_core_positions_and_refusals"] = True
+            save()
+
+        if args.write_reviewed_core_handoff:
+            handoff_module, reviewed_consumer = load_reviewed_assembly_handoff(runtime_source)
+            from hepta.hia_agent_assembly import assemble_program_with_map
+            expected_core = reviewed_consumer.encoded(reviewed_consumer.fixture())
+            first_start = len(client.records)
+            first_session = Session(client, prefix=campaign["request_prefix"] + "-reviewed-handoff")
+            refs, members, first_call = handoff_module.collect_first(first_session,
+                call_start=first_start, reviewed_cases=reviewed_consumer.CASES, expected_core=expected_core)
+            directory_name = "reviewed-handoff-original-worker"
+            first_worker = retain_selected_worker_report(transport, config, first_call, pins,
+                output, journal, directory_name=directory_name)
+            for stream in ("stdout", "stderr"):
+                members["worker." + stream] = (output / directory_name /
+                    first_worker["capture"]["streams"][stream]["path"]).read_bytes()
+            members["bundle.json"] = bundle.read_bytes()
+            members["parser-manifest.json"] = Path(assembly_component["manifest_path"]).read_bytes()
+            members["renderer-manifest.json"] = Path(renderer_component["manifest_path"]).read_bytes()
+            inventory = job_ids(transport, journal)
+            same_process = client.call(first_call["tool"], first_call["arguments"])
+            require(same_process == first_call["response"] and job_ids(transport, journal) == inventory,
+                    "reviewed handoff replay changed the original request or owner")
+            close_transport()
+            transport = open_transport(config_path)
+            restarted = client.call(first_call["tool"], first_call["arguments"])
+            restart_status = generic_call(transport, "process_status",
+                {"host": "loopback", "job_id": first_worker["owner"]["id"]}, journal)
+            origins = handoff_module.origin_binding(report, cold_raw=args.cold_report.read_bytes(),
+                native_sources={name: (hepta / name).read_bytes()
+                                for name in handoff_module.NATIVE_SOURCES.values()})
+            header = {"schema": handoff_module.SCHEMA, "scope": handoff_module.SCOPE, "origins": origins,
+                "artifacts": refs, "first": {"profile": copy.deepcopy(config["hia_worker"]),
+                    "installation": pins, "components": {NATIVE_ASSEMBLY_SELECTOR: assembly_component,
+                        NATIVE_ASSEMBLY_RENDERER_SELECTOR: renderer_component}, "call": first_call,
+                    "owner": first_worker["owner"], "terminal": first_worker["status"],
+                    "restart_terminal": restart_status, "capture": first_worker["capture"],
+                    "replay": {"same_process": same_process, "after_restart": restarted},
+                    "inventory_before": inventory, "inventory_after": job_ids(transport, journal)}}
+            reviewed_handoff = handoff_module.seal(output / "reviewed-assembly-handoff", header, members,
+                expected_origins=origins, expected_core=expected_core, assemble_with_map=assemble_program_with_map)
+            report["reviewed_assembly_handoff"] = reviewed_handoff.summary()
+            report["checks"]["separate_reviewed_v2_Core_v8_source_map_and_original_worker_handoff"] = True
             save()
 
         original = next(row for row in client.records if row["tool"] == "hia_artifact"
@@ -7515,6 +7586,9 @@ def main(argv=None):
             "hepta": source_identity(hepta, args.expected_hepta_source)}
         require(report["sources_after"] == report["sources"], "candidate source identity drifted")
         report["checks"]["fixed_candidate_source_preserved"] = True
+        if reviewed_handoff is not None:
+            reviewed_handoff.check_preserved()
+            report["checks"]["read_only_reviewed_handoff_preserved"] = True
         report["status"] = "PASS"
     except BaseException as exc:
         report["status"] = "HOLD"

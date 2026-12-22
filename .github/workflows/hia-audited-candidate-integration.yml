@@ -19,6 +19,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/hia_assembly_pipeline_handoff.py'
+      - 'tests/test_hia_assembly_pipeline_handoff.py'
+      - 'docs/HIA_ASSEMBLY_PIPELINE_HANDOFF.md'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
@@ -44,6 +47,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/hia_assembly_pipeline_handoff.py'
+      - 'tests/test_hia_assembly_pipeline_handoff.py'
+      - 'docs/HIA_ASSEMBLY_PIPELINE_HANDOFF.md'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
@@ -165,6 +171,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/test_hia_complete_pipeline_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/complete-pipeline-controls.log"
+          python -I -B tests/test_hia_assembly_pipeline_handoff.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/assembly-pipeline-handoff-controls.log"
           python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/existing-dev-ssh-controls.log"
           python -I -B - <<'PY' 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/object-consumer-controls.log"
           import sys, unittest
@@ -344,6 +351,7 @@ jobs:
           python -I -B tests/hia_native_helper_mcp_integration.py \
             --native-assembly-core \
             --native-assembly-renderer \
+            --write-reviewed-core-handoff \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
@@ -362,6 +370,62 @@ jobs:
             --hosted-arm64-native-core-owners \
             --hosted-arm64-native-json-core-owners \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
+
+      - name: Hand original native assembly Core to a separate complete-pipeline MCP consumer
+        id: assembly_pipeline_handoff
+        if: ${{ matrix.route == 'native' && !cancelled() && steps.integration.outcome == 'success' && steps.complete_pipeline_controls.outcome == 'success' && steps.cold.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          handoff_sha256=$(python -I -B - <<'PY'
+          from hashlib import sha256
+          from pathlib import Path
+          import json, os, re
+          root = Path(os.environ["RUNNER_TEMP"])
+          report = json.loads((root / "hia-common-native/report.json").read_bytes())
+          original = root / "hia-common-native/reviewed-assembly-handoff/manifest.json"
+          handoff = report["reviewed_assembly_handoff"]
+          assert report["status"] == "PASS" and handoff["manifest"] == str(original)
+          assert re.fullmatch(r"[0-9a-f]{64}", handoff["sha256"])
+          assert handoff["sha256"] == sha256(original.read_bytes()).hexdigest()
+          print(handoff["sha256"])
+          PY
+          )
+          python -I -B tests/hia_complete_pipeline_mcp_integration.py \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
+            --output "$RUNNER_TEMP/hia-assembly-pipeline-mcp" \
+            --assembly-core-handoff "$RUNNER_TEMP/hia-common-native/reviewed-assembly-handoff/manifest.json" \
+            --expected-assembly-core-handoff-sha256 "$handoff_sha256" \
+            --execute-reviewed-object \
+            --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/assembly-pipeline-handoff.log"
+          python -I -B - <<'PY'
+          from pathlib import Path
+          from types import SimpleNamespace
+          import hashlib, json, os
+          root, source = Path(os.environ["RUNNER_TEMP"]), Path.cwd()
+          loaded = {}
+          for name in ("hia_assembly_pipeline_handoff", "hia_complete_pipeline_object_consumer"):
+              path = source / "tests" / (name + ".py")
+              namespace = {"__file__": str(path), "__name__": name}
+              exec(compile(path.read_bytes(), str(path), "exec"), namespace)
+              loaded[name] = SimpleNamespace(**namespace)
+          route = loaded["hia_assembly_pipeline_handoff"]
+          original = [(root / name / "report.json").read_bytes()
+                      for name in ("hia-common-native", "hia-assembly-pipeline-mcp")]
+          observed = route.observe_completed_qualifiers(*(route.decoded(raw) for raw in original),
+              runtime_source=os.environ["RUNTIME_SOURCE_SHA"], hepta_source=os.environ["HEPTA_SOURCE_SHA"],
+              reviewed_cases=loaded["hia_complete_pipeline_object_consumer"].CASES)
+          observed["original_report_sha256"] = [hashlib.sha256(raw).hexdigest() for raw in original]
+          (root / "hia-common-stage/assembly-pipeline-handoff-observation.json").write_bytes(route.encoded(observed) + b"\n")
+          print(json.dumps(observed, sort_keys=True))
+          PY
 
       - name: Complete source pipeline through actual MCP and original SSH owners
         id: complete_pipeline_mcp
@@ -422,6 +486,7 @@ jobs:
           COLD_OUTCOME: ${{ steps.cold.outcome }}
           LANGUAGE_OUTCOME: ${{ steps.language.outcome }}
           INTEGRATION_OUTCOME: ${{ steps.integration.outcome }}
+          ASSEMBLY_HANDOFF_OUTCOME: ${{ steps.assembly_pipeline_handoff.outcome }}
           SOURCE_CONTROLS_OUTCOME: ${{ steps.source_controls.outcome }}
           TYPED_INSTALLED_OUTCOME: ${{ steps.typed_installed.outcome }}
           TYPED_AGENT_OUTCOME: ${{ steps.typed_agent.outcome }}
@@ -438,7 +503,7 @@ jobs:
           path = Path(os.environ["RUNNER_TEMP"]) / "hia-common-stage"
           path.mkdir(exist_ok=True)
           outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
-                      ("BUILD", "COLD", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS")}
+                      ("BUILD", "COLD", "LANGUAGE", "INTEGRATION", "SOURCE_CONTROLS", "ASSEMBLY_HANDOFF")}
           typed_outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
                             ("TYPED_INSTALLED", "TYPED_AGENT", "TYPED_SELECTION")}
           pipeline_outcomes = {name.lower(): os.environ[name + "_OUTCOME"] for name in
@@ -465,13 +530,23 @@ jobs:
                   consumer_observation["read_error"] = {"type": type(error).__name__, "message": str(error)}
           route = os.environ["QUALIFICATION_ROUTE"]
           assert route in {"native", "complete-pipeline"}, "unknown original route"
-          selected = ("integration",) if route == "native" else (
+          selected = ("integration", "assembly_handoff") if route == "native" else (
               "complete_pipeline_mcp", "complete_pipeline_object_consumer")
-          omitted = ("complete_pipeline_mcp", "complete_pipeline_object_consumer") if route == "native" else ("integration",)
+          omitted = ("complete_pipeline_mcp", "complete_pipeline_object_consumer") if route == "native" else ("integration", "assembly_handoff")
           all_outcomes = {**outcomes, **typed_outcomes, **pipeline_outcomes}
           required = {name: value for name, value in all_outcomes.items() if name not in omitted}
           route_passed = (all(value == "success" for value in required.values())
                           and all(all_outcomes[name] == "skipped" for name in omitted))
+          handoff_observation = None
+          if route == "native":
+              try:
+                  handoff_raw = (path / "assembly-pipeline-handoff-observation.json").read_bytes()
+                  handoff_observation = json.loads(handoff_raw)
+                  route_passed = (route_passed and handoff_observation.get("status") == "PASS"
+                                  and handoff_observation.get("schema") == "hepta.runtime.assembly-pipeline-handoff.v1.qualification-observation")
+              except Exception as error:
+                  handoff_observation = {"read_error": {"type": type(error).__name__, "message": str(error)}}
+                  route_passed = False
           report = {"schema": "hepta.runtime.common-candidate-route-stages.v2",
                     "status": "PASS" if route_passed else "HOLD",
                     "qualification_scope": "one_original_route_on_an_independent_runner",
@@ -489,6 +564,7 @@ jobs:
                     "complete_pipeline_generated_object_executed_scope": "source_producer_only",
                     "external_object_consumer_profile": "hepta.runtime.complete-pipeline-object-consumer.v1",
                     "external_object_consumer_observation": consumer_observation,
+                    "assembly_pipeline_handoff_observation": handoff_observation,
                     "typed_profile": "hepta.hia.agent.typed-scalar-workspace-elf.v1",
                     "typed_target_execution_requested": False,
                     "typed_failure_does_not_suppress_original_provider_diagnostics": True,
@@ -496,6 +572,7 @@ jobs:
                     "production_activated": False, "whole_worker_native": False,
                     "cold_failure_does_not_suppress_independent_provider_tests": True}
           (path / "stage-outcomes.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
+          raise SystemExit(0 if route_passed else 1)
           PY
 
       - name: Retain raw qualification reports, source exports and MCP records
@@ -511,6 +588,7 @@ jobs:
             ${{ runner.temp }}/hia-common-language.assertions.json
             ${{ runner.temp }}/hia-common-language.evidence/
             ${{ runner.temp }}/hia-common-native/
+            ${{ runner.temp }}/hia-assembly-pipeline-mcp/
             ${{ runner.temp }}/hia-typed-workspace-installed/
             ${{ runner.temp }}/hia-typed-workspace-agent/
             ${{ runner.temp }}/hia-complete-pipeline-api/
