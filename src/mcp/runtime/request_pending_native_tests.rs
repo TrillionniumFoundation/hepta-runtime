@@ -59,7 +59,9 @@ fn linked_image_matches_every_original_rust_response() {
 		let size = u32::from_le_bytes(INPUT[at..at + 4].try_into().unwrap()) as usize;
 		at += 4;
 		assert!(matches!(size, 32 | 576));
+		let calls = call_count();
 		let observed = invoke(&INPUT[at..at + size]).unwrap();
+		assert_eq!(call_count(), calls + 1);
 		assert_eq!(observed, EXPECTED[cases * 64..(cases + 1) * 64]);
 		at += size;
 		cases += 1;
@@ -106,6 +108,16 @@ fn linked_image_retains_all_original_abi_refusals() {
 	assert_eq!(controls.len(), 32);
 	for (input, capacity, expected) in controls {
 		let before = input.clone();
+		// The wrapper owns a fixed 64-byte output, so its refusal checks apply
+		// to malformed-source controls rather than the six caller capacities.
+		if expected == u32::MAX {
+			let calls = call_count();
+			assert_eq!(
+				invoke(&input).unwrap_err().to_string(),
+				"HIA pending policy refused its typed input or changed its private ABI"
+			);
+			assert_eq!(call_count(), calls + 1);
+		}
 		let mut output = vec![0xa5; capacity];
 		let mut workspace = [0x5a; 31];
 		// The fixed image is admitted above; empty buffers have zero capacities.
@@ -123,6 +135,29 @@ fn linked_image_retains_all_original_abi_refusals() {
 		assert_eq!(input, before);
 		assert_eq!(output, vec![0xa5; capacity]);
 		assert_eq!(workspace, [0x5a; 31]);
+	}
+}
+
+#[test]
+fn typed_preflight_refusals_do_not_enter_native_or_change_the_view() {
+	let original = original_entry();
+	let key = id(&original.record.request_id).unwrap();
+	let mut invalid_tool = original.clone();
+	invalid_tool.record.tool_name.clear();
+	let mut invalid_request = original.clone();
+	invalid_request.record.request_id = "short".into();
+	let mut invalid_owner = original.clone();
+	invalid_owner.record.owner = "short".into();
+	for malformed in [invalid_tool, invalid_request, invalid_owner] {
+		for (entry, old) in [(&malformed, None), (&original, Some(&malformed))] {
+			assert!(!supports(entry, old));
+			let mut view = PendingView::default();
+			let calls = call_count();
+			assert!(apply(&mut view, &key, entry, old).is_err());
+			assert_eq!(call_count(), calls);
+			assert!(view.entries.is_empty());
+			assert!(view.delta.is_empty());
+		}
 	}
 }
 
