@@ -19,6 +19,8 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/hia_ssh_observation_profile.py'
+      - 'tests/test_hia_ssh_observation_profile.py'
       - 'tests/hia_assembly_pipeline_handoff.py'
       - 'tests/test_hia_assembly_pipeline_handoff.py'
       - 'docs/HIA_ASSEMBLY_PIPELINE_HANDOFF.md'
@@ -49,6 +51,8 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/hia_ssh_observation_profile.py'
+      - 'tests/test_hia_ssh_observation_profile.py'
       - 'tests/hia_assembly_pipeline_handoff.py'
       - 'tests/test_hia_assembly_pipeline_handoff.py'
       - 'docs/HIA_ASSEMBLY_PIPELINE_HANDOFF.md'
@@ -176,6 +180,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
+          python -I -B tests/test_hia_ssh_observation_profile.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/observation-profile-controls.log"
 
       - name: Preserve complete source-pipeline custody and refusal controls
         id: complete_pipeline_controls
@@ -383,6 +388,7 @@ jobs:
             --hosted-arm64-native-owners \
             --hosted-arm64-native-core-owners \
             --hosted-arm64-native-json-core-owners \
+            --disposable-observation-pool \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Hand original native assembly Core to a separate complete-pipeline MCP consumer

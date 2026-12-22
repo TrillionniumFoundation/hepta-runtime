@@ -14,6 +14,8 @@ on:
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_ssh_observation_profile.py'
+      - 'tests/test_hia_ssh_observation_profile.py'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
       - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
@@ -31,6 +33,8 @@ on:
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_ssh_observation_profile.py'
+      - 'tests/test_hia_ssh_observation_profile.py'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
       - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
@@ -137,6 +141,7 @@ jobs:
           python -I -B tests/test_hia_arm64_subject_export.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/original-export-controls.log"
           python -I -B tests/test_hia_arm64_github_qualification.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/transfer-controls.log"
           python -I -B tests/test_hia_arm64_producer_retention.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/original-capture-controls.log"
+          python -I -B tests/test_hia_ssh_observation_profile.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/observation-profile-controls.log"
 
       - name: Build exact current release Runtime with pinned toolchain
         run: |
@@ -173,6 +178,7 @@ jobs:
             --cold-report "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" \
             --expected-cold-report-sha256 "$cold_sha" \
             --allow-disposable-sshd \
+            --disposable-observation-pool \
             --output "$RUNNER_TEMP/hia-arm-export" \
             2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/export.log"
 
@@ -240,6 +246,8 @@ jobs:
             ${{ runner.temp }}/hia-arm-linux-evidence/*.txt
             ${{ runner.temp }}/hia-arm-linux-evidence/*.sha256
             ${{ runner.temp }}/hia-arm-export/report.json
+            ${{ runner.temp }}/hia-arm-export/observation-ssh
+            ${{ runner.temp }}/hia-arm-export/requests/*.json
             ${{ runner.temp }}/hia-arm-owner-diagnostics
             ${{ runner.temp }}/hia-arm-original-captures
           if-no-files-found: warn
