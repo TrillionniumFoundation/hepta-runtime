@@ -2576,6 +2576,9 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 	if let Some(prepared) = legacy_observation::prepare(config, tool, &arguments, workdir)? {
 		return legacy_observation::observe(prepared).await;
 	}
+	if config.hia_native_read.is_some() {
+		return super::hia_native_read_provider::execute(tool, arguments, config).await;
+	}
 	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
 	});
@@ -2596,6 +2599,19 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 		return admission_failure(tool, &arguments, config, &error);
 	}
 	execute_selected(tool, arguments, workdir, config, held).await
+}
+
+pub(super) fn tool_enabled(config: &RuntimeConfig, tool: &str) -> bool {
+	if !hia_contract::TOOLS.contains(&tool) {
+		return false;
+	}
+	match (&config.hia_worker, &config.hia_native_read) {
+		(Some(_), None) => true,
+		(None, Some(_)) => {
+			super::hia_native_read_contract::NativeReadSubjectV2::admit_tool(tool).is_ok()
+		}
+		_ => false,
+	}
 }
 
 #[cfg(test)]

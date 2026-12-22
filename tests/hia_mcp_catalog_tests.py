@@ -126,8 +126,63 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
-    def _without_module_workspace(self, actual):
+    def _without_arm64_v4_owner(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] in {"hia_verify", "hia_emit"}:
+            result = actual["outputSchema"]["properties"]["result"]
+            branches = (result, result["allOf"][0]["else"],
+                        result["allOf"][0]["else"]["allOf"][0]["else"])
+            previous = ["hepta.hia.program.arm64-scalar-hia-lowering-object.v" + str(i)
+                        for i in (1, 2, 3)]
+            for branch in branches:
+                profiles = branch["properties"]["hosted_scalar_object_owner_profile"]["enum"]
+                self.assertEqual(profiles, [*previous,
+                    "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"])
+                profiles.pop()
+        return actual
+
+    def test_arm64_v4_owner_changes_only_six_current_output_enums(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_b23_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451356)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee")
+        prior = json.loads(raw)["tools"]
+        current = registered_tools()
+        self.assertEqual([tool["name"] for tool in current], [tool["name"] for tool in prior])
+        self.assertEqual(len(current), 12)
+        for actual, original in zip(current, prior, strict=True):
+            with self.subTest(tool=actual["name"]):
+                self.assertEqual(canonical(actual["inputSchema"]), canonical(original["inputSchema"]))
+                restored = self._without_arm64_v4_owner(actual)
+                restored.pop("title")
+                self.assertEqual(canonical(restored), canonical(original))
+
+    def test_arm64_v4_enum_drift_is_rejected_in_every_result_branch(self):
+        for name in ("hia_verify", "hia_emit"):
+            for branch_index in range(3):
+                for mutation in ("missing", "wrong_version", "wrong_type", "duplicate"):
+                    actual = registered_tools()
+                    tool = next(tool for tool in actual if tool["name"] == name)
+                    result = tool["outputSchema"]["properties"]["result"]
+                    branches = (result, result["allOf"][0]["else"],
+                                result["allOf"][0]["else"]["allOf"][0]["else"])
+                    profiles = branches[branch_index]["properties"][
+                        "hosted_scalar_object_owner_profile"]["enum"]
+                    if mutation == "missing":
+                        profiles.pop()
+                    elif mutation == "wrong_version":
+                        profiles[-1] = "hepta.hia.program.arm64-scalar-hia-lowering-object.v5"
+                    elif mutation == "wrong_type":
+                        profiles[-1] = True
+                    else:
+                        profiles.append(profiles[-1])
+                    with self.subTest(tool=name, branch=branch_index, mutation=mutation):
+                        with self.assertRaisesRegex(ValueError, name):
+                            verify_native({"tools": actual})
+
+    def _without_module_workspace(self, actual):
+        actual = self._without_arm64_v4_owner(actual)
         if actual["name"] == "hia_candidate":
             formats = actual["inputSchema"]["properties"]["change"]["oneOf"][0][
                 "properties"]["format"]["enum"]
@@ -319,9 +374,10 @@ class BuildContractProfileTests(unittest.TestCase):
         # The current family adds the keyed slot snapshot and the explicit
         # scoped scalar-call checker method to its reviewed output schema.
         # Only the current ordinary import admits explicit hia-asm.v2 and module-workspace-json.v1.
+        # The current output admits the explicit v4 ARM64 owner profile.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee",
+            "default": "6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

@@ -4089,13 +4089,13 @@ impl ServerHandler for OctofsServer {
 		let visible = known.is_some()
 			&& (!request.name.starts_with("hia_")
 				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
-					&& runtime::config::maybe_runtime_config()
-						.is_some_and(|config| config.hia_worker.is_some())))
-			&& if enabled {
-				request.name.as_ref() != "shell"
-			} else {
-				!RUNTIME_TOOL_NAMES.contains(&request.name.as_ref())
-			};
+					&& runtime::config::maybe_runtime_config().is_some_and(|config| {
+						hia_provider::tool_enabled(config, request.name.as_ref())
+					}))) && if enabled {
+			request.name.as_ref() != "shell"
+		} else {
+			!RUNTIME_TOOL_NAMES.contains(&request.name.as_ref())
+		};
 		let readonly = known
 			.and_then(|tool| tool.annotations.as_ref())
 			.and_then(|hints| hints.read_only_hint)
@@ -4278,9 +4278,9 @@ impl ServerHandler for OctofsServer {
 			.filter(|tool| {
 				if tool.name.starts_with("hia_")
 					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
-						|| runtime::config::maybe_runtime_config()
-							.is_none_or(|config| config.hia_worker.is_none()))
-				{
+						|| runtime::config::maybe_runtime_config().is_none_or(|config| {
+							!hia_provider::tool_enabled(config, tool.name.as_ref())
+						})) {
 					return false;
 				}
 				if tool.name.starts_with("rea_static_")

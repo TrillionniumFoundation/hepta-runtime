@@ -6,6 +6,7 @@
 //! This operator-only development profile never changes an existing owner's
 //! selection. A missing original observer is a HOLD, not a new capture or launch.
 use super::config::{ExecutionMode, HostConfig, Platform, RuntimeConfig};
+use super::hia_release_binding::{OriginalReleaseOwner, ReleaseVersion};
 use super::hia_release_ledger::PinnedFile;
 use crate::mcp::hia_contract::sha256;
 use crate::mcp::hia_worker_release::canonical_lf;
@@ -169,6 +170,15 @@ impl OperatorProfile {
 			self.profile.manager_scope(),
 			super::ssh::observation_pool_requested(),
 		)?;
+		if let Some(worker) = &config.hia_native_read {
+			super::hia_native_read_release::validate_config(config)?;
+			pin(&self.manifest_sha256)?;
+			return permitted(
+				config.host(&worker.host)?,
+				&self.manifest,
+				&worker.state_root,
+			);
+		}
 		let worker = config
 			.hia_worker
 			.as_ref()
@@ -245,11 +255,31 @@ impl Capture {
 		ledger: &super::hia_release_ledger::LedgerCapture,
 	) -> Result<()> {
 		let host = config.host(&worker.host)?;
+		self.validate_policy(
+			host,
+			&worker.state_root,
+			&ledger.configuration()?.journal_root,
+		)
+	}
+
+	pub(crate) fn validate_native_read_admission_policy(
+		&self,
+		config: &RuntimeConfig,
+		worker: &crate::mcp::hia_native_read_contract::NativeReadProfile,
+		ledger: &super::hia_release_ledger::LedgerCapture,
+	) -> Result<()> {
+		self.validate_policy(
+			config.host(&worker.host)?,
+			&worker.state_root,
+			&ledger.configuration_native_read()?.journal_root,
+		)
+	}
+
+	fn validate_policy(&self, host: &HostConfig, state_root: &str, journal: &str) -> Result<()> {
 		if host.platform != Platform::Linux || host.execution_mode != ExecutionMode::Operator {
 			bail!("original terminal custody host lane differs");
 		}
 		let value = self.configuration()?;
-		let journal = ledger.configuration()?.journal_root;
 		for path in [
 			&self.selection.manifest,
 			&value.policy_source.path,
@@ -261,8 +291,8 @@ impl Capture {
 		.into_iter()
 		.chain(value.manager_installation.iter().map(|row| &row.path))
 		{
-			permitted(host, path, &worker.state_root)?;
-			if Path::new(path).starts_with(&journal) {
+			permitted(host, path, state_root)?;
+			if Path::new(path).starts_with(journal) {
 				bail!("terminal immutable input overlaps its mutable original release journal");
 			}
 		}
@@ -304,6 +334,36 @@ pub(crate) async fn capture(
 	Ok(Some(result))
 }
 
+pub(crate) async fn capture_native_read(
+	config: &RuntimeConfig,
+	worker: &crate::mcp::hia_native_read_contract::NativeReadProfile,
+	ledger: &super::hia_release_ledger::LedgerCapture,
+) -> Result<Option<Capture>> {
+	let Some(selection) = config.hia_worker_terminal.as_ref() else {
+		return Ok(None);
+	};
+	selection.validate(config)?;
+	#[derive(Deserialize)]
+	#[serde(deny_unknown_fields)]
+	struct Captured {
+		config_json: String,
+	}
+	let response: Captured = super::ssh::run_isolated_python_json(
+		config.host(&worker.host)?,
+		CAPTURE_SOURCE,
+		&serde_json::json!({"operation":"capture_config",
+			"path":selection.manifest,"sha256":selection.manifest_sha256}),
+		Duration::from_secs(worker.limits.wall_seconds.min(15)),
+	)
+	.await?;
+	let result = Capture {
+		selection: selection.clone(),
+		manifest_json: response.config_json,
+	};
+	result.validate_native_read_admission_policy(config, worker, ledger)?;
+	Ok(Some(result))
+}
+
 pub(crate) fn source_bundle() -> serde_json::Value {
 	serde_json::json!({
 		"protocol":include_str!("../../../hia/authoring/worker_terminal_failure_v1/protocol.py"),
@@ -326,6 +386,22 @@ pub(crate) fn source_bundle_for(terminal: &Capture) -> serde_json::Value {
 		));
 	}
 	sources
+}
+
+pub(crate) fn source_bundle_for_version(
+	terminal: &Capture,
+	version: ReleaseVersion,
+) -> Result<serde_json::Value> {
+	let mut sources = source_bundle_for(terminal);
+	if version == ReleaseVersion::NativeReadV2 {
+		sources["capture"] = serde_json::json!(super::hia_native_read_sources::ledger_transport()?);
+		sources["terminal"] =
+			serde_json::json!(super::hia_native_read_sources::release_terminal()?);
+		sources["custody"] = serde_json::json!(super::hia_native_read_sources::custody(
+			terminal.selection.profile.manager_scope().is_some()
+		)?);
+	}
+	Ok(sources)
 }
 
 pub(crate) fn manager_launch_code(source: &str) -> Result<String> {
@@ -374,25 +450,23 @@ fn manager_code_argument(source: String) -> Result<String> {
 }
 
 pub(super) fn envelope(
-	owner: &super::hia_release_owner::FrozenOwner,
+	owner: &impl OriginalReleaseOwner,
 	bindings: &super::hia_release_terminal::Bindings,
 ) -> Result<serde_json::Value> {
 	let terminal = owner
-		.terminal
-		.as_ref()
+		.terminal()
 		.context("original terminal selection is absent")?;
 	terminal.configuration()?;
 	let seconds = owner
-		.prepared
-		.params
+		.params()
 		.timeout_seconds
 		.context("original terminal Worker requires a finite process lifetime")?;
 	if !(1..=86340).contains(&seconds) {
 		bail!("original terminal Worker lifetime exceeds the bounded development profile");
 	}
 	Ok(serde_json::json!({
-		"schema":REQUEST_SCHEMA,"bindings":bindings,"ledger":owner.ledger,"terminal":terminal,
-		"timeout_seconds":owner.prepared.profile.timeout_seconds.min(15),
+		"schema":REQUEST_SCHEMA,"bindings":bindings,"ledger":owner.ledger(),"terminal":terminal,
+		"timeout_seconds":owner.helper_timeout_seconds(),
 		"custody_seconds":seconds+60,
 	}))
 }
@@ -436,7 +510,7 @@ struct Receipt {
 }
 
 pub(super) async fn invoke(
-	owner: &super::hia_release_owner::FrozenOwner,
+	owner: &impl OriginalReleaseOwner,
 	bindings: &super::hia_release_terminal::Bindings,
 	host: &HostConfig,
 	deadline: tokio::time::Instant,
@@ -448,10 +522,9 @@ pub(super) async fn invoke(
 	// exceed the kernel per-argument limit even when the request is bounded.
 	let code = "import json,sys,time\nsys.dont_write_bytecode=True\nx=json.load(sys.stdin)\nSOURCES=x['sources']\nexec(compile(SOURCES['custody'],'<compiled-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\nsetup(SOURCES)\nq=x['query']\nresult=contact(q,'consume',time.monotonic()+q['timeout_seconds'])\nprint(json.dumps(result,sort_keys=True,ensure_ascii=False,separators=(',',':')))\n";
 	let terminal = owner
-		.terminal
-		.as_ref()
+		.terminal()
 		.context("original terminal selection is absent")?;
-	let transport = serde_json::json!({"sources": source_bundle_for(terminal), "query": q});
+	let transport = serde_json::json!({"sources": source_bundle_for_version(terminal, owner.version())?, "query": q});
 	let remaining = deadline
 		.checked_duration_since(tokio::time::Instant::now())
 		.context("original custody deadline expired")?;
@@ -461,7 +534,7 @@ pub(super) async fn invoke(
 		bail!("original custody acknowledgement deadline expired");
 	}
 	let r: Receipt = serde_json::from_value(output)?;
-	let config = owner.ledger.configuration()?;
+	let config = owner.ledger_configuration()?;
 	let modules: std::collections::BTreeMap<_, _> = config
 		.modules
 		.iter()
@@ -479,7 +552,7 @@ pub(super) async fn invoke(
 		|| r.retained_lease.state != 3
 		|| r.retained_lease.receipt != r.proof_sha256
 		|| r.query_sha256 != query_sha256
-		|| r.config_sha256 != owner.ledger.config_sha256
+		|| r.config_sha256 != owner.ledger().config_sha256
 		|| r.ledger_source_sha256 != config.policy_source.sha256
 		|| r.ledger_image_sha256 != config.policy_image.sha256
 		|| r.module_sha256 != modules
@@ -496,7 +569,7 @@ pub(super) async fn invoke(
 		|| r.observer_restart_qualified
 		|| r.cold_qualified
 		|| r.whole_stack_closure
-		|| r.manager_scope != owner.manager_scope
+		|| r.manager_scope != owner.manager_scope()
 	{
 		bail!("original native terminal receipt differs from its frozen owner");
 	}
@@ -510,7 +583,7 @@ pub(super) async fn invoke(
 		|| proof["schema"] != "hepta.hia.worker-terminal-custody-proof.v1"
 		|| proof["bindings"] != serde_json::to_value(bindings)?
 		|| proof["query_sha256"] != query_sha256
-		|| proof["config_sha256"] != owner.ledger.config_sha256
+		|| proof["config_sha256"] != owner.ledger().config_sha256
 		|| proof["terminal_source_sha256"] != POLICY_SOURCE_SHA256
 		|| proof["terminal_image_sha256"] != POLICY_IMAGE_SHA256
 		|| r.terminal_decision["version"] != 1
@@ -525,15 +598,15 @@ pub(super) async fn invoke(
 	{
 		bail!("original custody proof or native decision has another owner");
 	}
-	if owner.manager_scope.is_some() {
+	if owner.manager_scope().is_some() {
 		let cleanup = r
 			.owned_parent_cleanup
 			.as_ref()
 			.context("original parent cleanup is missing")?;
-		if proof["manager_scope"] != serde_json::to_value(owner.manager_scope)?
+		if proof["manager_scope"] != serde_json::to_value(owner.manager_scope())?
 			|| proof["owned_parent_cleanup"] != *cleanup
 			|| cleanup["schema"] != "hepta.hia.worker-owned-parent-cleanup.v1"
-			|| cleanup["manager_scope"] != serde_json::to_value(owner.manager_scope)?
+			|| cleanup["manager_scope"] != serde_json::to_value(owner.manager_scope())?
 			|| cleanup["cleanup_complete"] != true
 			|| cleanup["cleanup_errors"] != serde_json::json!([])
 			|| cleanup["terminal_zero"]

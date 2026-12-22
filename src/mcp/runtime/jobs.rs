@@ -19,6 +19,8 @@ use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
 use super::config::{check_environment, check_execution, runtime_config, valid_name};
 use super::config::{ExecutionMode, Platform};
+use super::hia_release_binding::OriginalReleaseOwner;
+use super::hia_release_selection::SelectedAdmission;
 use super::ssh::{run_jobctl, run_python_json};
 use super::ssh::{run_jobctl_with_entry, run_python_json_with_entry};
 
@@ -1868,7 +1870,7 @@ async fn publish_pending_selected_record(
 	record: JobRecord,
 	guard: &Option<OwnedStartGuard>,
 	owner: &Arc<super::effect_owner_fence::AdmissionPermit>,
-	selected: Arc<super::hia_release_owner::Admission>,
+	selected: Arc<SelectedAdmission>,
 ) -> Result<JobRecord> {
 	let prepared = prepare_audit(
 		"process_start_intent",
@@ -3675,6 +3677,11 @@ atomic("launch.json", launch)
 print(json.dumps({"ok": True, **launch}, sort_keys=True))
 "#;
 
+#[cfg(test)]
+pub(super) fn original_start_for_native_read_tests() -> &'static str {
+	START_CODE
+}
+
 const STATUS_CODE: &str = r#"
 import json, os, pathlib, stat, subprocess, sys, time
 q = json.load(sys.stdin)
@@ -4477,7 +4484,7 @@ async fn launch_record_with_entry<F, G>(
 	params: &ProcessStartParams,
 	guard: &Option<OwnedStartGuard>,
 	owner: &Arc<super::effect_owner_fence::AdmissionPermit>,
-	selected: Option<&Arc<super::hia_release_owner::Admission>>,
+	selected: Option<&Arc<SelectedAdmission>>,
 	enter: F,
 ) -> Result<LaunchOutcome>
 where
@@ -4512,48 +4519,19 @@ where
 		if record.system_jobctl || record.execution_mode != ExecutionMode::Operator {
 			bail!("selected Worker image capture is unavailable for this original job lane");
 		}
-		if record.manager_scope
-			!= selected
-				.terminal
-				.as_ref()
-				.and_then(|terminal| terminal.selection.profile.manager_scope())
-		{
+		if record.manager_scope != selected.manager_scope() {
 			bail!("original job manager scope differs from the selected owner");
 		}
-		request["hia_worker_release"] = serde_json::to_value(&selected.capture)?;
-		request["hia_worker_cgroup_protocol"] = json!(1);
-		if selected.terminal.is_some() {
-			let original = selected.frozen(&record.id)?;
-			let bindings = super::hia_release_terminal::bindings(
-				&original,
-				selected.lock.retained_sha256(&original)?,
-				record.remote_job_dir.clone(),
-				record.unit.clone(),
-			)?;
-			request["hia_worker_terminal"] =
-				super::hia_release_terminal_profile::envelope(&original, &bindings)?;
-			request["hia_worker_terminal_sources"] =
-				super::hia_release_terminal_profile::source_bundle_for(
-					selected
-						.terminal
-						.as_ref()
-						.context("original terminal selection is absent")?,
-				);
-		}
+		selected.bind_launch(
+			&mut request,
+			&record.id,
+			&record.remote_job_dir,
+			&record.unit,
+		)?;
 	}
-	let launch_code = if selected.is_some() {
-		format!(
-			"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
-			serde_json::to_string(include_str!("hia_worker_entry.py"))?,
-			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
-			if record.manager_scope.is_some() {
-				super::hia_release_terminal_profile::manager_launch_code(START_CODE)?
-			} else {
-				START_CODE.to_owned()
-			}
-		)
-	} else {
-		START_CODE.to_owned()
+	let launch_code = match selected {
+		Some(selected) => selected.launch_code(START_CODE)?,
+		None => START_CODE.to_owned(),
 	};
 	let launch_result = if record.system_jobctl {
 		run_jobctl_with_entry(
@@ -4651,25 +4629,23 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 
 /// Read the native lease for an original owner whose JobRecord is unavailable.
 /// Absence and terminal-looking ledger rows never authorize a replacement launch.
-pub(crate) async fn observe_hia_release_ledger(
-	owner: super::hia_release_owner::FrozenOwner,
+pub(crate) async fn observe_hia_release_ledger<O: OriginalReleaseOwner>(
+	owner: O,
 	lock: Arc<super::hia_release_owner::OwnerLock>,
 ) -> Result<super::hia_release_ledger::HelperObservation> {
-	let seconds = owner.prepared.profile.timeout_seconds.min(15);
+	let seconds = owner.helper_timeout_seconds();
 	if seconds == 0 {
 		bail!("original lease observation budget must be finite");
 	}
 	let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds);
 	let config = runtime_config()?;
-	owner.observe(&owner.tool, &owner.transport_arguments, config)?;
-	let host = config.host(&owner.authority.host)?.clone();
+	owner.observe_current_authority(config)?;
+	let host = config.host(&owner.authority().host)?.clone();
 	if host.platform != Platform::Linux || host.execution_mode != ExecutionMode::Operator {
 		bail!("private lease observation is unavailable for this original lane");
 	}
-	let mut original_config = config.clone();
-	original_config.hia_worker = Some(owner.prepared.profile.clone());
-	owner.ledger.validate_admission_policy(&original_config)?;
-	let lane = start_lock(&owner.authority.host, Some(&owner.owner_key))?;
+	owner.validate_observation_policy(config, false)?;
+	let lane = start_lock(&owner.authority().host, Some(owner.owner_key()))?;
 	let guard = tokio::time::timeout_at(deadline, lane.lock_owned())
 		.await
 		.context("original lease observation lane deadline expired")?;
@@ -4680,8 +4656,8 @@ pub(crate) async fn observe_hia_release_ledger(
 	let work = run_start_io((guard, lock), move || {
 		super::hia_release_ledger::observe_unpublished_owner(
 			deadline,
-			|| held.retained_sha256(&owner),
-			|| Ok(find_idempotent(&owner.authority.host, &owner.owner_key)?.is_some()),
+			|| held.retained_original_sha256(&owner),
+			|| Ok(find_idempotent(&owner.authority().host, owner.owner_key())?.is_some()),
 			|| {
 				handle.block_on(super::hia_release_ledger::observe_original(
 					&owner, &host, deadline,
@@ -4696,35 +4672,26 @@ pub(crate) async fn observe_hia_release_ledger(
 
 /// Consume terminal evidence only for the original authenticated selected owner.
 /// This is private bookkeeping, never a public process or HIA request entry.
-pub(crate) async fn consume_hia_release_terminal(
-	owner: super::hia_release_owner::FrozenOwner,
+pub(crate) async fn consume_hia_release_terminal<O: OriginalReleaseOwner>(
+	owner: O,
 	lock: Arc<super::hia_release_owner::OwnerLock>,
 	prospective_failure: bool,
 ) -> Result<()> {
-	let seconds = owner.prepared.profile.timeout_seconds.min(15);
+	let seconds = owner.helper_timeout_seconds();
 	if seconds == 0 {
 		bail!("original terminal budget must be finite");
 	}
 	let deadline = tokio::time::Instant::now() + Duration::from_secs(seconds);
 	let config = runtime_config()?;
-	owner.observe(&owner.tool, &owner.transport_arguments, config)?;
-	let host = config.host(&owner.authority.host)?.clone();
+	owner.observe_current_authority(config)?;
+	let host = config.host(&owner.authority().host)?.clone();
 	if host.platform != Platform::Linux || host.execution_mode != ExecutionMode::Operator {
 		bail!("private terminal consumption is unavailable for this original lane");
 	}
 	// Current path policy still applies. Do not select a new manifest or require
 	// new execution permission to finish bookkeeping for an existing owner.
-	let mut original_config = config.clone();
-	original_config.hia_worker = Some(owner.prepared.profile.clone());
-	owner.ledger.validate_admission_policy(&original_config)?;
-	if prospective_failure {
-		owner
-			.terminal
-			.as_ref()
-			.context("original terminal selection is absent")?
-			.validate_admission_policy(&original_config, &owner.prepared.profile, &owner.ledger)?;
-	}
-	let lane = start_lock(&owner.authority.host, Some(&owner.owner_key))?;
+	owner.validate_observation_policy(config, prospective_failure)?;
+	let lane = start_lock(&owner.authority().host, Some(owner.owner_key()))?;
 	let guard = tokio::time::timeout_at(deadline, lane.lock_owned())
 		.await
 		.context("original terminal lane deadline expired")?;
@@ -4740,20 +4707,20 @@ pub(crate) async fn consume_hia_release_terminal(
 			Ok(())
 		};
 		check_deadline()?;
-		let owner_sha256 = held.retained_sha256(&owner)?;
-		let record = find_idempotent(&owner.authority.host, &owner.owner_key)?
+		let owner_sha256 = held.retained_original_sha256(&owner)?;
+		let record = find_idempotent(&owner.authority().host, owner.owner_key())?
 			.context("original terminal native job record is unavailable")?;
-		let params = &owner.prepared.params;
+		let params = owner.params();
 		let digest = request_digest(params)?;
 		check_binding(&record)?;
-		if record.id != owner.job_id
-			|| record.host != owner.authority.host
-			|| record.ssh_target != owner.authority.ssh_target
-			|| record.execution_mode != owner.authority.execution_mode
+		if record.id != owner.job_id()
+			|| record.host != owner.authority().host
+			|| record.ssh_target != owner.authority().ssh_target
+			|| record.execution_mode != owner.authority().execution_mode
 			|| record.system_jobctl
-			|| record.manager_scope != owner.manager_scope
-			|| record.unit != format!("hepta-runtime-job-{}", owner.job_id)
-			|| record.idempotency_key.as_deref() != Some(owner.owner_key.as_str())
+			|| record.manager_scope != owner.manager_scope()
+			|| record.unit != format!("hepta-runtime-job-{}", owner.job_id())
+			|| record.idempotency_key.as_deref() != Some(owner.owner_key())
 			|| !matches_request(&record, &digest)?
 			|| record.executable != params.executable
 			|| record.args != params.args
@@ -4789,8 +4756,8 @@ pub(crate) async fn consume_hia_release_terminal(
 				.map(|receipt| (receipt.proof_sha256, receipt.sequence, receipt.changed))
 		};
 		let result = terminal_result.and_then(|receipt| {
-			if held.retained_sha256(&owner)? != owner_sha256
-				|| find_idempotent(&owner.authority.host, &owner.owner_key)?.as_ref()
+			if held.retained_original_sha256(&owner)? != owner_sha256
+				|| find_idempotent(&owner.authority().host, owner.owner_key())?.as_ref()
 					!= Some(&record)
 			{
 				bail!("original controller binding changed after terminal consumption");
@@ -4844,11 +4811,24 @@ pub(crate) async fn start_hia_release(
 	params: ProcessStartParams,
 	selected: Arc<super::hia_release_owner::Admission>,
 ) -> Result<String> {
-	if serde_json::to_value(&params)? != serde_json::to_value(&selected.prepared.params)?
-		|| selected.authority != super::hia_release_owner::Authority::capture(runtime_config()?)?
-	{
-		bail!("selected Worker admission differs from its frozen original process or authority");
+	start_selected_release(params, Arc::new(SelectedAdmission::Legacy(selected))).await
+}
+
+pub(crate) async fn start_native_read_release(
+	params: ProcessStartParams,
+	selected: Arc<super::hia_native_read_release::NativeReadAdmission>,
+) -> Result<String> {
+	start_selected_release(params, Arc::new(SelectedAdmission::NativeRead(selected))).await
+}
+
+async fn start_selected_release(
+	params: ProcessStartParams,
+	selected: Arc<SelectedAdmission>,
+) -> Result<String> {
+	if serde_json::to_value(&params)? != serde_json::to_value(selected.params())? {
+		bail!("selected Worker admission differs from its frozen original process");
 	}
+	selected.validate_authority(runtime_config()?)?;
 	start_job_with_policy(params, false, |_| Ok(()), Some(selected)).await
 }
 
@@ -4856,7 +4836,7 @@ async fn start_job_with_policy<F, G>(
 	params: ProcessStartParams,
 	allow_reconcile_launch: bool,
 	enter: F,
-	selected: Option<Arc<super::hia_release_owner::Admission>>,
+	selected: Option<Arc<SelectedAdmission>>,
 ) -> Result<String>
 where
 	F: FnOnce(&ProcessStartParams) -> Result<G> + Send + 'static,
@@ -4866,7 +4846,7 @@ where
 	super::hia_release_terminal_profile::validate_manager_observation_transport(
 		selected
 			.as_ref()
-			.and_then(|owner| owner.terminal.as_ref())
+			.and_then(|owner| owner.terminal())
 			.and_then(|terminal| terminal.selection.profile.manager_scope()),
 		super::ssh::observation_pool_requested(),
 	)?;
@@ -4967,7 +4947,7 @@ where
 			&& host.execution_mode == ExecutionMode::Isolated,
 		manager_scope: selected
 			.as_ref()
-			.and_then(|owner| owner.terminal.as_ref())
+			.and_then(|owner| owner.terminal())
 			.and_then(|terminal| terminal.selection.profile.manager_scope()),
 		execution_mode: host.execution_mode,
 		id: id.clone(),

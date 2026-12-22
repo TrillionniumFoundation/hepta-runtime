@@ -100,3 +100,12 @@ pub(crate) async fn execute_hia_release(
 	require_key(&params)?;
 	jobs::start_hia_release(params, admission).await
 }
+
+/// Fixed v2 native entry uses the same original native process owner.
+pub(crate) async fn execute_hia_native_read(
+	params: ProcessStartParams,
+	admission: std::sync::Arc<crate::mcp::runtime::hia_native_read_release::NativeReadAdmission>,
+) -> Result<String> {
+	require_key(&params)?;
+	jobs::start_native_read_release(params, admission).await
+}
