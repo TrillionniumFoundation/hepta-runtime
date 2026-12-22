@@ -13,7 +13,7 @@ configured `controller_workspace_roots`, the **full-file** lowercase SHA-256,
 one tensor name, and 1–1,024 distinct flattened element edits. A descriptor is
 obtained through the existing isolated REA model parser; the controller checks
 its source metadata, header digest, tensor extent and probe against the same
-open file descriptor. Only nonempty, verified F32, F16 and BF16 safetensors
+open file descriptor. Only nonempty, verified F64, F32, F16 and BF16 safetensors
 tensors are accepted.
 
 Example arguments, with the source identity supplied by the caller:
@@ -34,8 +34,8 @@ Example arguments, with the source identity supplied by the caller:
 ```
 
 This example changes an F32 element from 1 to 2. Hex strings describe the exact
-little-endian storage bytes: eight hexadecimal characters for F32 and four for
-F16/BF16. Both expected and replacement elements must be finite. No floating
+little-endian storage bytes: sixteen hexadecimal characters for F64, eight for
+F32 and four for F16/BF16. Both expected and replacement elements must be finite. No floating
 point arithmetic, implicit conversion, quantization, shape change or automatic
 choice of edit occurs. Duplicate indices, incorrect element widths and out of
 range offsets fail. To request an exact no-op, supply the same expected and
@@ -120,7 +120,7 @@ cargo test --all-features --lib weight_tensor
 cargo test --all-features --lib weight_artifact
 ```
 
-The ordinary tests cover exact no-op, finite F32/F16/BF16 round trips, immutable
+The ordinary tests cover exact no-op, finite F64/F32/F16/BF16 round trips, immutable
 parents, stable repeated identities, restoration of every original byte,
 incorrect hashes and expected elements, source confinement, symlinks, oversized
 files and corrupted retained artifacts. A separately specified tiny linear task
@@ -132,3 +132,7 @@ The separate [native linear qualification](NATIVE_LINEAR.md) runs actual shipped
 MCP calls and compares their Rust outputs with real CPU PyTorch before and after
 no-op, patch and restore. Test execution results must be recorded from the
 development host; adding these tests alone is not a passing qualification.
+
+The [F64 artifact contract](F64_ARTIFACT_PATCH.md) documents exact binary64
+storage, subnormal and signed-zero handling, and the separate F32-based cohort
+norm contract. F64 byte editing does not widen that arithmetic contract.

@@ -451,11 +451,10 @@ pub(super) async fn apply_with_roots(
 		|| params.edits.len() > 1024
 		|| params.tensor_name.is_empty()
 		|| params.tensor_name.len() > 4096
-		|| params
-			.edits
-			.iter()
-			.any(|edit| edit.expected_hex.len() > 8 || edit.replacement_hex.len() > 8)
-	{
+		|| params.edits.iter().any(|edit| {
+			edit.expected_hex.len() > 2 * weight_tensor::MAX_ELEMENT_BYTES
+				|| edit.replacement_hex.len() > 2 * weight_tensor::MAX_ELEMENT_BYTES
+		}) {
 		bail!("invalid source digest or bounded edit count");
 	}
 	let (mut source, before) =

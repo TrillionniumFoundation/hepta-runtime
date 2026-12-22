@@ -113,8 +113,13 @@ async fn exact_patch_improves_a_separate_linear_fixture_and_restores_every_paren
 }
 
 #[tokio::test]
-async fn no_op_and_f16_bf16_edits_roundtrip_exactly() {
+async fn no_op_and_supported_float_edits_roundtrip_exactly() {
 	for (dtype, before, after) in [
+		(
+			"F64",
+			1_f64.to_le_bytes().to_vec(),
+			2_f64.to_le_bytes().to_vec(),
+		),
 		("F16", vec![0, 0x3c], vec![0, 0x40]),
 		("BF16", vec![0x80, 0x3f], vec![0, 0x40]),
 		("F32", vec![0, 0, 0x80, 0x3f], vec![0, 0, 0, 0x40]),
@@ -150,6 +155,96 @@ async fn no_op_and_f16_bf16_edits_roundtrip_exactly() {
 			.await
 			.unwrap();
 		assert_eq!(bytes_from(&restored).await, original);
+	}
+}
+
+#[tokio::test]
+async fn f64_word_patch_keeps_full_precision_and_reverses_every_file_byte() {
+	let temp = tempfile::tempdir().unwrap();
+	let state = temp.path().join("state");
+	let path = temp.path().join("binary64.safetensors");
+	let original_words = [
+		0x3ff0_0000_0000_0000_u64,
+		0x8000_0000_0000_0000,
+		1,
+		0x7fef_ffff_ffff_ffff,
+	];
+	let changed_words = [0x3ff0_0000_0000_0001_u64, 0, 2, 0x7fef_ffff_ffff_ffff];
+	let payload = original_words
+		.iter()
+		.flat_map(|word| word.to_le_bytes())
+		.collect::<Vec<_>>();
+	let changed_payload = changed_words
+		.iter()
+		.flat_map(|word| word.to_le_bytes())
+		.collect::<Vec<_>>();
+	let original = encoded("F64", &payload, original_words.len());
+	let expected = encoded("F64", &changed_payload, changed_words.len());
+	tokio::fs::write(&path, &original).await.unwrap();
+	let mut params = parameters(&path, &original, &payload[..8], &changed_payload[..8]);
+	params.edits = (0..3)
+		.rev()
+		.map(|index| ExactElementEdit {
+			index: index as u64,
+			expected_hex: hex(&original_words[index].to_le_bytes()),
+			replacement_hex: hex(&changed_words[index].to_le_bytes()),
+		})
+		.collect();
+	let patched = apply_with_roots(
+		params.clone(),
+		&[temp.path().to_owned()],
+		&state,
+		None,
+		None,
+	)
+	.await
+	.unwrap();
+	assert_eq!(bytes_from(&patched).await, expected);
+	assert_eq!(patched["changed_bytes"], 3);
+	assert_eq!(patched["exact_no_op"], false);
+	assert_eq!(patched["production_eligible"], false);
+	assert_eq!(patched["behavior_evaluated"], false);
+	assert_eq!(tokio::fs::read(&path).await.unwrap(), original);
+	let reused = apply_with_roots(params, &[temp.path().to_owned()], &state, None, None)
+		.await
+		.unwrap();
+	assert_eq!(reused["artifact_id"], patched["artifact_id"]);
+	assert_eq!(reused["reused"], true);
+	let restored = restore_with_state(patched["artifact_id"].as_str().unwrap(), &state)
+		.await
+		.unwrap();
+	assert_eq!(bytes_from(&restored).await, original);
+	assert_eq!(restored["sha256"], patched["source_sha256"]);
+}
+
+#[tokio::test]
+async fn f64_low_word_mismatch_and_nonfinite_replacement_publish_no_candidate() {
+	let temp = tempfile::tempdir().unwrap();
+	let path = temp.path().join("binary64.safetensors");
+	let original_word = 0x3ff0_0000_0000_0001_u64.to_le_bytes();
+	let original = encoded("F64", &original_word, 1);
+	tokio::fs::write(&path, &original).await.unwrap();
+	let invalid_pairs = [
+		(0x3ff0_0000_0000_0000_u64.to_le_bytes(), 2_f64.to_le_bytes()),
+		(original_word, 0x7ff0_0000_0000_0000_u64.to_le_bytes()),
+		(original_word, 0x7ff0_0000_0000_0001_u64.to_le_bytes()),
+	];
+	for (index, (before, after)) in invalid_pairs.into_iter().enumerate() {
+		let state = temp.path().join(format!("state-{index}"));
+		assert!(apply_with_roots(
+			parameters(&path, &original, &before, &after),
+			&[temp.path().to_owned()],
+			&state,
+			None,
+			None,
+		)
+		.await
+		.is_err());
+		let mut entries = tokio::fs::read_dir(store_root(&state).await.unwrap())
+			.await
+			.unwrap();
+		assert!(entries.next_entry().await.unwrap().is_none());
+		assert_eq!(tokio::fs::read(&path).await.unwrap(), original);
 	}
 }
 
