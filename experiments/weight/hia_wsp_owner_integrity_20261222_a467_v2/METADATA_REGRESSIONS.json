@@ -1,0 +1,286 @@
+{
+  "cpu_seconds": 0.05460261500000001,
+  "native_execution_claim": false,
+  "original": {
+    "checks": {
+      "begin_boolean_epoch": {
+        "operations": 1,
+        "pass": false,
+        "value": null
+      },
+      "begin_boolean_generation": {
+        "operations": 1,
+        "pass": false,
+        "value": null
+      },
+      "begin_float_generation": {
+        "operations": 1,
+        "pass": false,
+        "value": null
+      },
+      "completed_before_callback": {
+        "callbacks": 1,
+        "error": "RuntimeError",
+        "message": "external validator unavailable",
+        "pass": false,
+        "reads": 1
+      },
+      "completed_before_read": {
+        "callbacks": 0,
+        "error": "RuntimeError",
+        "message": "external artifact service unavailable",
+        "pass": false,
+        "reads": 1
+      },
+      "conflict_before_callback": {
+        "callbacks": 0,
+        "error": "RuntimeError",
+        "message": "external artifact service unavailable",
+        "pass": false,
+        "reads": 1
+      },
+      "finish_boolean_generation": {
+        "pass": false,
+        "phase": "complete",
+        "value": {
+          "head": {
+            "artifact": {
+              "sha256": "parent"
+            },
+            "byte_length": 8,
+            "epoch": 0,
+            "generation": 0,
+            "pending_stage": null,
+            "reservation": null,
+            "state": "ready"
+          },
+          "status": "metadata-only"
+        }
+      },
+      "finish_float_generation": {
+        "pass": false,
+        "phase": "complete",
+        "value": {
+          "head": {
+            "artifact": {
+              "sha256": "parent"
+            },
+            "byte_length": 8,
+            "epoch": 0,
+            "generation": 0,
+            "pending_stage": null,
+            "reservation": null,
+            "state": "ready"
+          },
+          "status": "metadata-only"
+        }
+      },
+      "intent_before_callback": {
+        "callbacks": 0,
+        "error": "RuntimeError",
+        "message": "external artifact service unavailable",
+        "pass": false,
+        "reads": 1
+      },
+      "invalid_key_before_callback": {
+        "callbacks": 0,
+        "error": "RuntimeError",
+        "message": "external artifact service unavailable",
+        "pass": false,
+        "reads": 1
+      },
+      "new_decision": {
+        "callbacks": 1,
+        "pass": true,
+        "reads": 1,
+        "value": {
+          "decision_artifact": {
+            "sha256": "decision"
+          },
+          "head": {
+            "artifact": {
+              "sha256": "candidate"
+            },
+            "byte_length": 8,
+            "epoch": 2,
+            "generation": 1,
+            "pending_stage": null,
+            "reservation": null,
+            "state": "ready"
+          },
+          "production_applied": false,
+          "status": "quality_accepted"
+        }
+      },
+      "race_complete": {
+        "callbacks": 1,
+        "pass": true,
+        "reads": 1,
+        "value": {
+          "persisted": true,
+          "status": "quality_accepted"
+        }
+      },
+      "race_conflict": {
+        "callbacks": 1,
+        "error": "E_WSP_REQUEST_CONFLICT",
+        "message": "key binds different request bytes",
+        "pass": true,
+        "reads": 1
+      },
+      "race_intent": {
+        "callbacks": 1,
+        "error": "E_WSP_UNKNOWN",
+        "message": "observe original operation; execution is not replayable",
+        "pass": true,
+        "reads": 1
+      },
+      "unknown_before_callback": {
+        "callbacks": 0,
+        "error": "RuntimeError",
+        "message": "external artifact service unavailable",
+        "pass": false,
+        "reads": 1
+      }
+    },
+    "model_forward_calls": 0,
+    "native_invocations": 0,
+    "passed": 4,
+    "source_sha256": "ba0f71be5295bb5027aa0ec4f56f875159cc089c6707c514fac81cddba3d0b4e",
+    "total": 15
+  },
+  "original_commit": "a9e2e73e9f62448eba2c7d000c42d11d5e6be436",
+  "revised": {
+    "checks": {
+      "begin_boolean_epoch": {
+        "error": "E_WSP_STALE",
+        "message": "parameter generation, epoch or full artifact changed",
+        "operations": 0,
+        "pass": true
+      },
+      "begin_boolean_generation": {
+        "error": "E_WSP_STALE",
+        "message": "parameter generation, epoch or full artifact changed",
+        "operations": 0,
+        "pass": true
+      },
+      "begin_float_generation": {
+        "error": "E_WSP_STALE",
+        "message": "parameter generation, epoch or full artifact changed",
+        "operations": 0,
+        "pass": true
+      },
+      "completed_before_callback": {
+        "callbacks": 0,
+        "pass": true,
+        "reads": 0,
+        "value": {
+          "persisted": true,
+          "status": "quality_accepted"
+        }
+      },
+      "completed_before_read": {
+        "callbacks": 0,
+        "pass": true,
+        "reads": 0,
+        "value": {
+          "persisted": true,
+          "status": "quality_accepted"
+        }
+      },
+      "conflict_before_callback": {
+        "callbacks": 0,
+        "error": "E_WSP_REQUEST_CONFLICT",
+        "message": "key binds different request bytes",
+        "pass": true,
+        "reads": 0
+      },
+      "finish_boolean_generation": {
+        "error": "E_WSP_RESERVATION",
+        "message": "reserved parameter object changed",
+        "pass": true,
+        "phase": "intent"
+      },
+      "finish_float_generation": {
+        "error": "E_WSP_RESERVATION",
+        "message": "reserved parameter object changed",
+        "pass": true,
+        "phase": "intent"
+      },
+      "intent_before_callback": {
+        "callbacks": 0,
+        "error": "E_WSP_UNKNOWN",
+        "message": "observe original operation; execution is not replayable",
+        "pass": true,
+        "reads": 0
+      },
+      "invalid_key_before_callback": {
+        "callbacks": 0,
+        "error": "E_WSP_REQUEST",
+        "message": "invalid operation identity",
+        "pass": true,
+        "reads": 0
+      },
+      "new_decision": {
+        "callbacks": 1,
+        "pass": true,
+        "reads": 1,
+        "value": {
+          "decision_artifact": {
+            "sha256": "decision"
+          },
+          "head": {
+            "artifact": {
+              "sha256": "candidate"
+            },
+            "byte_length": 8,
+            "epoch": 2,
+            "generation": 1,
+            "pending_stage": null,
+            "reservation": null,
+            "state": "ready"
+          },
+          "production_applied": false,
+          "status": "quality_accepted"
+        }
+      },
+      "race_complete": {
+        "callbacks": 1,
+        "pass": true,
+        "reads": 1,
+        "value": {
+          "persisted": true,
+          "status": "quality_accepted"
+        }
+      },
+      "race_conflict": {
+        "callbacks": 1,
+        "error": "E_WSP_REQUEST_CONFLICT",
+        "message": "key binds different request bytes",
+        "pass": true,
+        "reads": 1
+      },
+      "race_intent": {
+        "callbacks": 1,
+        "error": "E_WSP_UNKNOWN",
+        "message": "observe original operation; execution is not replayable",
+        "pass": true,
+        "reads": 1
+      },
+      "unknown_before_callback": {
+        "callbacks": 0,
+        "error": "E_WSP_UNKNOWN",
+        "message": "observe original operation; execution is not replayable",
+        "pass": true,
+        "reads": 0
+      }
+    },
+    "model_forward_calls": 0,
+    "native_invocations": 0,
+    "passed": 15,
+    "source_sha256": "a3e2b78fdcef090039de60c96b6a7e4b0005f871be2adb7b1f7b66139f0f0962",
+    "total": 15
+  },
+  "schema": "hepta.wsp.owner-integrity-regressions.v2",
+  "wall_seconds": 0.054691034001734806
+}
