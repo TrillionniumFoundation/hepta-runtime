@@ -1,0 +1,63 @@
+{
+  "all_9988_restore_bytes_equal": true,
+  "candidate_only_offset9984_word_changed": true,
+  "full_manifest_files_checked": 37,
+  "jsonrpc_request_response_pairs": 15,
+  "mcp_tools": 13,
+  "native_saved_words": [
+    {
+      "direction": "forward",
+      "output_hex": "f75d813a",
+      "return_u64": 981556727
+    },
+    {
+      "direction": "inverse",
+      "output_hex": "5107e93b",
+      "return_u64": 1005127505
+    }
+  ],
+  "new_native_or_model_executions": 0,
+  "original_job": "1a29ca00b3c-d253-8980",
+  "patch_arguments": [
+    {
+      "arguments": {
+        "edits": [
+          {
+            "expected_hex": "5107e93b",
+            "index": 0,
+            "replacement_hex": "f75d813a"
+          }
+        ],
+        "expected_sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0",
+        "path": "/tmp/wsp0b80-runtime-admission-20261221-v1/pocket4_hia_payload_v3/output/generation-0.safetensors",
+        "tensor_name": "model.scorer.3.B"
+      },
+      "name": "weight_artifact_patch"
+    },
+    {
+      "arguments": {
+        "edits": [
+          {
+            "expected_hex": "f75d813a",
+            "index": 0,
+            "replacement_hex": "5107e93b"
+          }
+        ],
+        "expected_sha256": "2e8d86f031e08ac0f4a12e134e01d289565909834942ac0dfdef2f5206af6312",
+        "path": "/tmp/wsp0b80-runtime-admission-20261221-v1/pocket4_hia_payload_v3/output/MCP_CANDIDATE.safetensors",
+        "tensor_name": "model.scorer.3.B"
+      },
+      "name": "weight_artifact_patch"
+    }
+  ],
+  "snapshot_bytes_equal": true,
+  "tool_counts": {
+    "rea_inspect_model": 3,
+    "rea_model_session_open": 1,
+    "rea_model_session_query": 1,
+    "rea_model_session_read": 2,
+    "rea_read_model": 3,
+    "weight_artifact_patch": 2,
+    "weight_artifact_restore": 1
+  }
+}

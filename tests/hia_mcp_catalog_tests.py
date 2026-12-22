@@ -126,8 +126,67 @@ class ContractIndexTests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
-    def _without_hia_asm_v2(self, actual):
+    def _without_module_workspace(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] == "hia_candidate":
+            formats = actual["inputSchema"]["properties"]["change"]["oneOf"][0][
+                "properties"]["format"]["enum"]
+            self.assertEqual(formats, [
+                "hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1",
+                "module-workspace-json.v1"])
+            formats.remove("module-workspace-json.v1")
+            previous = ("An explicitly selected Typed workspace producer accepts only "
+                        "core-workspace-json.v1 imports. It retains")
+            current = ("An explicitly selected Typed workspace producer accepts "
+                       "core-workspace-json.v1 or explicit module-workspace-json.v1 imports. "
+                       "Module contracts are checked against the same selected native graph "
+                       "and admitted Core. The original wrapper, deterministic old-wire "
+                       "projection and contract receipt remain separately bound. "
+                       "The producer retains")
+            self.assertEqual(actual["description"].count(current), 1)
+            actual["description"] = actual["description"].replace(current, previous)
+        return actual
+
+    def test_module_workspace_changes_only_current_import_and_its_explicit_contract(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_28673_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451075)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
+        prior = {tool["name"]: tool for tool in json.loads(raw)["tools"]}
+        current = {tool["name"]: tool for tool in registered_tools()}
+        self.assertEqual(set(current), set(prior))
+        self.assertEqual(len(current), 12)
+        for name, original in prior.items():
+            with self.subTest(tool=name):
+                restored = self._without_module_workspace(current[name])
+                restored.pop("title")
+                self.assertEqual(canonical(restored), canonical(original))
+        c703 = next(tool for tool in registered_tools("c703-native-v1")
+                    if tool["name"] == "hia_candidate")
+        self.assertNotIn("module-workspace-json.v1", c703["inputSchema"]["properties"][
+            "change"]["oneOf"][0]["properties"]["format"]["enum"])
+
+    def test_module_workspace_live_catalog_requires_exact_format_and_description(self):
+        for mutation in ("removed", "version", "typed_value", "description"):
+            actual = registered_tools()
+            candidate = next(tool for tool in actual if tool["name"] == "hia_candidate")
+            formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0][
+                "properties"]["format"]["enum"]
+            self.assertIn("module-workspace-json.v1", formats)
+            if mutation == "removed":
+                formats.remove("module-workspace-json.v1")
+            elif mutation == "version":
+                formats[-1] = "module-workspace-json.v2"
+            elif mutation == "typed_value":
+                formats[-1] = True
+            else:
+                candidate["description"] = self._without_module_workspace(candidate)["description"]
+            with self.subTest(mutation=mutation), self.assertRaisesRegex(ValueError, "hia_candidate"):
+                verify_native({"tools": actual})
+
+    def _without_hia_asm_v2(self, actual):
+        actual = self._without_module_workspace(actual)
         if actual["name"] == "hia_candidate":
             formats = actual["inputSchema"]["properties"]["change"]["oneOf"][0][
                 "properties"]["format"]["enum"]
@@ -259,10 +318,10 @@ class BuildContractProfileTests(unittest.TestCase):
         from hia_mcp_catalog import catalog_path
         # The current family adds the keyed slot snapshot and the explicit
         # scoped scalar-call checker method to its reviewed output schema.
-        # Only the current ordinary import also admits explicit hia-asm.v2.
+        # Only the current ordinary import admits explicit hia-asm.v2 and module-workspace-json.v1.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f",
+            "default": "b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

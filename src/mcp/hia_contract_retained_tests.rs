@@ -17,6 +17,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		RETAINED_4A5_SHA256.to_uppercase(),
 		RETAINED_EBE_SHA256.to_uppercase(),
 		RETAINED_6B68_SHA256.to_uppercase(),
+		RETAINED_28673_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -28,6 +29,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_4A5_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_EBE_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_6B68_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_28673_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)

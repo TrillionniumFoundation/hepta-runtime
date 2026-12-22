@@ -86,9 +86,11 @@ fn retained_6b68_has_only_the_three_reviewed_core_equivalence_result_deltas() {
 }
 
 #[test]
-fn current_catalog_adds_only_the_explicit_v2_assembly_import() {
+fn retained_28673_adds_only_the_explicit_v2_assembly_import() {
 	let previous: Value = serde_json::from_slice(RETAINED_6B68_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	assert_eq!(RETAINED_28673_BYTES.len(), 451075);
+	assert_eq!(sha256(RETAINED_28673_BYTES), RETAINED_28673_SHA256);
+	let mut restored: Value = serde_json::from_slice(RETAINED_28673_BYTES).unwrap();
 	let candidate = restored["tools"]
 		.as_array_mut()
 		.unwrap()
@@ -110,6 +112,79 @@ fn current_catalog_adds_only_the_explicit_v2_assembly_import() {
 	);
 	formats.remove(1);
 	assert_eq!(restored, previous);
+}
+
+#[test]
+fn current_catalog_adds_only_the_explicit_module_import_and_its_contract_description() {
+	let previous: Value = serde_json::from_slice(RETAINED_28673_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let candidate = restored["tools"]
+		.as_array_mut()
+		.unwrap()
+		.iter_mut()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	let formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]
+		["format"]["enum"]
+		.as_array_mut()
+		.unwrap();
+	assert_eq!(formats.pop(), Some(json!("module-workspace-json.v1")));
+	let current = concat!(
+		"An explicitly selected Typed workspace producer accepts ",
+		"core-workspace-json.v1 or explicit module-workspace-json.v1 imports. ",
+		"Module contracts are checked against the same selected native graph ",
+		"and admitted Core. The original wrapper, deterministic old-wire ",
+		"projection and contract receipt remain separately bound. The producer retains"
+	);
+	let original = concat!(
+		"An explicitly selected Typed workspace producer accepts only ",
+		"core-workspace-json.v1 imports. It retains"
+	);
+	let description = candidate["description"].as_str().unwrap();
+	assert_eq!(description.matches(current).count(), 1);
+	candidate["description"] = json!(description.replacen(current, original, 1));
+	assert_eq!(restored, previous);
+}
+
+#[test]
+fn retained_28673_keeps_original_profiles_and_rejects_new_module_imports() {
+	let retained = ContractView::for_retained_owner(RETAINED_28673_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.sha256(), RETAINED_28673_SHA256);
+	assert!(retained.permits_typed_workspace_profiles());
+	assert!(retained.permits_complete_pipeline_profiles());
+	assert!(retained.permits_scalar_call_profiles());
+	retained.validate_output("hia_verify", &response()).unwrap();
+	let mut request = json!({
+		"catalog_sha256":RETAINED_28673_SHA256, "request_key":"retained-module",
+		"context":{"id":"context","sha256":"a".repeat(64)},
+		"change":{"kind":"import","format":"hia-asm.v2",
+			"source":{"id":"source","sha256":"b".repeat(64),"uri":"hia://artifacts/source"}}
+	});
+	retained.validate_input("hia_candidate", &request).unwrap();
+	request["change"]["format"] = json!("core-workspace-json.v1");
+	retained.validate_input("hia_candidate", &request).unwrap();
+	request["change"]["format"] = json!("module-workspace-json.v1");
+	for digest in [
+		RETAINED_EF881_SHA256,
+		RETAINED_ECBA_SHA256,
+		RETAINED_967184_SHA256,
+		RETAINED_4A5_SHA256,
+		RETAINED_EBE_SHA256,
+		RETAINED_6B68_SHA256,
+		RETAINED_28673_SHA256,
+	] {
+		assert!(
+			ContractView::for_retained_owner(digest)
+				.unwrap()
+				.validate_input("hia_candidate", &request)
+				.is_err(),
+			"{digest}"
+		);
+	}
+	ContractView::current()
+		.validate_input("hia_candidate", &request)
+		.unwrap();
 }
 
 #[test]

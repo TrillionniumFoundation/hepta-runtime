@@ -5,7 +5,7 @@
 The additional `hia-arm64-retained-subjects.yml` workflow connects the existing
 Linux ordinary-MCP exporter to the unchanged macOS retained-subject consumer.
 It selects Runtime's exact event head and Hepta
-`7f157455a5de6775fee9a9decb638f284bc83958`. It runs on a branch named
+`a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c`. It runs on a branch named
 `qualification/hia-arm64-*`, a matching pull request, or an explicit dispatch.
 It does not cancel or replace existing product, Worker, proof or device gates.
 

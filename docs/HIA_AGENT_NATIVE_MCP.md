@@ -120,9 +120,9 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`7f157455a5de6775fee9a9decb638f284bc83958`](https://github.com/TrillionniumFoundation/Hepta/commit/7f157455a5de6775fee9a9decb638f284bc83958).
-Runtime embeds its exact 451,075-byte default catalog:
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+[`a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c`](https://github.com/TrillionniumFoundation/Hepta/commit/a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c).
+Runtime embeds its exact 451,356-byte default catalog:
+`b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -135,12 +135,24 @@ selected installation. See [current source-pair qualification](HIA_SOURCE_PAIR_I
 
 ### Catalog behavior and retained observations
 
-The current increment adds only the explicit `hia-asm.v2` format to ordinary
-`hia_candidate` import. The other eleven input schemas, every result schema,
-tool description and annotation retain the exact prior values. The new surface
-syntax normalizes to the existing Core representation and canonical
-`hia-asm.v1` output; it does not select an optimizer or grant execution
-authority. The separate `c703-native-v1` family does not accept v2.
+The current increment adds `module-workspace-json.v1` to the explicit Typed
+workspace import and describes its native graph, admitted Core, original wrapper,
+deterministic old-wire projection and separately retained contract receipt.
+Runtime checks the same selected Typed profile before dispatch and when accepting
+a completed candidate. The other eleven tools, every result schema and every
+annotation retain their exact prior values. This import grants no execution or
+activation authority. The separate `c703-native-v1` family is unchanged.
+
+The preceding 451,075-byte `28673d…be2f` catalog is retained byte for byte as
+`hia_tool_catalog_retained_28673_v1.json`. Only a complete original owner may
+select that observation view. It keeps its original Typed, complete-source,
+scalar-call and Core-equivalence capabilities, including `hia-asm.v2` imports,
+but cannot acquire module imports or admit a fresh request under its old pin.
+
+The previous surface syntax increment added `hia-asm.v2`; it normalizes to the
+existing Core representation and canonical `hia-asm.v1` output without selecting
+an optimizer or granting execution authority. The separate C703 family continues
+to reject v2 assembly and module workspace imports.
 
 The preceding 451,039-byte `6b6800…5e18` catalog is retained byte for byte as
 `hia_tool_catalog_retained_6b68_v1.json`. Only an already bound original owner

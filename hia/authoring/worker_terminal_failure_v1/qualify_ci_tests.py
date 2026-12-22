@@ -1201,7 +1201,7 @@ class ManagerQualificationTests(unittest.TestCase):
         self.assertIn("runner: ubuntu-22.04",original)
         self.assertIn("--source-profile current \\",original)
         self.assertIn("--source-profile current-system-manager-owned-parent-sudo-n \\",selected)
-        core = "7f157455a5de6775fee9a9decb638f284bc83958"
+        core = "a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c"
         self.assertEqual(gate.source_profiles.selected()["core"],core)
         for profile in (gate.source_profiles.SYSTEM_MANAGER,gate.source_profiles.SYSTEM_MANAGER_SUDO_N):
             self.assertEqual(gate.source_profiles.selected(profile)["core"],core)

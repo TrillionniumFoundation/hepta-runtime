@@ -581,6 +581,7 @@ fn retained_complete_source_owners_keep_only_their_original_capability() {
 		COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256,
 		hia_contract::RETAINED_EBE_SHA256,
 		hia_contract::RETAINED_6B68_SHA256,
+		hia_contract::RETAINED_28673_SHA256,
 	] {
 		let mut config = config();
 		let profile = config.hia_worker.as_mut().unwrap();
@@ -660,6 +661,14 @@ fn retained_ebe_scalar_owner_replays_its_original_bound_proof() {
 fn retained_6b68_scalar_owner_replays_its_original_bound_proof() {
 	assert_retained_scalar_owner_replays_its_original_bound_proof(
 		hia_contract::RETAINED_6B68_SHA256,
+	);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_28673_scalar_owner_replays_its_original_bound_proof() {
+	assert_retained_scalar_owner_replays_its_original_bound_proof(
+		hia_contract::RETAINED_28673_SHA256,
 	);
 }
 

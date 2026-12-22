@@ -4,8 +4,8 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`7f157455a5de6775fee9a9decb638f284bc83958`. This exact source contains the default 451,075-byte catalog
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
+`a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c`. This exact source contains the default 451,356-byte catalog
+`b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
@@ -24,8 +24,9 @@ or backend relation is inferred from the language version alone.
 
 Native CLI rejection diagnostics still run after the original cold replay and
 use its actual bundle with a separate evidence directory. Language, MCP author
-and selfhost source projections are regenerated from the combined Core tree;
-the default MCP catalog remains byte-identical. Runtime checks all Worker
+and selfhost source projections are regenerated from the combined Core tree.
+The default MCP catalog adds the explicit module workspace format and its
+contract description; Runtime embeds those exact bytes and checks all Worker
 example profile selectors against this source before either explicit product
 route proceeds.
 
@@ -75,13 +76,19 @@ Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
 historical runs retain their original identity and catalog. The active source
 pin advances with the catalog transition; no old pass qualifies the new pair.
-The preceding 451,039-byte `6b6800…5e18` catalog stays available only for
+The preceding 451,075-byte `28673d…be2f` catalog stays available only for
+observation of complete original owners, with its original Typed, complete-source,
+scalar-call, Core-equivalence and v2 assembly scope. It rejects module imports
+and cannot select a new Worker or mutation. The current catalog changes only
+the module format enum and `hia_candidate` description; all result schemas and
+the other eleven tool definitions are unchanged.
+
+The earlier 451,039-byte `6b6800…5e18` catalog stays available only for
 observation of already retained original owners. It preserves their original
 Typed, complete-source, scalar-call and Core-equivalence result schemas, and
-continues to reject `hia-asm.v2`. The current catalog changes only ordinary
-import's explicit format enum; canonical assembly output remains `hia-asm.v1`.
-No other input or result schema changes in this increment. The separate
-`c703-native-v1` contract is unchanged and rejects v2.
+continues to reject `hia-asm.v2` and module imports. Canonical assembly output
+remains `hia-asm.v1`. The separate `c703-native-v1` contract is unchanged and
+rejects v2 assembly and module workspace imports.
 
 The earlier `ebe67b7b…d82d106` catalog stays available only for observation of
 already retained original owners, including its original scalar-call execution

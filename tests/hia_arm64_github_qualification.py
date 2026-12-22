@@ -23,7 +23,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HEPTA_SOURCE = "7f157455a5de6775fee9a9decb638f284bc83958"
+HEPTA_SOURCE = "a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c"
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
 TARGET = "arm64-apple-macos13"
 TARGETS = (TARGET, "aarch64-linux-android")
@@ -52,7 +52,7 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "280331e4798b84a447bd99390ccb373b411077a1a8b8cc22ba8d6a20c58c936f",
+        EXPORTER: "9ff35d8fc8ba9a0aa36f57f1209f6315c5fac417d5bfe20dc045249fe3fbe362",
         "tests/hia_native_helper_mcp_integration.py": "4b49b8d8e98855b743c50de042d15e2d72140a224edf6fe722cf3f5e5aeb8006",
         "tests/hia_complete_pipeline_mcp_integration.py": "ac74351f0db5ebf12e536d3fc9023231c145188acf8a26ddf66a1b60c4866a6c",
     },

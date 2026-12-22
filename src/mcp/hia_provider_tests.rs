@@ -35,6 +35,46 @@ fn prepared() -> PreparedRequest {
 	)
 	.unwrap()
 }
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_28673_catalog_cannot_select_a_new_worker_or_mutation() {
+	let current = config();
+	let arguments = artifact_request("current request");
+	prepare_request(
+		&current,
+		"hia_artifact",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let mut old_selection = current.clone();
+	old_selection.hia_worker.as_mut().unwrap().catalog_sha256 =
+		hia_contract::RETAINED_28673_SHA256.into();
+	assert!(prepare_request(
+		&old_selection,
+		"hia_artifact",
+		arguments.clone(),
+		Path::new("/controller")
+	)
+	.is_err());
+	let mut old_arguments = arguments;
+	old_arguments["catalog_sha256"] = json!(hia_contract::RETAINED_28673_SHA256);
+	assert!(prepare_request(
+		&current,
+		"hia_artifact",
+		old_arguments.clone(),
+		Path::new("/controller")
+	)
+	.is_err());
+	assert!(prepare_request(
+		&old_selection,
+		"hia_artifact",
+		old_arguments,
+		Path::new("/controller")
+	)
+	.is_err());
+}
 fn rejected_report(prepared: &PreparedRequest) -> Value {
 	json!({"schema":"hia-agent-worker-report-v1", "tool":prepared.worker.tool,
 		"request_sha256":prepared.worker.request_sha256, "profile_sha256":prepared.worker.profile_sha256,
@@ -6332,6 +6372,8 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 		let mut workspace = arguments;
 		workspace["change"]["format"] = json!("core-workspace-json.v1");
 		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		workspace["change"]["format"] = json!("module-workspace-json.v1");
+		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
 		return;
 	}
 	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
@@ -6365,6 +6407,40 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
 	let (unselected, transferred) = candidate_report(&config(), workspace);
 	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
+	let module = json!({"kind":"import","format":"module-workspace-json.v1","source":artifact});
+	let (module_selected, module_admitted) =
+		candidate_report(&typed_workspace_config(), module.clone());
+	hia_contract::validate_output("hia_candidate", &module_admitted["response"]).unwrap();
+	validate_report(
+		&module_selected,
+		&serde_json::to_vec(&module_admitted).unwrap(),
+		0,
+	)
+	.unwrap();
+	assert_ne!(
+		module_selected.worker.request_sha256,
+		selected.worker.request_sha256
+	);
+	assert_eq!(
+		module_selected.worker.arguments["change"]["source"],
+		selected.worker.arguments["change"]["source"]
+	);
+	let (module_unselected, module_transferred) = candidate_report(&config(), module);
+	assert!(validate_report(
+		&module_unselected,
+		&serde_json::to_vec(&module_transferred).unwrap(),
+		0
+	)
+	.is_err());
+	let mut unsupported_module = module_selected.worker.arguments.clone();
+	unsupported_module["change"]["format"] = json!("module-workspace-json.v2");
+	assert!(prepare_request(
+		&typed_workspace_config(),
+		"hia_candidate",
+		unsupported_module,
+		Path::new("/controller")
+	)
+	.is_err());
 	for format in ["core-json", "hia-asm.v1"] {
 		let change = json!({"kind":"import","format":format,"source":artifact});
 		let (legacy, original) = candidate_report(&config(), change.clone());
