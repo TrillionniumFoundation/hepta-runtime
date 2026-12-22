@@ -218,6 +218,78 @@ class ProgressObservationControls(unittest.TestCase):
         self.assertEqual(result["lanes"]["1"]["stage"], "discovery_complete")
         self.assertFalse(result["producer_qualification_accepted"])
 
+    def test_all_actual_writer_fixtures_and_final_checks_fit_original_bounds(self):
+        path = PATH.with_name("hia_arm64_subject_export.py")
+        spec = importlib.util.spec_from_file_location("arm_final_progress_writer_controls", path)
+        writer = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), writer.__dict__)
+        final_phases = (
+            "complete_source_check_started", "import_source_check_started",
+            "original_inputs_check_started", "complete_source_check_complete",
+            "import_source_check_complete", "original_inputs_check_complete")
+        self.assertEqual(route.PROGRESS_PHASES["target"], frozenset({
+            "target_started", "source_verified", "owners_verified",
+            "terminal_inventory_started", "terminal_inventory_complete",
+            "source_rechecked", "target_complete", *final_phases}))
+        self.assertEqual(writer.ProducerProgress.STAGES,
+                         frozenset().union(*route.PROGRESS_PHASES.values()))
+        with tempfile.TemporaryDirectory() as temporary:
+            output = Path(temporary).resolve() / "progress.jsonl"
+            progress = writer.ProducerProgress(output, route.TARGET)
+            for phase in ("target_started", "source_verified", "owners_verified"):
+                progress.record(phase)
+            for lane in range(3):
+                progress.record("lane_started", lane=lane)
+                progress.record("discovery_complete", lane=lane)
+            for index in range(11):
+                for phase in (
+                    "fixture_started", "context_created", "source_uploaded",
+                    "candidate_imported", "core_admitted", "object_emitted",
+                    "readback_complete", "business_workers_retained", "fixture_complete"):
+                    progress.record(phase, lane=index % 3, fixture="control_" + str(index))
+            for lane in range(3):
+                progress.record("lane_complete", lane=lane)
+            for phase in ("terminal_inventory_started", "terminal_inventory_complete",
+                          *final_phases, "source_rechecked", "target_complete"):
+                progress.record(phase)
+            raw = output.read_bytes()
+        result = self.observe(raw)
+        self.assertEqual(result["state"], "observed")
+        self.assertEqual(result["complete_records"], 121)
+        self.assertEqual(result["source_sha256"], route.digest(raw))
+        self.assertEqual(result["incomplete_trailing_bytes"], 0)
+        self.assertEqual(result["last_observed"]["stage"], "target_complete")
+        self.assertEqual(route.PROGRESS_EVENTS, 128)
+        self.assertEqual(route.PROGRESS_BYTES, 64 << 10)
+        self.assertLess(len(raw), route.PROGRESS_BYTES)
+        self.assertFalse(result["producer_qualification_accepted"])
+        with self.assertRaises(RuntimeError):
+            route.validate_export(result, pair(), "f" * 64)
+
+    def test_final_check_phases_do_not_accept_lane_fixture_or_unknown_extensions(self):
+        phases = (
+            "complete_source_check_started", "complete_source_check_complete",
+            "import_source_check_started", "import_source_check_complete",
+            "original_inputs_check_started", "original_inputs_check_complete")
+        for phase in phases:
+            with self.subTest(phase=phase):
+                result = self.observe(route.wire(self.row(stage=phase)))
+                self.assertEqual(result["state"], "observed")
+                self.assertFalse(result["producer_qualification_accepted"])
+            for extra in ({"lane": 0}, {"fixture": "control"},
+                          {"private_field": "synthetic-private"}):
+                with self.subTest(phase=phase, extra=extra):
+                    result = self.observe(route.wire(self.row(stage=phase, **extra)))
+                    self.assertEqual(result["state"], "invalid")
+                    self.assertFalse(result["producer_qualification_accepted"])
+                    self.assertNotIn(b"synthetic-private", route.wire(result))
+        for phase in ("complete_source_check_completed", "future_source_check",
+                      "original_inputs_check_complete/extra", "source_rechecked_extended"):
+            with self.subTest(phase=phase):
+                result = self.observe(route.wire(self.row(stage=phase)))
+                self.assertEqual(result["state"], "invalid")
+                self.assertFalse(result["producer_qualification_accepted"])
+
     def test_interrupted_last_append_retains_explicit_prefix_boundary(self):
         complete = route.wire(self.row()) + route.wire(self.row(2, "source_verified"))
         trailing = b'{"stage":"synthetic-private-truncated-value'

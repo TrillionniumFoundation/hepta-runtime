@@ -42,7 +42,10 @@ PROGRESS_EVENTS = 128
 PROGRESS_BYTES = 64 << 10
 PROGRESS_PHASES = {
     "target": frozenset({"target_started", "source_verified", "owners_verified",
-        "terminal_inventory_started", "terminal_inventory_complete", "source_rechecked", "target_complete"}),
+        "terminal_inventory_started", "terminal_inventory_complete", "source_rechecked", "target_complete",
+        "complete_source_check_started", "complete_source_check_complete",
+        "import_source_check_started", "import_source_check_complete",
+        "original_inputs_check_started", "original_inputs_check_complete"}),
     "lane": frozenset({"lane_started", "discovery_complete", "lane_complete"}),
     "fixture": frozenset({"fixture_started", "context_created", "source_uploaded",
         "candidate_imported", "core_admitted", "object_emitted", "readback_complete",
@@ -52,7 +55,7 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "3600a5d5e609fad5a5bda990f1ce9292822cb6be537909c4d8ce8875d19caf50",
+        EXPORTER: "eb0daa19cf506b024fd43aa58f8f3702dfe46d6996accc334ba5fb01e6005f9c",
         "tests/hia_native_helper_mcp_integration.py": "4b49b8d8e98855b743c50de042d15e2d72140a224edf6fe722cf3f5e5aeb8006",
         "tests/hia_complete_pipeline_mcp_integration.py": "ac74351f0db5ebf12e536d3fc9023231c145188acf8a26ddf66a1b60c4866a6c",
     },
