@@ -745,7 +745,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18"
+		"28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f"
 	);
 	assert_eq!(
 		sha256(c703),
@@ -777,6 +777,8 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
 	for format in [
 		"hia-asm.v1",
+		"hia-asm.v2",
+		"hia-asm.v3",
 		"core-json",
 		"typed-workspace-json.v3",
 		"typed-workspace-json.v6",
@@ -786,7 +788,8 @@ fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
 		let request = json!({"catalog_sha256":catalog_sha256(),"context":profile(),"request_key":"workspace",
 			"change":{"kind":"import","format":format,"source":reference()}});
 		let admitted = matches!(format, "hia-asm.v1" | "core-json")
-			|| (!C703_CONTRACT_SELECTED && format == "core-workspace-json.v1")
+			|| (!C703_CONTRACT_SELECTED
+				&& matches!(format, "hia-asm.v2" | "core-workspace-json.v1"))
 			|| (C703_CONTRACT_SELECTED
 				&& matches!(
 					format,

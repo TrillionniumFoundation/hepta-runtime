@@ -19,6 +19,10 @@ PIPELINE = (
     "complete_pipeline_source_cold_report", "complete_pipeline_source_cold_report_sha256",
 )
 PROFILE = "hepta.hia.agent.complete-pipeline-source-object.v1"
+LEGACY_CATALOG = "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8"
+LEGACY_FIELDS = {"host", "python_executable", "working_directory", "state_root",
+                 "artifact_roots", "worker_sha256", "backend_sha256", "catalog_sha256",
+                 "timeout_seconds", "memory_max_bytes"}
 HIA_TOOLS = {"hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
              "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt",
              "hia_rollback", "hia_slot_status"}
@@ -31,6 +35,8 @@ GATES = {
     "native_mac_readonly_owners", "release_binary_ordinary_mcp_view",
     "complete_source_identity",
 }
+CROSS_HOST_PREFLIGHT_SHA256 = "5b74d79e3302a3f8241754f6096cc7bd0b7bfe62783bbde7571574d62e243c27"
+CROSS_HOST_EVIDENCE_SHA256 = "2160ac9fbb31a56cb9e3badc21d1d60ce98e95a200efc776fc53ae66f5af8846"
 
 def require(value, message):
     if not value:
@@ -58,10 +64,68 @@ def value(ref, cap=16 * 1024 * 1024):
     raw, meta = reference(ref, cap)
     return P.decode(raw), meta
 
+def legacy_observation_delta(old, new, installed):
+    """Bind one ordinary predecessor without adding execution authority.
+
+    Paths are identity data and are never opened here. A first selector must
+    equal the actual before configuration's Worker profile. A supplied digest
+    or a self-described historical receipt cannot replace that original input.
+    """
+    name = "hia_legacy_observation"
+    if name not in old and name not in new:
+        return
+    require(name in new, "retained predecessor observation cannot be removed")
+    selected = new[name]
+    require(type(selected) is dict and set(selected) == {"schema", "profile", "profile_sha256"}
+            and selected["schema"] == "hepta.hia.legacy-observation-profile.v1",
+            "closed ordinary predecessor observation selector required")
+    profile = selected["profile"]
+    require(type(profile) is dict and set(profile) == LEGACY_FIELDS
+            and profile["catalog_sha256"] == LEGACY_CATALOG,
+            "fixed ten-field ordinary predecessor profile required")
+    for key in PINS:
+        require(type(profile[key]) is str and HASH.fullmatch(profile[key]),
+                "ordinary predecessor source pin differs")
+    require(type(selected["profile_sha256"]) is str
+            and HASH.fullmatch(selected["profile_sha256"])
+            and selected["profile_sha256"] == sha(canonical(profile)),
+            "complete ordinary predecessor profile digest differs")
+    require(type(profile["timeout_seconds"]) is int and 1 <= profile["timeout_seconds"] <= 3600
+            and type(profile["memory_max_bytes"]) is int
+            and 64 * 1024 * 1024 <= profile["memory_max_bytes"] <= 16 * 1024 * 1024 * 1024
+            and type(profile["artifact_roots"]) is list and len(profile["artifact_roots"]) <= 32,
+            "ordinary predecessor original resource bounds differ")
+    for path in [profile["python_executable"], profile["working_directory"], profile["state_root"],
+                 *profile["artifact_roots"]]:
+        require(type(path) is str, "ordinary predecessor path must be a string")
+        P.absolute(path)
+    state, source = profile["state_root"], profile["working_directory"]
+    require(state != source and not state.startswith(source + "/") and not source.startswith(state + "/"),
+            "ordinary predecessor source and state roots overlap")
+    host = profile["host"]
+    require(type(host) is str and re.fullmatch(r"[A-Za-z0-9_.@-]{1,128}", host),
+            "ordinary predecessor host name differs")
+    original_host = old.get("hosts", {}).get(host)
+    require(type(original_host) is dict and original_host.get("platform") == "linux"
+            and original_host.get("execution_mode") in {"operator", "isolated"}
+            and type(original_host.get("ssh_target")) is str and original_host["ssh_target"]
+            and type(original_host.get("remote_state_dir")) is str,
+            "original predecessor native host binding required")
+    P.absolute(original_host["remote_state_dir"])
+    same(new.get("hosts", {}).get(host), original_host, "preserved predecessor native host binding")
+    same(new.get("state_dir"), old.get("state_dir"), "preserved predecessor controller namespace")
+    if name in old:
+        same(selected, old[name], "retained predecessor observation selector")
+    else:
+        same(profile, installed, "actual before-configuration predecessor profile")
+
 def profile_delta(before, after):
     old, new = P.decode(before), P.decode(after)
     left, right = copy.deepcopy(old), copy.deepcopy(new)
     a, b = left.pop("hia_worker"), right.pop("hia_worker")
+    legacy_observation_delta(old, new, a)
+    left.pop("hia_legacy_observation", None)
+    right.pop("hia_legacy_observation", None)
     same(left, right, "non-HIA policy")
     fixed = {"timeout_seconds", "memory_max_bytes"}
     mutable = {"host", "state_root", "artifact_roots", "working_directory", "python_executable", *PINS, *PIPELINE}
@@ -295,22 +359,102 @@ def original_manifest_and_pages(transcript, resources, pins):
                     "resource page has no matching original stdio response")
     return manifests[0]
 
+def cross_host_source(refs, candidate, preflight, probe, binary, retained):
+    """Verify v4's original remote owners separately from the product source pair."""
+    require(type(refs) is dict and set(refs) == {"source-before-owner.json", "source-after-owner.json",
+            "observer_payload", "preflight_implementation", "evidence_implementation"},
+            "complete original v4 source owners and qualification implementation required")
+    payload, payload_meta = reference(refs["observer_payload"], 1024 * 1024)
+    implementation_raw, implementation_meta = reference(refs["preflight_implementation"], 1024 * 1024)
+    evidence_raw, evidence_meta = reference(refs["evidence_implementation"], 1024 * 1024)
+    require(sha(payload) == E.OBSERVER_SHA256
+            and sha(implementation_raw) == CROSS_HOST_PREFLIGHT_SHA256
+            and sha(evidence_raw) == CROSS_HOST_EVIDENCE_SHA256,
+            "cross-host qualification implementation requires independent exact source review")
+    retained.update({"cross_host:observer_payload": payload_meta,
+                     "cross_host:preflight_implementation": implementation_meta,
+                     "cross_host:evidence_implementation": evidence_meta})
+    implementation = candidate.get("qualification_implementation", {})
+    require(implementation.get("schema") == "hepta.hia.cross-host-preflight-implementation.v1",
+            "separate qualification implementation identity required")
+    same(implementation.get("files"), {
+        "hia_candidate_cross_host.py": CROSS_HOST_PREFLIGHT_SHA256,
+        "hia_worker_source_observer.py": E.OBSERVER_SHA256,
+        "hia_worker_source_evidence.py": CROSS_HOST_EVIDENCE_SHA256,
+        "hia_candidate_preflight.py": E.SUPPORT_SHA256,
+    }, "reviewed qualification implementation file identities")
+    pair, profile = candidate["source_pair"], probe["hia_worker"]
+    controller, worker = candidate.get("controller"), candidate.get("worker")
+    require(type(controller) is dict and controller.get("system") == "Darwin"
+            and controller.get("machine") == "arm64"
+            and controller.get("runtime_binary_sha256") == binary["sha256"]
+            and controller.get("runtime_binary") == binary["path"]
+            and controller.get("configuration_sha256") == candidate["configuration_sha256"]
+            and controller.get("transport_sha256") == E.TRANSPORT_SHA256,
+            "actual Mac controller identity and selected native binary required")
+    same(worker, {"host": profile["host"], "root": profile["working_directory"],
+                  "python_executable": profile["python_executable"],
+                  "host_policy_sha256": sha(canonical(probe["hosts"][profile["host"]]))},
+         "remote worker must use the unchanged explicit configured host policy")
+    runtime = E.source(candidate["source"]["runtime"], root=controller["runtime_root"],
+                       commit=pair["runtime_commit"], tree=controller["runtime_tree"])
+    require(runtime["files"].get("src/mcp/hia_tool_catalog.json", {}).get("sha256") == pair["installation"]["catalog_sha256"]
+            and candidate.get("controller_source_after_sha256") == sha(canonical(runtime)),
+            "complete controller source/catalog after actual MCP differs")
+    require(candidate.get("transport_sha256") == E.TRANSPORT_SHA256,
+            "v4 must use the reviewed original MCP transport")
+    observation_names = {"source-before-owner.json", "source-after-owner.json"}
+    require(type(candidate.get("source_observations")) is dict
+            and set(candidate["source_observations"]) == observation_names,
+            "v4 must retain both complete original source observations")
+    same(preflight.get("evidence", {}).get("source_observations"), candidate["source_observations"],
+         "preflight original source observations")
+    observed, owners = {}, {}
+    for phase in ("before", "after"):
+        name = "source-" + phase + "-owner.json"
+        raw, metadata = reference(refs[name], E.MAX_EVIDENCE_BYTES)
+        require(metadata["sha256"] == candidate["source_observations"][name],
+                "original source-owner bytes differ")
+        retained["cross_host:" + name] = metadata
+        binding = {"schema": E.REQUEST_SCHEMA, "observation_id": candidate.get("source_observation_id"),
+                   "phase": phase, "controller": controller, "worker": worker, "source_pair": pair,
+                   "hepta_tree": candidate["source"]["hepta"]["tree"],
+                   "selection": candidate["worker_selection"]["options"]}
+        checked = E.verify(E.decode(raw), binding, payload)
+        observed[phase], owners[phase] = checked["report"], checked["owner"]
+    for key in ("source_before", "source_after", "worker_source_files", "installation", "selected_originals",
+                "selected_originals_after_sha256", "platform"):
+        same(observed["before"][key], observed["after"][key], "remote source around actual MCP " + key)
+    same(candidate["source"]["hepta"], observed["before"]["source_before"], "remote original complete Hepta source")
+    same(candidate.get("worker_source_files"), observed["before"]["worker_source_files"], "remote worker source inventory")
+    same(preflight["evidence"].get("source_owners"), owners, "original preflight source owners")
+    E.ordered_sessions(preflight["evidence"].get("ordered_sessions"), owners,
+                       preflight["evidence"]["captures"]["stdio-transcript.json"])
+    return {"schema": "hepta.hia.cross-host-source-review.v1", "controller": controller, "worker": worker,
+            "owners": owners, "qualification_implementation": implementation,
+            "product_pair_identity_changed": False, "production_deployed": False}
+
+
 def qualify(request, before_raw, after_raw, binary):
     """Check original candidate/preflight bytes, then separate native build review."""
     old, new = profile_delta(before_raw, after_raw)
     refs = request["qualification"]
     required = {"candidate", "probe_config", "preflight", "whole_contract",
                 "baseline_whole_contract", "native_build_review", "hia_catalog", "captures"}
-    require(type(refs) is dict and set(refs) == required, "qualification input set differs")
+    require(type(refs) is dict and set(refs) in (required, required | {"cross_host"}),
+            "qualification input set differs")
     documents, retained = {}, {}
     for key in required - {"captures"}:
         document, metadata = value(refs[key])
         documents[key], retained[key] = document, metadata
     candidate, preflight = documents["candidate"], documents["preflight"]
-    require(candidate.get("schema") == "hepta.hia.unified-candidate.v3"
+    cross_host = candidate.get("schema") == "hepta.hia.unified-candidate.v4"
+    require(candidate.get("schema") in {"hepta.hia.unified-candidate.v3", "hepta.hia.unified-candidate.v4"}
             and candidate.get("source_qualified") is True
             and candidate.get("worker_matches_commit") is True,
-            "source-qualified v3 candidate required")
+            "source-qualified versioned candidate required")
+    require(("cross_host" in refs) == cross_host,
+            "v4 requires explicit remote source evidence; v3 cannot acquire it implicitly")
     pair = candidate["source_pair"]
     require(type(pair) is dict and set(pair) == {"hepta_commit", "runtime_commit", "installation"}
             and all(type(pair[k]) is str and COMMIT.fullmatch(pair[k])
@@ -371,11 +515,11 @@ def qualify(request, before_raw, after_raw, binary):
                  "whole-contract HIA annotation")
     checks = preflight.get("checks", {})
     evidence = preflight.get("evidence", {})
-    require(preflight.get("schema") == "hepta.hia.candidate-preflight.v3"
+    require(preflight.get("schema") == ("hepta.hia.candidate-preflight.v4" if cross_host else "hepta.hia.candidate-preflight.v3")
             and preflight.get("status") == "passed"
             and preflight.get("entrypoint_observed") is True
             and evidence.get("origin") == "actual_configured_stdio_mcp",
-            "actual original v3 MCP preflight required")
+            "actual original versioned MCP preflight required")
     for key, expected in {
         "source_pair_sha256": candidate["source_pair_sha256"],
         "candidate_sha256": retained["candidate"]["sha256"],
@@ -409,6 +553,8 @@ def qualify(request, before_raw, after_raw, binary):
     manifest = original_manifest_and_pages(captured["stdio-transcript.json"],
                                             captured["discovery-resources.json"], pins)
     discovery(captured["discovery-resources.json"], pins, manifest)
+    cross_host_review = (cross_host_source(refs["cross_host"], candidate, preflight,
+                         original_probe, binary, retained) if cross_host else None)
     review = documents["native_build_review"]
     require(review.get("schema") == "hepta.mac.runtime-binary-qualification.v1"
             and review.get("status") == "verified"
@@ -418,6 +564,9 @@ def qualify(request, before_raw, after_raw, binary):
             and type(review.get("runtime_tree")) is str
             and COMMIT.fullmatch(review["runtime_tree"]),
             "independent same-source native binary qualification required")
+    if cross_host:
+        require(review["runtime_tree"] == candidate["controller"]["runtime_tree"],
+                "native build tree differs from observed controller product source")
     same(review.get("candidate_binding"), {
         "candidate_sha256": retained["candidate"]["sha256"],
         "preflight_sha256": retained["preflight"]["sha256"],
@@ -434,13 +583,16 @@ def qualify(request, before_raw, after_raw, binary):
         for index, ref in enumerate(gate["originals"]):
             _, metadata = reference(ref, 64 * 1024 * 1024)
             retained["gate:" + name + ":" + str(index)] = metadata
-    return {"source_pair": pair, "runtime_tree": review["runtime_tree"],
+    result = {"source_pair": pair, "runtime_tree": review["runtime_tree"],
             "whole_contract_sha256": contract.catalog_sha256,
             "baseline_whole_contract_sha256": baseline_contract.catalog_sha256,
             "retained_inputs": retained,
             "authenticity": "independently reviewed original producer/custody evidence",
             "production_state_compatibility_proven": False,
             "client_registry_refreshed": False}
+    if cross_host:
+        result["cross_host_source"] = cross_host_review
+    return result
 
 def window(document, now):
     start, end = document.get("issued_unix"), document.get("expires_unix")
