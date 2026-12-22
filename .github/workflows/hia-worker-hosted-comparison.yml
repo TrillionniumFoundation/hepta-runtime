@@ -70,6 +70,7 @@ jobs:
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --hepta "$GITHUB_WORKSPACE/Hepta" \
             --expected-runtime "$EXPECTED_RUNTIME" \
+            --source-profile historical-e813 \
             --output "$RUNNER_TEMP/hia-worker-hosted-comparison"
 
       - name: Retain the original result and complete diagnostic observations
