@@ -78,10 +78,39 @@ record. It retains the original typed-workspace, complete-source, scalar-call,
 and Core-equivalence result capabilities. It rejects `hia-asm.v2`; replay does
 not promote an old owner's input language or authorize a new execution.
 
+The earlier eleven-tool catalog observed on the existing connector is retained
+as `src/mcp/hia_tool_catalog_retained_61325_v1.json`. It is the exact 226,542-byte
+[Hepta catalog at `171788fde7f3089b5bffb64ddfc4b7a8fcfcc019`](https://github.com/TrillionniumFoundation/Hepta/blob/171788fde7f3089b5bffb64ddfc4b7a8fcfcc019/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json),
+SHA-256 `61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8`.
+This is a private, closed observation view for complete persisted original
+owners, not an additional public build profile. It accepts only the old
+`hia-asm.v1` and `core-json` import forms and the original result schemas. It
+does not gain `hia_slot_status`, `hia-asm.v2`, typed workspaces, complete-source
+delivery, scalar-call execution, or selfhost/ARM producer selections.
+
+That historical proof checker reported only its worker, backend and catalog
+installation identities. Its schema did not contain `native_selection_sha256`
+or a checker-level helper digest. Observation keeps that exact original proof
+shape. A complete owner's helper package remains bound by its captured release
+subject, profile, request and worker-report envelope. Those bindings are still
+checked byte-for-byte or by their original digests; the controller does not
+insert later fields into the old report. Every other contract keeps its native
+selection checks. Missing or changed original identities, a new proof field,
+or an expanded result scope are refused.
+
+Restoring this view neither admits a new request under the old catalog nor
+publishes a new owner, starts a replacement job, grants a lease or activates
+code. The original owner bytes, job identity, host and state namespace remain
+mandatory. An unavailable original job remains an `unknown` observation of
+that same operation. The synthetic retention tests exercise these boundaries;
+they do not establish that the live connector or its worker has been upgraded,
+or that an actual old production owner was recovered.
+
 The explicit `c703-native-v1` catalog remains the unchanged eleven-tool build
 contract. The synchronization command never reads it as a replacement source
 and never rewrites it or its deployment contract. Its SHA-256 remains
 `5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68`.
+That build does not accept the distinct `61325` observation view.
 
 ## Gates and evidence
 

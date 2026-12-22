@@ -123,6 +123,51 @@ class ContractIndexTests(unittest.TestCase):
 
 
 
+class Retained61325Tests(unittest.TestCase):
+    def setUp(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_61325_v1.json").read_bytes()
+        self.assertEqual(len(raw), 226542)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8")
+        self.catalog = json.loads(raw)
+        self.tools = {tool["name"]: tool for tool in self.catalog["tools"]}
+
+    def test_original_catalog_is_not_a_current_or_c703_registration(self):
+        from hia_mcp_catalog import LEGACY_TOOL_NAMES
+        self.assertEqual(len(self.catalog["tools"]), 11)
+        self.assertEqual(set(self.tools), LEGACY_TOOL_NAMES)
+        with self.assertRaisesRegex(ValueError, "allowlist"):
+            registered_tools_from_catalog(self.catalog)
+        # This only constructs an eleven-tool observation for comparison. It
+        # must not turn the distinct historical bytes into the C703 contract.
+        observation = registered_tools_from_catalog(self.catalog, "c703-native-v1")
+        for build in ("default", "c703-native-v1"):
+            with self.subTest(build=build), self.assertRaises(ValueError):
+                verify_native(observation, build)
+        self.assertNotIn("hia_slot_status", self.tools)
+
+    def test_original_language_and_proof_scope_are_not_extended(self):
+        candidate = self.tools["hia_candidate"]["inputSchema"]["properties"]
+        self.assertEqual(candidate["change"]["oneOf"][0]["properties"]["format"]["enum"],
+                         ["hia-asm.v1", "core-json"])
+        emission = self.tools["hia_emit"]
+        self.assertEqual([branch["properties"]["kind"]["const"] for branch in
+                          emission["inputSchema"]["properties"]["codegen"]["oneOf"]],
+                         ["canonical", "agent_plan"])
+        self.assertEqual(emission["outputSchema"]["properties"]["result"][
+            "properties"]["codegen_backend"], {"const": "hia-direct"})
+        proof = self.tools["hia_verify"]["outputSchema"]["properties"]["result"][
+            "properties"]["checks"]["items"]["properties"]
+        checker = proof["checker"]
+        self.assertNotIn("native_selection_sha256", checker["properties"])
+        self.assertNotIn("native_selection_sha256", checker["required"])
+        self.assertEqual(set(checker["properties"]["installation"]["properties"]),
+                         {"worker_sha256", "backend_sha256", "catalog_sha256"})
+        self.assertEqual(proof["global_safety_proved"], {"const": False})
+        self.assertEqual(proof["execution_authority_granted"], {"const": False})
+
+
 class BuildContractProfileTests(unittest.TestCase):
     def _before_asm_v2(self):
         import hashlib

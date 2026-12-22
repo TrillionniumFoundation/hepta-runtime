@@ -395,10 +395,23 @@ fn write_retained_fixture(lock: &OwnerLock, owner: &FrozenOwner) -> Vec<u8> {
 #[cfg(all(unix, not(hia_c703_native_contract)))]
 #[test]
 fn hia_retained_owner_reader_preserves_exact_predecessor_bytes_and_original_job() {
+	for catalog in [
+		crate::mcp::hia_contract::RETAINED_61325_SHA256,
+		crate::mcp::hia_contract::RETAINED_EF881_SHA256,
+	] {
+		assert_retained_owner_bytes_and_job(catalog);
+	}
+}
+
+#[cfg(all(unix, not(hia_c703_native_contract)))]
+fn assert_retained_owner_bytes_and_job(catalog: &str) {
 	let root = directory();
 	let (_, current) = admission(root.path(), "payload");
-	let (mut config, predecessor) =
-		crate::mcp::hia_provider::retained_tests::fixture(root.path(), "payload");
+	let (mut config, predecessor) = crate::mcp::hia_provider::retained_tests::fixture_with_catalog(
+		root.path(),
+		"payload",
+		catalog,
+	);
 	assert_eq!(
 		current.prepared.params.idempotency_key.as_deref(),
 		Some(predecessor.owner_key.as_str())
@@ -438,7 +451,7 @@ fn hia_retained_owner_reader_preserves_exact_predecessor_bytes_and_original_job(
 		&observed,
 		sha256(&raw),
 		"/srv/jobs/original".into(),
-		"hepta-runtime-job-synthetic-ef881-original-job".into(),
+		format!("hepta-runtime-job-{}", predecessor.job_id),
 	)
 	.is_err());
 	assert!(!root.path().join("jobs").exists());

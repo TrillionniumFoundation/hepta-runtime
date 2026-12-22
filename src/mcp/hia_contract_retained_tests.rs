@@ -12,6 +12,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	for unknown in [
 		"0".repeat(64),
 		"f".repeat(64),
+		RETAINED_61325_SHA256.to_uppercase(),
 		RETAINED_EF881_SHA256.to_uppercase(),
 		RETAINED_4A5_SHA256.to_uppercase(),
 		RETAINED_EBE_SHA256.to_uppercase(),
@@ -21,6 +22,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	}
 	#[cfg(hia_c703_native_contract)]
 	{
+		assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_967184_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_4A5_SHA256).is_err());
@@ -101,6 +103,85 @@ fn reference() -> Value {
 #[cfg(not(hia_c703_native_contract))]
 fn profile() -> Value {
 	json!({"id":"profile","sha256":"b".repeat(64)})
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_61325_keeps_its_original_eleven_tool_scope() {
+	assert_eq!(RETAINED_61325_BYTES.len(), 226542);
+	assert_eq!(sha256(RETAINED_61325_BYTES), RETAINED_61325_SHA256);
+	let retained = ContractView::for_retained_owner(RETAINED_61325_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.catalog().tools.len(), 11);
+	assert!(!retained.permits_typed_workspace_profiles());
+	assert!(!retained.permits_complete_pipeline_profiles());
+	assert!(!retained.permits_scalar_call_profiles());
+	assert!(!retained.requires_native_selection_binding());
+	assert!(ContractView::current().requires_native_selection_binding());
+	assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256)
+		.unwrap()
+		.requires_native_selection_binding());
+	for format in [
+		"hia-asm.v1",
+		"core-json",
+		"hia-asm.v2",
+		"core-workspace-json.v1",
+	] {
+		let request = json!({"catalog_sha256":RETAINED_61325_SHA256,"context":profile(),
+			"request_key":"original-import", "change":{"kind":"import", "format":format,
+			"source":reference()}});
+		assert_eq!(
+			retained.validate_input("hia_candidate", &request).is_ok(),
+			matches!(format, "hia-asm.v1" | "core-json"),
+			"{format}"
+		);
+	}
+	assert!(retained
+		.validate_input(
+			"hia_slot_status",
+			&json!({"catalog_sha256":RETAINED_61325_SHA256,
+			"request_key":"original-slot", "target_slot":"original-slot"})
+		)
+		.is_err());
+	assert!(retained
+		.validate_input(
+			"hia_describe",
+			&json!({"section":"manifest",
+			"observation_catalog_sha256":RETAINED_61325_SHA256})
+		)
+		.is_err());
+	let emission = json!({
+		"contract_version":CONTRACT_VERSION,"request_id":"original-emit","status":"completed",
+		"result":{"candidate":reference(),"native_artifact":reference(),"build_receipt":reference(),
+			"backend_profile":profile(),"target_profile":profile(),"codegen_backend":"hia-direct",
+			"llvm_codegen_used":false,"external_assembler_used":false,"linker_used":false,
+			"native_execution_observed":false,"adopted":false}
+	});
+	retained.validate_output("hia_emit", &emission).unwrap();
+	for backend in [
+		"hia-selfhost",
+		"hia-native-arm64",
+		"hia-native-complete-pipeline-source",
+	] {
+		let mut changed = emission.clone();
+		changed["result"]["codegen_backend"] = json!(backend);
+		assert!(retained.validate_output("hia_emit", &changed).is_err());
+	}
+	for field in [
+		"typed_scalar_workspace_profile",
+		"complete_pipeline_source_profile",
+		"scalar_call_execution_profile",
+		"hosted_scalar_object_profile",
+		"selfhost_delivery_profile",
+		"selfhost_execution_profile",
+	] {
+		let mut changed = emission.clone();
+		changed["result"][field] = json!("unreviewed-selection");
+		assert!(
+			retained.validate_output("hia_emit", &changed).is_err(),
+			"{field}"
+		);
+	}
 }
 
 #[cfg(not(hia_c703_native_contract))]

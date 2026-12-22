@@ -9,9 +9,31 @@ use crate::mcp::runtime::hia_release_owner::{Authority, FrozenOwner, ReleaseLeas
 /// Construct the complete bytes a reviewed predecessor could have retained.
 /// This deliberately does not pass through current admission or publication.
 pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
+	fixture_with_catalog(root, text, hia_contract::RETAINED_EF881_SHA256)
+}
+
+pub(crate) fn fixture_with_catalog(
+	root: &Path,
+	text: &str,
+	catalog: &str,
+) -> (RuntimeConfig, FrozenOwner) {
+	let arguments = json!({
+		"catalog_sha256":catalog, "request_key":"one-original",
+		"artifact_profile":{"id":"artifacts","sha256":"c".repeat(64)},
+		"source":{"kind":"utf8","text":text}
+	});
+	fixture_with_request(root, catalog, "hia_artifact", arguments)
+}
+
+fn fixture_with_request(
+	root: &Path,
+	catalog: &str,
+	tool: &str,
+	arguments: Value,
+) -> (RuntimeConfig, FrozenOwner) {
 	let (mut config, mut subject, _) = crate::mcp::hia_worker_release::tests::fixture();
 	config.state_dir = root.to_owned();
-	let historical = hia_contract::RETAINED_EF881_SHA256.to_owned();
+	let historical = catalog.to_owned();
 	subject.identity.catalog_sha256 = historical.clone();
 	subject.profile_overrides.catalog_sha256 = historical.clone();
 	let subject_json =
@@ -26,28 +48,21 @@ pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
 		&subject_sha256,
 	);
 	let profile = config.hia_worker.clone().unwrap();
-	let arguments = json!({
-		"catalog_sha256":historical, "request_key":"one-original",
-		"artifact_profile":{"id":"artifacts","sha256":"c".repeat(64)},
-		"source":{"kind":"utf8","text":text}
-	});
 	let profile_sha256 = sha256(&canonical(&serde_json::to_value(&profile).unwrap()).unwrap());
 	let body = json!({
-		"schema":"hia-agent-worker-request-v1", "tool":"hia_artifact",
+		"schema":"hia-agent-worker-request-v1", "tool":tool,
 		"arguments":arguments, "profile_sha256":profile_sha256,
 		"catalog_sha256":historical
 	});
 	let worker = WorkerRequest {
 		schema: "hia-agent-worker-request-v1".into(),
-		tool: "hia_artifact".into(),
+		tool: tool.into(),
 		arguments: arguments.clone(),
 		request_sha256: sha256(&canonical(&body).unwrap()),
 		profile_sha256,
 		catalog_sha256: historical,
 	};
-	let key = mutation_owner_key("hia_artifact", &arguments)
-		.unwrap()
-		.unwrap();
+	let key = mutation_owner_key(tool, &arguments).unwrap().unwrap();
 	let params = process_params(
 		&profile,
 		&worker,
@@ -79,9 +94,9 @@ pub(crate) fn fixture(root: &Path, text: &str) -> (RuntimeConfig, FrozenOwner) {
 		terminal: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: key,
-		job_id: "synthetic-ef881-original-job".into(),
+		job_id: format!("synthetic-{}-original-job", &catalog[..5]),
 		authority,
-		tool: "hia_artifact".into(),
+		tool: tool.into(),
 		transport_arguments: arguments,
 		prepared,
 		capture,
@@ -158,6 +173,7 @@ fn hia_retained_owner_cannot_admit_a_new_request_or_current_subject() {
 	)
 	.is_err());
 	for digest in [
+		hia_contract::RETAINED_61325_SHA256,
 		hia_contract::RETAINED_EF881_SHA256,
 		hia_contract::RETAINED_6B680_SHA256,
 	] {
@@ -248,7 +264,17 @@ fn hia_retained_owner_keeps_complete_body_profile_subject_and_namespace() {
 
 #[test]
 fn hia_retained_terminal_report_keeps_all_original_identity_checks() {
-	let (_, owner) = fixture(Path::new("/synthetic/controller"), "payload");
+	for catalog in [
+		hia_contract::RETAINED_61325_SHA256,
+		hia_contract::RETAINED_EF881_SHA256,
+	] {
+		let (_, owner) =
+			fixture_with_catalog(Path::new("/synthetic/controller"), "payload", catalog);
+		assert_original_report_bindings(owner);
+	}
+}
+
+fn assert_original_report_bindings(owner: FrozenOwner) {
 	let contract = owner.validate_retained().unwrap();
 	let valid_response = response(&owner);
 	let valid = report(&owner, valid_response.clone());
@@ -376,4 +402,192 @@ fn hia_retained_completed_observation_confers_no_lease_authority() {
 		.is_err());
 	assert!(owner.validate().is_err());
 	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+}
+
+#[test]
+fn retained_61325_owner_cannot_admit_new_work_or_selected_native_profiles() {
+	let (config, owner) = fixture_with_catalog(
+		Path::new("/synthetic/controller"),
+		"payload",
+		hia_contract::RETAINED_61325_SHA256,
+	);
+	let contract = owner.validate_retained().unwrap();
+	assert!(prepare_request(
+		&config,
+		"hia_artifact",
+		owner.transport_arguments.clone(),
+		Path::new("/controller")
+	)
+	.unwrap_err()
+	.to_string()
+	.contains("catalog changed"));
+	assert!(owner
+		.observe("hia_artifact", &owner.transport_arguments, &config)
+		.is_err());
+	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+	let operation = retained_operation(&owner);
+	let pending =
+		pending_with_contract(contract, &owner.prepared, operation.clone(), None).unwrap();
+	assert_eq!(pending["operation"], operation);
+	let unknown = observation_unavailable_with_contract(
+		contract,
+		&owner.prepared,
+		operation.clone(),
+		&anyhow::anyhow!("synthetic original job unavailable"),
+	)
+	.unwrap();
+	assert_eq!(unknown["status"], "unknown");
+	assert_eq!(unknown["operation"], operation);
+	assert_eq!(unknown["error"]["retry_action"], "observe_original");
+	for (field, selection) in [
+		(
+			"selfhost_compiler_manifest",
+			json!("/reviewed/compiler.json"),
+		),
+		(
+			"hosted_scalar_object_profile",
+			json!(HostedScalarObjectProfile::AndroidArm64ScalarV1),
+		),
+		(
+			"scalar_call_execution_profile",
+			json!(ScalarCallExecutionProfile::LoadedExecutionV1),
+		),
+		(
+			"typed_scalar_workspace_profile",
+			json!(TypedScalarWorkspaceProfile::ThreeOwnerElfV1),
+		),
+		(
+			"complete_pipeline_source_profile",
+			json!(CompletePipelineSourceProfile::SourceObjectV1),
+		),
+	] {
+		let mut changed = owner.prepared.clone();
+		let mut profile = serde_json::to_value(&changed.profile).unwrap();
+		profile[field] = selection;
+		changed.profile = serde_json::from_value(profile).unwrap();
+		// The capability refusal precedes hash checks, so a stale digest cannot
+		// accidentally be the only reason this control rejects the added scope.
+		assert!(
+			changed
+				.validate_frozen_with_contract("hia_artifact", &owner.transport_arguments, contract)
+				.unwrap_err()
+				.to_string()
+				.contains("historical HIA owner"),
+			"{field}"
+		);
+	}
+}
+
+#[test]
+fn retained_61325_original_proof_preserves_scope_and_installation_without_new_fields() {
+	let mut proof: Value =
+		serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap();
+	proof["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap()
+		.remove("native_selection_sha256");
+	let check = &proof["result"]["checks"][0];
+	let arguments = json!({
+		"catalog_sha256":hia_contract::RETAINED_61325_SHA256, "request_key":"original-proof",
+		"candidate":proof["result"]["candidate"], "context":check["subject"]["context"],
+		"base_program":null, "validation_profile":check["profile"],
+		"subject":{"kind":"core"}, "claims":["core_admission"]
+	});
+	let (_, owner) = fixture_with_request(
+		Path::new("/synthetic/controller"),
+		hia_contract::RETAINED_61325_SHA256,
+		"hia_verify",
+		arguments,
+	);
+	let contract = owner.validate_retained().unwrap();
+	proof["request_id"] = json!(format!("hia_{}", owner.prepared.worker.request_sha256));
+	proof["result"]["checks"][0]["checker"]["installation"] = json!({
+		"worker_sha256":owner.prepared.profile.worker_sha256,
+		"backend_sha256":owner.prepared.profile.backend_sha256,
+		"catalog_sha256":owner.prepared.profile.catalog_sha256
+	});
+	let original_owner = canonical(&serde_json::to_value(&owner).unwrap()).unwrap();
+	let original = report(&owner, proof.clone());
+	let bytes = canonical(&original).unwrap();
+	assert_eq!(
+		validate_report_with_contract(contract, &owner.prepared, &bytes, 0).unwrap(),
+		proof
+	);
+	assert!(validate_report(&owner.prepared, &bytes, 0).is_err());
+	for other in [
+		ContractView::current(),
+		ContractView::for_retained_owner(hia_contract::RETAINED_EF881_SHA256).unwrap(),
+	] {
+		assert!(other.validate_output("hia_verify", &proof).is_err());
+	}
+	for pointer in [
+		"/result/candidate/sha256",
+		"/result/checks/0/subject/candidate/sha256",
+		"/result/checks/0/subject/context/sha256",
+		"/result/checks/0/profile/sha256",
+		"/result/checks/0/validator/sha256",
+		"/result/checks/0/checker/installation/worker_sha256",
+		"/result/checks/0/checker/installation/backend_sha256",
+		"/result/checks/0/checker/installation/catalog_sha256",
+	] {
+		let mut changed = proof.clone();
+		*changed.pointer_mut(pointer).unwrap() = json!("9".repeat(64));
+		// These are valid old-schema values. Their rejection must come from
+		// the original request/profile/installation binding, not schema shape.
+		contract.validate_output("hia_verify", &changed).unwrap();
+		assert!(
+			validate_report_with_contract(
+				contract,
+				&owner.prepared,
+				&canonical(&report(&owner, changed)).unwrap(),
+				0
+			)
+			.is_err(),
+			"{pointer}"
+		);
+	}
+	for (pointer, value) in [
+		(
+			"/result/checks/0/checker/method",
+			json!(SCALAR_CALL_EQUIVALENCE_METHOD),
+		),
+		("/result/checks/0/global_safety_proved", json!(true)),
+		("/result/checks/0/execution_authority_granted", json!(true)),
+	] {
+		let mut changed = proof.clone();
+		*changed.pointer_mut(pointer).unwrap() = value;
+		assert!(
+			validate_report_with_contract(
+				contract,
+				&owner.prepared,
+				&canonical(&report(&owner, changed)).unwrap(),
+				0
+			)
+			.is_err(),
+			"{pointer}"
+		);
+	}
+	let mut augmented = proof.clone();
+	augmented["result"]["checks"][0]["checker"]["native_selection_sha256"] = json!("0".repeat(64));
+	assert!(validate_report_with_contract(
+		contract,
+		&owner.prepared,
+		&canonical(&report(&owner, augmented)).unwrap(),
+		0
+	)
+	.is_err());
+	let mut missing = proof;
+	missing["result"]["checks"] = json!([]);
+	assert!(validate_report_with_contract(
+		contract,
+		&owner.prepared,
+		&canonical(&report(&owner, missing)).unwrap(),
+		0
+	)
+	.is_err());
+	assert_eq!(canonical(&original).unwrap(), bytes);
+	assert_eq!(
+		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+		original_owner
+	);
 }
