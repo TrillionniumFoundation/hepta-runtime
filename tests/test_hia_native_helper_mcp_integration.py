@@ -2002,6 +2002,75 @@ class SharedWorkerReportControls(unittest.TestCase):
                     self.retain()
 
 
+class ReadonlyDiscoveryWorkerReportControls(unittest.TestCase):
+    """Authored data controls for the original unkeyed discovery owner."""
+
+    retain = SharedWorkerReportControls.retain
+
+    def setUp(self):
+        SharedWorkerReportControls.setUp(self)
+        self.pins["native_helpers_sha256"] = "a" * 64
+        self.config["hia_worker"] = {"host": "loopback", "python_executable": "/fixture/python",
+            "working_directory": "/fixture/hepta", "state_root": "/fixture/state",
+            "artifact_roots": ["/fixture/inputs"], **self.pins,
+            "native_helpers_manifest": "/fixture/bundle.json",
+            "timeout_seconds": 120, "memory_max_bytes": 1073741824}
+        self.original = {"tool": "hia_describe", "arguments": {"section": "examples"},
+                         "response": {"status": "completed", "result": {"fixture": True}}}
+        profile_sha = sha256(integration.encoded(self.config["hia_worker"])).hexdigest()
+        request = {"schema": "hia-agent-worker-request-v1", "tool": self.original["tool"],
+            "arguments": self.original["arguments"], "profile_sha256": profile_sha,
+            "catalog_sha256": self.pins["catalog_sha256"]}
+        request_sha = sha256(integration.encoded(request)).hexdigest()
+        self.owner["idempotency_key"] = "hia-agent-" + sha256(integration.encoded({
+            "tool": "hia_describe", "readonly_request_sha256": request_sha})).hexdigest()
+        written(self.root / "controller/jobs/original.json", self.owner)
+        self.worker = {"schema": "hia-agent-worker-report-v1", "complete": True,
+            "profile_sha256": profile_sha, "request_sha256": request_sha,
+            "tool": self.original["tool"], "response": copy.deepcopy(self.original["response"]), **self.pins}
+
+    def test_original_unkeyed_discovery_owner_is_retained_without_inventing_a_key(self):
+        original = copy.deepcopy(self.original)
+        self.assertEqual(self.retain()["worker"], self.worker)
+        self.assertEqual(self.original, original)
+        self.assertNotIn("request_key", self.original["arguments"])
+
+    def test_changed_readonly_section_profile_or_catalog_cannot_reuse_the_original_owner(self):
+        changes = [lambda: self.original["arguments"].update(section="language"),
+            lambda: self.config["hia_worker"].update(native_helpers_sha256="4" * 64),
+            lambda: self.config["hia_worker"].update(state_root="/fixture/different-state"),
+            lambda: self.pins.update(catalog_sha256="4" * 64)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaisesRegex(RuntimeError, "original durable owner record"):
+                    self.retain()
+
+    def test_readonly_report_still_requires_the_complete_original_profile_request_and_response(self):
+        changes = [lambda: self.worker.update(profile_sha256="4" * 64),
+            lambda: self.worker.update(request_sha256="4" * 64),
+            lambda: self.worker.update(native_helpers_sha256="4" * 64),
+            lambda: self.worker.update(catalog_sha256="4" * 64),
+            lambda: self.worker.update(response={"status": "unknown"}),
+            lambda: self.worker.update(complete=False),
+            lambda: self.status.update(terminal_publication_confirmed=False)]
+        for index, change in enumerate(changes):
+            with self.subTest(index=index):
+                self.setUp()
+                change()
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+
+    def test_discovery_cannot_acquire_a_forbidden_request_key(self):
+        for key in ("invented-key", "", None, False, 7):
+            with self.subTest(key=key):
+                self.setUp()
+                self.original["arguments"]["request_key"] = key
+                with self.assertRaisesRegex(RuntimeError, "unkeyed original arguments"):
+                    self.retain()
+
+
 class NativeARM64OwnerComponentCaptureControls(unittest.TestCase):
     """Synthetic non-executable files test custody consumers, not component qualification."""
 

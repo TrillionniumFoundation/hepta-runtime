@@ -1629,8 +1629,20 @@ def runtime_catalog_crosscheck(runtime_source, catalog_bytes):
 def retain_selected_worker_report(transport, config, original, pins, output, journal, *,
                                   directory_name="selfhost-shared-worker-output"):
     """Retain one actual Rust-routed worker identity, without repeating its call."""
-    owner_key = "hia-agent-" + sha256(encoded(
-        {"tool": original["tool"], "key": original["arguments"]["request_key"]})).hexdigest()
+    profile_sha = sha256(encoded(config["hia_worker"])).hexdigest()
+    request = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
+        "arguments": original["arguments"], "profile_sha256": profile_sha,
+        "catalog_sha256": pins["catalog_sha256"]}
+    if original["tool"] == "hia_describe":
+        require("request_key" not in original["arguments"],
+                "readonly discovery must preserve its unkeyed original arguments")
+        identity = {"tool": original["tool"],
+                    "readonly_request_sha256": sha256(encoded(request)).hexdigest()}
+    else:
+        key = original["arguments"].get("request_key")
+        require(type(key) is str and bool(key), "selected mutation requires its original request key")
+        identity = {"tool": original["tool"], "key": key}
+    owner_key = "hia-agent-" + sha256(encoded(identity)).hexdigest()
     records = [json.loads(path.read_bytes())
                for path in (Path(config["state_dir"]) / "jobs").glob("*.json")]
     matching = [row for row in records if row.get("idempotency_key") == owner_key]
@@ -1649,10 +1661,6 @@ def retain_selected_worker_report(transport, config, original, pins, output, jou
             "selected worker report must have complete stdout and empty stderr")
     worker = json.loads((output / directory_name /
                          captured["streams"]["stdout"]["path"]).read_bytes())
-    profile_sha = sha256(encoded(config["hia_worker"])).hexdigest()
-    request = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
-        "arguments": original["arguments"], "profile_sha256": profile_sha,
-        "catalog_sha256": pins["catalog_sha256"]}
     require(worker.get("schema") == "hia-agent-worker-report-v1" and worker.get("complete") is True
             and worker.get("profile_sha256") == profile_sha
             and worker.get("request_sha256") == sha256(encoded(request)).hexdigest()
