@@ -2999,8 +2999,8 @@ selected_worker = None
 selected_worker_deadline = None
 try:
     cwd_owner = pin_workload_cwd()
-    # No capture threads exist at this point. These two descriptor syscalls
-    # run only in the new child, before exec and before any workload effect.
+    # No capture threads exist at this point. Descriptor custody and the
+    # optional diagnostic prelude run in this original child before exec.
     def inherit_workload_cwd():
         os.fchdir(cwd_owner)
         os.close(cwd_owner)
@@ -3008,6 +3008,11 @@ try:
             # The fixed ELF has no interpreter. Resolve its sealed FD at exec,
             # then close that FD; the native entry consumes the ordinary anchor.
             fcntl.fcntl(selected_worker.image, fcntl.F_SETFD, fcntl.FD_CLOEXEC)
+            selected_worker.capture_child_launch_diagnostic()
+            # Optional diagnostics must not move the physical exec boundary
+            # beyond the same original deadline checked by the supervisor.
+            if time.monotonic() >= selected_worker_deadline:
+                raise TimeoutError("original selected Worker deadline expired before exec")
     engine_scratch = prepare_engine_scratch()
     if engine_scratch is not None:
         env["HEPTA_RUNTIME_ENGINE_SCRATCH"] = json.dumps(engine_scratch["binding"], sort_keys=True)
@@ -3037,6 +3042,8 @@ try:
         })
         if cancel_requested:
             raise RuntimeError("original selected Worker was cancelled before exec")
+    if selected_worker is not None:
+        selected_worker.prepare_launch_diagnostic()
     # Receipt fsync is part of the original finite budget. Never cross the
     # physical exec boundary after persistence has consumed that deadline.
     if selected_worker_deadline is not None and time.monotonic() >= selected_worker_deadline:
@@ -5097,9 +5104,9 @@ pub async fn cancel_job(params: ProcessCancelParams) -> Result<String> {
 const RETIREMENT_LEGACY_START_SHA256: &str =
 	"b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec";
 const RETIREMENT_CURRENT_START_SHA256: &str =
-	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
+	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
 const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
-	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
+	"59c45ee45bf97bdb64c9ca653c42cc34bb3b75c8b4a68b9e86b3e44943cdfc42";
 const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
 // Retained v2 fences preserve their qualified consumer identity. These pins
 // authorize only re-sync of an existing fence, never new management requests.
@@ -5107,6 +5114,14 @@ const RETIREMENT_PREVIOUS_START_SHA256: &str =
 	"56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e";
 const RETIREMENT_PREVIOUS_CLOSURE_SHA256: &str =
 	"b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e";
+const RETIREMENT_RETAINED_START_SHA256: &str =
+	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
+const RETIREMENT_RETAINED_CLOSURE_SHA256: &str =
+	"b0687ba1388094a5e90977dd5d189d7ce7f4acd765da25aa3effb8358f15b79c";
+const RETIREMENT_PRE_DIAGNOSTIC_START_SHA256: &str =
+	"e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167";
+const RETIREMENT_PRE_DIAGNOSTIC_CLOSURE_SHA256: &str =
+	"136ec808a18b97a338237b15a7a3c801731f4a7f1214591006332c48f6ffde67";
 
 fn retirement_digest_hex(bytes: &[u8]) -> String {
 	let mut hex = String::with_capacity(64);
@@ -5220,10 +5235,16 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 			let retained_previous = ack.reused_retirement
 				&& start == RETIREMENT_PREVIOUS_START_SHA256
 				&& closure == RETIREMENT_PREVIOUS_CLOSURE_SHA256;
+			let retained_transport = ack.reused_retirement
+				&& start == RETIREMENT_RETAINED_START_SHA256
+				&& closure == RETIREMENT_RETAINED_CLOSURE_SHA256;
+			let retained_pre_diagnostic = ack.reused_retirement
+				&& start == RETIREMENT_PRE_DIAGNOSTIC_START_SHA256
+				&& closure == RETIREMENT_PRE_DIAGNOSTIC_CLOSURE_SHA256;
 			if ack.schema == "hepta.process-retire-unobserved-result.v2"
 				&& ack.retirement_profile == RETIREMENT_CURRENT_PROFILE
 				&& ack.qualified_legacy_start_helper_sha256 == RETIREMENT_LEGACY_START_SHA256
-				&& (current || retained_previous)
+				&& (current || retained_previous || retained_transport || retained_pre_diagnostic)
 				&& ack.matches_original(record)
 			{
 				return value;

@@ -23,11 +23,24 @@ pub(crate) const POLICY_IMAGE_SHA256: &str =
 	"65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d";
 pub(crate) const COMPILER_IMAGE_SHA256: &str =
 	"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a";
+pub(crate) const CURRENT_COMPILER_IMAGE_SHA256: &str =
+	"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96";
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum Profile {
 	#[serde(rename = "same-boot-native-terminal-development-v1")]
 	SameBootDevelopmentV1,
+	#[serde(rename = "same-boot-native-terminal-development-v2")]
+	SameBootDevelopmentV2,
+}
+
+impl Profile {
+	fn compiler_image_sha256(self) -> &'static str {
+		match self {
+			Self::SameBootDevelopmentV1 => COMPILER_IMAGE_SHA256,
+			Self::SameBootDevelopmentV2 => CURRENT_COMPILER_IMAGE_SHA256,
+		}
+	}
 }
 
 /// Optional administrator configuration, never part of a public tool request.
@@ -130,7 +143,7 @@ impl Capture {
 		if canonical_lf(&serde_json::to_value(&value)?)? != self.manifest_json.as_bytes()
 			|| value.schema != MANIFEST_SCHEMA
 			|| value.profile != self.selection.profile
-			|| value.compiler_sha256 != COMPILER_IMAGE_SHA256
+			|| value.compiler_sha256 != value.profile.compiler_image_sha256()
 			|| value.policy_source.sha256 != POLICY_SOURCE_SHA256
 			|| value.compiler_input.sha256 != POLICY_SOURCE_SHA256
 			|| value.policy_image.sha256 != POLICY_IMAGE_SHA256
