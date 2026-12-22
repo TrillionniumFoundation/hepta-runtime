@@ -15,7 +15,7 @@ replacements have complete forward and inverse source transforms. The v1
 successor, its five Worker transformations, frozen Hepta relation and every
 older preparation tuple remain unchanged.
 
-The new complete binding has 3385 sources: 3321 predecessor members, forty-one
+The new complete binding has 3426 sources: 3321 predecessor members, 82
 reviewed additions and twenty-three author/retained files. The ten component
 inputs comprise the HIA source and composition, source author and pseudo input,
 original Rust oracle template, preparation/execution/comparison tools, README
@@ -137,3 +137,40 @@ All 3371 previous bound paths, all 38 prior reviewed records and the complete
 catalog are unchanged. The next current-source qualification must freshly
 build the entire dependency graph through the original service builder;
 these component observations do not transfer a whole-service result.
+
+## Native job-entry identity and parent-sync component
+
+Nineteen added source and receipt inputs bind the Linux x86-64 retirement
+job-entry component. All 3385 prior source paths and all 52 prior reviewed
+input records remain present. The complete 3321-source binding and map
+inverses remain exact, with every source-author function and refusal control
+unchanged. That predecessor binding contained 3404 sources and 71 reviewed inputs.
+
+The retained R2 component run passed 60 observations: 22 original-function
+comparisons, three complete original-owner kernel interruption comparisons,
+13 actual parent syncs, five post-sync entry mutation refusals, and source
+custody before and after effects. Its exact 20358-byte reference helper has
+digest d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a.
+The component profile retains the actual source, native image, build-input,
+raw-case, rollback and terminal receipt identities.
+
+Directory acquisition, locks, complete fence publication, the public retirement
+route, service installation and whole-runtime qualification remain open.
+No existing record-data qualification transfers to the newer helper. The
+39/136 source registration, 138 Rust declarations, production flags and
+old-stack-removal flags remain unchanged.
+
+## Native retirement namespace component
+
+Twenty-two added files preserve the complete namespace component source,
+generated HIA, native-build and 66-case qualification records. The original
+helper remains d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a.
+All 3404 preceding source paths and 71 reviewed input records are preserved;
+the current domain contains 3426 paths and 93 reviewed input records.
+
+The component retains its declared directory-offset requirement and explicit
+close-error difference from the Python reference. Its exact source, kernel
+observations, refusals and cleanup records remain independently reviewable.
+This source binding does not register the public retirement route, compose
+the complete lock and fence owner, deploy a service or qualify legacy removal.
+The original 3321-source inverses and all production flags remain unchanged.

@@ -28,6 +28,22 @@ enum Case {
 	FinalJobChanged,
 }
 
+#[derive(Clone, Copy)]
+enum InitialObservation {
+	Absent,
+	Complete,
+	NewLaunch,
+	Running,
+	Unconfirmed,
+	Incomplete,
+	Undurable,
+	ForeignHost,
+	WrongDigest,
+	WrongKey,
+	WrongExecutable,
+	InvalidPublication,
+}
+
 #[derive(Default)]
 struct Calls {
 	lookups: AtomicUsize,
@@ -52,6 +68,17 @@ fn page(params: &ProcessReadParams, stdout: &[u8]) -> Value {
 
 async fn fixture(
 	case: Case,
+) -> (
+	Result<Option<NativeTerminalOutput>>,
+	Arc<Calls>,
+	ProcessStartParams,
+) {
+	fixture_with_initial(case, InitialObservation::Absent).await
+}
+
+async fn fixture_with_initial(
+	case: Case,
+	initial: InitialObservation,
 ) -> (
 	Result<Option<NativeTerminalOutput>>,
 	Arc<Calls>,
@@ -88,13 +115,45 @@ async fn fixture(
 	let calls = Arc::new(Calls::default());
 	let interrupted = AtomicUsize::new(0);
 	let stdout: Arc<Vec<u8>> = Arc::new((0..ORIGINAL_BYTES).map(|i| (i % 251) as u8).collect());
+	let mut previous = envelope.clone();
+	match initial {
+		InitialObservation::Absent | InitialObservation::Complete => {}
+		InitialObservation::NewLaunch => {
+			previous = json!({"job":envelope["job"],"launch":{"ok":true}})
+		}
+		InitialObservation::Running => previous["status"]["state"] = json!("running"),
+		InitialObservation::Unconfirmed => {
+			previous["status"]["terminal_publication_confirmed"] = json!(false)
+		}
+		InitialObservation::Incomplete => previous["status"]["output_complete"] = json!(false),
+		InitialObservation::Undurable => previous["status"]["output_durable"] = json!(false),
+		InitialObservation::ForeignHost => previous["job"]["host"] = json!("another-host"),
+		InitialObservation::WrongDigest => {
+			previous["job"]["request_digest"] = json!("a".repeat(64))
+		}
+		InitialObservation::WrongKey => previous["job"]["idempotency_key"] = json!("another-key"),
+		InitialObservation::WrongExecutable => {
+			previous["job"]["executable"] = json!("/usr/bin/false")
+		}
+		InitialObservation::InvalidPublication => previous["status"]["launch_nonce"] = json!("bad"),
+	}
+	let supplied_terminal = matches!(
+		initial,
+		InitialObservation::Complete
+			| InitialObservation::ForeignHost
+			| InitialObservation::WrongDigest
+			| InitialObservation::WrongKey
+			| InitialObservation::WrongExecutable
+			| InitialObservation::InvalidPublication
+	);
 	let observe = |params: ProcessStartParams| {
 		assert_eq!(serde_json::to_vec(&params).unwrap(), exact);
 		let index = calls.lookups.fetch_add(1, Ordering::SeqCst);
 		assert!(index < 2, "original lookup was retried");
+		let final_lookup = index == 1 || supplied_terminal;
 		let mut envelope = envelope.clone();
 		async move {
-			if index == 1 {
+			if final_lookup {
 				match case {
 					Case::FinalLookupMissing => return Ok(None),
 					Case::FinalLookupError => bail!(PRIVATE_ERROR),
@@ -161,9 +220,109 @@ async fn fixture(
 	};
 	// No global runtime initialization and no execute/start callback exist in
 	// this fixture. The unchanged production entry test also counts SSH launches.
-	let result =
-		observe_terminal_output_with(&original, 512 * 1024, || Ok(&host), observe, read).await;
+	let result = if matches!(initial, InitialObservation::Absent) {
+		observe_terminal_output_with(&original, 512 * 1024, || Ok(&host), observe, read).await
+	} else {
+		observe_terminal_output_with_initial(
+			&original,
+			512 * 1024,
+			Some(&previous),
+			|| Ok(&host),
+			observe,
+			read,
+		)
+		.await
+	};
 	(result, calls, original)
+}
+
+#[tokio::test]
+async fn same_call_complete_observation_keeps_all_pages_and_an_independent_final_lookup() {
+	let (result, calls, original) =
+		fixture_with_initial(Case::Complete, InitialObservation::Complete).await;
+	let output = result.unwrap().unwrap();
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+	assert_eq!(calls.pages.lock().unwrap().len(), 5);
+	assert!(output.matches_request(&original).unwrap());
+	assert_eq!(output.observation_timing().page_reads, 5);
+	assert_eq!(output.observation_timing().read_windows, 2);
+	let (stdout, stderr) = output.into_streams();
+	assert_eq!(
+		stdout,
+		(0..ORIGINAL_BYTES)
+			.map(|i| (i % 251) as u8)
+			.collect::<Vec<_>>()
+	);
+	assert!(stderr.is_empty());
+}
+
+#[tokio::test]
+async fn launch_running_and_incomplete_observations_keep_the_original_lookup_path() {
+	for initial in [
+		InitialObservation::NewLaunch,
+		InitialObservation::Running,
+		InitialObservation::Unconfirmed,
+		InitialObservation::Incomplete,
+		InitialObservation::Undurable,
+	] {
+		let (result, calls, original) = fixture_with_initial(Case::Complete, initial).await;
+		assert!(result.unwrap().unwrap().matches_request(&original).unwrap());
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 2);
+		assert_eq!(calls.pages.lock().unwrap().len(), 5);
+	}
+}
+
+#[tokio::test]
+async fn supplied_terminal_cannot_change_original_owner_or_publication_before_any_read() {
+	for initial in [
+		InitialObservation::ForeignHost,
+		InitialObservation::WrongDigest,
+		InitialObservation::WrongKey,
+		InitialObservation::WrongExecutable,
+		InitialObservation::InvalidPublication,
+	] {
+		let (result, calls, _) = fixture_with_initial(Case::Complete, initial).await;
+		assert!(result.is_err());
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 0);
+		assert!(calls.pages.lock().unwrap().is_empty());
+	}
+}
+
+#[tokio::test]
+async fn supplied_terminal_never_authorizes_changed_missing_or_unconfirmed_final_output() {
+	for case in [
+		Case::FinalLookupMissing,
+		Case::FinalLookupError,
+		Case::FinalNonceChanged,
+		Case::FinalPublicationInvalid,
+		Case::FinalStatusUnavailable,
+		Case::FinalJobChanged,
+		Case::TransientThenFinalNonceChanged,
+	] {
+		let (result, calls, _) = fixture_with_initial(case, InitialObservation::Complete).await;
+		assert!(result.is_err());
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+		assert!(calls.pages.lock().unwrap().len() >= 5);
+	}
+}
+
+#[tokio::test]
+async fn supplied_terminal_preserves_page_refusals_and_original_transient_read_recovery() {
+	for case in [
+		Case::PageTimeout,
+		Case::PageCorruption,
+		Case::MultiplePageFailures,
+	] {
+		let (result, calls, _) = fixture_with_initial(case, InitialObservation::Complete).await;
+		assert!(result.is_err());
+		assert_eq!(calls.lookups.load(Ordering::SeqCst), 0);
+	}
+	let (result, calls, _) =
+		fixture_with_initial(Case::TransientRead, InitialObservation::Complete).await;
+	let output = result.unwrap().unwrap();
+	assert_eq!(calls.lookups.load(Ordering::SeqCst), 1);
+	assert_eq!(output.observation_timing().page_reads, 6);
+	assert_eq!(output.into_streams().0.len(), ORIGINAL_BYTES);
 }
 
 #[tokio::test]

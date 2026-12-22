@@ -9,6 +9,8 @@ from __future__ import annotations
 
 CURRENT = "current"
 HISTORICAL = "historical-e813"
+SYSTEM_MANAGER = "current-system-manager-owned-parent"
+SYSTEM_MANAGER_SUDO_N = "current-system-manager-owned-parent-sudo-n"
 SOURCE_PROFILES = {
     HISTORICAL: {
         "core": "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9",
@@ -27,6 +29,14 @@ SOURCE_PROFILES = {
         "compiler_image_sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96",
     },
 }
+SOURCE_PROFILES[SYSTEM_MANAGER] = {
+    **SOURCE_PROFILES[CURRENT],
+    "terminal_profile": "same-boot-system-manager-owned-parent-development-v1",
+}
+SOURCE_PROFILES[SYSTEM_MANAGER_SUDO_N] = {
+    **SOURCE_PROFILES[CURRENT],
+    "terminal_profile": "same-boot-system-manager-owned-parent-sudo-n-development-v1",
+}
 BRIDGE_PATHS = (
     "hepta/hia_loaded_source.py",
     "hepta/hia_native_admission_io.py",
@@ -43,6 +53,12 @@ def selected(name=CURRENT):
     if type(name) is not str or name not in SOURCE_PROFILES:
         raise ValueError("an explicit fixed Worker source profile is required")
     return dict(SOURCE_PROFILES[name])
+
+
+def manager_scope(name=CURRENT):
+    selected(name)
+    return {SYSTEM_MANAGER: "system-manager-owned-parent-v1",
+        SYSTEM_MANAGER_SUDO_N: "system-manager-owned-parent-sudo-n-v1"}.get(name)
 
 
 def compiler_profile(image_sha256):

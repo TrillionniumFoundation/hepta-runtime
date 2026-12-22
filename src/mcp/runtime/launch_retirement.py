@@ -59,9 +59,10 @@ _RETIREMENT_PRE_DIAGNOSTIC_QUALIFICATION = {
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": "136ec808a18b97a338237b15a7a3c801731f4a7f1214591006332c48f6ffde67",
 }
-# Preserve the former single terminal-compiler tuple only for an existing fence.
-_RETIREMENT_PRE_TERMINAL_V2_QUALIFICATION = {
-    "retirement_profile": RETIREMENT_CURRENT_PROFILE,
+# The previously qualified single-compiler consumer can only identify an
+# already published fence; it is not a current management selection.
+_RETIREMENT_SINGLE_COMPILER_QUALIFICATION = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
     "qualified_current_start_helper_sha256": "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2",
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": "ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5",
@@ -79,7 +80,7 @@ def _retirement_qualification(value, retained=False):
         if retained and qualification in (_RETIREMENT_PREVIOUS_QUALIFICATION,
                                            _RETIREMENT_RETAINED_QUALIFICATION,
                                            _RETIREMENT_PRE_DIAGNOSTIC_QUALIFICATION,
-                                           _RETIREMENT_PRE_TERMINAL_V2_QUALIFICATION):
+                                           _RETIREMENT_SINGLE_COMPILER_QUALIFICATION):
             return dict(qualification)
         _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
     if value.get("old_start_helper_sha256") == RETIREMENT_HELPER_SHA256:

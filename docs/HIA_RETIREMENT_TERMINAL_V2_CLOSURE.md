@@ -14,7 +14,7 @@ requires the current tuple and the exact original host, job, request digest,
 operator lane and explicit acknowledgement of unknown history.
 
 The original helper bytes for the previous tuple are retained in
-src/mcp/runtime/fixtures/launch_retirement_qualified_v2_ce4a.py, with SHA256
+src/mcp/runtime/fixtures/launch_retirement_qualified_v2_ce4abb.py, with SHA256
 4472fa235843d510d8f72070e293a973a35ba878d4de1ffd804bee646f93da86. They are test input
 only. Current production imports only launch_retirement.py.
 
@@ -37,3 +37,9 @@ retain their original locking and deadlines and use their refusing backend
 shim. They do not dispatch a workload or establish historical execution,
 process quiescence, business-effect rollback, installed service qualification
 or whole-release qualification. Existing job records are never rewritten.
+
+The parallel source revisions used different internal constant names for the same
+retained tuple. Their helper function syntax trees and 30 qualification cases
+were compared after exact name normalization. This union retains the previously
+qualified d6f4d550 helper and one byte-exact ce4abb fixture, while preserving the
+additional mixed-closure refusal assertion from the parallel revision.

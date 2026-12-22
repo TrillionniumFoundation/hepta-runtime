@@ -210,12 +210,12 @@ fn retirement_pre_diagnostic_v2_ack_only_resyncs_the_exact_original_fence() {
 }
 
 #[test]
-fn retirement_pre_terminal_v2_ack_requires_existing_exact_fence() {
+fn retirement_single_compiler_v2_ack_only_resyncs_the_exact_original_fence() {
 	let record = original();
 	let mut value = qualified_ack();
-	value["qualified_current_start_helper_sha256"] = json!(RETIREMENT_PRE_TERMINAL_V2_START_SHA256);
+	value["qualified_current_start_helper_sha256"] = json!(RETIREMENT_SINGLE_COMPILER_START_SHA256);
 	value["qualified_current_start_closure_sha256"] =
-		json!(RETIREMENT_PRE_TERMINAL_V2_CLOSURE_SHA256);
+		json!(RETIREMENT_SINGLE_COMPILER_CLOSURE_SHA256);
 	value["reused_retirement"] = json!(true);
 	assert_eq!(retain_retirement_outcome(&record, Ok(value.clone())), value);
 	value["reused_retirement"] = json!(false);
@@ -442,9 +442,9 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		retirement_digest_hex(&Sha256::digest(pre_diagnostic_helper.as_bytes())),
 		"e3e8d59204a61eefe0ba58bbbcd853ee5a8208ebcb3f50f00535da29933eb8fc"
 	);
-	let pre_terminal_v2_helper = include_str!("fixtures/launch_retirement_qualified_v2_ce4a.py");
+	let single_compiler_helper = include_str!("fixtures/launch_retirement_qualified_v2_ce4abb.py");
 	assert_eq!(
-		retirement_digest_hex(&Sha256::digest(pre_terminal_v2_helper.as_bytes())),
+		retirement_digest_hex(&Sha256::digest(single_compiler_helper.as_bytes())),
 		"4472fa235843d510d8f72070e293a973a35ba878d4de1ffd804bee646f93da86"
 	);
 	let payload = json!({
@@ -455,7 +455,7 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		"previous_qualified_v2_helper":previous_helper,
 		"retained_qualified_v2_helper":retained_helper,
 		"pre_diagnostic_qualified_v2_helper":pre_diagnostic_helper,
-		"pre_terminal_v2_qualified_v2_helper":pre_terminal_v2_helper,
+		"single_compiler_qualified_v2_helper":single_compiler_helper,
 		"bound":BOUND_OBSERVATION_CODE,
 		"status":STATUS_CODE,
 		"read":READ_CODE,

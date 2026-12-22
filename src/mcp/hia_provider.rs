@@ -2373,7 +2373,13 @@ async fn observe_prepared_with_contract(
 ) -> Result<Value> {
 	prepared.require_observation_contract(contract)?;
 	let original_operation = operation(&prepared, &raw)?;
-	match crate::native::observe_terminal_output(&prepared.params, MAX_WORKER_BYTES).await {
+	match crate::native::observe_terminal_output_after_observation(
+		&prepared.params,
+		MAX_WORKER_BYTES,
+		&raw,
+	)
+	.await
+	{
 		Ok(Some(output)) => {
 			if !output.matches_request(&prepared.params)?
 				|| output.job_id() != original_operation["job_id"]

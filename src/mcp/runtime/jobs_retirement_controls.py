@@ -33,9 +33,9 @@ RETAINED_HELPER_SHA = "16f9f5dc69829c936d11643c0a9cf7dc7c75b48d1e3a304d935f793d6
 PRE_DIAGNOSTIC_START_SHA = "e7553bc03e50bef586c6d21e3a67640312b768f1cda9f6224decdf5ee64ca167"
 PRE_DIAGNOSTIC_CLOSURE_SHA = "136ec808a18b97a338237b15a7a3c801731f4a7f1214591006332c48f6ffde67"
 PRE_DIAGNOSTIC_HELPER_SHA = "e3e8d59204a61eefe0ba58bbbcd853ee5a8208ebcb3f50f00535da29933eb8fc"
-PRE_TERMINAL_V2_START_SHA = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
-PRE_TERMINAL_V2_CLOSURE_SHA = "ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5"
-PRE_TERMINAL_V2_HELPER_SHA = "4472fa235843d510d8f72070e293a973a35ba878d4de1ffd804bee646f93da86"
+SINGLE_COMPILER_START_SHA = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
+SINGLE_COMPILER_CLOSURE_SHA = "ce4abbdb2e18c0678968cd6f77599cc4e0b1503787ea82d40a0c98100ef474f5"
+SINGLE_COMPILER_HELPER_SHA = "4472fa235843d510d8f72070e293a973a35ba878d4de1ffd804bee646f93da86"
 PROFILE = {
     "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
     "qualified_current_start_helper_sha256": CURRENT_START_SHA,
@@ -49,9 +49,9 @@ RETAINED_PROFILE = dict(PROFILE, qualified_current_start_helper_sha256=RETAINED_
 PRE_DIAGNOSTIC_PROFILE = dict(PROFILE,
     qualified_current_start_helper_sha256=PRE_DIAGNOSTIC_START_SHA,
     qualified_current_start_closure_sha256=PRE_DIAGNOSTIC_CLOSURE_SHA)
-PRE_TERMINAL_V2_PROFILE = dict(PROFILE,
-    qualified_current_start_helper_sha256=PRE_TERMINAL_V2_START_SHA,
-    qualified_current_start_closure_sha256=PRE_TERMINAL_V2_CLOSURE_SHA)
+SINGLE_COMPILER_PROFILE = dict(PROFILE,
+    qualified_current_start_helper_sha256=SINGLE_COMPILER_START_SHA,
+    qualified_current_start_closure_sha256=SINGLE_COMPILER_CLOSURE_SHA)
 INPUTS = {
     "inputs/installed/source/src/mcp/runtime/jobs.rs":
         "be63d9bb9aabd49229ec36cf1b97fa302369322edb85128ff750145f90e89440",
@@ -162,8 +162,8 @@ def main():
     assert sha(retained_helper.encode()) == RETAINED_HELPER_SHA
     pre_diagnostic_helper = payload["pre_diagnostic_qualified_v2_helper"]
     assert sha(pre_diagnostic_helper.encode()) == PRE_DIAGNOSTIC_HELPER_SHA
-    pre_terminal_v2_helper = payload["pre_terminal_v2_qualified_v2_helper"]
-    assert sha(pre_terminal_v2_helper.encode()) == PRE_TERMINAL_V2_HELPER_SHA
+    single_compiler_helper = payload["single_compiler_qualified_v2_helper"]
+    assert sha(single_compiler_helper.encode()) == SINGLE_COMPILER_HELPER_SHA
     reports = []
     with tempfile.TemporaryDirectory(prefix="hepta-retirement-qualification-") as temporary:
         # macOS's default /var TMPDIR is a symlink. The original build also
@@ -347,7 +347,6 @@ def main():
                 variants = [dict(self.query, **PREVIOUS_PROFILE),
                             dict(self.query, **RETAINED_PROFILE),
                             dict(self.query, **PRE_DIAGNOSTIC_PROFILE),
-                            dict(self.query, **PRE_TERMINAL_V2_PROFILE),
                             dict(self.query, **dict(RETAINED_PROFILE,
                                 qualified_current_start_helper_sha256=PREVIOUS_START_SHA))]
                 for key in ("qualified_current_start_helper_sha256",
@@ -409,16 +408,18 @@ def main():
                 self.assert_fence_refusal(self.f.late_start(), before)
                 self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
 
-            def test_pre_terminal_v2_keeps_original_bytes_identity_and_consumer_tuple(self):
-                original_query = dict(self.query, **PRE_TERMINAL_V2_PROFILE)
-                code = baseline.PRIVATE + "\n" + pre_terminal_v2_helper + "\n" + baseline.ENTRY
+            def test_single_compiler_v2_requires_existing_fence_and_keeps_exact_identity(self):
+                original_query = dict(self.query, **SINGLE_COMPILER_PROFILE)
+                self.refused(self.retire(original_query))
+                self.assertFalse(self.f.job.exists())
+                code = baseline.PRIVATE + "\n" + single_compiler_helper + "\n" + baseline.ENTRY
                 first = self.good(self.f.run(code, original_query))
                 path = self.f.job / "launch.json"
                 before = path.read_bytes()
                 identity = (path.stat().st_dev, path.stat().st_ino)
                 for kind in ("status", "read"):
                     value = self.good(self.observe(kind))
-                    for key, expected in PRE_TERMINAL_V2_PROFILE.items():
+                    for key, expected in SINGLE_COMPILER_PROFILE.items():
                         self.assertEqual(value[key], expected)
                     self.assertFalse(value["retirement_publication_confirmed"])
                     self.assertFalse(value["historical_output_available"])
@@ -427,7 +428,7 @@ def main():
                 self.assertTrue(reused["reused_retirement"])
                 self.assertTrue(reused["retirement_publication_confirmed"])
                 self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
-                for key, expected in PRE_TERMINAL_V2_PROFILE.items():
+                for key, expected in SINGLE_COMPILER_PROFILE.items():
                     self.assertEqual(reused[key], expected)
                 self.assertEqual(path.read_bytes(), before)
                 self.assertEqual((path.stat().st_dev, path.stat().st_ino), identity)

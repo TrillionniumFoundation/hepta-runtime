@@ -68,20 +68,34 @@ class ActivePairControls(unittest.TestCase):
             ROOT / "hia/authoring/worker_terminal_failure_v1/source_profiles.py"))
         selected = profiles["selected"](profiles["CURRENT"])
         historical = profiles["selected"](profiles["HISTORICAL"])
+        manager = profiles["selected"](profiles["SYSTEM_MANAGER_SUDO_N"])
         assignments = [node for node in ast.parse(
             (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()).body
             if isinstance(node, ast.Assign) and len(node.targets) == 1
             and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "HEPTA_SOURCE"]
         self.assertEqual(selected["core"], ast.literal_eval(assignments[0].value))
         self.assertNotEqual(selected["core"], historical["core"])
-        for name, profile, flag in (
-            ("hia-worker-terminal-native.yml", selected, "current"),
-            ("hia-worker-hosted-comparison.yml", historical, "historical-e813"),
+        self.assertEqual(manager["core"], selected["core"])
+        for name, owners in (
+            ("hia-worker-terminal-native.yml", (
+                ("original-worker-custody", selected, "current"),
+                ("owned-parent-system-manager", manager, profiles["SYSTEM_MANAGER_SUDO_N"]),
+            )),
+            ("hia-worker-hosted-comparison.yml", (
+                ("original-worker-hosted-comparison", historical, "historical-e813"),
+            )),
         ):
             source = (ROOT / ".github/workflows" / name).read_text()
+            jobs = dict(re.findall(
+                r"^  ([A-Za-z0-9_-]+):\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
+                source.split("\njobs:\n", 1)[1], re.MULTILINE | re.DOTALL))
+            self.assertEqual(set(jobs), {job for job, _, _ in owners})
             self.assertEqual(re.findall(r"^          ref: ([0-9a-f]{40})$", source, re.MULTILINE),
-                             [profile["core"]])
-            self.assertIn("--source-profile " + flag + " ", source)
+                             [profile["core"] for _, profile, _ in owners])
+            for job, profile, flag in owners:
+                self.assertEqual(re.findall(r"^          ref: ([0-9a-f]{40})$", jobs[job], re.MULTILINE),
+                                 [profile["core"]])
+                self.assertIn("--source-profile " + flag + " ", jobs[job])
 
     def test_ubuntu22_calls_original_bodies_with_an_independent_arm_dependency(self):
         source = (ROOT / ".github/workflows/hia-ubuntu2204-source-pair.yml").read_text()

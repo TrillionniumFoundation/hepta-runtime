@@ -131,6 +131,58 @@ def environment_probe():
     return result
 
 
+def manager_environment_probe(runtime, source_profile):
+    """Read existing authority inputs; the first owned parent tests control."""
+    result = {"schema": "hepta.runtime.worker-system-manager-environment.v1",
+        "status": "ENVIRONMENT_UNAVAILABLE", "source_profile": source_profile,
+        "manager_scope": source_profiles.manager_scope(source_profile),
+        "uid": os.getuid(), "euid": os.geteuid(), "gid": os.getgid(), "egid": os.getegid(),
+        "kernel": os.uname().release, "machine": os.uname().machine,
+        "python": {"executable": sys.executable, "version": sys.version}, "commands": [],
+        "security_policy_changed": False, "user_manager_started": False,
+        "other_identity_selected": False, "sealed_worker_execution_proved": False,
+        "management_authority_verified": False,
+        "first_owned_parent_start_checks_existing_control": True}
+    try:
+        require(result["manager_scope"] is not None, "explicit system-manager source profile required")
+        require(sys.platform == "linux" and os.uname().machine == "x86_64"
+                and sys.version_info >= (3, 11), "fixed Linux x86-64 interpreter is unavailable")
+        require(os.getuid() == os.geteuid() > 0 and os.getgid() == os.getegid() > 0,
+                "existing nonroot Worker UID/GID required")
+        require(hasattr(os, "memfd_create") and hasattr(os, "pidfd_open")
+                and Path("/sys/fs/cgroup/cgroup.controllers").is_file(),
+                "original sealed image, pidfd or unified cgroup mechanism is unavailable")
+        import qualify_worker as worker
+        sources, _ = worker.source_closure(runtime, source_profile)
+        manager = worker.manager_namespace(sources["manager"])
+        result["source_sha256"] = {key: digest(value.encode()) for key, value in sources.items()}
+        result["source_closure_sha256"] = digest(manager.canonical(sources))
+        if result["manager_scope"] == manager.SUDO_SCOPE:
+            result["sudo_executable"] = manager.sudo_identity(time.monotonic() + 5)
+        command = ["/usr/bin/systemctl", "--system", "--no-ask-password", "show",
+                   "--no-pager", "--property=Version,SystemState"]
+        done = subprocess.run(command, env=manager.environment(), stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+        require(len(done.stdout) <= 16384 and len(done.stderr) <= 4096,
+                "existing manager observation exceeds its bound")
+        result["commands"].append({"argv": command, "exit": done.returncode,
+            "stdout_hex": done.stdout.hex(), "stderr_hex": done.stderr.hex()})
+        result["manager"] = manager_properties(done.returncode, done.stdout)
+        for name, path in (("apparmor", Path("/proc/self/attr/current")),
+            ("memfd_noexec", Path("/proc/sys/vm/memfd_noexec")),
+            ("self_cgroup", Path("/proc/self/cgroup"))):
+            try:
+                raw = path.read_bytes()
+                require(len(raw) <= 65536, "kernel policy observation exceeds its bound")
+                result[name] = {"text": raw.decode(errors="replace"), "sha256": digest(raw)}
+            except OSError as error:
+                result[name] = {"read_errno": error.errno}
+        result["status"] = "EXISTING_SYSTEM_MANAGER_OBSERVATION_READY"
+    except (OSError, ValueError, subprocess.SubprocessError) as error:
+        result["error"] = type(error).__name__ + ": " + str(error)
+    return result
+
+
 def checkout(path, expected):
     require(type(expected) is str and re.fullmatch("[0-9a-f]{40}", expected) is not None,
             "complete Git identity required")
@@ -332,6 +384,74 @@ def assess_formal(report):
             "full_hia_business_worker_qualified": False}
 
 
+def assess_manager_formal(report, scope):
+    value = assess_formal(report)
+    require(scope in ("system-manager-owned-parent-v1", "system-manager-owned-parent-sudo-n-v1")
+        and report.get("manager_scope") == scope, "exact original manager qualification scope differs")
+    identity_fields = ("device", "inode", "mode", "mount_id")
+    for row in report["cases"]:
+        owner, created = row["manager_owner"], row["original_parent_created"]
+        require(row.get("manager_scope") == scope and owner["scope"] == scope
+            and type(owner["uid"]) is int and owner["uid"] > 0
+            and type(owner["gid"]) is int and owner["gid"] > 0
+            and owner["uid"] == row["origin"]["supervisor_uid"]
+            and created["manager"]["Id"] == owner["parent_unit"]
+            and row["cleanup"].get("lease_release_authorized") is False,
+            "original manager owner, parent or teardown scope differs")
+        if scope == "system-manager-owned-parent-sudo-n-v1":
+            authority = owner["authority"]
+            sudo = authority["sudo"]
+            require(authority["schema"] == "hepta.hia.worker-existing-sudo-authority.v1"
+                and authority["manager_source_sha256"] == report["source_sha256"]["manager"]
+                and authority["source_closure_sha256"] == report["source_closure_sha256"]
+                and sudo["path"] == "/usr/bin/sudo" and sudo["uid"] == sudo["gid"] == 0
+                and type(sudo["uid"]) is int and type(sudo["gid"]) is int
+                and sudo["mode"] == 0o4755 and type(sudo["bytes"]) is int and sudo["bytes"] > 0,
+                "original fixed existing sudo authority differs")
+        if row["case"] not in CASES[:3]:
+            require(row.get("retained_after_test_teardown") is True
+                and row["cleanup"].get("test_teardown_confirmed") is True
+                and row["cleanup"].get("held_descriptor_removal_proved") is False,
+                "negative fixture teardown cannot supply RELEASE evidence")
+            continue
+        release, repeat = row["release"], row["same_owner_readback"]
+        raw = release["proof_json"].encode()
+        proof = json.loads(raw)
+        require((json.dumps(proof,sort_keys=True,ensure_ascii=False,separators=(",",":"),allow_nan=False)+"\n").encode() == raw
+            and digest(raw) == release["proof_sha256"]
+            and release["proof_json"] == repeat["proof_json"]
+            and release["manager_scope"] == repeat["manager_scope"] == proof["manager_scope"] == scope,
+            "same original manager proof bytes or authority changed")
+        cleanup = release["owned_parent_cleanup"]
+        require(cleanup == repeat["owned_parent_cleanup"] == proof["owned_parent_cleanup"]
+            and cleanup["schema"] == "hepta.hia.worker-owned-parent-cleanup.v1"
+            and cleanup["manager_scope"] == scope and cleanup["cleanup_complete"] is True
+            and cleanup["cleanup_errors"] == [] and cleanup["parent_unit"] == owner["parent_unit"]
+            and cleanup["parent_invocation"] == created["manager"]["InvocationID"]
+            and cleanup["unit_invocation"] == row["origin"]["invocation_id"]
+            and cleanup["initial"] == created["initial"]
+            and row["cleanup"].get("test_teardown_performed") is False,
+            "original parent cleanup did not precede release publication")
+        zeros = cleanup["terminal_zero"]
+        require(type(zeros) is list and len(zeros) == 2,
+            "both original terminal zero observations are required")
+        for observed in [*zeros, cleanup["before_cleanup_zero"]]:
+            require(observed["manager"]["InvocationID"] == cleanup["parent_invocation"]
+                and observed["kernel"]["state"] == "retained_empty_original"
+                and observed["kernel"]["events"]["populated"] == "0"
+                and all(observed["kernel"][part][field] == cleanup["initial"][part][field]
+                    for part in ("directory", "events_fd") for field in identity_fields),
+                "all three actual population reads must use the original held objects")
+        removed = cleanup["removed"]["kernel"]
+        require(removed["state"] == "removed_original_kernel_object"
+            and removed["events_read_errno"] == 19 and removed["original_path_errno"] == 2
+            and all(removed[part][field] == cleanup["initial"][part][field]
+                for part in ("directory", "events_fd") for field in identity_fields)
+            and removed["directory"]["link"] == cleanup["initial"]["directory"]["link"] + " (deleted)",
+            "original descriptor removal proof is incomplete")
+    return {**value, "manager_scope": scope, "owned_parent_cleanup_before_release_cases": 3}
+
+
 def execute_stage(output, report, name, command, *, timeout=600):
     row = {"name": name, "argv": command, "status": "RUNNING",
            "timeout_seconds": timeout}
@@ -389,10 +509,12 @@ def main():
         execute_stage(output, report, name, command)
     try:
         report["runtime"] = checkout(runtime, args.expected_runtime)
-        probe = environment_probe()
+        scope = source_profiles.manager_scope(args.source_profile)
+        probe = environment_probe() if scope is None else manager_environment_probe(runtime,args.source_profile)
         save(output / "ENVIRONMENT.json", probe)
         report["environment_sha256"] = digest((output / "ENVIRONMENT.json").read_bytes())
-        if probe["status"] != "EXISTING_USER_MANAGER_READY":
+        ready = "EXISTING_USER_MANAGER_READY" if scope is None else "EXISTING_SYSTEM_MANAGER_OBSERVATION_READY"
+        if probe["status"] != ready:
             report["status"] = "ENVIRONMENT_UNAVAILABLE"
             return 78
         if args.probe_only:
@@ -421,13 +543,27 @@ def main():
         ledger_image = ledger / "installed-release-ledger.image.bin"
         require(digest(ledger_image.read_bytes()) == LEDGER_IMAGE,
                 "selected original installed-release policy differs")
-        stage("formal-worker", [sys.executable, "-I", "-S", "-B",
+        formal_command = [sys.executable, "-I", "-S", "-B",
               str(authoring / "qualify_worker.py"), "--runtime", str(runtime),
               "--hepta", str(hepta), "--terminal-candidate", str(terminal),
-              "--ledger-image", str(ledger_image), "--output", str(output / "formal")])
+              "--ledger-image", str(ledger_image), "--output", str(output / "formal")]
+        if scope is not None:formal_command += ["--source-profile",args.source_profile]
+        stage("formal-worker", formal_command)
         formal_raw = (output / "formal/REPORT.json").read_bytes()
         report["formal_report_sha256"] = digest(formal_raw)
-        report["qualification"] = assess_formal(json.loads(formal_raw))
+        report["qualification"] = assess_formal(json.loads(formal_raw)) if scope is None else assess_manager_formal(json.loads(formal_raw),scope)
+        if scope is not None:
+            formal = json.loads(formal_raw)
+            require(formal["source_sha256"] == probe["source_sha256"]
+                and formal["source_closure_sha256"] == probe["source_closure_sha256"],
+                "actual production manager closure differs from the pinned environment")
+            after_probe = manager_environment_probe(runtime,args.source_profile)
+            save(output / "ENVIRONMENT_AFTER.json",after_probe)
+            report["environment_after_sha256"] = digest((output / "ENVIRONMENT_AFTER.json").read_bytes())
+            require(after_probe["status"] == ready and all(after_probe.get(field) == probe.get(field)
+                for field in ("uid","euid","gid","egid","source_sha256","source_closure_sha256","sudo_executable",
+                    "apparmor","memfd_noexec","self_cgroup")),
+                "original manager sources, executable, identity or host policy changed")
         require(checkout(runtime, args.expected_runtime) == report["runtime"]
                 and checkout(hepta, selected["core"]) == report["hepta"]
                 and bridge_sources(hepta) == report["bridge_sources"],
