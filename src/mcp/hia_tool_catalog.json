@@ -2173,7 +2173,7 @@
     },
     {
       "name": "hia_candidate",
-      "description": "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts only core-workspace-json.v1 imports. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject that format; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.",
+      "description": "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. Module contracts are checked against the same selected native graph and admitted Core. The original wrapper, deterministic old-wire projection and contract receipt remain separately bound. The producer retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject that format; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.",
       "inputSchema": {
         "$schema": "https://json-schema.org/draft/2020-12/schema",
         "type": "object",
@@ -2218,7 +2218,8 @@
                       "hia-asm.v1",
                       "hia-asm.v2",
                       "core-json",
-                      "core-workspace-json.v1"
+                      "core-workspace-json.v1",
+                      "module-workspace-json.v1"
                     ]
                   },
                   "source": {
@@ -4773,7 +4774,8 @@
                 "enum": [
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                 ]
               },
               "typed_scalar_workspace_profile": {
@@ -6263,7 +6265,8 @@
                       "enum": [
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                       ]
                     },
                     "typed_scalar_workspace_profile": {
@@ -7743,7 +7746,8 @@
                             "enum": [
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                             ]
                           }
                         },
@@ -8784,7 +8788,8 @@
                 "enum": [
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                   "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                  "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                 ]
               },
               "target_triple": {
@@ -9035,7 +9040,8 @@
                       "enum": [
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                         "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                        "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                       ]
                     },
                     "target_triple": {
@@ -9277,7 +9283,8 @@
                             "enum": [
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
                               "hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
-                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+                              "hepta.hia.program.arm64-scalar-hia-lowering-object.v4"
                             ]
                           },
                           "target_triple": {

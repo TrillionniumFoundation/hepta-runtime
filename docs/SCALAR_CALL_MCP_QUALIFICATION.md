@@ -28,9 +28,9 @@ The operator supplies the actual reviewed Runtime executable and its complete
 SHA256. The driver binds that executable, the selected exact Runtime source,
 the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`.
 The current source-pair manifest and the tracked driver's `HEPTA_SOURCE`
-select Hepta `d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`. The starting product
+select Hepta `82624c4070a947982595e49b49d1a428675f6dd0`. The starting product
 above remains the ancestry anchor; it is not the active source-pair pin.
 
 An executable hash identifies bytes. The separate original build and Rust gate
@@ -242,8 +242,8 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --runtime-source /path/to/runtime-source \
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
-  --hepta /path/to/exact-Hepta-d0be133 \
-  --expected-hepta-source d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8 \
+  --hepta /path/to/exact-Hepta-82624c4 \
+  --expected-hepta-source 82624c4070a947982595e49b49d1a428675f6dd0 \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \

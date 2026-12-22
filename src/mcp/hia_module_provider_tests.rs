@@ -5,11 +5,10 @@
 
 use super::*;
 
-const MODULE_PROFILES: [SelfhostModuleProfile; 4] = [
+const MODULE_PROFILES: [SelfhostModuleProfile; 4] = SelfhostModuleProfile::ALL;
+const CURRENT_MODULE_PROFILES: [SelfhostModuleProfile; 2] = [
 	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
-	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
-	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 ];
 
 fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
@@ -137,7 +136,10 @@ fn c703_contract_never_admits_current_module_selections() {
 		if hia_contract::C703_CONTRACT_SELECTED {
 			assert!(selected.validate().is_err());
 		} else {
-			selected.validate().unwrap();
+			assert_eq!(
+				selected.validate().is_ok(),
+				selection.current_source_unavailability().is_none()
+			);
 		}
 	}
 }
@@ -145,7 +147,7 @@ fn c703_contract_never_admits_current_module_selections() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn module_profiles_require_both_exact_manifest_pins_and_permitted_immutable_paths() {
-	for selection in MODULE_PROFILES {
+	for selection in CURRENT_MODULE_PROFILES {
 		module_config(selection).validate().unwrap();
 		for mutation in [
 			"missing_path",
@@ -265,7 +267,7 @@ fn module_selection_rejects_every_mixed_or_partial_alternative_authority() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn internal_core_helper_pin_cannot_be_absent_or_select_another_scope() {
-	for selection in MODULE_PROFILES {
+	for selection in CURRENT_MODULE_PROFILES {
 		let mut config = module_config(selection);
 		for value in [
 			None,
@@ -308,7 +310,7 @@ fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 	)
 	.unwrap();
 	let mut profile_pins = BTreeSet::new();
-	for selection in MODULE_PROFILES {
+	for selection in CURRENT_MODULE_PROFILES {
 		let config = module_config(selection);
 		let selected = prepare_request(
 			&config,
@@ -421,7 +423,7 @@ fn public_tool_arguments_cannot_select_module_profile_or_internal_helper() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
-	for selection in MODULE_PROFILES {
+	for selection in CURRENT_MODULE_PROFILES {
 		let selected = prepare_request(
 			&module_config(selection),
 			"hia_describe",
@@ -449,7 +451,7 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 #[test]
 fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() {
 	let (original, original_report) = scoped_verification_report();
-	for selection in MODULE_PROFILES {
+	for selection in CURRENT_MODULE_PROFILES {
 		let selected = prepare_request(
 			&module_config(selection),
 			"hia_verify",
@@ -502,7 +504,7 @@ fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() 
 fn module_emission_cannot_claim_linking_execution_or_external_codegen() {
 	let canonical =
 		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
-	for selection in MODULE_PROFILES {
+	for selection in CURRENT_MODULE_PROFILES {
 		let (selected, mut report) =
 			emission_report(&module_config(selection), "object", canonical.clone());
 		if let Some(pin) = selected_native_helpers_sha256(&selected.profile).unwrap() {
@@ -536,7 +538,7 @@ fn module_emission_cannot_claim_linking_execution_or_external_codegen() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
-	for selection in MODULE_PROFILES {
+	for selection in CURRENT_MODULE_PROFILES {
 		let selected = module_config(selection);
 		let profile = selected.hia_worker.as_ref().unwrap();
 		for tool in [
@@ -555,5 +557,77 @@ fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
 			let rejected = json!({"status":"rejected", "error":{"code":"E_HIA_MODULE_V9_PROFILE"}});
 			validate_result_bindings(tool, &json!({}), &rejected, profile).unwrap();
 		}
+	}
+}
+
+#[test]
+fn known_m3_source_profile_is_refused_before_request_or_target_observation() {
+	for (selection, source_reason, helper) in [
+		(
+			SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+			"missing_current_core_generational_module_producer",
+			None,
+		),
+		(
+			SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+			"missing_current_core_generational_native_core_producer",
+			Some("e".repeat(64)),
+		),
+	] {
+		let config = module_config(selection);
+		let expected = if hia_contract::C703_CONTRACT_SELECTED {
+			"c703-native-v1"
+		} else {
+			source_reason
+		};
+		assert!(config
+			.validate()
+			.err()
+			.unwrap()
+			.to_string()
+			.contains(expected));
+		// The fresh module-selection gate precedes this branch's request/target work.
+		let error = prepare_request(
+			&config,
+			"hia_artifact",
+			json!({"kind":"capture","path":"/no-current-core-generator/must-not-observe"}),
+			Path::new("/controller"),
+		)
+		.err()
+		.unwrap()
+		.to_string();
+		assert!(error.contains(expected), "{error}");
+		assert_eq!(
+			selected_native_helpers_sha256(config.hia_worker.as_ref().unwrap()).unwrap(),
+			helper.as_deref()
+		);
+	}
+}
+
+#[test]
+fn module_source_capability_registry_has_exact_support_without_qualification() {
+	let capabilities = serde_json::to_value(SelfhostModuleProfile::source_capabilities()).unwrap();
+	let capabilities = capabilities.as_array().unwrap();
+	assert_eq!(capabilities.len(), MODULE_PROFILES.len());
+	for (selection, value) in MODULE_PROFILES.into_iter().zip(capabilities) {
+		assert_eq!(value["profile"], selection.as_str());
+		assert_eq!(
+			value["available_in_current_source_pair"],
+			selection.current_source_unavailability().is_none()
+		);
+		assert_eq!(
+			value["unavailable_reason"],
+			serde_json::to_value(selection.current_source_unavailability()).unwrap()
+		);
+		assert_eq!(value["installed_identity_verified"], false);
+		assert_eq!(value["target_probe_performed"], false);
+	}
+	assert_eq!(capabilities[2]["available_in_current_source_pair"], false);
+	assert_eq!(capabilities[3]["available_in_current_source_pair"], false);
+	for selection in CURRENT_MODULE_PROFILES {
+		assert_eq!(
+			selection.current_source_unavailability().is_none(),
+			!hia_contract::C703_CONTRACT_SELECTED
+		);
 	}
 }

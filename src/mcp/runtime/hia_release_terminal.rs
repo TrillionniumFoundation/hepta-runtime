@@ -1,8 +1,11 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Private consumption of retained Worker termination evidence.
 //! The caller must hold the original OwnerLock and exact native job lane.
 use super::config::HostConfig;
+use super::hia_release_binding::{OriginalReleaseOwner, ReleaseVersion};
+#[cfg(all(test, target_os = "linux"))]
 use super::hia_release_owner::FrozenOwner;
 use crate::mcp::hia_contract::sha256;
 use crate::mcp::hia_worker_release::canonical_lf;
@@ -15,6 +18,17 @@ use std::time::Duration;
 const SOURCE: &str = include_str!("hia_release_terminal.py");
 const CGROUP: &str = include_str!("hia_worker_terminal.py");
 const CAPTURE: &str = include_str!("hia_release_ledger_transport.py");
+
+fn terminal_schema(version: ReleaseVersion, kind: &str) -> &'static str {
+	match (version, kind) {
+		(ReleaseVersion::LegacyV1, "request") => "hepta.hia.worker-release-terminal-request.v1",
+		(ReleaseVersion::LegacyV1, "result") => "hepta.hia.worker-release-terminal-result.v1",
+		(ReleaseVersion::LegacyV1, _) => "hepta.hia.worker-release-terminal-proof.v1",
+		(ReleaseVersion::NativeReadV2, "request") => "hepta.hia.worker-release-terminal-request.v2",
+		(ReleaseVersion::NativeReadV2, "result") => "hepta.hia.worker-release-terminal-result.v2",
+		(ReleaseVersion::NativeReadV2, _) => "hepta.hia.worker-release-terminal-proof.v2",
+	}
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -34,7 +48,7 @@ pub(super) struct Bindings {
 }
 
 pub(super) fn bindings(
-	owner: &FrozenOwner,
+	owner: &impl OriginalReleaseOwner,
 	owner_sha256: String,
 	job_dir: String,
 	unit: String,
@@ -42,16 +56,16 @@ pub(super) fn bindings(
 	let lease = super::hia_release_ledger::request(owner)?;
 	digest(&owner_sha256)?;
 	Ok(Bindings {
-		owner_key: owner.owner_key.clone(),
+		owner_key: owner.owner_key().to_owned(),
 		owner_sha256,
-		job_id: owner.job_id.clone(),
+		job_id: owner.job_id().to_owned(),
 		job_dir,
 		unit,
 		request_digest: lease.body_sha256,
-		subject_sha256: owner.lease_subject.subject_sha256.clone(),
-		collection_sha256: owner.lease_subject.collection_sha256.clone(),
-		inventory_sha256: owner.lease_subject.inventory_sha256.clone(),
-		authority_sha256: owner.lease_subject.authority_sha256.clone(),
+		subject_sha256: owner.lease_subject().subject_sha256.clone(),
+		collection_sha256: owner.lease_subject().collection_sha256.clone(),
+		inventory_sha256: owner.lease_subject().inventory_sha256.clone(),
+		authority_sha256: owner.lease_subject().authority_sha256.clone(),
 		lease_sha256: lease.lease_sha256,
 		job_sha256: lease.job_sha256,
 	})
@@ -118,14 +132,14 @@ fn digest(value: &str) -> Result<()> {
 }
 
 impl Receipt {
-	fn validate(&self, owner: &FrozenOwner, bindings: &Bindings) -> Result<()> {
-		let config = owner.ledger.configuration()?;
+	fn validate(&self, owner: &impl OriginalReleaseOwner, bindings: &Bindings) -> Result<()> {
+		let config = owner.ledger_configuration()?;
 		let modules: BTreeMap<_, _> = config
 			.modules
 			.iter()
 			.map(|(name, row)| (name.clone(), row.sha256.clone()))
 			.collect();
-		if self.schema != "hepta.hia.worker-release-terminal-result.v1"
+		if self.schema != terminal_schema(owner.version(), "result")
 			|| self.status != "RELEASED"
 			|| &self.bindings != bindings
 			|| self.retained_lease.lease != bindings.lease_sha256
@@ -144,7 +158,7 @@ impl Receipt {
 			|| self.installed_release_deletion_authorized
 			|| self.unit_cleanup_authorized
 			|| self.business_effect_success_claimed
-			|| self.config_sha256 != owner.ledger.config_sha256
+			|| self.config_sha256 != owner.ledger().config_sha256
 			|| self.helper_sha256 != config.helper.sha256
 			|| self.policy_image_sha256 != config.policy_image.sha256
 			|| self.policy_source_sha256 != config.policy_source.sha256
@@ -162,7 +176,7 @@ impl Receipt {
 		}
 		let proof: Proof = serde_json::from_str(&self.proof_json)?;
 		if canonical_lf(&serde_json::to_value(&proof)?)? != self.proof_json.as_bytes()
-			|| proof.schema != "hepta.hia.worker-release-terminal-proof.v1"
+			|| proof.schema != terminal_schema(owner.version(), "proof")
 			|| proof.bindings != *bindings
 		{
 			bail!("private terminal proof has a different closed owner binding");
@@ -277,30 +291,37 @@ fn validate_evidence(value: &Value, b: &Bindings) -> Result<()> {
 	Ok(())
 }
 
-fn request(owner: &FrozenOwner, bindings: &Bindings) -> Value {
+fn request(owner: &impl OriginalReleaseOwner, bindings: &Bindings) -> Value {
 	json!({
-		"schema":"hepta.hia.worker-release-terminal-request.v1", "bindings":bindings,
-		"config_path":owner.ledger.config_path, "config_sha256":owner.ledger.config_sha256,
-		"config_json":owner.ledger.config_json,
-		"timeout_seconds":owner.prepared.profile.timeout_seconds.min(15),
+		"schema":terminal_schema(owner.version(), "request"), "bindings":bindings,
+		"config_path":owner.ledger().config_path, "config_sha256":owner.ledger().config_sha256,
+		"config_json":owner.ledger().config_json,
+		"timeout_seconds":owner.helper_timeout_seconds(),
 	})
 }
 
 pub(super) async fn invoke(
-	owner: &FrozenOwner,
+	owner: &impl OriginalReleaseOwner,
 	bindings: &Bindings,
 	host: &HostConfig,
 	deadline: tokio::time::Instant,
 ) -> Result<Receipt> {
-	let seconds = owner.prepared.profile.timeout_seconds.min(15);
+	let seconds = owner.helper_timeout_seconds();
 	if seconds == 0 {
 		bail!("private original terminal budget must be finite");
 	}
+	let (capture, source) = match owner.version() {
+		ReleaseVersion::LegacyV1 => (CAPTURE.to_owned(), SOURCE.to_owned()),
+		ReleaseVersion::NativeReadV2 => (
+			super::hia_native_read_sources::ledger_transport()?,
+			super::hia_native_read_sources::release_terminal()?,
+		),
+	};
 	let code = format!(
         "DIRECTORY_SOURCE = {}\nCGROUP_SOURCE = {}\nCAPTURE_SOURCE = {}\nTERMINAL_SOURCE = {}\nexec(compile(TERMINAL_SOURCE, '<compiled-runtime:terminal>', 'exec', dont_inherit=True, optimize=0), globals(), globals())\n",
         serde_json::to_string(super::jobs::PRIVATE_DIRECTORY_CODE)?,
-        serde_json::to_string(CGROUP)?, serde_json::to_string(CAPTURE)?,
-        serde_json::to_string(SOURCE)?);
+        serde_json::to_string(CGROUP)?, serde_json::to_string(&capture)?,
+        serde_json::to_string(&source)?);
 	let query = request(owner, bindings);
 	let remaining = deadline
 		.checked_duration_since(tokio::time::Instant::now())

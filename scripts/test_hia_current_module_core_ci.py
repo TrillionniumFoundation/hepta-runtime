@@ -794,7 +794,7 @@ class SelectionControls(unittest.TestCase):
 
 class WorkflowControls(unittest.TestCase):
     def workflow(self):
-        return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+        return (ROOT / ".github/workflows/hia-m3-native-core-source-pair.yml").read_text()
 
     def test_all_required_stages_exist_without_replacing_original_budgets(self):
         workflow = self.workflow()
@@ -804,7 +804,7 @@ class WorkflowControls(unittest.TestCase):
         self.assertIn("timeout-minutes: 60", workflow)
         self.assertIn("python-version: '3.14'", workflow)
         self.assertIn("rustup toolchain install 1.95.0 --profile minimal", workflow)
-        self.assertIn("ref: " + "$" + "{{ github.sha }}", workflow)
+        self.assertIn("ref: " + "$" + "{{ env.M3_RUNTIME_SOURCE_SHA }}", workflow)
         self.assertIn("--pair config/hia-source-pair.json", workflow)
         self.assertEqual(workflow.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 4)
         self.assertNotIn("GITHUB_ACTIONS:", workflow)

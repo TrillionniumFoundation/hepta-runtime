@@ -1,19 +1,96 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active common, audited and explicit product workflows, their manual
-source-pair wrapper, and the scalar-call driver select Hepta
-`d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`. This exact source contains the default 451,075-byte catalog
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
+## Current source selection
+
+The active common, audited, explicit product and ARM workflows, their manual
+source-pair wrapper, and the scalar-call and ARM drivers select Hepta
+`82624c4070a947982595e49b49d1a428675f6dd0`. This exact source contains the default 451,842-byte catalog
+`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
-The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
+The Runtime half is the exact checked-out candidate supplied as
+`RUNTIME_SOURCE_SHA`; direct workflows use the immutable pushed or PR-head
+commit. Both complete Git trees and the actual Runtime binary are retained
+before and after qualification. Every new pair requires its own original
+source, cold, MCP, native and device results.
+
+The selected Core revision integrates v9 returned-loan interfaces and the
+explicit closed-resource scalar optimization relation, preserving the existing
+v8/v9 scalar CFG and final-ELF proof routes. Native fallback reports retain the
+checker's declared domain and proof evidence. The corresponding interface,
+resource-scope and budget regressions are part of this source; no broader heap
+or backend relation is inferred from the language version alone.
+
+Native CLI rejection diagnostics still run after the original cold replay and
+use its actual bundle with a separate evidence directory. Language, MCP author
+and selfhost source projections are regenerated from the combined Core tree.
+The default MCP catalog adds the explicit module workspace format and its
+contract description; Runtime embeds those exact bytes and checks all Worker
+example profile selectors against this source before either explicit product
+route proceeds.
+
+## Current Worker custody qualification
+
+The automatic Worker matrix selects this same Core commit and the exact Runtime
+event commit through the explicit current compiler profile. It rebuilds B0 and
+all three native compiler generations, verifies the captured Core bridge source
+manifest, and executes the original eight sealed Worker custody controls.
+Ubuntu 22.04 and Ubuntu 24.04 keep independent actual results and unchanged unit
+and seal requirements. The historical e813 comparison remains separately pinned.
+See [Worker source and environment qualification](../hia/authoring/worker_terminal_failure_v1/HOSTED_CI.md)
+for the exact compiler images, scope and original evidence. A new profile or a
+matching policy image does not transfer an earlier Worker pass.
+
+## Independent Ubuntu 22.04 qualification
+
+`hia-ubuntu2204-source-pair.yml` calls the original common, audited, explicit
+product and ARM workflows from the same Runtime commit. A closed boolean selects
+Ubuntu 22.04; each original direct workflow still defaults to Ubuntu 24.04.
+The four calls have no dependency on each other or on the older platform jobs.
+The audited final gate still requires both original routes on its selected
+platform. Every original timeout, sample, source/binary binding, owner, recovery
+condition and evidence gate remains in the reused body.
+
+Each call records the actual Ubuntu version, runner image and kernel in its
+existing evidence directory. Ubuntu 22.04 uses LLVM 20's Jammy package source;
+Ubuntu 24.04 retains Noble. Both retain the same required signing-key fingerprint,
+Clang major, Python and Rust selections. The actual OS codename must match the
+closed platform selection before dependencies are installed.
+
+The ARM call has one Linux producer and its own Mac consumer. The consumer
+starts after that producer succeeds and downloads only its immutable artifact
+ID from the same run; an unrelated Ubuntu 24.04 producer cannot keep it pending.
+The original 22 subjects, 868 cases per target, 180/3 producer owners and
+90-second native consumer remain unchanged.
+
+This is separate environment evidence. A pass on Ubuntu 22.04 does not qualify
+Ubuntu 24.04 or another source pair. The [runner-image retirement notice](https://github.com/actions/runner-images/issues/14254)
+sets the deprecated Ubuntu 22.04 image's retirement to April 17, 2027. Actual
+results and retained environment identities determine the demonstrated scope;
+the added caller grants no installation, production or whole-stack qualification.
+
+## Original owners and qualification
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
 historical runs retain their original identity and catalog. The active source
 pin advances with the catalog transition; no old pass qualifies the new pair.
-The preceding `ebe67b7b…d82d106` catalog stays available only for observation of
+The preceding 451,075-byte `28673d…be2f` catalog stays available only for
+observation of complete original owners, with its original Typed, complete-source,
+scalar-call, Core-equivalence and v2 assembly scope. It rejects module imports
+and cannot select a new Worker or mutation. The current catalog changes only
+the module format enum and `hia_candidate` description; all result schemas and
+the other eleven tool definitions are unchanged.
+
+The earlier 451,039-byte `6b6800…5e18` catalog stays available only for
+observation of already retained original owners. It preserves their original
+Typed, complete-source, scalar-call and Core-equivalence result schemas, and
+continues to reject `hia-asm.v2` and module imports. Canonical assembly output
+remains `hia-asm.v1`. The separate `c703-native-v1` contract is unchanged and
+rejects v2 assembly and module workspace imports.
+
+The earlier `ebe67b7b…d82d106` catalog stays available only for observation of
 already retained original owners, including its original scalar-call execution
 and complete-source profiles. Its proof schema does not acquire the new scalar
 Core equivalence method. The earlier `4a5af01c…98abf` view retains complete-source
@@ -38,15 +115,19 @@ The standalone common workflow is part of this active pairing. Its earlier
 original three-way comparison of Runtime, source and installed Worker catalog
 bytes refused admission before MCP or SSH began. The common workflow now uses
 the same explicit source as the other active routes, and the existing active-pair
-regression includes it. Its new source pair must complete the original cold,
+regression includes it. Main pushes and changes to shared Runtime owners,
+build inputs, catalog dependencies or any active selector now schedule this
+same original common gate. The earlier development push families retain their
+unfiltered triggers. Its new source pair must complete the original cold,
 language, Typed and native integration gates; the failed earlier run is retained
 with its original source identity. Catalog assertions and original budgets are
 unchanged.
 
 The current Hepta pin includes complete-source candidate selection, optional
 complete discovery-resource reads, and the independently checked ARM stack-fault
-normalization. Its catalog additionally describes the actual scalar-call Core
-equivalence checker in all three verification result branches. Runtime retains
+normalization. Its catalog preserves the actual scalar-call Core equivalence
+checker in all three verification result branches and explicitly admits the v2
+assembly surface through ordinary import. Runtime retains
 the exact earlier catalog bytes for old owners and binds new established results
 to the selected scalar-call profile and pinned solver identity.
 
@@ -193,3 +274,40 @@ not change authentication, system services or linger. The default GitHub
 profile still requires its original disposable-runner authorization and
 environment. The independent [private local profile](HIA_PRIVATE_LOCAL_SSH.md)
 remains available with its own explicit selection and execution evidence.
+
+The retained 451,356-byte `b23e18…5bee` catalog remains a closed view for
+observing its complete original owners. The current catalog adds the explicitly
+selected v4 ARM64 position-aware output profile; the retained v3 ARM producer
+qualification keeps its original six owners, inputs, limits and consumers.
+Neither source selection inherits an earlier execution result.
+
+## Explicit independent M3 source pair
+
+The retained M3 qualification selects Runtime
+529d2c1d53226b6670feed6e841ea777924a68cb and Core
+cc9c4ec0951037cf42123b6fa5330b38af5534c4. Its source-pair bytes are preserved
+in config/hia-m3-cc9-source-pair.json. The independent
+hia-m3-generational-source-pair.yml workflow checks those original bytes
+after checking out the exact Runtime, then runs the original 60-minute chain:
+all 19 generation stages and 175 calls, the controlled 16-call interruption,
+fresh 16-call installation, actual Worker objects and original Rust MCP
+observer. Every original catalog, source, owner, recovery and refusal check
+remains in that chain. Its record identifies both the dispatcher commit and
+the different Runtime commit actually built and invoked.
+
+The current default Core 82624c4070a947982595e49b49d1a428675f6dd0 has no
+generational Worker CLI profile or M3 generation installation tools. Its
+default catalog is 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
+The independent cc9 catalog remains
+28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f.
+Retaining the explicit Runtime M3 selector does not make that route available
+under the current Core. The effective configuration reports the same closed
+module-profile support registry used by request admission: M3 is unavailable
+because the current Core generational producer is missing. Configuration and
+request preparation refuse that selection before target or path observation.
+The registry records source support only, with no installation or target probe.
+A missing or mismatched selection must refuse; an old
+catalog's retained-owner view cannot admit a new M3 request. Integrating M3
+into the current Core/Runtime product pair remains an unqualified separate
+task requiring new matching source, installation and MCP evidence.
+

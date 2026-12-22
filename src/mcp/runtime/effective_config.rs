@@ -8,9 +8,11 @@ use serde::{Deserialize, Serialize};
 use std::sync::OnceLock;
 
 use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
+use super::hia_release_terminal_profile::{ManagerScope, Profile as TerminalProfile};
 use crate::mcp::hia_provider::{
 	CompletePipelineSourceProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
-	HostedScalarObjectProofProfile, ScalarCallExecutionProfile, TypedScalarWorkspaceProfile,
+	HostedScalarObjectProofProfile, ModuleSourceCapabilities, ScalarCallExecutionProfile,
+	SelfhostModuleProfile, TypedScalarWorkspaceProfile,
 };
 use crate::utils::json_size::serialized_json_size;
 
@@ -35,7 +37,25 @@ struct EffectiveConfigSummary<'a> {
 	hosts: Vec<HostSummary<'a>>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	hia_worker: Option<HiaWorkerSummary<'a>>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	hia_native_read: Option<HiaNativeReadSummary<'a>>,
 	limits: SummaryLimits,
+}
+
+#[derive(Serialize)]
+struct HiaNativeReadSummary<'a> {
+	scope: &'static str,
+	host: &'a str,
+	implementation: &'static str,
+	subject_schema: &'static str,
+	tools: [&'static str; 1],
+	artifact_resource_read: bool,
+	request_bytes: u64,
+	native_process_seconds: u64,
+	worker_probe_performed: bool,
+	installed_identity_verified: bool,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
 }
 
 #[derive(Serialize)]
@@ -46,6 +66,54 @@ struct HiaWorkerSummary<'a> {
 	worker_probe_performed: bool,
 	installed_identity_verified: bool,
 	selected_profiles: HiaProfileSummary,
+	module_profiles: ModuleSourceCapabilities,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
+}
+
+/// Configuration requirements only. No target, installation or authority is
+/// probed by this summary, and no configured selection qualifies execution.
+#[derive(Serialize)]
+struct HiaTerminalDeploymentSummary {
+	scope: &'static str,
+	profile: TerminalProfile,
+	manager_scope: Option<ManagerScope>,
+	required_platform: Platform,
+	required_architecture: &'static str,
+	required_execution_mode: ExecutionMode,
+	immutable_worker_release_required: bool,
+	original_release_ledger_required: bool,
+	same_boot_only: bool,
+	installed_gateway_required: bool,
+	job_observation_pool_compatible: bool,
+	lsm_execution_permission_required: bool,
+	target_prerequisites_observed: bool,
+	sealed_execution_qualified: bool,
+	whole_business_worker_qualified: bool,
+}
+
+impl HiaTerminalDeploymentSummary {
+	fn new(profile: TerminalProfile) -> Self {
+		let manager_scope = profile.manager_scope();
+		Self {
+			scope: "configured_terminal_requirements_only",
+			profile,
+			manager_scope,
+			required_platform: Platform::Linux,
+			required_architecture: "x86_64",
+			required_execution_mode: ExecutionMode::Operator,
+			immutable_worker_release_required: true,
+			original_release_ledger_required: true,
+			same_boot_only: true,
+			installed_gateway_required: profile
+				== TerminalProfile::SameBootSystemManagerInstalledGatewayV1,
+			job_observation_pool_compatible: manager_scope.is_none(),
+			lsm_execution_permission_required: true,
+			target_prerequisites_observed: false,
+			sealed_execution_qualified: false,
+			whole_business_worker_qualified: false,
+		}
+	}
 }
 
 #[derive(Serialize)]
@@ -53,6 +121,7 @@ struct HiaProfileSummary {
 	worker_release: bool,
 	native_helpers: bool,
 	selfhost_compiler: bool,
+	selfhost_module: Option<SelfhostModuleProfile>,
 	selfhost_delivery: bool,
 	selfhost_execution: bool,
 	scalar_call_execution: Option<ScalarCallExecutionProfile>,
@@ -155,6 +224,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			worker_release: profile.worker_release_manifest.is_some(),
 			native_helpers: profile.native_helpers_manifest.is_some(),
 			selfhost_compiler: profile.selfhost_compiler_manifest.is_some(),
+			selfhost_module: profile.selfhost_module_profile,
 			selfhost_delivery: profile.selfhost_delivery_profile.is_some(),
 			selfhost_execution: profile.selfhost_execution_profile.is_some(),
 			scalar_call_execution: profile.scalar_call_execution_profile,
@@ -164,7 +234,31 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			hosted_scalar_object_owner: profile.hosted_scalar_object_owner_profile,
 			hosted_scalar_object_proof: profile.hosted_scalar_object_proof_profile,
 		},
+		module_profiles: SelfhostModuleProfile::source_capabilities(),
+		terminal_deployment: config
+			.hia_worker_terminal
+			.as_ref()
+			.map(|selection| HiaTerminalDeploymentSummary::new(selection.profile)),
 	});
+	let hia_native_read = config
+		.hia_native_read
+		.as_ref()
+		.map(|profile| HiaNativeReadSummary {
+			scope: "configured_profile_only",
+			host: &profile.host,
+			implementation: "native-hia-read",
+			subject_schema: "hepta.hia.worker-release-subject.v2",
+			tools: ["hia_read"],
+			artifact_resource_read: true,
+			request_bytes: profile.limits.request_bytes,
+			native_process_seconds: profile.limits.native_process_seconds,
+			worker_probe_performed: false,
+			installed_identity_verified: false,
+			terminal_deployment: config
+				.hia_worker_terminal
+				.as_ref()
+				.map(|selection| HiaTerminalDeploymentSummary::new(selection.profile)),
+		});
 	// This DTO is an allowlist. Serializing RuntimeConfig and removing selected
 	// keys would expose new configuration fields by default. No digest is offered:
 	// even a hash of hidden policy can become an oracle for low-entropy secrets.
@@ -181,6 +275,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 		},
 		hosts,
 		hia_worker,
+		hia_native_read,
 		limits: SummaryLimits {
 			concurrent_execution: "unbounded_by_runtime",
 			maximum_summary_host_entries: MAX_HOST_ENTRIES,

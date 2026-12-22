@@ -58,6 +58,14 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	jobs::observe_request(params).await
 }
 
+/// Internal HIA reconciliation may wait briefly for the same original request.
+/// The selected pool retains its original transport deadline and owner. This
+/// cannot launch, select another key, or make a missing binding retryable.
+pub(crate) async fn observe_hia_request(params: ProcessStartParams) -> Result<Option<String>> {
+	require_key(&params)?;
+	jobs::observe_hia_request(params).await
+}
+
 /// Read the original job. This cannot launch or repair an unknown effect.
 pub async fn status(params: ProcessRefParams) -> Result<String> {
 	jobs::status_job(params).await
@@ -83,10 +91,12 @@ mod entry_tests;
 
 #[path = "native_observation.rs"]
 mod observation;
-pub(crate) use observation::observation_failure_diagnostic;
 pub use observation::{
 	cancel_request, observe_terminal_output, NativeJobOutcome, NativeOutputObservationTiming,
 	NativeTerminalOutput,
+};
+pub(crate) use observation::{
+	observation_failure_diagnostic, observe_terminal_output_after_observation,
 };
 
 /// Internal HIA entry with its complete private immutable release binding.
@@ -97,4 +107,13 @@ pub(crate) async fn execute_hia_release(
 ) -> Result<String> {
 	require_key(&params)?;
 	jobs::start_hia_release(params, admission).await
+}
+
+/// Fixed v2 native entry uses the same original native process owner.
+pub(crate) async fn execute_hia_native_read(
+	params: ProcessStartParams,
+	admission: std::sync::Arc<crate::mcp::runtime::hia_native_read_release::NativeReadAdmission>,
+) -> Result<String> {
+	require_key(&params)?;
+	jobs::start_native_read_release(params, admission).await
 }

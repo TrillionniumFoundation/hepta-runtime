@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use super::config::{ExecutionMode, RuntimeConfig};
+use super::hia_release_binding::{OriginalReleaseOwner, ReleaseVersion};
 use crate::mcp::hia_contract::{sha256, ContractView};
 use crate::mcp::hia_provider::{canonical, PreparedRequest};
 use crate::mcp::hia_worker_release::{WorkerEntryCapture, WorkerReleaseSubject};
@@ -38,14 +39,22 @@ impl Authority {
 			.hia_worker
 			.as_ref()
 			.context("HIA tools are disabled")?;
-		let host = config.host(&profile.host)?;
+		Self::capture_for(config, &profile.host, &profile.state_root)
+	}
+
+	pub(crate) fn capture_for(
+		config: &RuntimeConfig,
+		host_name: &str,
+		state_root: &str,
+	) -> Result<Self> {
+		let host = config.host(host_name)?;
 		Ok(Self {
-			host: profile.host.clone(),
+			host: host_name.to_owned(),
 			ssh_target: host.ssh_target.clone(),
 			remote_state_dir: host.remote_state_dir.clone(),
 			execution_mode: host.execution_mode,
 			controller_state_dir: config.state_dir.clone(),
-			worker_state_root: profile.state_root.clone(),
+			worker_state_root: state_root.to_owned(),
 		})
 	}
 
@@ -82,6 +91,8 @@ pub(crate) struct FrozenOwner {
 	pub lease_subject: ReleaseLeaseSubject,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub terminal: Option<super::hia_release_terminal_profile::Capture>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub manager_scope: Option<super::hia_release_terminal_profile::ManagerScope>,
 	pub ledger: super::hia_release_ledger::LedgerCapture,
 }
 
@@ -142,6 +153,14 @@ impl FrozenOwner {
 			.validate_binding(&self.prepared.profile, &subject, &self.lease_subject)?;
 		if let Some(terminal) = &self.terminal {
 			terminal.configuration()?;
+		}
+		if self.manager_scope
+			!= self
+				.terminal
+				.as_ref()
+				.and_then(|terminal| terminal.selection.profile.manager_scope())
+		{
+			bail!("original manager scope differs from its frozen terminal profile");
 		}
 		Ok(())
 	}
@@ -364,6 +383,14 @@ impl OwnerLock {
 		&self,
 		before_pin: impl FnOnce() -> Result<()>,
 	) -> Result<Option<(FrozenOwner, String)>> {
+		self.read_record_captured_with(before_pin)
+	}
+
+	#[cfg(unix)]
+	fn read_record_captured_with<T: OriginalReleaseOwner>(
+		&self,
+		before_pin: impl FnOnce() -> Result<()>,
+	) -> Result<Option<(T, String)>> {
 		use std::os::unix::fs::MetadataExt;
 		self.verify()?;
 		let mut file = match open_at(
@@ -408,12 +435,12 @@ impl OwnerLock {
 		if !same_file(&file, &pinned)? {
 			bail!("original HIA binding pathname changed");
 		}
-		let value: FrozenOwner =
+		let value: T =
 			serde_json::from_slice(&bytes).context("corrupt private original HIA binding")?;
-		if value.owner_key != self.key {
+		if value.owner_key() != self.key {
 			bail!("private HIA owner key differs");
 		}
-		value.validate_retained()?;
+		value.validate_original()?;
 		self.verify()?;
 		Ok(Some((value, sha256(&bytes))))
 	}
@@ -427,11 +454,32 @@ impl OwnerLock {
 		Ok(self.read_captured_inner()?.map(|(owner, _)| owner))
 	}
 
+	pub(crate) fn read_original_inner<T: OriginalReleaseOwner>(
+		&self,
+	) -> Result<Option<(T, String)>> {
+		#[cfg(unix)]
+		{
+			self.read_record_captured_with(|| Ok(()))
+		}
+		#[cfg(not(unix))]
+		{
+			bail!("selected Worker ownership requires Unix descriptors");
+		}
+	}
+
 	/// Authenticate the retained bytes under this already held original lock.
 	/// Never reacquire the same flock or accept a caller-selected owner digest.
+	#[cfg(test)]
 	pub(crate) fn retained_sha256(&self, expected: &FrozenOwner) -> Result<String> {
+		self.retained_original_sha256(expected)
+	}
+
+	pub(crate) fn retained_original_sha256<T: OriginalReleaseOwner>(
+		&self,
+		expected: &T,
+	) -> Result<String> {
 		let (stored, digest) = self
-			.read_captured_inner()?
+			.read_original_inner::<T>()?
 			.context("original HIA owner disappeared before terminal consumption")?;
 		if canonical(&serde_json::to_value(&stored)?)?
 			!= canonical(&serde_json::to_value(expected)?)?
@@ -448,11 +496,23 @@ impl OwnerLock {
 			.context("original HIA owner observation unavailable")?
 	}
 
+	pub(crate) async fn read_original<T: OriginalReleaseOwner>(
+		self: &Arc<Self>,
+	) -> Result<Option<T>> {
+		let held = self.clone();
+		tokio::task::spawn_blocking(move || {
+			held.read_original_inner::<T>()
+				.map(|row| row.map(|(owner, _)| owner))
+		})
+		.await
+		.context("original HIA owner observation unavailable")?
+	}
+
 	#[cfg(unix)]
-	fn publish(&self, owner: &FrozenOwner) -> Result<()> {
+	pub(crate) fn publish<T: OriginalReleaseOwner>(&self, owner: &T) -> Result<()> {
 		self.verify()?;
-		owner.validate()?;
-		if owner.owner_key != self.key {
+		owner.validate_current()?;
+		if owner.owner_key() != self.key {
 			bail!("original HIA publication key differs");
 		}
 		let raw = serde_json::to_vec(owner)?;
@@ -475,24 +535,29 @@ impl OwnerLock {
 	}
 
 	#[cfg(unix)]
-	fn publish_bound_lease(
+	pub(crate) fn publish_bound_lease<T: OriginalReleaseOwner>(
 		&self,
-		owner: &FrozenOwner,
+		owner: &T,
 		result: &super::hia_release_ledger::HelperResult,
 	) -> Result<()> {
 		self.verify()?;
 		let stored = self
-			.read_inner()?
-			.context("complete original owner missing before lease publication")?;
+			.read_original_inner::<T>()?
+			.context("complete original owner missing before lease publication")?
+			.0;
 		if canonical(&serde_json::to_value(&stored)?)? != canonical(&serde_json::to_value(owner)?)?
 		{
 			bail!("original owner changed before private native lease publication");
 		}
 		result.validate(owner, &super::hia_release_ledger::request(owner)?)?;
+		let schema = match owner.version() {
+			ReleaseVersion::LegacyV1 => "hepta.hia.worker-release-bound-owner.v1",
+			ReleaseVersion::NativeReadV2 => "hepta.hia.worker-release-bound-owner.v2",
+		};
 		let raw = canonical(&serde_json::json!({
-			"schema":"hepta.hia.worker-release-bound-owner.v1","owner_key":owner.owner_key,
-			"job_id":owner.job_id,"subject_sha256":owner.lease_subject.subject_sha256,
-			"authority_sha256":owner.lease_subject.authority_sha256,"helper_result":result
+			"schema":schema,"owner_key":owner.owner_key(),
+			"job_id":owner.job_id(),"subject_sha256":owner.lease_subject().subject_sha256,
+			"authority_sha256":owner.lease_subject().authority_sha256,"helper_result":result
 		}))?;
 		let mut file = open_at(
 			&self.directory,
@@ -507,16 +572,16 @@ impl OwnerLock {
 		self.verify()
 	}
 	#[cfg(not(unix))]
-	fn publish_bound_lease(
+	pub(crate) fn publish_bound_lease<T: OriginalReleaseOwner>(
 		&self,
-		_owner: &FrozenOwner,
+		_owner: &T,
 		_result: &super::hia_release_ledger::HelperResult,
 	) -> Result<()> {
 		bail!("selected Worker lease publication requires Unix descriptors");
 	}
 
 	#[cfg(not(unix))]
-	fn publish(&self, _owner: &FrozenOwner) -> Result<()> {
+	pub(crate) fn publish<T: OriginalReleaseOwner>(&self, _owner: &T) -> Result<()> {
 		bail!("selected Worker ownership requires Unix descriptors");
 	}
 }
@@ -577,6 +642,10 @@ impl Admission {
 			capture: self.capture.clone(),
 			ledger: self.ledger.clone(),
 			terminal: self.terminal.clone(),
+			manager_scope: self
+				.terminal
+				.as_ref()
+				.and_then(|terminal| terminal.selection.profile.manager_scope()),
 			lease_subject: FrozenOwner::lease_binding(&subject, &self.capture, &self.authority)?,
 		};
 		owner.validate()?;
@@ -622,3 +691,7 @@ impl Admission {
 #[cfg(test)]
 #[path = "hia_release_owner_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "hia_native_read_owner_tests.rs"]
+mod native_read_tests;

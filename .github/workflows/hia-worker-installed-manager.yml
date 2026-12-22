@@ -1,0 +1,90 @@
+name: HIA explicitly installed Worker manager
+
+on:
+  push:
+    branches: ['experiment/hia-terminal-worker-custody-installed-*']
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-worker-installed-manager.yml'
+      - 'deploy/worker-manager-gateway/**'
+      - 'src/mcp/runtime/hia_worker_*'
+      - 'src/mcp/runtime/hia_release_terminal_profile*'
+      - 'hia/authoring/worker_terminal_failure_v1/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  installed-gateway-original-worker:
+    name: Installed exact gateway and eight original sealed Worker cases
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      EXPECTED_RUNTIME: ${{ github.event.pull_request.head.sha || github.sha }}
+      EXPECTED_CORE: 82624c4070a947982595e49b49d1a428675f6dd0
+      CI_FIXTURE_TOKEN: ${{ github.run_id }}-${{ github.run_attempt }}
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout the exact Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          path: runtime
+          persist-credentials: false
+
+      - name: Checkout the exact paired Core
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: 82624c4070a947982595e49b49d1a428675f6dd0
+          path: Hepta
+          persist-credentials: false
+
+      - name: Closed gateway and actual unprivileged trampoline controls
+        run: |
+          set -euo pipefail
+          python3 -I -B -m unittest discover -s runtime/deploy/worker-manager-gateway -p 'test_*.py' -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-gateway-source.log"
+
+      - name: Original and installed Runtime authority controls
+        run: |
+          set -euo pipefail
+          python3 -I -B -m unittest discover -s runtime/src/mcp/runtime -p 'hia_worker_*manager*tests.py' -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-adapter-source.log"
+          python3 -B runtime/hia/authoring/worker_terminal_failure_v1/qualify_ci_tests.py 2>&1 | tee "$RUNNER_TEMP/hia-installed-qualification-source.log"
+          python3 -B runtime/hia/authoring/worker_terminal_failure_v1/kernel_audit_tests.py 2>&1 | tee "$RUNNER_TEMP/hia-installed-kernel-source.log"
+
+      - name: Install only the exact gateway for a new non-admin fixture operator
+        run: |
+          set -euo pipefail
+          sudo -n --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,GITHUB_REPOSITORY,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT \
+            /usr/bin/python3 -I -S -B runtime/deploy/worker-manager-gateway/qualify_installation.py \
+            --ephemeral-ci-fixture \
+            --tighten-hosted-runner-sudoers-mode \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --hepta "$GITHUB_WORKSPACE/Hepta" \
+            --expected-runtime "$EXPECTED_RUNTIME" \
+            --expected-core "$EXPECTED_CORE" \
+            --token "$CI_FIXTURE_TOKEN" \
+            --output "$RUNNER_TEMP/hia-installed-worker-original"
+
+      - name: Retain installation, original Worker controls, and owned removal evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installed-worker-manager-${{ github.event.pull_request.head.sha || github.sha }}
+          path: |
+            ${{ runner.temp }}/hia-installed-worker-original
+            ${{ runner.temp }}/hia-installed-gateway-source.log
+            ${{ runner.temp }}/hia-installed-adapter-source.log
+            ${{ runner.temp }}/hia-installed-qualification-source.log
+            ${{ runner.temp }}/hia-installed-kernel-source.log
+          if-no-files-found: warn
+          retention-days: 14
