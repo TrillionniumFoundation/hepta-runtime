@@ -24,6 +24,10 @@ import types
 CONTRACT = 'deploy/contracts/hia-release-pair.json'
 SCHEMA = 'hepta.core-runtime.private-release.v3'
 BINARIES = ('hepta-runtime', 'hepta-runtime-jobctl')
+# The complete admitted cold report retains every original observer result and
+# source pin.  Give this one format a fixed bound; ordinary/other JSON inputs
+# retain their existing limits.  This is retention, never a qualification gate.
+COLD_NESTED_REPORT_LIMIT = 64 << 20
 MCP_REQUIRED = frozenset({
     'common_catalog_and_native_installation', 'actual_identity_image_accept_and_reject',
     'actual_tools_list_and_frozen_family_contract_match', 'eleven_tool_scripted_loop',
@@ -104,6 +108,24 @@ def regular(path, limit=256 << 20):
         return raw
     finally:
         os.close(fd)
+
+
+def retain_cold_nested_report(evidence, cold, binding):
+    """Capture only the original nested bytes already admitted by the inspector."""
+    require(type(cold) is dict and type(binding) is dict, 'original cold admission required')
+    expected = cold.get('nested_report_sha256')
+    require(type(expected) is str and re.fullmatch('[0-9a-f]{64}', expected) is not None
+            and binding.get('nested_report_sha256') == expected,
+            'original cold nested admission pin required')
+    name = cold.get('nested_report')
+    require(type(name) is str and name, 'original cold nested path required')
+    evidence = Path(evidence); path = Path(name)
+    require(evidence.is_absolute() and evidence.resolve(strict=True) == evidence
+            and path.is_absolute() and path.is_relative_to((evidence/'cold.json').with_suffix('.cold')),
+            'original cold nested report must remain in its cold directory')
+    raw = regular(path, COLD_NESTED_REPORT_LIMIT)
+    require(pin(raw)['sha256'] == expected, 'original cold nested report bytes changed')
+    return raw
 
 
 def opened_cargo_binary(runtime,name):
@@ -377,6 +399,7 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output, formal
     sources = {name:{k:value[k] for k in ('commit','tree')} for name,value in source['sources'].items()}
     validate_mcp(mcp,sources,build['files']['hepta-runtime']['sha256'],source['catalog']['sha256'],pin(cold_raw)['sha256'],binding)
     require(mcp.get('client_sha256')==pin(regular(inspector_path))['sha256'], 'original integration driver source binding')
+    cold_nested_raw = retain_cold_nested_report(evidence,cold,binding)
     output.mkdir(mode=0o700); bundle=output/'bundle'; bundle.mkdir(mode=0o700)
     files={}
     def stage(name,raw,mode,expected=None):
@@ -394,7 +417,7 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output, formal
     for row in source['sources']['hepta']['files']:
         stage('core/source/'+row['path'],regular(core/row['path']),int(row['mode'],8)&0o777,row)
     retained={'build.json':build_raw,'source-before.json':canonical(source),'cold.json':cold_raw,
-              'cold-nested.json':regular(Path(cold['nested_report']),32 << 20),
+              'cold-nested.json':cold_nested_raw,
               'language.json':language_raw,'language.assertions.json':assertions_raw,
               'mcp.json':mcp_raw,'mcp-calls.jsonl':regular(evidence/'mcp/calls.jsonl',128 << 20)}
     for name,raw in retained.items():
@@ -411,6 +434,7 @@ def package(runtime, core, expected_runtime, build_dir, evidence, output, formal
     require(formal.admit_all(runtime,core,expected_runtime,formal_dir,source)==formal_report,
             'original six formal profiles changed while staging release')
     require(regular(evidence/'cold.json')==cold_raw and regular(evidence/'language.json',32 << 20)==language_raw
+            and retain_cold_nested_report(evidence,cold,binding)==cold_nested_raw
             and regular(evidence/'language.assertions.json')==assertions_raw
             and regular(evidence/'mcp/report.json',128 << 20)==mcp_raw, 'original qualification changed while staging release')
     report={'schema':SCHEMA,'profile':selected['profile'],'sources':sources,

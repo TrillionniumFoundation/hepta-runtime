@@ -394,5 +394,174 @@ class ReleaseSourceControls(unittest.TestCase):
         self.assertTrue(changed);self.assertFalse((output/'archive.json').exists())
 
 
+class ColdNestedReportRetentionTests(unittest.TestCase):
+    """Retention controls; these inert bytes never confer cold qualification."""
+
+    def setUp(self):
+        self.root=Path(tempfile.mkdtemp(prefix='hia-cold-retention-')).resolve()
+        self.addCleanup(shutil.rmtree,self.root)
+        self.evidence=self.root/'evidence';self.evidence.mkdir()
+        self.directory=self.evidence/'cold.cold';self.directory.mkdir()
+        self.path=self.directory/'qualification.json'
+
+    def fixture(self,raw=b'{"inert_retention_fixture":true}\n'):
+        self.path.write_bytes(raw)
+        digest=release.pin(raw)['sha256']
+        return raw,{'nested_report':str(self.path),'nested_report_sha256':digest},{'nested_report_sha256':digest}
+
+    def test_complete_report_above_32_mib_is_retained_and_archived_byte_exactly(self):
+        raw,cold,binding=self.fixture(b' '*((32 << 20)+1)+b'{"inert_retention_fixture":true}\n')
+        with self.assertRaisesRegex(ValueError,'bounded ordinary input'):
+            release.regular(self.path,32 << 20)
+        retained=release.retain_cold_nested_report(self.evidence,cold,binding)
+        self.assertEqual(retained,raw)
+        self.assertEqual(release.retain_cold_nested_report(self.evidence,cold,binding),raw)
+        output=self.root/'output';output.mkdir();bundle=output/'bundle';bundle.mkdir()
+        target=bundle/'qualification/cold-nested.json';target.parent.mkdir()
+        release.write_new(target,retained)
+        report={'files':{'qualification/cold-nested.json':{**release.pin(raw),'mode':'0600'}},
+                'scope':{'actual_release_binary_qualified':False}}
+        receipt=release.seal_bundle(output,bundle,report)
+        self.assertEqual(receipt['members'],2)
+        with tarfile.open(output/'hepta-core-runtime-release.tar.gz','r:gz') as archive:
+            self.assertEqual(archive.extractfile('hepta-core-runtime/qualification/cold-nested.json').read(),raw)
+
+    def test_format_limit_plus_one_refuses_before_open(self):
+        _,cold,binding=self.fixture()
+        with self.path.open('r+b') as stream:stream.truncate(release.COLD_NESTED_REPORT_LIMIT+1)
+        with patch.object(release.os,'open',side_effect=AssertionError('oversize file must not open')):
+            with self.assertRaisesRegex(ValueError,'bounded ordinary input'):
+                release.retain_cold_nested_report(self.evidence,cold,binding)
+
+    def test_both_original_admission_pins_are_required_before_read(self):
+        _,cold,binding=self.fixture()
+        cases=[({},binding),(cold,{}),(cold,{'nested_report_sha256':'0'*64}),
+               ({**cold,'nested_report_sha256':'A'*64},{'nested_report_sha256':'A'*64}),
+               ({**cold,'nested_report_sha256':True},{'nested_report_sha256':True}),
+               ({**cold,'nested_report_sha256':'f'*63},{'nested_report_sha256':'f'*63})]
+        for selected,admitted in cases:
+            with self.subTest(selected=selected,admitted=admitted),patch.object(release,'regular',
+                    side_effect=AssertionError('unbound bytes must not be read')):
+                with self.assertRaisesRegex(ValueError,'admission pin'):
+                    release.retain_cold_nested_report(self.evidence,selected,admitted)
+
+    def test_changed_original_bytes_refuse_after_initial_capture(self):
+        raw,cold,binding=self.fixture()
+        self.assertEqual(release.retain_cold_nested_report(self.evidence,cold,binding),raw)
+        for altered in (raw[:-1]+b' ',raw[:-1],raw+b' '):
+            self.path.write_bytes(altered)
+            with self.subTest(bytes=len(altered)),self.assertRaisesRegex(ValueError,'bytes changed'):
+                release.retain_cold_nested_report(self.evidence,cold,binding)
+
+    def test_original_cold_directory_is_required_before_read(self):
+        raw,cold,binding=self.fixture()
+        sibling=self.evidence/'cold.cold-foreign';sibling.mkdir()
+        foreign=sibling/'qualification.json';foreign.write_bytes(raw)
+        for name in (str(foreign),'relative/cold.cold/qualification.json'):
+            with self.subTest(name=name),patch.object(release,'regular',
+                    side_effect=AssertionError('foreign bytes must not be read')):
+                with self.assertRaisesRegex(ValueError,'cold directory'):
+                    release.retain_cold_nested_report(self.evidence,{**cold,'nested_report':name},binding)
+
+    def test_symlink_hardlink_and_fifo_remain_refused(self):
+        raw,cold,binding=self.fixture()
+        other=self.directory/'other.json';other.write_bytes(raw)
+        for kind in ('symlink','hardlink','fifo'):
+            self.path.unlink()
+            if kind=='symlink':self.path.symlink_to(other)
+            elif kind=='hardlink':os.link(other,self.path)
+            else:os.mkfifo(self.path)
+            with self.subTest(kind=kind),patch.object(release.os,'open',
+                    side_effect=AssertionError('non-ordinary bytes must not open')):
+                with self.assertRaises(ValueError):release.retain_cold_nested_report(self.evidence,cold,binding)
+
+    def test_changed_file_during_capture_refuses_and_closes_its_descriptor(self):
+        raw,cold,binding=self.fixture()
+        original_read=os.read;observed=[]
+        def mutate(fd,size):
+            part=original_read(fd,size)
+            if not observed:
+                observed.append(fd);self.path.write_bytes(raw+b'changed during capture')
+            return part
+        with patch.object(release.os,'read',mutate),self.assertRaisesRegex(ValueError,'input grew|input changed'):
+            release.retain_cold_nested_report(self.evidence,cold,binding)
+        self.assertEqual(len(observed),1)
+        with self.assertRaises(OSError):os.fstat(observed[0])
+
+    def package_fixture(self):
+        # Only the staging orchestration is under test.  Admission authorities
+        # are inert stubs; no native/compiler/qualification code is executed.
+        raw,cold,binding=self.fixture()
+        runtime=self.root/'Runtime';core=self.root/'Core';build_dir=self.root/'build'
+        formal_dir=self.root/'formal';output=self.root/'out'
+        for root in (runtime,core,build_dir,formal_dir):root.mkdir()
+        def put(path,raw):
+            path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw)
+        formal=b"def admit_all(*args):\n    return {'profiles':{}}\n"
+        inspector=(b"from pathlib import Path\nimport json\n"
+                   b"def admit_cold_compiler(core, report):\n"
+                   b"    raw=report.read_bytes();cold=json.loads(raw)\n"
+                   b"    return (report.parent/'cold.cold/B3',raw,"
+                   b"{'nested_report_sha256':cold['nested_report_sha256']})\n")
+        source={'sources':{},'catalog':release.pin(b'inert catalog')}
+        names={'runtime':{'scripts/hia_release_formal.py':formal,
+                          'tests/hia_native_helper_mcp_integration.py':inspector},
+               'hepta':{'docs/HIA_SELFHOST_LANGUAGE_COVERAGE.json':b'inert inventory'}}
+        for kind,root in (('runtime',runtime),('hepta',core)):
+            rows=[]
+            for name,data in names[kind].items():
+                put(root/name,data);rows.append({'path':name,**release.pin(data),'mode':'100644'})
+            source['sources'][kind]={'commit':'a'*40,'tree':'b'*40,'files':rows}
+        cold.update(profile='inert profile',source_manifest={name:release.pin(data)['sha256']
+                    for name,data in names['hepta'].items()})
+        put(self.evidence/'cold.json',release.canonical(cold));put(self.directory/'B3',b'inert B3')
+        language={'schema':'hepta.hia.selfhost-language-qualification.v1',
+                  'status':'SELFHOST_LANGUAGE_COVERAGE_PASS','profile':cold['profile'],
+                  'source_manifest':cold['source_manifest'],'checks':{'inert':True},
+                  'inventory_sha256':cold['source_manifest']['docs/HIA_SELFHOST_LANGUAGE_COVERAGE.json']}
+        language_raw=release.canonical(language);put(self.evidence/'language.json',language_raw)
+        put(self.evidence/'language.assertions.json',release.canonical({
+            'schema':'hepta.hia.selfhost-language-native-assertions.v1','report_sha256':release.pin(language_raw)['sha256'],
+            'passed':True,'tests_run':10,'failures':[],'errors':[],'skipped':[]}))
+        files={}
+        for name in release.BINARIES:
+            put(build_dir/name,b'inert binary');files[name]={**release.pin(b'inert binary'),'mode':'0755'}
+        sources={name:{key:row[key] for key in ('commit','tree')} for name,row in source['sources'].items()}
+        mcp={'schema':'hepta.runtime.hia-native-helper-integration.v1','status':'PASS',
+             'sources':sources,'sources_after':sources,'runtime_binary_sha256':files['hepta-runtime']['sha256'],
+             'cold_report_sha256':release.pin((self.evidence/'cold.json').read_bytes())['sha256'],
+             'cold_source_binding':binding,'cleanup_errors':[],'checks':dict.fromkeys(release.MCP_REQUIRED,True),
+             'installation':{'catalog_sha256':source['catalog']['sha256']},
+             'scope':{'worker_json_and_journal':'hosted_python','whole_worker_native':False,'production_deployed':False},
+             'client_sha256':release.pin(inspector)['sha256']}
+        put(self.evidence/'mcp/report.json',release.canonical(mcp));put(self.evidence/'mcp/calls.jsonl',b'inert calls\n')
+        build={'source':source,'files':files}
+        return (runtime,core,'a'*40,build_dir,self.evidence,output,formal_dir),build,source,raw
+
+    def run_inert_package(self,args,build,source):
+        with (patch.object(release,'admit_build',return_value=(build,b'inert build')),
+             patch.object(release,'contract',return_value=({'profile':'inert profile'},b'inert contract')),
+             patch.object(release,'snapshot',return_value=source),
+              patch.object(release,'seal_bundle',side_effect=AssertionError('changed input must not be sealed'))):
+            release.package(*args)
+
+    def test_package_refuses_initial_drift_before_creating_output(self):
+        args,build,source,raw=self.package_fixture();self.path.write_bytes(raw+b'changed')
+        with self.assertRaisesRegex(ValueError,'nested report bytes changed'):
+            self.run_inert_package(args,build,source)
+        self.assertFalse(args[5].exists())
+
+    def test_package_rechecks_original_after_staging_and_never_seals_drift(self):
+        args,build,source,raw=self.package_fixture();original=release.write_new;changed=[]
+        def mutate(path,data,mode=0o600):
+            original(path,data,mode)
+            if Path(path)==args[5]/'bundle/qualification/cold-nested.json':
+                self.path.write_bytes(raw+b'changed after staging');changed.append(True)
+        with patch.object(release,'write_new',mutate),self.assertRaisesRegex(ValueError,'nested report bytes changed'):
+            self.run_inert_package(args,build,source)
+        self.assertEqual(changed,[True])
+        self.assertFalse((args[5]/'archive.json').exists())
+
+
 if __name__=='__main__':
     unittest.main()
