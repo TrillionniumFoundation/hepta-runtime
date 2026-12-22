@@ -1,0 +1,187 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) != 64 or length(o) != 64 or length(w) != 9216:
+        return 5
+    phase = get(w, 0)
+    if phase == 0:
+        put(w, 24, 18446744073709551615)
+        if get(w, 64) != 0:
+            return finish(o, w, 9, 0)
+        if word_load(s, 0) != REQUEST or word_load(s, 8) != 1:
+            return finish(o, w, 2, 0)
+        parent = word_load(s, 16)
+        if parent > 2147483647:
+            return finish(o, w, 2, 0)
+        at = 24
+        while at < 64:
+            if byte(s, at) != 0:
+                return finish(o, w, 2, 0)
+            at = at + 1
+        at = 0
+        while at < 64:
+            store(w, 128 + at, byte(s, at))
+            at = at + 1
+        put(w, 64, STATE)
+        put(w, 96, parent)
+        put(w, 192, 7651167593213288812)
+        store(w, 200, 115)
+        store(w, 201, 111)
+        store(w, 202, 110)
+        store(w, 203, 0)
+        return issue(o, w, 1, 1)
+    if get(w, 64) != STATE or phase > 8:
+        return reject(o, w, 9, 0)
+    result = get(w, 8)
+    if phase == 1 and result <= 2147483647:
+        put(w, 24, result)
+        put(w, 88, get(w, 88) | 1)
+    if phase == 5 and result <= 8193:
+        put(w, 40, result)
+        put(w, 88, get(w, 88) | 2)
+    if phase == 8:
+        put(w, 88, get(w, 88) | 32)
+        if result == 0:
+            put(w, 88, get(w, 88) | 64)
+        else:
+            if result >= 18446744073709547521:
+                put(w, 80, 0 - result)
+            else:
+                put(w, 80, 18446744073709551615)
+    at = 0
+    while at < 64:
+        if byte(s, at) != byte(w, 128 + at):
+            if phase == 8:
+                return finish(o, w, 8, 0)
+            return reject(o, w, 8, 0)
+        at = at + 1
+    if phase == 8:
+        return finish(o, w, get(w, 32), get(w, 48))
+    if result == 18446744073709551612:
+        if phase == 1:
+            return issue(o, w, 1, 1)
+        if phase == 2 or phase == 4 or phase == 6:
+            return issue(o, w, 2, phase)
+        if phase == 5:
+            return issue(o, w, 4, 5)
+    if phase == 1 and result == 18446744073709551614:
+        return finish(o, w, 10, 0)
+    if result >= 18446744073709547521:
+        return reject(o, w, 3, 0 - result)
+    if phase == 1:
+        if result > 2147483647:
+            return reject(o, w, 9, 0)
+        return issue(o, w, 2, 2)
+    if phase == 2:
+        if result != 0:
+            return reject(o, w, 9, 0)
+        if get32(w, 280) & 61440 != 32768 or get(w, 272) != 1:
+            return reject(o, w, 4, 0)
+        return issue(o, w, 3, 3)
+    if phase == 3:
+        if result > 4294967295:
+            return reject(o, w, 9, 0)
+        if get32(w, 284) != result or get32(w, 280) & 18 != 0:
+            return reject(o, w, 4, 0)
+        return issue(o, w, 2, 4)
+    if phase == 4:
+        if result != 0:
+            return reject(o, w, 9, 0)
+        size = get(w, 448)
+        if get32(w, 424) & 4095 != 384:
+            return reject(o, w, 6, 0)
+        if size < 9223372036854775808 and size > 8192:
+            return reject(o, w, 6, 0)
+        return issue(o, w, 4, 5)
+    if phase == 5:
+        if result > 8193:
+            return reject(o, w, 9, 0)
+        return issue(o, w, 2, 6)
+    if phase == 6:
+        if result != 0:
+            return reject(o, w, 9, 0)
+        put(w, 88, get(w, 88) | 4)
+        return issue(o, w, 5, 7)
+    if phase == 7:
+        if result != 0:
+            return reject(o, w, 9, 0)
+        put(w, 88, get(w, 88) | 8)
+        if get(w, 40) != get(w, 448) or get(w, 40) > 8192:
+            return reject(o, w, 7, 0)
+        if canonical_stamp(w, 400) == 0 or canonical_stamp(w, 544) == 0 or canonical_stamp(w, 688) == 0:
+            return reject(o, w, 9, 0)
+        if equal_stamp(w, 400, 544) == 0 or equal_stamp(w, 544, 688) == 0:
+            return reject(o, w, 7, 0)
+        put(w, 88, get(w, 88) | 16)
+        return finish(o, w, 0, 0)
+    return reject(o, w, 9, 0)
+
+def canonical_stamp(w:mutbuf, at:u64) -> u64:
+    if get(w, at + 96) >= 1000000000 or get(w, at + 112) >= 1000000000:
+        return 0
+    return 1
+
+def equal_stamp(w:mutbuf, a:u64, b:u64) -> u64:
+    if get(w, a) != get(w, b) or get(w, a + 8) != get(w, b + 8) or get(w, a + 16) != get(w, b + 16):
+        return 0
+    if get32(w, a + 24) != get32(w, b + 24) or get32(w, a + 28) != get32(w, b + 28):
+        return 0
+    if get(w, a + 48) != get(w, b + 48):
+        return 0
+    if get(w, a + 88) != get(w, b + 88) or get(w, a + 96) != get(w, b + 96):
+        return 0
+    if get(w, a + 104) != get(w, b + 104) or get(w, a + 112) != get(w, b + 112):
+        return 0
+    return 1
+
+def reject(o:mutbuf, w:mutbuf, code:u64, error:u64) -> u32:
+    put(w, 32, code)
+    put(w, 48, error)
+    if get(w, 88) & 1 != 0 and get(w, 88) & 32 == 0:
+        return issue(o, w, 6, 8)
+    return finish(o, w, code, error)
+
+def issue(o:mutbuf, w:mutbuf, operation:u64, phase:u64) -> u32:
+    put(w, 0, phase)
+    put(w, 16, get(w, 16) + 1)
+    put(o, 0, operation)
+    put(o, 8, 1)
+    put(o, 16, 0)
+    put(o, 24, get(w, 16))
+    put(o, 32, 18446744073709551615)
+    put(o, 40, get(w, 40))
+    put(o, 48, get(w, 80))
+    put(o, 56, get(w, 88))
+    return 1
+
+def finish(o:mutbuf, w:mutbuf, code:u64, error:u64) -> u32:
+    put(w, 0, 9)
+    put(o, 0, 0)
+    put(o, 8, code)
+    put(o, 16, error)
+    put(o, 24, get(w, 16))
+    put(o, 32, 18446744073709551615)
+    if code == 0:
+        put(o, 32, get(w, 24))
+    put(o, 40, get(w, 40))
+    put(o, 48, get(w, 80))
+    put(o, 56, get(w, 88))
+    return code
+
+def get32(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return get32(w, at) | (get32(w, at + 4) << 32)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value)
+    store(w, at + 1, value >> 8)
+    store(w, at + 2, value >> 16)
+    store(w, at + 3, value >> 24)
+    store(w, at + 4, value >> 32)
+    store(w, at + 5, value >> 40)
+    store(w, at + 6, value >> 48)
+    store(w, at + 7, value >> 56)
+    return value
+
+def word_load(s:readbuf, at:u64) -> u64:
+    return byte(s, at) | (byte(s, at + 1) << 8) | (byte(s, at + 2) << 16) | (byte(s, at + 3) << 24) | (byte(s, at + 4) << 32) | (byte(s, at + 5) << 40) | (byte(s, at + 6) << 48) | (byte(s, at + 7) << 56)

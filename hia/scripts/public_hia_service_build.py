@@ -96,14 +96,14 @@ def extend_adapter(root, previous):
     return current.decode()
 
 
-def execute(folder, label, command, cwd, timeout):
+def execute(folder, label, command, cwd, timeout, *, env=None):
     before = time.monotonic()
     timed_out = False
     with (folder / (label + ".stdout")).open("xb") as stdout, \
             (folder / (label + ".stderr")).open("xb") as stderr:
         try:
             result = subprocess.run(command, cwd=cwd, stdin=subprocess.DEVNULL,
-                                    stdout=stdout, stderr=stderr, timeout=timeout)
+                                    stdout=stdout, stderr=stderr, timeout=timeout, env=env)
             code = result.returncode
         except subprocess.TimeoutExpired:
             code, timed_out = None, True

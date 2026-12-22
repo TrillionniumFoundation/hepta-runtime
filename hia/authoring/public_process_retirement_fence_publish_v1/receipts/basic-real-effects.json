@@ -1,0 +1,2757 @@
+{
+  "actual_open_write_fsync_close_effects_executed": true,
+  "actual_three_borrowed_descriptor_resync_executed": true,
+  "after_syscall_source_mutation_qualified": false,
+  "all_private_fixtures_rolled_back": true,
+  "cases": 17,
+  "existing_artifact_preservation_and_no_fd_leak_checked": true,
+  "inputs": {
+    "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1/BUILD.json": {
+      "bytes": 14560,
+      "sha256": "dcc6d643a21258d5b8abeba98d66eb2b9c1da48663658cc301614e6346c5d148"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1/authoring/syscall_boundary.S": {
+      "bytes": 2127,
+      "sha256": "e5fc5794723ffc4100def29236027f442e265513309884f1ffb1f2c4ef15fadf"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1/generated/composition.json": {
+      "bytes": 7292,
+      "sha256": "d66c628e0102337df58a37ec76cf46678d0debf7d789354d3046214e25edf4ff"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1/generated/retirement_fence_publish_v1.hepta": {
+      "bytes": 36951,
+      "sha256": "ac01224c1717a3156241d5a5c162b654e46b27574d833e134b927440f91ada92"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1/native/retirement-fence-publish-v1.image.bin": {
+      "bytes": 49262,
+      "sha256": "36ee7e3757693df0243d7f21b89ed87728d2a261db3bfb7f35ff746e1aba4fda"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1/native/retirement-fence-publish.so": {
+      "bytes": 62328,
+      "sha256": "d58fdc8b45588c15360162fea0c6cb7cdcc3b979ad44a52c785b8384940e2a2e"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/hepta/__init__.py": {
+      "bytes": 93,
+      "sha256": "43cd8172431b605cf0dde08fded7f88fce808aab7018b2b0158334c114ff7fec"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/hepta/hia_current_module_sources.py": {
+      "bytes": 1520,
+      "sha256": "b0d3493c4c4702dc6c8c602a4ad9615bbd7ac9555fe2529f5c6beb2cc162e7fa"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_mcp_author_closure.py": {
+      "bytes": 20757,
+      "sha256": "ae022767e2065f17cdd9cbca9dca8b553ea5bfddf04f9fd504cea35d9bf7f582"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_native_store_contract.py": {
+      "bytes": 6529,
+      "sha256": "c7eed6e8640bce065af5e636820f3040981dd843465ba6e0bb1f217075a17332"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_cases.py": {
+      "bytes": 2782,
+      "sha256": "abaef65d2d979ff8f8f67b0a233c6e63db995026ca6130178ded66e7f6d141be"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_contract.py": {
+      "bytes": 179707,
+      "sha256": "e3321763b4039f56a111dfc5720d7484dbba0a4a475346dfe41c8534f9d01b58"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_limits.py": {
+      "bytes": 1853,
+      "sha256": "e232997b64253b8f8150785b8947f78d91dfe93a0b41537edc54eaeede52a055"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_names.py": {
+      "bytes": 48688,
+      "sha256": "ffb3aaec6ba5c779e406bda7a647d288fbdf2a64c54d0260be4998da1ec78c3a"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/qualify_hia_selfhost.py": {
+      "bytes": 68286,
+      "sha256": "4ecf8bc5029dc2ee6c64bb359deca1a8e3103c5a39e281427c7b04ea4879a80e"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-B1.image.bin": {
+      "bytes": 628108,
+      "sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-B2.image.bin": {
+      "bytes": 628108,
+      "sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-B3.image.bin": {
+      "bytes": 628108,
+      "sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-qualification.json": {
+      "bytes": 34267958,
+      "sha256": "c4b20673ab609d07b02c491eb8ac420b7477f034793319bb242515268c4753c7"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-report.json": {
+      "bytes": 236415,
+      "sha256": "52eeda47772e3f386ac8bde52efbe04d7905fa64565b134138fbde1fc77086ce"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/abi_probe.c": {
+      "bytes": 745,
+      "sha256": "970f45af147a6c60740da07bfb62b0eba6ffad02662838f12816d3fad7b33f35"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/author_publish.py": {
+      "bytes": 4407,
+      "sha256": "d712afc5b274c5f389d3cf5985ff3a99d1125d817bb2d9659c28aa7e8b1f0041"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/build_publish.py": {
+      "bytes": 10308,
+      "sha256": "b1533dad8612129b7e0e3dca815be11ae5416b14339501fbe1f49e466ab4508e"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/compiler_custody.py": {
+      "bytes": 4736,
+      "sha256": "0effb888f6b0534ec659894dd2d65de509b003e4c3d75bd1e8f045832fedce7e"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/extract_reference.py": {
+      "bytes": 1667,
+      "sha256": "9e1524ec97413ff2c78e594c9a871ef7557c1e8c1fda6c70c04952765279e180"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/publish.pseudo": {
+      "bytes": 5799,
+      "sha256": "08869947aa8df4b84483c1b211ba6d0acdc776b1949bc5d112b46346e868ee8f"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py": {
+      "bytes": 14409,
+      "sha256": "f29a31948a0d4ab536e954ab45ae8bab802fb6dc7d8c5fae99c4cf21b4e35540"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/reference_functions.py": {
+      "bytes": 738,
+      "sha256": "3c68a52062187f7714662fae4e92f856213c4b8e61f2650d2ef7d870e61cc469"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/syscall_boundary.S": {
+      "bytes": 2127,
+      "sha256": "e5fc5794723ffc4100def29236027f442e265513309884f1ffb1f2c4ef15fadf"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_retirement_v3/local-cold-artifacts.json": {
+      "bytes": 1966,
+      "sha256": "3d4f7854bb91745dec3e60f646ac3c5636fe7e338d2ead216ce2f67fb3256e53"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_retirement_v3/record/original-reference.py": {
+      "bytes": 20358,
+      "sha256": "d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a"
+    }
+  },
+  "kernel_fault_injection_qualified": false,
+  "kernel_syscall_trace_qualified": false,
+  "observations": [
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "missing",
+        "label": "publish-0",
+        "resync": false,
+        "size": 0
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "device": 39,
+            "inode": 226475,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 0,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "0fb3066f4188736557553c2567840305272899468259151edf5b8f1555ed5bef"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "13e99641652ced87b36123e974a2111269ea144bf0d697c624bca69394fad209"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          4,
+          4,
+          3,
+          1,
+          0,
+          1,
+          1,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "42332ef7f03f6b4cac2af129bc51d88a32e1ba7fa0315df5ebb432ef532d3ce2"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 0,
+              "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+            },
+            "device": 39,
+            "inode": 226479,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 0,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "0fb3066f4188736557553c2567840305272899468259151edf5b8f1555ed5bef"
+        },
+        "logical_api_events": [
+          "openat",
+          "fsync",
+          "close",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "c9c09b36b192ea672da8c3638d690d46a7e55af963f57ff94f7398de5ead1582"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-0",
+          "--case",
+          "{\"kind\": \"missing\", \"label\": \"publish-0\", \"resync\": false, \"size\": 0}"
+        ],
+        "elapsed_ns": 200787730,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1969,
+          "sha256": "df8010061a8ae0b7de566bdd47338eb775f4c9329b78db8cb5d6e1c74a270c59"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "missing",
+        "label": "publish-1",
+        "resync": false,
+        "size": 1
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "device": 39,
+            "inode": 226490,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 1,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 65,
+          "sha256": "e605133b824b7038f7981425d1609debc7bfa58606767d77ae062f4a3eac2067"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "e3e23554902cead6c10f3f979048a43a0f6b6cea6e41bf8d73d4e00651cb9c25"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          5,
+          4,
+          3,
+          1,
+          1,
+          1,
+          1,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "4d5e09f71772eed0dc4ae365d189b7de198af054891e7177d11a4d62dd4ef269"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 1,
+              "sha256": "6e340b9cffb37a989ca544e6bb780a2c78901d3fb33738768511a30617afa01d"
+            },
+            "device": 39,
+            "inode": 226494,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 1,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 65,
+          "sha256": "e605133b824b7038f7981425d1609debc7bfa58606767d77ae062f4a3eac2067"
+        },
+        "logical_api_events": [
+          "openat",
+          "write",
+          "fsync",
+          "close",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "c9c09b36b192ea672da8c3638d690d46a7e55af963f57ff94f7398de5ead1582"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-1",
+          "--case",
+          "{\"kind\": \"missing\", \"label\": \"publish-1\", \"resync\": false, \"size\": 1}"
+        ],
+        "elapsed_ns": 963271073,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1978,
+          "sha256": "8e0f7462e08e359e6a330e7789540fd41a34927228c5e3b5facc7b3e0dd12f49"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "missing",
+        "label": "publish-16",
+        "resync": false,
+        "size": 16
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 16,
+              "sha256": "be45cb2605bf36bebde684841a28f0fd43c69850a3dce5fedba69928ee3a8991"
+            },
+            "device": 39,
+            "inode": 226509,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 16,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 80,
+          "sha256": "7da21ec0acac2220b78f4d82b6b63899e9e65d29160733e156e00599286d3a61"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "6d9784e2e22fb38054573f26aedae9db59e4967fad64e6bfe802549ddf381cf4"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          5,
+          4,
+          3,
+          1,
+          16,
+          1,
+          1,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "1d1376f76cac6fb4e16019447468879767e60dd78b79d3efde161aaed91f2620"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 16,
+              "sha256": "be45cb2605bf36bebde684841a28f0fd43c69850a3dce5fedba69928ee3a8991"
+            },
+            "device": 39,
+            "inode": 226513,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 16,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 80,
+          "sha256": "7da21ec0acac2220b78f4d82b6b63899e9e65d29160733e156e00599286d3a61"
+        },
+        "logical_api_events": [
+          "openat",
+          "write",
+          "fsync",
+          "close",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "c9c09b36b192ea672da8c3638d690d46a7e55af963f57ff94f7398de5ead1582"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-16",
+          "--case",
+          "{\"kind\": \"missing\", \"label\": \"publish-16\", \"resync\": false, \"size\": 16}"
+        ],
+        "elapsed_ns": 1105609707,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1985,
+          "sha256": "66a9ea03f6364a2fb54450aa9e0ca86393971d97aabaa1dd37012dc760f64309"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "missing",
+        "label": "publish-127",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 127,
+              "sha256": "92ca0fa6651ee2f97b884b7246a562fa71250fedefe5ebf270d31c546bfea976"
+            },
+            "device": 39,
+            "inode": 226520,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 127,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "0218ec5b856e87f7a3e743e3b0d77489f2321caf543b688cfe54467574e586da"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          5,
+          4,
+          3,
+          1,
+          127,
+          1,
+          1,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "3c85b2e479cacf40dc8046ec10c61346129f3eced151d5d5c34b49ee7ad095d3"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 127,
+              "sha256": "92ca0fa6651ee2f97b884b7246a562fa71250fedefe5ebf270d31c546bfea976"
+            },
+            "device": 39,
+            "inode": 226524,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 127,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": [
+          "openat",
+          "write",
+          "fsync",
+          "close",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "c9c09b36b192ea672da8c3638d690d46a7e55af963f57ff94f7398de5ead1582"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-127",
+          "--case",
+          "{\"kind\": \"missing\", \"label\": \"publish-127\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 233551785,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1994,
+          "sha256": "2d1068c2eaa3cd8f29791b9e73da361f87f3d840c5970371138bbd352933acb3"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "missing",
+        "label": "publish-4096",
+        "resync": false,
+        "size": 4096
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 4096,
+              "sha256": "d67c656e01756650d77717b0839985a056ec28ffe174601d690fc407a2ceffca"
+            },
+            "device": 39,
+            "inode": 226531,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 4096,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 4160,
+          "sha256": "97a7925cd2ad84e7e7f425b9f4372e6c66363972763d76af6f45ec808fec0f1f"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "4464a492a23f5856d1a41eb01e55945090990d0f95582ab5e4063c998973eddb"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          5,
+          4,
+          3,
+          1,
+          4096,
+          1,
+          1,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "6cb297a225f8611a780697cd2e3061b1f044496e057bba007fc320f22481f61c"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 4096,
+              "sha256": "d67c656e01756650d77717b0839985a056ec28ffe174601d690fc407a2ceffca"
+            },
+            "device": 39,
+            "inode": 226535,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 4096,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 4160,
+          "sha256": "97a7925cd2ad84e7e7f425b9f4372e6c66363972763d76af6f45ec808fec0f1f"
+        },
+        "logical_api_events": [
+          "openat",
+          "write",
+          "fsync",
+          "close",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "c9c09b36b192ea672da8c3638d690d46a7e55af963f57ff94f7398de5ead1582"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-4096",
+          "--case",
+          "{\"kind\": \"missing\", \"label\": \"publish-4096\", \"resync\": false, \"size\": 4096}"
+        ],
+        "elapsed_ns": 259097760,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2003,
+          "sha256": "706583a082dddf788da8824857a886bf09c050a79d9949b6adabc9c96c19d5de"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "missing",
+        "label": "publish-8192",
+        "resync": false,
+        "size": 8192
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 8192,
+              "sha256": "25df2449b2e5a35fea14e02a7158e283801a1069c9f84631b9a9dacb2f809a7f"
+            },
+            "device": 39,
+            "inode": 226562,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 8192,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 8256,
+          "sha256": "0b5b7a8fd99c74002c43b9aa67c32c85883cfb6e26f11c350211284ada031eb7"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "1b51c84fac825416d65e9405d12a4c792dfe61236cd2c09a0f3a4beec28bcf25"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          5,
+          4,
+          3,
+          1,
+          8192,
+          1,
+          1,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "e226e44d6e38a577bdb5b7735e85569c39800a23267e7dfeed4842775fcd9656"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 8192,
+              "sha256": "25df2449b2e5a35fea14e02a7158e283801a1069c9f84631b9a9dacb2f809a7f"
+            },
+            "device": 39,
+            "inode": 226566,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 8192,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 8256,
+          "sha256": "0b5b7a8fd99c74002c43b9aa67c32c85883cfb6e26f11c350211284ada031eb7"
+        },
+        "logical_api_events": [
+          "openat",
+          "write",
+          "fsync",
+          "close",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "c9c09b36b192ea672da8c3638d690d46a7e55af963f57ff94f7398de5ead1582"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-8192",
+          "--case",
+          "{\"kind\": \"missing\", \"label\": \"publish-8192\", \"resync\": false, \"size\": 8192}"
+        ],
+        "elapsed_ns": 828432740,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2003,
+          "sha256": "4e6db7232814bd3f0834ed81567776f286616c01d5f4c357a2de82df59001b79"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "existing",
+        "label": "publish-existing",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226582,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "3884d69d18847a4be45438e9dee30dbf71d0a730710d9913315bc69a1cfb279a"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "80fda96bf475b343349c1c9d1a760dece7d42c420c125eb07590572439b3177e"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226586,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": [
+          "openat"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "6a7e09b8ffef328151e461de35c4c2b9c9c5e005a761a86ef6b6a3a6daef625b"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-existing",
+          "--case",
+          "{\"kind\": \"existing\", \"label\": \"publish-existing\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 661143690,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1981,
+          "sha256": "17a979aef44efeff19cdd3962a4eff689abd9937bf340ac542cd93ad64e6d8e2"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "hardlink",
+        "label": "publish-hardlink",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226594,
+            "mode": 33152,
+            "nlink": 2,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "3884d69d18847a4be45438e9dee30dbf71d0a730710d9913315bc69a1cfb279a"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "80fda96bf475b343349c1c9d1a760dece7d42c420c125eb07590572439b3177e"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226598,
+            "mode": 33152,
+            "nlink": 2,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": [
+          "openat"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "6a7e09b8ffef328151e461de35c4c2b9c9c5e005a761a86ef6b6a3a6daef625b"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-hardlink",
+          "--case",
+          "{\"kind\": \"hardlink\", \"label\": \"publish-hardlink\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 691910972,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1981,
+          "sha256": "3cf99a19f4b48b2da32193a027b4d3ad6d5bcdce988495a7dbf0550de602a5ab"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "symlink",
+        "label": "publish-symlink",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226606,
+            "mode": 41471,
+            "nlink": 1,
+            "size": 85,
+            "symlink": "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-symlink/native/target",
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "3884d69d18847a4be45438e9dee30dbf71d0a730710d9913315bc69a1cfb279a"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "80fda96bf475b343349c1c9d1a760dece7d42c420c125eb07590572439b3177e"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226611,
+            "mode": 41471,
+            "nlink": 1,
+            "size": 87,
+            "symlink": "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-symlink/original/target",
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": [
+          "openat"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "6a7e09b8ffef328151e461de35c4c2b9c9c5e005a761a86ef6b6a3a6daef625b"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-symlink",
+          "--case",
+          "{\"kind\": \"symlink\", \"label\": \"publish-symlink\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 758332801,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1977,
+          "sha256": "04f1bcdf4ef762ff0adc8de2f34fdd98ca446703f74e81b8a0062a5c13b63726"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "dangling-symlink",
+        "label": "publish-dangling-symlink",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226618,
+            "mode": 41471,
+            "nlink": 1,
+            "size": 94,
+            "symlink": "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-dangling-symlink/native/target",
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "3884d69d18847a4be45438e9dee30dbf71d0a730710d9913315bc69a1cfb279a"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "80fda96bf475b343349c1c9d1a760dece7d42c420c125eb07590572439b3177e"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226622,
+            "mode": 41471,
+            "nlink": 1,
+            "size": 96,
+            "symlink": "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-dangling-symlink/original/target",
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": [
+          "openat"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "6a7e09b8ffef328151e461de35c4c2b9c9c5e005a761a86ef6b6a3a6daef625b"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-dangling-symlink",
+          "--case",
+          "{\"kind\": \"dangling-symlink\", \"label\": \"publish-dangling-symlink\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 920519060,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2013,
+          "sha256": "8bf14bd4d89bf17d677ceb349509b6e1a6d0dd9eb0c5a073bb4ab2b18959bc38"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "directory",
+        "label": "publish-directory",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226629,
+            "mode": 16832,
+            "nlink": 2,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "3884d69d18847a4be45438e9dee30dbf71d0a730710d9913315bc69a1cfb279a"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "80fda96bf475b343349c1c9d1a760dece7d42c420c125eb07590572439b3177e"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226633,
+            "mode": 16832,
+            "nlink": 2,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": [
+          "openat"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "6a7e09b8ffef328151e461de35c4c2b9c9c5e005a761a86ef6b6a3a6daef625b"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-directory",
+          "--case",
+          "{\"kind\": \"directory\", \"label\": \"publish-directory\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 533089835,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1779,
+          "sha256": "a9c5d34b6a950529df39a292c7f11b63f4e23a8cc160ac3a7ab57ae0bbec7006"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "fifo",
+        "label": "publish-fifo",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226640,
+            "mode": 4480,
+            "nlink": 1,
+            "size": 0,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "3884d69d18847a4be45438e9dee30dbf71d0a730710d9913315bc69a1cfb279a"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "80fda96bf475b343349c1c9d1a760dece7d42c420c125eb07590572439b3177e"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 17,
+        "filesystem": {
+          "fence": {
+            "device": 39,
+            "inode": 226644,
+            "mode": 4480,
+            "nlink": 1,
+            "size": 0,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json"
+          ]
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "418a5b80fb43adf92e8ea08be821ec1fe659905c0a6a52413939c87d19adc4e3"
+        },
+        "logical_api_events": [
+          "openat"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "6a7e09b8ffef328151e461de35c4c2b9c9c5e005a761a86ef6b6a3a6daef625b"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          17,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          17,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-fifo",
+          "--case",
+          "{\"kind\": \"fifo\", \"label\": \"publish-fifo\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 616158047,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1765,
+          "sha256": "83c658573918e172b21a6e66c27dd38bd7604d36ef8f049b102616b08e0a1c5f"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "invalid-job",
+        "label": "publish-invalid-job",
+        "resync": false,
+        "size": 127
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": null,
+          "names": []
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "2955449725b4ccb1c6fa6ebf09855f4b32e033d9900e0e4308240a4cb1ddb870"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "a6fbec848c185c20456618d45084dfd74c2e4e5cb8ae02027965212d47898aff"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "a21563211fa5faba7c6b93d192ed8ca83309ed2b7cbd63cd26cfc6f54b0b29c4"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": null,
+          "names": []
+        },
+        "input": {
+          "bytes": 191,
+          "sha256": "2955449725b4ccb1c6fa6ebf09855f4b32e033d9900e0e4308240a4cb1ddb870"
+        },
+        "logical_api_events": [
+          "openat"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "5d0175428dc336c46bb6adb1535f9d0b0872689c1e9f72543ca39dfeb77f09e4"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/publish-invalid-job",
+          "--case",
+          "{\"kind\": \"invalid-job\", \"label\": \"publish-invalid-job\", \"resync\": false, \"size\": 127}"
+        ],
+        "elapsed_ns": 521069050,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1595,
+          "sha256": "46dc63fa68ad86a95eaa0e876fb5a9e59e9115e075d72c1ffb616746d3ed793e"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "existing",
+        "label": "resync-existing",
+        "resync": true,
+        "size": 0
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226676,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "271280d7c664385e5b313f7448fd2bb262d7c1688bc4620b31278ffde9bfbf97"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "a0eac78921252529b17f19c562e6660888d5d8c14a30daf16181611ec0998aee"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          3,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          1,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "b9ff08fec3019e34a52dc7262182239d937973b6d255958828302e9976e4add6"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 0,
+        "errno": 0,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226681,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "271280d7c664385e5b313f7448fd2bb262d7c1688bc4620b31278ffde9bfbf97"
+        },
+        "logical_api_events": [
+          "fsync",
+          "fsync",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "c9c09b36b192ea672da8c3638d690d46a7e55af963f57ff94f7398de5ead1582"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/resync-existing",
+          "--case",
+          "{\"kind\": \"existing\", \"label\": \"resync-existing\", \"resync\": true, \"size\": 0}"
+        ],
+        "elapsed_ns": 688266297,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2016,
+          "sha256": "74e4cd64d5778abb312714a5494ca7d14767ef1003c8a1c41cd27a021f51d4c9"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "invalid-job",
+        "label": "resync-invalid-job",
+        "resync": true,
+        "size": 0
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226689,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "d00ce88afcfdb760d1084d1dc4865888cebd84365a0953e9647796a26a0cec09"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "dda84fc30e5b110009973250b354ba14c6a0b9df7a35e74ba2adb6929deead98"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          3,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          1,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "25b043df957a01629574982c25b186e8e142575c12cfec13888c7ce4bdbd168c"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226694,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "d00ce88afcfdb760d1084d1dc4865888cebd84365a0953e9647796a26a0cec09"
+        },
+        "logical_api_events": [
+          "fsync",
+          "fsync",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "5d0175428dc336c46bb6adb1535f9d0b0872689c1e9f72543ca39dfeb77f09e4"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/resync-invalid-job",
+          "--case",
+          "{\"kind\": \"invalid-job\", \"label\": \"resync-invalid-job\", \"resync\": true, \"size\": 0}"
+        ],
+        "elapsed_ns": 1076871271,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2022,
+          "sha256": "4362c8f8e737164c63510615a1a38ca2fbb64a7607a364acb92e067e728a3bd4"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "invalid-retained",
+        "label": "resync-invalid-retained",
+        "resync": true,
+        "size": 0
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226702,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "f6bfd452ea75b03f684aab48cbd0214753d3c70395788f47a749bfbe2bdf634e"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "a6fbec848c185c20456618d45084dfd74c2e4e5cb8ae02027965212d47898aff"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "85cc708d2d5393935e3bde897e34036666bf51a785bd34dd86999a84290d0ded"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226707,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "f6bfd452ea75b03f684aab48cbd0214753d3c70395788f47a749bfbe2bdf634e"
+        },
+        "logical_api_events": [
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "5d0175428dc336c46bb6adb1535f9d0b0872689c1e9f72543ca39dfeb77f09e4"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/resync-invalid-retained",
+          "--case",
+          "{\"kind\": \"invalid-retained\", \"label\": \"resync-invalid-retained\", \"resync\": true, \"size\": 0}"
+        ],
+        "elapsed_ns": 296017520,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2014,
+          "sha256": "c3c36f3386d6135dea407e8089fd992d27752d992d9f5a3f8ee87f798cfdc0b1"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_original_filesystem_comparison": true,
+      "case": {
+        "kind": "invalid-lock",
+        "label": "resync-invalid-lock",
+        "resync": true,
+        "size": 0
+      },
+      "native": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226715,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "1514d0e51f8e87860a5dced1db4343e9c775bbc2af47b7a8457d8f4356fd84cb"
+        },
+        "logical_api_events": null,
+        "output": {
+          "bytes": 128,
+          "sha256": "5c000b02be44795a5a9eeb4276827c7c390f58aa9c967df7eddf1f838139ef2c"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          2,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "361b06cdfe675d63a55942439cc315d24816da239c4ba70477c5dd6729747ff4"
+        }
+      },
+      "original": {
+        "caller_descriptor_inventory_unchanged": true,
+        "code": 3,
+        "errno": 9,
+        "filesystem": {
+          "fence": {
+            "bytes": {
+              "bytes": 40,
+              "sha256": "e268e5fb0de3a6ae53bcfcd0aeba9874ebe86af1ccd6b704833465dfaded708a"
+            },
+            "device": 39,
+            "inode": 226720,
+            "mode": 33152,
+            "nlink": 1,
+            "size": 40,
+            "uid": 1000
+          },
+          "names": [
+            "launch.json",
+            "launch.lock"
+          ]
+        },
+        "input": {
+          "bytes": 64,
+          "sha256": "1514d0e51f8e87860a5dced1db4343e9c775bbc2af47b7a8457d8f4356fd84cb"
+        },
+        "logical_api_events": [
+          "fsync",
+          "fsync"
+        ],
+        "output": {
+          "bytes": 128,
+          "sha256": "5d0175428dc336c46bb6adb1535f9d0b0872689c1e9f72543ca39dfeb77f09e4"
+        },
+        "rollback": {
+          "caller_descriptors_closed_by_fixture_only": true,
+          "preexisting_artifact_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          0,
+          18446744073709551615,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          0,
+          9,
+          3,
+          9,
+          0
+        ],
+        "workspace": {
+          "bytes": 9216,
+          "sha256": "2484c63e69ac476a59decd20e593367e4b42686c23322baa159e2d5e351f428b"
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/workspace/scratch/1da804da9b56/runtime_fence_publish/source/qualify_publish_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-build-r1",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/publish-basic-r1/resync-invalid-lock",
+          "--case",
+          "{\"kind\": \"invalid-lock\", \"label\": \"resync-invalid-lock\", \"resync\": true, \"size\": 0}"
+        ],
+        "elapsed_ns": 192462594,
+        "exit_code": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 2015,
+          "sha256": "55be8582b90ff5d0cc78f834b4f5fead403367af7dd730af9893d1cbc0756fe0"
+        },
+        "timeout_seconds": 20
+      }
+    }
+  ],
+  "owner": {
+    "bytes": 62328,
+    "sha256": "d58fdc8b45588c15360162fea0c6cb7cdcc3b979ad44a52c785b8384940e2a2e"
+  },
+  "policy": {
+    "bytes": 49262,
+    "sha256": "36ee7e3757693df0243d7f21b89ed87728d2a261db3bfb7f35ff746e1aba4fda"
+  },
+  "production_qualified": false,
+  "public_route_registered": false,
+  "python_signal_callback_bridge_qualified": false,
+  "retirement_fence_owner_complete": false,
+  "schema": "hepta.runtime.retirement-fence-publish.basic-real-effects.v1",
+  "source": {
+    "bytes": 36951,
+    "sha256": "ac01224c1717a3156241d5a5c162b654e46b27574d833e134b927440f91ada92"
+  },
+  "status": "PASS",
+  "terminal_inputs_rechecked": true
+}

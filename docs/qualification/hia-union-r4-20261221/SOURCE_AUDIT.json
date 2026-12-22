@@ -1,0 +1,338 @@
+{
+  "all_3404_prior_paths_preserved": true,
+  "all_71_prior_reviewed_records_preserved": true,
+  "all_other_external_changes_already_retained": true,
+  "arm_inputs_byte_exact": true,
+  "author_function_asts_unchanged": true,
+  "checks": [
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "hia/authoring/current_registry_source_v2/integrate_source.py",
+        "--source",
+        "hia",
+        "--write"
+      ],
+      "rc": 0,
+      "seconds": 3.2140477541834116,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-07-stdout.json",
+        "bytes": 1170,
+        "sha256": "ec61d33db06952f5f5dfb497b8cbb1529574b643d50d5639a513a9b93c6c9c92"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "hia/authoring/current_registry_source_v2/integrate_source.py",
+        "--source",
+        "hia",
+        "--check"
+      ],
+      "rc": 0,
+      "seconds": 2.98034636862576,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-08-stdout.json",
+        "bytes": 1170,
+        "sha256": "ec61d33db06952f5f5dfb497b8cbb1529574b643d50d5639a513a9b93c6c9c92"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "hia/authoring/current_registry_source_v2/source_controls.py"
+      ],
+      "rc": 0,
+      "seconds": 69.23325152695179,
+      "stderr": {
+        "artifact": "check-09-stderr.log",
+        "bytes": 6310,
+        "sha256": "91985e60d2b504cbc589585002977630793b15d34f2412e7d44aea261caad408"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "scripts/test_hia_current_source_registry.py",
+        "-v"
+      ],
+      "rc": 0,
+      "seconds": 7.663046601228416,
+      "stderr": {
+        "artifact": "check-10-stderr.log",
+        "bytes": 3431,
+        "sha256": "2e7b489285a356a6c5ae0da5934a3858cbf5814ee840fa1814a08aec923e7a77"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "tests/test_hia_arm64_github_qualification.py",
+        "-v"
+      ],
+      "rc": 0,
+      "seconds": 0.1507776901125908,
+      "stderr": {
+        "artifact": "check-12-stderr.log",
+        "bytes": 5000,
+        "sha256": "817e9b46f92fbf6213d0617717fb2a569d42ca11c627a855c77f62f517814c07"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "tests/test_hia_arm64_subject_export.py",
+        "-v"
+      ],
+      "rc": 0,
+      "seconds": 0.2350246338173747,
+      "stderr": {
+        "artifact": "check-13-stderr.log",
+        "bytes": 8297,
+        "sha256": "c60ad8f65c23b248f38b0eab86288bc246dd2ef75f4d873e6a355d8701aa2517"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping"
+      ],
+      "rc": 0,
+      "seconds": 0.058180782943964005,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-14-stdout.json",
+        "bytes": 1329,
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping",
+        "--require-parity"
+      ],
+      "rc": 3,
+      "seconds": 0.053912386298179626,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-15-stdout.json",
+        "bytes": 1329,
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-B",
+        "tests/rea_compatibility_ledger_tests.py",
+        "-v"
+      ],
+      "rc": 0,
+      "seconds": 0.10116358939558268,
+      "stderr": {
+        "artifact": "check-16-stderr.log",
+        "bytes": 4786,
+        "sha256": "c10c3aceec5e0316fa99b3f492dc3ad1626cb8a7410857da3eeb3dfd4746c6c0"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "rc": 0,
+      "seconds": 1.7929802518337965,
+      "stderr": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "external": "e460afed40e95bdcbd23559becc0d981a6e38329",
+  "full_runtime_qualification": "PENDING",
+  "historical_r3_evidence_preserved": true,
+  "namespace_file_count": 22,
+  "namespace_files": [
+    "hia/authoring/public_process_retirement_namespace_v1/README.md",
+    "hia/authoring/public_process_retirement_namespace_v1/abi_probe.c",
+    "hia/authoring/public_process_retirement_namespace_v1/author_namespace.py",
+    "hia/authoring/public_process_retirement_namespace_v1/build_namespace.py",
+    "hia/authoring/public_process_retirement_namespace_v1/compiler_custody.py",
+    "hia/authoring/public_process_retirement_namespace_v1/fixture_owner.py",
+    "hia/authoring/public_process_retirement_namespace_v1/generated/composition.json",
+    "hia/authoring/public_process_retirement_namespace_v1/generated/retirement_namespace_v1.hepta",
+    "hia/authoring/public_process_retirement_namespace_v1/namespace.pseudo",
+    "hia/authoring/public_process_retirement_namespace_v1/native_observer.py",
+    "hia/authoring/public_process_retirement_namespace_v1/qualification_cases.py",
+    "hia/authoring/public_process_retirement_namespace_v1/qualify_namespace.py",
+    "hia/authoring/public_process_retirement_namespace_v1/receipts/boundary-fixture.json",
+    "hia/authoring/public_process_retirement_namespace_v1/receipts/cases.jsonl",
+    "hia/authoring/public_process_retirement_namespace_v1/receipts/kernel-error-fixture.json",
+    "hia/authoring/public_process_retirement_namespace_v1/receipts/native-build.json",
+    "hia/authoring/public_process_retirement_namespace_v1/receipts/native-equivalence.json",
+    "hia/authoring/public_process_retirement_namespace_v1/receipts/owner-terminal.json",
+    "hia/authoring/public_process_retirement_namespace_v1/receipts/parser-fixture.json",
+    "hia/authoring/public_process_retirement_namespace_v1/reference_functions.py",
+    "hia/authoring/public_process_retirement_namespace_v1/syscall_boundary.S",
+    "hia/native/retirement_namespace_v1.json"
+  ],
+  "namespace_manifest_sha256": "94765a877664e55fe14789a6473b43f87e900cc391ec0211648b9b79317ef4c4",
+  "namespace_observations": 66,
+  "namespace_qualified_bytes_exact": true,
+  "r3_commit": "604dd90e15ba72758f881d2a8075e78308464973",
+  "r3_tree": "28673f88979a840aee7b51269863319c919807e3",
+  "raw_reference_authenticity": "NOT_REVERIFIED",
+  "rea_summary": {
+    "by_family": {
+      "adb": {
+        "qualified_tools": 0,
+        "upstream_tools": 24
+      },
+      "android": {
+        "qualified_tools": 0,
+        "upstream_tools": 5
+      },
+      "apktool": {
+        "qualified_tools": 0,
+        "upstream_tools": 2
+      },
+      "application": {
+        "qualified_tools": 0,
+        "upstream_tools": 18
+      },
+      "artifact": {
+        "qualified_tools": 0,
+        "upstream_tools": 23
+      },
+      "browser": {
+        "qualified_tools": 0,
+        "upstream_tools": 12
+      },
+      "direct": {
+        "qualified_tools": 0,
+        "upstream_tools": 41
+      },
+      "electron": {
+        "qualified_tools": 0,
+        "upstream_tools": 6
+      },
+      "enhanced": {
+        "qualified_tools": 0,
+        "upstream_tools": 15
+      },
+      "firmware": {
+        "qualified_tools": 0,
+        "upstream_tools": 2
+      },
+      "flutter": {
+        "qualified_tools": 0,
+        "upstream_tools": 2
+      },
+      "frida": {
+        "qualified_tools": 0,
+        "upstream_tools": 9
+      },
+      "javascript-runtime": {
+        "qualified_tools": 0,
+        "upstream_tools": 2
+      },
+      "jeb": {
+        "qualified_tools": 0,
+        "upstream_tools": 4
+      },
+      "managed": {
+        "qualified_tools": 0,
+        "upstream_tools": 7
+      },
+      "native": {
+        "qualified_tools": 0,
+        "upstream_tools": 32
+      },
+      "pcap": {
+        "qualified_tools": 0,
+        "upstream_tools": 2
+      },
+      "session": {
+        "qualified_tools": 0,
+        "upstream_tools": 23
+      }
+    },
+    "families": 18,
+    "implementation_counts": {
+      "absent": 187,
+      "partial_operation": 23,
+      "related_facility": 19
+    },
+    "native_interfaces": 37,
+    "open_tools": 229,
+    "published_tools": 229,
+    "qualified_tools": 0
+  },
+  "reviewed_inputs": 93,
+  "server_parent_commits": [
+    "e900acf39e97c835ea9ec9e6f72ccfc21e9565a2",
+    "e460afed40e95bdcbd23559becc0d981a6e38329"
+  ],
+  "source_count": 3426,
+  "source_ready": true,
+  "tree_before_evidence": "2d549a48910aa8cf37f0b8564a4c2a547c2d1f9f"
+}

@@ -53,11 +53,13 @@ fn response() -> Value {
 }
 
 #[test]
-fn current_catalog_has_only_the_three_reviewed_core_equivalence_result_deltas() {
+fn retained_6b68_has_only_the_three_reviewed_core_equivalence_result_deltas() {
 	assert_eq!(RETAINED_EBE_BYTES.len(), 440719);
 	assert_eq!(sha256(RETAINED_EBE_BYTES), RETAINED_EBE_SHA256);
+	assert_eq!(RETAINED_6B68_BYTES.len(), 451039);
+	assert_eq!(sha256(RETAINED_6B68_BYTES), RETAINED_6B68_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_EBE_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(RETAINED_6B68_BYTES).unwrap();
 	let verify = restored["tools"]
 		.as_array_mut()
 		.unwrap()
@@ -81,6 +83,56 @@ fn current_catalog_has_only_the_three_reviewed_core_equivalence_result_deltas() 
 	}
 	// Includes all input schemas, descriptions, other result branches and metadata.
 	assert_eq!(restored, previous);
+}
+
+#[test]
+fn current_catalog_adds_only_the_explicit_v2_assembly_import() {
+	let previous: Value = serde_json::from_slice(RETAINED_6B68_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let candidate = restored["tools"]
+		.as_array_mut()
+		.unwrap()
+		.iter_mut()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	let formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]
+		["format"]["enum"]
+		.as_array_mut()
+		.unwrap();
+	assert_eq!(
+		formats.as_slice(),
+		&[
+			json!("hia-asm.v1"),
+			json!("hia-asm.v2"),
+			json!("core-json"),
+			json!("core-workspace-json.v1")
+		]
+	);
+	formats.remove(1);
+	assert_eq!(restored, previous);
+}
+
+#[test]
+fn retained_6b68_preserves_equivalence_and_cannot_gain_v2_import() {
+	let retained = ContractView::for_retained_owner(RETAINED_6B68_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.sha256(), RETAINED_6B68_SHA256);
+	assert!(retained.permits_typed_workspace_profiles());
+	assert!(retained.permits_complete_pipeline_profiles());
+	assert!(retained.permits_scalar_call_profiles());
+	retained.validate_output("hia_verify", &response()).unwrap();
+	let mut request = json!({
+		"catalog_sha256":RETAINED_6B68_SHA256, "request_key":"retained-assembly",
+		"context":{"id":"context","sha256":"a".repeat(64)},
+		"change":{"kind":"import","format":"hia-asm.v1",
+			"source":{"id":"source","sha256":"b".repeat(64),"uri":"hia://artifacts/source"}}
+	});
+	retained.validate_input("hia_candidate", &request).unwrap();
+	request["change"]["format"] = json!("hia-asm.v2");
+	assert!(retained.validate_input("hia_candidate", &request).is_err());
+	ContractView::current()
+		.validate_input("hia_candidate", &request)
+		.unwrap();
 }
 
 #[test]

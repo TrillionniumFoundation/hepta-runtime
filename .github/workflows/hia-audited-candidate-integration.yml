@@ -64,6 +64,11 @@ on:
         description: Exact Hepta commit selected by the calling qualification workflow
         required: true
         type: string
+      ubuntu_22_04:
+        description: Run the unchanged qualification on the independent Ubuntu 22.04 lane
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -71,16 +76,17 @@ permissions:
 env:
   # Direct events qualify the explicit current catalog/source pair. Earlier
   # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '2d69147fba56a459417a461ac4fb9e2bdcd40bf3' }}
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '7f157455a5de6775fee9a9decb638f284bc83958' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
   PYTHONDONTWRITEBYTECODE: '1'
+  HIA_LLVM_CODENAME: ${{ inputs.ubuntu_22_04 && 'jammy' || 'noble' }}
 
 jobs:
   common-native:
     name: Audited candidate original ${{ matrix.route }} route
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     # The original native route passed in the retained 1bd1 run; its subsequent
     # complete-pipeline route reached the unchanged 60-minute job deadline.
     # Separate runners isolate their real SSH known_hosts and user-systemd
@@ -141,11 +147,19 @@ jobs:
         id: dependencies
         run: |
           set -euo pipefail
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_CODENAME" = "$HIA_LLVM_CODENAME"
+          printf '%s\n' "ID=$ID" "VERSION_ID=$VERSION_ID" "VERSION_CODENAME=$VERSION_CODENAME" \
+            "ImageOS=${ImageOS-}" "ImageVersion=${ImageVersion-}" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" \
+            > "$RUNNER_TEMP/hia-common-stage/hosted-platform.txt"
+          uname -a >> "$RUNNER_TEMP/hia-common-stage/hosted-platform.txt"
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
           fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
           test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
           sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
-          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/%s/ llvm-toolchain-%s-20 main\n' \
+            "$HIA_LLVM_CODENAME" "$HIA_LLVM_CODENAME" | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
           sudo apt-get update
           sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
           printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
@@ -523,7 +537,7 @@ jobs:
     name: Require both original audited routes
     needs: common-native
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
       - name: Require every original route and its evidence upload to succeed

@@ -526,6 +526,147 @@ fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consum
 	}
 }
 
+// A reused first observation is only an input to the same original-request
+// admission. Every page and the independent final owner lookup remain required.
+fn assert_original_hia_output_observation(provider_source: &str, native_source: &str) -> usize {
+	let provider = compact_owner_body(provider_source, "observe_prepared_with_contract(");
+	let original_operation = provider
+		.find("letoriginal_operation=operation(&prepared,&raw)?;")
+		.expect("operation must come from this original prepared request and observation");
+	let retained_output = provider
+		.find(concat!(
+			"crate::native::observe_terminal_output_after_observation(",
+			"&prepared.params,MAX_WORKER_BYTES,&raw,).await"
+		))
+		.expect("observation must retain the exact original process request and raw observation");
+	assert!(original_operation < retained_output);
+	let wrapper = compact_owner_body(native_source, "observe_terminal_output_after_observation(");
+	assert!(
+		wrapper.contains(concat!(
+			"observe_terminal_output_with_initial(original,max_output_bytes,Some(observed),",
+			"||runtime_config()?.host(&original.host),super::observe_request,super::read,).await"
+		)),
+		"reused observation must preserve the original owner lookup and page reader"
+	);
+	let native = compact_owner_body(native_source, "observe_terminal_output_with_initial<");
+	let mut previous = None;
+	for required in [
+		"super::require_key(original)",
+		"letcomplete=observed.filter(|value|{",
+		"value[\"observation_only\"]==true",
+		"Some(\"succeeded\"|\"failed\"|\"cancelled\"|\"timed_out\")",
+		"value[\"status\"][\"terminal_publication_confirmed\"]==true",
+		"value[\"status\"][\"output_complete\"]==true",
+		"value[\"status\"][\"output_durable\"]==true",
+		"letSome(raw)=observe(original.clone()).await",
+		"validate_observation_envelope(&envelope)",
+		"validate_job(&envelope,original,configured)",
+		"terminal_proof(&envelope[\"status\"],&job_id)",
+		concat!(
+			"pages::collect(&original.host,&job_id,proof.stdout_bytes,",
+			"proof.stderr_bytes,max_output_bytes,read,).await"
+		),
+		"letfinal_raw=observe(original.clone()).await",
+		"validate_observation_envelope(&final_envelope)",
+		"validate_job(&final_envelope,original,configured)",
+		"iffinal_job_id!=job_id{",
+		"terminal_proof(&final_envelope[\"status\"],&job_id)",
+		"iffinal_proof.is_none(){",
+		"iffinal_proof.as_ref()!=Some(&proof){",
+		"letrequest_digest=jobs::request_digest(original)",
+	] {
+		assert_eq!(
+			native.matches(required).count(),
+			1,
+			"original observation gate differs: {required}"
+		);
+		let current = native.find(required).unwrap();
+		if let Some(previous) = previous {
+			assert!(
+				previous < current,
+				"original observation gate moved before its prerequisite: {required}"
+			);
+		}
+		previous = Some(current);
+	}
+	for body in [&provider, &wrapper, &native] {
+		for launch in [
+			"execute_or_observe(",
+			"execute_hia_release(",
+			"start_job(",
+			"admit_new_effect(",
+			"Command::new(",
+		] {
+			assert!(
+				!body.contains(launch),
+				"observation must never launch or readmit an effect: {launch}"
+			);
+		}
+	}
+	retained_output
+}
+
+#[test]
+fn hia_output_observation_source_gate_rejects_lost_request_publication_or_final_owner() {
+	let provider = format!(
+		"async fn observe_prepared_with_contract() {}",
+		owner_fence_named_body(
+			include_str!("../hia_provider.rs"),
+			"observe_prepared_with_contract("
+		)
+	);
+	let native_source = include_str!("../../native_observation.rs");
+	let native = format!(
+		"async fn observe_terminal_output_after_observation() {}\nasync fn observe_terminal_output_with_initial<T>() {}",
+		owner_fence_named_body(native_source, "observe_terminal_output_after_observation("),
+		owner_fence_named_body(native_source, "observe_terminal_output_with_initial<"));
+	assert_original_hia_output_observation(&provider, &native);
+	for (reason, before, after) in [
+		(
+			"original request",
+			"&prepared.params,",
+			"&replacement.params,",
+		),
+		(
+			"original raw observation",
+			"\n\t\t&raw,",
+			"\n\t\t&replacement,",
+		),
+		(
+			"original operation",
+			"operation(&prepared, &raw)?",
+			"operation(&prepared, &replacement)?",
+		),
+	] {
+		assert_eq!(provider.matches(before).count(), 1, "{reason}");
+		let changed = provider.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_hia_output_observation(&changed, &native))
+				.is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+	for (reason, before, after) in [
+		("supplied observation", "Some(observed),", "None,"),
+		("same owner callback", "super::observe_request,", "super::replacement_request,"),
+		("durable publication", "value[\"status\"][\"output_durable\"] == true", "true"),
+		("initial envelope", "validate_observation_envelope(&envelope)", "validate_observation_envelope(&replacement)"),
+		("initial original request", "validate_job(&envelope, original, configured)", "validate_job(&envelope, replacement, configured)"),
+		("initial terminal job", "terminal_proof(&envelope[\"status\"], &job_id)", "terminal_proof(&envelope[\"status\"], &replacement)"),
+		("independent final lookup", "let final_raw = observe(original.clone())", "let final_raw = observe(replacement.clone())"),
+		("final envelope", "validate_observation_envelope(&final_envelope)", "validate_observation_envelope(&envelope)"),
+		("final original request", "validate_job(&final_envelope, original, configured)", "validate_job(&final_envelope, replacement, configured)"),
+		("same final job", "if final_job_id != job_id {", "if false {"),
+		("same final publication", "if final_proof.as_ref() != Some(&proof) {", "if false {"),
+		("no relaunch", "let initial_started = Instant::now();", "let _ = super::start_job(original.clone()).await;\nlet initial_started = Instant::now();"),
+	] {
+		assert_eq!(native.matches(before).count(), 1, "{reason}");
+		let changed = native.replacen(before, after, 1);
+		assert!(std::panic::catch_unwind(|| assert_original_hia_output_observation(&provider, &changed)).is_err(),
+			"source audit admitted loss of {reason}");
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
@@ -617,9 +758,10 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let retained_contract = observation
 		.find("prepared.require_observation_contract(contract)?;")
 		.unwrap();
-	let retained_output = observation
-		.find("crate::native::observe_terminal_output(&prepared.params,MAX_WORKER_BYTES).await")
-		.expect("observation must retain the exact original process request");
+	let retained_output = assert_original_hia_output_observation(
+		provider_source,
+		include_str!("../../native_observation.rs"),
+	);
 	let retained_report = observation
 		.find("validate_report_with_contract(contract,&prepared,&stdout,exit_code)")
 		.expect("terminal report must use the same closed observation contract");

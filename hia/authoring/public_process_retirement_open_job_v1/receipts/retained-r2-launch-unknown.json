@@ -1,0 +1,49 @@
+{
+  "launch": {
+    "content": [
+      {
+        "type": "text",
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-I\",\n      \"-B\",\n      \"-c\",\n      \"import base64,gzip,hashlib,json,pathlib,platform,subprocess,sys,time,zlib\\nenvelope=json.load(sys.stdin)\\npacked=base64.b64decode(envelope['zlib_base64'],validate=True)\\ndecoder=zlib.decompressobj();expanded=decoder.decompress(packed,4*1024*1024+1)\\nif len(expanded)>4*1024*1024 or not decoder.eof or decoder.unconsumed_tail or decoder.unused_data:raise ValueError('capsule compression extent differs')\\nif {'bytes':len(expanded),'sha256':hashlib.sha256(expanded).hexdigest()}!=envelope['uncompressed']:raise ValueError('capsule compression identity differs')\\npayload=json.loads(expanded)\\nbase=pathlib.Path(payload['root']);base.mkdir(parents=True,exist_ok=False)\\npin=lambda raw:{'bytes':len(raw),'sha256':hashlib.sha256(raw).hexdigest()}\\nmaterials={}\\nfor name,entry in payload['files'].items():\\n relative=pathlib.Path(name)\\n if relative.is_absolute() or '..' in relative.parts:raise ValueError('unsafe capsule path')\\n raw=base64.b64decode(entry['base64'],validate=True)\\n if pin(raw)!=entry['identity']:raise ValueError('capsule bytes differ')\\n path=base/relative;path.parent.mkdir(parents=True,exist_ok=True);path.write_bytes(raw);materials[path]=raw\\nif pin((base/'CAPSULE.json').read_bytes())['sha256']!=payload['manifest_sha256']:raise ValueError('manifest pin differs')\\nprint('UPLOAD_COMPLETE',len(materials),flush=True)\\nabi_command=['/usr/bin/cc','-O2','-Wall','-Wextra','-Werror',str(base/'source/abi_probe.c'),'-o',str(base/'abi-probe')]\\ncc=subprocess.run(abi_command,capture_output=True,timeout=30)\\n(base/'abi-build.stdout').write_bytes(cc.stdout);(base/'abi-build.stderr').write_bytes(cc.stderr)\\nif cc.returncode:raise RuntimeError('actual host ABI probe build failed')\\nabi=subprocess.run([str(base/'abi-probe')],capture_output=True,timeout=10,check=True)\\n(base/'ABI.json').write_bytes(abi.stdout)\\ncommand=[sys.executable,'-I','-B',str(base/'source/qualify_open_job_kernel.py'),'--capsule',str(base/'CAPSULE.json'),'--capsule-sha256',payload['manifest_sha256'],'--output',str(base/'qualification')]\\nstarted=time.monotonic_ns()\\nwith (base/'qualification.stdout').open('wb') as out,(base/'qualification.stderr').open('wb') as err:\\n result=subprocess.run(command,stdin=subprocess.DEVNULL,stdout=out,stderr=err,timeout=550)\\nfor path,raw in materials.items():\\n if path.read_bytes()!=raw:raise ValueError('terminal capsule input changed')\\nreceipt={'schema':'hepta.runtime.retirement-open-job.kernel-owner.v1','returncode':result.returncode,'elapsed_ns':time.monotonic_ns()-started,'command':command,'python':sys.version,'host':platform.platform(),'manifest_sha256':payload['manifest_sha256'],'abi':pin(abi.stdout),'abi_probe':pin((base/'abi-probe').read_bytes()),'stdout':pin((base/'qualification.stdout').read_bytes()),'stderr':pin((base/'qualification.stderr').read_bytes()),'terminal_inputs_rechecked':True,'production_qualified':False}\\nreceipt['qualification_artifacts']={}\\nfor label,report_path in [('current',base/'qualification/QUALIFICATION.json'),('retained_r1',pathlib.Path('/home/qian-qi/hia-1da804-open-job-kernel-r1/qualification/QUALIFICATION.json'))]:\\n if report_path.exists():\\n  report_bytes=report_path.read_bytes();report=json.loads(report_bytes)\\n  packed=gzip.compress(report_bytes,mtime=0);archive_path=base/(label+'-qualification.json.gz');archive_path.write_bytes(packed)\\n  if gzip.decompress(packed)!=report_bytes:raise ValueError('qualification archive roundtrip differs')\\n  receipt['qualification_artifacts'][label]={'raw_path':str(report_path),'raw':pin(report_bytes),'archive_path':str(archive_path),'archive':pin(packed),'reported_status':report['status'],'reported_cases':report['cases'],'capsule':report['capsule']}\\n(base/'OWNER.json').write_text(json.dumps(receipt,sort_keys=True,indent=2)+'\\\\n')\\nprint(json.dumps(receipt,sort_keys=True),flush=True)\\nif result.returncode:print((base/'qualification.stderr').read_text()[-6000:],flush=True)\\nsys.exit(result.returncode)\\n\"\n    ],\n    \"created_unix_ms\": 1797907778807,\n    \"cwd\": null,\n    \"env_keys\": [],\n    \"executable\": \"/home/qian-qi/hia-01a047-helper-g3-r1/python-3.14.10/distribution/bin/python3.14\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"rog\",\n    \"id\": \"1a29ba78cf7-d253-7636\",\n    \"idempotency_key\": \"hia-1da804-open-job-kernel-r2\",\n    \"launch_error\": \"Remote launch outcome unavailable\",\n    \"launch_state\": \"launch_unknown\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a29ba78cf7-d253-7636\",\n    \"request_digest\": \"01bd9f212e5b9f65f873d9566f6f9593f67049a345e7759fdadeb092223d0e92\",\n    \"request_fingerprint\": 125431329496735589,\n    \"ssh_target\": \"rog-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a29ba78cf7-d253-7636\"\n  },\n  \"launch\": {\n    \"automatic_retry\": false,\n    \"job_id\": \"1a29ba78cf7-d253-7636\",\n    \"outcome\": \"unknown\",\n    \"reconcile_via\": \"process_status\",\n    \"state\": \"launch_unknown\",\n    \"status_authoritative\": false\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}"
+      }
+    ],
+    "structuredContent": null,
+    "isError": false
+  },
+  "status": {
+    "content": [
+      {
+        "type": "text",
+        "text": "remote helper on rog-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n    _bound_job = private_job_directory(_original_query[\"job_dir\"])\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a29ba78cf7-d253-7636'"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "owner_read": {
+    "content": [
+      {
+        "type": "text",
+        "text": "remote helper on rog-ts failed with 1\nstdout:\n\nstderr:\nFileNotFoundError: [Errno 2] No such file or directory: 'hia-1da804-open-job-kernel-r2'"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "log_read": {
+    "content": [
+      {
+        "type": "text",
+        "text": "remote helper on rog-ts failed with 1\nstdout:\n\nstderr:\nTraceback (most recent call last):\n  File \"<string>\", line 358, in <module>\n    _bound_job = private_job_directory(_original_query[\"job_dir\"])\n  File \"<string>\", line 25, in private_job_directory\nFileNotFoundError: [Errno 2] No such file or directory: '1a29ba78cf7-d253-7636'"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "assessment": "launch_unknown; missing job and output directory do not prove historical nonexecution; no automatic replay or replacement start authorized"
+}

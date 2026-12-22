@@ -1,0 +1,481 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Finite formal Worker-source, real kernel and original native ledger controls.
+
+The exact production START_CODE creates the unit, stages the selected request,
+seals a complete ELF entry and stdin, runs its original supervisor/reap path,
+and contacts its original keeper from a fresh process. Entry business programs
+and controller-owner authority are explicit fixtures; no production/default or
+cold admission is claimed.
+"""
+from __future__ import annotations
+import argparse
+import ast
+import hashlib
+import importlib.util
+import json
+import os
+from pathlib import Path
+import re
+import select
+import signal
+import stat
+import struct
+import subprocess
+import sys
+import time
+import types
+import uuid
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+import protocol as p
+import qualify_lease as lease
+import qualify_kernel as kernel
+import observe_worker_context as context
+
+def require(ok,message):
+    if not ok:raise ValueError(message)
+
+def sha(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+def source_closure(runtime):
+    jobs=(runtime/"src/mcp/runtime/jobs.rs").read_text()
+    capture=lambda name:re.findall(r'const '+name+r': &str = r#"(.*?)"#;',jobs,re.S)
+    start,=capture("START_CODE")
+    directory,=capture("PRIVATE_DIRECTORY_CODE")
+    sources={"protocol":(runtime/"hia/authoring/worker_terminal_failure_v1/protocol.py").read_text(),
+        "native":(runtime/"src/mcp/runtime/hia_worker_terminal_native.py").read_text(),
+        "custody":(runtime/"src/mcp/runtime/hia_worker_terminal_custody.py").read_text(),
+        "terminal":(runtime/"src/mcp/runtime/hia_release_terminal.py").read_text(),
+        "capture":(runtime/"src/mcp/runtime/hia_release_ledger_transport.py").read_text(),
+        "directory":directory}
+    launcher="REMOTE_DIRECTORY_SOURCE="+repr(directory)+"\n"
+    launcher+="HIA_WORKER_ENTRY_SOURCE="+repr((runtime/"src/mcp/runtime/hia_worker_entry.py").read_text())+"\n"
+    launcher+="HIA_WORKER_TERMINAL_SOURCE="+repr((runtime/"src/mcp/runtime/hia_worker_terminal.py").read_text())+"\n"
+    launcher+=directory+"\n"+start
+    ast.parse(launcher)
+    return sources,launcher
+
+def tiny_elf(body,configuration):
+    size=176+len(body)+len(configuration)+8
+    return (b"\x7fELF\x02\x01\x01\x00"+bytes(8)
+        +struct.pack("<HHIQQQIHHHHHH",2,62,1,0x4000b0,64,0,0,64,56,2,0,0,0)
+        +struct.pack("<IIQQQQQQ",1,5,0,0x400000,0x400000,size,size,4096)
+        +struct.pack("<IIQQQQQQ",0x6474e551,6,0,0,0,0,0,16)
+        +body+configuration+struct.pack("<Q",len(configuration)))
+
+def exit_body(code):
+    return b"\xb8\x3c\x00\x00\x00\xbf"+struct.pack("<I",code)+b"\x0f\x05"
+
+def pause_body():
+    return b"\xb8\x22\x00\x00\x00\x0f\x05\xeb\xf7"
+
+def program(case):
+    if case in ("cancelled","timed_out","preexec_keeper_loss"):return pause_body()
+    if case in ("live_descendant","incomplete_cleanup"):
+        child=bytes()
+        if case=="live_descendant":
+            for fd in (0,1,2):
+                child+=b"\xb8\x03\x00\x00\x00\xbf"+struct.pack("<I",fd)+b"\x0f\x05"
+        parent=exit_body(7)
+        return b"\xb8\x39\x00\x00\x00\x0f\x05\x85\xc0\x74"+bytes([len(parent)])+parent+child+pause_body()
+    return exit_body(7)
+
+def installed_fixture(root,runtime,case):
+    install=root/"installation";install.mkdir(mode=0o700)
+    collection="d"*64
+    (install/"store"/collection).mkdir(mode=0o700,parents=True)
+    profile=p.canonical({"schema":"a205.fixture.native-worker-profile.v1"})
+    identity={"worker_sha256":"3"*64,"backend_sha256":"4"*64,
+        "catalog_sha256":sha((runtime/"src/mcp/hia_tool_catalog.json").read_bytes()),
+        "native_helpers_sha256":sha(profile)}
+    artifact=b"HIARAC01"+bytes(64)+struct.pack("<2Q",0,0)
+    capsule=struct.pack("<8s6Q",b"HIANCP01",1,1,0,0,0,len(artifact))+bytes(48)+artifact
+    launcher=exit_body(7)
+    descriptor=p.canonical({"schema":"a205.fixture.descriptor.v1"})
+    sections=[b"worker.json\0",profile,("store/"+collection).encode()+b"\0",
+        b"evaluate-full-worker-capsule.bin\0"+sha(capsule).encode()+b"\0",launcher,p.canonical(identity),
+        b"",b"",b"",b"",b""]
+    config=bytearray(104);config[:8]=b"HIAWEC01"
+    for index,raw in enumerate(sections):
+        struct.pack_into("<Q",config,16+index*8,len(config))
+        config.extend(struct.pack("<Q",len(raw))+raw)
+    struct.pack_into("<Q",config,8,len(config))
+    files={"worker.json":profile,"evaluate-full-worker.json":descriptor,
+        "evaluate-full-worker-capsule.bin":capsule,
+        "store/"+collection+"/hia-agent-evaluate-full-launcher":launcher,
+        "store/"+collection+"/hia-release-set":exit_body(0),
+        "hia-agent-worker":tiny_elf(program(case),bytes(config))}
+    for path,raw in files.items():
+        p.publish(install/path,raw)
+        (install/path).chmod(0o500 if path.endswith(("hia-agent-worker","hia-agent-evaluate-full-launcher","hia-release-set")) else 0o400)
+    table={path:{"path":path,"bytes":len(raw),"mode":stat.S_IMODE((install/path).stat().st_mode),"sha256":sha(raw)}
+        for path,raw in files.items()}
+    inventory={"files":[table[path] for path in sorted(table)],
+        "directories":[{"path":"","mode":0o700},{"path":"store","mode":0o700},
+                       {"path":"store/"+collection,"mode":0o700}]}
+    overrides={**identity,"python_executable":str(install/"hia-agent-worker"),
+        "native_helpers_manifest":str(install/"worker.json")}
+    subject={"schema":"hepta.hia.worker-release-subject.v1",
+        "profile":"linux-x86_64-native-worker-operator-snapshot-v1","selection_kind":"operator-pinned-manifest-v1",
+        "collection":{"format":"HIASET01","sha256":collection,"bytes":4096,"volumes":1,"members":6,
+            "manifest_bytes":1024,"manifest_sha256":"5"*64},
+        "identity":identity,"artifact_roots":[],"profile_overrides":overrides,
+        "worker":{"installation_root":str(install),"entry":table["hia-agent-worker"],
+            "profile":table["worker.json"],"descriptor":table["evaluate-full-worker.json"],
+            "capsule":table["evaluate-full-worker-capsule.bin"],
+            "launcher":table["store/"+collection+"/hia-agent-evaluate-full-launcher"],
+            "entry_configuration_sha256":sha(bytes(config)),"inventory":inventory,
+            "inventory_sha256":sha(p.canonical(inventory))},
+        "installation_receipt":{"schema":"hepta.hia.native-worker-install.v1","bytes":1,"sha256":"6"*64},
+        "native_read_only_observations":{"worker_identity":{"bytes":1,"sha256":"7"*64},
+            "collection_receipt":{"bytes":1,"sha256":"8"*64},
+            "collection_verifier":table["store/"+collection+"/hia-release-set"]}}
+    return p.canonical(subject)
+
+def terminal_selection(root,candidate):
+    directory=root/"terminal";directory.mkdir(mode=0o700)
+    files={"policy_source":"source.hepta","policy_image":"policy.image.bin",
+        "compiler_input":"policy.input.bin","compiler_output":"policy.output.bin",
+        "compiler_receipt":"policy.receipt.json"}
+    document={"schema":"hepta.hia.worker-terminal-native-manifest.v1",
+        "profile":"same-boot-native-terminal-development-v1",
+        "compiler_sha256":"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+        "cold_qualified":False,"whole_stack_closure":False}
+    for key,name in files.items():
+        raw=(candidate/name).read_bytes()
+        p.publish(directory/name,raw)
+        document[key]={"path":str(directory/name),"sha256":sha(raw)}
+    raw=p.canonical(document);p.publish(directory/"manifest.json",raw)
+    return {"selection":{"profile":document["profile"],"manifest":str(directory/"manifest.json"),
+        "manifest_sha256":sha(raw)},"manifest_json":raw.decode()}
+
+def fresh_contact(sources,q,deadline=15):
+    code="import json,sys,time\nsys.dont_write_bytecode=True\nx=json.load(sys.stdin)\n"
+    code+="exec(compile(x['sources']['custody'],'<actual-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\n"
+    code+="setup(x['sources'])\nprint(json.dumps(contact(x['query'],'consume',time.monotonic()+x['query']['timeout_seconds']),sort_keys=True))\n"
+    done=subprocess.run([sys.executable,"-I","-S","-B","-c",code],
+        input=p.canonical({"sources":sources,"query":q}),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=deadline+2)
+    return done
+
+def retain_transport(root, name, done):
+    """Keep original child output before constructing a bounded display summary."""
+    require(name in {"launcher", "recovery", "repeat", "lost_keeper", "unit_journal"},
+        "unknown original transport label")
+    result = {"exit": done.returncode, "original_streams": {}}
+    for stream, raw in (("stdout", done.stdout), ("stderr", done.stderr)):
+        require(type(raw) is bytes, "original transport output must be complete bytes")
+        filename = name + "." + stream + ".bin"
+        p.publish(root / filename, raw)
+        require((root / filename).read_bytes() == raw, "retained original transport differs")
+        result["original_streams"][stream] = {
+            "path": filename, "bytes": len(raw), "sha256": sha(raw)}
+    return result
+
+
+def pidfd_original(record):
+    require(record["boot_id"]==str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
+        and p.ticks(record["pid"])==record["start_ticks"],"original keeper incarnation changed")
+    fd=os.pidfd_open(record["pid"])
+    require(p.ticks(record["pid"])==record["start_ticks"],"keeper PID was reused")
+    return fd
+
+def loaded_original_unit(directory, bindings):
+    """Capture this invocation while its original unit is still loaded.
+
+    A terminal cleanup failure can unload its transient unit before the later
+    observation. The unloaded unit's default properties are not execution
+    properties. Missing original observation remains a qualification refusal.
+    """
+    origin_raw=p.capture(directory/"worker-release-cgroup.json")
+    request_raw=p.capture(directory/"request.json")
+    origin,request=p.decode(origin_raw),p.decode(request_raw)
+    boot=str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
+    context.bind_origin(origin,request,bindings,boot,os.geteuid())
+    properties=p.show(origin["unit"])
+    require(properties.get("LoadState")=="loaded"
+        and properties.get("InvocationID")==origin["invocation_id"]
+        and properties.get("Description")=="Hepta Runtime job "+origin["job_id"]+" "+origin["launch_nonce"],
+        "original loaded unit invocation was not observed")
+    for key,value in (("NoNewPrivileges","yes"),("ProtectControlGroups","yes"),
+        ("Delegate","no"),("KillMode","control-group"),("Restart","no"),("RemainAfterExit","yes")):
+        require(properties.get(key)==value,"original loaded unit constraint differs: "+key)
+    require(p.capture(directory/"worker-release-cgroup.json")==origin_raw
+        and p.capture(directory/"request.json")==request_raw,
+        "original loaded unit bindings changed during capture")
+    return {"schema":"hepta.runtime.original-loaded-worker-unit.v1","origin":origin,
+        "properties":properties,"origin_sha256":sha(origin_raw),"request_file_sha256":sha(request_raw),
+        "original_binding_rechecked":True,"lease_release_authorized":False}
+
+def wait_loaded_original_unit(directory, bindings, finish):
+    """Wait for the original supervisor's atomic publication within its wait budget.
+
+    START_CODE acknowledges systemd ownership before the supervisor publishes
+    its cgroup origin. Absence is only a pending observation: it grants no unit
+    authority and never changes the original terminal-wait deadline.
+    """
+    while time.monotonic()<finish:
+        if (directory/"worker-release-cgroup.json").exists():
+            return loaded_original_unit(directory,bindings)
+        time.sleep(0.05)
+    raise TimeoutError("original loaded unit origin was not published within the original wait budget")
+
+def run_case(case,args,sources,launcher,closure):
+    root=args.output/case;root.mkdir(mode=0o700)
+    state=root/"state";state.mkdir(mode=0o700)
+    (state/"jobs").mkdir(mode=0o700)
+    job_id="a205-worker-"+case.replace("_","-")+"-"+uuid.uuid4().hex[:16]
+    directory=state/"jobs"/job_id
+    subject=installed_fixture(root,args.runtime,case)
+    sv=p.decode(subject)
+    authority=sha(p.canonical({"host":"fixture-desktop","uid":os.geteuid(),"root":str(root)}))
+    selected,config=lease.setup_selection(root,args.hepta,subject,args.ledger_image.read_bytes(),authority,closure)
+    terminal=terminal_selection(root,args.terminal_candidate)
+    timeout=8
+    profile={**sv["profile_overrides"],"host":"fixture-desktop","working_directory":str(root),
+        "state_root":str(root/"worker-state"),"artifact_roots":[],
+        "worker_release_manifest":config["subject"]["path"],"worker_release_sha256":sha(subject),
+        "worker_release_ledger_config":selected["config_path"],"worker_release_ledger_sha256":selected["config_sha256"],
+        "timeout_seconds":timeout,"memory_max_bytes":268435456}
+    body={"schema":"hia-agent-worker-request-v1","tool":"hia_artifact",
+        "arguments":{"fixture":case},"profile_sha256":sha(p.canonical(profile)[:-1]),
+        "catalog_sha256":sv["identity"]["catalog_sha256"]}
+    worker={**body,"request_sha256":sha(p.canonical(body)[:-1])}
+    argv=["-B","-E","-s","-m","hepta.hia_agent_worker","--state-root",profile["state_root"],
+        "--expected-worker-sha256",profile["worker_sha256"],"--expected-backend-sha256",profile["backend_sha256"],
+        "--expected-catalog-sha256",profile["catalog_sha256"],"--native-helpers-manifest",profile["native_helpers_manifest"],
+        "--expected-native-helpers-sha256",profile["native_helpers_sha256"],"--request-json-stdin"]
+    params={"host":profile["host"],"executable":profile["python_executable"],"args":argv,
+        "cwd":str(root),"env":{},"stdin":p.canonical(worker).decode(),"timeout_seconds":timeout,
+        "nice":10,"cpu_quota_percent":100,"memory_max_bytes":268435456}
+    digest=sha(p.canonical(params)[:-1])
+    key="hia-agent-"+sha(job_id.encode())
+    lease_id=sha(p.canonical({"schema":"hepta.hia.worker-release-lease.v1","owner_key":key,
+        "job_id":job_id,"subject_sha256":sha(subject),"authority_sha256":authority})[:-1])
+    fixture_owner={"schema":"hepta.runtime.a205.fixture-controller-owner.v1","profile":profile,
+        "subject_sha256":sha(subject),"terminal":terminal,"params":params,"owner_key":key,"job_id":job_id}
+    p.publish(root/"controller-owner.json",p.canonical(fixture_owner))
+    bindings={"owner_key":key,"owner_sha256":sha(p.canonical(fixture_owner)),"job_id":job_id,
+        "job_dir":str(directory),"unit":"hepta-runtime-job-"+job_id,"request_digest":digest,
+        "subject_sha256":sha(subject),"collection_sha256":sv["collection"]["sha256"],
+        "inventory_sha256":sv["worker"]["inventory_sha256"],"authority_sha256":authority,
+        "lease_sha256":lease_id,"job_sha256":sha(b"hepta.hia.worker-release-job.v1\0"+job_id.encode())}
+    q={"schema":"hepta.hia.worker-terminal-custody-request.v1","bindings":bindings,"ledger":selected,
+        "terminal":terminal,"timeout_seconds":min(timeout,15),"custody_seconds":timeout+60}
+    request={**{k:v for k,v in params.items() if k!="host"},"job_id":job_id,"job_dir":str(directory),
+        "unit":bindings["unit"],"request_digest":digest,"request_fingerprint":digest,"platform":"linux",
+        "execution_mode":"operator","allowed_cwd_prefixes":[],"allow_job_network":True,"allow_detached_fallback":False,
+        "hia_worker_release":{"subject_json":subject.decode(),"subject_sha256":sha(subject),
+            "profile_json":p.canonical(profile)[:-1].decode()},"hia_worker_cgroup_protocol":1,
+        "hia_worker_terminal":q,"hia_worker_terminal_sources":sources}
+    initialized=lease.helper(selected,config)
+    bound=lease.helper(selected,config,bindings)
+    require(initialized["status"]=="INITIALIZED" and bound["status"]=="BOUND","original native ledger binding failed")
+    journal=Path(config["journal_root"])
+    original=lease.snapshot(journal)
+    report={"case":case,"status":"RUNNING","unit":bindings["unit"]+".service",
+        "fixture_controller_owner":True,"fixture_worker_business_program":True,
+        "actual_production_start_source":True,"actual_sealed_entry_capture":False,
+        "actual_sealed_worker_exec":False,
+        "original_bound_lease":bound,"controls":[]}
+    keeper_fd=None
+    launched=False
+    observer=context.SupervisorObserver(directory,bindings)
+    try:
+        observer.start()
+        done=subprocess.run([sys.executable,"-I","-S","-B","-c",launcher],
+            input=p.canonical(request),stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=25,env=p.env())
+        report["launcher"]={**retain_transport(root,"launcher",done),
+            "stdout":done.stdout.decode(errors="replace"),
+            "stderr":done.stderr.decode(errors="replace")[-6000:]}
+        require(done.returncode==0,"actual START_CODE failed: "+report["launcher"]["stderr"])
+        launched=True
+        require(p.decode(done.stdout)["backend"]=="systemd","formal Worker was not owned by systemd")
+        custody=p.decode(p.capture(directory/"worker-terminal-custody.json"))
+        keeper_fd=pidfd_original(custody)
+        report["keeper"]=custody
+        finish=time.monotonic()+timeout+12
+        report["unit_loaded"]=wait_loaded_original_unit(directory,bindings,finish)
+        cancel_sent=False
+        while time.monotonic()<finish:
+            if case=="cancelled" and not cancel_sent and (directory/"child.json").exists():
+                origin=p.decode(p.capture(directory/"worker-release-cgroup.json"))
+                pid=origin["supervisor_pid"]
+                require(p.ticks(pid)==int(origin["supervisor_start_ticks"]),"original supervisor incarnation changed")
+                fd=os.pidfd_open(pid)
+                try:
+                    require(p.ticks(pid)==int(origin["supervisor_start_ticks"]),"original supervisor PID reused")
+                    signal.pidfd_send_signal(fd,signal.SIGTERM)
+                finally:os.close(fd)
+                cancel_sent=True
+            if (directory/"exit.witness.json").exists():
+                props=p.show(report["unit"])
+                if props["MainPID"]=="0":break
+            time.sleep(0.05)
+        require((directory/"exit.witness.json").exists(),"formal supervisor did not publish terminal witness")
+        report["entry"]=p.decode(p.capture(directory/"worker-release-entry.json"))
+        report["actual_sealed_entry_capture"]=True
+        report["origin"]=p.decode(p.capture(directory/"worker-release-cgroup.json"))
+        report["terminal"]=p.decode(p.capture(directory/"exit.json"))
+        diagnostic=directory/"worker-release-launch-diagnostic.json"
+        if diagnostic.exists():
+            diagnostic_raw=p.capture(diagnostic,65536)
+            report["launch_diagnostic"]={"path":str(diagnostic.relative_to(root)),
+                "bytes":len(diagnostic_raw),"sha256":sha(diagnostic_raw),
+                "value":p.decode(diagnostic_raw)}
+        report["unit_after"]=p.show(report["unit"])
+        if case=="exec_refused":
+            terminal=report["terminal"]
+            require(not (directory/"child.json").exists()
+                and terminal.get("exit_code")==127
+                and terminal.get("output_complete") is True
+                and terminal.get("output_durable") is True
+                and str(terminal.get("launch_error","")).startswith("[Errno 13] ")
+                and "/proc/self/fd/" in terminal["launch_error"],
+                "expected original sealed-inode exec refusal was not observed")
+            require(report["entry"]["image_seals"]==15 and report["entry"]["stdin_seals"]==15
+                and report["entry"]["job_id"]==job_id
+                and report["entry"]["request_digest"]==digest,
+                "refused exec did not retain the original complete sealed capture")
+            report["expected_kernel_exec_refusal"]=True
+        else:
+            require((directory/"child.json").exists(),
+                "formal sealed Worker never crossed exec: "+str(report["terminal"].get("launch_error")))
+            report["original_child"]=p.decode(p.capture(directory/"child.json"))
+            report["actual_sealed_worker_exec"]=True
+        if case=="lost_keeper":
+            signal.pidfd_send_signal(keeper_fd,signal.SIGKILL)
+            ready,_,_=select.select([keeper_fd],[],[],3)
+            require(ready,"original keeper did not exit")
+            report["original_keeper_exit_observed"]=True
+        if case=="pending_intent":
+            dummy=types.SimpleNamespace(query={"schema":"hepta.hia.worker-release-terminal-request.v1",
+                "bindings":bindings,**selected,"timeout_seconds":15},bindings=bindings)
+            report["pending_intent"]=lease.original_pending_intent(dummy,args.runtime,journal)
+        if case=="unknown_launch":
+            path=directory/"exit.json"
+            terminal_raw=p.capture(path)
+            value=p.decode(terminal_raw);value["launch_confirmed"]=False
+            raw=p.canonical(value);lease.replace_original(path,raw)
+            wp=directory/"exit.witness.json";w=p.decode(p.capture(wp));w["exit_sha256"]=sha(raw)
+            lease.replace_original(wp,p.canonical(w))
+        result=fresh_contact(sources,q)
+        report["recovery_transport"]={**retain_transport(root,"recovery",result),
+            "stderr":result.stderr.decode(errors="replace")[-4000:],"fresh_process":True}
+        positive=case in ("failed","cancelled","timed_out")
+        if positive:
+            require(result.returncode==0,"formal original recovery refused: "+report["recovery_transport"]["stderr"])
+            value=p.decode(result.stdout)
+            require(value["changed"] is True and value["retained_lease"]["state"]==3
+                and value["terminal_decision"]["outcome"]=={"failed":1,"cancelled":2,"timed_out":3}[case],
+                "formal native ledger did not consume the original failure")
+            report["release"]=value
+            after=lease.snapshot(journal)
+            repeat=fresh_contact(sources,q)
+            report["same_owner_readback_transport"]={**retain_transport(root,"repeat",repeat),
+                "fresh_process":True}
+            require(repeat.returncode==0,"same-owner formal recovery was unavailable")
+            repeated=p.decode(repeat.stdout)
+            require(repeated["changed"] is False and repeated["proof_sha256"]==value["proof_sha256"]
+                and lease.snapshot(journal)==after,"formal repeated observation duplicated the release")
+            report["same_owner_readback"]=repeated
+        else:
+            require(result.returncode!=0,"negative formal control released the lease")
+            require((journal/"ledger.bin").read_bytes()==original["ledger.bin"],
+                "negative formal control changed the original native lease")
+            require(not (directory/"worker-terminal-custody-proof.json").exists(),
+                "negative formal control published a releasable proof")
+            report["original_bound_state_unchanged"]=True
+            if case=="pending_intent":require((journal/"intent.json").exists(),"pending intent was recovered")
+            if case=="exec_refused":
+                require("original keeper retained the lease" in report["recovery_transport"]["stderr"],
+                    "fresh client did not receive the original keeper refusal")
+                require(lease.snapshot(journal)==original
+                    and not (directory/"worker-terminal-retain.bin").exists(),
+                    "failed exec fabricated retention or changed the original journal")
+                custody_raw=p.capture(directory/"worker-terminal-custody.json")
+                require(not select.select([keeper_fd],[],[],0)[0],
+                    "original keeper was already gone before the loss control")
+                signal.pidfd_send_signal(keeper_fd,signal.SIGTERM)
+                require(select.select([keeper_fd],[],[],3)[0],"original keeper loss was not observed")
+                lost=fresh_contact(sources,q)
+                report["lost_original_keeper_transport"]={**retain_transport(root,"lost_keeper",lost),
+                    "fresh_process":True}
+                require(lost.returncode!=0 and lease.snapshot(journal)==original
+                    and p.capture(directory/"worker-terminal-custody.json")==custody_raw
+                    and not (directory/"worker-terminal-custody-proof.json").exists(),
+                    "lost original keeper was replaced or released its original lease")
+                report["lost_original_keeper"]={"pidfd_exit_observed":True,"fresh_process":True,
+                    "exit":lost.returncode,"stderr":lost.stderr.decode(errors="replace")[-4000:],
+                    "journal_bytes_unchanged":True,"keeper_record_unchanged":True,
+                    "new_keeper_created":False,"new_cgroup_descriptors_acquired":False}
+                report["original_journal_sha256"]={name:sha(raw) for name,raw in original.items()}
+        report["status"]="PASS"
+    except BaseException as exc:
+        report["status"]="FAIL";report["error"]=type(exc).__name__+": "+str(exc)
+        if launched:
+            tail=subprocess.run(["/usr/bin/journalctl","--user","-u",report["unit"],"--no-pager","-n","20"],
+                stdout=subprocess.PIPE,stderr=subprocess.PIPE,env=p.env(),timeout=5)
+            report["unit_journal_transport"]=retain_transport(root,"unit_journal",tail)
+            report["unit_journal_tail"]=tail.stdout.decode(errors="replace")[-10000:]
+        raise
+    finally:
+        report["supervisor_context"]=observer.finish()
+        try:
+            if launched:
+                props=p.show(report["unit"])
+                if props["LoadState"]=="not-found":
+                    report["cleanup"]={"unit_absent":True,"no_replacement_cleanup":True}
+                else:
+                    original_request=p.decode(p.capture(directory/"request.json"))
+                    description="Hepta Runtime job "+job_id+" "+original_request["launch_nonce"]
+                    report["cleanup"]=kernel.cleanup_owned(report["unit"],description,report.get("origin"))
+            if keeper_fd is not None:
+                if not select.select([keeper_fd],[],[],0)[0]:signal.pidfd_send_signal(keeper_fd,signal.SIGTERM)
+                require(select.select([keeper_fd],[],[],3)[0],"original finite keeper cleanup not observed")
+                os.close(keeper_fd)
+        finally:
+            p.publish(root/"CASE.json",p.canonical(report))
+    return report
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    for name in ("runtime","hepta","terminal-candidate","ledger-image","output"):
+        parser.add_argument("--"+name,type=Path,required=True)
+    parser.add_argument("--case",action="append")
+    args=parser.parse_args()
+    allowed={"failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
+        "lost_keeper","pending_intent","unknown_launch","exec_refused"}
+    require(not args.case or all(case in allowed for case in args.case),"unknown formal control case")
+    args.runtime=args.runtime.resolve(strict=True);args.hepta=args.hepta.resolve(strict=True)
+    args.terminal_candidate=args.terminal_candidate.resolve(strict=True)
+    args.ledger_image=args.ledger_image.resolve(strict=True);args.output=args.output.absolute()
+    require(sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
+        and not sys.flags.optimize and sys.platform=="linux" and os.uname().machine=="x86_64",
+        "isolated fixed qualification lane required")
+    os.umask(0o077)
+    args.output.mkdir(mode=0o700,parents=True,exist_ok=False)
+    sources,launcher=source_closure(args.runtime)
+    closure=json.loads((args.hepta/"docs/HIA_INSTALLED_RELEASE_SOURCE_RESTORATION_A205.json").read_text())
+    report={"schema":"hepta.runtime.worker-terminal-formal-development.v1","status":"RUNNING",
+        "kernel":os.uname().release,"cases":[],"source_sha256":{k:sha(v.encode()) for k,v in sources.items()},
+        "launcher_source_sha256":sha(launcher.encode()),"cold_qualified":False,
+        "default_route_enabled":False,"installed_production_lease_consumed":False,
+        "full_hia_business_worker_qualified":False,"controller_owner_is_fixture":True,
+        "qualifier_sha256":sha(Path(__file__).read_bytes()),
+        "context_observer_sha256":sha(Path(context.__file__).read_bytes()),
+        "expected_exec_refusal_cases":[] if not args.case else [case for case in args.case if case=="exec_refused"],
+        "cross_boot_qualified":False,"observer_restart_qualified":False,"whole_stack_closure":False}
+    try:
+        for case in args.case or ("failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
+                                  "lost_keeper","pending_intent","unknown_launch"):
+            report["cases"].append(run_case(case,args,sources,launcher,closure))
+            print(json.dumps({"case":case,"status":"PASS"}),flush=True)
+        report["status"]="PASS"
+    except BaseException as exc:
+        report["status"]="FAIL";report["error"]=type(exc).__name__+": "+str(exc)
+        raise
+    finally:p.publish(args.output/"REPORT.json",p.canonical(report))
+
+if __name__=="__main__":main()

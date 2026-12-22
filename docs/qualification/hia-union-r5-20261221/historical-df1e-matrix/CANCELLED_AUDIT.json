@@ -1,0 +1,187 @@
+{
+  "job_id": "1a29ba06dfc-d253-75b8",
+  "observed_unix": 1797910318.6939113,
+  "actor": "UNKNOWN_NO_ACTOR_FIELD_IN_MARKER",
+  "raw_files": {
+    "cancel-request.json": {
+      "bytes": 117,
+      "sha256": "a6c571282d98ce1c512bb2e95839799913d20706f55787079650834aa26accfa",
+      "mtime_ns": 1797910045768344460,
+      "ctime_ns": 1797910045768916063,
+      "dev": 66306,
+      "inode": 116285319,
+      "uid": 1000,
+      "mode": 384,
+      "value": {
+        "at_unix_ms": 1797910045768,
+        "job_id": "1a29ba06dfc-d253-75b8",
+        "launch_nonce": "96085d6295189675e099ae1007266f95"
+      }
+    },
+    "exit.json": {
+      "bytes": 501,
+      "sha256": "4cee02eb13f2d8ae7a3d7aa2c12f17d094482e3d926eb5de06aaf803cb4df80d",
+      "mtime_ns": 1797910045845488654,
+      "ctime_ns": 1797910045845558378,
+      "dev": 66306,
+      "inode": 116285332,
+      "uid": 1000,
+      "mode": 384,
+      "value": {
+        "at_unix_ms": 1797910045845,
+        "cancelled": true,
+        "exit_code": -15,
+        "job_id": "1a29ba06dfc-d253-75b8",
+        "launch_nonce": "96085d6295189675e099ae1007266f95",
+        "log_bytes": {
+          "stderr": {
+            "seen": 0,
+            "stored": 0
+          },
+          "stdout": {
+            "seen": 4827,
+            "stored": 4827
+          }
+        },
+        "log_errors": {
+          "stderr": null,
+          "stdout": null
+        },
+        "log_synced": {
+          "stderr": true,
+          "stdout": true
+        },
+        "log_truncated": {
+          "stderr": false,
+          "stdout": false
+        },
+        "output_complete": true,
+        "output_durable": true,
+        "terminal_publication_protocol": 1,
+        "timed_out": false
+      }
+    },
+    "CI_MATRIX.json": {
+      "bytes": 22191,
+      "sha256": "5016544d1fff8525cde526ee2267311fe5d27bcbb972906efa4d24be0b136b0b"
+    },
+    "reference-07.stderr": {
+      "bytes": 465941,
+      "sha256": "299d6a6f11f52ad97e32df9454d1e64012c031d32a53fbe7165850d9a177f08f"
+    },
+    "DIAGNOSTIC_R2_AFTER_FIRST_NEXTEST.json": {
+      "bytes": 38783,
+      "sha256": "cc01243994b02065dfda32096129d4bad251b56ca66edea0cb29d793b949083f"
+    }
+  },
+  "remaining_nextext_lanes_qualified": false,
+  "matrix_complete": false,
+  "systemd": {
+    "exit": 0,
+    "stdout": "LoadState=not-found\nActiveState=inactive\nSubState=dead\nInvocationID=\nMainPID=0\nResult=success\nControlGroup=\n",
+    "stderr": ""
+  },
+  "lane_states": [
+    {
+      "profile": "reference",
+      "raw_state": "RUNNING",
+      "steps": [
+        {
+          "name": "Local qualification guard regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 6.456875413656235
+        },
+        {
+          "name": "Current HIA source registration consistency",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 53.72452798858285
+        },
+        {
+          "name": "Format",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 1.617030312307179
+        },
+        {
+          "name": "Check all targets",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 111.03766304533929
+        },
+        {
+          "name": "Check all targets without remote filesystem",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 55.298094973899424
+        },
+        {
+          "name": "Clippy",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 54.53196555189788
+        },
+        {
+          "name": "Clippy without remote filesystem",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 52.645182711072266
+        },
+        {
+          "name": "Test in isolated processes",
+          "status": "FAIL",
+          "exit_code": 100,
+          "seconds": 1493.8701245030388
+        },
+        {
+          "name": "Descriptor-relative file safety",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 0.4139160281047225
+        },
+        {
+          "name": "Frozen REA local mapping checks",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 0.21430893521755934
+        },
+        {
+          "name": "REA qualification evidence regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 6.373352617025375
+        },
+        {
+          "name": "Control-plane regression",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 55.987626858986914
+        },
+        {
+          "name": "X230 qualification evidence regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 3.7192672062665224
+        },
+        {
+          "name": "Unbounded ingress and collector regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 14.983288446441293
+        },
+        {
+          "name": "Test without remote filesystem in isolated processes",
+          "status": "RUNNING",
+          "exit_code": null,
+          "seconds": null
+        }
+      ]
+    }
+  ],
+  "compressed_stderr": {
+    "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/cancelled-evidence/reference-07.stderr.gz",
+    "bytes": 83851,
+    "sha256": "5145be8ccb18e1b83f4a0b79116331a7ff9b8d441d0e84a9bb0cb14092f8af72"
+  }
+}

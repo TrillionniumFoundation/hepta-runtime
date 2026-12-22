@@ -1,0 +1,267 @@
+{
+  "all_requested_controls_passed": true,
+  "candidate_patch_sha256": "b912bb87b80f100f4064021ca7746210f67aeaa600b3ebdeb86bdee7fd7d2d38",
+  "checks": [
+    {
+      "args": [
+        "git",
+        "apply",
+        "--check",
+        "/home/qq/hia-wholestack-union-1da804-r5b-evidence/effect-guard/candidate.patch"
+      ],
+      "exit_code": 0,
+      "seconds": 0.003812134265899658,
+      "stderr": {
+        "artifact": "check-00-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-00-stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "git",
+        "apply",
+        "/home/qq/hia-wholestack-union-1da804-r5b-evidence/effect-guard/candidate.patch"
+      ],
+      "exit_code": 0,
+      "seconds": 0.002083871513605118,
+      "stderr": {
+        "artifact": "check-01-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-01-stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all"
+      ],
+      "exit_code": 0,
+      "seconds": 1.7513888468965888,
+      "stderr": {
+        "artifact": "check-02-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-02-stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "git",
+        "diff",
+        "--full-index",
+        "--",
+        "src/mcp/runtime/effect_owner_fence_tests.rs"
+      ],
+      "exit_code": 0,
+      "seconds": 0.00934471096843481,
+      "stderr": {
+        "artifact": "check-03-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-03-stdout.log",
+        "bytes": 7459,
+        "sha256": "8c5f32826a9ec6646cfb1f84ce323e44ec47e8f8b76ca9fbfc922a4533b3d9ab"
+      }
+    },
+    {
+      "args": [
+        "/home/qq/.cargo/bin/rustc",
+        "+1.95.0",
+        "--edition=2021",
+        "--test",
+        "/home/qq/hia-wholestack-union-1da804-r5b-evidence/effect-guard/source_guard_harness.rs",
+        "-o",
+        "/home/qq/hia-wholestack-union-1da804-r5b-evidence/effect-guard/source_guard_tests"
+      ],
+      "exit_code": 0,
+      "seconds": 0.4640441844239831,
+      "stderr": {
+        "artifact": "check-04-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-04-stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/home/qq/hia-wholestack-union-1da804-r5b-evidence/effect-guard/source_guard_tests",
+        "--test-threads",
+        "1"
+      ],
+      "exit_code": 0,
+      "seconds": 0.007821411825716496,
+      "stderr": {
+        "artifact": "check-05-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-05-stdout.log",
+        "bytes": 434,
+        "sha256": "1e4c112eddd4c445c341959e0e556c2077ab8f473c25ba3e4ed599c0b8a33772"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-B",
+        "scripts/rea_compatibility_ledger.py",
+        "check-mapping"
+      ],
+      "exit_code": 0,
+      "seconds": 0.0595664419233799,
+      "stderr": {
+        "artifact": "check-06-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-06-stdout.log",
+        "bytes": 1329,
+        "sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33"
+      }
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-B",
+        "-m",
+        "unittest",
+        "discover",
+        "-s",
+        "tests",
+        "-p",
+        "rea_*tests.py",
+        "-v"
+      ],
+      "exit_code": 0,
+      "seconds": 6.526175302453339,
+      "stderr": {
+        "artifact": "check-07-stderr.log",
+        "bytes": 65307,
+        "sha256": "93173aa70e9f1c540e773630c8809f392e8c7451405500b3ab890aef11e820d4"
+      },
+      "stdout": {
+        "artifact": "check-07-stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    },
+    {
+      "args": [
+        "/home/qq/.cargo/bin/cargo",
+        "+1.95.0",
+        "fmt",
+        "--all",
+        "--",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 1.5723006827756763,
+      "stderr": {
+        "artifact": "check-08-stderr.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "artifact": "check-08-stdout.log",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      }
+    }
+  ],
+  "finished_unix": 1797910626.2216194,
+  "formatted_patch": {
+    "bytes": 7459,
+    "sha256": "8c5f32826a9ec6646cfb1f84ce323e44ec47e8f8b76ca9fbfc922a4533b3d9ab"
+  },
+  "formatted_source": {
+    "bytes": 54376,
+    "sha256": "44b1423988a7501db330baacf6c09522578642744683cf63edf1665dbe6414bb"
+  },
+  "full_rust_matrix": "PENDING",
+  "harness": {
+    "bytes": 23683,
+    "current_contract_sha256": "c73693044e1762aeff985076a93fd4d35fc745ee71aa56916d1dec71b4f1c936",
+    "inputs": [
+      {
+        "bytes": 96326,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/mcp/hia_provider.rs",
+        "sha256": "30d8c3e2bb642daa1c23153b7aa498f111a04251d7c050141c844c15415bcc69"
+      },
+      {
+        "bytes": 96326,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/mcp/hia_provider.rs",
+        "sha256": "30d8c3e2bb642daa1c23153b7aa498f111a04251d7c050141c844c15415bcc69"
+      },
+      {
+        "bytes": 12819,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/native_observation.rs",
+        "sha256": "8b837eeca4783e23896cd9c185662ddc9923ec3aabd2c4830b9ae438a10fa407"
+      },
+      {
+        "bytes": 193368,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/mcp/server.rs",
+        "sha256": "effd7d2f7712ce4e428830f6700082f4715daef488ae85409378394505a319fb"
+      },
+      {
+        "bytes": 96326,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/mcp/hia_provider.rs",
+        "sha256": "30d8c3e2bb642daa1c23153b7aa498f111a04251d7c050141c844c15415bcc69"
+      },
+      {
+        "bytes": 12819,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/native_observation.rs",
+        "sha256": "8b837eeca4783e23896cd9c185662ddc9923ec3aabd2c4830b9ae438a10fa407"
+      },
+      {
+        "bytes": 4021,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/native.rs",
+        "sha256": "7041399f69d66d460daf5ac694adaf2897b2e00baa3c8ebd7247c56fb01aa69c"
+      },
+      {
+        "bytes": 216435,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/mcp/runtime/jobs.rs",
+        "sha256": "f5382b7d346cacdc959966a4e039918649d1e7a58d884bdc49b3ed1e70e45299"
+      },
+      {
+        "bytes": 20199,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/mcp/runtime/hia_release_ledger.rs",
+        "sha256": "5be8dfd133188259e260953a9a22d1216dc1a4784032a367c29e0bab9783d485"
+      },
+      {
+        "bytes": 4021,
+        "path": "/home/qq/hia-wholestack-union-1da804-r5b/src/native.rs",
+        "sha256": "7041399f69d66d460daf5ac694adaf2897b2e00baa3c8ebd7247c56fb01aa69c"
+      }
+    ],
+    "only_transforms": "verbatim parser and complete source-guard section, exact current TOOLS constant, include_str paths made absolute; function bodies unchanged",
+    "sha256": "b3aeed99acc2c0c79eae4e7c1764b9e12a80152042c45256568ce6aa45e3f765"
+  },
+  "original_source_sha256": "f30c159af2506a0f810e474c3a7d9d31b2b3d60ecb1eeec0f2196f27b0c35066",
+  "schema": "hia-r5-guard-and-rea-controls.v1",
+  "source_guard_scope": "compiled original source guard functions and their mutation controls; does not replace full-runtime feature matrices"
+}
