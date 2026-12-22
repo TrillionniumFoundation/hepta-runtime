@@ -2,12 +2,23 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`dc4ef3dd1f170ed91e694897f883c5cc8f971d99`. This exact source contains the default 451,075-byte catalog
+`aeab93f55ee1273d977902dd2aaadb095b7bfb2c`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
-The preceding ordinary pair selected Hepta
+This source is the real merge of guarded pipeline identity
+`cb91e2e3d986b6d9beddf380e426f6d2e21638b3` and four-platform scalar support
+`18828b20d868320684f6bb695b1c32036a2f322c`, with tree
+`4ef1975d72602eb7fe8fd9df3c7c3efd1d7fc904`. Its capability contract is generated
+from the combined source. The immediately preceding active pin was
+`dc4ef3dd1f170ed91e694897f883c5cc8f971d99`; all existing results remain attached
+to their original exact source pair. The merged source and this Runtime
+revision require their own cold, installed, MCP, consumer and platform results.
+The catalog and the declared backend/proof permissions are unchanged by this
+source selection.
+
+The earlier ordinary pair selected Hepta
 `caed8dc247bd7af3943b78271f65499e1f2dd053`. Its original outcomes remain
 attached to that source. The current pin includes the native renderer,
 fail-closed parser/renderer selection custody and replay identity checks,
