@@ -14,6 +14,58 @@ is unchanged. Its `identity` export restriction cannot qualify these eleven
 portable functions, so the new producer submits the actual fixture programs
 and finishes with the original strict `RetainedScalarSubjects` consumer.
 
+## Current source selection
+
+The active ARM workflow and driver select Hepta
+`a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c`, together with the exact Runtime
+candidate commit recorded by the run. This matches the common, audited and
+explicit product routes described in
+[current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
+The actual Runtime dependency bytes, complete catalogs and both source
+inventories are checked before the original producer starts. A fresh matching
+cold, both original target producers and the retained-subject device consumer
+must qualify that recorded pair. Earlier rows and observations below retain
+their own source identities.
+
+## Previous producer observations
+
+The original ARM producer attempts for Runtime
+`20d53862ccc10effe84612f248a9514c752c30e2` and Hepta
+`1c85f6154f774ded300f8bdedad584b4d26944ae` did not complete within
+the original 180-second qualification budget. They did not publish a
+qualified complete portable bundle; the associated Mac and Android
+consumers remain unqualified for that original attempt. Every subsequent
+pairing requires its own fresh producer and consumer qualification. Each target producer retains
+its 180-second qualification and 3-second cleanup budgets. The complete
+inventory remains 22 subjects in total (11 for each target), with 868 cases
+per target, and the original consumer controls are unchanged. No earlier
+qualification transfers to this pair.
+
+## Explicit job-observation transport
+
+The exporter defaults to `--observation-transport direct`. The ARM workflow
+explicitly selects `bounded-job-pool` for its owned disposable loopback SSH
+fixture. This selects the Runtime's existing bounded authentication profile
+for job status and output observations; it does not select the separate file
+observation pool. The existing-development environment retains its direct
+transport and rejects this disposable-only selection.
+
+The private profile, alias configuration, copied original public host key and
+fixed direct SSH argument wrapper are bound into the original target request.
+Each initial or recovery Runtime open, target completion and final cleanup
+rechecks their actual bytes and custody, together with the original agent and
+socket-directory identity. Both direct job launches and pooled observations
+use the same explicit loopback endpoint, host key and agent. No global SSH
+configuration is changed by this selection.
+
+Each of the three Runtime lanes still owns its own pool. Pool shutdown must
+complete before the original target capture can succeed; the outer exporter
+removes only its original empty socket parent. A changed or nonempty parent is
+retained and the export remains `HOLD`. The 180-second qualification and
+3-second cleanup budgets, all 22 subjects (11 per target), 868 cases per target,
+all six owners and original consumer checks remain unchanged. Source controls
+for this selection are not evidence that a complete ARM producer has passed.
+
 ## Frozen inputs and actual entry points
 
 The operator explicitly selects one of these complete Hepta revisions:
@@ -22,7 +74,20 @@ The operator explicitly selects one of these complete Hepta revisions:
 | --- | --- |
 | `e271a4c6190bb50e8fc072303a56ba2090f61fbc` | Original retained producer pairing |
 | `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f` | Previously reviewed pairing; retains its own qualification requirements |
-| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Current source pairing, requiring a fresh complete export |
+| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Previously reviewed pairing described below |
+| `2d69147fba56a459417a461ac4fb9e2bdcd40bf3` | Retained source pairing with its own export requirements |
+| `e3ff51605c1bb3cdfce11f734d9b73096b1fa20b` | Retained source pairing with its own export requirements |
+| `efbeb39027b18b8ac28270306b69e5f94f89b881` | Retained integrated pairing with its own qualification |
+| `f066ca67032d79335116abbe2d049a420a5e37f8` | Retained integrated pairing with its own qualification |
+| `7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631` | Retained integrated pairing with its own qualification |
+| `33b52a51611db690e2693d859ec829313391d093` | Retained integrated pairing with its own qualification |
+| `8ca044b89c74940a01f1d90cbb596bc2f302e01b` | Retained integrated pairing with its own qualification |
+| `4d0d1523979203aec9e073302ca46d5bcdb7c10b` | Retained integrated pairing with its own qualification |
+| `6d57bde0b8b8346b124e2650b9cf210205c973f1` | Retained integrated pairing with its own qualification |
+| `d7618dafbc7d1b4e132bc8c53f0c44967fd70195` | Retained integrated pairing with its own qualification |
+| `1c85f6154f774ded300f8bdedad584b4d26944ae` | Retained previous pairing; original 180-second producer attempts did not qualify the complete export |
+| `7f157455a5de6775fee9a9decb638f284bc83958` | Retained source; qualifications remain tied to their original Runtime and host |
+| `a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c` | Current active pairing, requiring a fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
@@ -116,15 +181,24 @@ subject uses ordinary MCP:
    diagnostics, Core receipt, build receipt and object bytes. No local object
    emitter supplies or repairs an output.
 
-Three independent MCP streams process disjoint fixture subsets. Their
+Three independent MCP streams claim each fixture once from a locked queue.
+Each stream finishes that fixture's complete chain before claiming another. Their
 request-key namespaces and controller state directories differ, while their
 frozen Worker profile is identical within a target. Each lane retains its
 original Runtime configuration; only `state_dir` differs from the target's
 base configuration. The remote owner directory, Worker state, six selected
 owners and resource limits stay unchanged. Runtime exclusively locks its
 controller directory, so parallel processes cannot share that directory.
-Shared read-only discovery keys are first observed serially. This scheduling
-changes no context, Worker or process-owner deadline.
+The first successful Session construction initializes the shared SQLite and
+immutable profile store before other Session constructions enter. Failure of
+that first construction prevents replacement initialization in another lane.
+After it succeeds, every lane independently performs its own original
+`hia_describe`, manifest read and four profile reads, with the original source
+and profile checks. Those observations can overlap; no response or receipt is
+borrowed from another lane. Final rows retain the fixed fixture order, and each
+controller's complete request inventory is still recovered from its original
+directory. Mac and Android producers remain sequential. This scheduling changes
+no context, Worker or process-owner deadline or the three-lane concurrency bound.
 
 ## Original budgets and terminal requirements
 
@@ -145,6 +219,15 @@ artifact readbacks, final Worker terminal observations and source rechecks
 are inside the target's single original 180-second owner. The two target
 owners are independent original invocations. An incomplete target is not
 retried under another key or granted more time by this driver.
+
+Each target retains a diagnostic `progress.jsonl` with at most 128 events
+and 64 KiB. Its three lanes serialize bounded unbuffered appends and record
+only closed stage/target names, a lane index, constrained fixture identifiers
+and monotonic elapsed time. Symlinked, nonordinary, differently owned, multiply linked or unexpected-length
+progress files are refused. The log contains no source, request parameters, private
+paths or results. It adds no retries and changes none of the eleven subjects,
+868 cases, source checks, deadlines or terminal requirements. A final progress
+event cannot qualify a producer or device.
 
 The process owner's local ECHILD result is not used to infer that remote
 workers ended. The driver also compares the complete durable Runtime job
@@ -297,8 +380,8 @@ These standard-library controls exercise actual file custody, complete-source
 byte/mode comparisons, canonical deduplication, original request/process
 bindings, per-lane controller recovery and rejection of changed
 owner/deadline/cleanup metadata. Source-pair controls reject implicit or
-unreviewed revisions (including the unselected 96cf ancestor) and all six
-ordered substitutions between the three admitted checkouts.
+unreviewed revisions (including the unselected 96cf ancestor) and ordered
+substitutions between every pair of admitted checkouts.
 The controller controls reject shared state,
 cross-lane owner records, changed Worker profiles and missing original
 terminals. The test

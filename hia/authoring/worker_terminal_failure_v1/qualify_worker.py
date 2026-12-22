@@ -26,6 +26,7 @@ import sys
 import time
 import types
 import uuid
+import zlib
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import protocol as p
@@ -34,6 +35,7 @@ import qualify_kernel as kernel
 import observe_worker_context as context
 import observe_kernel_audit as kernel_audit
 import failure_evidence
+import source_profiles
 
 def require(ok,message):
     if not ok:raise ValueError(message)
@@ -41,7 +43,15 @@ def require(ok,message):
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
 
-def source_closure(runtime):
+def manager_namespace(source):
+    value = types.ModuleType("original_selected_system_manager")
+    exec(compile(source, "<actual-runtime:system-manager>", "exec", dont_inherit=True, optimize=0), value.__dict__)
+    value.SOURCE_SHA256 = sha(source.encode())
+    return value
+
+
+def source_closure(runtime, source_profile=source_profiles.CURRENT):
+    scope=source_profiles.manager_scope(source_profile)
     jobs=(runtime/"src/mcp/runtime/jobs.rs").read_text()
     capture=lambda name:re.findall(r'const '+name+r': &str = r#"(.*?)"#;',jobs,re.S)
     start,=capture("START_CODE")
@@ -55,7 +65,21 @@ def source_closure(runtime):
     launcher="REMOTE_DIRECTORY_SOURCE="+repr(directory)+"\n"
     launcher+="HIA_WORKER_ENTRY_SOURCE="+repr((runtime/"src/mcp/runtime/hia_worker_entry.py").read_text())+"\n"
     launcher+="HIA_WORKER_TERMINAL_SOURCE="+repr((runtime/"src/mcp/runtime/hia_worker_terminal.py").read_text())+"\n"
-    launcher+=directory+"\n"+start
+    if scope is None:
+        launcher+=directory+"\n"+start
+    else:
+        sources["manager"]=(runtime/"src/mcp/runtime/hia_worker_system_manager.py").read_text()
+        sources["custody"]+="\n"+(runtime/"src/mcp/runtime/hia_worker_system_manager_custody.py").read_text()
+        manager=manager_namespace(sources["manager"])
+        require(manager.PROFILE_SCOPES[source_profiles.selected(source_profile)["terminal_profile"]]==scope,
+            "selected production manager scope differs")
+        launcher+=directory+"\nimport types\n_hia_system_manager=types.ModuleType('_hia_system_manager')\n"
+        launcher+="exec(compile("+repr(sources["manager"])+",'<compiled-runtime:system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\n"
+        launcher+="_hia_system_manager.SOURCE_SHA256="+repr(sha(sources["manager"].encode()))+"\n"
+        launcher+="exec(compile(_hia_system_manager.launch_source("+repr(start)+"),'<compiled-runtime:system-manager-start>','exec',dont_inherit=True,optimize=0),globals())\n"
+        ast.parse(launcher)
+        launcher="import zlib\nexec(compile(zlib.decompress(bytes.fromhex("+repr(zlib.compress(launcher.encode(),9).hex())+")),'<actual-runtime:complete-manager-start>','exec',dont_inherit=True,optimize=0),globals())\n"
+        require(len(launcher.encode())+1<=128*1024,"actual manager launch exceeds the original argv bound")
     ast.parse(launcher)
     return sources,launcher
 
@@ -136,15 +160,22 @@ def installed_fixture(root,runtime,case):
             "collection_verifier":table["store/"+collection+"/hia-release-set"]}}
     return p.canonical(subject)
 
-def terminal_selection(root,candidate):
+def terminal_selection(root,candidate,manager_installation=None):
+    built=p.decode((candidate/"native.json").read_bytes())
+    profile=source_profiles.selected(built["source_profile"])
+    require(built["compiler_sha256"]==profile["compiler_image_sha256"],
+        "terminal candidate source profile and compiler differ")
     directory=root/"terminal";directory.mkdir(mode=0o700)
     files={"policy_source":"source.hepta","policy_image":"policy.image.bin",
         "compiler_input":"policy.input.bin","compiler_output":"policy.output.bin",
         "compiler_receipt":"policy.receipt.json"}
     document={"schema":"hepta.hia.worker-terminal-native-manifest.v1",
-        "profile":"same-boot-native-terminal-development-v1",
-        "compiler_sha256":"515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
+        "profile":profile["terminal_profile"],
+        "compiler_sha256":profile["compiler_image_sha256"],
         "cold_qualified":False,"whole_stack_closure":False}
+    installed=profile["terminal_profile"]=="same-boot-system-manager-installed-gateway-development-v1"
+    require(installed==(manager_installation is not None),"explicit installed selection cannot be omitted or added to an old profile")
+    if installed:document["manager_installation"]=manager_installation
     for key,name in files.items():
         raw=(candidate/name).read_bytes()
         p.publish(directory/name,raw)
@@ -209,7 +240,7 @@ def observe_failed_case(report, root, directory, launched):
                 "errno": getattr(error, "errno", None)}
     if launched:
         try:
-            tail = subprocess.run(["/usr/bin/journalctl", "--user", "-u", report["unit"],
+            tail = subprocess.run(["/usr/bin/journalctl", "--system" if report.get("manager_scope") else "--user", "-u", report["unit"],
                 "--no-pager", "-n", "20"], stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                 env=p.env(), timeout=5)
             report["unit_journal_transport"] = retain_transport(root, "unit_journal", tail)
@@ -225,7 +256,7 @@ def pidfd_original(record):
     require(p.ticks(record["pid"])==record["start_ticks"],"keeper PID was reused")
     return fd
 
-def loaded_original_unit(directory, bindings):
+def loaded_original_unit(directory, bindings, manager_show=None):
     """Capture this invocation while its original unit is still loaded.
 
     A terminal cleanup failure can unload its transient unit before the later
@@ -237,7 +268,7 @@ def loaded_original_unit(directory, bindings):
     origin,request=p.decode(origin_raw),p.decode(request_raw)
     boot=str(uuid.UUID(Path("/proc/sys/kernel/random/boot_id").read_text().strip()))
     context.bind_origin(origin,request,bindings,boot,os.geteuid())
-    properties=p.show(origin["unit"])
+    properties=(p.show if manager_show is None else manager_show)(origin["unit"])
     require(properties.get("LoadState")=="loaded"
         and properties.get("InvocationID")==origin["invocation_id"]
         and properties.get("Description")=="Hepta Runtime job "+origin["job_id"]+" "+origin["launch_nonce"],
@@ -252,7 +283,7 @@ def loaded_original_unit(directory, bindings):
         "properties":properties,"origin_sha256":sha(origin_raw),"request_file_sha256":sha(request_raw),
         "original_binding_rechecked":True,"lease_release_authorized":False}
 
-def wait_loaded_original_unit(directory, bindings, finish):
+def wait_loaded_original_unit(directory, bindings, finish, manager_show=None):
     """Wait for the original supervisor's atomic publication within its wait budget.
 
     START_CODE acknowledges systemd ownership before the supervisor publishes
@@ -261,11 +292,92 @@ def wait_loaded_original_unit(directory, bindings, finish):
     """
     while time.monotonic()<finish:
         if (directory/"worker-release-cgroup.json").exists():
-            return loaded_original_unit(directory,bindings)
+            return loaded_original_unit(directory,bindings,manager_show)
         time.sleep(0.05)
     raise TimeoutError("original loaded unit origin was not published within the original wait budget")
 
+
+def original_manager_request(manager, directory, bindings, query, sources, scope):
+    raw=p.capture(directory/"request.json",4<<20)
+    request=p.decode(raw)
+    manager.validate_observation({"manager_scope":scope,
+        **{key:bindings[key] for key in ("job_id","job_dir","unit","request_digest")}},request)
+    require(request["hia_worker_terminal"]==query and request["hia_worker_terminal_sources"]==sources,
+        "original manager private query/source closure differs")
+    custody=p.decode(p.capture(directory/"worker-terminal-custody.json"))
+    require(custody["bindings"]==bindings and custody["request_sha256"]==sha(raw)
+        and p.capture(directory/"request.json",4<<20)==raw,
+        "original manager keeper request binding differs")
+    return request,raw
+
+
+def original_manager_parent(manager,directory,bindings,request_raw):
+    raw=p.capture(directory/"worker-system-manager-observations.jsonl",131072)
+    rows=[p.decode(line+b"\n") for line in raw.splitlines()]
+    require(rows and all(row["bindings"]==bindings and row["request_sha256"]==sha(request_raw)
+        for row in rows),"original parent observation binding differs")
+    created=[row["value"] for row in rows if row["kind"]=="created"]
+    require(len(created)==1,"exact original parent creation is unavailable")
+    request=p.decode(request_raw)
+    manager.parent_properties(created[0]["manager"],request["system_manager_owner"]["parent_unit"],active=True)
+    require(created[0]["initial"]["events"]["populated"]=="0",
+        "original keeper did not capture its parent before execution")
+    return created[0]
+
+
+def cleanup_manager_fixture(manager,request,created,origin,release):
+    """Fixture teardown never supplies a terminal proof or RELEASE authority."""
+    if release is not None:
+        cleanup=release["owned_parent_cleanup"]
+        require(cleanup["cleanup_complete"] is True and cleanup["cleanup_errors"]==[],
+            "production parent cleanup is incomplete")
+        return {"production_cleanup_complete":True,"test_teardown_performed":False,
+            "lease_release_authorized":False,"cleanup_evidence_sha256":sha(p.canonical(cleanup))}
+    deadline=time.monotonic()+15
+    parent=request["system_manager_owner"]["parent_unit"]
+    invocation=created["manager"]["InvocationID"]
+    before=manager.show(parent,manager.PARENT_PROPERTIES,deadline,request=request)
+    manager.parent_properties(before,parent,active=True,invocation=invocation)
+    service=request["unit"]+".service"
+    unit=manager.show(service,manager.UNIT_PROPERTIES,deadline,request=request)
+    service_stopped=False
+    unit_absent=False
+    if unit["InvocationID"]:
+        require(origin is not None and unit["InvocationID"]==origin["invocation_id"]
+            and unit["Description"]=="Hepta Runtime job "+request["job_id"]+" "+request["launch_nonce"]
+            and unit["KillMode"]=="control-group","fixture teardown lost its original service")
+        manager.control("stop",service,deadline,request=request)
+        service_stopped=True
+    else:
+        require(unit["ActiveState"]=="inactive" and unit["MainPID"]=="0"
+            and unit["ControlGroup"]=="","unbound fixture service is still active")
+        unit_absent=unit["LoadState"]=="not-found"
+    # Only the captured parent invocation is stopped. These later observations
+    # are fixture cleanup, never substitutes for the keeper's original FDs.
+    same=manager.show(parent,manager.PARENT_PROPERTIES,deadline,request=request)
+    manager.parent_properties(same,parent,active=True,invocation=invocation)
+    manager.control("stop",parent,deadline,request=request)
+    after=manager.show(parent,manager.PARENT_PROPERTIES,deadline,request=request)
+    manager.parent_properties(after,parent,active=False,invocation=invocation)
+    absent=[]
+    for path in ("/"+parent,"/"+parent+"/"+service):
+        try:
+            fd=manager.open_cgroup(path)
+        except FileNotFoundError as error:
+            require(error.errno==2,"fixture cgroup absence differs")
+            absent.append({"path":path,"errno":error.errno})
+        else:
+            os.close(fd)
+            raise ValueError("fixture cgroup cleanup is incomplete")
+    return {"test_teardown_performed":True,"test_teardown_confirmed":True,
+        "lease_release_authorized":False,"held_descriptor_removal_proved":False,
+        "parent_unit":parent,"parent_invocation":invocation,"before":before,"after":after,
+        "service_before":unit,"service_stopped":service_stopped,"unit_absent":unit_absent,
+        "no_replacement_cleanup":unit_absent and not service_stopped,"original_paths_absent":absent}
+
 def run_case(case,args,sources,launcher,closure):
+    scope=source_profiles.manager_scope(getattr(args,"source_profile",source_profiles.CURRENT))
+    manager=manager_namespace(sources["manager"]) if scope is not None else None
     root=args.output/case;root.mkdir(mode=0o700)
     state=root/"state";state.mkdir(mode=0o700)
     (state/"jobs").mkdir(mode=0o700)
@@ -275,7 +387,10 @@ def run_case(case,args,sources,launcher,closure):
     sv=p.decode(subject)
     authority=sha(p.canonical({"host":"fixture-desktop","uid":os.geteuid(),"root":str(root)}))
     selected,config=lease.setup_selection(root,args.hepta,subject,args.ledger_image.read_bytes(),authority,closure)
-    terminal=terminal_selection(root,args.terminal_candidate)
+    installed=None
+    if scope=="system-manager-installed-gateway-v1":
+        installed={"path":str(args.manager_installation),"sha256":args.manager_installation_sha256}
+    terminal=terminal_selection(root,args.terminal_candidate,installed)
     timeout=8
     profile={**sv["profile_overrides"],"host":"fixture-desktop","working_directory":str(root),
         "state_root":str(root/"worker-state"),"artifact_roots":[],
@@ -299,6 +414,7 @@ def run_case(case,args,sources,launcher,closure):
         "job_id":job_id,"subject_sha256":sha(subject),"authority_sha256":authority})[:-1])
     fixture_owner={"schema":"hepta.runtime.a205.fixture-controller-owner.v1","profile":profile,
         "subject_sha256":sha(subject),"terminal":terminal,"params":params,"owner_key":key,"job_id":job_id}
+    if scope is not None:fixture_owner["manager_scope"]=scope
     p.publish(root/"controller-owner.json",p.canonical(fixture_owner))
     bindings={"owner_key":key,"owner_sha256":sha(p.canonical(fixture_owner)),"job_id":job_id,
         "job_dir":str(directory),"unit":"hepta-runtime-job-"+job_id,"request_digest":digest,
@@ -313,6 +429,7 @@ def run_case(case,args,sources,launcher,closure):
         "hia_worker_release":{"subject_json":subject.decode(),"subject_sha256":sha(subject),
             "profile_json":p.canonical(profile)[:-1].decode()},"hia_worker_cgroup_protocol":1,
         "hia_worker_terminal":q,"hia_worker_terminal_sources":sources}
+    if scope is not None:request["manager_scope"]=scope
     initialized=lease.helper(selected,config)
     bound=lease.helper(selected,config,bindings)
     require(initialized["status"]=="INITIALIZED" and bound["status"]=="BOUND","original native ledger binding failed")
@@ -325,6 +442,13 @@ def run_case(case,args,sources,launcher,closure):
         "original_bound_lease":bound,"controls":[]}
     keeper_fd=None
     launched=False
+    manager_request=parent_created=None
+    if scope is not None:report["manager_scope"]=scope
+    def show_original(unit):
+        if manager is None:return p.show(unit)
+        frozen,_=original_manager_request(manager,directory,bindings,q,sources,scope)
+        require(unit==bindings["unit"]+".service","qualification observation selected another unit")
+        return manager.show(unit,p.PROPERTIES,time.monotonic()+3,request=frozen)
     observer=context.SupervisorObserver(directory,bindings)
     kernel_observer=kernel_audit.KernelAuditWindow(root,bindings)
     try:
@@ -337,12 +461,21 @@ def run_case(case,args,sources,launcher,closure):
             "stderr":done.stderr.decode(errors="replace")[-6000:]}
         require(done.returncode==0,"actual START_CODE failed: "+report["launcher"]["stderr"])
         launched=True
-        require(p.decode(done.stdout)["backend"]=="systemd","formal Worker was not owned by systemd")
+        acknowledgement=p.decode(done.stdout)
+        require(acknowledgement["backend"]==("systemd" if manager is None else manager.BACKEND),
+            "formal Worker was not owned by its selected systemd manager")
+        if manager is not None:
+            require(acknowledgement.get("manager_scope")==scope,"original manager ACK scope differs")
+            manager_request,manager_raw=original_manager_request(manager,directory,bindings,q,sources,scope)
+            parent_created=original_manager_parent(manager,directory,bindings,manager_raw)
+            report["manager_owner"]=manager_request["system_manager_owner"]
+            report["original_parent_created"]=parent_created
         custody=p.decode(p.capture(directory/"worker-terminal-custody.json"))
         keeper_fd=pidfd_original(custody)
         report["keeper"]=custody
         finish=time.monotonic()+timeout+12
-        report["unit_loaded"]=wait_loaded_original_unit(directory,bindings,finish)
+        report["unit_loaded"]=wait_loaded_original_unit(directory,bindings,finish,
+            None if manager is None else show_original)
         cancel_sent=False
         while time.monotonic()<finish:
             if case=="cancelled" and not cancel_sent and (directory/"child.json").exists():
@@ -356,7 +489,7 @@ def run_case(case,args,sources,launcher,closure):
                 finally:os.close(fd)
                 cancel_sent=True
             if (directory/"exit.witness.json").exists():
-                props=p.show(report["unit"])
+                props=show_original(report["unit"])
                 if props["MainPID"]=="0":break
             time.sleep(0.05)
         require((directory/"exit.witness.json").exists(),"formal supervisor did not publish terminal witness")
@@ -370,7 +503,7 @@ def run_case(case,args,sources,launcher,closure):
             report["launch_diagnostic"]={"path":str(diagnostic.relative_to(root)),
                 "bytes":len(diagnostic_raw),"sha256":sha(diagnostic_raw),
                 "value":p.decode(diagnostic_raw)}
-        report["unit_after"]=p.show(report["unit"])
+        report["unit_after"]=show_original(report["unit"])
         if case=="exec_refused":
             terminal=report["terminal"]
             require(not (directory/"child.json").exists()
@@ -466,7 +599,12 @@ def run_case(case,args,sources,launcher,closure):
     finally:
         report["supervisor_context"]=observer.finish()
         try:
-            if launched:
+            if launched and manager is not None:
+                require(manager_request is not None and parent_created is not None,
+                    "original manager teardown binding was not captured")
+                report["cleanup"]=cleanup_manager_fixture(manager,manager_request,parent_created,
+                    report.get("origin"),report.get("release"))
+            elif launched:
                 props=p.show(report["unit"])
                 if props["LoadState"]=="not-found":
                     report["cleanup"]={"unit_absent":True,"no_replacement_cleanup":True}
@@ -478,6 +616,15 @@ def run_case(case,args,sources,launcher,closure):
                 if not select.select([keeper_fd],[],[],0)[0]:signal.pidfd_send_signal(keeper_fd,signal.SIGTERM)
                 require(select.select([keeper_fd],[],[],3)[0],"original finite keeper cleanup not observed")
                 os.close(keeper_fd)
+            if manager is not None and not report.get("release"):
+                require((journal/"ledger.bin").read_bytes()==original["ledger.bin"]
+                    and not (directory/"worker-terminal-custody-proof.json").exists(),
+                    "fixture teardown changed the original retained lease")
+                report["retained_after_test_teardown"]=True
+        except BaseException as error:
+            report["status"]="FAIL"
+            report["teardown_error"]=type(error).__name__+": "+str(error)
+            raise
         finally:
             kernel_observer.finish(report)
             p.publish(root/"CASE.json",p.canonical(report))
@@ -498,7 +645,18 @@ def main():
     for name in ("runtime","hepta","terminal-candidate","ledger-image","output"):
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument("--case",action="append")
+    parser.add_argument("--source-profile",choices=tuple(source_profiles.SOURCE_PROFILES),
+        default=source_profiles.CURRENT)
+    parser.add_argument("--manager-installation",type=Path)
+    parser.add_argument("--manager-installation-sha256")
     args=parser.parse_args()
+    installed=args.source_profile==source_profiles.SYSTEM_MANAGER_INSTALLED
+    require(installed==(args.manager_installation is not None and args.manager_installation_sha256 is not None)
+        and (installed or args.manager_installation is None and args.manager_installation_sha256 is None),
+        "complete installed authority is only accepted by its explicit profile")
+    if installed:
+        require(args.manager_installation.is_absolute() and re.fullmatch("[0-9a-f]{64}",args.manager_installation_sha256),
+            "complete canonical installed authority pin required")
     allowed={"failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
         "lost_keeper","pending_intent","unknown_launch","exec_refused"}
     require(not args.case or all(case in allowed for case in args.case),"unknown formal control case")
@@ -510,7 +668,7 @@ def main():
         "isolated fixed qualification lane required")
     os.umask(0o077)
     args.output.mkdir(mode=0o700,parents=True,exist_ok=False)
-    sources,launcher=source_closure(args.runtime)
+    sources,launcher=source_closure(args.runtime,args.source_profile)
     closure=json.loads((args.hepta/"docs/HIA_INSTALLED_RELEASE_SOURCE_RESTORATION_A205.json").read_text())
     report={"schema":"hepta.runtime.worker-terminal-formal-development.v1","status":"RUNNING",
         "kernel":os.uname().release,"cases":[],"source_sha256":{k:sha(v.encode()) for k,v in sources.items()},
@@ -521,6 +679,12 @@ def main():
         "context_observer_sha256":sha(Path(context.__file__).read_bytes()),
         "expected_exec_refusal_cases":[] if not args.case else [case for case in args.case if case=="exec_refused"],
         "cross_boot_qualified":False,"observer_restart_qualified":False,"whole_stack_closure":False}
+    if source_profiles.manager_scope(args.source_profile) is not None:
+        report["source_profile"]=args.source_profile
+        report["manager_scope"]=source_profiles.manager_scope(args.source_profile)
+        report["source_closure_sha256"]=sha(p.canonical(sources))
+    if installed:
+        report["manager_installation"]={"path":str(args.manager_installation),"sha256":args.manager_installation_sha256}
     try:
         for case in args.case or ("failed","cancelled","timed_out","live_descendant","incomplete_cleanup",
                                   "lost_keeper","pending_intent","unknown_launch"):

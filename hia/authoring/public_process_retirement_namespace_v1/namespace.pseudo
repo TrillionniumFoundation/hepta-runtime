@@ -1,0 +1,166 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) != 64 or length(o) != 64 or length(w) != 4352:
+        return 5
+    phase = get(w, 0)
+    if phase == 0:
+        if get(w, 64) != 0:
+            return finish(o, w, 9, 0)
+        if word_load(s, 0) != REQUEST or word_load(s, 8) != 1:
+            return finish(o, w, 2, 0)
+        fd = word_load(s, 16)
+        if fd > 2147483647:
+            return finish(o, w, 2, 0)
+        at = 24
+        while at < 64:
+            if byte(s, at) != 0:
+                return finish(o, w, 2, 0)
+            at = at + 1
+        at = 0
+        while at < 64:
+            store(w, 128 + at, byte(s, at))
+            at = at + 1
+        put(w, 24, 18446744073709551615)
+        put(w, 64, STATE)
+        put(w, 96, fd)
+        store(w, 192, 46)
+        store(w, 193, 0)
+        return issue(o, w, 1, 1)
+    if get(w, 64) != STATE or phase > 3:
+        return finish(o, w, 9, 0)
+    result = get(w, 8)
+    # Preserve observed resource effects before checking source custody.
+    if phase == 1 and result <= 2147483647:
+        put(w, 24, result)
+        put(w, 88, get(w, 88) | 1)
+    if phase == 3:
+        if result == 0:
+            put(w, 88, get(w, 88) | 4)
+        elif result >= 18446744073709547521:
+            put(w, 80, 0 - result)
+        else:
+            return finish(o, w, 9, 0)
+    changed = 0
+    at = 0
+    while at < 64:
+        if byte(s, at) != byte(w, 128 + at):
+            changed = 1
+        at = at + 1
+    if phase == 3:
+        code = get(w, 32)
+        error = get(w, 40)
+        if changed != 0 and code == 0:
+            code = 8
+        if get(w, 80) != 0 and code == 0:
+            code = 7
+        return finish(o, w, code, error)
+    if changed != 0:
+        return close_stream(o, w, 8, 0)
+    if result >= 18446744073709547521:
+        return close_stream(o, w, 3, 0 - result)
+    if phase == 1:
+        if result > 2147483647:
+            return close_stream(o, w, 9, 0)
+        return issue(o, w, 2, 2)
+    if phase == 2:
+        if result > 4096:
+            return close_stream(o, w, 9, 0)
+        if result == 0:
+            put(w, 88, get(w, 88) | 8)
+            return close_stream(o, w, 0, 0)
+        put(w, 56, get(w, 56) + 1)
+        at = 0
+        while at < result:
+            if result - at < 24:
+                return close_stream(o, w, 6, 0)
+            count = byte(w, 256 + at + 16) | (byte(w, 256 + at + 17) << 8)
+            if count < 24 or count & 7 != 0 or count > result - at:
+                return close_stream(o, w, 6, 0)
+            end = at + 19
+            stop = at + count
+            found = 0
+            # No byte read in the eager Boolean conjunction.
+            while end < stop and found == 0:
+                if byte(w, 256 + end) == 0:
+                    found = 1
+                else:
+                    end = end + 1
+            if found == 0 or end == at + 19:
+                return close_stream(o, w, 6, 0)
+            put(w, 48, get(w, 48) + 1)
+            if allowed(w, 256 + at + 19, end - at - 19) == 0:
+                return close_stream(o, w, 4, 0)
+            at = stop
+        return issue(o, w, 2, 2)
+    return close_stream(o, w, 9, 0)
+
+def allowed(w:mutbuf, at:u64, count:u64) -> u64:
+    if count == 1:
+        if byte(w, at) == 46:
+            return 1
+        return 0
+    if count == 2:
+        if byte(w, at) == 46 and byte(w, at + 1) == 46:
+            return 1
+        return 0
+    if count != 11:
+        return 0
+    if byte(w, at) != 108 or byte(w, at + 1) != 97 or byte(w, at + 2) != 117 or byte(w, at + 3) != 110 or byte(w, at + 4) != 99 or byte(w, at + 5) != 104 or byte(w, at + 6) != 46:
+        return 0
+    if byte(w, at + 7) == 108 and byte(w, at + 8) == 111 and byte(w, at + 9) == 99 and byte(w, at + 10) == 107:
+        return 1
+    if byte(w, at + 7) == 106 and byte(w, at + 8) == 115 and byte(w, at + 9) == 111 and byte(w, at + 10) == 110:
+        return 1
+    return 0
+
+def close_stream(o:mutbuf, w:mutbuf, code:u64, error:u64) -> u32:
+    put(w, 32, code)
+    put(w, 40, error)
+    if get(w, 24) <= 2147483647:
+        put(w, 88, get(w, 88) | 2)
+        return issue(o, w, 3, 3)
+    return finish(o, w, code, error)
+
+def issue(o:mutbuf, w:mutbuf, operation:u64, phase:u64) -> u32:
+    put(w, 0, phase)
+    put(w, 16, get(w, 16) + 1)
+    put(o, 0, operation)
+    put(o, 8, 1)
+    put(o, 16, 0)
+    put(o, 24, get(w, 16))
+    put(o, 32, get(w, 48))
+    put(o, 40, get(w, 56))
+    put(o, 48, get(w, 80))
+    put(o, 56, get(w, 88))
+    return 1
+
+def finish(o:mutbuf, w:mutbuf, code:u64, error:u64) -> u32:
+    put(w, 0, 9)
+    put(o, 0, 0)
+    put(o, 8, code)
+    put(o, 16, error)
+    put(o, 24, get(w, 16))
+    put(o, 32, get(w, 48))
+    put(o, 40, get(w, 56))
+    put(o, 48, get(w, 80))
+    put(o, 56, get(w, 88))
+    return code
+
+def get32(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return get32(w, at) | (get32(w, at + 4) << 32)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value)
+    store(w, at + 1, value >> 8)
+    store(w, at + 2, value >> 16)
+    store(w, at + 3, value >> 24)
+    store(w, at + 4, value >> 32)
+    store(w, at + 5, value >> 40)
+    store(w, at + 6, value >> 48)
+    store(w, at + 7, value >> 56)
+    return value
+
+def word_load(s:readbuf, at:u64) -> u64:
+    return byte(s, at) | (byte(s, at + 1) << 8) | (byte(s, at + 2) << 16) | (byte(s, at + 3) << 24) | (byte(s, at + 4) << 32) | (byte(s, at + 5) << 40) | (byte(s, at + 6) << 48) | (byte(s, at + 7) << 56)
