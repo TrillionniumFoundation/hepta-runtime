@@ -71,7 +71,7 @@ permissions:
 env:
   # Direct events qualify the explicit current catalog/source pair. Earlier
   # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '2d69147fba56a459417a461ac4fb9e2bdcd40bf3' }}
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || 'caed8dc247bd7af3943b78271f65499e1f2dd053' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -342,6 +342,7 @@ jobs:
             )
           fi
           python -I -B tests/hia_native_helper_mcp_integration.py \
+            --native-assembly-core \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \

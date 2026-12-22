@@ -1,0 +1,414 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Hosted-Linux qualification of the original Worker custody route.
+
+Reuses only the existing same-UID systemd user manager. The fixed development
+compiler and policies are rebuilt from source. Business programs and controller
+authority are explicit fixtures; a pass does not qualify the full HIA Worker.
+"""
+from __future__ import annotations
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import stat
+import subprocess
+import sys
+import time
+
+HEPTA_COMMIT = "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9"
+COMPILER_SOURCE = "aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c"
+COMPILER_IMAGE = "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a"
+LEDGER_SOURCE = "699fc626434ab5420a938e6565a05e8c71f2add1697e2c970908b331b48eb46d"
+LEDGER_IMAGE = "b8c912b75456ed0858f71c770cca7b4f1355d7f5236c7175080552602290d1c3"
+TERMINAL_SOURCE = "a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08"
+TERMINAL_IMAGE = "65e07083bb99c4466ba8e939f1467345e1d8e66a54749ee6799d0c7be35fda8d"
+CASES = ("failed", "cancelled", "timed_out", "live_descendant",
+         "incomplete_cleanup", "lost_keeper", "pending_intent", "unknown_launch")
+
+
+def require(value, message):
+    if not value:
+        raise ValueError(message)
+
+
+def digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def save(path, value):
+    raw = (json.dumps(value, sort_keys=True, indent=2, allow_nan=False) + "\n").encode()
+    temporary = path.with_suffix(".tmp")
+    with temporary.open("wb") as stream:
+        stream.write(raw)
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(temporary, path)
+
+
+def manager_properties(returncode, stdout):
+    require(type(returncode) is int and returncode == 0,
+            "existing same-user systemd manager query failed")
+    values = {}
+    for line in stdout.decode("utf-8").splitlines():
+        key, value = line.split("=", 1)
+        require(key not in values, "duplicate manager property")
+        values[key] = value
+    require(set(values) == {"Version", "SystemState"} and values["Version"]
+            and values["SystemState"] in {"running", "degraded"},
+            "existing same-user manager is not ready")
+    return values
+
+
+def environment_probe():
+    result = {
+        "schema": "hepta.runtime.worker-hosted-environment.v1",
+        "status": "ENVIRONMENT_UNAVAILABLE",
+        "uid": os.getuid(), "euid": os.geteuid(), "kernel": os.uname().release,
+        "machine": os.uname().machine, "commands": [],
+        "python": {"executable": sys.executable, "version": sys.version},
+        "runner_image": {name: os.environ.get(name) for name in
+                         ("ImageOS", "ImageVersion", "RUNNER_OS", "RUNNER_ARCH")},
+        "security_policy_changed": False, "user_manager_started": False,
+        "other_identity_selected": False, "sealed_worker_execution_proved": False,
+    }
+    try:
+        require(sys.platform == "linux" and os.uname().machine == "x86_64",
+                "Linux x86-64 is required")
+        require(sys.version_info >= (3, 11), "the fixed Hepta source requires Python 3.11 or later")
+        require(os.getuid() == os.geteuid() and os.geteuid() != 0,
+                "an existing unprivileged runner identity is required")
+        require(hasattr(os, "memfd_create") and hasattr(os, "pidfd_open"),
+                "original memfd and pidfd mechanisms are unavailable")
+        runtime = Path("/run/user") / str(os.geteuid())
+        runtime_stat = runtime.lstat()
+        require(stat.S_ISDIR(runtime_stat.st_mode) and runtime_stat.st_uid == os.geteuid()
+                and stat.S_IMODE(runtime_stat.st_mode) == 0o700
+                and runtime.resolve(strict=True) == runtime,
+                "same-UID private runtime directory is unavailable")
+        bus = runtime / "bus"
+        bus_stat = bus.lstat()
+        require(stat.S_ISSOCK(bus_stat.st_mode) and bus_stat.st_uid == os.geteuid(),
+                "existing same-UID user bus is unavailable")
+        require(Path("/sys/fs/cgroup/cgroup.controllers").is_file(),
+                "unified cgroup v2 is unavailable")
+        result["runtime_directory"] = {"path": str(runtime), "device": runtime_stat.st_dev,
+                                       "inode": runtime_stat.st_ino, "uid": runtime_stat.st_uid}
+        result["user_bus"] = {"path": str(bus), "device": bus_stat.st_dev,
+                             "inode": bus_stat.st_ino, "uid": bus_stat.st_uid}
+        environment = dict(os.environ, LC_ALL="C", XDG_RUNTIME_DIR=str(runtime),
+                           DBUS_SESSION_BUS_ADDRESS="unix:path=" + str(bus))
+        command = ["/usr/bin/systemctl", "--user", "show", "--no-pager",
+                   "--property=Version,SystemState"]
+        done = subprocess.run(command, env=environment, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+        require(len(done.stdout) <= 16384 and len(done.stderr) <= 4096,
+                "manager observation exceeds its bound")
+        result["commands"].append({"argv": command, "exit": done.returncode,
+                                   "stdout": done.stdout.decode(errors="replace"),
+                                   "stderr": done.stderr.decode(errors="replace")})
+        result["manager"] = manager_properties(done.returncode, done.stdout)
+        for name, path in (
+            ("apparmor", Path("/proc/self/attr/current")),
+            ("memfd_noexec", Path("/proc/sys/vm/memfd_noexec")),
+            ("self_cgroup", Path("/proc/self/cgroup")),
+        ):
+            try:
+                raw = path.read_bytes()
+                require(len(raw) <= 65536, "kernel observation exceeds its bound")
+                result[name] = {"text": raw.decode(errors="replace"), "sha256": digest(raw)}
+            except OSError as exc:
+                result[name] = {"read_errno": exc.errno}
+        result["status"] = "EXISTING_USER_MANAGER_READY"
+    except (OSError, ValueError, subprocess.SubprocessError) as exc:
+        result["error"] = type(exc).__name__ + ": " + str(exc)
+    return result
+
+
+def checkout(path, expected):
+    require(type(expected) is str and re.fullmatch("[0-9a-f]{40}", expected) is not None,
+            "complete Git identity required")
+    git = ["git", "--no-replace-objects", "-C", str(path)]
+    require(subprocess.check_output(git + ["rev-parse", "--show-toplevel"], text=True).strip()
+            == str(path), "source checkout root differs")
+    actual = subprocess.check_output(git + ["rev-parse", "HEAD"], text=True).strip()
+    require(actual == expected, "original source checkout differs")
+    subprocess.run(git + ["diff", "--no-ext-diff", "--no-textconv", "--exit-code", "HEAD", "--"],
+                   check=True, stdout=subprocess.PIPE)
+    require(not subprocess.check_output(git + ["ls-files", "--others"]),
+        "untracked checkout inputs are not admitted")
+    # Index flags and stat caches can hide changed tracked bytes from git diff.
+    # Read the original commit's ordinary blobs independently, without filters.
+    inventory = subprocess.check_output(git + ["ls-tree", "-r", "-l", "-z", "--full-tree", expected])
+    checked_files = checked_bytes = 0
+    for row in inventory.split(b"\0"):
+        if not row:
+            continue
+        metadata, relative = row.split(b"\t", 1)
+        mode, kind, original, size_wire = metadata.split()
+        require(kind == b"blob" and mode in (b"100644", b"100755"),
+                "qualification requires an ordinary source-file checkout")
+        size = int(size_wire)
+        relative_path = Path(os.fsdecode(relative))
+        require(not relative_path.is_absolute() and ".." not in relative_path.parts,
+                "Git source path escapes its checkout")
+        descriptor = os.open(path / relative_path,
+            os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+        with os.fdopen(descriptor, "rb") as stream:
+            before = os.fstat(stream.fileno())
+            require(stat.S_ISREG(before.st_mode) and before.st_size == size
+                    and bool(before.st_mode & 0o100) == (mode == b"100755"),
+                    "actual source file kind, extent or executable mode differs")
+            actual_blob = hashlib.sha1(b"blob " + str(size).encode() + b"\0")
+            seen = 0
+            while seen <= size:
+                raw = stream.read(min(65536, size + 1 - seen))
+                if not raw:
+                    break
+                seen += len(raw)
+                actual_blob.update(raw)
+            after = os.fstat(stream.fileno())
+            fields = ("st_dev", "st_ino", "st_size", "st_mtime_ns", "st_ctime_ns", "st_mode")
+            require(seen == size and actual_blob.hexdigest().encode() == original
+                    and all(getattr(before, key) == getattr(after, key) for key in fields),
+                    "actual source bytes differ from the original Git blob")
+        checked_files += 1
+        checked_bytes += size
+    require(checked_files > 0, "empty source checkout cannot qualify")
+    return {"commit": actual, "tree": subprocess.check_output(
+        git + ["rev-parse", "HEAD^{tree}"], text=True).strip(),
+        "actual_git_blobs_checked": checked_files, "actual_source_bytes_checked": checked_bytes}
+
+
+def development_bootstrap(hepta, output):
+    output.mkdir(mode=0o700)
+    sys.path.insert(0, str(hepta))
+    from tools import qualify_hia_selfhost as compiler
+    before = compiler.source_manifest()
+    source = compiler.SOURCE.read_bytes()
+    require(len(source) == 471232 and digest(source) == COMPILER_SOURCE,
+            "complete fixed development compiler source differs")
+    previous, _ = compiler.build_seed(output, source)
+    images = []
+    for label in ("B1", "B2", "B3"):
+        previous, _ = compiler.compile_stage(
+            output, label, previous, source,
+            image_format="seed-shared" if label == "B1" else "flat-x86-64",
+            workspace_fill=0x5a if label == "B3" else 0,
+        )
+        raw = previous.read_bytes()
+        require(len(raw) == 627843 and digest(raw) == COMPILER_IMAGE,
+                "fixed development compiler image differs: " + label)
+        images.append(raw)
+    require(images[0] == images[1] == images[2], "development fixed point differs")
+    require(compiler.source_manifest() == before, "complete compiler sources changed")
+    save(output / "DEVELOPMENT.json", {
+        "schema": "hepta.runtime.worker-terminal-development-bootstrap.v1",
+        "status": "PASS", "source_sha256": COMPILER_SOURCE, "image_sha256": COMPILER_IMAGE,
+        "source_manifest": before, "fixed_point": True, "foreign_B0_trust_boundary": True,
+        "cold_qualified": False, "full_hia_business_worker_qualified": False,
+    })
+    return previous
+
+
+def assess_formal(report):
+    require(type(report) is dict and report.get("status") == "PASS",
+            "formal Worker controls did not pass")
+    rows = report.get("cases")
+    require(type(rows) is list and len(rows) == len(CASES)
+            and all(type(row) is dict for row in rows)
+            and [row.get("case") for row in rows] == list(CASES),
+            "complete original ordered controls are required")
+    require(report.get("expected_exec_refusal_cases") == [],
+            "exec refusal controls cannot substitute for actual Worker execution")
+    for row in rows:
+        require(row.get("status") == "PASS"
+                and row.get("actual_production_start_source") is True
+                and row.get("actual_sealed_entry_capture") is True
+                and row.get("actual_sealed_worker_exec") is True
+                and row.get("fixture_worker_business_program") is True,
+                "original sealed Worker exec is missing: " + row["case"])
+        entry = row["entry"]
+        require(type(entry["image_seals"]) is int and entry["image_seals"] == 15
+                and type(entry["stdin_seals"]) is int and entry["stdin_seals"] == 15,
+                "original complete image or stdin seals differ")
+        required_properties = (
+            ("NoNewPrivileges", "yes"), ("ProtectControlGroups", "yes"),
+            ("Delegate", "no"), ("KillMode", "control-group"),
+            ("Restart", "no"), ("RemainAfterExit", "yes"),
+        )
+        loaded = row["unit_loaded"]
+        origin = row["origin"]
+        require(loaded.get("schema") == "hepta.runtime.original-loaded-worker-unit.v1"
+                and loaded.get("original_binding_rechecked") is True
+                and loaded.get("lease_release_authorized") is False
+                and loaded.get("origin") == origin
+                and origin["unit"] == row["unit"]
+                and all(origin[field] == entry[field] for field in (
+                    "job_id", "request_digest", "subject_sha256")),
+                "original loaded unit source binding differs")
+        unit = loaded["properties"]
+        require(unit.get("LoadState") == "loaded"
+                and type(origin["invocation_id"]) is str
+                and re.fullmatch("[0-9a-f]{32}", origin["invocation_id"]) is not None
+                and unit.get("InvocationID") == origin["invocation_id"]
+                and unit.get("Description") == "Hepta Runtime job " + origin["job_id"]
+                    + " " + origin["launch_nonce"],
+                "original loaded unit invocation differs")
+        for key, value in required_properties:
+            require(unit.get(key) == value, "original loaded unit constraint differs: " + key)
+        after = row["unit_after"]
+        if after.get("LoadState") == "not-found":
+            terminal = row["terminal"]
+            require(row["case"] == "incomplete_cleanup"
+                    and after.get("MainPID") == "0" and after.get("InvocationID") == ""
+                    and after.get("ActiveState") == "inactive"
+                    and terminal.get("child_spawned") is True
+                    and terminal.get("output_complete") is False
+                    and terminal.get("status_authoritative") is False
+                    and row["cleanup"].get("unit_absent") is True
+                    and row["cleanup"].get("no_replacement_cleanup") is True,
+                    "missing unit is not the original incomplete-cleanup control")
+        else:
+            require(after.get("LoadState") == "loaded"
+                    and after.get("InvocationID") == origin["invocation_id"],
+                    "terminal observation lost the original loaded unit")
+            for key, value in required_properties:
+                require(after.get(key) == value, "original unit constraint differs: " + key)
+        if row["case"] in CASES[:3]:
+            released, repeated = row["release"], row["same_owner_readback"]
+            proof = released["proof_sha256"]
+            require(released["changed"] is True and repeated["changed"] is False
+                    and type(proof) is str and re.fullmatch("[0-9a-f]{64}", proof) is not None
+                    and proof == repeated["proof_sha256"]
+                    and type(released["retained_lease"]["state"]) is int
+                    and released["retained_lease"]["state"] == 3
+                    and type(row["recovery_transport"]["exit"]) is int
+                    and row["recovery_transport"]["exit"] == 0
+                    and row["recovery_transport"]["fresh_process"] is True,
+                    "same-original-keeper recovery or exact replay differs")
+            outcome = released["terminal_decision"]["outcome"]
+            require(type(outcome) is int and outcome == CASES.index(row["case"]) + 1,
+                    "original terminal policy outcome differs")
+        else:
+            require(row.get("original_bound_state_unchanged") is True
+                    and row["recovery_transport"]["fresh_process"] is True
+                    and type(row["recovery_transport"]["exit"]) is int
+                    and row["recovery_transport"]["exit"] != 0,
+                    "negative control did not retain its original bound lease")
+    require(report.get("full_hia_business_worker_qualified") is False
+            and report.get("cold_qualified") is False
+            and report.get("default_route_enabled") is False,
+            "development qualification scope was broadened")
+    return {"actual_sealed_fixture_worker_exec_cases": len(rows),
+            "same_original_keeper_terminal_releases": 3, "retained_negative_leases": 5,
+            "full_hia_business_worker_qualified": False}
+
+
+def execute_stage(output, report, name, command, *, timeout=600):
+    row = {"name": name, "argv": command, "status": "RUNNING",
+           "timeout_seconds": timeout}
+    report["steps"].append(row)
+    save(output / "REPORT.json", report)
+    started = time.monotonic()
+    log = output / (name + ".log")
+    try:
+        with log.open("wb") as stream:
+            done = subprocess.run(command, stdout=stream, stderr=subprocess.STDOUT,
+                                  env=dict(os.environ, PYTHONDONTWRITEBYTECODE="1"),
+                                  timeout=timeout)
+        row.update(exit=done.returncode, status="PASS" if done.returncode == 0 else "FAILED")
+    except subprocess.TimeoutExpired:
+        row.update(exit=None, status="TIMED_OUT", cleanup_qualified=False)
+        raise
+    except OSError as exc:
+        row.update(exit=None, status="LAUNCH_FAILED", errno=exc.errno)
+        raise
+    finally:
+        row["seconds"] = time.monotonic() - started
+        if log.is_file():
+            row["log_sha256"] = digest(log.read_bytes())
+        save(output / "REPORT.json", report)
+    require(done.returncode == 0, "actual qualification step failed: " + name)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--runtime", type=Path, required=True)
+    parser.add_argument("--hepta", type=Path)
+    parser.add_argument("--expected-runtime", required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--probe-only", action="store_true")
+    args = parser.parse_args()
+    require(not sys.flags.optimize and sys.dont_write_bytecode,
+            "unoptimized, bytecode-free qualification is required")
+    runtime = args.runtime.resolve(strict=True)
+    output = args.output.absolute()
+    os.umask(0o077)
+    output.mkdir(mode=0o700, parents=True, exist_ok=False)
+    report = {
+        "schema": "hepta.runtime.worker-hosted-qualification.v1", "status": "RUNNING",
+        "steps": [], "cold_qualified": False, "default_route_enabled": False,
+        "full_hia_business_worker_qualified": False, "cross_boot_qualified": False,
+        "installed_production_lease_consumed": False, "whole_stack_closure": False,
+    }
+    def stage(name, command):
+        execute_stage(output, report, name, command)
+    try:
+        report["runtime"] = checkout(runtime, args.expected_runtime)
+        probe = environment_probe()
+        save(output / "ENVIRONMENT.json", probe)
+        report["environment_sha256"] = digest((output / "ENVIRONMENT.json").read_bytes())
+        if probe["status"] != "EXISTING_USER_MANAGER_READY":
+            report["status"] = "ENVIRONMENT_UNAVAILABLE"
+            return 78
+        if args.probe_only:
+            report["status"] = "ENVIRONMENT_READY_ONLY"
+            return 0
+        require(args.hepta is not None, "fixed Hepta source checkout required")
+        hepta = args.hepta.resolve(strict=True)
+        report["hepta"] = checkout(hepta, HEPTA_COMMIT)
+        compiler_image = development_bootstrap(hepta, output / "bootstrap")
+        authoring = runtime / "hia/authoring/worker_terminal_failure_v1"
+        terminal = output / "terminal"
+        stage("terminal-build", [sys.executable, "-B", str(authoring / "support.py"),
+              "--runtime", str(runtime), "--hepta", str(hepta),
+              "--bootstrap", str(output / "bootstrap"), "--output", str(terminal)])
+        require(digest((terminal / "source.hepta").read_bytes()) == TERMINAL_SOURCE
+                and digest((terminal / "policy.image.bin").read_bytes()) == TERMINAL_IMAGE,
+                "selected original terminal policy differs")
+        ledger = output / "ledger"
+        stage("ledger-build", [sys.executable, "-B",
+              str(hepta / "tools/build_hia_installed_release_ledger_candidate.py"),
+              "--compiler", str(compiler_image), "--compiler-sha256", COMPILER_IMAGE,
+              "--source", str(hepta / "examples/hia_bootstrap/installed_release_ledger.hepta"),
+              "--source-sha256", LEDGER_SOURCE, "--output", str(ledger)])
+        ledger_image = ledger / "installed-release-ledger.image.bin"
+        require(digest(ledger_image.read_bytes()) == LEDGER_IMAGE,
+                "selected original installed-release policy differs")
+        stage("formal-worker", [sys.executable, "-I", "-S", "-B",
+              str(authoring / "qualify_worker.py"), "--runtime", str(runtime),
+              "--hepta", str(hepta), "--terminal-candidate", str(terminal),
+              "--ledger-image", str(ledger_image), "--output", str(output / "formal")])
+        formal_raw = (output / "formal/REPORT.json").read_bytes()
+        report["formal_report_sha256"] = digest(formal_raw)
+        report["qualification"] = assess_formal(json.loads(formal_raw))
+        require(checkout(runtime, args.expected_runtime) == report["runtime"]
+                and checkout(hepta, HEPTA_COMMIT) == report["hepta"],
+                "original complete source tree changed")
+        report["status"] = "PASS"
+        return 0
+    except BaseException as exc:
+        report["status"] = "FAILED"
+        report["error"] = type(exc).__name__ + ": " + str(exc)
+        raise
+    finally:
+        save(output / "REPORT.json", report)
+        print(json.dumps(report, sort_keys=True), flush=True)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

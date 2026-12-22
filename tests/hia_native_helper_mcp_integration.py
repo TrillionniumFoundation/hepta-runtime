@@ -5,14 +5,18 @@
 
 This is an explicitly disposable GitHub-hosted-runner integration. The worker
 journal and JSON adapter remain hosted Python; the scalar identity helper and
-emitted workload images execute actual HIA machine code. It does not establish
-production deployment, unfamiliar-model learning, or net optimization benefit.
+emitted workload images execute actual HIA machine code. The optional assembly
+selection adds native v1/v2 parsing and source-position records through the
+existing pinned helper bundle, with hosted position presentation and independent
+Core verification. It does not establish production deployment, unfamiliar-model
+learning, or net optimization benefit.
 The optional seven-field Typed workspace scenario builds an unexecuted ELF only;
 it does not enable the separate borrowed-resource profile or execution routes.
 """
 from __future__ import annotations
 
 import argparse
+import gzip
 import zipfile
 import tarfile
 import struct
@@ -1656,6 +1660,229 @@ def retain_selected_worker_report(transport, config, original, pins, output, jou
     return {"owner": owner, "status": status, "capture": captured, "worker": worker}
 
 
+NATIVE_ASSEMBLY_SELECTOR = "HEPTA_HIA_ASSEMBLY_CORE_MANIFEST"
+NATIVE_ASSEMBLY_SOURCE = "examples/hia_bootstrap/assembly_core_frontend.hepta"
+NATIVE_ASSEMBLY_CASES = (
+    ("hia-asm.v1", """hia-asm.v1 hepta.hia.program.v6 sums
+exports(total)
+fn total(a:u32,b:u32) -> (u64) effects() entry(entry)
+block entry(a:u32,b:u32)
+  a64:u64 = int.cast(a) {"mode":"wrap"}
+  b64:u64 = int.cast(b) {"mode":"wrap"}
+  answer:u64 = int.add.wrap(a64,b64)
+  ret(answer)
+end
+"""),
+    ("hia-asm.v2", """# Native syntax and positions retain this original comment.
+hia-asm.v2 hepta.hia.program.v9 add_three
+exports(transform)
+fn helper(x:u8) -> (u8) effects() entry(start)
+block start(*)
+  three:u8 = const 3
+  result:u8 = int.add.wrap(x,three)
+  ret(result)
+end
+fn transform(x:u8) -> (u8) effects() entry(start)
+block start(*)
+  result:u8 = call helper(x) # explicit typed call
+  ret(result)
+end
+"""),
+)
+
+
+def inspect_native_assembly_core(directory, *, compiler_sha256, cold_report_sha256,
+                                 cold_profile, source_manifest, source_bytes):
+    """Check the original bounded builder output without calling its image."""
+    manifest_path, build_path = directory / "manifest.json", directory / "build.json"
+    require(directory.resolve() == directory and not directory.is_symlink()
+            and all(path.is_file() and not path.is_symlink()
+                    for path in (manifest_path, build_path)),
+            "native assembly build lacks ordinary private manifests")
+    manifest_raw, build_raw = manifest_path.read_bytes(), build_path.read_bytes()
+    require(0 < len(manifest_raw) <= 16384, "native assembly manifest exceeds its bound")
+    manifest, build = json.loads(manifest_raw), json.loads(build_raw)
+    require(type(manifest) is dict and set(manifest) == {
+                "schema", "source_sha256", "image_path", "image_sha256", "compiler_sha256"}
+            and manifest["schema"] == "hepta.hia.assembly-core-native.v1"
+            and manifest["source_sha256"] == source_manifest.get(NATIVE_ASSEMBLY_SOURCE)
+            == sha256(source_bytes).hexdigest()
+            and manifest["compiler_sha256"] == compiler_sha256
+            and type(manifest["image_path"]) is str
+            and Path(manifest["image_path"]).name == manifest["image_path"]
+            and manifest["image_path"] not in {"", ".", ".."},
+            "native assembly manifest changed source, compiler or relative image")
+    image_path = directory / manifest["image_path"]
+    require(image_path.is_file() and not image_path.is_symlink()
+            and image_path.resolve() == image_path,
+            "native assembly image escaped its private component directory")
+    image_raw = image_path.read_bytes()
+    require(bool(image_raw) and sha256(image_raw).hexdigest() == manifest["image_sha256"],
+            "native assembly image differs from its original manifest")
+    require(type(build) is dict and build.get("schema") == "hepta.hia.assembly-core-build.v1"
+            and build.get("status") == "NATIVE_CANDIDATE_BUILT"
+            and build.get("manifest") == manifest and build.get("source_manifest") == source_manifest
+            and build.get("profile") == cold_profile
+            and build.get("cold_report_sha256") == cold_report_sha256
+            and build.get("hia_assembly_Core_representation_frontend") is True
+            and build.get("hia_original_source_position_records") is True
+            and build.get("production_activated") is False
+            and build.get("all_input_equivalence_proved") is False
+            and build.get("whole_stack_rewritten_in_hia") is False
+            and type(build.get("native_compile_receipt")) is dict,
+            "native assembly receipt does not retain its complete matching cold source")
+    receipt = build["native_compile_receipt"]
+    require(receipt.get("status") == "returned"
+            and type(receipt.get("abi_status")) is int and receipt["abi_status"] == 0
+            and type(receipt.get("core_u32")) is int and receipt["core_u32"] == len(image_raw)
+            and receipt.get("source_unchanged") is True
+            and receipt.get("forbidden_compiler_modules_loaded") == []
+            and receipt.get("input_sha256") == manifest["source_sha256"]
+            and type(receipt.get("input_bytes")) is int and receipt["input_bytes"] == len(source_bytes)
+            and receipt.get("artifact_sha256") == compiler_sha256
+            and receipt.get("format") == "flat-x86-64"
+            and receipt.get("produced_image") == str(image_path)
+            and type(receipt.get("produced_bytes")) is int and receipt["produced_bytes"] == len(image_raw)
+            and receipt.get("produced_sha256") == manifest["image_sha256"],
+            "native assembly compile receipt changed its original source or machine image")
+    return {"selector": NATIVE_ASSEMBLY_SELECTOR, "manifest_path": str(manifest_path),
+        "manifest_sha256": sha256(manifest_raw).hexdigest(),
+        "source_sha256": manifest["source_sha256"], "image_path": str(image_path),
+        "image_sha256": manifest["image_sha256"], "compiler_sha256": compiler_sha256,
+        "build_path": str(build_path), "build_sha256": sha256(build_raw).hexdigest()}
+
+
+def prepare_native_assembly_core(hepta, output, compiler, cold_report, environment):
+    """Use the public same-source builder within this component's 60 seconds."""
+    directory = output / "native-assembly-core"
+    command = [sys.executable, "-I", "-B", str(hepta / "tools/build_hia_assembly_core_frontend.py"),
+               "--output", str(directory), "--compiler", str(compiler),
+               "--cold-report", str(cold_report)]
+    completed = subprocess.run(command, cwd=hepta, env=environment,
+        stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+    (output / "native-assembly-build.stdout.log").write_bytes(completed.stdout)
+    (output / "native-assembly-build.stderr.log").write_bytes(completed.stderr)
+    require(completed.returncode == 0, "matching-cold native assembly build failed")
+    cold = json.loads(cold_report.read_bytes())
+    return inspect_native_assembly_core(directory, compiler_sha256=digest(compiler),
+        cold_report_sha256=digest(cold_report), cold_profile=cold["profile"],
+        source_manifest=cold["source_manifest"], source_bytes=(hepta / NATIVE_ASSEMBLY_SOURCE).read_bytes())
+
+
+def validate_native_assembly_discovery(manifest, component):
+    frontend = manifest.get("selected_capabilities", {}).get("frontend", {})
+    binding = {key: component[key] for key in ("source_sha256", "image_sha256", "manifest_sha256")}
+    require(frontend.get("assembly_parser_owner") == "hia-native"
+            and frontend.get("assembly_source_positions_owner") == "hia-native"
+            and frontend.get("assembly_position_presentation_owner") == "hosted-python"
+            and frontend.get("native_assembly_core_selected") is True
+            and frontend.get("native_stdio_frontend_selected") is False
+            and frontend.get("native_assembly_binding") == binding,
+            "ordinary MCP discovery did not select the exact native assembly owner")
+    return copy.deepcopy(frontend)
+
+
+def validate_native_assembly_positions(index, pages, mapping):
+    require(index.get("schema") == "hepta.hia.assembly-source-map-index.v1"
+            and index.get("complete") is True and type(index.get("pages")) is list
+            and len(index["pages"]) == len(pages),
+            "ordinary MCP native assembly omitted the original complete position map")
+    nodes = []
+    for page in pages:
+        require(page.get("source_sha256") == mapping["source_sha256"]
+                and page.get("core_sha256") == mapping["core_sha256"],
+                "ordinary MCP native assembly position page changed its source/Core identity")
+        nodes.extend(page["nodes"])
+    actual = {key: value for key, value in index.items()
+              if key not in {"pages", "node_count", "complete"}}
+    actual.update(schema=mapping["schema"], nodes=nodes)
+    require(type(index.get("node_count")) is int and index["node_count"] == len(nodes)
+            and actual == mapping,
+            "ordinary MCP native assembly changed an original span or expanded origin")
+    return actual
+
+
+def native_assembly_mcp_scene(session, component):
+    """Read actual MCP Core/maps against the independently hosted syntax oracle."""
+    from hepta.hia_agent_assembly import assemble_program_with_map
+    from tools.hia_agent_native_qualification import exhaustive_u8_workload
+    require(NATIVE_ASSEMBLY_SELECTOR not in os.environ,
+            "native assembly reference must retain the independent hosted parser")
+    report = {"discovery": validate_native_assembly_discovery(session.manifest, component),
+              "cases": [], "refusals": [], "machine_execution_claimed": False,
+              "all_input_refinement_proved": False}
+    session.freeze(exhaustive_u8_workload())
+    for format, source in NATIVE_ASSEMBLY_CASES:
+        artifact = session.artifact(source)
+        expected, mapping = assemble_program_with_map(source, source_name=artifact["uri"])
+        arguments = session.arguments(change={"kind": "import", "format": format, "source": artifact})
+        result = session.client.result("hia_candidate", arguments)
+        core = session.read(result["candidate"])
+        require(core == expected.canonical_bytes and result.get("core_admitted") is True
+                and result.get("adopted") is False,
+                "ordinary MCP native assembly changed independent canonical Core or adoption")
+        details = session.read_json(result["diagnostics"])
+        index = session.read_json(details["source_map"])
+        actual_map = validate_native_assembly_positions(index,
+            [session.read_json(reference) for reference in index["pages"]], mapping)
+        report["cases"].append({"format": format, "source": artifact, "candidate": result["candidate"],
+            "source_map": details["source_map"], "mapping": actual_map, "arguments": arguments,
+            "core_sha256": sha256(core).hexdigest()})
+    for label, source, code in (
+            ("typed_syntax", NATIVE_ASSEMBLY_CASES[1][1].replace("three:u8 = const 3", "three = const 3"),
+             "E_HIA_ASSEMBLY"),
+            ("missing_callee", NATIVE_ASSEMBLY_CASES[1][1].replace("call helper(x)", "call missing(x)"),
+             "E_HIA_CALL")):
+        artifact = session.artifact(source)
+        arguments = session.arguments(change={"kind": "import", "format": "hia-asm.v2", "source": artifact})
+        response = session.client.call("hia_candidate", arguments, expected_status="rejected")
+        require(response.get("error", {}).get("code") == code,
+                "ordinary MCP native assembly changed its original syntax/Core refusal")
+        report["refusals"].append({"case": label, "arguments": arguments, "response": response})
+    return report
+
+
+def native_assembly_invalid_image_selection(config, bundle, component, output):
+    """Make a separate wrong-image selection; leave every admitted original intact."""
+    original_manifest = Path(component["manifest_path"])
+    manifest = json.loads(original_manifest.read_bytes())
+    manifest["image_path"] = component["image_path"]
+    manifest["image_sha256"] = "0" * 64 if component["image_sha256"] != "0" * 64 else "1" * 64
+    wrong_manifest = output / "wrong-native-assembly-manifest.json"
+    write_json(wrong_manifest, manifest)
+    selection = json.loads(bundle.read_bytes())
+    rows = [row for row in selection["helpers"] if row["selector"] == NATIVE_ASSEMBLY_SELECTOR]
+    require(len(rows) == 1, "native assembly refusal control lost its selected frontend")
+    rows[0].update(manifest_path=str(wrong_manifest), manifest_sha256=digest(wrong_manifest))
+    wrong_bundle = output / "wrong-native-assembly-bundle.json"
+    write_json(wrong_bundle, selection)
+    wrong_config = copy.deepcopy(config)
+    wrong_config["hia_worker"].update(native_helpers_manifest=str(wrong_bundle),
+                                     native_helpers_sha256=digest(wrong_bundle))
+    config_path = output / "wrong-native-assembly-config.json"
+    write_json(config_path, wrong_config)
+    return config_path
+
+
+def validate_native_assembly_image_refusal(response, status, capture, stderr):
+    job = response.get("operation", {}).get("job_id")
+    require(response.get("status") == "unknown"
+            and response.get("error", {}).get("retry_action") == "observe_original"
+            and type(job) is str and bool(job)
+            and status.get("job_id") == job and status.get("state") == "failed"
+            and type(status.get("exit_code")) is int and status["exit_code"] == 2
+            and status.get("terminal_publication_confirmed") is True
+            and capture.get("job_id") == job and capture.get("status") == "COMPLETE"
+            and type(capture["streams"]["stdout"]["retained_bytes"]) is int
+            and capture["streams"]["stdout"]["retained_bytes"] == 0
+            and capture["streams"]["stdout"]["sha256"] == sha256(b"").hexdigest()
+            and type(capture["streams"]["stderr"]["retained_bytes"]) is int
+            and capture["streams"]["stderr"]["retained_bytes"] == len(stderr)
+            and capture["streams"]["stderr"]["sha256"] == sha256(stderr).hexdigest()
+            and b"native helper executable identity mismatch" in stderr,
+            "invalid native assembly image lacks its original failed owner and exact refusal")
+
+
 HOSTED_ARM64_OBJECTS = (
     {"label": "macos", "profile": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
      "target": "arm64-apple-macos13", "format": "MACHO64", "machine": 0x0100000c},
@@ -2075,6 +2302,67 @@ def hosted_arm64_installed_inventory(installed):
     return entries
 
 
+def inspect_hosted_arm64_sdist(archive, expected, modes, deadline):
+    """Verify every declared input in one forward gzip/tar pass.
+
+    Named extraction after getmembers() repeatedly rewinds a compressed tar
+    when source declarations are not in archive order. A streaming tar reader
+    retains the same complete input checks without replaying gzip prefixes.
+    Other ordinary archive members remain permitted, but every member's path
+    and type are checked, including members outside the selected input set.
+    """
+    require(set(expected) == set(modes), "source distribution input modes differ")
+    started = time.monotonic()
+    roots, paths, inspected = set(), set(), set()
+    members = payload_bytes = 0
+    with gzip.open(archive, "rb") as decoded:
+        with tarfile.open(fileobj=decoded, mode="r|") as bundle:
+            for member in bundle:
+                require(time.monotonic() < deadline,
+                        "source distribution inspection exhausted its original deadline")
+                require(member.isfile() or member.isdir(),
+                        "source distribution contains a nonordinary member")
+                name = member.name[:-1] if member.isdir() and member.name.endswith("/") else member.name
+                parts = name.split("/")
+                require(all(part not in {"", ".", ".."} for part in parts)
+                        and not Path(name).is_absolute(),
+                        "source distribution contains a noncanonical member path")
+                require(name not in paths, "source distribution contains a duplicate member path")
+                paths.add(name)
+                roots.add(parts[0])
+                require(len(roots) == 1, "source distribution has more than one package root")
+                members += 1
+                if member.isfile():
+                    payload_bytes += member.size
+                relative = "/".join(parts[1:])
+                if relative not in expected:
+                    continue
+                require(member.isfile() and member.mode == modes[relative],
+                        "source distribution changed an installed input type or mode")
+                raw = bundle.extractfile(member).read()
+                require({"bytes": len(raw), "sha256": sha256(raw).hexdigest()} == expected[relative],
+                        "source distribution omitted or changed an installed input")
+                inspected.add(relative)
+        # Tar stops at its end marker. Finish this same gzip stream so a
+        # truncated trailer or bad CRC cannot disappear behind that marker.
+        while decoded.read(65536):
+            require(time.monotonic() < deadline,
+                    "source distribution inspection exhausted its original deadline")
+        scanned_bytes = decoded.tell()
+    require(len(roots) == 1, "source distribution has more than one package root")
+    require(inspected == set(expected), "source distribution omitted or changed an installed input")
+    require(time.monotonic() < deadline,
+            "source distribution inspection exhausted its original deadline")
+    return {"schema": "hepta.runtime.arm64-proof-sdist-inspection.v1", "status": "PASS",
+        "archive_sha256": digest(archive), "archive_bytes": archive.stat().st_size,
+        "read_mode": "one forward gzip stream and streaming tar iteration",
+        "uncompressed_bytes_scanned": scanned_bytes, "members_checked": members,
+        "member_payload_bytes": payload_bytes, "expected_inputs": len(expected),
+        "inputs_verified": len(inspected), "input_modes_verified": len(inspected),
+        "input_bytes_verified": sum(row["bytes"] for row in expected.values()),
+        "elapsed_seconds": time.monotonic() - started}
+
+
 def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
     """Build a real sdist/wheel and bind its installed package to admitted source."""
     started = time.monotonic()
@@ -2087,7 +2375,7 @@ def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
     source.mkdir(mode=0o700)
     names = subprocess.check_output(["git", "--no-replace-objects", "-C", str(hepta),
                                      "ls-tree", "-r", "-z", "HEAD"])
-    copied = {}
+    copied, copied_modes = {}, {}
     for row in names.split(b"\0"):
         if not row:
             continue
@@ -2108,6 +2396,7 @@ def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
         target.write_bytes(raw)
         target.chmod(0o755 if mode == b"100755" else 0o644)
         copied[name] = {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+        copied_modes[name] = 0o755 if mode == b"100755" else 0o644
     write_json(evidence / "source-copy.json", copied)
     collections = ("DISCOVERY_FILES", "NATIVE_SOURCE_FILES", "SOURCE_BUILD_FILES", "COMPILER_BUILD_FILES",
         "SCALAR_LEAF_BUILD_FILES", "PUBLICATION_BUILD_FILES", "BACKEND_BUILD_FILES", "EMITTER_BUILD_FILES", "BYTE_WRAPPER_BUILD_FILES",
@@ -2147,17 +2436,10 @@ def prepare_hosted_arm64_proof_install(hepta, output, private, environment):
     archives = list((evidence / "sdist").glob("*.tar.gz"))
     require(len(archives) == 1, "package did not publish exactly one source distribution")
     archive = archives[0]
-    with tarfile.open(archive) as bundle:
-        members = bundle.getmembers()
-        require(all(member.isfile() or member.isdir() for member in members),
-                "source distribution contains a nonordinary member")
-        roots = {Path(member.name).parts[0] for member in members}
-        require(len(roots) == 1, "source distribution has more than one package root")
-        prefix = next(iter(roots)) + "/"
-        for name in (*modules, *resources):
-            raw = bundle.extractfile(prefix + name).read()
-            require({"bytes": len(raw), "sha256": sha256(raw).hexdigest()} == copied[name],
-                    "source distribution omitted or changed an installed input")
+    inputs = {name: copied[name] for name in (*modules, *resources)}
+    inspection = inspect_hosted_arm64_sdist(archive, inputs,
+        {name: copied_modes[name] for name in inputs}, deadline)
+    write_json(evidence / "sdist-inspection.json", inspection)
     run("wheel", ["-m", "pip", "wheel", "--no-index", "--no-deps", "--no-build-isolation",
                    "--wheel-dir", evidence / "wheels", archive])
     wheels = list((evidence / "wheels").glob("*.whl"))
@@ -4128,6 +4410,8 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--native-assembly-core", action="store_true",
+                        help="Also select the cold-built native v1/v2 syntax and source-position owner")
     parser.add_argument("--native-slot-status", action="store_true",
                         help="Also qualify keyed slot snapshots through the actual native journal and slot ledger")
     parser.add_argument("--selfhost-object-producer", action="store_true",
@@ -4184,7 +4468,8 @@ def main(argv=None):
     report = {"schema": "hepta.runtime.hia-native-helper-integration.v1",
               "status": "STARTED", "checks": {}, "transport_sessions": [],
               "scope": {"transport": "actual_stdio_mcp_to_existing_owner_over_loopback_openssh",
-                        "native_helpers": ["HEPTA_HIA_AGENT_IDENTITY_MANIFEST"],
+                        "native_helpers": ["HEPTA_HIA_AGENT_IDENTITY_MANIFEST"]
+                            + ([NATIVE_ASSEMBLY_SELECTOR] if args.native_assembly_core else []),
                         "worker_json_and_journal": "hosted_python",
                         "production_deployed": False,
                         "whole_worker_native": False,
@@ -4204,6 +4489,7 @@ def main(argv=None):
     native_slot_clients = []
     native_slot_consumer = None
     config_path = None
+    assembly_component = None
     cleanup_errors = []
     started = time.monotonic_ns()
     env = clean_environment()
@@ -4265,11 +4551,18 @@ def main(argv=None):
         from tools.build_hia_agent_identity import build
         from tools.hia_agent_native_qualification import ToolClient, Session, scripted_loop, campaign_binding
         manifest = build(output / "native-helper", compiler, args.cold_report.resolve())
+        helper_entries = [{"selector": "HEPTA_HIA_AGENT_IDENTITY_MANIFEST",
+                           "manifest_path": str(manifest), "manifest_sha256": digest(manifest)}]
+        if args.native_assembly_core:
+            assembly_component = prepare_native_assembly_core(
+                hepta, output, compiler, args.cold_report.resolve(), env)
+            helper_entries.append({key: assembly_component[key]
+                                   for key in ("selector", "manifest_path", "manifest_sha256")})
+            report["native_assembly_component"] = assembly_component
         bundle = output / "native-helpers.json"
         write_json(bundle, {"schema": "hepta.hia.native-helpers.v1",
             "target": "linux-x86_64-lp64", "abi": "hia-byte-six-argument-v1",
-            "helpers": [{"selector": "HEPTA_HIA_AGENT_IDENTITY_MANIFEST",
-                         "manifest_path": str(manifest), "manifest_sha256": digest(manifest)}]})
+            "helpers": helper_entries})
         bundle_sha = digest(bundle)
         worker_command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
             "--installation-manifest", "--native-helpers-manifest", str(bundle),
@@ -4386,6 +4679,21 @@ def main(argv=None):
         report["checks"]["native_lease_survives_rollback_and_release_refuses"] = True
         save()
 
+        if assembly_component is not None:
+            assembly_session = Session(client, prefix=campaign["request_prefix"] + "-assembly-core")
+            assembly_scene = native_assembly_mcp_scene(assembly_session, assembly_component)
+            assembly_scene["original_workers"] = []
+            for index, case in enumerate(assembly_scene["cases"] + assembly_scene["refusals"]):
+                matches = [row for row in client.records if row["tool"] == "hia_candidate"
+                           and row["arguments"] == case["arguments"]]
+                require(len(matches) == 1, "native assembly import must retain one original MCP request")
+                assembly_scene["original_workers"].append(retain_selected_worker_report(
+                    transport, config, matches[0], pins, output, journal,
+                    directory_name="native-assembly-worker-" + str(index)))
+            report["native_assembly_scene"] = assembly_scene
+            report["checks"]["ordinary_mcp_native_v1_v2_core_positions_and_refusals"] = True
+            save()
+
         original = next(row for row in client.records if row["tool"] == "hia_artifact"
                         and row.get("response", {}).get("status") == "completed")
         ids_before = job_ids(transport, journal)
@@ -4477,6 +4785,39 @@ def main(argv=None):
             "repeat": repeated, "after_restart": after_restart,
             "owner_status": failed_observation, "owner_output": failed_output}
         report["checks"]["wrong_pin_unknown_keeps_original_job_across_restart"] = True
+
+        if assembly_component is not None:
+            close_transport()
+            refused_config = native_assembly_invalid_image_selection(config, bundle, assembly_component, output)
+            transport = open_transport(refused_config)
+            refused_arguments = {"section": "manifest"}
+            refused = checked_call("hia_describe", refused_arguments)
+            require(refused.get("status") == "unknown"
+                    and refused.get("error", {}).get("retry_action") == "observe_original"
+                    and type(refused.get("operation", {}).get("job_id")) is str,
+                    "invalid selected native assembly image fell through to a hosted service")
+            refusal_ids = job_ids(transport, journal)
+            refusal_job = refused["operation"]["job_id"]
+            refusal_status = generic_call(transport, "process_status",
+                {"host": "loopback", "job_id": refusal_job}, journal)
+            captured = retain_failed_worker_output(transport, refusal_job, output, journal,
+                                                   directory_name="native-assembly-invalid-image")
+            diagnostic = (output / "native-assembly-invalid-image" /
+                          captured["streams"]["stderr"]["path"]).read_bytes()
+            validate_native_assembly_image_refusal(refused, refusal_status, captured, diagnostic)
+            close_transport()
+            transport = open_transport(refused_config)
+            refused_replay = checked_call("hia_describe", refused_arguments)
+            require(refused_replay.get("status") == "unknown"
+                    and refused_replay.get("operation") == refused["operation"]
+                    and job_ids(transport, journal) == refusal_ids,
+                    "native assembly refusal replay launched a replacement worker")
+            report["native_assembly_invalid_image"] = {"response": refused, "replay": refused_replay,
+                "owner_status": refusal_status, "capture": captured,
+                "no_hosted_fallback_on_invalid_pinned_image": True,
+                "all_input_refinement_proved": False}
+            report["checks"]["native_assembly_invalid_image_refuses_without_hosted_fallback"] = True
+            save()
 
         if args.selfhost_object_producer:
             close_transport()

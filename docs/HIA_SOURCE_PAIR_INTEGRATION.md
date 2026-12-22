@@ -2,16 +2,40 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`2d69147fba56a459417a461ac4fb9e2bdcd40bf3`. This exact source contains the default 451,039-byte catalog
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`,
+`caed8dc247bd7af3943b78271f65499e1f2dd053`. This exact source contains the default 451,075-byte catalog
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
+
+The preceding ordinary pair selected Hepta `78dc7aff54ffa76d677ab5e316795b448fb1d78f`.
+Its original outcomes remain attached to that source. The current ordinary
+native integration explicitly selects the assembly-to-Core frontend through
+the existing pinned native-helper bundle. It builds that helper only from the
+matching, completed cold B3, then sends v1 and v2 imports through actual Runtime
+MCP and its original SSH workers. The new observations compare canonical Core
+and complete source-position pages with the independent hosted parser, retain
+each original worker report, and check syntax and Core refusals. A separate
+incorrect image digest must produce a failed original worker without falling
+back to a hosted service; restart observation must retain the same job.
+
+The bundle is an explicit operator selection. Source-position presentation,
+JSON transport and the worker journal remain hosted. These finite observations
+do not establish all-input refinement or whole-worker self-hosting. The ARM
+six-owner and Worker-terminal workflows retain their separate `78dc7aff…` pins
+and original qualification requirements. The ordinary pair does not relabel
+those results. Every new execution remains pending until its original CI gate
+actually completes; catalog equality alone grants no qualification.
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
 historical runs retain their original identity and catalog. The active source
 pin advances with the catalog transition; no old pass qualifies the new pair.
-The preceding `ebe67b7b…d82d106` catalog stays available only for observation of
+The immediately preceding `6b6800f9…b5e18` catalog is retained byte for byte for
+original-owner observation. It retains scalar Core equivalence, scalar-call
+execution and complete-source profiles, while continuing to reject v2 assembly
+imports. The current catalog adds only `hia-asm.v2` to the ordinary candidate
+import formats. It does not enlarge any selected backend or proof domain.
+The earlier `ebe67b7b…d82d106` catalog stays available only for observation of
 already retained original owners, including its original scalar-call execution
 and complete-source profiles. Its proof schema does not acquire the new scalar
 Core equivalence method. The earlier `4a5af01c…98abf` view retains complete-source
