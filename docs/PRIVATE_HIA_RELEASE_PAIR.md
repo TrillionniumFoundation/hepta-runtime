@@ -189,6 +189,67 @@ pre-existing prefix, identity, loader and refusal controls remain unchanged.
 These controls do not establish the cache-header mode of every historical file,
 attribute an entire earlier cold timeout to this defect, or qualify a new pair.
 
+An additional, explicit `--derive-timestamp-pyc` preparation profile can rebuild
+existing stale timestamp caches in the private copy. The default command above
+continues to preserve every copied cache byte. This option does not edit the
+shared toolcache, change `.py` source bytes or times, or change an old cache header
+to make its unverified body appear applicable.
+
+The preparer itself must be launched with `-I -B` for this opt-in profile, so its
+own imports cannot write new shared-prefix bytecode during the observation.
+
+The opt-in plan is a closed list of existing regular `__pycache__` files whose
+current-interpreter tag maps exactly to an existing regular `.py` file. It admits
+only ordinary timestamp headers for optimization levels 0, 1 and 2 whose source
+time or size is stale. Current headers, hash caches, foreign tags, legacy cache
+paths and unmappable entries remain unchanged and are listed separately. A
+current header is not represented as a proof of that old code body's validity.
+
+After the original private interpreter probe, one fresh instance of that same
+bound executable runs `-I -S -B` with the original restricted environment. It
+checks its actual `/proc/self/exe`, file identity and bytes, Python version,
+prefix, cache tag and magic. Each selected source is read into a byte buffer
+through a bound, protected descriptor and checked against the observed source
+copy. Python's actual `compile` generates a new complete code body with the
+declared optimization level and private source filename. The compiler does not
+execute the code it generates. A later original private probe can import the
+newly generated standard-library caches normally.
+The timestamp header uses `int(st_mtime)` from that same bound descriptor,
+reobserved by the compiler child and retained separately from the exact
+nanosecond identity. It does not approximate this conversion with a nanosecond
+floor, which differs at negative fractional and floating-point rounding edges.
+
+Generated files first go to create-only task evidence. Every output, source,
+header, mapping, optimization and receipt is checked before any cache becomes
+writable. All original cache bodies are also saved with create-only descriptors,
+protected again and read back before the first private cache can change. Applying
+each output must match that saved original. Only the listed private cache inodes
+are then briefly owner-writable;
+their `0444` protection is restored even after a failed write. Complete original
+and derived cache bytes, source identities, per-file hashes, compiler source and
+request hashes, raw output and process outcome are retained. The original source
+inventory and the private inventory with only the declared derivations must
+still match the final complete inventories. Any failure leaves preparation in
+HOLD; partially prepared files are not an installed entry or an activation.
+
+This profile adds bounded admission: 16 MiB per source/cache/output, at most
+20,000 selected caches, 512 MiB for selected input bytes (counting repeated
+sources) and separately for generated output, and 16 MiB each for the compiler
+request and receipt. The existing whole-prefix limits still apply. Copying,
+optional ELF derivation, cache derivation and all probes share the original
+120-second preparation budget; there is no extra compiler budget or retry.
+The original 180+3-second cold and all product gates are unchanged. Source
+controls compare genuine generated bodies to `py_compile` at all three levels,
+exercise a small cache with source fallback forbidden, and retain wrong binding,
+timeout, mutation and undeclared-output refusals. They do not qualify a complete
+official Python prefix, establish a cold speedup, or grant an installed MCP PASS.
+Both private release workflow preparation steps select this option explicitly
+after the unchanged original prefix controls and the separate derivation source
+controls. Their always-upload evidence whitelists retain the compiler's raw
+streams and complete original/derived cache bytes alongside the JSON receipts.
+Enabling the option is configuration; the candidate's actual original prefix,
+cold and installed MCP gates must still establish their own outcomes.
+
 The supplied Linux x86-64 shared Python can contain an absolute `DT_RUNPATH`
 pointing back to the shared toolcache. For that layout, preparation derives only
 the selected private executable's single `DT_RPATH` or `DT_RUNPATH` string from

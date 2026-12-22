@@ -684,6 +684,439 @@ def write_new(path, raw):
         os.fsync(stream.fileno())
 
 
+# This opt-in profile is deliberately separate from the byte-preserving copy.
+# Its limits are preparation admission limits, not a larger preparation budget.
+CACHE_FILE_LIMIT = 16 << 20
+CACHE_TOTAL_LIMIT = 512 << 20
+CACHE_ENTRY_LIMIT = 20_000
+CACHE_REQUEST_LIMIT = 16 << 20
+CACHE_SCHEMA = "hepta.runtime.private-python-timestamp-pyc-derivation.v1"
+
+
+def cache_bound_bytes(path, row, deadline, *, with_timestamp=False):
+    """Read a specific protected private file without following a replacement."""
+    require(type(row) is dict and set(row) == {"kind", "identity", "bytes", "sha256"}
+            and type(row["identity"]) is dict and set(row["identity"]) == set(FIELDS)
+            and all(type(value) is int for value in row["identity"].values())
+            and type(row["sha256"]) is str and len(row["sha256"]) == 64
+            and all(char in "0123456789abcdef" for char in row["sha256"])
+            and row["kind"] == "file" and type(row["bytes"]) is int
+            and 0 <= row["bytes"] <= CACHE_FILE_LIMIT
+            and stat.S_IMODE(row["identity"]["st_mode"]) in (0o444, 0o555)
+            and row["identity"]["st_uid"] == os.getuid()
+            and row["identity"]["st_nlink"] == 1,
+            "cache input must be an owned protected bounded regular file")
+    parent = DirectoryBinding(path.parent)
+    fd = None
+    try:
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                     dir_fd=parent.fd)
+        observed = os.fstat(fd)
+        require(identity(observed) == row["identity"], "cache input changed before open")
+        raw = bytearray()
+        while len(raw) <= row["bytes"]:
+            deadline.remaining()
+            part = os.read(fd, min(1 << 20, row["bytes"] + 1 - len(raw)))
+            if not part:
+                break
+            raw.extend(part)
+        require(len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"]
+                and identity(os.fstat(fd)) == row["identity"]
+                == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                "cache input bytes or file identity changed")
+        parent.check()
+        return (bytes(raw), int(observed.st_mtime)) if with_timestamp else bytes(raw)
+    finally:
+        if fd is not None:
+            os.close(fd)
+        parent.close()
+
+
+def timestamp_cache_plan(prefix, old, new, deadline):
+    """Select only existing stale PEP 3147 timestamp caches for this interpreter.
+
+    A current header is retained, not claimed to prove the old bytecode body.
+    Hash-based, legacy, foreign-tag and unmappable caches remain unchanged.
+    """
+    import importlib.util
+    tag, files, retained, total = sys.implementation.cache_tag, [], [], 0
+    require(type(tag) is str and tag and tag.isascii(), "Python cache tag is unsupported")
+    for name, row in sorted(new.items()):
+        if not name.endswith(".pyc"):
+            continue
+        deadline.remaining()
+        path, source_name, optimization = Path(name), None, None
+        if path.parent.name == "__pycache__":
+            for candidate, suffix in ((0, "." + tag + ".pyc"),
+                                      (1, "." + tag + ".opt-1.pyc"),
+                                      (2, "." + tag + ".opt-2.pyc")):
+                if path.name.endswith(suffix) and len(path.name) > len(suffix):
+                    stem = path.name[:-len(suffix)]
+                    ordinary_name(stem)
+                    source_name = str(path.parent.parent / (stem + ".py"))
+                    optimization = candidate
+                    break
+        if source_name is None or row["kind"] != "file" or new.get(source_name, {}).get("kind") != "file":
+            retained.append({"cache_path": name, "reason": "not-a-mapped-regular-current-tag-cache"})
+            continue
+        require(stat.S_IMODE(row["identity"]["st_mode"]) == 0o444,
+                "mapped bytecode cache must not be executable")
+        raw = cache_bound_bytes(prefix / name, row, deadline)
+        require(len(raw) >= 16, "mapped cache lacks a complete bytecode header")
+        magic, flags, seconds, size = struct.unpack("<4sIII", raw[:16])
+        if magic != importlib.util.MAGIC_NUMBER or flags != 0:
+            retained.append({"cache_path": name, "reason": "not-current-timestamp-bytecode"})
+            continue
+        source = new[source_name]
+        require(old.get(source_name, {}).get("kind") == "file"
+                and (source["bytes"], source["sha256"], source["identity"]["st_mtime_ns"])
+                == (old[source_name]["bytes"], old[source_name]["sha256"],
+                    old[source_name]["identity"]["st_mtime_ns"]),
+                "cache source is not the unchanged observed source copy")
+        _, source_seconds = cache_bound_bytes(prefix / source_name, source, deadline, with_timestamp=True)
+        # Match this interpreter's actual import/py_compile conversion. A
+        # nanosecond floor differs for negative or float-rounding boundaries.
+        expected_seconds = source_seconds & 0xffffffff
+        if (seconds, size) == (expected_seconds, source["bytes"]):
+            retained.append({"cache_path": name, "reason": "header-current-not-recompiled"})
+            continue
+        require(len(files) < CACHE_ENTRY_LIMIT, "timestamp cache entry bound exceeded")
+        total += row["bytes"] + source["bytes"]
+        require(total <= CACHE_TOTAL_LIMIT, "timestamp cache input byte bound exceeded")
+        files.append({"cache_path": name, "source_path": source_name,
+            "optimization": optimization, "source": source, "original": row,
+            "source_mtime_seconds": source_seconds,
+            "original_header_hex": raw[:16].hex()})
+    return {"schema": CACHE_SCHEMA, "cache_tag": tag,
+        "magic_hex": importlib.util.MAGIC_NUMBER.hex(), "files": files,
+        "retained": retained, "input_bytes_with_repeated_sources": total}
+
+
+# One fresh instance of the already-probed private interpreter compiles captured
+# source buffers. It never imports or executes a selected source module. Outputs
+# are create-only evidence files; no private cache is writable in this child.
+CACHE_COMPILER = r'''
+import hashlib, importlib.util, json, marshal, os, stat, struct, sys
+from pathlib import Path
+FIELDS = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+          "st_size", "st_mtime_ns", "st_ctime_ns")
+def require(ok, message):
+    if not ok:
+        raise ValueError(message)
+def identity(value):
+    return {key: getattr(value, key) for key in FIELDS}
+def canonical(value):
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+def read_bound(path, expected, *, with_timestamp=False):
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "compiler input path is not canonical")
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        before = os.fstat(fd)
+        require(identity(before) == expected["identity"] and stat.S_ISREG(before.st_mode)
+                and before.st_uid == os.getuid() and before.st_nlink == 1
+                and stat.S_IMODE(before.st_mode) in (0o444, 0o555)
+                and type(expected["bytes"]) is int and 0 <= expected["bytes"] <= 16 << 20,
+                "compiler input is not its protected bound file")
+        raw = bytearray()
+        while len(raw) <= expected["bytes"]:
+            part = os.read(fd, min(1 << 20, expected["bytes"] + 1 - len(raw)))
+            if not part:
+                break
+            raw.extend(part)
+        require(len(raw) == expected["bytes"] and hashlib.sha256(raw).hexdigest() == expected["sha256"]
+                and identity(os.fstat(fd)) == expected["identity"] == identity(path.stat(follow_symlinks=False)),
+                "compiler input changed while read")
+        return (bytes(raw), int(before.st_mtime)) if with_timestamp else bytes(raw)
+    finally:
+        os.close(fd)
+def compile_bytes(raw, filename, mtime_seconds, optimization):
+    require(type(raw) is bytes and len(raw) <= 16 << 20 and type(mtime_seconds) is int
+            and type(optimization) is int and optimization in (0, 1, 2), "invalid compilation input")
+    code = compile(raw, filename, "exec", dont_inherit=True, optimize=optimization)
+    return (importlib.util.MAGIC_NUMBER + struct.pack("<III", 0,
+        mtime_seconds & 0xffffffff, len(raw)) + marshal.dumps(code))
+def run():
+    raw_request = sys.stdin.buffer.read((16 << 20) + 1)
+    require(len(raw_request) <= 16 << 20, "cache request exceeds bound")
+    request = json.loads(raw_request)
+    require(set(request) == {"schema", "prefix", "executable", "executable_identity", "version",
+            "cache_tag", "magic_hex", "files", "staging", "staging_identity"}
+            and request["schema"] == "hepta.runtime.private-python-timestamp-pyc-derivation.v1",
+            "cache request schema differs")
+    prefix, executable, staging = (Path(request[name]) for name in ("prefix", "executable", "staging"))
+    require(prefix.is_absolute() and prefix.resolve(strict=True) == prefix
+            and executable.is_relative_to(prefix / "bin")
+            and str(Path(sys.executable).resolve(strict=True)) == str(Path("/proc/self/exe").resolve(strict=True))
+            == str(executable) and identity(Path("/proc/self/exe").stat()) == request["executable_identity"]["identity"]
+            and sys.prefix == sys.base_prefix == sys.exec_prefix == sys.base_exec_prefix == str(prefix)
+            and sys.version == request["version"] and sys.implementation.cache_tag == request["cache_tag"]
+            and importlib.util.MAGIC_NUMBER.hex() == request["magic_hex"]
+            and sys.flags.isolated == sys.flags.no_site == 1 and sys.dont_write_bytecode is True
+            and not any(key.startswith(("LD_", "DYLD_", "PYTHON")) for key in os.environ),
+            "cache compiler is not the bound isolated private interpreter")
+    read_bound(executable, request["executable_identity"])
+    require(staging.is_absolute() and staging.resolve(strict=True) == staging
+            and not staging.is_relative_to(prefix) and not prefix.is_relative_to(staging),
+            "cache staging overlaps the private prefix")
+    output = os.open(staging, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        def check_output():
+            observed = identity(os.fstat(output))
+            require(stat.S_IMODE(observed["st_mode"]) == 0o700 and observed["st_uid"] == os.getuid()
+                    and observed == identity(staging.stat(follow_symlinks=False))
+                    and all(observed[key] == request["staging_identity"][key]
+                        for key in ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid")),
+                    "cache staging object changed")
+        check_output()
+        require(not os.listdir(output) and type(request["files"]) is list
+                and len(request["files"]) <= 20_000, "cache output is not empty or request is unbounded")
+        rows, seen, total = [], set(), 0
+        for index, entry in enumerate(request["files"]):
+            require(set(entry) == {"cache_path", "source_path", "optimization", "source", "original",
+                    "original_header_hex", "source_mtime_seconds"}, "cache entry schema differs")
+            source_name, cache_name = (Path(entry[key]) for key in ("source_path", "cache_path"))
+            require(not source_name.is_absolute() and not cache_name.is_absolute()
+                    and source_name.as_posix() == entry["source_path"]
+                    and cache_name.as_posix() == entry["cache_path"]
+                    and all(part not in ("", ".", "..") for part in (*source_name.parts, *cache_name.parts))
+                    and source_name.suffix == ".py" and cache_name.parent == source_name.parent / "__pycache__"
+                    and type(entry["optimization"]) is int and entry["optimization"] in (0, 1, 2),
+                    "cache source mapping is invalid")
+            suffix = ("" if entry["optimization"] == 0 else ".opt-" + str(entry["optimization"]))
+            require(cache_name.name == source_name.stem + "." + request["cache_tag"] + suffix + ".pyc"
+                    and str(cache_name) not in seen, "cache mapping differs or repeats")
+            seen.add(str(cache_name))
+            source, source_seconds = read_bound(prefix / source_name, entry["source"], with_timestamp=True)
+            require(type(entry["source_mtime_seconds"]) is int and source_seconds == entry["source_mtime_seconds"],
+                    "compiler source timestamp conversion differs from its bound observation")
+            derived = compile_bytes(source, str(prefix / source_name),
+                source_seconds, entry["optimization"])
+            total += len(derived)
+            require(len(derived) <= 16 << 20 and total <= 512 << 20, "derived bytecode exceeds bound")
+            name = "%06d.derived.pyc" % index
+            fd = os.open(name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                         0o600, dir_fd=output)
+            try:
+                view = memoryview(derived)
+                while view:
+                    written = os.write(fd, view)
+                    require(written > 0, "short derived bytecode write")
+                    view = view[written:]
+                os.fsync(fd)
+                os.fchmod(fd, 0o444)
+                observed = identity(os.fstat(fd))
+                require(observed == identity(os.stat(name, dir_fd=output, follow_symlinks=False)),
+                        "derived bytecode path changed")
+            finally:
+                os.close(fd)
+            rows.append({"cache_path": entry["cache_path"], "source_path": entry["source_path"],
+                "optimization": entry["optimization"], "source_sha256": entry["source"]["sha256"],
+                "source_mtime_seconds": source_seconds,
+                "output_name": name, "derived": {"kind": "file", "identity": observed,
+                "bytes": len(derived), "sha256": hashlib.sha256(derived).hexdigest()}})
+        read_bound(executable, request["executable_identity"])
+        check_output()
+        require(set(os.listdir(output)) == {row["output_name"] for row in rows}, "cache output membership differs")
+        result = {"schema": request["schema"], "request_sha256": hashlib.sha256(raw_request).hexdigest(),
+            "executable_identity": request["executable_identity"], "version": sys.version,
+            "cache_tag": sys.implementation.cache_tag, "magic_hex": importlib.util.MAGIC_NUMBER.hex(),
+            "files": rows, "compiler_executed_generated_code": False, "derived_bytes": total}
+        encoded = canonical(result)
+        require(len(encoded) <= 16 << 20, "cache receipt exceeds bound")
+        sys.stdout.buffer.write(encoded + b"\n")
+    finally:
+        os.close(output)
+if __name__ == "__main__":
+    run()
+'''
+
+
+def replace_timestamp_cache(path, before, derived, deadline):
+    """Replace only one pre-admitted cache body on its original private inode."""
+    require(type(derived) is bytes and 16 < len(derived) <= CACHE_FILE_LIMIT,
+            "derived bytecode is not a bounded complete output")
+    parent = DirectoryBinding(path.parent)
+    fd = write_fd = None
+    try:
+        require(stat.S_IMODE(before["identity"]["st_mode"]) == 0o444,
+                "cache target must be protected non-executable data")
+        original = cache_bound_bytes(path, before, deadline)
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                     dir_fd=parent.fd)
+        require(identity(os.fstat(fd)) == before["identity"], "cache target changed before derivation")
+        os.fchmod(fd, 0o644)
+        try:
+            write_fd = os.open(path.name, os.O_WRONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                               dir_fd=parent.fd)
+            current = identity(os.fstat(fd))
+            require(current == identity(os.fstat(write_fd))
+                    == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False))
+                    and all(current[key] == before["identity"][key]
+                            for key in ("st_dev", "st_ino", "st_uid", "st_gid", "st_nlink", "st_size"))
+                    and stat.S_IMODE(current["st_mode"]) == 0o644,
+                    "cache target object changed before write")
+            view = memoryview(derived)
+            while view:
+                deadline.remaining()
+                written = os.write(write_fd, view)
+                require(written > 0, "short private cache write")
+                view = view[written:]
+            os.ftruncate(write_fd, len(derived))
+            os.utime(write_fd, ns=(os.fstat(fd).st_atime_ns, before["identity"]["st_mtime_ns"]))
+            os.fsync(write_fd)
+        finally:
+            os.fchmod(fd, 0o444)
+            if write_fd is not None:
+                os.close(write_fd)
+                write_fd = None
+        after = identity(os.fstat(fd))
+        require(all(after[key] == before["identity"][key]
+                    for key in ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink", "st_mtime_ns")),
+                "cache derivation changed an undeclared file property")
+        row = {"kind": "file", "identity": after, "bytes": len(derived),
+               "sha256": hashlib.sha256(derived).hexdigest()}
+        require(cache_bound_bytes(path, row, deadline) == derived, "cache derivation readback differs")
+        parent.check()
+        return original, row
+    finally:
+        if write_fd is not None:
+            os.close(write_fd)
+        if fd is not None:
+            os.close(fd)
+        parent.close()
+
+
+def retain_original_cache(path, raw, deadline):
+    """Keep and read back the original body before any private cache write."""
+    parent = DirectoryBinding(path.parent)
+    fd = None
+    try:
+        require(type(raw) is bytes and 16 <= len(raw) <= CACHE_FILE_LIMIT,
+                "original cache evidence is not bounded")
+        fd = os.open(path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                     0o600, dir_fd=parent.fd)
+        view = memoryview(raw)
+        while view:
+            deadline.remaining()
+            written = os.write(fd, view)
+            require(written > 0, "short original cache evidence write")
+            view = view[written:]
+        os.fsync(fd)
+        os.fchmod(fd, 0o444)
+        observed = identity(os.fstat(fd))
+        require(observed == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                "original cache evidence path changed")
+        row = {"kind": "file", "identity": observed, "bytes": len(raw),
+               "sha256": hashlib.sha256(raw).hexdigest()}
+        require(cache_bound_bytes(path, row, deadline) == raw, "original cache evidence readback differs")
+        parent.check()
+        return row
+    finally:
+        if fd is not None:
+            os.close(fd)
+        parent.close()
+
+
+def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
+    """Recompile an exact stale-cache whitelist using the bound private Python."""
+    plan = timestamp_cache_plan(prefix, old, new, deadline)
+    owner = DirectoryBinding(output)
+    staging = output / "timestamp-cache-files"
+    binding = None
+    try:
+        binding = DirectoryBinding(staging, fd=owner.mkdir(staging.name))
+        request = {key: plan[key] for key in ("schema", "cache_tag", "magic_hex", "files")}
+        request.update(prefix=str(prefix), executable=str(selected),
+            executable_identity=new[str(selected.relative_to(prefix))], version=sys.version,
+            staging=str(staging), staging_identity=binding.before)
+        raw = canonical(request) + b"\n"
+        require(len(raw) <= CACHE_REQUEST_LIMIT, "timestamp cache request bound exceeded")
+        write_new(output / "timestamp-cache-plan.json", canonical(plan) + b"\n")
+        write_new(output / "timestamp-cache-request.json", raw)
+        command = [str(selected), "-I", "-S", "-B", "-c", CACHE_COMPILER]
+        environment = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+        started = time.monotonic()
+        try:
+            result = subprocess.run(command, input=raw, cwd=output / "empty-cwd", env=environment,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=deadline.remaining())
+        except subprocess.TimeoutExpired as exc:
+            write_new(output / "timestamp-cache-compiler.stdout", exc.stdout or b"")
+            write_new(output / "timestamp-cache-compiler.stderr", exc.stderr or b"")
+            write_new(output / "timestamp-cache-compiler.process.json", canonical({"returncode": None,
+                "timeout": True, "elapsed_seconds": time.monotonic() - started,
+                "argv_prefix": command[:-1], "compiler_sha256": hashlib.sha256(CACHE_COMPILER.encode()).hexdigest(),
+                "environment": environment}) + b"\n")
+            raise
+        write_new(output / "timestamp-cache-compiler.stdout", result.stdout)
+        write_new(output / "timestamp-cache-compiler.stderr", result.stderr)
+        write_new(output / "timestamp-cache-compiler.process.json", canonical({"returncode": result.returncode,
+            "timeout": False, "elapsed_seconds": time.monotonic() - started,
+            "argv_prefix": command[:-1], "compiler_sha256": hashlib.sha256(CACHE_COMPILER.encode()).hexdigest(),
+            "environment": environment}) + b"\n")
+        require(result.returncode == 0 and len(result.stdout) <= CACHE_REQUEST_LIMIT,
+                "bound timestamp cache compiler failed or exceeded receipt bound")
+        observed = json.loads(result.stdout)
+        require(set(observed) == {"schema", "request_sha256", "executable_identity", "version", "cache_tag",
+                "magic_hex", "files", "compiler_executed_generated_code", "derived_bytes"}
+                and observed["schema"] == CACHE_SCHEMA
+                and observed["request_sha256"] == hashlib.sha256(raw).hexdigest()
+                and all(observed[key] == request[key] for key in
+                    ("executable_identity", "version", "cache_tag", "magic_hex"))
+                and observed["compiler_executed_generated_code"] is False
+                and type(observed["derived_bytes"]) is int and 0 <= observed["derived_bytes"] <= CACHE_TOTAL_LIMIT
+                and type(observed["files"]) is list and len(observed["files"]) == len(plan["files"]),
+                "timestamp compiler receipt is not bound to its exact request")
+        require(set(os.listdir(binding.fd)) == {"%06d.derived.pyc" % i for i in range(len(plan["files"]))},
+                "timestamp compiler output whitelist differs")
+        total, originals = 0, []
+        # Validate every generated output and source before making any cache writable.
+        for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
+            require(set(row) == {"cache_path", "source_path", "optimization", "source_sha256", "output_name", "derived", "source_mtime_seconds"}
+                    and type(row["optimization"]) is int and type(row["source_mtime_seconds"]) is int
+                    and all(row[key] == expected[key] for key in
+                        ("cache_path", "source_path", "optimization", "source_mtime_seconds"))
+                    and row["source_sha256"] == expected["source"]["sha256"]
+                    and row["output_name"] == "%06d.derived.pyc" % index,
+                    "timestamp compiler output mapping differs")
+            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline)
+            header = bytes.fromhex(plan["magic_hex"]) + struct.pack("<III", 0,
+                expected["source_mtime_seconds"] & 0xffffffff,
+                expected["source"]["bytes"])
+            require(len(data) > 16 and data[:16] == header, "generated timestamp header does not match source")
+            cache_bound_bytes(prefix / expected["source_path"], expected["source"], deadline)
+            original = cache_bound_bytes(prefix / expected["cache_path"], expected["original"], deadline)
+            originals.append(retain_original_cache(staging / ("%06d.original.pyc" % index), original, deadline))
+            total += len(data)
+        require(total == observed["derived_bytes"], "derived timestamp byte total differs")
+        bindings = []
+        for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
+            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline)
+            saved = cache_bound_bytes(staging / ("%06d.original.pyc" % index), originals[index], deadline)
+            original, after = replace_timestamp_cache(prefix / expected["cache_path"], expected["original"], data, deadline)
+            require(original == saved, "applied cache original differs from retained evidence")
+            new[expected["cache_path"]] = after
+            bindings.append({"cache_path": expected["cache_path"], "source_path": expected["source_path"],
+                "optimization": expected["optimization"], "source": expected["source"],
+                "source_mtime_seconds": expected["source_mtime_seconds"],
+                "original": expected["original"], "derived": after, "staged_derived": row["derived"],
+                "staged_original": originals[index]})
+        binding.check()
+        owner.check()
+        receipt = {"schema": CACHE_SCHEMA, "status": "DERIVED", "cache_tag": plan["cache_tag"],
+            "magic_hex": plan["magic_hex"], "request_sha256": hashlib.sha256(raw).hexdigest(),
+            "compiler_sha256": hashlib.sha256(CACHE_COMPILER.encode()).hexdigest(),
+            "files": bindings, "retained": plan["retained"], "derived_bytes": total,
+            "source_prefix_modified": False, "compiler_executed_generated_code": False,
+            "installed_MCP_verified": False, "preparation_budget_seconds": BUDGET_SECONDS}
+        write_new(output / "timestamp-cache-derivation.json", canonical(receipt) + b"\n")
+        return receipt
+    finally:
+        if binding is not None:
+            binding.close()
+        owner.close()
+
+
 def probe(executable, prefix, output, label, deadline):
     command = [str(executable), "-I", "-S", "-B", "-c", PROBE]
     environment = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
@@ -793,7 +1226,10 @@ def compare_probes(source, destination, source_root, destination_root, loader_de
             require(old[name] == new[name], "external system dependency changed between probes")
 
 
-def prepare(output):
+def prepare(output, *, derive_timestamp_pyc=False):
+    require(type(derive_timestamp_pyc) is bool, "timestamp cache derivation selection must be boolean")
+    require(not derive_timestamp_pyc or (sys.flags.isolated == 1 and sys.dont_write_bytecode is True),
+            "timestamp cache derivation requires the preparer itself to run with -I -B")
     deadline = Deadline()
     output = Path(output).absolute()
     parent = DirectoryBinding(output.parent)
@@ -825,6 +1261,12 @@ def prepare(output):
                       if original_probe["shared_libpython"] == 1 else None)
         private_probe = probe(selected, destination, output, "private-probe", deadline)
         compare_probes(original_probe, private_probe, source, destination, derivation)
+        private_probe_before_cache_derivation = private_probe
+        cache_derivation = None
+        if derive_timestamp_pyc:
+            cache_derivation = derive_timestamp_caches(selected, destination, old, new, output, deadline)
+            private_probe = probe(selected, destination, output, "private-derived-cache-probe", deadline)
+            compare_probes(original_probe, private_probe, source, destination, derivation)
         owned.check()
         parent.check()
         require(old == inventory(source, deadline), "source prefix changed during probes")
@@ -844,6 +1286,12 @@ def prepare(output):
             probe_source_sha256=hashlib.sha256(PROBE.encode()).hexdigest(),
             scope="protected private Python with an explicitly bound loader-string derivation when required; "
                   "all other executable/library bytes unchanged; original installed-MCP gate still required")
+        if derive_timestamp_pyc:
+            report["timestamp_cache_derivation"] = cache_derivation
+            report["private_probe_before_cache_derivation"] = private_probe_before_cache_derivation
+            report["scope"] = (
+                "protected private Python with separately declared loader and timestamp-bytecode derivations; "
+                "original Python source and native-library bytes unchanged; installed-MCP gate still required")
     except BaseException as exc:
         report["error"] = {"type": type(exc).__name__, "message": str(exc)}
         raise
@@ -864,8 +1312,10 @@ def prepare(output):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--derive-timestamp-pyc", action="store_true",
+        help="explicitly recompile existing stale mapped timestamp caches inside the same 120-second preparation")
     args = parser.parse_args(argv)
-    value = prepare(args.output)
+    value = prepare(args.output, derive_timestamp_pyc=args.derive_timestamp_pyc)
     print(json.dumps({key: value[key] for key in ("schema", "status", "selected_executable", "elapsed_seconds")}, sort_keys=True))
     return 0
 
