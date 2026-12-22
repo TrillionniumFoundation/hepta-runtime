@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`e199c04953fab277c8ce7cb98d106d4b0011d196`. This exact source contains the default 451,075-byte catalog
+`f9885db8c7fd729f8546391291c6729f9c67681d`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -18,16 +18,28 @@ revision require their own cold, installed, MCP, consumer and platform results.
 The catalog and the declared backend/proof permissions are unchanged by this
 source selection.
 
-The current fixed source is the real merge of native provenance source
-`87cf612932e1e8e672a42fd3cf184d7920840994` and reviewed main
-`0654f038c541af17b8c60b4d30718042738a4faf`, with tree
-`5c329d6eaffda5a6a64ae98193b83d15a641aba8`. It preserves the author-contract
-repair, native parser/renderer custody and main checked-release behavior.
+The current fixed source is the real merge of returned-loan source-position
+repair `476755cab7484da97110789f96210296bdf37177` and reviewed main
+`3ecfa7ea5a0782b58e96f276c9393d80ebbe29f2`, with tree
+`d291fc8184f2c09caddc82dc46989840a425610e`. It preserves the earlier native
+provenance and checked-release behavior, complete source-position records for
+escaped returned-loan names and null entries, and current machine-source-map
+controls. The preceding pair `e199c04953fab277c8ce7cb98d106d4b0011d196`
+retains its own original cold, formal and MCP results.
+
 `config/hia-source-pair.json` binds the exact catalog, registry, support document
-and actual default Worker discovery for this source. The checked-release and
+and actual default Worker discovery for this source. The catalog and deployment
+contract are checked against the full clean source. The checked-release and
 module-core gates remain present. This source and the combined Runtime tree
 require their own cold, native, installed and MCP qualification; source pairing
 and the finite source controls do not transfer any earlier execution result.
+
+This Runtime candidate includes protected task-private Python preparation,
+bounded retention of original ARM business and terminal journals, and typed
+in-process reuse of an already validated initial terminal observation. The final
+owner lookup and every original output-page check remain mandatory. Original
+component and workflow budgets, complete refusal controls and separately pinned
+ARM/Worker target domains remain unchanged.
 
 The earlier ordinary pair selected Hepta
 `caed8dc247bd7af3943b78271f65499e1f2dd053`. Its original outcomes remain

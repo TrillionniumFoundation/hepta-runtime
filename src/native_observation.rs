@@ -89,6 +89,72 @@ impl NativeTerminalOutput {
 	}
 }
 
+/// A single initial terminal observation, issued only by an actual owner lookup.
+/// This is deliberately neither cloneable nor a wire type. It admits no output:
+/// consumption rechecks the full request and current host, reads every original
+/// page, and then obtains a new matching terminal publication from the owner.
+pub(crate) struct InitialTerminalObservation {
+	envelope: Value,
+	started: Instant,
+}
+
+pub(crate) struct NativeRequestObservation {
+	raw: String,
+	initial: Option<InitialTerminalObservation>,
+}
+
+impl NativeRequestObservation {
+	pub(crate) fn into_parts(self) -> (String, Option<InitialTerminalObservation>) {
+		(self.raw, self.initial)
+	}
+}
+
+/// Preserve the original owner response and retain its validated terminal
+/// observation for this in-process call. No arbitrary JSON can issue the token.
+pub(crate) async fn observe_request_with_initial_terminal(
+	original: ProcessStartParams,
+) -> Result<Option<NativeRequestObservation>> {
+	let host = original.host.clone();
+	observe_request_with_initial_terminal_with(
+		original,
+		|| runtime_config()?.host(&host),
+		super::observe_request,
+	)
+	.await
+}
+
+async fn observe_request_with_initial_terminal_with<'host, H, O, OF>(
+	original: ProcessStartParams,
+	configured: H,
+	observe: O,
+) -> Result<Option<NativeRequestObservation>>
+where
+	H: FnOnce() -> Result<&'host HostConfig> + Send,
+	O: FnOnce(ProcessStartParams) -> OF + Send,
+	OF: Future<Output = Result<Option<String>>> + Send,
+{
+	let started = Instant::now();
+	super::require_key(&original)?;
+	let Some(raw) = observe(original.clone()).await? else {
+		return Ok(None);
+	};
+	let initial = (|| -> Result<Option<InitialTerminalObservation>> {
+		let envelope: Value = serde_json::from_str(&raw)?;
+		validate_observation_envelope(&envelope)?;
+		let job_id = validate_job(&envelope, &original, configured()?)?;
+		if terminal_proof(&envelope["status"], &job_id)?.is_none() {
+			return Ok(None);
+		}
+		Ok(Some(InitialTerminalObservation { envelope, started }))
+	})()
+	.ok()
+	.flatten();
+	// An unconfirmed or invalid observation cannot issue a token. Preserve its
+	// exact response and the existing full-lookup path, including all refusals;
+	// this optional reuse must not turn raw status JSON into output authority.
+	Ok(Some(NativeRequestObservation { raw, initial }))
+}
+
 /// Observe and retain bounded complete output from the same request. No path
 /// here calls start_job, allocates a job, repairs or relaunches an unknown job.
 pub async fn observe_terminal_output(
@@ -98,6 +164,24 @@ pub async fn observe_terminal_output(
 	observe_terminal_output_with(
 		original,
 		max_output_bytes,
+		|| runtime_config()?.host(&original.host),
+		super::observe_request,
+		super::read,
+	)
+	.await
+}
+
+/// Consume an initial observation from this request's preceding native lookup.
+/// The final lookup is always fresh; this token is not a terminal-result cache.
+pub(crate) async fn observe_terminal_output_from_initial(
+	original: &ProcessStartParams,
+	max_output_bytes: usize,
+	initial: InitialTerminalObservation,
+) -> Result<Option<NativeTerminalOutput>> {
+	observe_terminal_output_with_initial(
+		original,
+		max_output_bytes,
+		Some(initial),
 		|| runtime_config()?.host(&original.host),
 		super::observe_request,
 		super::read,
@@ -121,7 +205,38 @@ where
 	R: Fn(ProcessReadParams) -> RF + Sync,
 	RF: Future<Output = Result<String>> + Send,
 {
-	let initial_started = Instant::now();
+	observe_terminal_output_with_initial(
+		original,
+		max_output_bytes,
+		None,
+		configured,
+		observe,
+		read,
+	)
+	.await
+}
+
+async fn observe_terminal_output_with_initial<'host, H, O, OF, R, RF>(
+	original: &ProcessStartParams,
+	max_output_bytes: usize,
+	initial: Option<InitialTerminalObservation>,
+	configured: H,
+	observe: O,
+	read: R,
+) -> Result<Option<NativeTerminalOutput>>
+where
+	H: FnOnce() -> Result<&'host HostConfig> + Send,
+	O: Fn(ProcessStartParams) -> OF + Sync,
+	OF: Future<Output = Result<Option<String>>> + Send,
+	R: Fn(ProcessReadParams) -> RF + Sync,
+	RF: Future<Output = Result<String>> + Send,
+{
+	// Include the actual preceding lookup and intervening validation in timing;
+	// reusing its result does not erase its cost from failure diagnostics.
+	let initial_started = initial
+		.as_ref()
+		.map(|initial| initial.started)
+		.unwrap_or_else(Instant::now);
 	let initial_fault = |stage, cause, source| {
 		let mut failure = Failure::new(stage, cause, source);
 		failure.elapsed = initial_started.elapsed();
@@ -137,14 +252,20 @@ where
 			anyhow!("native observation requires a nonzero output budget"),
 		));
 	}
-	let Some(raw) = observe(original.clone())
-		.await
-		.map_err(|error| initial_fault(Stage::InitialLookup, Cause::transport(&error), error))?
-	else {
-		return Ok(None);
+	let envelope: Value = match initial {
+		Some(initial) => initial.envelope,
+		None => {
+			let Some(raw) = observe(original.clone()).await.map_err(|error| {
+				initial_fault(Stage::InitialLookup, Cause::transport(&error), error)
+			})?
+			else {
+				return Ok(None);
+			};
+			serde_json::from_str(&raw).map_err(|error| {
+				initial_fault(Stage::InitialEnvelope, Cause::InvalidJson, error.into())
+			})?
+		}
 	};
-	let envelope: Value = serde_json::from_str(&raw)
-		.map_err(|error| initial_fault(Stage::InitialEnvelope, Cause::InvalidJson, error.into()))?;
 	validate_observation_envelope(&envelope)
 		.map_err(|error| initial_fault(Stage::InitialEnvelope, Cause::BindingMismatch, error))?;
 	let configured = configured()
@@ -285,6 +406,10 @@ where
 #[cfg(test)]
 #[path = "native_observation_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "native_observation_initial_tests.rs"]
+mod initial_tests;
 
 /// Cancel only the job resolved from this exact original request. This returns
 /// an acknowledgement; terminality still requires observe_terminal_output.

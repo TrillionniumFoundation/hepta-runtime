@@ -427,7 +427,8 @@ def validate_worker_binding(original, config, pins, owner, request_raw, process_
         "process_request_sha256": digest(process_raw), "worker_report_sha256": digest(report_raw)}
 
 
-def retain_original_worker(support, transport, config, original, pins, output, journal, label):
+def retain_original_worker(support, transport, config, original, pins, output, journal, label, *,
+                           terminal_tracker, calls):
     captured = support.retain_selected_worker_report(transport, config, original, pins, output, journal,
                                                     directory_name=label)
     owner = captured["owner"]
@@ -450,6 +451,11 @@ def retain_original_worker(support, transport, config, original, pins, output, j
     require(read_original(owner_path) == owner_raw and read_original(remote / "stdin.bin") == request_raw
             and read_original(remote / "request.json") == process_raw,
             "original owner or request changed during retention")
+    # The support helper already made this exact worker's public process_status
+    # request. Adopt it only after the original stdin, report and owner checks;
+    # the lane still rereads its complete owner inventory before and after reuse.
+    terminal_tracker.adopt_business_capture(config, pins, calls, original,
+                                           owner_path, owner_raw, captured["status"])
     return request_raw, report_raw, binding
 
 
@@ -522,7 +528,7 @@ def fixture_workload(fixture):
 
 
 def produce_fixture(support, session, transport, config, pins, selection, fixture, fixture_bytes,
-                    bundle, output, journal, *, progress, lane_index):
+                    bundle, output, journal, *, progress, lane_index, terminal_tracker):
     name = fixture["name"]
     progress.record("fixture_started", lane=lane_index, fixture=name)
     directory = output / name
@@ -573,11 +579,14 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     create_file(directory / "context-budget.json", wire(budget))
     create_file(directory / "original-business-calls.json", wire([import_call, admission_call, emission_call]))
     import_stdin, import_stdout, import_binding = retain_original_worker(
-        support, transport, config, import_call, pins, directory, journal, "import-worker")
+        support, transport, config, import_call, pins, directory, journal, "import-worker",
+        terminal_tracker=terminal_tracker, calls=session.client.records)
     _, _, admission_binding = retain_original_worker(
-        support, transport, config, admission_call, pins, directory, journal, "admission-worker")
+        support, transport, config, admission_call, pins, directory, journal, "admission-worker",
+        terminal_tracker=terminal_tracker, calls=session.client.records)
     emit_stdin, emit_stdout, emit_binding = retain_original_worker(
-        support, transport, config, emission_call, pins, directory, journal, "emit-worker")
+        support, transport, config, emission_call, pins, directory, journal, "emit-worker",
+        terminal_tracker=terminal_tracker, calls=session.client.records)
     require(len({row["owner_id"] for row in (import_binding, admission_binding, emit_binding)}) == 3,
             "three distinct original business requests lost their own workers")
     progress.record("business_workers_retained", lane=lane_index, fixture=name)
@@ -673,13 +682,41 @@ class LaneTerminalInventory:
                 continue
             status = support.generic_call(transport, "process_status",
                 {"host": "loopback", "job_id": ident}, journal)
-            require(status.get("job_id") == ident and status.get("state") == "succeeded"
-                    and type(status.get("exit_code")) is int and status["exit_code"] == 0
-                    and status.get("terminal_publication_confirmed") is True,
-                    "an original MCP worker has no confirmed successful terminal")
-            require(read_original(path) == raw, "original worker identity changed during final observation")
-            create_file(self.directory / (ident + ".json"), raw)
-            self.retained[ident] = (path, raw, deepcopy(status))
+            self._retain(ident, path, raw, status)
+
+    def _retain(self, ident, path, raw, status):
+        require(type(status) is dict and status.get("job_id") == ident
+                and status.get("state") == "succeeded"
+                and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                and status.get("terminal_publication_confirmed") is True,
+                "an original MCP worker has no confirmed successful terminal")
+        require(ident not in self.retained, "original terminal was already retained")
+        require(read_original(path) == raw, "original worker identity changed during final observation")
+        create_file(self.directory / (ident + ".json"), raw)
+        self.retained[ident] = (path, raw, deepcopy(status))
+
+    def adopt_business_capture(self, config, pins, calls, original, owner_path, owner_raw, status):
+        """Reuse only this lane's already validated original business capture.
+
+        The caller has just retained the actual public status response and fully
+        bound original stdin/report/owner bytes. This is no cross-run cache and
+        cannot supply observations for another request or controller.
+        """
+        require(wire(config) == self.config_raw and pins == self.pins,
+                "business capture lost its original lane or installation binding")
+        require(original in calls and original.get("tool") in
+                ("hia_candidate", "hia_verify", "hia_emit"),
+                "business capture is not an exact completed original lane request")
+        require(type(owner_raw) is bytes, "business capture omitted its original owner bytes")
+        owner = document(owner_raw)
+        require(type(owner) is dict and type(owner.get("id")) is str,
+                "business capture has no original owner identity")
+        ident = owner["id"]
+        snapshot = self.snapshot(calls)
+        require(ident in snapshot and snapshot[ident][:2] == (owner_path, owner_raw)
+                and owner.get("idempotency_key") in expected_owner_keys([original], config, pins),
+                "business capture differs from its exact original lane owner and request")
+        self._retain(ident, owner_path, owner_raw, status)
 
     def finish(self, calls):
         snapshot = self.snapshot(calls)
@@ -849,7 +886,7 @@ def produce_target(argv):
                         break
                     row, binding = produce_fixture(support, session, transport, lane_config, pins, selection,
                         fixture, fixture_bytes, bundle, lane_output, journal,
-                        progress=progress, lane_index=index)
+                        progress=progress, lane_index=index, terminal_tracker=terminal_trackers[index])
                     rows.append(row)
                     bindings.append(binding)
                     # Include original terminal-observation work in the shared

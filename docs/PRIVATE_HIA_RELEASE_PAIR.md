@@ -30,8 +30,8 @@ unlisted paths and any changed binary, and verifies the original complete source
 and build receipt. It uses the downloaded release binary for the original full
 ordinary MCP lifecycle. It never rebuilds a replacement binary after that gate.
 
-Hepta is fixed to `e199c04953fab277c8ce7cb98d106d4b0011d196`, tree
-`5c329d6eaffda5a6a64ae98193b83d15a641aba8`. The pair requires the exact current
+Hepta is fixed to `f9885db8c7fd729f8546391291c6729f9c67681d`, tree
+`d291fc8184f2c09caddc82dc46989840a425610e`. The pair requires the exact current
 catalog bytes, SHA-256
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 and the existing twelve-tool `hia_mcp_catalog.verify_native` contract. The current
@@ -156,6 +156,36 @@ new task-owned HOME/TMPDIR, no-bytecode selection, and offline/noninteractive pi
 settings with pip configuration disabled. It does not copy ambient CI tokens,
 Python paths, HIA selectors or package-index settings into its retained request.
 The original cold and ordinary MCP environment protocols remain unchanged.
+
+### Protected task-private Python prefix
+
+The release workflow observes the setup-python executable before preparation.
+Some supplied Python toolcache installations use a world-writable executable;
+the original installed-entry and packager `07022` checks still reject that file.
+`deploy/prepare_hia_private_python.py` copies the current complete standalone
+prefix into a new task-owned directory after installing the pinned qualification
+dependencies. It does not chmod the shared toolcache or modify host services.
+Files retain their bytes and executable distinction, with private modes `0555`
+or `0444` and directory mode `0500`. Internal relative links are retained;
+escaping, dangling, cyclic and special filesystem entries are refused. Owned
+output-parent descriptors remain bound to their original path, owner and mode.
+
+The additional preparation budget is fixed at 120 seconds. Complete source and
+copy inventories must remain unchanged across preparation. Original and copied
+interpreters each actually run `-I -S -B` without loader or Python environment
+overrides. The receipt binds their standard-library and module paths, actual
+`/proc/self/exe`, mapped device/inode identities, libpython bytes and external
+system-library identities. The latter remain part of the operating-system trust
+base. Absolute build-time strings or unrelated executable scripts in a copied
+prefix are not claimed to be generally relocatable; only the selected Python
+entry and observed dependency route are qualified by this preparation step.
+
+Job-local PATH selects the prepared prefix for the subsequent original gates.
+Their limits remain unchanged: release 90 minutes, pair 45 minutes, cold 180 + 3
+seconds, installation 60 + 3 seconds and the original MCP component budgets.
+Raw preparation observations and failures are retained separately. A `PREPARED`
+receipt, or passing the source controls, never sets `installed_MCP_verified`;
+the same-binary installed-MCP lifecycle must still actually complete.
 
 ## Evidence and failures
 
