@@ -226,17 +226,21 @@ fn fixture() -> Fixture {
 	};
 	let inventory_sha256 = hia_contract::sha256(&canonical_lf(&inventory).unwrap());
 	let catalog = hia_contract::CATALOG_BYTES.to_vec();
-	let source_profiles = [
-		Component::Artifact,
-		Component::Business,
-		Component::Carrier,
-		Component::Launcher,
-		Component::Request,
-		Component::Store,
-	]
-	.into_iter()
-	.map(|name| (name, source()))
-	.collect();
+	// Complete retained source labels with deliberately synthetic, unexecuted image/report bytes.
+	let domain = &EVIDENCE_SOURCE_DOMAINS[0];
+	let source_profiles = domain
+		.source_profiles
+		.iter()
+		.map(|(component, commit, tree)| {
+			(
+				*component,
+				GitSource {
+					commit: (*commit).into(),
+					tree: (*tree).into(),
+				},
+			)
+		})
+		.collect();
 	let mut subject = NativeReadSubjectV2 {
 		schema: SUBJECT_SCHEMA.into(),
 		profile: NativeReadProfileKind::WordOperatorSnapshotV2,
@@ -244,8 +248,14 @@ fn fixture() -> Fixture {
 		implementation: Implementation::NativeHiaRead,
 		target: TARGET.into(),
 		source: SourceBinding {
-			core: source(),
-			core_snapshot: hashed(b"synthetic-core-snapshot"),
+			core: GitSource {
+				commit: domain.core.0.into(),
+				tree: domain.core.1.into(),
+			},
+			core_snapshot: Digest {
+				bytes: domain.snapshot.0,
+				sha256: domain.snapshot.1.into(),
+			},
 			retained_b3: hashed(b"synthetic-compiler-pin"),
 			catalog: hashed(&catalog),
 			source_profiles,
@@ -998,4 +1008,152 @@ fn native_read_retained_entry_refuses_view_profile_and_entry_substitution() {
 	assert!(entry
 		.validate_retained_against(&f.subject, &profile, view)
 		.is_err());
+}
+
+fn select_fixture_evidence_domain(f: &mut Fixture, index: usize) {
+	let domain = &EVIDENCE_SOURCE_DOMAINS[index];
+	f.subject.source.core = GitSource {
+		commit: domain.core.0.into(),
+		tree: domain.core.1.into(),
+	};
+	f.subject.source.core_snapshot = Digest {
+		bytes: domain.snapshot.0,
+		sha256: domain.snapshot.1.into(),
+	};
+	f.subject.source.source_profiles = domain
+		.source_profiles
+		.iter()
+		.map(|(component, commit, tree)| {
+			(
+				*component,
+				GitSource {
+					commit: (*commit).into(),
+					tree: (*tree).into(),
+				},
+			)
+		})
+		.collect();
+	for (row, schema) in [
+		&mut f.subject.evidence.installation,
+		&mut f.subject.evidence.capsule,
+		&mut f.subject.evidence.ordinary_read,
+	]
+	.into_iter()
+	.zip(domain.schemas)
+	{
+		row.schema = schema.into();
+	}
+	rebind_files(f);
+}
+
+#[test]
+fn native_read_admits_only_two_complete_evidence_domains_as_data() {
+	for index in 0..2 {
+		let mut f = fixture();
+		select_fixture_evidence_domain(&mut f, index);
+		f.subject.validate().unwrap();
+		let encoded = raw(&f.subject);
+		assert_eq!(
+			NativeReadSubjectV2::parse(&encoded, &hia_contract::sha256(encoded.as_bytes()))
+				.unwrap(),
+			f.subject
+		);
+		f.subject.entry_contract(&f.profile).unwrap();
+		assert_eq!(f.subject.installation.inventory.files.len(), 27);
+		assert_eq!(f.subject.roles.len(), 19);
+		assert_eq!(f.subject.limits, ReadLimits::original());
+	}
+}
+
+#[test]
+fn native_read_refuses_cross_domain_schema_tuples_after_complete_rebinding() {
+	for source_domain in 0..2 {
+		for mask in 0u8..8 {
+			let mut f = fixture();
+			select_fixture_evidence_domain(&mut f, source_domain);
+			for (index, row) in [
+				&mut f.subject.evidence.installation,
+				&mut f.subject.evidence.capsule,
+				&mut f.subject.evidence.ordinary_read,
+			]
+			.into_iter()
+			.enumerate()
+			{
+				row.schema =
+					EVIDENCE_SOURCE_DOMAINS[usize::from((mask >> index) & 1)].schemas[index].into();
+			}
+			rebind_files(&mut f);
+			assert_eq!(
+				f.subject.validate().is_ok(),
+				mask == if source_domain == 0 { 0 } else { 7 }
+			);
+		}
+	}
+	for index in 0..3 {
+		for spelling in [
+			"hepta.hia.core82624-word-read-worker.v99",
+			"",
+			"hepta.hia.native-worker-install.v1",
+		] {
+			let mut f = fixture();
+			select_fixture_evidence_domain(&mut f, 1);
+			let mut rows = [
+				&mut f.subject.evidence.installation,
+				&mut f.subject.evidence.capsule,
+				&mut f.subject.evidence.ordinary_read,
+			];
+			rows[index].schema = spelling.into();
+			rebind_files(&mut f);
+			assert!(f.subject.validate().is_err());
+		}
+	}
+}
+
+#[test]
+fn native_read_refuses_relabelled_core_snapshot_and_component_producers() {
+	for index in 0..2 {
+		let other = &EVIDENCE_SOURCE_DOMAINS[1 - index];
+		for field in 0..10 {
+			let mut f = fixture();
+			select_fixture_evidence_domain(&mut f, index);
+			match field {
+				0 => f.subject.source.core.commit = other.core.0.into(),
+				1 => f.subject.source.core.tree = other.core.1.into(),
+				2 => f.subject.source.core_snapshot.bytes = other.snapshot.0,
+				3 => f.subject.source.core_snapshot.sha256 = other.snapshot.1.into(),
+				value => {
+					let (component, commit, tree) = other.source_profiles[value - 4];
+					f.subject.source.source_profiles.insert(
+						component,
+						GitSource {
+							commit: commit.into(),
+							tree: tree.into(),
+						},
+					);
+				}
+			}
+			rebind_files(&mut f);
+			assert!(f.subject.validate().is_err());
+		}
+	}
+}
+
+#[test]
+fn native_read_new_domain_keeps_original_shape_limits_and_identity_checks() {
+	for field in 0..5 {
+		let mut f = fixture();
+		select_fixture_evidence_domain(&mut f, 1);
+		match field {
+			0 => {
+				f.subject.installation.inventory.files.pop();
+			}
+			1 => {
+				f.subject.roles.pop();
+			}
+			2 => f.subject.limits.cleanup_seconds += 1,
+			3 => f.subject.identity.worker_sha256 = "e".repeat(64),
+			_ => f.subject.evidence.ordinary_read.report.mode = 0o644,
+		}
+		assert!(f.subject.validate().is_err());
+	}
 }

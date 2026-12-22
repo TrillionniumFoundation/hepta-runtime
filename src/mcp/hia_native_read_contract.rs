@@ -186,6 +186,132 @@ pub(crate) struct SourceBinding {
 	pub source_profiles: BTreeMap<Component, GitSource>,
 }
 
+/// Closed provenance domains; admission of these data does not grant execution.
+/// Actual report profiles, authors, owners and calls remain checked from captured bytes.
+struct EvidenceSourceDomain {
+	schemas: [&'static str; 3],
+	core: (&'static str, &'static str),
+	snapshot: (u64, &'static str),
+	source_profiles: [(Component, &'static str, &'static str); 6],
+}
+
+static EVIDENCE_SOURCE_DOMAINS: [EvidenceSourceDomain; 2] = [
+	EvidenceSourceDomain {
+		schemas: [
+			"hepta.hia.c245-word-read-set-install-development.v1",
+			"hepta.hia.c245-native-word-read-capsule.v1",
+			"hepta.hia.c245-word-read-worker-development.v1",
+		],
+		core: (
+			"c245535dbccdc304c5076f36157d069c8d9952cf",
+			"8ac44bc4ca4cffba97bae50fc0190a9b3bfaa3ac",
+		),
+		snapshot: (
+			738699,
+			"1caa84202467efde6e876d5fe3847ac5f0dc9f42cdef378b0e6f33a956116291",
+		),
+		source_profiles: [
+			(
+				Component::Artifact,
+				"465c8fef592ab19ceb5cc4c3dd5a135b5fcf69e6",
+				"89a4746a4148c9d766c86fc7d752a8cc04a9d8af",
+			),
+			(
+				Component::Business,
+				"1c9de0dd077c404d4e1d31ba012d41569ae504d2",
+				"cec0780a75dd08e0e66c0f633b3b2991942420e5",
+			),
+			(
+				Component::Carrier,
+				"465c8fef592ab19ceb5cc4c3dd5a135b5fcf69e6",
+				"89a4746a4148c9d766c86fc7d752a8cc04a9d8af",
+			),
+			(
+				Component::Launcher,
+				"57d4dae7d874cc095a3a786f4e41c61f6ddfa98e",
+				"15fc3ef32307d49eeffe817f842b7b0e7c767d65",
+			),
+			(
+				Component::Request,
+				"8ba0b294f75415a160ab7dfd623f2f5398d9e28a",
+				"049c50c198549be4ea7924f6d9468d66ec10da44",
+			),
+			(
+				Component::Store,
+				"029e4d3af1c75b5b24e3f7898e78f39fe1818b26",
+				"0cce632338474bf7162810a52072d62d814dabda",
+			),
+		],
+	},
+	EvidenceSourceDomain {
+		schemas: [
+			"hepta.hia.core82624-word-read-set-install-development.v1",
+			"hepta.hia.core82624-native-word-read-capsule.v1",
+			"hepta.hia.core82624-word-read-worker-development.v1",
+		],
+		core: (
+			"82624c4070a947982595e49b49d1a428675f6dd0",
+			"d1ad8a28295df6368492e01a6e08bb251c6fe998",
+		),
+		snapshot: (
+			788011,
+			"624a42ff4f5e29836628f198a008e314c5d16b8503e941f418e6ecd15250760c",
+		),
+		source_profiles: [
+			(
+				Component::Artifact,
+				"dd414ac33e2d2461da93e7da83f19711899731a8",
+				"466df4afd3e66ba4c31be3fe180c4c3d61a88dba",
+			),
+			(
+				Component::Business,
+				"8602d05305aeabbf35fc09b37a60ab1278262a18",
+				"4870551ce7027427c9b14b52c6ed277684c894ba",
+			),
+			(
+				Component::Carrier,
+				"dd414ac33e2d2461da93e7da83f19711899731a8",
+				"466df4afd3e66ba4c31be3fe180c4c3d61a88dba",
+			),
+			(
+				Component::Launcher,
+				"cecbfa8e0200979c5e14d5515ca597df6f4fec66",
+				"28a98612d97135204f8331bec08262c843544e83",
+			),
+			(
+				Component::Request,
+				"be1034f2eec1097b224a3450b2e6236c25cf0cd3",
+				"29762a02bd7d74723dbc6544ffc236148709a8dd",
+			),
+			(
+				Component::Store,
+				"95edccf1cd7c0ee8a09e188ae600327fb539632d",
+				"e844f60e63782c52010317e702b7fc8bd9926534",
+			),
+		],
+	},
+];
+
+fn evidence_source_domain_matches(source: &SourceBinding, schemas: [&str; 3]) -> bool {
+	EVIDENCE_SOURCE_DOMAINS.iter().any(|domain| {
+		schemas == domain.schemas
+			&& source.core.commit == domain.core.0
+			&& source.core.tree == domain.core.1
+			&& source.core_snapshot.bytes == domain.snapshot.0
+			&& source.core_snapshot.sha256 == domain.snapshot.1
+			&& source.source_profiles.len() == domain.source_profiles.len()
+			&& domain
+				.source_profiles
+				.iter()
+				.all(|(component, commit, tree)| {
+					source
+						.source_profiles
+						.get(component)
+						.is_some_and(|actual| actual.commit == *commit && actual.tree == *tree)
+				})
+	})
+}
+
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct FileRow {
@@ -696,23 +822,14 @@ impl NativeReadSubjectV2 {
 			bail!("native Read launcher platform or complete authority extent differs");
 		}
 		let evidence = [
-			(
-				&self.evidence.installation,
-				"hepta.hia.c245-word-read-set-install-development.v1",
-			),
-			(
-				&self.evidence.capsule,
-				"hepta.hia.c245-native-word-read-capsule.v1",
-			),
-			(
-				&self.evidence.ordinary_read,
-				"hepta.hia.c245-word-read-worker-development.v1",
-			),
+			&self.evidence.installation,
+			&self.evidence.capsule,
+			&self.evidence.ordinary_read,
 		];
-		for (row, schema) in evidence {
-			if row.schema != schema {
-				bail!("native Read provenance schema differs");
-			}
+		if !evidence_source_domain_matches(&self.source, evidence.map(|row| row.schema.as_str())) {
+			bail!("native Read provenance source domain differs");
+		}
+		for row in evidence {
 			git(&row.producer)?;
 			external(&row.report, MAX_EVIDENCE_BYTES)?;
 		}
