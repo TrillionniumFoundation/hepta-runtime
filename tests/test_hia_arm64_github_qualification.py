@@ -107,6 +107,46 @@ class SourceControls(unittest.TestCase):
                 route.source_snapshot(self.root, expected)
 
 
+class SourceContractControls(unittest.TestCase):
+    def snapshots(self):
+        # Metadata-only source-pair controls; complete real Git bytes are checked
+        # separately by source_snapshot and by the hosted qualification.
+        return [(pair()["sources"][name], {
+            path: {"sha256": pin} for path, pin in route.PINS[name].items()
+        }) for name in ("runtime", "hepta")]
+
+    def test_checked_in_runtime_dependencies_match_reviewed_pins(self):
+        # A shared helper update must not silently strand the ARM lane before
+        # its original cold/MCP/target execution gates, as the 80c run did.
+        for path, pin in route.PINS["runtime"].items():
+            with self.subTest(path=path):
+                self.assertEqual(route.digest((route.ROOT / path).read_bytes()), pin)
+
+    def test_missing_or_changed_dependency_refuses_before_catalog_admission(self):
+        for index, name in enumerate(("runtime", "hepta")):
+            for path in route.PINS[name]:
+                for missing in (False, True):
+                    with self.subTest(source=name, path=path, missing=missing):
+                        snapshots = self.snapshots()
+                        if missing:
+                            del snapshots[index][1][path]
+                        else:
+                            snapshots[index][1][path]["sha256"] = "0" * 64
+                        with patch.object(route, "source_snapshot", side_effect=snapshots), \
+                                patch.object(route, "ordinary") as catalog:
+                            with self.assertRaisesRegex(RuntimeError,
+                                    "original producer/consumer contract source changed: " + name):
+                                route.source_pair(Path("/metadata-runtime"),
+                                                  Path("/metadata-hepta"), "a" * 40)
+                            catalog.assert_not_called()
+
+    def test_matched_dependencies_still_require_the_identical_catalog(self):
+        with patch.object(route, "source_snapshot", side_effect=self.snapshots()), \
+                patch.object(route, "ordinary", side_effect=(b"left", b"right")):
+            with self.assertRaisesRegex(RuntimeError, "catalog pair differs"):
+                route.source_pair(Path("/metadata-runtime"), Path("/metadata-hepta"), "a" * 40)
+
+
 class TransferControls(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

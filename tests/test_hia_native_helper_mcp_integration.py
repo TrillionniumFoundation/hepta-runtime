@@ -4024,6 +4024,170 @@ class NativeAssemblyCoreControls(unittest.TestCase):
             self.assertEqual(wrong["hia_worker"][field], config["hia_worker"][field])
 
 
+class NativeAssemblyRendererControls(unittest.TestCase):
+    save = NativeAssemblyCoreControls.save
+
+    def setUp(self):
+        # Reuse only the custody fixture, never its parser tests or any image execution.
+        NativeAssemblyCoreControls.setUp(self)
+        self.source += b"distinct renderer source fixture\n"
+        self.image += b"distinct renderer image fixture\n"
+        self.image_path.write_bytes(self.image)
+        self.source_manifest[integration.NATIVE_ASSEMBLY_RENDERER_SOURCE] = sha256(self.source).hexdigest()
+        self.manifest.update(schema="hepta.hia.assembly-renderer-native.v1",
+            source_sha256=sha256(self.source).hexdigest(), image_sha256=sha256(self.image).hexdigest())
+        self.build.update(schema="hepta.hia.assembly-renderer-build.v1",
+            hia_primitive_Core_assembly_presentation=True,
+            hia_assembly_Core_representation_frontend=False, hia_original_source_position_records=False)
+        self.build["native_compile_receipt"].update(core_u32=len(self.image),
+            input_sha256=self.manifest["source_sha256"], input_bytes=len(self.source),
+            produced_bytes=len(self.image), produced_sha256=self.manifest["image_sha256"])
+        self.save()
+
+    def inspect(self):
+        return integration.inspect_native_assembly_renderer(self.directory,
+            compiler_sha256="a" * 64, cold_report_sha256="b" * 64,
+            cold_profile="fixture-cold-profile", source_manifest=self.source_manifest,
+            source_bytes=self.source)
+
+    def test_renderer_keeps_its_distinct_source_schema_and_complete_cold_owner(self):
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no execution")):
+            result = self.inspect()
+        self.assertEqual(result["selector"], integration.NATIVE_ASSEMBLY_RENDERER_SELECTOR)
+        self.assertEqual(result["image_sha256"], sha256(self.image).hexdigest())
+        original = copy.deepcopy(self.manifest)
+        for field, value in (("schema", "hepta.hia.assembly-core-native.v1"),
+                             ("source_sha256", self.source_manifest[integration.NATIVE_ASSEMBLY_SOURCE]),
+                             ("compiler_sha256", "f" * 64), ("image_path", "../outside.bin"),
+                             ("image_sha256", "f" * 64)):
+            with self.subTest(field=field):
+                self.manifest = {**original, field: value}
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+
+    def test_renderer_receipt_cannot_claim_parser_positions_or_weaken_cold_scope(self):
+        original = copy.deepcopy(self.build)
+        for field, value in (("source_manifest", {}), ("cold_report_sha256", "f" * 64),
+                             ("profile", "other"), ("status", "FAILED"),
+                             ("hia_primitive_Core_assembly_presentation", False),
+                             ("hia_assembly_Core_representation_frontend", True),
+                             ("hia_original_source_position_records", True),
+                             ("hia_original_source_position_records", 0),
+                             ("production_activated", True),
+                             ("all_input_equivalence_proved", True),
+                             ("whole_stack_rewritten_in_hia", True)):
+            with self.subTest(field=field, value=value):
+                self.build = {**copy.deepcopy(original), field: value}
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+
+    def test_renderer_original_machine_bytes_and_native_compile_receipt_are_required(self):
+        self.image_path.write_bytes(self.image + b"changed")
+        with self.assertRaisesRegex(RuntimeError, "image differs"):
+            self.inspect()
+        self.image_path.write_bytes(self.image)
+        original = copy.deepcopy(self.build)
+        for field, value in (("abi_status", False), ("core_u32", True),
+                             ("input_bytes", len(self.source) - 1), ("source_unchanged", False),
+                             ("forbidden_compiler_modules_loaded", ["hosted.compiler"]),
+                             ("produced_sha256", "f" * 64), ("artifact_sha256", "f" * 64),
+                             ("produced_image", str(self.root / "other.bin"))):
+            with self.subTest(field=field):
+                self.build = copy.deepcopy(original)
+                self.build["native_compile_receipt"][field] = value
+                self.save()
+                with self.assertRaises(RuntimeError):
+                    self.inspect()
+
+    def test_dual_discovery_binds_both_images_and_retains_hosted_position_json(self):
+        renderer = self.inspect()
+        parser = {"source_sha256": "c" * 64, "image_sha256": "d" * 64, "manifest_sha256": "e" * 64}
+        binding = {key: renderer[key] for key in parser}
+        frontend = {"assembly_parser_owner": "hia-native", "assembly_source_positions_owner": "hia-native",
+            "assembly_position_presentation_owner": "hosted-python", "native_assembly_core_selected": True,
+            "native_stdio_frontend_selected": False, "native_assembly_binding": parser,
+            "assembly_renderer_owner": "hia-native", "native_assembly_renderer_selected": True,
+            "native_assembly_renderer_binding": binding}
+        manifest = {"selected_capabilities": {"frontend": frontend}}
+        self.assertEqual(integration.validate_native_assembly_discovery(manifest, parser, renderer), frontend)
+        for field, value in (("assembly_renderer_owner", "hosted-python"),
+                             ("native_assembly_renderer_selected", False),
+                             ("native_assembly_renderer_selected", 1),
+                             ("native_assembly_renderer_binding", parser),
+                             ("native_assembly_renderer_binding", {**binding, "image_sha256": "f" * 64}),
+                             ("assembly_position_presentation_owner", "hia-native")):
+            changed = copy.deepcopy(manifest)
+            changed["selected_capabilities"]["frontend"][field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.validate_native_assembly_discovery(changed, parser, renderer)
+
+    def test_wrong_renderer_control_keeps_the_parser_and_every_original_unchanged(self):
+        renderer = self.inspect()
+        bundle = self.root / "bundle.json"
+        helpers = [{"selector": integration.NATIVE_ASSEMBLY_SELECTOR,
+                    "manifest_path": "/authored-parser-fixture/manifest.json", "manifest_sha256": "c" * 64},
+                   {key: renderer[key] for key in ("selector", "manifest_path", "manifest_sha256")}]
+        selected = {"schema": "hepta.hia.native-helpers.v1", "target": "linux-x86_64-lp64",
+                    "abi": "hia-byte-six-argument-v1", "helpers": helpers}
+        integration.write_json(bundle, selected)
+        config = {"hia_worker": {"worker_sha256": "d" * 64, "backend_sha256": "e" * 64,
+            "catalog_sha256": "f" * 64, "native_helpers_manifest": str(bundle),
+            "native_helpers_sha256": integration.digest(bundle)}}
+        originals = {p: p.read_bytes() for p in (bundle, self.directory / "manifest.json", self.image_path)}
+        before = copy.deepcopy(config)
+        path = integration.native_assembly_invalid_image_selection(config, bundle, renderer, self.root)
+        self.assertEqual(path.name, "wrong-native-assembly-renderer-config.json")
+        wrong = json.loads(path.read_bytes())
+        changed_bundle = Path(wrong["hia_worker"]["native_helpers_manifest"])
+        changed = json.loads(changed_bundle.read_bytes())
+        altered = json.loads(Path(changed["helpers"][1]["manifest_path"]).read_bytes())
+        self.assertEqual(config, before)
+        self.assertEqual({p: p.read_bytes() for p in originals}, originals)
+        self.assertEqual(changed["helpers"][0], helpers[0])
+        self.assertEqual(altered["image_path"], str(self.image_path))
+        self.assertNotEqual(altered["image_sha256"], renderer["image_sha256"])
+        self.assertEqual(wrong["hia_worker"]["native_helpers_sha256"], integration.digest(changed_bundle))
+        for name in ("worker_sha256", "backend_sha256", "catalog_sha256"):
+            self.assertEqual(wrong["hia_worker"][name], config["hia_worker"][name])
+
+    def test_renderer_cli_cannot_skip_the_original_parser_scenario(self):
+        arguments = ["--runtime", "/unread-runtime", "--runtime-source", "/unread-source",
+            "--hepta", "/unread-hepta", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", "b" * 40, "--cold-report", "/unread-cold.json",
+            "--output", str(self.root / "must-not-exist"), "--native-assembly-renderer"]
+        with mock.patch.object(integration.subprocess, "run", side_effect=AssertionError("no process")), \
+                self.assertRaisesRegex(RuntimeError, "retains the explicit native parser"):
+            integration.main(arguments)
+        self.assertFalse((self.root / "must-not-exist").exists())
+
+    def test_rendered_example_keeps_exact_text_core_and_utf8_identity(self):
+        core = {"authored_custody_fixture": "not a program or native execution"}
+        text = "authored canonical text custody fixture #中\n"
+        document = {"schema": "hepta.hia.agent.examples.v1", "core": core, "assembly": text}
+        result = integration.validate_native_assembly_rendered_example(
+            document, expected_core=integration.encoded(core), expected_text=text)
+        self.assertEqual(result["assembly_bytes"], len(text.encode("utf-8")))
+        self.assertEqual(result["assembly_sha256"], sha256(text.encode("utf-8")).hexdigest())
+        for field, value in (("schema", "other"), ("core", {"changed": True}), ("core", []),
+                             ("assembly", text + "\n"), ("assembly", text.encode("utf-8")),
+                             ("assembly", ""), ("assembly", "x" * 1048577)):
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                integration.validate_native_assembly_rendered_example(
+                    {**document, field: value}, expected_core=integration.encoded(core), expected_text=text)
+
+    def test_both_ordinary_routes_select_renderer_and_retained_arm_does_not(self):
+        root = Path(__file__).resolve().parents[1]
+        for name in ("hia-common-native-integration.yml", "hia-audited-candidate-integration.yml"):
+            text = (root / ".github/workflows" / name).read_text()
+            self.assertIn("--native-assembly-renderer", text)
+            self.assertLess(text.index("--native-assembly-core"), text.index("--native-assembly-renderer"))
+        retained = (root / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        self.assertNotIn("--native-assembly-renderer", retained)
+        self.assertIn("78dc7aff54ffa76d677ab5e316795b448fb1d78f", retained)
+
+
 class NativeAssemblyPositionAndRefusalControls(unittest.TestCase):
     def test_paged_map_retains_exact_expanded_origins_source_identity_and_spans(self):
         nodes = [{"kind": "expanded_value_definition", "path": "function/0/entry/0",
