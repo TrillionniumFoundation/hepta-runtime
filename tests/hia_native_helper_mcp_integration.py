@@ -3,7 +3,11 @@
 # SPDX-License-Identifier: Apache-2.0
 """Qualify a fixed Runtime/Hepta candidate through real stdio MCP and loopback SSH.
 
-This is an explicitly disposable GitHub-hosted-runner integration. The worker
+The default environment is an explicitly disposable GitHub-hosted runner.
+The explicit existing-dev-ssh-v1 environment also qualifies the original
+common scene and supplied Typed workspace over the existing same-user service.
+That environment observes SSH policy and identity without configuring services.
+The worker
 journal and JSON adapter remain hosted Python; the scalar identity helper and
 emitted workload images execute actual HIA machine code. It does not establish
 production deployment, unfamiliar-model learning, or net optimization benefit.
@@ -62,6 +66,48 @@ def write_json(path, value):
         stream.flush()
         os.fsync(stream.fileno())
 
+
+def write_report_checkpoint(path, value):
+    """Publish one complete report while retaining a failed staging file.
+
+    Only report whitespace changes: all values, calls, owner observations and
+    artifact content remain present. Serialize before opening any destination
+    so a serialization failure preserves the previous complete checkpoint.
+    The calls journal keeps its original per-record fsync and recovery rules.
+    """
+    path = Path(path)
+    payload = encoded(value)
+    # The qualified Linux harness owns a 0700 output directory under umask
+    # 077. Keep every replacement owner-only, including under a caller's more
+    # permissive umask, and never broaden an existing stricter owner mode.
+    permissions = 0o600
+    try:
+        permissions &= path.lstat().st_mode
+    except FileNotFoundError:
+        pass
+    pending = path.with_name(path.name + ".pending-" + str(os.getpid())
+                             + "-" + str(time.monotonic_ns()))
+    descriptor = os.open(pending, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_CLOEXEC,
+                         permissions)
+    try:
+        stream = os.fdopen(descriptor, "wb")
+    except BaseException:
+        try:
+            os.close(descriptor)
+        except OSError:
+            pass
+        raise
+    with stream:
+        stream.write(payload)
+        stream.write(b"\n")
+        stream.flush()
+        os.fsync(stream.fileno())
+    os.replace(pending, path)
+    directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+    try:
+        os.fsync(directory)
+    finally:
+        os.close(directory)
 
 def record(stream, event):
     stream.write(encoded(event) + b"\n")
@@ -4118,6 +4164,55 @@ def validate_slot_status_conflict(recorded, arguments):
     return error
 
 
+NATIVE_GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
+NATIVE_EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
+NATIVE_EXISTING_UNQUALIFIED_SCENARIOS = (
+    "native_slot_status", "selfhost_object_producer", "selfhost_scalar_shared_producer",
+    "selfhost_scalar_shared_execution", "selfhost_scalar_leaf_execution",
+    "hosted_arm64_objects", "hosted_arm64_object_proofs", "hosted_arm64_native_owners",
+    "hosted_arm64_native_core_owners", "hosted_arm64_native_json_core_owners")
+
+
+def native_environment_workspace(args, environment, *, typed_selection):
+    """Select one explicit host profile before creating output or starting work."""
+    if args.environment_profile == NATIVE_GITHUB_ENVIRONMENT:
+        require(args.existing_dev_root is None and args.existing_dev_ssh_target is None,
+                "existing dev fields require their explicit environment profile")
+        require(args.allow_disposable_sshd and environment.get("GITHUB_ACTIONS") == "true"
+                and environment.get("RUNNER_ENVIRONMENT") == "github-hosted",
+                "this test requires an explicitly authorized disposable GitHub-hosted runner")
+        return Path(environment["RUNNER_TEMP"]).resolve()
+    require(args.environment_profile == NATIVE_EXISTING_DEV_ENVIRONMENT
+            and not args.allow_disposable_sshd and args.existing_dev_root is not None
+            and type(args.existing_dev_ssh_target) is str,
+            "existing dev profile requires its own root and SSH target without disposable setup")
+    require(typed_selection is not None,
+            "existing dev common qualification requires the complete explicit Typed selection")
+    require(not any(getattr(args, field, False) for field in NATIVE_EXISTING_UNQUALIFIED_SCENARIOS),
+            "existing dev common qualification currently covers the original common and Typed scenes")
+    require(not any(key.startswith(("HEPTA_HIA_", "HIA_TRANSPORT_")) for key in environment),
+            "existing dev qualification requires explicit selection without inherited producer overrides")
+    root = args.existing_dev_root
+    require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
+            "existing dev root must be an existing canonical directory")
+    observed = root.stat()
+    user = pwd.getpwuid(os.getuid())
+    require(user.pw_uid != 0 and observed.st_uid == user.pw_uid
+            and stat.S_IMODE(observed.st_mode) & 0o022 == 0,
+            "existing dev root must belong to the current non-root user without other writers")
+    existing_dev_target(args.existing_dev_ssh_target, user.pw_name)
+    return root
+
+
+def native_environment_ssh(args, private, output, environment):
+    """Construct the selected adapter; the caller owns start and cleanup."""
+    if args.environment_profile == NATIVE_EXISTING_DEV_ENVIRONMENT:
+        return ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+    require(args.environment_profile == NATIVE_GITHUB_ENVIRONMENT,
+            "unsupported native integration environment profile")
+    return DisposableSSH(private, output, environment)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -4128,6 +4223,11 @@ def main(argv=None):
     parser.add_argument("--cold-report", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
+    parser.add_argument("--environment-profile",
+        choices=(NATIVE_GITHUB_ENVIRONMENT, NATIVE_EXISTING_DEV_ENVIRONMENT),
+        default=NATIVE_GITHUB_ENVIRONMENT)
+    parser.add_argument("--existing-dev-ssh-target")
+    parser.add_argument("--existing-dev-root", type=Path)
     parser.add_argument("--native-slot-status", action="store_true",
                         help="Also qualify keyed slot snapshots through the actual native journal and slot ledger")
     parser.add_argument("--selfhost-object-producer", action="store_true",
@@ -4169,20 +4269,21 @@ def main(argv=None):
             "six-owner qualification retains every original v2, v1 and hosted ARM scenario")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True,
             "joint qualification requires Python -I -B")
-    require(args.allow_disposable_sshd and os.environ.get("GITHUB_ACTIONS") == "true"
-            and os.environ.get("RUNNER_ENVIRONMENT") == "github-hosted",
-            "this test requires an explicitly authorized disposable GitHub-hosted runner")
+    workspace = native_environment_workspace(args, os.environ, typed_selection=typed_selection)
     require(sys.platform == "linux" and os.uname().machine == "x86_64",
             "the selected image contract is Linux x86_64 LP64")
     os.umask(0o077)
     output = args.output.resolve()
-    require(output.is_relative_to(Path(os.environ["RUNNER_TEMP"]).resolve()),
-            "evidence must live in this runner's temporary directory")
+    require(output.is_relative_to(workspace),
+            "evidence must live in the explicitly selected qualification workspace")
     output.mkdir(mode=0o700)
     private = output.with_name(output.name + ".private")
     private.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.hia-native-helper-integration.v1",
               "status": "STARTED", "checks": {}, "transport_sessions": [],
+              "environment_profile": args.environment_profile,
+              "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
+                                          "RUNNER_ENVIRONMENT": os.environ.get("RUNNER_ENVIRONMENT")},
               "scope": {"transport": "actual_stdio_mcp_to_existing_owner_over_loopback_openssh",
                         "native_helpers": ["HEPTA_HIA_AGENT_IDENTITY_MANIFEST"],
                         "worker_json_and_journal": "hosted_python",
@@ -4219,7 +4320,7 @@ def main(argv=None):
         report["elapsed_ns"] = str(time.monotonic_ns() - started)
         if client is not None:
             report["calls"] = client.records
-        write_json(output / "report.json", report)
+        write_report_checkpoint(output / "report.json", report)
 
     def close_transport():
         nonlocal transport
@@ -4242,6 +4343,8 @@ def main(argv=None):
         observed = [source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"],
                 "Python import sources changed during qualification")
+        if args.environment_profile == NATIVE_EXISTING_DEV_ENVIRONMENT and ssh is not None:
+            ssh.check_selection()
 
     def checked_call(tool, arguments):
         check_import_sources()
@@ -4290,8 +4393,11 @@ def main(argv=None):
         report["checks"]["common_catalog_and_native_installation"] = True
         save()
 
-        ssh = DisposableSSH(private, output, env)
+        ssh = native_environment_ssh(args, private, output, env)
         ssh.start()
+        if args.environment_profile == NATIVE_EXISTING_DEV_ENVIRONMENT:
+            report["checks"]["existing_same_host_SSH_and_user_resource_properties"] = True
+            save()
         config = {"state_dir": str(private / "controller-state"),
             "controller_workspace_roots": [str(output)],
             "hosts": {"loopback": {
@@ -7052,6 +7158,7 @@ def main(argv=None):
             report["checks"]["native_slot_status_restart_keeps_original_snapshot_and_provenance"] = True
             save()
 
+        check_import_sources()
         report["sources_after"] = {
             "runtime": source_identity(runtime_source, args.expected_runtime_source),
             "hepta": source_identity(hepta, args.expected_hepta_source)}

@@ -12,6 +12,7 @@ import hashlib
 import json
 import os
 import re
+import runpy
 from pathlib import Path
 import shutil
 import subprocess
@@ -62,6 +63,130 @@ def git(root: Path, *args: str) -> str:
 
 
 class ActivePairControls(unittest.TestCase):
+    def test_current_worker_profile_matches_the_active_pair_and_keeps_historical_selection(self):
+        profiles = runpy.run_path(str(
+            ROOT / "hia/authoring/worker_terminal_failure_v1/source_profiles.py"))
+        selected = profiles["selected"](profiles["CURRENT"])
+        historical = profiles["selected"](profiles["HISTORICAL"])
+        manager = profiles["selected"](profiles["SYSTEM_MANAGER_SUDO_N"])
+        assignments = [node for node in ast.parse(
+            (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()).body
+            if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "HEPTA_SOURCE"]
+        self.assertEqual(selected["core"], ast.literal_eval(assignments[0].value))
+        self.assertNotEqual(selected["core"], historical["core"])
+        self.assertEqual(manager["core"], selected["core"])
+        for name, owners in (
+            ("hia-worker-terminal-native.yml", (
+                ("original-worker-custody", selected, "current"),
+                ("owned-parent-system-manager", manager, profiles["SYSTEM_MANAGER_SUDO_N"]),
+            )),
+            ("hia-worker-hosted-comparison.yml", (
+                ("original-worker-hosted-comparison", historical, "historical-e813"),
+            )),
+        ):
+            source = (ROOT / ".github/workflows" / name).read_text()
+            jobs = dict(re.findall(
+                r"^  ([A-Za-z0-9_-]+):\n(.*?)(?=^  [A-Za-z0-9_-]+:\n|\Z)",
+                source.split("\njobs:\n", 1)[1], re.MULTILINE | re.DOTALL))
+            self.assertEqual(set(jobs), {job for job, _, _ in owners})
+            self.assertEqual(re.findall(r"^          ref: ([0-9a-f]{40})$", source, re.MULTILINE),
+                             [profile["core"] for _, profile, _ in owners])
+            for job, profile, flag in owners:
+                self.assertEqual(re.findall(r"^          ref: ([0-9a-f]{40})$", jobs[job], re.MULTILINE),
+                                 [profile["core"]])
+                self.assertIn("--source-profile " + flag + " ", jobs[job])
+
+    def test_ubuntu22_calls_original_bodies_with_an_independent_arm_dependency(self):
+        source = (ROOT / ".github/workflows/hia-ubuntu2204-source-pair.yml").read_text()
+        workflows = ("hia-common-native-integration.yml", "hia-audited-candidate-integration.yml",
+                     "hia-explicit-product-integration.yml", "hia-arm64-retained-subjects.yml")
+        self.assertNotIn("    needs:", source)
+        self.assertEqual(source.count("      ubuntu_22_04: true"), len(workflows))
+        self.assertIn("cancel-in-progress: false", source)
+        for name in workflows:
+            self.assertEqual(source.count("    uses: ./.github/workflows/" + name), 1)
+            body = (ROOT / ".github/workflows" / name).read_text()
+            self.assertIn("      ubuntu_22_04:\n", body)
+            self.assertIn("        type: boolean\n        required: false\n        default: false", body)
+            self.assertIn("runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}", body)
+            self.assertIn("HIA_LLVM_CODENAME: ${{ inputs.ubuntu_22_04 && 'jammy' || 'noble' }}", body)
+            self.assertIn('test "$VERSION_CODENAME" = "$HIA_LLVM_CODENAME"', body)
+            self.assertIn("hosted-platform.txt", body)
+            self.assertIn("6084F3CF814B57C1CF12EFD515CF4D18AF4F7421", body)
+        arm = (ROOT / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        producer = arm.split("  linux-producer:\n", 1)[1].split("  macos-consumer:\n", 1)[0]
+        consumer = arm.split("  macos-consumer:\n", 1)[1]
+        self.assertNotIn("    strategy:", producer)
+        self.assertIn("    needs: linux-producer\n", consumer)
+        self.assertIn("    runs-on: macos-15\n", consumer)
+        self.assertIn("artifact-ids: ${{ needs.linux-producer.outputs.artifact_id }}", consumer)
+
+    def test_profile_sources_and_examples_are_checked_inside_the_existing_source_gate(self):
+        source = WORKFLOW.read_text()
+        for event in ("push", "pull_request"):
+            block = re.search(rf"^  {event}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:|^\S|\Z)",
+                              source, re.MULTILINE | re.DOTALL)
+            self.assertIsNotNone(block)
+            for dependency in ("config/hia-worker*.example.json", "deploy/hia_mcp_catalog.py",
+                               "deploy/mcp_tool_contract.py", "tests/hia_mcp_catalog_tests.py"):
+                self.assertIn("      - '" + dependency + "'\n", block.group(1))
+        self.assertLess(source.index("id: source_before"), source.index("id: source_controls"))
+        controls = re.search(r"^        id: source_controls\n(.*?)(?=^      - name:)",
+                             source, re.MULTILINE | re.DOTALL).group(1)
+        self.assertIn("python -I -B tests/hia_mcp_catalog_tests.py -v", controls)
+        self.assertIn("python -B -E -s deploy/hia_mcp_catalog.py", controls)
+        self.assertIn('--profile-core-source "$GITHUB_WORKSPACE/hepta-source"', controls)
+        self.assertIn("--worker-config config/hia-worker*.example.json", controls)
+
+    def test_current_agent_documentation_uses_the_active_source(self):
+        assignments = [node for node in ast.parse(
+            (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()).body
+            if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "HEPTA_SOURCE"]
+        self.assertEqual(len(assignments), 1)
+        selected = ast.literal_eval(assignments[0].value)
+        for path in ("docs/HIA_SOURCE_PAIR_INTEGRATION.md", "docs/HIA_AGENT_NATIVE_MCP.md",
+                     "docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md", "docs/HIA_ARM64_GITHUB_QUALIFICATION.md"):
+            with self.subTest(path=path):
+                match = re.search(r"^#{2,3} Current source selection\n(.*?)(?=^#{1,3} |\Z)",
+                                  (ROOT / path).read_text(), re.MULTILINE | re.DOTALL)
+                self.assertIsNotNone(match, "current selection must be separate from historical evidence")
+                pins = set(re.findall(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])", match.group(1)))
+                self.assertEqual(pins, {selected}, "Agent entry and actual product selection differ")
+
+    def test_common_gate_runs_on_main_and_shared_product_inputs(self):
+        source = (ROOT / ".github/workflows/hia-common-native-integration.yml").read_text()
+        events = {}
+        for event in ("push", "pull_request"):
+            match = re.search(rf"^  {event}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:|^\S|\Z)",
+                              source, re.MULTILINE | re.DOTALL)
+            self.assertIsNotNone(match, event)
+            events[event] = match.group(1)
+        self.assertIn("      - main\n", events["push"])
+        # Keep the original unfiltered pushes for both development families.
+        self.assertNotIn("    paths:", events["push"])
+        self.assertIn("      - 'codex/hia-native-helper-runtime-*'\n", events["push"])
+        self.assertIn("      - 'codex/hia-three-loop-*'\n", events["push"])
+        for dependency in (
+            "src/**", "Cargo.toml", "Cargo.lock", "vendor/**",
+            "deploy/hia_mcp_catalog.py", "deploy/mcp_tool_contract.py",
+            "deploy/contracts/hepta-hia-agent-native-v1.json",
+            "tests/hia_native_helper_mcp_integration.py",
+            "tests/hia_complete_pipeline_mcp_integration.py",
+            "tests/test_hia_existing_dev_ssh.py",
+            "tests/hia_scalar_call_mcp_integration.py",
+            "tests/hia_arm64_github_qualification.py", "tests/hia_arm64_subject_export.py",
+            "tests/test_hia_explicit_product_integration.py",
+            ".github/workflows/hia-common-native-integration.yml",
+            ".github/workflows/hia-audited-candidate-integration.yml",
+            ".github/workflows/hia-explicit-product-integration.yml",
+            ".github/workflows/hia-source-pair-integration.yml",
+            ".github/workflows/hia-arm64-retained-subjects.yml",
+        ):
+            with self.subTest(dependency=dependency):
+                self.assertIn("      - '" + dependency + "'\n", events["pull_request"])
+
     def test_active_workflows_and_scalar_driver_select_one_exact_source_and_catalog(self):
         driver = ROOT / "tests/hia_scalar_call_mcp_integration.py"
         assignments = {}
@@ -75,6 +200,7 @@ class ActivePairControls(unittest.TestCase):
             ("hia-common-native-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-audited-candidate-integration.yml", "HEPTA_SOURCE_SHA:"),
             ("hia-source-pair-integration.yml", "hepta_source_sha:"),
+            ("hia-ubuntu2204-source-pair.yml", "hepta_source_sha:"),
             ("hia-explicit-product-integration.yml", "HEPTA_SOURCE_SHA:"),
         ):
             lines = (ROOT / ".github/workflows" / name).read_text().splitlines()
@@ -83,6 +209,33 @@ class ActivePairControls(unittest.TestCase):
             self.assertEqual(pins, [selected], name)
         catalog = ROOT / "src/mcp/hia_tool_catalog.json"
         self.assertEqual(assignments["CATALOG_SHA256"], hashlib.sha256(catalog.read_bytes()).hexdigest())
+
+        arm = ROOT / "tests/hia_arm64_github_qualification.py"
+        arm_assignments = {
+            node.targets[0].id: ast.literal_eval(node.value)
+            for node in ast.parse(arm.read_text()).body
+            if isinstance(node, ast.Assign) and len(node.targets) == 1
+            and isinstance(node.targets[0], ast.Name)
+            and node.targets[0].id == "HEPTA_SOURCE"
+        }
+        self.assertEqual(arm_assignments["HEPTA_SOURCE"], selected)
+        workflow = ROOT / ".github/workflows/hia-arm64-retained-subjects.yml"
+        arm_pins = [pin for line in workflow.read_text().splitlines() if "HEPTA_SOURCE_SHA:" in line
+                    for pin in re.findall(r"'([0-9a-f]{40})'", line)]
+        self.assertEqual(arm_pins, [selected])
+        exporter = ROOT / "tests/hia_arm64_subject_export.py"
+        source_sets = [node.value for node in ast.parse(exporter.read_text()).body
+                       if isinstance(node, ast.Assign) and len(node.targets) == 1
+                       and isinstance(node.targets[0], ast.Name)
+                       and node.targets[0].id == "HEPTA_SOURCES"]
+        self.assertEqual(len(source_sets), 1)
+        expression = source_sets[0]
+        self.assertIsInstance(expression, ast.Call)
+        self.assertIsInstance(expression.func, ast.Name)
+        self.assertEqual(expression.func.id, "frozenset")
+        self.assertEqual(len(expression.args), 1)
+        self.assertFalse(expression.keywords)
+        self.assertIn(selected, ast.literal_eval(expression.args[0]))
 
 
 class SourcePairControls(unittest.TestCase):

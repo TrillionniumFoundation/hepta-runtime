@@ -107,6 +107,103 @@ class RuntimeCiContractTests(unittest.TestCase):
             )
         self.assertFalse(any(command[:2] == ("cargo", "test") for command in commands))
 
+    def test_native_pending_candidate_has_independent_full_source_lanes(self):
+        reusable = WORKFLOW.with_name("hia-pending-native.yml").read_text(encoding="utf-8")
+        for name in ("runtime-pending-native-head-ci", "runtime-pending-native-merge-ci"):
+            match = re.search(
+                rf"^  {name}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                self.source, re.MULTILINE | re.DOTALL,
+            )
+            self.assertIsNotNone(match, name)
+            source = match.group(1)
+            self.assertIn("uses: ./.github/workflows/hia-pending-native.yml", source)
+            if name.endswith("head-ci"):
+                self.assertIn("source_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+            else:
+                self.assertIn("if: github.event_name == 'pull_request'", source)
+                self.assertIn("source_sha: ${{ github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha }}", source)
+                self.assertIn("base_sha: ${{ github.event.pull_request.base.sha }}", source)
+                self.assertIn("prospective_merge: true", source)
+        self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v1", reusable)
+        self.assertIn("persist-credentials: false", reusable)
+        self.assertIn("ref: ${{ inputs.source_sha }}", reusable)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"', reusable)
+        commands = " ".join(reusable.replace("\\\n", " ").split())
+        for required in (
+            "runs-on: ubuntu-24.04", "timeout-minutes: 150",
+            f"rustup toolchain install {RUST_VERSION} --profile minimal",
+            f"rustup component add rustfmt clippy --toolchain {RUST_VERSION}",
+            f"cargo install --locked --version '={NEXTEST_VERSION}' cargo-nextest",
+            "/usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v",
+            "cargo fmt --all -- --check",
+            "cargo build --locked --all-features --release --bins --examples",
+        ):
+            self.assertIn(required, commands)
+        for feature in ("--all-features", "--no-default-features"):
+            self.assertIn(f"cargo check --locked --all-targets {feature}", commands)
+            self.assertIn(f"cargo clippy --locked --all-targets {feature} -- -D warnings", commands)
+            self.assertIn(
+                f"cargo nextest run --locked --all-targets {feature} "
+                "--test-threads 1 --retries 0 --no-fail-fast", commands,
+            )
+        for name in GUARD_SUITES:
+            self.assertIn(f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v", commands)
+        self.assertNotIn("continue-on-error:", reusable)
+        self.assertNotRegex(commands, r"cargo nextest run[^\n]* (?:-E|--filter-expr) ")
+
+
+    def test_native_pending_v2_candidate_has_independent_full_source_lanes(self):
+        reusable = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        for name in ("runtime-pending-native-v2-head-ci", "runtime-pending-native-v2-merge-ci"):
+            match = re.search(
+                rf"^  {name}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                self.source, re.MULTILINE | re.DOTALL,
+            )
+            self.assertIsNotNone(match, name)
+            source = match.group(1)
+            self.assertIn("uses: ./.github/workflows/hia-pending-native-v2.yml", source)
+            if name.endswith("head-ci"):
+                self.assertIn("source_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+            else:
+                self.assertIn("if: github.event_name == 'pull_request'", source)
+                self.assertIn("source_sha: ${{ github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha }}", source)
+                self.assertIn("base_sha: ${{ github.event.pull_request.base.sha }}", source)
+                self.assertIn("prospective_merge: true", source)
+        self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v2", reusable)
+        self.assertIn("persist-credentials: false", reusable)
+        self.assertIn("ref: ${{ inputs.source_sha }}", reusable)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"', reusable)
+        commands = " ".join(reusable.replace("\\\n", " ").split())
+        for required in (
+            "runs-on: ubuntu-24.04", "timeout-minutes: 150",
+            f"rustup toolchain install {RUST_VERSION} --profile minimal",
+            f"rustup component add rustfmt clippy --toolchain {RUST_VERSION}",
+            f"cargo install --locked --version '={NEXTEST_VERSION}' cargo-nextest",
+            "/usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v",
+            "cargo fmt --all -- --check",
+            "cargo build --locked --all-features --release --bins --examples",
+        ):
+            self.assertIn(required, commands)
+        for feature in ("--all-features", "--no-default-features"):
+            self.assertIn(f"cargo check --locked --all-targets {feature}", commands)
+            self.assertIn(f"cargo clippy --locked --all-targets {feature} -- -D warnings", commands)
+            self.assertIn(
+                f"cargo nextest run --locked --all-targets {feature} "
+                "--test-threads 1 --retries 0 --no-fail-fast", commands,
+            )
+        for name in GUARD_SUITES:
+            self.assertIn(f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v", commands)
+        self.assertNotIn("continue-on-error:", reusable)
+        self.assertNotRegex(commands, r"cargo nextest run[^\n]* (?:-E|--filter-expr) ")
+
 
 if __name__ == "__main__":
     unittest.main()

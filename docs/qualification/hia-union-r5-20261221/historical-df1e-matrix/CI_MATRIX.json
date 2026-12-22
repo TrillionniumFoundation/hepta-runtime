@@ -1,0 +1,464 @@
+{
+  "schema": "hepta.original-ci-local-matrix.v2",
+  "scope": "local Rust and source CI lanes; product release and cross-platform gates remain separate",
+  "subject_commit": "df1e92263f4dbf0c6b6f881ba5539ee6409f0951",
+  "subject_tree": "d1bd3398c3f0391434862c0d7e15bc0695bdfdea",
+  "repository": "/home/qq/hia-wholestack-union-1da804-r4",
+  "workflow_pins": {
+    ".github/workflows/ci.yml": "6dcdd57994feedf584f58d2101aabb99e31783fd9a910a3302cc03d82b170837",
+    ".github/workflows/hia-pending-native.yml": "b9f25b883684a3325d1ad663b6a81f5cd4b4e6d714a28e30effdc1fb206c949f",
+    ".github/workflows/hia-pending-native-v2.yml": "7a1d4a351cd5c1deb117182d4d3e1a923569506e57a737de70a16a90dff377ed"
+  },
+  "original_lane_timeout_seconds": 9000,
+  "nextest_threads": 1,
+  "nextest_retries": 0,
+  "test_selection": "unfiltered-all-targets",
+  "matrix_status": "PENDING",
+  "started_unix": 1797907313.016022,
+  "preflight": [
+    {
+      "args": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.0036741159856319427,
+      "stdout": "df1e92263f4dbf0c6b6f881ba5539ee6409f0951\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.0033887829631567,
+      "stdout": "d1bd3398c3f0391434862c0d7e15bc0695bdfdea\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.16433182638138533,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "-c",
+        "import hashlib,json,pathlib,sys; pins=json.loads(sys.argv[1]); actual={name:hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() for name in pins}; assert actual==pins,(actual,pins); print(json.dumps(actual,sort_keys=True))",
+        "{\".github/workflows/ci.yml\": \"6dcdd57994feedf584f58d2101aabb99e31783fd9a910a3302cc03d82b170837\", \".github/workflows/hia-pending-native.yml\": \"b9f25b883684a3325d1ad663b6a81f5cd4b4e6d714a28e30effdc1fb206c949f\", \".github/workflows/hia-pending-native-v2.yml\": \"7a1d4a351cd5c1deb117182d4d3e1a923569506e57a737de70a16a90dff377ed\"}"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.015736350789666176,
+      "stdout": "{\".github/workflows/ci.yml\": \"6dcdd57994feedf584f58d2101aabb99e31783fd9a910a3302cc03d82b170837\", \".github/workflows/hia-pending-native-v2.yml\": \"7a1d4a351cd5c1deb117182d4d3e1a923569506e57a737de70a16a90dff377ed\", \".github/workflows/hia-pending-native.yml\": \"b9f25b883684a3325d1ad663b6a81f5cd4b4e6d714a28e30effdc1fb206c949f\"}\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "rustc",
+        "--version"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.031670999713242054,
+      "stdout": "rustc 1.95.0 (59807616e 2026-04-14)\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "cargo",
+        "--version"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.015389951877295971,
+      "stdout": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "cargo",
+        "nextest",
+        "--version"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.03146063257008791,
+      "stdout": "cargo-nextest 0.9.137 (75ddba7e9 2026-05-26)\nrelease: 0.9.137\ncommit-hash: 75ddba7e911b44c5c0700dac0415d824403de9bd\ncommit-date: 2026-05-26\nhost: x86_64-unknown-linux-gnu\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "rg",
+        "--version"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.015900329686701298,
+      "stdout": "ripgrep 15.1.0\n\nfeatures:+pcre2\nsimd(compile):+SSE2,-SSSE3,-AVX2\nsimd(runtime):+SSE2,+SSSE3,+AVX2\n\nPCRE2 10.43 is available (JIT is available)\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "-c",
+        "import jsonschema;print(jsonschema.__version__)"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.11404092144221067,
+      "stdout": "4.19.2\n",
+      "stderr": "<string>:1: DeprecationWarning: Accessing jsonschema.__version__ is deprecated and will be removed in a future release. Use importlib.metadata directly to query for jsonschema's version.\n"
+    },
+    {
+      "args": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.002356286160647869,
+      "stdout": "df1e92263f4dbf0c6b6f881ba5539ee6409f0951\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "git",
+        "rev-parse",
+        "HEAD^{tree}"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.00455873180180788,
+      "stdout": "d1bd3398c3f0391434862c0d7e15bc0695bdfdea\n",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "git",
+        "status",
+        "--porcelain=v1",
+        "--untracked-files=all"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.016528353095054626,
+      "stdout": "",
+      "stderr": ""
+    },
+    {
+      "args": [
+        "/usr/bin/python3",
+        "-I",
+        "-B",
+        "-c",
+        "import hashlib,json,pathlib,sys; pins=json.loads(sys.argv[1]); actual={name:hashlib.sha256(pathlib.Path(name).read_bytes()).hexdigest() for name in pins}; assert actual==pins,(actual,pins); print(json.dumps(actual,sort_keys=True))",
+        "{\".github/workflows/ci.yml\": \"6dcdd57994feedf584f58d2101aabb99e31783fd9a910a3302cc03d82b170837\", \".github/workflows/hia-pending-native.yml\": \"b9f25b883684a3325d1ad663b6a81f5cd4b4e6d714a28e30effdc1fb206c949f\", \".github/workflows/hia-pending-native-v2.yml\": \"7a1d4a351cd5c1deb117182d4d3e1a923569506e57a737de70a16a90dff377ed\"}"
+      ],
+      "exit_code": 0,
+      "timed_out": false,
+      "process_group_clear": true,
+      "orphaned_children": false,
+      "seconds": 0.015618609264492989,
+      "stdout": "{\".github/workflows/ci.yml\": \"6dcdd57994feedf584f58d2101aabb99e31783fd9a910a3302cc03d82b170837\", \".github/workflows/hia-pending-native-v2.yml\": \"7a1d4a351cd5c1deb117182d4d3e1a923569506e57a737de70a16a90dff377ed\", \".github/workflows/hia-pending-native.yml\": \"b9f25b883684a3325d1ad663b6a81f5cd4b4e6d714a28e30effdc1fb206c949f\"}\n",
+      "stderr": ""
+    }
+  ],
+  "lanes": [
+    {
+      "profile": "reference",
+      "started_unix": 1797907313.016022,
+      "steps": [
+        {
+          "name": "Local qualification guard regressions",
+          "run": "set -euo pipefail\n/usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v\n/usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v\n/usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v\n/usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v\n/usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v\n/usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v\n/usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py\n",
+          "started_unix": 1797907313.4550805,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-00.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-00.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 6.456875413656235,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 32234,
+          "stderr_sha256": "c7fd00092dce7a5d80785ed6a9b9c488cd6d121f6f53c4c13871c28dc2c06dd6"
+        },
+        {
+          "name": "Current HIA source registration consistency",
+          "run": "set -euo pipefail\n/usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia\n/usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v\n/usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py\n",
+          "started_unix": 1797907319.9143937,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-01.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-01.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 53.72452798858285,
+          "stdout_bytes": 1306,
+          "stdout_sha256": "5c8da56017554fb3bc8e6aeb2a9602ac71fc45cd16bacf0e37a483840b68bd92",
+          "stderr_bytes": 9741,
+          "stderr_sha256": "0b8334f4e262396ba039b5b709855dfd486182dc4f11692b582f2ced68c5020a"
+        },
+        {
+          "name": "Format",
+          "run": "cargo fmt --all -- --check",
+          "started_unix": 1797907373.6531694,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-02.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-02.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 1.617030312307179,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 0,
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        {
+          "name": "Check all targets",
+          "run": "cargo check --locked --all-targets --all-features",
+          "started_unix": 1797907375.2710202,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-03.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-03.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 111.03766304533929,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 9978,
+          "stderr_sha256": "d4c633935bc383b1b51e4af443f22e51b2e4d7a042c28e5e77dc42dcbcaf853f"
+        },
+        {
+          "name": "Check all targets without remote filesystem",
+          "run": "cargo check --locked --all-targets --no-default-features",
+          "started_unix": 1797907486.3099978,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-04.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-04.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 55.298094973899424,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 1427,
+          "stderr_sha256": "44132b555042f2021dec010eb68c953dcaa7a9e993bcd96472d122f5b2535754"
+        },
+        {
+          "name": "Clippy",
+          "run": "cargo clippy --locked --all-targets --all-features -- -D warnings",
+          "started_unix": 1797907541.6092358,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-05.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-05.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 54.53196555189788,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 147,
+          "stderr_sha256": "c1634f76d44f923880a1920aaacb787b7e4ededa8360899706ea718e68e911c6"
+        },
+        {
+          "name": "Clippy without remote filesystem",
+          "run": "cargo clippy --locked --all-targets --no-default-features -- -D warnings",
+          "started_unix": 1797907596.1419833,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-06.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-06.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 52.645182711072266,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 147,
+          "stderr_sha256": "971f4e0f237f0e68ce97014dc748ff6cb129824f64b38e3e09d4fe818b698ce0"
+        },
+        {
+          "name": "Test in isolated processes",
+          "run": "umask 022\ncargo nextest run --locked --all-targets --all-features \\\n  --test-threads 1 --retries 0 --no-fail-fast\n",
+          "started_unix": 1797907648.787807,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-07.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-07.stderr",
+          "status": "FAIL",
+          "exit_code": 100,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 1493.8701245030388,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 465941,
+          "stderr_sha256": "299d6a6f11f52ad97e32df9454d1e64012c031d32a53fbe7165850d9a177f08f"
+        },
+        {
+          "name": "Descriptor-relative file safety",
+          "run": "/usr/bin/python3 tests/file_capabilities.py",
+          "started_unix": 1797909142.6600487,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-08.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-08.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 0.4139160281047225,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 107,
+          "stderr_sha256": "d9fb38fa634fb368ae8ce1cc6312236fcb12055041234c956fbf3bdd18e1bf4f"
+        },
+        {
+          "name": "Frozen REA local mapping checks",
+          "run": "set -euo pipefail\n/usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v\n/usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping\n",
+          "started_unix": 1797909143.074783,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-09.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-09.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 0.21430893521755934,
+          "stdout_bytes": 1329,
+          "stdout_sha256": "29da3fd905c5efb998bd1c324431b63b3db13dd4f72f26e7d01c711ce41c1c33",
+          "stderr_bytes": 4786,
+          "stderr_sha256": "7df96c4445b9971ec2136100457630ab1bfc0e9dbadb8e7549830abc6c013177"
+        },
+        {
+          "name": "REA qualification evidence regressions",
+          "run": "set -euo pipefail\n/usr/bin/python3 -B -m unittest discover -s tests -p 'rea_*tests.py' -v\n",
+          "started_unix": 1797909143.2899914,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-10.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-10.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 6.373352617025375,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 65307,
+          "stderr_sha256": "2376f21c02fb6a82bead982605faca2990ecf855867eb44619592c0f29e55295"
+        },
+        {
+          "name": "Control-plane regression",
+          "run": "set -euo pipefail\n/usr/bin/python3 -B tests/runtime_registry_page_tests.py\n/usr/bin/python3 -B tests/test_native_canary_resume.py\n/usr/bin/python3 -B tests/chatgpt_v11_layered_read_tests.py\n/usr/bin/python3 -B tests/chatgpt_v11_process_start_concurrency_tests.py\n/usr/bin/python3 -B tests/chatgpt_v11_v4_session_binding_tests.py\n/usr/bin/python3 -B tests/runtime_workflow_owner_tests.py\n/usr/bin/python3 -B tests/chatgpt_v10_single_v4_effect_tests.py\n/usr/bin/python3 -B tests/chatgpt_v10_stream_custody_tests.py\n/usr/bin/python3 -B tests/test_computer_http.py\n/usr/bin/python3 -B tests/full_operator_facade_tests.py\n/usr/bin/python3 -B tests/full_operator_cancel_tests.py\n/usr/bin/python3 -B tests/chatgpt_request_identity_tests.py\n/usr/bin/python3 -B tests/full_operator_session_recovery_tests.py\n/usr/bin/python3 -B tests/rea_browser_capture_tests.py\n/usr/bin/python3 -B deploy/maintenance_20261017/native_rollout_tests.py\n/usr/bin/python3 -B deploy/maintenance_20261017/recover_control_channel_tests.py\n",
+          "started_unix": 1797909149.6639931,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-11.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-11.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 55.987626858986914,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 28104,
+          "stderr_sha256": "35ce6677f218668f43951577d13e7498288b9fcf232e5e79ec62ccfad2c1183f"
+        },
+        {
+          "name": "X230 qualification evidence regressions",
+          "run": "/usr/bin/python3 -B -m unittest discover -s tools/x230/20261028 -p '*_tests.py' -v\n/usr/bin/python3 -B -m unittest discover -s tools/x230/20261029 -p '*_tests.py' -v\n/usr/bin/python3 -B -m unittest discover -s tools/x230/20261030 -p '*_tests.py' -v\n",
+          "started_unix": 1797909205.6523023,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-12.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-12.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 3.7192672062665224,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 17440,
+          "stderr_sha256": "c5862e99e241b4db7015fb57e6ab4f3c41a9a4e8cd6da71b0a2a8db789ce6b8f"
+        },
+        {
+          "name": "Unbounded ingress and collector regressions",
+          "run": "set -euo pipefail\n/usr/bin/python3 -B tests/dc_readonly_inventory_collector_tests.py\n/usr/bin/python3 -B tests/chatgpt_bridge_stdio_tests.py\n/usr/bin/python3 -B tests/chatgpt_bridge_http_tests.py\n/usr/bin/python3 -B tests/search_worker_tests.py\n/usr/bin/python3 -B tests/tunnel_client_patch_tests.py\n/usr/bin/python3 -B tests/tunnel_deployment_config_tests.py\n/usr/bin/python3 -B tests/runtime_http_probe_tests.py\n",
+          "started_unix": 1797909209.372161,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-13.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-13.stderr",
+          "status": "PASS",
+          "exit_code": 0,
+          "timed_out": false,
+          "process_group_clear": true,
+          "orphaned_children": false,
+          "seconds": 14.983288446441293,
+          "stdout_bytes": 0,
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stderr_bytes": 3261,
+          "stderr_sha256": "600c687d6fc03115e890bbdcf321252358ff6859c639e6ef91314dfb3a2b82af"
+        },
+        {
+          "name": "Test without remote filesystem in isolated processes",
+          "run": "umask 022\ncargo nextest run --locked --all-targets --no-default-features \\\n  --test-threads 1 --retries 0 --no-fail-fast\n",
+          "started_unix": 1797909224.3559883,
+          "stdout": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-14.stdout",
+          "stderr": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-14.stderr",
+          "status": "RUNNING"
+        }
+      ],
+      "status": "RUNNING"
+    }
+  ]
+}

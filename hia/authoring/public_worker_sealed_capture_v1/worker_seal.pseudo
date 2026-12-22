@@ -1,0 +1,190 @@
+def entry(s:readbuf, o:mutbuf, w:mutbuf) -> u32:
+    if length(s) < 64 or length(s) > 1048640 or length(o) != 64 or length(w) != 2098176:
+        return 5
+    phase = get(w, 0)
+    if phase == 0:
+        put(w, 24, 18446744073709551615)
+        if get(w, 64) != 0:
+            return finish(o, w, 9, 0)
+        if word_load(s, 0) != REQUEST or word_load(s, 8) != 1:
+            return finish(o, w, 2, 0)
+        role = word_load(s, 16)
+        size = word_load(s, 24)
+        if role != 1 and role != 2:
+            return finish(o, w, 2, 0)
+        if size != length(s) - 64 or size > 1048576:
+            return finish(o, w, 2, 0)
+        if role == 2 and size > 524288:
+            return finish(o, w, 2, 0)
+        at = 32
+        while at < 64:
+            if byte(s, at) != 0:
+                return finish(o, w, 2, 0)
+            at = at + 1
+        at = 0
+        while at < 64:
+            store(w, 128 + at, byte(s, at))
+            at = at + 1
+        at = 0
+        while at < size:
+            store(w, 512 + at, byte(s, 64 + at))
+            at = at + 1
+        put(w, 64, STATE)
+        put(w, 56, size)
+        put(w, 72, role)
+        put(w, 96, 320)
+        put(w, 192, 7310236516741047656)
+        put(w, 200, 8587630451372549484)
+        put(w, 208, 7954814286170911343)
+        put(w, 216, 7959156)
+        if role == 2:
+            put(w, 96, 256)
+            put(w, 208, 8391100500072428143)
+            put(w, 216, 7235940)
+        return issue(o, w, 1)
+    if get(w, 64) != STATE or phase > 8:
+        return reject(o, w, 9, 0)
+    result = get(w, 8)
+    if phase == 1 and result <= 2147483647:
+        put(w, 24, result)
+        put(w, 88, get(w, 88) | 1)
+    if phase == 8:
+        put(w, 88, get(w, 88) | 256)
+        if result == 0:
+            put(w, 88, get(w, 88) | 512)
+        else:
+            if result >= 18446744073709547521:
+                put(w, 80, 0 - result)
+            else:
+                put(w, 80, 18446744073709551615)
+    changed = 0
+    at = 0
+    while at < 64:
+        if byte(s, at) != byte(w, 128 + at):
+            changed = 1
+        at = at + 1
+    at = 0
+    while at < get(w, 56):
+        if byte(s, 64 + at) != byte(w, 512 + at):
+            changed = 1
+        at = at + 1
+    if changed != 0:
+        if phase == 8:
+            put(w, 32, 8)
+            put(w, 48, 0)
+        else:
+            return reject(o, w, 8, 0)
+    if phase == 8:
+        if get(w, 80) == 18446744073709551615:
+            return finish(o, w, 9, 0)
+        if get(w, 80) != 0:
+            return finish(o, w, 3, get(w, 80))
+        return finish(o, w, get(w, 32), get(w, 48))
+    if result == 18446744073709551612:
+        if phase >= 2 and phase <= 6:
+            return issue(o, w, phase)
+    if result >= 18446744073709547521:
+        return reject(o, w, 3, 0 - result)
+    if phase == 1:
+        if result > 2147483647:
+            return reject(o, w, 9, 0)
+        return issue(o, w, 2)
+    if phase == 2:
+        if result != 0:
+            return reject(o, w, 9, 0)
+        put(w, 88, get(w, 88) | 2)
+        if get(w, 56) == 0:
+            put(w, 88, get(w, 88) | 4)
+            return issue(o, w, 4)
+        return issue(o, w, 3)
+    if phase == 3:
+        if result == 0:
+            return reject(o, w, 4, 0)
+        if result > get(w, 56) - get(w, 40):
+            return reject(o, w, 9, 0)
+        put(w, 40, get(w, 40) + result)
+        if get(w, 40) < get(w, 56):
+            return issue(o, w, 3)
+        put(w, 88, get(w, 88) | 4)
+        return issue(o, w, 4)
+    if phase == 4:
+        if result != 0:
+            return reject(o, w, 9, 0)
+        put(w, 88, get(w, 88) | 8)
+        return issue(o, w, 5)
+    if phase == 5:
+        if result != 15:
+            return reject(o, w, 6, 0)
+        put(w, 88, get(w, 88) | 16)
+        return issue(o, w, 6)
+    if phase == 6:
+        put(w, 112, result)
+        if result != get(w, 56):
+            return reject(o, w, 6, 0)
+        at = 0
+        while at < get(w, 56):
+            if byte(w, 1049088 + at) != byte(w, 512 + at):
+                return reject(o, w, 6, 0)
+            at = at + 1
+        put(w, 88, get(w, 88) | 32)
+        return issue(o, w, 7)
+    if phase == 7:
+        if result != 0:
+            return reject(o, w, 7, 0)
+        put(w, 88, get(w, 88) | 192)
+        return finish(o, w, 0, 0)
+    return reject(o, w, 9, 0)
+
+def reject(o:mutbuf, w:mutbuf, code:u64, error:u64) -> u32:
+    put(w, 32, code)
+    put(w, 48, error)
+    if get(w, 88) & 1 != 0 and get(w, 88) & 256 == 0:
+        return issue(o, w, 8)
+    return finish(o, w, code, error)
+
+def issue(o:mutbuf, w:mutbuf, phase:u64) -> u32:
+    put(w, 0, phase)
+    put(w, 16, get(w, 16) + 1)
+    put(o, 0, phase)
+    put(o, 8, 1)
+    put(o, 16, 0)
+    put(o, 24, get(w, 16))
+    put(o, 32, 18446744073709551615)
+    put(o, 40, get(w, 40))
+    put(o, 48, get(w, 80))
+    put(o, 56, get(w, 88))
+    return 1
+
+def finish(o:mutbuf, w:mutbuf, code:u64, error:u64) -> u32:
+    put(w, 0, 9)
+    put(o, 0, 0)
+    put(o, 8, code)
+    put(o, 16, error)
+    put(o, 24, get(w, 16))
+    put(o, 32, 18446744073709551615)
+    if code == 0:
+        put(o, 32, get(w, 24))
+    put(o, 40, get(w, 40))
+    put(o, 48, get(w, 80))
+    put(o, 56, get(w, 88))
+    return code
+
+def get32(w:mutbuf, at:u64) -> u64:
+    return byte(w, at) | (byte(w, at + 1) << 8) | (byte(w, at + 2) << 16) | (byte(w, at + 3) << 24)
+
+def get(w:mutbuf, at:u64) -> u64:
+    return get32(w, at) | (get32(w, at + 4) << 32)
+
+def put(w:mutbuf, at:u64, value:u64) -> u64:
+    store(w, at, value)
+    store(w, at + 1, value >> 8)
+    store(w, at + 2, value >> 16)
+    store(w, at + 3, value >> 24)
+    store(w, at + 4, value >> 32)
+    store(w, at + 5, value >> 40)
+    store(w, at + 6, value >> 48)
+    store(w, at + 7, value >> 56)
+    return value
+
+def word_load(s:readbuf, at:u64) -> u64:
+    return byte(s, at) | (byte(s, at + 1) << 8) | (byte(s, at + 2) << 16) | (byte(s, at + 3) << 24) | (byte(s, at + 4) << 32) | (byte(s, at + 5) << 40) | (byte(s, at + 6) << 48) | (byte(s, at + 7) << 56)

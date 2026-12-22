@@ -1,0 +1,4287 @@
+{
+  "actual_open_fstat_stat_flock_close_effects_executed": true,
+  "after_syscall_source_mutation_qualified": false,
+  "all_private_fixtures_rolled_back": true,
+  "cases": 29,
+  "complete_lock_owner_qualification": false,
+  "failure_descriptor_inventory_and_borrowed_ownership_compared": true,
+  "inputs": {
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2/BUILD.json": {
+      "bytes": 14524,
+      "sha256": "8ad3f2c6156f60b9985e1a8f0dd07f9d8a1badc8437d81f4328b2be99e3ceb3f"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2/authoring/syscall_boundary.S": {
+      "bytes": 1993,
+      "sha256": "58f6ceeb9494422842b9f35a4dd44270bc8e331c8d1adad613afcfc008a829ee"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2/generated/composition.json": {
+      "bytes": 7250,
+      "sha256": "a04aa7747d45fa66b9ff7c662a12038cc1e33f3b5860fd027cd39193cbc1b019"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2/generated/retirement_lock_v1.hepta": {
+      "bytes": 35958,
+      "sha256": "a5783c91c18129c7ffe24aa8e7e83210d2161b6d22f5be0f507e5ed6a5952561"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2/native/retirement-lock-v1.image.bin": {
+      "bytes": 47948,
+      "sha256": "550b3d6b91c719d7bcdce1c7c7aac31559958007a82b8853bf0b3af7efafa837"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2/native/retirement-lock.so": {
+      "bytes": 58216,
+      "sha256": "31ea1effa91610fc141555da218a21be0f06596142213db510ab24db9e1de1c0"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/abi_probe.c": {
+      "bytes": 1673,
+      "sha256": "3c02cdca80a635dbea767915bc3c49993c6a0e47bb485593d31489ccc6a04880"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/author_lock.py": {
+      "bytes": 4747,
+      "sha256": "6f0cf2858bf914b7a44205744f9876b3cbfe9f734fdbd05f31ebdbeff12d0fa4"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/build_lock.py": {
+      "bytes": 10501,
+      "sha256": "4c5c80bd6521c95a5b61c90020946cb060b22d7ab3e200a34427f0cb25fe11aa"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/compiler_custody.py": {
+      "bytes": 4736,
+      "sha256": "0effb888f6b0534ec659894dd2d65de509b003e4c3d75bd1e8f045832fedce7e"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/lock.pseudo": {
+      "bytes": 5664,
+      "sha256": "e377eec49f5823d4981ba284bd78c2be5b10c60a39148c27ab7022128e49fe2d"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/original_reference.py": {
+      "bytes": 20358,
+      "sha256": "d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py": {
+      "bytes": 17803,
+      "sha256": "33818c1b273a034f55373e269c6321ed35959adf45463425cc80b6ba75977e2d"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/reference_functions.py": {
+      "bytes": 1285,
+      "sha256": "bcd0dcf4b87623f972a57bd4228132a27d8fc36b3d18725f6e955d368d576b1d"
+    },
+    "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/syscall_boundary.S": {
+      "bytes": 1993,
+      "sha256": "58f6ceeb9494422842b9f35a4dd44270bc8e331c8d1adad613afcfc008a829ee"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/hepta/__init__.py": {
+      "bytes": 93,
+      "sha256": "43cd8172431b605cf0dde08fded7f88fce808aab7018b2b0158334c114ff7fec"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/hepta/hia_current_module_sources.py": {
+      "bytes": 1520,
+      "sha256": "b0d3493c4c4702dc6c8c602a4ad9615bbd7ac9555fe2529f5c6beb2cc162e7fa"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_mcp_author_closure.py": {
+      "bytes": 20757,
+      "sha256": "ae022767e2065f17cdd9cbca9dca8b553ea5bfddf04f9fd504cea35d9bf7f582"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_native_store_contract.py": {
+      "bytes": 6529,
+      "sha256": "c7eed6e8640bce065af5e636820f3040981dd843465ba6e0bb1f217075a17332"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_cases.py": {
+      "bytes": 2782,
+      "sha256": "abaef65d2d979ff8f8f67b0a233c6e63db995026ca6130178ded66e7f6d141be"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_contract.py": {
+      "bytes": 179707,
+      "sha256": "e3321763b4039f56a111dfc5720d7484dbba0a4a475346dfe41c8534f9d01b58"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_limits.py": {
+      "bytes": 1853,
+      "sha256": "e232997b64253b8f8150785b8947f78d91dfe93a0b41537edc54eaeede52a055"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/hia_selfhost_names.py": {
+      "bytes": 48688,
+      "sha256": "ffb3aaec6ba5c779e406bda7a647d288fbdf2a64c54d0260be4998da1ec78c3a"
+    },
+    "/workspace/scratch/1da804da9b56/core7f-source/tools/qualify_hia_selfhost.py": {
+      "bytes": 68286,
+      "sha256": "4ecf8bc5029dc2ee6c64bb359deca1a8e3103c5a39e281427c7b04ea4879a80e"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-B1.image.bin": {
+      "bytes": 628108,
+      "sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-B2.image.bin": {
+      "bytes": 628108,
+      "sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-B3.image.bin": {
+      "bytes": 628108,
+      "sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-qualification.json": {
+      "bytes": 34267958,
+      "sha256": "c4b20673ab609d07b02c491eb8ac420b7477f034793319bb242515268c4753c7"
+    },
+    "/workspace/scratch/1da804da9b56/core_audit/core1345-native-store/engine/compiler-profile/cold/cold-report.json": {
+      "bytes": 236415,
+      "sha256": "52eeda47772e3f386ac8bde52efbe04d7905fa64565b134138fbde1fc77086ce"
+    },
+    "/workspace/scratch/1da804da9b56/runtime_retirement_v3/local-cold-artifacts.json": {
+      "bytes": 1966,
+      "sha256": "3d4f7854bb91745dec3e60f646ac3c5636fe7e338d2ead216ce2f67fb3256e53"
+    }
+  },
+  "kernel_fault_injection_qualified": false,
+  "kernel_syscall_trace_qualified": false,
+  "observations": [
+    {
+      "actual_two_process_flock_controls": true,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "valid",
+        "label": "existing-0-0"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181714,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            181716,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181714,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "input": {
+          "bytes": 64,
+          "sha256": "ab2f2aaf9fdb438038bea5f448947592b9817622b839a690c4ed72a8cb7633fa"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "5e0e57d5fc4183f0b63ce6f1573513530166ba7c95665446103a35882bd0c5fb"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          8,
+          4,
+          2,
+          1,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "29abe80f4b5e26bd0a46e20cc2957e090a67fa6c1846074679190996ba780e73"
+        }
+      },
+      "original": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181738,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            181740,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181738,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/existing-0-0",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"valid\", \"label\": \"existing-0-0\"}"
+        ],
+        "elapsed_ns": 644865064,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1777,
+          "sha256": "0dfd53fe0e82abc4b2bea90a66b0df6bfc56c3e1146dc307b100b812e9c29dec"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "missing",
+        "label": "missing-0-0"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181798,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181798,
+            16832,
+            2
+          ]
+        },
+        "errno": 2,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "ab2f2aaf9fdb438038bea5f448947592b9817622b839a690c4ed72a8cb7633fa"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "c294b40fac2620661a07d98786e388274e033f7c1ec69685ae42b7c8c1c88710"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          2,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          2,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "904ad9f5972e7205f575995b622c271d3c10cf34cb702556761db908ac309fc7"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181800,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181800,
+            16832,
+            2
+          ]
+        },
+        "errno": 2,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/missing-0-0",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"missing\", \"label\": \"missing-0-0\"}"
+        ],
+        "elapsed_ns": 283796409,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1343,
+          "sha256": "b777aef0afa258da7f0b46a0f124b54fc5fb1d9e79afb07f556b4f2e8cd99189"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": true,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "valid",
+        "label": "existing-0-1"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": false,
+            "errno": 11
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181859,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            181861,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181859,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "5e0e57d5fc4183f0b63ce6f1573513530166ba7c95665446103a35882bd0c5fb"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          8,
+          4,
+          2,
+          1,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "bb940fa3ed3e5971bc242b4c4ebfe7de46f9061c32ed368769e6408fab98a8f2"
+        }
+      },
+      "original": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": false,
+            "errno": 11
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181875,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            181877,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181875,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/existing-0-1",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"valid\", \"label\": \"existing-0-1\"}"
+        ],
+        "elapsed_ns": 788543337,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1780,
+          "sha256": "12ae5eb5195a5cb881ed2f12e77f8d8a93574909087b3e0e4d40f260ceefb9b1"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "missing",
+        "label": "missing-0-1"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181956,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181956,
+            16832,
+            2
+          ]
+        },
+        "errno": 2,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "c294b40fac2620661a07d98786e388274e033f7c1ec69685ae42b7c8c1c88710"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          2,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          2,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "3f61bdff39b110a6dacefa2e033694966d76e9b35b64edb1a9dc1a0c477abbbc"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181958,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181958,
+            16832,
+            2
+          ]
+        },
+        "errno": 2,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/missing-0-1",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"missing\", \"label\": \"missing-0-1\"}"
+        ],
+        "elapsed_ns": 251673216,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1342,
+          "sha256": "c6e2dc8b27c6e29317bf23304853b50b2614a1ccdec586a6798266528cb62afe"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": true,
+      "case": {
+        "borrowed": false,
+        "create": true,
+        "exclusive": false,
+        "holder": null,
+        "kind": "valid",
+        "label": "existing-1-0"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            181982,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            181984,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            181982,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "input": {
+          "bytes": 64,
+          "sha256": "f539c9a04a15a089b11ef08ef62bec371fa85772004444b72a2b5934413a9e47"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "5e0e57d5fc4183f0b63ce6f1573513530166ba7c95665446103a35882bd0c5fb"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          8,
+          4,
+          2,
+          1,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "aafe8a1aa1ea646691bd2bc10a05cbbb5ecf072fc8acd437c7d8211c80f65241"
+        }
+      },
+      "original": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182013,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182015,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182013,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/existing-1-0",
+          "--case",
+          "{\"borrowed\": false, \"create\": true, \"exclusive\": false, \"holder\": null, \"kind\": \"valid\", \"label\": \"existing-1-0\"}"
+        ],
+        "elapsed_ns": 522007497,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1776,
+          "sha256": "a60d485e63b11ed705351e9763ec7c6f5b96d395eb63d2f1789092a0fe76ed4c"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": true,
+      "case": {
+        "borrowed": false,
+        "create": true,
+        "exclusive": false,
+        "holder": null,
+        "kind": "missing",
+        "label": "missing-1-0"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182042,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182044,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182042,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "input": {
+          "bytes": 64,
+          "sha256": "f539c9a04a15a089b11ef08ef62bec371fa85772004444b72a2b5934413a9e47"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "5e0e57d5fc4183f0b63ce6f1573513530166ba7c95665446103a35882bd0c5fb"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          8,
+          4,
+          2,
+          1,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "c09bff1d44cdf31e7b938660db54ff4f2d8d64ccbad87043f636be2908e8113b"
+        }
+      },
+      "original": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182059,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182061,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182059,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/missing-1-0",
+          "--case",
+          "{\"borrowed\": false, \"create\": true, \"exclusive\": false, \"holder\": null, \"kind\": \"missing\", \"label\": \"missing-1-0\"}"
+        ],
+        "elapsed_ns": 494849971,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1779,
+          "sha256": "7676555329be03b84215b32e6b36235c06142f07270c63d9e72830852dbbc311"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": true,
+      "case": {
+        "borrowed": false,
+        "create": true,
+        "exclusive": true,
+        "holder": null,
+        "kind": "valid",
+        "label": "existing-1-1"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": false,
+            "errno": 11
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182131,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182133,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182131,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "input": {
+          "bytes": 64,
+          "sha256": "6cbef2860a31fd82fd64eaf40b87f16f41866b3c8ccf651ffd783a01d7191418"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "5e0e57d5fc4183f0b63ce6f1573513530166ba7c95665446103a35882bd0c5fb"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          8,
+          4,
+          2,
+          1,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "dfd929d7e45e704c175b1fc6432c86d6bf56f4ba3832359537fc33c7847a21c6"
+        }
+      },
+      "original": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": false,
+            "errno": 11
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182134,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182136,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182134,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/existing-1-1",
+          "--case",
+          "{\"borrowed\": false, \"create\": true, \"exclusive\": true, \"holder\": null, \"kind\": \"valid\", \"label\": \"existing-1-1\"}"
+        ],
+        "elapsed_ns": 577214809,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1779,
+          "sha256": "d1ad7723c8192c4d9450abc53898f2aa2cda6bbd79154627f7c3b0119bcc2714"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": true,
+      "case": {
+        "borrowed": false,
+        "create": true,
+        "exclusive": true,
+        "holder": null,
+        "kind": "missing",
+        "label": "missing-1-1"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": false,
+            "errno": 11
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182154,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182156,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182154,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "input": {
+          "bytes": 64,
+          "sha256": "6cbef2860a31fd82fd64eaf40b87f16f41866b3c8ccf651ffd783a01d7191418"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "5e0e57d5fc4183f0b63ce6f1573513530166ba7c95665446103a35882bd0c5fb"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          8,
+          4,
+          2,
+          1,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "2cb2b7d0fe78126cba440d41cecaae0605778862cc51c193f78792a6ad7abee3"
+        }
+      },
+      "original": {
+        "code": 0,
+        "contender_after_caller_close": {
+          "acquired": true,
+          "errno": 0
+        },
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": false,
+            "errno": 11
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182162,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182164,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182162,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/missing-1-1",
+          "--case",
+          "{\"borrowed\": false, \"create\": true, \"exclusive\": true, \"holder\": null, \"kind\": \"missing\", \"label\": \"missing-1-1\"}"
+        ],
+        "elapsed_ns": 814730780,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1782,
+          "sha256": "5164df55c4bb9ab8f67659626dfd4e9740b37660671b7355926b54171e82f025"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "mode-644",
+        "label": "mode-644"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182172,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182172,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "65248b8f5de30301ec2f0cc7faffc3663989cc1f84a19dfce48f80f9f849c69f"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          4,
+          0,
+          5,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          4,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "6a3997db9b215d954a1116688c7edb6fab3205d8b5175ecc59c6b7da0e1c730f"
+        }
+      },
+      "original": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182175,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182175,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/mode-644",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"mode-644\", \"label\": \"mode-644\"}"
+        ],
+        "elapsed_ns": 172501266,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1381,
+          "sha256": "b97acb21a623dacf7bb460af38b6c5d67ee1b5bdfe9f6f15bade2eb26e656820"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "mode-000",
+        "label": "mode-000"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182181,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182181,
+            16832,
+            2
+          ]
+        },
+        "errno": 13,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "4f99ed0ba86c52af255476a045f72e1fcd377a78696488e738f72df2c005a3d0"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          13,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          13,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "ee15f878c96e48895390302a9ca719ad85e35c250f6414d0da9e84fc5f446b20"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182184,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182184,
+            16832,
+            2
+          ]
+        },
+        "errno": 13,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/mode-000",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"mode-000\", \"label\": \"mode-000\"}"
+        ],
+        "elapsed_ns": 108965511,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1342,
+          "sha256": "4dccd60be14350e01d52ca1ea6f2e7c1e7f01c806ce05b8a9978bee1d7f51850"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "mode-1600",
+        "label": "mode-1600"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182235,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182235,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "65248b8f5de30301ec2f0cc7faffc3663989cc1f84a19dfce48f80f9f849c69f"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          4,
+          0,
+          5,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          4,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "c683d24e03c94e793383efb61bd2517c14d2aa340c8f48b3595fa24f8a789f3c"
+        }
+      },
+      "original": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182238,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182238,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/mode-1600",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"mode-1600\", \"label\": \"mode-1600\"}"
+        ],
+        "elapsed_ns": 207558177,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1383,
+          "sha256": "5c5b8849994706bc31e1d37163e9d6d2f3432273dfceb026fcd0b31f1b807cbb"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "hardlink",
+        "label": "hardlink"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182254,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182254,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "3a04feeacc0ec1feaec99b8b905744ebf966fe9efb69d6a8a34ae46429751a80"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          4,
+          0,
+          4,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          4,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "f05caafce0bdd95fb43469f8f706c4c5599b762c3e1f25e4832de8b2f98a51c5"
+        }
+      },
+      "original": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182257,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182257,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/hardlink",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"hardlink\", \"label\": \"hardlink\"}"
+        ],
+        "elapsed_ns": 189658347,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1370,
+          "sha256": "66182a29d891be8e74a1bab02e0ac0d9dcbabd3bff5296c11bfc0c865e044dfd"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "symlink",
+        "label": "symlink"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182272,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182272,
+            16832,
+            2
+          ]
+        },
+        "errno": 40,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "e8abf3f1ea260d5f384d5b2a05357e3b3cb856d1ee8c14ebdf01bb3e85fd6125"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          40,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          40,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "dda1eb18448a8ecc9ab82fc27134b28b057b507226005b8275b2f279b4a3034f"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182276,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182276,
+            16832,
+            2
+          ]
+        },
+        "errno": 40,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/symlink",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"symlink\", \"label\": \"symlink\"}"
+        ],
+        "elapsed_ns": 229800874,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1342,
+          "sha256": "835a0fc9f320a8ceff0fc3daf90e84a097756ceb688ddc2f9ac770132a849cc4"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "dangling-symlink",
+        "label": "dangling-symlink"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182287,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182287,
+            16832,
+            2
+          ]
+        },
+        "errno": 40,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "e8abf3f1ea260d5f384d5b2a05357e3b3cb856d1ee8c14ebdf01bb3e85fd6125"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          40,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          40,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "dda1eb18448a8ecc9ab82fc27134b28b057b507226005b8275b2f279b4a3034f"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182290,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182290,
+            16832,
+            2
+          ]
+        },
+        "errno": 40,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/dangling-symlink",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"dangling-symlink\", \"label\": \"dangling-symlink\"}"
+        ],
+        "elapsed_ns": 103454904,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1360,
+          "sha256": "6f9a9783f9a593b957652be6dcc9b96127bdacc1297c685b7dae88208ad380c0"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "fifo",
+        "label": "fifo"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182296,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182296,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "3a04feeacc0ec1feaec99b8b905744ebf966fe9efb69d6a8a34ae46429751a80"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          4,
+          0,
+          4,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          4,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "8e8c760a3b91979ad83c9834f968e11f94415d223fe9c92a4ceb24ad27165b5f"
+        }
+      },
+      "original": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182299,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182299,
+            16832,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/fifo",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"fifo\", \"label\": \"fifo\"}"
+        ],
+        "elapsed_ns": 323975885,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1364,
+          "sha256": "3c2c52f7b13d339c7feffccb482656e7a8c071886bb1b58041d2142a06f8b124"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "directory",
+        "label": "directory"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182309,
+            16832,
+            3
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182309,
+            16832,
+            3
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "3a04feeacc0ec1feaec99b8b905744ebf966fe9efb69d6a8a34ae46429751a80"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          4,
+          0,
+          4,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          4,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "43c8566eac106bc201f54dbad1b42ff91efb1eec213ab32061fdd854723a3b9c"
+        }
+      },
+      "original": {
+        "code": 4,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182313,
+            16832,
+            3
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182313,
+            16832,
+            3
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": false,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/directory",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"directory\", \"label\": \"directory\"}"
+        ],
+        "elapsed_ns": 111241137,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1374,
+          "sha256": "7e32f4225a87184d44ed371130eed371fbf9ad8e74acf307701ac078eaf9b0d0"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": null,
+        "kind": "invalid-job-fd",
+        "label": "invalid-job-fd"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182323,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182323,
+            16832,
+            2
+          ]
+        },
+        "errno": 9,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "1755fde547440c67fe41ca85a34d7588ad795b5af051ac56b2df583eaaae3bee"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "de33312bd7a0e6f5e1242b53921a292a5df8b618e579940e5d6ea1404018b2bc"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          9,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "58aba01c867c2ac7d5b88c8c1bf595e28ed652748654b891366d24176d100307"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182326,
+            16832,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182326,
+            16832,
+            2
+          ]
+        },
+        "errno": 9,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/invalid-job-fd",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": null, \"kind\": \"invalid-job-fd\", \"label\": \"invalid-job-fd\"}"
+        ],
+        "elapsed_ns": 620734564,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1350,
+          "sha256": "cd1b09a161110c8cb97ffbe50da3b960ad869b5617e47fbf2902f9bb62bcfd22"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": true,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": false,
+        "holder": "shared",
+        "kind": "valid",
+        "label": "contended-shared-0"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182351,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182353,
+            33152,
+            1
+          ],
+          "5": [
+            39,
+            182353,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182351,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182353,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 5,
+        "input": {
+          "bytes": 64,
+          "sha256": "ab2f2aaf9fdb438038bea5f448947592b9817622b839a690c4ed72a8cb7633fa"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "82f0eec4055bd95757a31de03400f86e839b69ee33e40232a75e88f14f15ab2b"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          8,
+          5,
+          2,
+          1,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "8d047feb0477fde94cef417f8c1182a8cfb34e52c288da89bd8cc530b83a39c6"
+        }
+      },
+      "original": {
+        "code": 0,
+        "contenders_while_held": {
+          "exclusive": {
+            "acquired": false,
+            "errno": 11
+          },
+          "shared": {
+            "acquired": true,
+            "errno": 0
+          }
+        },
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182362,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182364,
+            33152,
+            1
+          ],
+          "5": [
+            39,
+            182364,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182362,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182364,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 5,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/contended-shared-0",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": false, \"holder\": \"shared\", \"kind\": \"valid\", \"label\": \"contended-shared-0\"}"
+        ],
+        "elapsed_ns": 468824934,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1775,
+          "sha256": "35e9b1c53952fd18ad95414fc6d195cb6f5f6645de7eaccbd84429758b9e9161"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": "shared",
+        "kind": "valid",
+        "label": "contended-shared-1"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182386,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182388,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182386,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182388,
+            33152,
+            1
+          ]
+        },
+        "errno": 11,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "656344dc915a37cd8bad03095743f92061b40492fbb05244fa9013ba10c12090"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          11,
+          6,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          3,
+          11,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "dfbbd902da9000c24ec72be381b41822e548d83ed11d641edfab5fa6e246b45f"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182389,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182391,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182389,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182391,
+            33152,
+            1
+          ]
+        },
+        "errno": 11,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/contended-shared-1",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": \"shared\", \"kind\": \"valid\", \"label\": \"contended-shared-1\"}"
+        ],
+        "elapsed_ns": 67922926,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1521,
+          "sha256": "f5923ca6dba12d8e1157f8b7d376276b5147762617751022f48c50e20d58c6e3"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": false,
+        "holder": "exclusive",
+        "kind": "valid",
+        "label": "contended-exclusive-0"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182400,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182402,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182400,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182402,
+            33152,
+            1
+          ]
+        },
+        "errno": 11,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "ab2f2aaf9fdb438038bea5f448947592b9817622b839a690c4ed72a8cb7633fa"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "656344dc915a37cd8bad03095743f92061b40492fbb05244fa9013ba10c12090"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          11,
+          6,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          3,
+          11,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "6541ddacf863e79699170bf6105856d46fd7ecc88a0a5366ea9123bdabc866c5"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182403,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182405,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182403,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182405,
+            33152,
+            1
+          ]
+        },
+        "errno": 11,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/contended-exclusive-0",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": false, \"holder\": \"exclusive\", \"kind\": \"valid\", \"label\": \"contended-exclusive-0\"}"
+        ],
+        "elapsed_ns": 69727103,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1528,
+          "sha256": "f19c6aa2243a6e8c179ec2c448405b762bea16da4ce1d4bf46529417f165fd8c"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": false,
+        "create": false,
+        "exclusive": true,
+        "holder": "exclusive",
+        "kind": "valid",
+        "label": "contended-exclusive-1"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182413,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182415,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182413,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182415,
+            33152,
+            1
+          ]
+        },
+        "errno": 11,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "52205d7f519ea928f33f39df3eee0c9e8e996652d64ab1dad2f1042f62568213"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "656344dc915a37cd8bad03095743f92061b40492fbb05244fa9013ba10c12090"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          11,
+          6,
+          18446744073709551615,
+          3,
+          0,
+          10,
+          3,
+          11,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "0a9a6af778cb660302604c02e808451b796468a8efcf6a78f98371d2f7e78c3b"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182416,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182418,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182416,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182418,
+            33152,
+            1
+          ]
+        },
+        "errno": 11,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "openat",
+          "fstat",
+          "newfstatat",
+          "geteuid",
+          "flock",
+          "close"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/contended-exclusive-1",
+          "--case",
+          "{\"borrowed\": false, \"create\": false, \"exclusive\": true, \"holder\": \"exclusive\", \"kind\": \"valid\", \"label\": \"contended-exclusive-1\"}"
+        ],
+        "elapsed_ns": 87559877,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1527,
+          "sha256": "12d448ee3e54ba5c646b77b5c1a68556091389e1557ecb6fd14754d6c158a5ac"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "valid",
+        "label": "validate-valid"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 0,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182426,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182428,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182426,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182428,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "input": {
+          "bytes": 64,
+          "sha256": "43e2fc847da031ceacdd2fd0057e71b996108183e64383ac26f69104e5eda6af"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "91b5b8cfc49413e5f990aebc0cc17596caf1bd6f8357f5c61836a1058e3ff25d"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          0,
+          0,
+          3,
+          4,
+          1,
+          0,
+          10,
+          0,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "0388efc234d66198396084ca86626a9208adf37f13ace8618c8908a16604af7a"
+        }
+      },
+      "original": {
+        "code": 0,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182429,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182431,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182429,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182431,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 4,
+        "logical_api_events": [
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-valid",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"valid\", \"label\": \"validate-valid\"}"
+        ],
+        "elapsed_ns": 88897743,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1424,
+          "sha256": "b2ae3c51b01bfb2b4e79475c37432b6aa25ada7adf970b9ecc3cb84710b44755"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "mode-644",
+        "label": "validate-mode-644"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182438,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182440,
+            33188,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182438,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182440,
+            33188,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "43e2fc847da031ceacdd2fd0057e71b996108183e64383ac26f69104e5eda6af"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "ceca415c84e4697646adcf10ef4ae30b0d685707db0d0f23b9b7eed07f054e94"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          9,
+          0,
+          3,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "01079b03885bb4ba71db42aab5d08e8a11fbe65c8458d3913a55c1797de42087"
+        }
+      },
+      "original": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182441,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182443,
+            33188,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182441,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182443,
+            33188,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-mode-644",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"mode-644\", \"label\": \"validate-mode-644\"}"
+        ],
+        "elapsed_ns": 71475307,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1487,
+          "sha256": "d1f941dc557f7ba9ce0876dad6135f2ff831fbdd9011c184b264d83afaa9947b"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "hardlink",
+        "label": "validate-hardlink"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182449,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182451,
+            33152,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182449,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182451,
+            33152,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "43e2fc847da031ceacdd2fd0057e71b996108183e64383ac26f69104e5eda6af"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "4ab00fc24a50d5f01f649b74487167b99436b7fb1dc3005937c19a49eff26469"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          9,
+          0,
+          2,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "a45432c180b277c1413d00a3c73c1d49c683370669bbfb9c460da356fbda51f1"
+        }
+      },
+      "original": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182452,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182454,
+            33152,
+            2
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182452,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182454,
+            33152,
+            2
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "fstat",
+          "newfstatat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-hardlink",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"hardlink\", \"label\": \"validate-hardlink\"}"
+        ],
+        "elapsed_ns": 105449778,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1476,
+          "sha256": "13c509821ce289a1abba1312ef9a2038f55bc4a522861f72d3b8581370ab6a75"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "borrowed-replaced",
+        "label": "validate-borrowed-replaced"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182504,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182506,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182504,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182506,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "43e2fc847da031ceacdd2fd0057e71b996108183e64383ac26f69104e5eda6af"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "ceca415c84e4697646adcf10ef4ae30b0d685707db0d0f23b9b7eed07f054e94"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          9,
+          0,
+          3,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "f3b7895b6444b659e8b73aadbfea579edc253b6148b95e8344b888f3fbd48471"
+        }
+      },
+      "original": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182508,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182510,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182508,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182510,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "fstat",
+          "newfstatat",
+          "geteuid"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-borrowed-replaced",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"borrowed-replaced\", \"label\": \"validate-borrowed-replaced\"}"
+        ],
+        "elapsed_ns": 72859252,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1505,
+          "sha256": "fe70493fda82e536675cf8451749b95f781dc20598f4e884f5726b963a9cf679"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "borrowed-symlink",
+        "label": "validate-borrowed-symlink"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182518,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182520,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182518,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182520,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "43e2fc847da031ceacdd2fd0057e71b996108183e64383ac26f69104e5eda6af"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "4ab00fc24a50d5f01f649b74487167b99436b7fb1dc3005937c19a49eff26469"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          9,
+          0,
+          2,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          9,
+          0,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "9b423a9a04adca7d35d113f4b22768584b308b40ef71c65e2d9521854c337fb2"
+        }
+      },
+      "original": {
+        "code": 9,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182522,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182524,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182522,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182524,
+            33152,
+            1
+          ]
+        },
+        "errno": 0,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "fstat",
+          "newfstatat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-borrowed-symlink",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"borrowed-symlink\", \"label\": \"validate-borrowed-symlink\"}"
+        ],
+        "elapsed_ns": 110202040,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1492,
+          "sha256": "516d2f42572b9b7653cd83a9b105deb8f1b293fe04ff1e9d1a7369790ba584f4"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "borrowed-missing",
+        "label": "validate-borrowed-missing"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182532,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182534,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182532,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182534,
+            33152,
+            1
+          ]
+        },
+        "errno": 2,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "43e2fc847da031ceacdd2fd0057e71b996108183e64383ac26f69104e5eda6af"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "17c047a352a374734e592deb85ca9e158fb514debf67b3165506ce681a7f97b0"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          2,
+          2,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          2,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "b4ffd05f5f23a051514385c466cca84640ee03044568f5c41a41f41b7a7cad54"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182535,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182537,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182535,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182537,
+            33152,
+            1
+          ]
+        },
+        "errno": 2,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "fstat",
+          "newfstatat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-borrowed-missing",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"borrowed-missing\", \"label\": \"validate-borrowed-missing\"}"
+        ],
+        "elapsed_ns": 65879355,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1492,
+          "sha256": "09d996abdff75b4a22cc108e741321c63c466fb00b96b9acc259947b40cdb5e9"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "borrowed-invalid-fd",
+        "label": "validate-borrowed-invalid-fd"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182552,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182554,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182552,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182554,
+            33152,
+            1
+          ]
+        },
+        "errno": 9,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "592180cc69e4c8c2ff7f6eaf43fda0855f2cf42581025aa616f2cd2435654241"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "de33312bd7a0e6f5e1242b53921a292a5df8b618e579940e5d6ea1404018b2bc"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          1,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          9,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "a5c7b9984ba77cb599dba92a33848be6d0f48fe14cb2c9f78eb76df6c390d41c"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182555,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182557,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182555,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182557,
+            33152,
+            1
+          ]
+        },
+        "errno": 9,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "fstat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-borrowed-invalid-fd",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"borrowed-invalid-fd\", \"label\": \"validate-borrowed-invalid-fd\"}"
+        ],
+        "elapsed_ns": 77453872,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1484,
+          "sha256": "fb86086de22d71a907807885e3d4abda188f739cb4e786ab5aed5ec1f910caed"
+        },
+        "timeout_seconds": 20
+      }
+    },
+    {
+      "actual_two_process_flock_controls": false,
+      "case": {
+        "borrowed": true,
+        "create": false,
+        "exclusive": false,
+        "holder": null,
+        "kind": "invalid-job-fd",
+        "label": "validate-invalid-job-fd"
+      },
+      "kernel_syscall_trace_claimed": false,
+      "native": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182679,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182681,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182679,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182681,
+            33152,
+            1
+          ]
+        },
+        "errno": 9,
+        "fd": 18446744073709551615,
+        "input": {
+          "bytes": 64,
+          "sha256": "78af59658f8267d122c55464f24d55e54436f26915109ca8fb3a12ccc7b112d0"
+        },
+        "output": {
+          "bytes": 96,
+          "sha256": "5e0ab9a1ca7ea2a684fcf150160412d3c9ed3987b1d4d9fbc77973bfc7ce5c16"
+        },
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        },
+        "words": [
+          0,
+          3,
+          9,
+          2,
+          18446744073709551615,
+          0,
+          0,
+          10,
+          3,
+          9,
+          0,
+          0
+        ],
+        "workspace": {
+          "bytes": 1024,
+          "sha256": "c1ab5eaa4921dc77b99af3a9c668fbd9bc1564da56512cb62fea99a51400c78d"
+        }
+      },
+      "original": {
+        "code": 3,
+        "descriptor_inventory_after": {
+          "3": [
+            39,
+            182682,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182684,
+            33152,
+            1
+          ]
+        },
+        "descriptor_inventory_before": {
+          "3": [
+            39,
+            182682,
+            16832,
+            2
+          ],
+          "4": [
+            39,
+            182684,
+            33152,
+            1
+          ]
+        },
+        "errno": 9,
+        "fd": 18446744073709551615,
+        "logical_api_events": [
+          "fstat",
+          "newfstatat"
+        ],
+        "rollback": {
+          "all_fixture_descriptors_closed": true,
+          "original_lock_bytes_and_inode_unchanged": true,
+          "private_fixture_removed": true,
+          "workload_witness_unchanged": true
+        }
+      },
+      "owner": {
+        "command": [
+          "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python",
+          "-I",
+          "-B",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-source-r2/qualify_lock_basic.py",
+          "--build",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-build-r2",
+          "--output",
+          "/tmp/hia-wholestack-1da804-v3-retained/lock-basic-real-r2/validate-invalid-job-fd",
+          "--case",
+          "{\"borrowed\": true, \"create\": false, \"exclusive\": false, \"holder\": null, \"kind\": \"invalid-job-fd\", \"label\": \"validate-invalid-job-fd\"}"
+        ],
+        "elapsed_ns": 94424485,
+        "returncode": 0,
+        "stderr": {
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "stdout": {
+          "bytes": 1488,
+          "sha256": "efe162c4ef47bfc6eb7cf7f1a9ce61d52ad0c07520ec50d98d5e19e6b975944c"
+        },
+        "timeout_seconds": 20
+      }
+    }
+  ],
+  "owner": {
+    "bytes": 58216,
+    "sha256": "31ea1effa91610fc141555da218a21be0f06596142213db510ab24db9e1de1c0"
+  },
+  "policy": {
+    "bytes": 47948,
+    "sha256": "550b3d6b91c719d7bcdce1c7c7aac31559958007a82b8853bf0b3af7efafa837"
+  },
+  "post_lock_replacement_qualified": false,
+  "production_qualified": false,
+  "public_route_registered": false,
+  "python_signal_callback_bridge_qualified": false,
+  "retirement_fence_owner_complete": false,
+  "schema": "hepta.runtime.retirement-lock.basic-real-effects.v1",
+  "source": {
+    "bytes": 35958,
+    "sha256": "a5783c91c18129c7ffe24aa8e7e83210d2161b6d22f5be0f507e5ed6a5952561"
+  },
+  "status": "PASS",
+  "successful_descriptor_handoff_and_caller_close_executed": true,
+  "terminal_inputs_rechecked": true,
+  "two_process_flock_competition_executed": true
+}

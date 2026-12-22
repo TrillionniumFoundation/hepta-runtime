@@ -1,0 +1,829 @@
+{
+  "observed_unix": 1797910019.2552133,
+  "subject_commit": "df1e92263f4dbf0c6b6f881ba5539ee6409f0951",
+  "processes": [
+    {
+      "pid": 1547721,
+      "ppid": 1475351,
+      "state": "S",
+      "start_ticks": 493498706,
+      "start_unix": 1797909224.3552132,
+      "elapsed_seconds": 794.9000000003725,
+      "cpu_seconds": 0.02,
+      "command": "/home/qq/hia-497-runtime935-full-rust-r1/pinned-nextest-0.9.137/bin/cargo-nextest nextest run --locked --all-targets --no-default-features --test-threads 1 --retries 0 --no-fail-fast ",
+      "cwd": "/home/qq/hia-wholestack-union-1da804-r4",
+      "target": "/home/qq/hia-1da804-terminal-observation-r1/target"
+    },
+    {
+      "pid": 1547746,
+      "ppid": 1547721,
+      "state": "S",
+      "start_ticks": 493498746,
+      "start_unix": 1797909224.7552133,
+      "elapsed_seconds": 794.5,
+      "cpu_seconds": 0.3,
+      "command": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/cargo --color=auto test --no-run --message-format json-render-diagnostics --all-targets --no-default-features --locked ",
+      "cwd": "/home/qq/hia-wholestack-union-1da804-r4",
+      "target": "/home/qq/hia-1da804-terminal-observation-r1/target"
+    },
+    {
+      "pid": 1556844,
+      "ppid": 1547746,
+      "state": "S",
+      "start_ticks": 493533601,
+      "start_unix": 1797909573.3052132,
+      "elapsed_seconds": 445.95000000018626,
+      "cpu_seconds": 446.33,
+      "command": "/home/qq/.rustup/toolchains/1.95.0-x86_64-unknown-linux-gnu/bin/rustc --crate-name hepta_runtime --edition=2021 src/lib.rs --error-format=json --json=diagnostic-rendered-ansi,artifacts,future-incompat --emit=dep-info,link -C opt-level=1 -C embed-bitcode=no -C codegen-units=256 -C debuginfo=2 -C debug-assertions=on --test --check-cfg cfg(docsrs,test) --check-cfg cfg(feature, values(\"default\", \"remote-fs\")) -C metadata=708e890d543c9d1b -C extra-filename=-bf1cae42b1c72b32 --out-dir /home/qq/hia-1da804-terminal-observation-r1/target/debug/deps -L dependency=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps --extern anyhow=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libanyhow-6a5e695ac65dcfc0.rlib --extern axum=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libaxum-a56e2be073364638.rlib --extern base64=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libbase64-fc64464075e1ba1f.rlib --extern clap=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libclap-26fe178ed473145e.rlib --extern crc32fast=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libcrc32fast-16e90ed8137bb4c5.rlib --extern flate2=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libflate2-af0e3e8da37cecdf.rlib --extern globset=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libglobset-9327457b8a40787d.rlib --extern ignore=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libignore-201f4d6708588423.rlib --extern libc=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liblibc-d25617cfa5190956.rlib --extern num_bigint=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libnum_bigint-ba7bf78c3d80d236.rlib --extern oxc_allocator=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liboxc_allocator-99515fa74821414c.rlib --extern oxc_ast=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liboxc_ast-8429b48e495713de.rlib --extern oxc_ast_visit=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liboxc_ast_visit-93d0732c9d5b1984.rlib --extern oxc_parser=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liboxc_parser-057c7ffa91fef9ee.rlib --extern oxc_semantic=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liboxc_semantic-a1945f91f0b2a31c.rlib --extern oxc_span=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liboxc_span-0ebc8d92c999f539.rlib --extern oxc_syntax=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/liboxc_syntax-7935140ef0d0afb4.rlib --extern rayon=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/librayon-81b41052d229c154.rlib --extern redb=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libredb-ef654a5f8321140f.rlib --extern regex=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libregex-8d04551c8317c00d.rlib --extern ring=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libring-d66cc570e41c297e.rlib --extern rmcp=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/librmcp-089f82ea47ff15b7.rlib --extern ruzstd=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libruzstd-4dfc863f935f3633.rlib --extern serde=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libserde-4c4dca5bd624026e.rlib --extern serde_json=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libserde_json-f9e9157873ce7d93.rlib --extern serial_test=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libserial_test-01a39dda1853cfe9.rlib --extern sha2=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libsha2-36394aa1d2720abd.rlib --extern subtle=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libsubtle-5fb56608a0559b93.rlib --extern tempfile=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libtempfile-0903df6112db5242.rlib --extern tokio=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libtokio-694a9ad2e030f012.rlib --extern tokio_util=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libtokio_util-99bc646f9db706a2.rlib --extern tracing=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libtracing-4ae1d18a30c2c49a.rlib --extern x509_parser=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libx509_parser-007338bb206b591d.rlib --extern zeroize=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libzeroize-b2dbec4f6fd9ab23.rlib --extern zlib_rs=/home/qq/hia-1da804-terminal-observation-r1/target/debug/deps/libzlib_rs-306e620e67f77bf0.rlib -L native=/home/qq/hia-1da804-terminal-observation-r1/target/debug/build/ring-b713416c97196187/out --check-cfg cfg(hia_pending_view_native) --check-cfg cfg(hia_pending_view_native_v2) --check-cfg cfg(hia_c703_native_contract) ",
+      "cwd": "/home/qq/hia-wholestack-union-1da804-r4",
+      "target": "/home/qq/hia-1da804-terminal-observation-r1/target"
+    }
+  ],
+  "files": [
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-00.stderr",
+      "bytes": 32234,
+      "mtime_ns": 1797907319874644248
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-00.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797907313456636606
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-01.stderr",
+      "bytes": 9741,
+      "mtime_ns": 1797907373580951762
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-01.stdout",
+      "bytes": 1306,
+      "mtime_ns": 1797907320428148978
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-02.stderr",
+      "bytes": 0,
+      "mtime_ns": 1797907373653263506
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-02.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797907373653263506
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-03.stderr",
+      "bytes": 9978,
+      "mtime_ns": 1797907486231536740
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-03.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797907375271106981
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-04.stderr",
+      "bytes": 1427,
+      "mtime_ns": 1797907541566541216
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-04.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797907486310460593
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-05.stderr",
+      "bytes": 147,
+      "mtime_ns": 1797907596084676503
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-05.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797907541609302548
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-06.stderr",
+      "bytes": 147,
+      "mtime_ns": 1797907648733983374
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-06.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797907596142076407
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-07.stderr",
+      "bytes": 465941,
+      "mtime_ns": 1797909142619617741
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-07.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797907648787923925
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-08.stderr",
+      "bytes": 107,
+      "mtime_ns": 1797909143060600463
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-08.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797909142660117308
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-09.stderr",
+      "bytes": 4786,
+      "mtime_ns": 1797909143175648632
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-09.stdout",
+      "bytes": 1329,
+      "mtime_ns": 1797909143268592313
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-10.stderr",
+      "bytes": 65307,
+      "mtime_ns": 1797909149610343859
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-10.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797909143290066306
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-11.stderr",
+      "bytes": 28104,
+      "mtime_ns": 1797909205609834536
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-11.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797909149664113406
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-12.stderr",
+      "bytes": 17440,
+      "mtime_ns": 1797909209329006605
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-12.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797909205652395530
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-13.stderr",
+      "bytes": 3261,
+      "mtime_ns": 1797909224343419615
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-13.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797909209372235164
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-14.stderr",
+      "bytes": 1356,
+      "mtime_ns": 1797909569199924824
+    },
+    {
+      "path": "/home/qq/hia-wholestack-union-1da804-r4-ci-df1e-r2/reference-14.stdout",
+      "bytes": 0,
+      "mtime_ns": 1797909224356393208
+    }
+  ],
+  "target_disk": {
+    "total": 1966736678912,
+    "used": 1421927305216,
+    "free": 529792598016
+  },
+  "lanes": [
+    {
+      "profile": "reference",
+      "status": "RUNNING",
+      "steps": [
+        {
+          "name": "Local qualification guard regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 6.456875413656235,
+          "stdout_bytes": 0,
+          "stderr_bytes": 32234
+        },
+        {
+          "name": "Current HIA source registration consistency",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 53.72452798858285,
+          "stdout_bytes": 1306,
+          "stderr_bytes": 9741
+        },
+        {
+          "name": "Format",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 1.617030312307179,
+          "stdout_bytes": 0,
+          "stderr_bytes": 0
+        },
+        {
+          "name": "Check all targets",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 111.03766304533929,
+          "stdout_bytes": 0,
+          "stderr_bytes": 9978
+        },
+        {
+          "name": "Check all targets without remote filesystem",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 55.298094973899424,
+          "stdout_bytes": 0,
+          "stderr_bytes": 1427
+        },
+        {
+          "name": "Clippy",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 54.53196555189788,
+          "stdout_bytes": 0,
+          "stderr_bytes": 147
+        },
+        {
+          "name": "Clippy without remote filesystem",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 52.645182711072266,
+          "stdout_bytes": 0,
+          "stderr_bytes": 147
+        },
+        {
+          "name": "Test in isolated processes",
+          "status": "FAIL",
+          "exit_code": 100,
+          "seconds": 1493.8701245030388,
+          "stdout_bytes": 0,
+          "stderr_bytes": 465941
+        },
+        {
+          "name": "Descriptor-relative file safety",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 0.4139160281047225,
+          "stdout_bytes": 0,
+          "stderr_bytes": 107
+        },
+        {
+          "name": "Frozen REA local mapping checks",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 0.21430893521755934,
+          "stdout_bytes": 1329,
+          "stderr_bytes": 4786
+        },
+        {
+          "name": "REA qualification evidence regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 6.373352617025375,
+          "stdout_bytes": 0,
+          "stderr_bytes": 65307
+        },
+        {
+          "name": "Control-plane regression",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 55.987626858986914,
+          "stdout_bytes": 0,
+          "stderr_bytes": 28104
+        },
+        {
+          "name": "X230 qualification evidence regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 3.7192672062665224,
+          "stdout_bytes": 0,
+          "stderr_bytes": 17440
+        },
+        {
+          "name": "Unbounded ingress and collector regressions",
+          "status": "PASS",
+          "exit_code": 0,
+          "seconds": 14.983288446441293,
+          "stdout_bytes": 0,
+          "stderr_bytes": 3261
+        },
+        {
+          "name": "Test without remote filesystem in isolated processes",
+          "status": "RUNNING",
+          "exit_code": null,
+          "seconds": null,
+          "stdout_bytes": null,
+          "stderr_bytes": null
+        }
+      ]
+    }
+  ],
+  "first_nextest_stderr": {
+    "bytes": 465941,
+    "sha256": "299d6a6f11f52ad97e32df9454d1e64012c031d32a53fbe7165850d9a177f08f",
+    "selected_lines": [
+      {
+        "line": 1635,
+        "text": "        PASS [   0.003s] (1362/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::frozen_admission_fails_closed_and_preserves_no_new_effect"
+      },
+      {
+        "line": 1636,
+        "text": "        PASS [   0.003s] (1363/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::hia_missing_job_lease_observation_never_acquires_or_reconstructs_an_owner"
+      },
+      {
+        "line": 1637,
+        "text": "        FAIL [   0.004s] (1364/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding"
+      },
+      {
+        "line": 1638,
+        "text": "  stdout \u2500\u2500\u2500"
+      },
+      {
+        "line": 1639,
+        "text": ""
+      },
+      {
+        "line": 1640,
+        "text": "    running 1 test"
+      },
+      {
+        "line": 1641,
+        "text": "    test mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding ... FAILED"
+      },
+      {
+        "line": 1642,
+        "text": ""
+      },
+      {
+        "line": 1643,
+        "text": "    failures:"
+      },
+      {
+        "line": 1644,
+        "text": ""
+      },
+      {
+        "line": 1645,
+        "text": "    failures:"
+      },
+      {
+        "line": 1646,
+        "text": "        mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding"
+      },
+      {
+        "line": 1650,
+        "text": "  stderr \u2500\u2500\u2500"
+      },
+      {
+        "line": 1651,
+        "text": ""
+      },
+      {
+        "line": 1652,
+        "text": "    thread 'mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding' (1521299) panicked at src/mcp/runtime/effect_owner_fence_tests.rs:622:10:"
+      },
+      {
+        "line": 1653,
+        "text": "    observation must retain the exact original process request"
+      },
+      {
+        "line": 1654,
+        "text": "    note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace"
+      },
+      {
+        "line": 1655,
+        "text": ""
+      },
+      {
+        "line": 1656,
+        "text": "        PASS [   0.004s] (1365/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consumer"
+      },
+      {
+        "line": 1657,
+        "text": "        PASS [   0.065s] (1366/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::in_flight_old_submission_blocks_exclusive_handoff_until_release"
+      },
+      {
+        "line": 1658,
+        "text": "        PASS [   0.004s] (1367/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::invalid_or_extra_authority_fields_and_unknown_phase_refuse"
+      },
+      {
+        "line": 1659,
+        "text": "        PASS [   0.004s] (1368/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::original_v4_unfenced_replay_check_does_not_require_idempotency_key"
+      },
+      {
+        "line": 1660,
+        "text": "        PASS [   0.003s] (1369/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_can_start_first_keyed_pty_when_old_terminal_store_absent"
+      },
+      {
+        "line": 1661,
+        "text": "        PASS [   0.003s] (1370/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::isolated_pty_replay_tests::successor_rejects_predecessor_pty_key_before_new_session"
+      },
+      {
+        "line": 3210,
+        "text": "        PASS [   0.003s] (2919/3014) hepta-runtime::rea_model_worker real_model_worker_rejects_malformed_header_without_partial_stdout"
+      },
+      {
+        "line": 3211,
+        "text": "        PASS [   0.060s] (2920/3014) hepta-runtime::rea_model_worker real_worker_retains_a_complete_directory_larger_than_an_mcp_page"
+      },
+      {
+        "line": 3212,
+        "text": "        PASS [   0.164s] (2921/3014) hepta-runtime::rea_web_external offline_capture_package_and_restart_keep_original_sources_and_never_execute_targets"
+      },
+      {
+        "line": 3213,
+        "text": "        PASS [   0.017s] (2922/3014) hepta-runtime::rea_worker real_worker_handles_wasm_and_reports_non_rea_evidence"
+      },
+      {
+        "line": 3214,
+        "text": "        PASS [   0.019s] (2923/3014) hepta-runtime::rea_worker real_worker_refuses_more_than_32_mib_without_allocating_unboundedly"
+      },
+      {
+        "line": 3215,
+        "text": "        PASS [   0.003s] (2924/3014) hepta-runtime::rea_worker real_worker_rejects_truncated_elf_without_partial_stdout"
+      },
+      {
+        "line": 3216,
+        "text": "        PASS [   0.004s] (2925/3014) hepta-runtime::rea_worker real_worker_seccomp_denies_file_and_network_after_stdin"
+      },
+      {
+        "line": 3217,
+        "text": "        PASS [   0.004s] (2926/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::crash_before_publish_leaves_previous_owner_admitting"
+      },
+      {
+        "line": 3218,
+        "text": "        PASS [   0.002s] (2927/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::effect_owner_lock_child"
+      },
+      {
+        "line": 3219,
+        "text": "        PASS [   0.002s] (2928/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::empty_but_private_v11_effect_registries_are_eligible"
+      },
+      {
+        "line": 3220,
+        "text": "        PASS [   0.002s] (2929/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::forged_owner_record_or_unknown_fields_refuse"
+      },
+      {
+        "line": 3221,
+        "text": "        PASS [   0.002s] (2930/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::frozen_and_resumed_epochs_are_monotonic"
+      },
+      {
+        "line": 3222,
+        "text": "        PASS [   0.002s] (2931/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::frozen_v4_can_promote_to_independent_empty_v11_only_in_isolated_fixture"
+      },
+      {
+        "line": 3223,
+        "text": "        PASS [   0.002s] (2932/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::hardlinked_owner_record_refuses"
+      },
+      {
+        "line": 3224,
+        "text": "        PASS [   0.002s] (2933/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::no_transition_to_second_owner_command_exists"
+      },
+      {
+        "line": 3225,
+        "text": "        PASS [   0.002s] (2934/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::promotion_cannot_overlap_in_flight_admission_lock"
+      },
+      {
+        "line": 3226,
+        "text": "        PASS [   0.002s] (2935/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::promotion_crash_before_commit_stays_frozen_and_reconcilable"
+      },
+      {
+        "line": 3227,
+        "text": "        PASS [   0.002s] (2936/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::promotion_refuses_alias_symlink_and_unsafe_private_candidate"
+      },
+      {
+        "line": 3228,
+        "text": "        PASS [   0.002s] (2937/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::promotion_refuses_candidate_with_new_job_or_pty_identity"
+      },
+      {
+        "line": 3229,
+        "text": "        PASS [   0.002s] (2938/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::promotion_requires_exact_frozen_v4_epoch"
+      },
+      {
+        "line": 3230,
+        "text": "        PASS [   0.002s] (2939/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::root_rebinding_fails_without_touching_old_inode"
+      },
+      {
+        "line": 3231,
+        "text": "        PASS [   0.002s] (2940/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::separate_os_process_holds_shared_lock_and_prevents_promote"
+      },
+      {
+        "line": 3232,
+        "text": "        PASS [   0.002s] (2941/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::shared_native_admission_blocks_exclusive_freeze"
+      },
+      {
+        "line": 3233,
+        "text": "        PASS [   0.002s] (2942/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::stale_owner_root_and_epoch_refused"
+      },
+      {
+        "line": 3234,
+        "text": "        PASS [   0.002s] (2943/3014) hepta-runtime::bin/hepta-effect-ownerctl tests::symlinked_lock_and_wrong_modes_refuse"
+      },
+      {
+        "line": 3235,
+        "text": "        PASS [   0.011s] (2944/3014) hepta-runtime::bin/hepta-runtime cli::config_receipt_tests::private_config_receipt_is_default_off"
+      },
+      {
+        "line": 3236,
+        "text": "        PASS [   0.003s] (2945/3014) hepta-runtime::bin/hepta-runtime cli::config_receipt_tests::private_config_receipt_requires_explicit_opt_in"
+      },
+      {
+        "line": 3237,
+        "text": "        PASS [   0.002s] (2946/3014) hepta-runtime::bin/hepta-runtime cli::config_receipt_tests::private_config_receipt_requires_selected_config"
+      },
+      {
+        "line": 3238,
+        "text": "        PASS [   0.002s] (2947/3014) hepta-runtime::bin/hepta-runtime cli::recorded_core_tests::recorded_core_cli_is_hidden_and_accepts_no_source_arguments"
+      },
+      {
+        "line": 3239,
+        "text": "        PASS [   0.002s] (2948/3014) hepta-runtime::bin/hepta-runtime cli::tests::file_pool_cli_requires_both_config_and_explicit_profile"
+      },
+      {
+        "line": 3240,
+        "text": "        PASS [   0.002s] (2949/3014) hepta-runtime::bin/hepta-runtime cli::tests::file_pool_is_an_independent_default_off_startup_option"
+      },
+      {
+        "line": 3241,
+        "text": "        PASS [   0.006s] (2950/3014) hepta-runtime::bin/hepta-runtime http_tests::http_auth_accepts_private_regular_token_and_one_trailing_newline"
+      },
+      {
+        "line": 3242,
+        "text": "        PASS [   0.002s] (2951/3014) hepta-runtime::bin/hepta-runtime http_tests::http_auth_bounds_token_file_reads_and_rejects_nonfiles"
+      },
+      {
+        "line": 3243,
+        "text": "        PASS [   0.002s] (2952/3014) hepta-runtime::bin/hepta-runtime http_tests::http_auth_rejects_nonprivate_and_linked_tokens"
+      },
+      {
+        "line": 3244,
+        "text": "        PASS [   0.002s] (2953/3014) hepta-runtime::bin/hepta-runtime http_tests::http_mcp_accepts_only_loopback_ip_listeners"
+      },
+      {
+        "line": 3245,
+        "text": "        PASS [   0.002s] (2954/3014) hepta-runtime::bin/hepta-runtime http_tests::http_mcp_denies_missing_auth_on_every_platform"
+      },
+      {
+        "line": 3246,
+        "text": "        PASS [   0.013s] (2955/3014) hepta-runtime::bin/hepta-runtime http_tests::http_middleware_requires_token_denies_origin_and_preserves_scope"
+      },
+      {
+        "line": 3247,
+        "text": "        PASS [   0.002s] (2956/3014) hepta-runtime::bin/hepta-runtime http_tests::http_startup_without_runtime_config_denies_public_listener"
+      },
+      {
+        "line": 3248,
+        "text": "        PASS [   0.002s] (2957/3014) hepta-runtime::bin/hepta-runtime http_tests::http_startup_without_runtime_config_still_requires_auth"
+      },
+      {
+        "line": 3249,
+        "text": "        PASS [   0.002s] (2958/3014) hepta-runtime::bin/hepta-runtime mcp_logging::tests::actual_tracing_keeps_message_only_wire_and_level_filter"
+      },
+      {
+        "line": 3250,
+        "text": "        PASS [   0.004s] (2959/3014) hepta-runtime::bin/hepta-runtime mcp_logging::tests::blocked_stderr_cannot_hold_tracing_caller_or_current_thread_timer"
+      },
+      {
+        "line": 3251,
+        "text": "        PASS [   0.002s] (2960/3014) hepta-runtime::bin/hepta-runtime mcp_logging::tests::failed_writer_disconnects_without_synchronous_request_fallback"
+      },
+      {
+        "line": 3252,
+        "text": "        PASS [   0.002s] (2961/3014) hepta-runtime::bin/hepta-runtime mcp_logging::tests::oversized_diagnostic_is_bounded_utf8_with_explicit_truncation"
+      },
+      {
+        "line": 3253,
+        "text": "        PASS [   0.005s] (2962/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::engine_scratch_lost_child_custody_never_authorizes_numeric_group_cleanup"
+      },
+      {
+        "line": 3254,
+        "text": "        PASS [   0.039s] (2963/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::engine_scratch_owner_stops_original_group_before_reap_and_publishes_cleanup"
+      },
+      {
+        "line": 3255,
+        "text": "        PASS [   0.025s] (2964/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::production_nonce_is_accepted_by_the_real_worker_and_terminal_projection"
+      },
+      {
+        "line": 3256,
+        "text": "        PASS [   0.004s] (2965/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::restricted_group_visibility_preserves_unknown_and_readable_retention"
+      },
+      {
+        "line": 3257,
+        "text": "        PASS [   0.002s] (2966/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::tests::cleanup_refuses_a_replaced_root_and_unlinks_symlinks_without_following_them"
+      },
+      {
+        "line": 3258,
+        "text": "        PASS [   0.002s] (2967/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::tests::cleanup_refuses_rebound_parent_even_when_absolute_leaf_inode_is_unchanged"
+      },
+      {
+        "line": 3259,
+        "text": "        PASS [   0.003s] (2968/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::tests::worker_adopts_exact_owner_and_defers_removal_to_original_owner"
+      },
+      {
+        "line": 3260,
+        "text": "        PASS [   0.002s] (2969/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::tests::wrong_owner_or_substituted_inode_cannot_be_adopted"
+      },
+      {
+        "line": 3261,
+        "text": "        PASS [   0.002s] (2970/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::usage::tests::device_identity_comparison_never_truncates_or_accepts_negative_ids"
+      },
+      {
+        "line": 3262,
+        "text": "        PASS [   0.002s] (2971/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::usage::tests::sampling_distinguishes_an_unlinked_open_directory_from_a_live_renamed_directory"
+      },
+      {
+        "line": 3263,
+        "text": "        PASS [   0.002s] (2972/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::usage::tests::sampling_never_treats_a_disappeared_root_as_an_empty_sample"
+      },
+      {
+        "line": 3264,
+        "text": "        PASS [   0.002s] (2973/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::usage::tests::sampling_preserves_permission_symlink_and_resource_errors"
+      },
+      {
+        "line": 3265,
+        "text": "        PASS [   0.002s] (2974/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::usage::tests::sampling_refuses_replaced_entries_and_root_rebinding"
+      },
+      {
+        "line": 3266,
+        "text": "        PASS [   0.002s] (2975/3014) hepta-runtime::bin/hepta-runtime-jobctl engine_scratch_tests::worker_scratch::usage::tests::vanished_enumerated_file_is_a_sample_absence_with_owned_root_unchanged"
+      },
+      {
+        "line": 3267,
+        "text": "        PASS [   0.220s] (2976/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::a_delayed_inherited_writer_cannot_change_logs_after_terminal_publication"
+      },
+      {
+        "line": 3268,
+        "text": "        PASS [   0.009s] (2977/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::actual_exit_directory_sync_failure_leaves_visible_exit_unconfirmed"
+      },
+      {
+        "line": 3269,
+        "text": "        PASS [   0.030s] (2978/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::actual_fsync_failure_cannot_produce_a_successful_complete_receipt"
+      },
+      {
+        "line": 3270,
+        "text": "        PASS [   0.005s] (2979/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::actual_launch_namespace_sync_failures_preserve_pending_inputs_without_spawn"
+      },
+      {
+        "line": 3271,
+        "text": "        PASS [   0.002s] (2980/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::actual_read_error_is_retained_without_claiming_pipe_eof"
+      },
+      {
+        "line": 3272,
+        "text": "        PASS [   0.007s] (2981/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::actual_witness_publication_failure_cannot_promote_visible_exit"
+      },
+      {
+        "line": 3273,
+        "text": "        PASS [   0.002s] (2982/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::argv_and_stdin_bind_full_digest"
+      },
+      {
+        "line": 3274,
+        "text": "        PASS [   0.002s] (2983/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::cancellation_ack_cannot_overwrite_a_witnessed_original_exit"
+      },
+      {
+        "line": 3275,
+        "text": "        PASS [   0.014s] (2984/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::cap_plus_one_retains_the_bound_and_reports_lost_output_in_status_and_reads"
+      },
+      {
+        "line": 3276,
+        "text": "        PASS [   0.002s] (2985/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::completed_result_preserves_exit_from_previous_boot"
+      },
+      {
+        "line": 3277,
+        "text": "        PASS [   0.002s] (2986/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::completion_must_match_owned_nonce_and_job"
+      },
+      {
+        "line": 3278,
+        "text": "        PASS [   0.030s] (2987/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::confirmed_capture_pages_preserve_all_bytes_and_standard_digest_wire_format"
+      },
+      {
+        "line": 3279,
+        "text": "        PASS [   0.126s] (2988/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::confirmed_capture_reads_reject_deleted_truncated_or_appended_logs"
+      },
+      {
+        "line": 3280,
+        "text": "        PASS [   0.003s] (2989/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::cwd_symlink_escape_is_rejected"
+      },
+      {
+        "line": 3281,
+        "text": "        PASS [   0.023s] (2990/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::fresh_launch_namespace_sync_precedes_both_submission_modes"
+      },
+      {
+        "line": 3282,
+        "text": "        PASS [   0.015s] (2991/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::isolated_registry_retains_129_originals_while_admitting_another_job"
+      },
+      {
+        "line": 3283,
+        "text": "        PASS [   0.004s] (2992/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::isolated_systemd_command_has_no_task_ceiling_and_keeps_its_security_contract"
+      },
+      {
+        "line": 3284,
+        "text": "        PASS [   0.003s] (2993/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::json_fifo_rejected_without_waiting_for_a_writer"
+      },
+      {
+        "line": 3285,
+        "text": "        PASS [   0.003s] (2994/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::legacy_completion_and_pty_never_invent_output_completeness"
+      },
+      {
+        "line": 3286,
+        "text": "        PASS [   0.002s] (2995/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::legacy_specs_upgrade_but_declared_capture_and_pty_modes_cannot_change"
+      },
+      {
+        "line": 3287,
+        "text": "        PASS [   0.002s] (2996/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::nonblocking_empty_pipe_then_hangup_preserves_bytes_and_exact_eof"
+      },
+      {
+        "line": 3288,
+        "text": "        PASS [   0.031s] (2997/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::original_pipes_are_fully_synced_before_the_terminal_capture_receipt"
+      },
+      {
+        "line": 3289,
+        "text": "        PASS [   0.003s] (2998/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::probe_failure_without_a_terminal_receipt_stays_an_error"
+      },
+      {
+        "line": 3290,
+        "text": "        PASS [   0.008s] (2999/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::read_and_status_refuse_foreign_or_inconsistent_terminal_capture_evidence"
+      },
+      {
+        "line": 3291,
+        "text": "        PASS [   0.008s] (3000/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::real_sink_write_failure_is_retained_without_stopping_other_stream_capture"
+      },
+      {
+        "line": 3292,
+        "text": "        PASS [   0.002s] (3001/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::resources_are_capped_by_admin"
+      },
+      {
+        "line": 3293,
+        "text": "        PASS [   0.003s] (3002/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::setup_failure_has_explicit_capture_evidence_and_never_looks_like_legacy"
+      },
+      {
+        "line": 3294,
+        "text": "        PASS [   0.002s] (3003/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::status_preserves_live_observations_and_legacy_terminal_states"
+      },
+      {
+        "line": 3295,
+        "text": "        PASS [   0.002s] (3004/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::status_rereads_terminal_publication_after_systemd_collection_or_probe_error"
+      },
+      {
+        "line": 3296,
+        "text": "        PASS [   0.002s] (3005/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::status_rereads_unwitnessed_publication_before_interpreting_unit_failure"
+      },
+      {
+        "line": 3297,
+        "text": "        PASS [   0.002s] (3006/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::strict_owned_ids"
+      },
+      {
+        "line": 3298,
+        "text": "        PASS [   0.002s] (3007/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::terminal_publication_during_boot_probe_remains_valid_after_reboot"
+      },
+      {
+        "line": 3299,
+        "text": "        PASS [   0.064s] (3008/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::timeout_and_cancellation_reap_the_original_child_and_keep_capture_evidence"
+      },
+      {
+        "line": 3300,
+        "text": "        PASS [   0.003s] (3009/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::unknown_root_actions_and_pid_fields_cannot_deserialize"
+      },
+      {
+        "line": 3301,
+        "text": "        PASS [   0.003s] (3010/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::unsafe_or_existing_log_refuses_before_the_original_child_is_spawned"
+      },
+      {
+        "line": 3302,
+        "text": "        PASS [   0.002s] (3011/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::versioned_reboot_without_a_receipt_is_unknown_and_never_replayed"
+      },
+      {
+        "line": 3303,
+        "text": "        PASS [   0.002s] (3012/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::versioned_status_without_terminal_receipt_never_invents_a_terminal_outcome"
+      },
+      {
+        "line": 3304,
+        "text": "        PASS [   0.009s] (3013/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::visible_witness_proves_prior_exit_barrier_not_its_own_directory_sync"
+      },
+      {
+        "line": 3305,
+        "text": "        PASS [   0.008s] (3014/3014) hepta-runtime::bin/hepta-runtime-jobctl tests::witness_binds_exact_exit_bytes_identity_protocol_and_new_record_marker"
+      },
+      {
+        "line": 3306,
+        "text": "\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500\u2500"
+      },
+      {
+        "line": 3307,
+        "text": "     Summary [ 234.801s] 3014 tests run: 3013 passed, 1 failed, 46 skipped"
+      },
+      {
+        "line": 3308,
+        "text": "        FAIL [   0.004s] (1364/3014) hepta-runtime mcp::runtime::effect_owner_fence::tests::hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding"
+      },
+      {
+        "line": 3309,
+        "text": "error: test run failed"
+      }
+    ]
+  }
+}

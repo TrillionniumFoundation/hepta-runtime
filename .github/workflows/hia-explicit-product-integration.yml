@@ -10,6 +10,10 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'vendor/**'
+      - 'config/hia-worker*.example.json'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'tests/hia_mcp_catalog_tests.py'
       - '.github/workflows/hia-audited-candidate-integration.yml'
       - '.github/workflows/hia-source-pair-integration.yml'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -25,6 +29,9 @@ on:
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
+      - 'docs/HIA_SOURCE_PAIR_INTEGRATION.md'
+      - 'docs/HIA_AGENT_NATIVE_MCP.md'
+      - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
       - 'tests/test_hia_explicit_product_integration.py'
       - 'scripts/local_qualification.py'
       - 'scripts/source_byte_boundary.py'
@@ -35,6 +42,10 @@ on:
       - 'Cargo.toml'
       - 'Cargo.lock'
       - 'vendor/**'
+      - 'config/hia-worker*.example.json'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'tests/hia_mcp_catalog_tests.py'
       - '.github/workflows/hia-audited-candidate-integration.yml'
       - '.github/workflows/hia-source-pair-integration.yml'
       - 'tests/hia_native_helper_mcp_integration.py'
@@ -50,23 +61,33 @@ on:
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
+      - 'docs/HIA_SOURCE_PAIR_INTEGRATION.md'
+      - 'docs/HIA_AGENT_NATIVE_MCP.md'
+      - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
       - 'tests/test_hia_explicit_product_integration.py'
       - 'scripts/local_qualification.py'
       - 'scripts/source_byte_boundary.py'
       - 'scripts/qualification_path_fence.py'
   workflow_dispatch: {}
-  workflow_call: {}
+  workflow_call:
+    inputs:
+      ubuntu_22_04:
+        description: Run the unchanged qualification on the independent Ubuntu 22.04 lane
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
 
 env:
-  HEPTA_SOURCE_SHA: '2d69147fba56a459417a461ac4fb9e2bdcd40bf3'
+  HEPTA_SOURCE_SHA: '7f157455a5de6775fee9a9decb638f284bc83958'
   RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
   PYTHONDONTWRITEBYTECODE: '1'
+  HIA_LLVM_CODENAME: ${{ inputs.ubuntu_22_04 && 'jammy' || 'noble' }}
 
 defaults:
   run:
@@ -76,7 +97,7 @@ defaults:
 jobs:
   product-integration:
     name: Exact pair ${{ matrix.route }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     timeout-minutes: 60
     strategy:
       fail-fast: false
@@ -138,11 +159,19 @@ jobs:
         id: dependencies
         run: |
           set -euo pipefail
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_CODENAME" = "$HIA_LLVM_CODENAME"
+          printf '%s\n' "ID=$ID" "VERSION_ID=$VERSION_ID" "VERSION_CODENAME=$VERSION_CODENAME" \
+            "ImageOS=${ImageOS-}" "ImageVersion=${ImageVersion-}" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" \
+            > "$RUNNER_TEMP/hia-consumer-stage/hosted-platform.txt"
+          uname -a >> "$RUNNER_TEMP/hia-consumer-stage/hosted-platform.txt"
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
           fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
           test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
           sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
-          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/%s/ llvm-toolchain-%s-20 main\n' \
+            "$HIA_LLVM_CODENAME" "$HIA_LLVM_CODENAME" | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
           sudo apt-get update
           sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
           printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
@@ -229,10 +258,16 @@ jobs:
               save()
           PY
 
-      - name: Reject foreign cold sources and cached or hidden import substitutions
+      - name: Reject profile drift, foreign cold sources and hidden import substitutions
         id: source_controls
         run: |
           set -euo pipefail
+          python -I -B tests/hia_mcp_catalog_tests.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/profile-source-controls.log"
+          python -B -E -s deploy/hia_mcp_catalog.py \
+            --profile-core-source "$GITHUB_WORKSPACE/hepta-source" \
+            --worker-config config/hia-worker*.example.json \
+            --output "$RUNNER_TEMP/hia-consumer-stage/example-profile-contract.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/example-profile-contract.log"
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/source-admission-tests.log"
           python -I -B tests/test_hia_explicit_product_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/slice-controls.log"
           python -I -B tests/test_hia_arm64_subject_export.py -v 2>&1 | tee "$RUNNER_TEMP/hia-consumer-stage/arm64-subject-export-controls.log"
