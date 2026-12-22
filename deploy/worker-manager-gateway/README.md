@@ -152,6 +152,24 @@ original Worker qualifier with the explicit installation pin. The eight original
 cases, source/compiler/ledger binding, fresh recovery, owner identity, seals,
 and 8/25/20-second case budgets are unchanged.
 
+The original `257911ce` installed lane stopped before grant publication because
+the runner image's existing `/etc/sudoers.d/runner` failed the unchanged global
+`visudo -c` permission check. This CI workflow explicitly selects
+`--tighten-hosted-runner-sudoers-mode` together with the ephemeral fixture. It
+requires the original hosted-runner metadata, repository, run/attempt and sudo
+caller to agree. Environment metadata scopes this administrator-selected action;
+it does not itself grant administrator authority. The fixture captures the
+fixed file through root-owned, non-writable directory descriptors, retains its
+original bytes and identity, and only removes permission bits to reach `0440`.
+Symlinks, multiple links, writable authority, missing required read permissions,
+or changed bytes/identity refuse preparation. No authorization text is changed.
+The complete original global `visudo -c` then runs, and the production installer
+still independently performs its own original global check. This preparation
+is not offered by the production installer and does not run on existing hosts.
+The retained preparation report records the actual before/after mode, original
+file bytes, exact descriptor identity and the global command's original streams;
+the less restrictive old mode is not restored on the disposable runner.
+
 The job retains original command streams, all eight case reports, the original
 root records, three release/five retained decisions, exact removal, and kernel
 policy before/after. The fixture account is deleted only after confirmed removal

@@ -64,8 +64,10 @@ jobs:
       - name: Install only the exact gateway for a new non-admin fixture operator
         run: |
           set -euo pipefail
-          sudo -n /usr/bin/python3 -I -S -B runtime/deploy/worker-manager-gateway/qualify_installation.py \
+          sudo -n --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,GITHUB_REPOSITORY,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT \
+            /usr/bin/python3 -I -S -B runtime/deploy/worker-manager-gateway/qualify_installation.py \
             --ephemeral-ci-fixture \
+            --tighten-hosted-runner-sudoers-mode \
             --runtime "$GITHUB_WORKSPACE/runtime" \
             --hepta "$GITHUB_WORKSPACE/Hepta" \
             --expected-runtime "$EXPECTED_RUNTIME" \

@@ -1,8 +1,9 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Explicit ephemeral-CI installation and the unchanged eight Worker cases.
 
-Creates its own non-admin account. Existing user authorization, AppArmor and
-global sysctls are unchanged. The production installer is install.py.
+Creates its own non-admin account. An explicit hosted-runner preparation can
+only remove permissions from the original runner sudoers file. Its contents,
+AppArmor and global sysctls are unchanged. The production installer is install.py.
 """
 from __future__ import annotations
 import argparse
@@ -95,6 +96,116 @@ def expect_success(argv, directory, label, **kwargs):
     receipt, stdout, stderr = command(argv, directory, label, **kwargs)
     require(receipt["returncode"] == 0, label + " failed: " + stderr[-2000:].decode(errors="replace"))
     return receipt, stdout
+
+
+def hosted_runner_identity(args, receiver, environment):
+    """Scope an administrator-selected fixture action; environment is not authority."""
+    require(args.ephemeral_ci_fixture and args.tighten_hosted_runner_sudoers_mode,
+        "hosted-runner preparation requires both explicit fixture selections")
+    require(environment.get("GITHUB_ACTIONS") == "true"
+        and environment.get("RUNNER_ENVIRONMENT") == "github-hosted"
+        and environment.get("GITHUB_REPOSITORY") == "TrillionniumFoundation/hepta-runtime",
+        "hosted-runner preparation is limited to the selected repository's hosted CI")
+    run, attempt = environment.get("GITHUB_RUN_ID", ""), environment.get("GITHUB_RUN_ATTEMPT", "")
+    require(re.fullmatch(r"[0-9]{1,15}", run) and re.fullmatch(r"[0-9]{1,3}", attempt)
+        and args.token == run + "-" + attempt, "hosted-runner run/attempt binding differs")
+    require(receiver.pw_name == "runner" and receiver.pw_uid > 0 and receiver.pw_gid > 0
+        and environment.get("SUDO_UID") == str(receiver.pw_uid)
+        and environment.get("SUDO_GID") == str(receiver.pw_gid), "original hosted runner administrator differs")
+    return {key: environment[key] for key in ("GITHUB_ACTIONS", "RUNNER_ENVIRONMENT", "GITHUB_REPOSITORY",
+        "GITHUB_RUN_ID", "GITHUB_RUN_ATTEMPT", "SUDO_UID", "SUDO_GID")}
+
+
+def tighten_original_runner_rule(output, record, *, fs=os):
+    """Only fchmod the captured /etc/sudoers.d/runner; no caller-selected path.
+
+    The filesystem parameter is for unprivileged controls over private fixtures.
+    Production calls always use the real descriptor-relative operating system API.
+    """
+    fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    directory_fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid")
+    descriptors, directories = [], []
+    def values(info): return {key: getattr(info, key) for key in fields}
+    def same(left, right, keys=fields): return all(getattr(left, key) == getattr(right, key) for key in keys)
+    def check_directories():
+        for fd, parent, name, before in directories:
+            current = fs.fstat(fd)
+            named = fs.stat(name, dir_fd=parent, follow_symlinks=False)
+            require(same(current, before, directory_fields) and same(named, before, directory_fields),
+                "original runner sudoers directory identity changed")
+    def read_original(fd, parent, expected):
+        require(same(fs.fstat(fd), expected)
+            and same(fs.stat("runner", dir_fd=parent, follow_symlinks=False), expected),
+            "original runner sudoers file identity changed")
+        fs.lseek(fd, 0, os.SEEK_SET); raw = bytearray()
+        while len(raw) <= expected.st_size:
+            part = fs.read(fd, min(65536, expected.st_size + 1 - len(raw)))
+            if not part: break
+            raw.extend(part)
+        require(len(raw) == expected.st_size and same(fs.fstat(fd), expected)
+            and same(fs.stat("runner", dir_fd=parent, follow_symlinks=False), expected),
+            "original runner sudoers bytes or identity changed")
+        return bytes(raw)
+    record.update({"path": "/etc/sudoers.d/runner", "target_mode": "0440",
+        "mode_change_attempted": False, "mode_change_confirmed": False, "contents_unchanged": False})
+    try:
+        parent = None
+        for name in ("/", "etc", "sudoers.d"):
+            fd = fs.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
+            descriptors.append(fd); info = fs.fstat(fd)
+            require(stat.S_ISDIR(info.st_mode) and info.st_uid == info.st_gid == 0
+                and stat.S_IMODE(info.st_mode) & 0o022 == 0, "runner sudoers directory ownership or permissions differ")
+            directories.append((fd, parent, name, info)); parent = fd
+        check_directories()
+        fd = fs.open("runner", os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC, dir_fd=parent)
+        descriptors.append(fd); before = fs.fstat(fd)
+        require(stat.S_ISREG(before.st_mode) and before.st_uid == before.st_gid == 0
+            and before.st_nlink == 1 and 0 < before.st_size <= 65536,
+            "runner sudoers must be one bounded original root-owned regular file")
+        original_mode = stat.S_IMODE(before.st_mode)
+        record["before"] = values(before)
+        require(original_mode in (0o440, 0o444, 0o640, 0o644),
+            "runner sudoers mode cannot be tightened to 0440 without adding rights or accepting writable authority")
+        original = read_original(fd, parent, before)
+        record["original_bytes"] = len(original); record["original_sha256"] = sha(original)
+        publish(output / "hosted-runner-sudoers.original", original)
+        publish(output / "hosted-runner-sudoers.before.json", record)
+        # Evidence writes and every directory check precede a fresh exact-byte check.
+        check_directories()
+        require(read_original(fd, parent, before) == original, "runner sudoers changed before tightening")
+        if original_mode != 0o440:
+            record["mode_change_attempted"] = True
+            fs.fchmod(fd, 0o440)
+        after = fs.fstat(fd)
+        require(stat.S_IMODE(after.st_mode) == 0o440
+            and same(after, before, tuple(key for key in fields if key not in ("st_mode", "st_ctime_ns"))),
+            "original runner sudoers identity or final mode differs")
+        check_directories()
+        require(read_original(fd, parent, after) == original, "runner sudoers contents changed while tightening")
+        record.update({"after": values(after), "mode_change_confirmed": original_mode != 0o440,
+            "contents_unchanged": True, "named_identity_confirmed": True,
+            "permission_bits_added": False, "old_mode_restored": False})
+        publish(output / "hosted-runner-sudoers.after.json", record)
+    finally:
+        for fd in reversed(descriptors): fs.close(fd)
+
+
+def prepare_hosted_runner_sudoers(args, receiver, output, report):
+    record = {"schema": "hepta.runtime.hosted-runner-sudoers-preparation.v1", "status": "RUNNING",
+        "authorization_contents_changed": False, "worker_execution_qualified": False}
+    report["hosted_runner_sudoers_preparation"] = record
+    try:
+        record["selected_ci_identity"] = hosted_runner_identity(args, receiver, os.environ)
+        tighten_original_runner_rule(output, record)
+        receipt, _ = expect_success(["/usr/sbin/visudo", "-c"], output,
+            "hosted-runner-original-global-visudo", timeout=10)
+        record["global_visudo"] = receipt
+        record["status"] = "PREPARED"
+    except BaseException as error:
+        record["status"] = "REFUSED"; record["error"] = type(error).__name__ + ": " + str(error)
+        raise
+    finally:
+        publish(output / "hosted-runner-sudoers-preparation.json", record)
 
 
 def as_operator(account, argv):
@@ -300,6 +411,7 @@ def finish_fixture(report, stage, flags, home, output, receiver):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--ephemeral-ci-fixture", action="store_true", required=True)
+    parser.add_argument("--tighten-hosted-runner-sudoers-mode", action="store_true")
     for name in ("runtime", "hepta", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("expected-runtime", "expected-core", "token"):
@@ -339,6 +451,8 @@ def main():
         require(report["kernel_policy_before"]["apparmor_enabled"]["text"].strip() in ("Y", "1")
             and report["kernel_policy_before"]["restricted_userns"]["text"].strip() == "1",
             "the original enabled AppArmor restricted-userns environment is required")
+        if args.tighten_hosted_runner_sudoers_mode:
+            prepare_hosted_runner_sudoers(args, receiver, output, report)
         try: pwd.getpwnam(username)
         except KeyError: pass
         else: raise ValueError("fresh fixture user already exists; no adoption")
