@@ -31,6 +31,7 @@ mod pages;
 #[derive(Clone, Debug)]
 pub struct NativeOutputObservationTiming {
 	pub initial_observation: Duration,
+	/// Actual read attempts, including the single eligible connection retry.
 	pub page_reads: usize,
 	pub read_windows: usize,
 	pub output_read: Duration,
@@ -105,11 +106,57 @@ pub async fn observe_terminal_output(
 	.await
 }
 
+/// Reuse the complete observation already returned for this exact request in
+/// the same provider call. This is not a cache: new launches and incomplete
+/// observations still perform the original lookup, and output always retains
+/// its independent final lookup after every page has been read.
+pub(crate) async fn observe_terminal_output_after_observation(
+	original: &ProcessStartParams,
+	max_output_bytes: usize,
+	observed: &Value,
+) -> Result<Option<NativeTerminalOutput>> {
+	observe_terminal_output_with_initial(
+		original,
+		max_output_bytes,
+		Some(observed),
+		|| runtime_config()?.host(&original.host),
+		super::observe_request,
+		super::read,
+	)
+	.await
+}
+
 // This seam accepts only original-request lookup and page reads. Tests cannot
 // supply a launch callback, and the production path keeps the same owner APIs.
 async fn observe_terminal_output_with<'host, H, O, OF, R, RF>(
 	original: &ProcessStartParams,
 	max_output_bytes: usize,
+	configured: H,
+	observe: O,
+	read: R,
+) -> Result<Option<NativeTerminalOutput>>
+where
+	H: FnOnce() -> Result<&'host HostConfig> + Send,
+	O: Fn(ProcessStartParams) -> OF + Sync,
+	OF: Future<Output = Result<Option<String>>> + Send,
+	R: Fn(ProcessReadParams) -> RF + Sync,
+	RF: Future<Output = Result<String>> + Send,
+{
+	observe_terminal_output_with_initial(
+		original,
+		max_output_bytes,
+		None,
+		configured,
+		observe,
+		read,
+	)
+	.await
+}
+
+async fn observe_terminal_output_with_initial<'host, H, O, OF, R, RF>(
+	original: &ProcessStartParams,
+	max_output_bytes: usize,
+	observed: Option<&Value>,
 	configured: H,
 	observe: O,
 	read: R,
@@ -137,14 +184,32 @@ where
 			anyhow!("native observation requires a nonzero output budget"),
 		));
 	}
-	let Some(raw) = observe(original.clone())
-		.await
-		.map_err(|error| initial_fault(Stage::InitialLookup, Cause::transport(&error), error))?
-	else {
-		return Ok(None);
+	// Eligibility only avoids an immediately repeated lookup. The complete
+	// envelope, host, request and publication are validated below regardless
+	// of where this initial observation came from. Incomplete owners keep the
+	// second lookup, so a worker can still finish during this provider call.
+	let complete = observed.filter(|value| {
+		value["observation_only"] == true
+			&& matches!(
+				value["status"]["state"].as_str(),
+				Some("succeeded" | "failed" | "cancelled" | "timed_out")
+			) && value["status"]["terminal_publication_confirmed"] == true
+			&& value["status"]["output_complete"] == true
+			&& value["status"]["output_durable"] == true
+	});
+	let envelope: Value = if let Some(value) = complete {
+		value.clone()
+	} else {
+		let Some(raw) = observe(original.clone()).await.map_err(|error| {
+			initial_fault(Stage::InitialLookup, Cause::transport(&error), error)
+		})?
+		else {
+			return Ok(None);
+		};
+		serde_json::from_str(&raw).map_err(|error| {
+			initial_fault(Stage::InitialEnvelope, Cause::InvalidJson, error.into())
+		})?
 	};
-	let envelope: Value = serde_json::from_str(&raw)
-		.map_err(|error| initial_fault(Stage::InitialEnvelope, Cause::InvalidJson, error.into()))?;
 	validate_observation_envelope(&envelope)
 		.map_err(|error| initial_fault(Stage::InitialEnvelope, Cause::BindingMismatch, error))?;
 	let configured = configured()
@@ -201,7 +266,7 @@ where
 		failure.output_read = output_read;
 		failure.final_observation = final_started.elapsed();
 		failure.elapsed = initial_started.elapsed();
-		failure.page_reads_attempted = streams.page_reads;
+		failure.page_reads_attempted = streams.read_attempts;
 		failure.validated_page_reads = streams.page_reads;
 		failure.read_windows = streams.read_windows;
 		failure.retained_stdout_bytes = streams.stdout.len();
@@ -233,6 +298,15 @@ where
 	}
 	let final_proof = terminal_proof(&final_envelope["status"], &job_id)
 		.map_err(|error| final_fault(Stage::FinalPublication, Cause::PublicationInvalid, error))?;
+	// An unavailable or nonauthoritative final status does not demonstrate a
+	// changed publication. It still cannot authorize the retained output.
+	if final_proof.is_none() {
+		return Err(final_fault(
+			Stage::FinalPublication,
+			Cause::Unavailable,
+			anyhow!("original runtime terminal publication unavailable after output read"),
+		));
+	}
 	if final_proof.as_ref() != Some(&proof) {
 		return Err(final_fault(
 			Stage::FinalPublication,
@@ -274,7 +348,7 @@ where
 		stderr: streams.stderr,
 		timing: NativeOutputObservationTiming {
 			initial_observation,
-			page_reads: streams.page_reads,
+			page_reads: streams.read_attempts,
 			read_windows: streams.read_windows,
 			output_read,
 			final_observation: final_started.elapsed(),

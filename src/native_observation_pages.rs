@@ -20,6 +20,7 @@ pub(super) struct TerminalStreams {
 	pub stdout: Vec<u8>,
 	pub stderr: Vec<u8>,
 	pub page_reads: usize,
+	pub read_attempts: usize,
 	pub read_windows: usize,
 }
 
@@ -36,16 +37,14 @@ struct TerminalPage {
 	stderr_offset: u64,
 	stdout: Vec<u8>,
 	stderr: Vec<u8>,
+	read_attempts: usize,
 }
 
-async fn read_page<R, F>(request: Option<PageRequest>, read: &R) -> Result<Option<TerminalPage>>
+async fn read_page_once<R, F>(request: &PageRequest, read: &R) -> Result<TerminalPage>
 where
 	R: Fn(ProcessReadParams) -> F + Sync,
 	F: Future<Output = Result<String>> + Send,
 {
-	let Some(request) = request else {
-		return Ok(None);
-	};
 	let stdout_offset = request.params.stdout_offset.unwrap_or(0);
 	let stderr_offset = request.params.stderr_offset.unwrap_or(0);
 	let limit = request.params.limit.unwrap_or(PAGE_BYTES);
@@ -53,6 +52,7 @@ where
 	let started = Instant::now();
 	let fault = |stage, cause, source| {
 		let mut failure = Failure::new(stage, cause, source);
+		failure.page_reads_attempted = 1;
 		failure.pages.push(PageFailure {
 			stage,
 			cause,
@@ -65,7 +65,7 @@ where
 		});
 		anyhow::Error::new(failure)
 	};
-	let raw = read(request.params)
+	let raw = read(request.params.clone())
 		.await
 		.map_err(|error| fault(Stage::PageTransport, Cause::transport(&error), error))?;
 	let page: Value = serde_json::from_str(&raw)
@@ -91,12 +91,92 @@ where
 			anyhow!("terminal runtime page did not contain its complete bounded range"),
 		));
 	}
-	Ok(Some(TerminalPage {
+	Ok(TerminalPage {
 		stdout_offset,
 		stderr_offset,
 		stdout: stdout.bytes,
 		stderr: stderr.bytes,
-	}))
+		read_attempts: 1,
+	})
+}
+
+fn transient_page_transport(error: &anyhow::Error) -> bool {
+	// A typed connection interruption can be observed again at the same byte
+	// offsets. Deadlines, authorization failures and invalid returned pages do
+	// not qualify; text in a remote error cannot enable this retry.
+	let Some(failure) = error.downcast_ref::<Failure>() else {
+		return false;
+	};
+	if failure.stage != Stage::PageTransport || failure.cause != Cause::Unavailable {
+		return false;
+	}
+	let mut transient = false;
+	let mut source: Option<&(dyn std::error::Error + 'static)> = Some(error.as_ref());
+	// io::Error::source may forward past its custom inner error. Inspect get_ref
+	// explicitly so a nested timeout or authorization refusal cannot disappear.
+	// An unexpectedly deep or cyclic source chain fails closed.
+	for _ in 0..32 {
+		let Some(current) = source else {
+			return transient;
+		};
+		if current.is::<tokio::time::error::Elapsed>() {
+			return false;
+		}
+		if let Some(io) = current.downcast_ref::<std::io::Error>() {
+			match io.kind() {
+				std::io::ErrorKind::Interrupted
+				| std::io::ErrorKind::ConnectionReset
+				| std::io::ErrorKind::ConnectionAborted
+				| std::io::ErrorKind::BrokenPipe
+				| std::io::ErrorKind::UnexpectedEof
+				| std::io::ErrorKind::WouldBlock => transient = true,
+				_ => return false,
+			}
+			source = match io.get_ref() {
+				Some(inner) => Some(inner),
+				None => current.source(),
+			};
+		} else {
+			source = current.source();
+		}
+	}
+	false
+}
+
+async fn read_page<R, F>(request: Option<PageRequest>, read: &R) -> Result<Option<TerminalPage>>
+where
+	R: Fn(ProcessReadParams) -> F + Sync,
+	F: Future<Output = Result<String>> + Send,
+{
+	let Some(request) = request else {
+		return Ok(None);
+	};
+	match read_page_once(&request, read).await {
+		Ok(page) => Ok(Some(page)),
+		Err(first) if transient_page_transport(&first) => {
+			// Exactly one retry stays inside this original read slot. No job
+			// starts, page substitution, detached task or timeout retry occurs.
+			match read_page_once(&request, read).await {
+				Ok(mut page) => {
+					page.read_attempts = 2;
+					Ok(Some(page))
+				}
+				Err(mut error) => {
+					if let Some(failure) = error.downcast_mut::<Failure>() {
+						let mut pages = first
+							.downcast_ref::<Failure>()
+							.map(|failure| failure.pages.clone())
+							.unwrap_or_default();
+						pages.append(&mut failure.pages);
+						failure.pages = pages;
+						failure.page_reads_attempted = 2;
+					}
+					Err(error)
+				}
+			}
+		}
+		Err(error) => Err(error),
+	}
 }
 
 /// Read-only futures are polled together and retained by this caller. Dropping
@@ -140,6 +220,7 @@ where
 		stdout: Vec::new(),
 		stderr: Vec::new(),
 		page_reads: 0,
+		read_attempts: 0,
 		read_windows: 0,
 	};
 	result
@@ -188,6 +269,17 @@ where
 		);
 		result.read_windows += 1;
 		let pages = [pages.0, pages.1, pages.2, pages.3];
+		let attempted = result.read_attempts
+			+ pages
+				.iter()
+				.map(|page| match page {
+					Ok(Some(page)) => page.read_attempts,
+					Ok(None) => 0,
+					Err(error) => error
+						.downcast_ref::<Failure>()
+						.map_or(1, |failure| failure.page_reads_attempted),
+				})
+				.sum::<usize>();
 		let validated = result.page_reads
 			+ pages
 				.iter()
@@ -206,7 +298,7 @@ where
 				if let Some(failure) = error.downcast_mut::<Failure>() {
 					failure.elapsed = started.elapsed();
 					failure.output_read = failure.elapsed;
-					failure.page_reads_attempted = (first + PAGE_WINDOW).min(page_count);
+					failure.page_reads_attempted = attempted;
 					failure.validated_page_reads = validated;
 					failure.read_windows = result.read_windows;
 					failure.retained_stdout_bytes = result.stdout.len();
@@ -228,7 +320,7 @@ where
 				);
 				failure.elapsed = started.elapsed();
 				failure.output_read = failure.elapsed;
-				failure.page_reads_attempted = (first + PAGE_WINDOW).min(page_count);
+				failure.page_reads_attempted = attempted;
 				failure.validated_page_reads = validated;
 				failure.read_windows = result.read_windows;
 				failure.retained_stdout_bytes = result.stdout.len();
@@ -239,6 +331,7 @@ where
 			result.stderr.extend_from_slice(&page.stderr);
 			result.page_reads += 1;
 		}
+		result.read_attempts = attempted;
 	}
 	if result.stdout.len() != stdout_len || result.stderr.len() != stderr_len {
 		let mut failure = Failure::new(
@@ -248,7 +341,7 @@ where
 		);
 		failure.elapsed = started.elapsed();
 		failure.output_read = failure.elapsed;
-		failure.page_reads_attempted = result.page_reads;
+		failure.page_reads_attempted = result.read_attempts;
 		failure.validated_page_reads = result.page_reads;
 		failure.read_windows = result.read_windows;
 		failure.retained_stdout_bytes = result.stdout.len();

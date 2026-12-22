@@ -40,6 +40,7 @@ fn record(id: &str, key: &str) -> JobRecord {
 	JobRecord {
 		execution_mode: ExecutionMode::Operator,
 		system_jobctl: false,
+		manager_scope: None,
 		id: id.to_owned(),
 		host: "main".to_owned(),
 		ssh_target: "never-connect.invalid".to_owned(),
