@@ -4559,7 +4559,15 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	check_binding(&existing)?;
 	// Even pending isolated/jobctl records are observation-only here. In
 	// particular, do not use start_job's optional launch reconciliation path.
-	let status = read_reuse_status(&existing, false, &mut guard, status_record(&existing, 0)).await;
+	// Honor the explicitly selected transport for this read-only route. A
+	// frozen observation pool must not fall back to direct SSH.
+	let status = read_reuse_status(
+		&existing,
+		false,
+		&mut guard,
+		status_observation(&existing, 0),
+	)
+	.await;
 	Ok(Some(serde_json::to_string_pretty(&json!({
 		"observation_only": true,
 		"reused": true,
