@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`7c7865e98f62d89210e7f9c83ab0921cab3ebebf`. This exact source contains the default 451,075-byte catalog
+`876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -18,7 +18,7 @@ revision require their own cold, installed, MCP, consumer and platform results.
 The catalog and the declared backend/proof permissions are unchanged by this
 source selection.
 
-The current fixed source is the real merge of the qualified development source
+The preceding fixed source `7c7865e98f62d89210e7f9c83ab0921cab3ebebf` is the real merge of the qualified development source
 `f9885db8c7fd729f8546391291c6729f9c67681d` and reviewed main
 `07f621e3582c2f2704b2183ba85c2e4345752f00`, with tree
 `384a36a8b5989d94efd2a9df7d1252afde341492`. It preserves native provenance,
@@ -28,6 +28,19 @@ Its original workflow retains both parents' source and native controls. The
 earlier `f9885db8c7fd729f8546391291c6729f9c67681d` and
 `e199c04953fab277c8ce7cb98d106d4b0011d196` pairs retain their own original cold,
 formal and MCP results; those results do not qualify this new combined source.
+
+The active joint source `876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`, tree
+`4d9bdfab120fc2dc9422da2d0f27f43d67dd2d8e`, preserves both actual parents
+`7c7865e98f62d89210e7f9c83ab0921cab3ebebf` and
+`d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`. It joins the native v2 and
+returned-loan fixes with M3 generation and its separately selected native Core
+composition. Runtime combines the reviewed release candidate with main
+`b8a4cf5a86c02bc153b885eefc3faac570ea2b33`, retaining every one of main's four
+profile routes and the original 60-minute job limit. A supplemental independent
+fourth-profile job builds its own fresh M0/M3 physical custody. Both jobs use
+the same complete source and identity consumer; neither the source pin nor any
+earlier profile result qualifies either new job. The exact Worker identity is observed from these source
+bytes, while SDK catalog and deployment contract bytes remain unchanged.
 
 `config/hia-source-pair.json` binds the exact catalog, registry, support document
 and actual default Worker discovery for this source. The catalog and deployment
@@ -73,6 +86,12 @@ and original budgets. Its dependency regression checks the actual current
 Runtime files and still rejects missing or changed pinned members before
 catalog admission. Every new execution remains pending until its original CI
 gate actually completes; catalog equality alone grants no qualification.
+
+The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md)
+and the fourth [M3 native Core composition](HIA_M3_NATIVE_CORE_MCP.md). Their
+installations, Worker selections and original request identities remain distinct.
+The fourth composition's independent job must produce its own complete original
+M0/M3/Core files; earlier retained objects do not restore physical custody.
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its

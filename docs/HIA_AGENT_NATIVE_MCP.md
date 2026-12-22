@@ -118,11 +118,13 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`7c7865e98f62d89210e7f9c83ab0921cab3ebebf`](https://github.com/TrillionniumFoundation/Hepta/commit/7c7865e98f62d89210e7f9c83ab0921cab3ebebf).
+[`876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`](https://github.com/TrillionniumFoundation/Hepta/commit/876d1d7c3c9e54e0aee61b9107cc19fba0374ac8).
 Runtime embeds its exact 451,075-byte default catalog:
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
+
+The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
 
 The v2 increment adds `hia-asm.v2` to the `hia_candidate` import-format enum.
 The other input alternatives and complete output schemas retain their prior
@@ -173,11 +175,20 @@ restarting the actual Rust controller, the original v2 import and slot response
 must replay without a new worker job. The native journal/slot-ledger scene stays
 an additional independent observation.
 
-The scalar-call integration also discovers `hia-checked-release-v1`, passes the
+The scalar-call integration discovers `hia-checked-release-v1`, passes the
 issued objective artifact to an independent context and binds its acceptance
 profile. Its original repeated-call and depth-four execution cases remain
-required. The profile is limited to the installed checked execution domain and
-adds no tool field or general execution authority.
+required. An additional third scene imports different baseline and candidate
+Core, obtains Core admission, all-input behavior equivalence and final-image
+refinement, then observes both actual loads and adoption. Omitting any of the
+three required claims from evaluation or adoption must preserve the exact
+refusal; all six refusals, successful calls and original owners are replayed
+across an actual Runtime restart. The scene consumes its original 3 + 5 + 30
+proof/execution query occurrences and both native subjects. See
+[the complete scalar qualification contract](SCALAR_CALL_MCP_QUALIFICATION.md)
+for the unchanged budgets and the explicit private-local SSH development
+selection. The profile remains limited to the installed checked execution
+domain and adds no tool field or general execution authority.
 
 [The source-pair manifest](../config/hia-source-pair.json) records the selected
 Hepta source, exact catalog, registry/SUPPORT digests and default Worker/backend

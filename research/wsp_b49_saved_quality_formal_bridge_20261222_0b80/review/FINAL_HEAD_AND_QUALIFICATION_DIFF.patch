@@ -1,0 +1,180 @@
+--- source_review_v1/common.py
++++ source/common.py
+@@ -5,8 +5,9 @@
+ BASE = Path('/home/qian/HeptaWspRead49F64Bridge0b80V1')
+ ROOT = Path(__file__).resolve().parent
+ BRIDGE_ROOT = BASE / 'b49_saved_quality_bridge_v1'
+-if ROOT.parent != BRIDGE_ROOT or ROOT.name not in ('original_qp','exact_repair'):
+-    raise RuntimeError('fixed isolated case root')
++if ROOT.parent != BRIDGE_ROOT or ROOT.name not in ('original_qp','exact_repair','slot_fault_qualification'):
++    raise RuntimeError('fixed isolated bridge or exact fault-qualification root')
++# The real launch.py separately permits only the first two case roots.
+ EVENT = 'wsp0b80-hia-b49-saved-quality-' + ROOT.name + '-v1'
+ CONFIG = BASE / 'runtime-config.json'
+ STATE = BASE / 'controller-state'
+--- source_review_v1/launch.py
++++ source/launch.py
+@@ -25,18 +25,18 @@
+     code={}
+     for item in p['sources']:
+         name=item['path']
+-        if name not in ('launch.py','common.py','native_stage.py','mcp_bounded.py','saved_quality.py','run_bridge.py'):raise RuntimeError('source path')
++        if name not in ('launch.py','common.py','native_stage.py','mcp_bounded.py','saved_quality.py','slot_state.py','run_bridge.py'):raise RuntimeError('source path')
+         data=(ROOT/name).read_bytes()
+         if len(data)!=item['bytes'] or hashlib.sha256(data).hexdigest()!=item['sha256']:raise RuntimeError('source pin')
+         code[name]=data
+-    if set(code)!={'launch.py','common.py','native_stage.py','mcp_bounded.py','saved_quality.py','run_bridge.py'}:raise RuntimeError('source closure')
++    if set(code)!={'launch.py','common.py','native_stage.py','mcp_bounded.py','saved_quality.py','slot_state.py','run_bridge.py'}:raise RuntimeError('source closure')
+     claim=os.open(ROOT/'EXECUTION_CLAIM',os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+     try:os.write(claim,(sys.argv[1]+'\n').encode());os.fsync(claim)
+     finally:os.close(claim)
+     rootfd=os.open(ROOT,os.O_RDONLY|os.O_DIRECTORY|os.O_CLOEXEC)
+     try:os.fsync(rootfd)
+     finally:os.close(rootfd)
+-    for name in ('common','mcp_bounded','native_stage','saved_quality','run_bridge'):
++    for name in ('common','mcp_bounded','native_stage','saved_quality','slot_state','run_bridge'):
+         module=types.ModuleType(name);module.__file__=str(ROOT/(name+'.py'));sys.modules[name]=module
+         exec(compile(code[name+'.py'],module.__file__,'exec'),module.__dict__)
+     authority={'native_load_authorized':True,'basis':'explicit_reviewed_operator_event',
+--- source_review_v1/run_bridge.py
++++ source/run_bridge.py
+@@ -4,9 +4,10 @@
+ from common import (EVENT,BASE,ROOT,CONFIG,STATE,ARM,need,sha,loads,encoded,read_regular,pin,
+                     checked_file,Writer,words,body_to_payload,payload_to_body,parse_view,
+                     make_view,pack_wire,desired_edits,mcp_edits_from_native)
+-from saved_quality import bind_evidence,assess_saved_outputs
++from saved_quality import bind_evidence,assess_saved_outputs,require_slot_qualification
+ from native_stage import NativeStage
+ from mcp_bounded import Mcp
++from slot_state import Slot
+ 
+ def cpu_total():
+     a=resource.getrusage(resource.RUSAGE_SELF);b=resource.getrusage(resource.RUSAGE_CHILDREN)
+@@ -44,7 +45,7 @@
+     native=None;server=None;binary_fd=None;lock_fd=None;patches=[];restore_attempts=set()
+     parent_view=candidate_view=mid_view=None;header_prefix=None;parent_body=candidate_body=None
+     native_forward=native_inverse=None;head=None;head_path=outdir/'HEAD.json';restored_formal=None
+-    confirmed_runtime_files={};journal_number=0
++    confirmed_runtime_files={};journal_number=0;slot_state=None
+     def journal(kind,**kw):
+         nonlocal journal_number
+         journal_number+=1;w.append('JOURNAL.jsonl',encoded({'sequence':journal_number,'kind':kind,'epoch':protocol['epoch'],**kw}))
+@@ -85,19 +86,13 @@
+                 'native_receipt_sha256':native_receipt_sha,'predecessor_head_sha256':predecessor}
+     def advance(number,raw,native_receipt_sha):
+         nonlocal head
+-        need(head is not None and number==head['generation']+1,'generation order')
+-        before=read_regular(head_path,65536);need(loads(before)==head,'host HEAD CAS mismatch')
+-        need(read_regular(outdir/head['artifact'],65536)==(parent_view if number==1 else candidate_view),'host parameter CAS mismatch')
+-        update=slot(number,raw,native_receipt_sha,sha(before));w.put(update['artifact'],raw)
+-        temp='HEAD-'+str(number)+'.pending';w.obj(temp,update)
+-        need(read_regular(head_path,65536)==before,'host HEAD changed before replace')
+-        os.replace(outdir/temp,head_path);w.fsync_root()
+-        need(loads(read_regular(head_path,65536))==update,'host HEAD readback');head=update
+-        journal('slot_transition',generation=number,artifact_sha256=sha(raw),head_sha256=sha(encoded(head)))
++        slot_state.advance(number,raw,native_receipt_sha)
++        head=slot_state.head
+     try:
+         need(ROOT.resolve()==ROOT and BASE.resolve()==BASE,'isolated root symlink')
+         need(protocol['event']==EVENT and protocol['root']==str(ROOT) and protocol['state_root']==str(STATE),'event/root identity')
+         for info in protocol['inputs']:checked_file(ROOT/info['path'],info)
++        result['slot_fault_qualification']=require_slot_qualification(inputs,protocol)
+         cfg_raw=checked_file(CONFIG,protocol['runtime_config']);cfg=loads(cfg_raw)
+         need(cfg['controller_workspace_roots']==[str(BASE)] and cfg['state_dir']==str(STATE),'existing admitted roots changed')
+         parent_body=read_regular(inputs/'PARENT_BODY196.f64le',1568)
+@@ -109,7 +104,8 @@
+         parent_view=make_view(header_prefix,parent_body);candidate_view=make_view(header_prefix,candidate_body)
+         need(pin(parent_view)==protocol['parent_view'] and pin(candidate_view)==protocol['candidate_view'],'derived view identity')
+         need(pin(parent_body)==protocol['parent_body'] and pin(candidate_body)==protocol['candidate_body'],'scientific parameter identity')
+-        w.put('generation-0.safetensors',parent_view);head=slot(0,parent_view,None,None);w.obj('HEAD.json',head)
++        slot_state=Slot(w,slot,parent_view,candidate_view,journal)
++        slot_state.initialize();head=slot_state.head
+         lock_fd=os.open(ROOT/'SLOT_WRITER.lock',os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+         fcntl.flock(lock_fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+         journal('prepared',parent=pin(parent_body),candidate=pin(candidate_body),generation=0)
+@@ -222,11 +218,14 @@
+                     if j==0:restored_formal=got
+                     result.setdefault('confirmed_cleanup_restores',[]).append(ident)
+                 except BaseException as ex:result.setdefault('cleanup_restore_errors',[]).append({'confirmed_patch_index':j,'type':type(ex).__name__,'message':str(ex)})
+-        if head is not None and head['generation']==1:
++        if slot_state is not None:
+             try:
+-                advance(2,restored_formal if restored_formal==parent_view else parent_view,None)
+-                result['emergency_host_parent_recovery']=True;result['passed']=False
+-            except BaseException as ex:result['unresolved_slot_recovery']={'type':type(ex).__name__,'message':str(ex)}
++                if slot_state.restore_if_candidate():
++                    result['emergency_host_parent_recovery']=True;result['passed']=False
++                head=slot_state.head
++            except BaseException as ex:
++                result['passed']=False
++                result['unresolved_slot_recovery']={'type':type(ex).__name__,'message':str(ex)}
+         if server is not None:
+             result['tool_requests']=server.counts
+             try:
+@@ -242,13 +241,13 @@
+             if fd is not None:
+                 try:os.close(fd)
+                 except OSError as ex:result['passed']=False;result['descriptor_close_error']=str(ex)
+-        if head is not None:
++        if slot_state is not None:
+             try:
+-                result['final_head']=loads(read_regular(head_path,65536))
+-                final=read_regular(outdir/head['artifact'],65536)
++                final_head,final=slot_state.final_parent()
++                result['final_head']=final_head
+                 result['final_active_view_sha256']=sha(final)
+                 need(final==parent_view,'isolated active parent not restored')
+-                if result['passed']:need(head['generation']==2,'successful event generation')
++                if result['passed']:need(final_head['generation']==2,'successful event generation')
+             except BaseException as ex:result['passed']=False;result['final_slot_error']=str(ex)
+         result['runtime_artifacts']=confirmed_runtime_files
+         result['resource_snapshot_before_result']=cpu_total()
+--- source_review_v1/saved_quality.py
++++ source/saved_quality.py
+@@ -23,6 +23,46 @@
+ 
+ def identity(ref,raw):
+     need(type(ref) is dict and {k:ref[k] for k in ('bytes','sha256')}==pin(raw),'retained object identity')
++
++def require_slot_qualification(root,protocol):
++    refs=protocol['slot_fault_qualification']
++    need(set(refs)=={'protocol','result','start','terminal'},'complete independent slot qualification')
++    raw={}
++    for name,ref in refs.items():
++        need(ref['staged_name']=='SLOT_QUALIFICATION_'+name.upper()+'.json','fixed qualification input name')
++        raw[name]=checked_file(root/ref['staged_name'],ref)
++    qp=loads(raw['protocol']);result=loads(raw['result']);start=unwrap(loads(raw['start']))['job']
++    terminal=loads(raw['terminal']);need(type(terminal) is list and len(terminal)==2,'two qualification terminal records')
++    status,logs=map(unwrap,terminal)
++    need(qp['event_key']=='wsp0b80-b49-slot-post-rename-qualification-once-v1' and
++         qp['root']=='/home/qian/HeptaWspRead49F64Bridge0b80V1/b49_saved_quality_bridge_v1/slot_fault_qualification' and
++         qp['status']=='FROZEN_FOR_ONE_SLOT_QUALIFICATION' and qp['execution_authorized'] is True,
++         'original frozen slot qualification')
++    need(start['id']==status['job_id']==logs['job_id'] and start['launch_state']=='launched' and start['idempotency_key']==qp['event_key'] and
++         start['executable']=='/usr/bin/python3' and start['args']==['-I','-B',qp['root']+'/qualify_slot_once.py',sha(raw['protocol'])],
++         'qualification launch identity')
++    need(status['state']=='succeeded' and status['exit_code']==0 and status['output_complete'] is True and
++         status['output_durable'] is True and status['terminal_publication_confirmed'] is True and
++         status['timed_out'] is False and status['cancelled'] is False,'qualification durable result')
++    for name in ('stdout','stderr'):
++        row=logs[name];body=bytes.fromhex(row['bytes_hex'])
++        need(row['offset']==0 and row['eof'] is True and row['size']==row['next_offset']==len(body) and
++             status['log_bytes'][name]=={'seen':len(body),'stored':len(body)} and status['log_synced'][name] is True and
++             status['log_truncated'][name] is False and status['log_errors'][name] is None,'complete qualification logs')
++        if name=='stdout':end=loads(body)
++    need(end['event_key']==qp['event_key'] and end['complete'] is True and end['post_artifact_fsync'] is True,
++         'qualification terminal predicate')
++    identity(end['result'],raw['result'])
++    source_pins={x['path']:{k:x[k] for k in ('bytes','sha256')} for x in protocol['sources']}
++    for name in ('common.py','slot_state.py'):
++        need(result['shared_sources'][name]==qp['sources'][name]==source_pins[name],'exact qualified host recovery implementation')
++    need(result['event_key']==qp['event_key'] and result['passed'] is True and result['fixture_count']==1 and
++         result['faults_injected']==1 and result['old_memory_generation']==0 and result['disk_generation_after_fault']==1 and
++         result['recovery_taken_from_real_HEAD'] is True and result['stale_memory_was_generation0'] is True and
++         result['full_parent_restored'] is True and result['final_head']['generation']==2 and
++         result['native_calls']==result['MCP_calls']==result['model_calls']==0,'exact bounded fault check completed')
++    return {'job_id':start['id'],'protocol':pin(raw['protocol']),'result':pin(raw['result']),
++            'same_common_and_slot_bytes':True,'no_qualification_reexecution':True}
+ 
+ def event_binding(get,prefix):
+     pr=get(prefix+'PROTOCOL');protocol=loads(pr);topraw=get(prefix+'TOP_RESULT');top=loads(topraw)

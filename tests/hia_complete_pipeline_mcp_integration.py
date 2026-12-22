@@ -151,8 +151,11 @@ def load_reviewed_support(runtime_source, expected, *, include_object_consumer=F
     require(type(include_object_consumer) is bool and type(include_prepared_context) is bool
             and type(include_assembly_handoff) is bool,
             "explicit consumer and continuation selection required")
+    # A separate assembly handoff also retains its actual Worker originals.
+    # Creating or consuming a prepared continuation keeps its explicit flags.
+    retain_worker_originals = include_prepared_context or include_assembly_handoff
     for path in ((driver, support) + ((consumer,) if include_object_consumer else ())
-                 + ((prepared,) if include_prepared_context else ())
+                 + ((prepared,) if retain_worker_originals else ())
                  + ((handoff,) if include_assembly_handoff else ())):
         require(not path.is_symlink(), "qualification code cannot be a symlink")
         name = path.relative_to(runtime_source).as_posix()
@@ -171,7 +174,7 @@ def load_reviewed_support(runtime_source, expected, *, include_object_consumer=F
     exec(compile(admitted[support], str(support), "exec"), module.__dict__)
     if include_object_consumer:
         module.reviewed_object_consumer_source = admitted[consumer]
-    if include_prepared_context:
+    if retain_worker_originals:
         spec = importlib.util.spec_from_file_location("hia_pipeline_prepared_context", prepared)
         module.prepared_context = importlib.util.module_from_spec(spec)
         exec(compile(admitted[prepared], str(prepared), "exec"), module.prepared_context.__dict__)

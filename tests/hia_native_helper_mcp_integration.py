@@ -1763,17 +1763,18 @@ def runtime_catalog_crosscheck(runtime_source, catalog_bytes):
 
 
 def retain_selected_worker_report(transport, config, original, pins, output, journal, *,
-                                  directory_name="selfhost-shared-worker-output"):
+                                  directory_name="selfhost-shared-worker-output", custody=None):
     """Retain one actual Rust-routed worker identity, without repeating its call."""
     profile_sha = sha256(encoded(config["hia_worker"])).hexdigest()
     request = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
         "arguments": original["arguments"], "profile_sha256": profile_sha,
         "catalog_sha256": pins["catalog_sha256"]}
+    request_sha = sha256(encoded(request)).hexdigest()
     if original["tool"] == "hia_describe":
         require("request_key" not in original["arguments"],
                 "readonly discovery must preserve its unkeyed original arguments")
         identity = {"tool": original["tool"],
-                    "readonly_request_sha256": sha256(encoded(request)).hexdigest()}
+                    "readonly_request_sha256": request_sha}
     else:
         key = original["arguments"].get("request_key")
         require(type(key) is str and bool(key), "selected mutation requires its original request key")
@@ -1799,17 +1800,53 @@ def retain_selected_worker_report(transport, config, original, pins, output, jou
                          captured["streams"]["stdout"]["path"]).read_bytes())
     require(worker.get("schema") == "hia-agent-worker-report-v1" and worker.get("complete") is True
             and worker.get("profile_sha256") == profile_sha
-            and worker.get("request_sha256") == sha256(encoded(request)).hexdigest()
+            and worker.get("request_sha256") == request_sha
             and worker.get("tool") == original["tool"] and worker.get("response") == original["response"]
             and all(worker.get(key) == value for key, value in pins.items()),
             "actual selected worker lost its complete request/profile/source binding")
-    return {"owner": owner, "status": status, "capture": captured, "worker": worker}
+    retained = {"owner": owner, "status": status, "capture": captured, "worker": worker}
+    if custody is not None:
+        custody.retain_module_worker(config, original, pins, retained, output / directory_name)
+    return retained
 
 
 NATIVE_ASSEMBLY_SELECTOR = "HEPTA_HIA_ASSEMBLY_CORE_MANIFEST"
 NATIVE_ASSEMBLY_SOURCE = "examples/hia_bootstrap/assembly_core_frontend.hepta"
 NATIVE_ASSEMBLY_RENDERER_SELECTOR = "HEPTA_HIA_ASSEMBLY_RENDERER_MANIFEST"
 NATIVE_ASSEMBLY_RENDERER_SOURCE = "examples/hia_bootstrap/assembly_renderer.hepta"
+
+
+def load_reviewed_worker_custody(runtime_source):
+    """Admit once from exact current Git bytes, without source loader caches."""
+    relative = "tests/hia_complete_pipeline_prepared_context.py"
+    path = runtime_source / relative
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "original custody support path required")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+            and before.st_uid == os.geteuid() and not before.st_mode & 0o022
+            and 0 < before.st_size <= 256 << 10, "ordinary bounded original custody support required")
+    def stamp(value):
+        return (value.st_dev, value.st_ino, value.st_mode, value.st_uid, value.st_nlink,
+                value.st_size, value.st_mtime_ns, value.st_ctime_ns)
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
+    try:
+        require(stamp(os.fstat(descriptor)) == stamp(before), "custody support changed before reading")
+        with os.fdopen(descriptor, "rb", closefd=False) as stream:
+            raw = stream.read((256 << 10) + 1)
+        require(len(raw) == before.st_size and stamp(os.fstat(descriptor)) == stamp(before)
+                and stamp(path.lstat()) == stamp(before), "custody support changed during reading")
+    finally:
+        os.close(descriptor)
+    tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
+        "ls-tree", "-z", "HEAD", "--", relative], timeout=10)
+    blob = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    mode = "100755" if before.st_mode & 0o111 else "100644"
+    require(tree == (mode + " blob " + blob + "\t" + relative + "\0").encode(),
+            "custody support differs from current Git")
+    module = module_from_spec(spec_from_file_location("hia_qualification_worker_custody", path))
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    return module
 
 
 def load_reviewed_observation_profile(runtime_source):
@@ -4851,6 +4888,7 @@ def main(argv=None):
         report["python"] = {"executable": sys.executable, "version": sys.version}
         report["python_source_imports"] = prepare_source_imports(
             [hepta, runtime_source], private / "qualification-import-cache")
+        worker_custody = load_reviewed_worker_custody(runtime_source)
         sys.path.insert(0, str(hepta))
         compiler, cold_bytes, report["cold_source_binding"] = admit_cold_compiler(
             hepta, args.cold_report)
@@ -5017,11 +5055,11 @@ def main(argv=None):
                 require(len(matches) == 1, "native assembly import must retain one original MCP request")
                 assembly_scene["original_workers"].append(retain_selected_worker_report(
                     transport, config, matches[0], pins, output, journal,
-                    directory_name="native-assembly-worker-" + str(index)))
+                    directory_name="native-assembly-worker-" + str(index), custody=worker_custody))
             if renderer_component is not None:
                 assembly_scene["renderer_example"]["original_worker"] = retain_selected_worker_report(
                     transport, config, assembly_scene["renderer_example"]["describe_record"],
-                    pins, output, journal, directory_name="native-assembly-renderer-discovery-worker")
+                    pins, output, journal, directory_name="native-assembly-renderer-discovery-worker", custody=worker_custody)
                 report["checks"]["ordinary_mcp_native_assembly_renderer_discovery_roundtrip"] = True
             report["native_assembly_scene"] = assembly_scene
             report["checks"]["ordinary_mcp_native_v1_v2_core_positions_and_refusals"] = True
@@ -5037,7 +5075,7 @@ def main(argv=None):
                 call_start=first_start, reviewed_cases=reviewed_consumer.CASES, expected_core=expected_core)
             directory_name = "reviewed-handoff-original-worker"
             first_worker = retain_selected_worker_report(transport, config, first_call, pins,
-                output, journal, directory_name=directory_name)
+                output, journal, directory_name=directory_name, custody=worker_custody)
             for stream in ("stdout", "stderr"):
                 members["worker." + stream] = (output / directory_name /
                     first_worker["capture"]["streams"][stream]["path"]).read_bytes()
@@ -5053,6 +5091,8 @@ def main(argv=None):
             restarted = client.call(first_call["tool"], first_call["arguments"])
             restart_status = generic_call(transport, "process_status",
                 {"host": "loopback", "job_id": first_worker["owner"]["id"]}, journal)
+            worker_custody.retain_module_worker(config, first_call, pins, first_worker,
+                output / directory_name, terminal_after_restart=restart_status)
             origins = handoff_module.origin_binding(report, cold_raw=args.cold_report.read_bytes(),
                 native_sources={name: (hepta / name).read_bytes()
                                 for name in handoff_module.NATIVE_SOURCES.values()})
@@ -6181,7 +6221,7 @@ def main(argv=None):
                 replay = hosted_client.call("hia_emit", emission_call["arguments"])
                 require(replay == emission_call["response"], "hosted completed replay changed its original response")
                 worker = retain_selected_worker_report(transport, hosted_config, emission_call,
-                    hosted_pins, output, journal, directory_name=label + "-worker-output")
+                    hosted_pins, output, journal, directory_name=label + "-worker-output", custody=worker_custody)
                 denied = hosted_client.call("hia_verify", hosted_session.arguments(candidate=candidate,
                     base_program=None, validation_profile=hosted_session.profiles["validation"],
                     subject={"kind": "native_artifact", "backend_profile": hosted_session.backend,
@@ -6335,9 +6375,9 @@ def main(argv=None):
                 require(replay == response and jobs_before == jobs_after,
                         "completed ARM proof replay changed its original result or launched another owner")
                 proof_worker = retain_selected_worker_report(transport, proof_config, proof_call,
-                    proof_pins, output, journal, directory_name=label + "-proof-worker")
+                    proof_pins, output, journal, directory_name=label + "-proof-worker", custody=worker_custody)
                 emission_worker = retain_selected_worker_report(transport, proof_config, emission_call,
-                    proof_pins, output, journal, directory_name=label + "-emission-worker")
+                    proof_pins, output, journal, directory_name=label + "-emission-worker", custody=worker_custody)
                 denied = proof_client.call("hia_verify", proof_session.arguments(candidate=candidate,
                     base_program=None, validation_profile=proof_session.profiles["validation"],
                     subject=subject, claims=["encoding_check"]), expected_status="rejected")
@@ -6536,7 +6576,7 @@ def main(argv=None):
                             and emission_jobs_before == emission_jobs_after,
                             "completed native ARM emit replay changed artifacts or launched another worker")
                     emission_worker = retain_selected_worker_report(transport, owner_config, emission_call,
-                        owner_pins, output, journal, directory_name=label + "-emission-worker")
+                        owner_pins, output, journal, directory_name=label + "-emission-worker", custody=worker_custody)
                     build_receipt = owner_session.read_json(emitted["build_receipt"])
                     data = owner_session.read(emitted["native_artifact"])
                     core_bytes = owner_session.read(candidate)
@@ -6608,7 +6648,7 @@ def main(argv=None):
                         require(replay == response and jobs_before == jobs_after,
                                 "completed native-owner ARM proof replay changed evidence or launched another owner")
                         proof_worker = retain_selected_worker_report(transport, owner_config, proof_call,
-                            owner_pins, output, journal, directory_name=label + "-proof-worker")
+                            owner_pins, output, journal, directory_name=label + "-proof-worker", custody=worker_custody)
                         verification_receipt = owner_session.read_json(proved["verification_receipt"])
                         proof_evidence = owner_session.read_json(checks[0]["evidence_artifact"])
                         raw = retain_hosted_arm64_raw_proof(owner_session, proof_evidence, directory)
@@ -6886,7 +6926,7 @@ def main(argv=None):
                     require(admission_replay == admission_call["response"] and core_jobs_before == core_jobs_after,
                             "same Runtime Core request changed its original observation or owner inventory")
                     admission_worker = retain_selected_worker_report(transport, owner_config, admission_call,
-                        owner_pins, output, journal, directory_name=label + "-core-worker")
+                        owner_pins, output, journal, directory_name=label + "-core-worker", custody=worker_custody)
                     fresh_admission_receipt = owner_session.read_json(fresh_admitted["verification_receipt"])
                     fresh_admission_evidence = owner_session.read_json(fresh_admitted["checks"][0]["evidence_artifact"])
                     fresh_admission_capture = validate_native_core_arm64_admission_capture(
@@ -6898,7 +6938,7 @@ def main(argv=None):
                         proof_profile=proof_profile)
                     fresh_admission_worker = retain_selected_worker_report(
                         transport, owner_config, fresh_admission_call, owner_pins, output, journal,
-                        directory_name=label + "-fresh-core-worker")
+                        directory_name=label + "-fresh-core-worker", custody=worker_custody)
                     require(set(core_request_inventory_after) - set(core_request_inventory_before)
                             == {admission_worker["owner"]["id"]}
                             and set(fresh_core_request_inventory_after) - set(fresh_core_request_inventory_before)
@@ -6939,7 +6979,7 @@ def main(argv=None):
                             and emission_jobs_before == emission_jobs_after,
                             "completed native ARM emit replay changed artifacts or launched another worker")
                     emission_worker = retain_selected_worker_report(transport, owner_config, emission_call,
-                        owner_pins, output, journal, directory_name=label + "-emission-worker")
+                        owner_pins, output, journal, directory_name=label + "-emission-worker", custody=worker_custody)
                     build_receipt = owner_session.read_json(emitted["build_receipt"])
                     data = owner_session.read(emitted["native_artifact"])
                     core_bytes = owner_session.read(candidate)
@@ -6983,7 +7023,7 @@ def main(argv=None):
                         require(replay == response and jobs_before == jobs_after,
                                 "completed native-owner ARM proof replay changed evidence or launched another owner")
                         proof_worker = retain_selected_worker_report(transport, owner_config, proof_call,
-                            owner_pins, output, journal, directory_name=label + "-proof-worker")
+                            owner_pins, output, journal, directory_name=label + "-proof-worker", custody=worker_custody)
                         verification_receipt = owner_session.read_json(proved["verification_receipt"])
                         proof_evidence = owner_session.read_json(checks[0]["evidence_artifact"])
                         raw = retain_hosted_arm64_raw_proof(owner_session, proof_evidence, directory)
@@ -7275,7 +7315,7 @@ def main(argv=None):
 
                     # These observers read the original artifacts and owners; no new request is substituted.
                     import_worker = retain_selected_worker_report(transport, owner_config, import_call,
-                        owner_pins, output, journal, directory_name=label + "-import-worker")
+                        owner_pins, output, journal, directory_name=label + "-import-worker", custody=worker_custody)
                     original_import_bytes = owner_session.read(import_call["arguments"]["change"]["source"])
                     import_diagnostics = owner_session.read_json(import_call["response"]["result"]["diagnostics"])
                     candidate_raw_bytes = owner_session.read(candidate)
@@ -7309,7 +7349,7 @@ def main(argv=None):
                         canonical_core_bytes=canonical_core_bytes, preparation=json_core_owner_preparation,
                         raw_core_bytes=candidate_raw_bytes, proof_profile=proof_profile)
                     admission_worker = retain_selected_worker_report(transport, owner_config, admission_call,
-                        owner_pins, output, journal, directory_name=label + "-core-worker")
+                        owner_pins, output, journal, directory_name=label + "-core-worker", custody=worker_custody)
                     fresh_admission_receipt = owner_session.read_json(fresh_admitted["verification_receipt"])
                     fresh_admission_evidence = owner_session.read_json(fresh_admitted["checks"][0]["evidence_artifact"])
                     fresh_admission_capture = validate_native_json_core_arm64_admission_capture(
@@ -7321,7 +7361,7 @@ def main(argv=None):
                         raw_core_bytes=candidate_raw_bytes, proof_profile=proof_profile)
                     fresh_admission_worker = retain_selected_worker_report(
                         transport, owner_config, fresh_admission_call, owner_pins, output, journal,
-                        directory_name=label + "-fresh-core-worker")
+                        directory_name=label + "-fresh-core-worker", custody=worker_custody)
                     require(set(core_request_inventory_after) - set(core_request_inventory_before)
                             == {admission_worker["owner"]["id"]}
                             and set(fresh_core_request_inventory_after) - set(fresh_core_request_inventory_before)
@@ -7356,7 +7396,7 @@ def main(argv=None):
                     (directory / "canonical.core").write_bytes(canonical_core_bytes)
                     save()
                     emission_worker = retain_selected_worker_report(transport, owner_config, emission_call,
-                        owner_pins, output, journal, directory_name=label + "-emission-worker")
+                        owner_pins, output, journal, directory_name=label + "-emission-worker", custody=worker_custody)
                     build_receipt = owner_session.read_json(emitted["build_receipt"])
                     data = owner_session.read(emitted["native_artifact"])
                     core_bytes = owner_session.read(candidate)
@@ -7400,7 +7440,7 @@ def main(argv=None):
                     if proof_profile is not None:
                         save()
                         proof_worker = retain_selected_worker_report(transport, owner_config, proof_call,
-                            owner_pins, output, journal, directory_name=label + "-proof-worker")
+                            owner_pins, output, journal, directory_name=label + "-proof-worker", custody=worker_custody)
                         verification_receipt = owner_session.read_json(proved["verification_receipt"])
                         proof_evidence = owner_session.read_json(checks[0]["evidence_artifact"])
                         raw = retain_hosted_arm64_raw_proof(owner_session, proof_evidence, directory)
@@ -7546,6 +7586,13 @@ def main(argv=None):
             worker_report = json.loads(worker_streams["stdout"])
             validate_typed_worker_report(worker_report, profile=typed_config["hia_worker"],
                 tool="hia_emit", arguments=emit_arguments, response=emit_response, pins=typed_pins)
+            typed_original = {"tool": "hia_emit", "arguments": emit_arguments, "response": emit_response}
+            typed_captured = {"owner": original_owner, "status": owner_status, "worker": worker_report,
+                "capture": {"job_id": original_owner["id"], "status": "COMPLETE", "streams": {
+                    name: {"path": "original-worker." + name, "retained_bytes": len(raw),
+                           "sha256": sha256(raw).hexdigest()} for name, raw in worker_streams.items()}}}
+            worker_custody.retain_module_worker(typed_config, typed_original, typed_pins,
+                typed_captured, typed_output)
             typed.update(original_owner=original_owner, original_owner_terminal=owner_status,
                 original_owner_read=owner_read, original_worker_report=worker_report)
             close_transport()
@@ -7559,6 +7606,8 @@ def main(argv=None):
                     and after_status.get("state") == "succeeded" and after_status.get("exit_code") == 0
                     and after_status.get("terminal_publication_confirmed") is True,
                     "Typed replay lost the original successful owner terminal result")
+            worker_custody.retain_module_worker(typed_config, typed_original, typed_pins,
+                typed_captured, typed_output, terminal_after_restart=after_status)
             typed_after = typed_workspace_manifest_snapshot(typed_selection)
             write_json(typed_output / "owner-manifests-after.json", typed_after)
             require(typed_after == typed_before, "Typed supplied manifest bytes or identities changed")
@@ -7772,7 +7821,7 @@ def main(argv=None):
                 original = {"tool": "hia_slot_status", "arguments": observation["arguments"],
                             "response": observation["response"]}
                 captures[label] = retain_selected_worker_report(transport, slot_config, original,
-                    slot_pins, slot_output, journal, directory_name="worker-report-" + label)
+                    slot_pins, slot_output, journal, directory_name="worker-report-" + label, custody=worker_custody)
             require(len({capture["owner"]["id"] for capture in captures.values()}) == len(observations),
                     "distinct fresh slot-status keys did not produce distinct durable owners")
             journals = [row["response"]["result"]["native_observation"]["journal"]

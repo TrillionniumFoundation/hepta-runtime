@@ -157,13 +157,17 @@ impl ScalarCallExecutionProfile {
 }
 
 /// Development-only v9 module producers selected by the administrator.
-/// Both routes retain the complete compiler subject and forbid target execution.
+/// These routes retain the complete compiler subject and forbid target execution.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum SelfhostModuleProfile {
 	#[serde(rename = "module-built-classic-v9-object-development-v1")]
 	ClassicV9ObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-native-core-object-development-v1")]
 	ClassicV9NativeCoreObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-generational-object-development-v1")]
+	ClassicV9GenerationalObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-generational-native-core-object-development-v1")]
+	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -172,6 +176,12 @@ impl SelfhostModuleProfile {
 			Self::ClassicV9ObjectDevelopmentV1 => "module-built-classic-v9-object-development-v1",
 			Self::ClassicV9NativeCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-native-core-object-development-v1"
+			}
+			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
+				"module-built-classic-v9-generational-object-development-v1"
+			}
+			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-generational-native-core-object-development-v1"
 			}
 		}
 	}
@@ -715,14 +725,25 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		profile.selfhost_module_native_helpers_sha256.as_deref(),
 	) {
 		(None, None) => Ok(profile.native_helpers_sha256.as_deref()),
-		(Some(SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1), None) if !external => Ok(None),
-		(Some(SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1), Some(digest))
-			if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
+		(
+			Some(
+				SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+			),
+			None,
+		) if !external => Ok(None),
+		(
+			Some(
+				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+			),
+			Some(digest),
+		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
 		_ => bail!("HIA module Core helper identity requires exactly its paired module profile without an external helper selection"),
 	}
 }
 
-/// Only the two explicit development module routes may use the paired manifest.
+/// Only the finite explicit development module routes may use the paired manifest.
 /// Manifest path/hash admission remains the ordinary selfhost compiler boundary.
 fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile) -> Result<()> {
 	selected_native_helpers_sha256(profile)?;

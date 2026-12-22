@@ -53,9 +53,9 @@ CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
         EXPORTER: "95f0ebe86bad4769298706dd943bde82c1fdc8d2a6d8aab0e641ee76723073ea",
-        "tests/hia_native_helper_mcp_integration.py": "f5cf6496d1b53a98e488039b107306b1912b10bc4f17731c04dfe396b1bf4722",
+        "tests/hia_native_helper_mcp_integration.py": "5f708dbaee73873ea7270a76bfc2e64df11b9af1ab6ca479c83a9b7f8e00941a",
         "tests/hia_ssh_observation_profile.py": "890a3cf89b62c1f121bc00391ebb874f0eaa0695f7f919ce339cba27ed0d2bd9",
-        "tests/hia_complete_pipeline_mcp_integration.py": "9fe78b8116bef929e147abf4e3b23a780d64f36ae0881bb1497f5bda9b2e32db",
+        "tests/hia_complete_pipeline_mcp_integration.py": "2c5bbd9e76fabd36fb1066c175829266f07031279c518cda3672ba149ade24ad",
     },
     "hepta": {
         CONSUMER: "daaca1d113d83dbfda7aca57185154c948aac51f4bb75f643ae51dff8b74b3cc",
