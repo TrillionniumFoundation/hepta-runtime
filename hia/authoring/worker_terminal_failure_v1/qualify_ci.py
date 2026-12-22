@@ -20,10 +20,11 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import failure_evidence
+import source_profiles
 
-HEPTA_COMMIT = "e8135d70116bd9894dd738e5cf7aca4a6b6cdca9"
-COMPILER_SOURCE = "aa97df7c4e635a6723ed4074f1b794ec8a2beab920754d055b8181ed94ac5b8c"
-COMPILER_IMAGE = "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a"
+HEPTA_COMMIT = source_profiles.selected()["core"]
+COMPILER_SOURCE = source_profiles.selected()["compiler_source_sha256"]
+COMPILER_IMAGE = source_profiles.selected()["compiler_image_sha256"]
 LEDGER_SOURCE = "699fc626434ab5420a938e6565a05e8c71f2add1697e2c970908b331b48eb46d"
 LEDGER_IMAGE = "b8c912b75456ed0858f71c770cca7b4f1355d7f5236c7175080552602290d1c3"
 TERMINAL_SOURCE = "a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08"
@@ -185,13 +186,33 @@ def checkout(path, expected):
         "actual_git_blobs_checked": checked_files, "actual_source_bytes_checked": checked_bytes}
 
 
-def development_bootstrap(hepta, output):
+def bridge_sources(hepta):
+    """Capture the exact helper API closure before any original keeper starts."""
+    path = hepta / "docs/HIA_INSTALLED_RELEASE_SOURCE_RESTORATION_A205.json"
+    raw = path.read_bytes()
+    manifest = json.loads(raw)
+    rows = {}
+    for relative in source_profiles.BRIDGE_PATHS:
+        original = (hepta / relative).read_bytes()
+        declared = manifest["files"][relative]
+        require(type(declared["bytes"]) is int and len(original) == declared["bytes"]
+                and digest(original) == declared["sha256"],
+                "complete restored capture closure differs: " + relative)
+        rows[relative] = {"bytes": len(original), "sha256": digest(original)}
+    return {"manifest_sha256": digest(raw), "files": rows,
+            "execution_qualified": False}
+
+
+def development_bootstrap(hepta, output, source_profile=source_profiles.CURRENT):
+    selected = source_profiles.selected(source_profile)
+    compiler_source = selected["compiler_source_sha256"]
+    compiler_image = selected["compiler_image_sha256"]
     output.mkdir(mode=0o700)
     sys.path.insert(0, str(hepta))
     from tools import qualify_hia_selfhost as compiler
     before = compiler.source_manifest()
     source = compiler.SOURCE.read_bytes()
-    require(len(source) == 471232 and digest(source) == COMPILER_SOURCE,
+    require(len(source) == selected["compiler_source_bytes"] and digest(source) == compiler_source,
             "complete fixed development compiler source differs")
     previous, _ = compiler.build_seed(output, source)
     images = []
@@ -202,14 +223,15 @@ def development_bootstrap(hepta, output):
             workspace_fill=0x5a if label == "B3" else 0,
         )
         raw = previous.read_bytes()
-        require(len(raw) == 627843 and digest(raw) == COMPILER_IMAGE,
+        require(len(raw) == selected["compiler_image_bytes"] and digest(raw) == compiler_image,
                 "fixed development compiler image differs: " + label)
         images.append(raw)
     require(images[0] == images[1] == images[2], "development fixed point differs")
     require(compiler.source_manifest() == before, "complete compiler sources changed")
     save(output / "DEVELOPMENT.json", {
         "schema": "hepta.runtime.worker-terminal-development-bootstrap.v1",
-        "status": "PASS", "source_sha256": COMPILER_SOURCE, "image_sha256": COMPILER_IMAGE,
+        "status": "PASS", "source_sha256": compiler_source, "image_sha256": compiler_image,
+        "source_profile": source_profile, "core": selected["core"],
         "source_manifest": before, "fixed_point": True, "foreign_B0_trust_boundary": True,
         "cold_qualified": False, "full_hia_business_worker_qualified": False,
     })
@@ -346,7 +368,10 @@ def main():
     parser.add_argument("--expected-runtime", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--probe-only", action="store_true")
+    parser.add_argument("--source-profile", choices=tuple(source_profiles.SOURCE_PROFILES),
+                        default=source_profiles.CURRENT)
     args = parser.parse_args()
+    selected = source_profiles.selected(args.source_profile)
     require(not sys.flags.optimize and sys.dont_write_bytecode,
             "unoptimized, bytecode-free qualification is required")
     runtime = args.runtime.resolve(strict=True)
@@ -358,6 +383,7 @@ def main():
         "steps": [], "cold_qualified": False, "default_route_enabled": False,
         "full_hia_business_worker_qualified": False, "cross_boot_qualified": False,
         "installed_production_lease_consumed": False, "whole_stack_closure": False,
+        "source_profile": args.source_profile,
     }
     def stage(name, command):
         execute_stage(output, report, name, command)
@@ -374,20 +400,22 @@ def main():
             return 0
         require(args.hepta is not None, "fixed Hepta source checkout required")
         hepta = args.hepta.resolve(strict=True)
-        report["hepta"] = checkout(hepta, HEPTA_COMMIT)
-        compiler_image = development_bootstrap(hepta, output / "bootstrap")
+        report["hepta"] = checkout(hepta, selected["core"])
+        report["bridge_sources"] = bridge_sources(hepta)
+        compiler_image = development_bootstrap(hepta, output / "bootstrap", args.source_profile)
         authoring = runtime / "hia/authoring/worker_terminal_failure_v1"
         terminal = output / "terminal"
         stage("terminal-build", [sys.executable, "-B", str(authoring / "support.py"),
               "--runtime", str(runtime), "--hepta", str(hepta),
-              "--bootstrap", str(output / "bootstrap"), "--output", str(terminal)])
+              "--bootstrap", str(output / "bootstrap"), "--output", str(terminal),
+              "--source-profile", args.source_profile])
         require(digest((terminal / "source.hepta").read_bytes()) == TERMINAL_SOURCE
                 and digest((terminal / "policy.image.bin").read_bytes()) == TERMINAL_IMAGE,
                 "selected original terminal policy differs")
         ledger = output / "ledger"
         stage("ledger-build", [sys.executable, "-B",
               str(hepta / "tools/build_hia_installed_release_ledger_candidate.py"),
-              "--compiler", str(compiler_image), "--compiler-sha256", COMPILER_IMAGE,
+              "--compiler", str(compiler_image), "--compiler-sha256", selected["compiler_image_sha256"],
               "--source", str(hepta / "examples/hia_bootstrap/installed_release_ledger.hepta"),
               "--source-sha256", LEDGER_SOURCE, "--output", str(ledger)])
         ledger_image = ledger / "installed-release-ledger.image.bin"
@@ -401,7 +429,8 @@ def main():
         report["formal_report_sha256"] = digest(formal_raw)
         report["qualification"] = assess_formal(json.loads(formal_raw))
         require(checkout(runtime, args.expected_runtime) == report["runtime"]
-                and checkout(hepta, HEPTA_COMMIT) == report["hepta"],
+                and checkout(hepta, selected["core"]) == report["hepta"]
+                and bridge_sources(hepta) == report["bridge_sources"],
                 "original complete source tree changed")
         report["status"] = "PASS"
         return 0
@@ -416,4 +445,3 @@ def main():
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

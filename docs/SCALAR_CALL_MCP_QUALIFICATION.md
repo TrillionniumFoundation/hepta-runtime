@@ -18,6 +18,11 @@ The driver and its controls must first
 be committed in a reviewed descendant of that Runtime product. Running an
 untracked copy beside an old checkout cannot qualify it.
 
+The active driver selects the current exact Hepta source documented in
+[source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md). The starting
+Runtime product above remains the required ancestry anchor; the historical
+Hepta source is not substituted for the current source pin.
+
 Both checkouts must be clean. The selected Runtime checkout must include Git
 history through the starting product. A default depth-one Actions checkout is
 insufficient; use `actions/checkout` with `fetch-depth: 0` for this lane, or
@@ -28,7 +33,7 @@ The operator supplies the actual reviewed Runtime executable and its complete
 SHA256. The driver binds that executable, the selected exact Runtime source,
 the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
-`6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 
 An executable hash identifies bytes. The separate original build and Rust gate
 records establish how the operator obtained them; this qualification does not
