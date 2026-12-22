@@ -10,10 +10,15 @@ native execution observation or portable subjects manifest is manufactured.
 from __future__ import annotations
 
 from copy import deepcopy
+from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha1
 import importlib.util
+import os
 from pathlib import Path
+import pwd
+import socket
 import tempfile
+from threading import Barrier, Event, Lock
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
@@ -23,6 +28,270 @@ PATH = Path(__file__).with_name("hia_arm64_subject_export.py")
 SPEC = importlib.util.spec_from_file_location("hia_arm_subject_export_control", PATH)
 export = importlib.util.module_from_spec(SPEC)
 exec(compile(PATH.read_bytes(), str(PATH), "exec"), export.__dict__)
+
+
+class ExplicitObservationTransportControls(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve(strict=True)
+        self.private = self.root / "private"
+        self.private.mkdir(mode=0o700)
+        self.socket_root = self.root / "sockets"
+        self.socket_root.mkdir(mode=0o700)
+        self.agent = socket.socket(socket.AF_UNIX)
+        self.agent_path = self.private / "agent.sock"
+        self.agent.bind(str(self.agent_path))
+        self.agent_path.chmod(0o600)
+        export.create_file(self.private / "host_key.pub", b"ssh-ed25519 AAAATEST metadata-only-control\n")
+        known = self.private / "original-known-hosts"
+        export.create_file(known, b"[127.0.0.1]:54321 ssh-ed25519 AAAATEST\n")
+        user = pwd.getpwuid(os.geteuid()).pw_name
+        self.ssh = SimpleNamespace(private=self.private, known=known, port=54321,
+            target="ssh://" + user + "@127.0.0.1:54321",
+            env={"PATH": "/usr/bin:/bin", "SSH_AUTH_SOCK": str(self.agent_path)})
+
+    def tearDown(self):
+        self.agent.close()
+        self.temporary.cleanup()
+
+    def prepare(self):
+        return export.prepare_observation_transport(self.ssh, self.private, export.OBSERVATION_POOL,
+            socket_root=self.socket_root)
+
+    def invocation(self, selection):
+        config = {"hosts": {"loopback": {"ssh_target": selection["ssh_target"]}}}
+        return export.runtime_invocation(Path("/original/runtime"), self.root,
+            self.root / "runtime-config.json", config, self.ssh.env, selection)
+
+    def test_default_direct_keeps_original_command_and_environment(self):
+        before = sorted(self.private.iterdir())
+        self.assertIsNone(export.prepare_observation_transport(None, self.private, "direct"))
+        arguments, environment = export.runtime_invocation(Path("/original/runtime"), self.root,
+            self.root / "runtime-config.json", None, self.ssh.env)
+        self.assertEqual(arguments, ["/original/runtime", "mcp", "--path", str(self.root),
+                                    "--runtime-config", str(self.root / "runtime-config.json")])
+        self.assertEqual(environment, self.ssh.env)
+        self.assertEqual(sorted(self.private.iterdir()), before)
+
+    def test_closed_mode_and_owned_disposable_fixture_are_required(self):
+        for mode in (None, True, "auto", "pool", "file-observation-pool"):
+            with self.subTest(mode=mode), self.assertRaisesRegex(RuntimeError, "closed observation transport"):
+                export.prepare_observation_transport(self.ssh, self.private, mode)
+        with self.assertRaisesRegex(RuntimeError, "owned disposable SSH"):
+            export.prepare_observation_transport(SimpleNamespace(), self.private, export.OBSERVATION_POOL)
+        self.assertFalse((self.private / "observation-pool").exists())
+
+    def test_three_original_lanes_explicitly_select_only_job_observations(self):
+        selection = self.prepare()
+        original_environment = dict(self.ssh.env)
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            observed = list(executor.map(lambda _: self.invocation(selection), range(export.LANES)))
+        self.assertEqual(len(observed), 3)
+        for command, environment in observed:
+            self.assertEqual(command[-2:], ["--runtime-observation-pool-profile", selection["profile"]])
+            self.assertNotIn("--runtime-file-observation-pool", command)
+            self.assertEqual(environment["SSH_AUTH_SOCK"], original_environment["SSH_AUTH_SOCK"])
+            self.assertEqual(environment["PATH"], selection["wrapper_directory"] + ":" + original_environment["PATH"])
+        self.assertEqual(self.ssh.env, original_environment)
+        self.assertEqual(export.QUALIFICATION_SECONDS, 180)
+        self.assertEqual(export.CLEANUP_SECONDS, 3)
+        export.close_observation_transport(selection, self.ssh.env)
+        self.assertFalse(Path(selection["socket_parent"]["path"]).exists())
+
+    def test_profile_drift_refuses_open_and_recovery(self):
+        selection = self.prepare()
+        self.invocation(selection)
+        profile = Path(selection["profile"])
+        original = profile.read_bytes()
+        profile.write_bytes(original.replace(b'"allow_bounded_cached_authentication":true',
+                                             b'"allow_bounded_cached_authentication":false'))
+        with self.assertRaisesRegex(RuntimeError, "observation input changed"):
+            self.invocation(selection)
+        self.assertNotEqual(profile.read_bytes(), original)
+
+    def test_changed_input_mode_is_not_hidden_by_equal_bytes(self):
+        selection = self.prepare()
+        config = Path(selection["files"][1]["path"])
+        original = config.read_bytes()
+        config.chmod(0o644)
+        with self.assertRaisesRegex(RuntimeError, "observation input changed"):
+            self.invocation(selection)
+        self.assertEqual(config.read_bytes(), original)
+
+    def test_rehashed_alias_cannot_change_original_loopback_identity(self):
+        selection = self.prepare()
+        config = Path(selection["files"][1]["path"])
+        config.write_bytes(config.read_bytes().replace(b"HostName 127.0.0.1", b"HostName 192.0.2.1"))
+        selection["files"][1] = export.observation_file(config)
+        with self.assertRaisesRegex(RuntimeError, "alias or fixed direct wrapper"):
+            self.invocation(selection)
+
+    def test_rehashed_wrapper_cannot_add_commands_or_fallback(self):
+        selection = self.prepare()
+        wrapper = Path(selection["files"][3]["path"])
+        wrapper.write_bytes(wrapper.read_bytes() + b"/usr/bin/true\n")
+        selection["files"][3] = export.observation_file(wrapper)
+        with self.assertRaisesRegex(RuntimeError, "alias or fixed direct wrapper"):
+            self.invocation(selection)
+
+    def test_rehashed_known_host_cannot_replace_original_host_key(self):
+        selection = self.prepare()
+        known = Path(selection["files"][2]["path"])
+        known.write_bytes(known.read_bytes().replace(b"AAAATEST", b"AAAACHANGED"))
+        selection["files"][2] = export.observation_file(known)
+        with self.assertRaisesRegex(RuntimeError, "alias or fixed direct wrapper"):
+            self.invocation(selection)
+
+    def test_agent_path_environment_and_identity_remain_original(self):
+        selection = self.prepare()
+        environment = {**self.ssh.env, "SSH_AUTH_SOCK": str(self.private / "another-agent")}
+        with self.assertRaisesRegex(RuntimeError, "agent, host key or socket owner changed"):
+            export.check_observation_transport(selection, environment, selection["ssh_target"])
+        self.agent_path.unlink()
+        with socket.socket(socket.AF_UNIX) as replacement:
+            replacement.bind(str(self.agent_path))
+            self.agent_path.chmod(0o600)
+            with self.assertRaisesRegex(RuntimeError, "agent, host key or socket owner changed"):
+                self.invocation(selection)
+
+    def test_nonempty_socket_parent_is_retained_without_recursive_cleanup(self):
+        selection = self.prepare()
+        parent = Path(selection["socket_parent"]["path"])
+        marker = parent / "still-owned"
+        export.create_file(marker, b"metadata-only-live-owner\n")
+        with self.assertRaisesRegex(RuntimeError, "not empty after Runtime shutdown"):
+            export.close_observation_transport(selection, self.ssh.env)
+        self.assertEqual(marker.read_bytes(), b"metadata-only-live-owner\n")
+
+    def test_replaced_socket_parent_is_never_removed(self):
+        selection = self.prepare()
+        parent = Path(selection["socket_parent"]["path"])
+        original = parent.with_name(parent.name + "-original")
+        parent.rename(original)
+        parent.mkdir(mode=0o700)
+        with self.assertRaisesRegex(RuntimeError, "agent, host key or socket owner changed"):
+            export.close_observation_transport(selection, self.ssh.env)
+        self.assertTrue(parent.is_dir())
+        self.assertTrue(original.is_dir())
+
+
+class DiscoverySchedulingControls(unittest.TestCase):
+    def test_first_session_finishes_before_independent_followers_overlap(self):
+        gate = export.DiscoveryGate()
+        entered, release = Event(), Event()
+        followers_ready = Barrier(3)
+        followers_overlap = Barrier(2)
+        calls, calls_lock = [], Lock()
+
+        def factory(client, *, prefix):
+            with calls_lock:
+                calls.append(client)
+            if client == 0:
+                entered.set()
+                self.assertTrue(release.wait(5))
+            else:
+                followers_overlap.wait(5)
+            return SimpleNamespace(client=client, prefix=prefix)
+
+        def follower(index):
+            followers_ready.wait(5)
+            return gate.session(factory, index, prefix="original/lane-%d" % index)
+
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            first = executor.submit(gate.session, factory, 0, prefix="original/lane-0")
+            try:
+                self.assertTrue(entered.wait(5))
+                remaining = [executor.submit(follower, index) for index in (1, 2)]
+                followers_ready.wait(5)
+                with calls_lock:
+                    self.assertEqual(calls, [0])
+            finally:
+                release.set()
+            sessions = [first.result(timeout=5), *(future.result(timeout=5) for future in remaining)]
+        self.assertEqual(sorted(calls), [0, 1, 2])
+        self.assertEqual(len({id(session) for session in sessions}), export.LANES)
+        for index, session in enumerate(sessions):
+            self.assertEqual((session.client, session.prefix), (index, "original/lane-%d" % index))
+
+    def test_failed_first_session_prevents_every_replacement_attempt(self):
+        gate = export.DiscoveryGate()
+        entered, release = Event(), Event()
+        attempted = []
+
+        def factory(client, *, prefix):
+            attempted.append((client, prefix))
+            entered.set()
+            self.assertTrue(release.wait(5))
+            raise ValueError("original initialization failed")
+
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            first = executor.submit(gate.session, factory, 0, prefix="original/lane-0")
+            try:
+                self.assertTrue(entered.wait(5))
+                remaining = [executor.submit(gate.session, factory, index,
+                    prefix="original/lane-%d" % index) for index in (1, 2)]
+            finally:
+                release.set()
+            with self.assertRaisesRegex(ValueError, "original initialization failed"):
+                first.result(timeout=5)
+            for future in remaining:
+                with self.assertRaisesRegex(RuntimeError, "no replacement initialization"):
+                    future.result(timeout=5)
+        self.assertEqual(attempted, [(0, "original/lane-0")])
+        with self.assertRaisesRegex(RuntimeError, "no replacement initialization"):
+            gate.session(factory, 0, prefix="retry-is-not-authorized")
+
+
+class ProducerProgressControls(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.path = Path(temporary.name) / "progress.jsonl"
+        self.progress = export.ProducerProgress(self.path, "arm64-apple-macos13")
+
+    def test_parallel_lanes_keep_complete_ordered_observations(self):
+        def lane(index):
+            for stage in ("fixture_started", "candidate_imported", "object_emitted", "fixture_complete"):
+                self.progress.record(stage, lane=index, fixture="fixed_fixture")
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            list(executor.map(lane, range(export.LANES)))
+        rows = [export.document(raw) for raw in self.path.read_bytes().splitlines()]
+        self.assertEqual([row["sequence"] for row in rows], list(range(1, 13)))
+        times = [int(row["elapsed_ns"]) for row in rows]
+        self.assertEqual(times, sorted(times))
+        self.assertGreaterEqual(times[0], 0)
+        for row in rows:
+            self.assertEqual(set(row), {"schema", "target", "stage", "sequence",
+                                        "elapsed_ns", "lane", "fixture"})
+            self.assertEqual(row["schema"], "hepta.runtime.arm64-producer-progress.v1")
+            self.assertEqual(row["target"], "arm64-apple-macos13")
+        self.assertEqual(self.progress.bytes, self.path.stat().st_size)
+
+    def test_free_form_data_and_other_lanes_are_refused_before_write(self):
+        for stage, fields in (("/private/request", {}), ([], {}),
+                              ("fixture_started", {"lane": True}),
+                              ("fixture_started", {"lane": export.LANES}),
+                              ("fixture_started", {"fixture": "/private/token"}),
+                              ("fixture_started", {"fixture": "x" * 65})):
+            with self.subTest(stage=stage, fields=fields), self.assertRaisesRegex(RuntimeError, "closed progress"):
+                self.progress.record(stage, **fields)
+        self.assertEqual(self.path.read_bytes(), b"")
+
+    def test_event_bound_preserves_the_existing_observations(self):
+        for _ in range(export.ProducerProgress.MAX_EVENTS):
+            self.progress.record("lane_started", lane=0)
+        original = self.path.read_bytes()
+        self.assertLessEqual(len(original), export.ProducerProgress.MAX_BYTES)
+        with self.assertRaisesRegex(RuntimeError, "event bound"):
+            self.progress.record("target_complete")
+        self.assertEqual(self.path.read_bytes(), original)
+
+    def test_changed_progress_is_not_appended_or_replaced(self):
+        self.progress.record("target_started")
+        self.path.write_bytes(b"changed observation\n")
+        with self.assertRaisesRegex(RuntimeError, "progress file changed"):
+            self.progress.record("source_verified")
+        self.assertEqual(self.path.read_bytes(), b"changed observation\n")
 
 
 def worker_metadata():
@@ -237,7 +506,9 @@ class OriginalControllerLaneControls(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
-        self.root = Path(temporary.name)
+        # macOS temporary directories may be reached through the /var alias.
+        # Resolve the fixture root; original-input path and link guards stay exact.
+        self.root = Path(temporary.name).resolve(strict=True)
         self.output = self.root / "retained"
         self.output.mkdir()
         _, self.config, self.pins, *_rest = worker_metadata()
@@ -308,6 +579,60 @@ class OriginalControllerLaneControls(unittest.TestCase):
         for owner in export.document(raw):
             self.assertIn(owner["owner_id"], self.expected_ids[owner["controller_lane"]])
 
+    def test_dynamic_claims_preserve_each_chain_and_complete_original_owner_inventory(self):
+        fixtures = [{"name": "metadata-fixture-%d" % index} for index in range(11)]
+        pending = export.FixtureQueue(fixtures)
+        first_claims = Barrier(export.LANES)
+        stages = ("hia_artifact", "hia_candidate", "hia_verify", "hia_emit", "hia_read")
+
+        def lane(index):
+            selected = self.lanes[index]
+            selected["calls"] = []
+            claimed = []
+            while True:
+                fixture = pending.take()
+                if fixture is None:
+                    break
+                if not claimed:
+                    first_claims.wait(5)
+                claimed.append(fixture)
+                for stage in stages:
+                    sequence = len(selected["calls"]) + 1
+                    selected["calls"].append({"tool": stage, "arguments": {
+                        "request_key": "metadata/lane-%d/%d" % (index, sequence),
+                        "fixture": fixture["name"]}, "response": {"status": "completed"}})
+            return claimed
+
+        with ThreadPoolExecutor(max_workers=export.LANES) as executor:
+            groups = list(executor.map(lane, range(export.LANES)))
+        claimed = [fixture for group in groups for fixture in group]
+        self.assertEqual(sorted(map(id, claimed)), sorted(map(id, fixtures)))
+        self.assertEqual(len(claimed), 11)
+        self.assertIsNone(pending.take())
+        original_configs = [export.wire(item["config"]) for item in self.lanes]
+        for selected, group in zip(self.lanes, groups):
+            self.assertTrue(group)
+            calls = selected["calls"]
+            self.assertEqual([call["tool"] for call in calls], list(stages) * len(group))
+            self.assertEqual([call["arguments"]["fixture"] for call in calls],
+                [fixture["name"] for fixture in group for _ in stages])
+            jobs = Path(selected["config"]["state_dir"]) / "jobs"
+            for old in jobs.glob("*.json"):
+                old.unlink()
+            index = selected["index"]
+            self.expected_ids[index] = set()
+            for number, key in enumerate(sorted(export.expected_owner_keys(calls, selected["config"], self.pins))):
+                owner = {"id": "metadata-lane-%d-worker-%d" % (index, number), "idempotency_key": key}
+                export.create_file(jobs / (owner["id"] + ".json"), export.wire(owner))
+                self.expected_ids[index].add(owner["id"])
+        result = self.observe()
+        self.assertEqual(result["workers"], 11 * len(stages))
+        self.assertEqual([export.wire(item["config"]) for item in self.lanes], original_configs)
+        self.assertEqual(sorted(self.observed), list(range(export.LANES)))
+        terminals = export.document(export.read_original(self.output / "original-owner-inventory/terminals.json"))
+        for owner in terminals:
+            self.assertIn(owner["owner_id"], self.expected_ids[owner["controller_lane"]])
+
     def test_shared_controller_is_rejected_before_any_recovery(self):
         self.lanes[1]["config"]["state_dir"] = self.lanes[0]["config"]["state_dir"]
         with self.assertRaisesRegex(RuntimeError, "distinct original controllers"):
@@ -340,7 +665,7 @@ class OriginalControllerLaneControls(unittest.TestCase):
 class RetainedByteControls(unittest.TestCase):
     def test_actual_equal_canonical_readbacks_share_one_file(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             raw = b'{"metadata_only":1}\n'
             first = export.retain_canonical(root, raw)
             inode = (root / first["path"]).stat().st_ino
@@ -353,7 +678,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_changed_original_canonical_cannot_be_reused(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             row = export.retain_canonical(root, b"original\n")
             (root / row["path"]).write_bytes(b"changed!\n")
             with self.assertRaisesRegex(RuntimeError, "fixed portable input bytes changed"):
@@ -361,7 +686,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_symlink_and_hardlink_cannot_be_retained_originals(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             original, link = root / "original", root / "link"
             export.create_file(original, b"original\n")
             link.symlink_to(original)
@@ -374,7 +699,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_runtime_build_alias_keeps_complete_original_byte_binding(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             original, alias = root / "runtime-build", root / "build-alias"
             raw = b"metadata-only build output\n"
             export.create_file(original, raw)
@@ -387,7 +712,7 @@ class RetainedByteControls(unittest.TestCase):
 
     def test_bundle_paths_and_original_size_bound_are_fixed(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             for name, raw in (("../elsewhere", b"x"), ("/absolute", b"x"), ("member", b""),
                               ("too-large", b"x" * ((8 << 20) + 1))):
                 with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "closed bounded portable"):
@@ -404,7 +729,14 @@ class FullSourceControls(unittest.TestCase):
         for commit in ("e271a4c6190bb50e8fc072303a56ba2090f61fbc",
                        "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
                        "6062ee0fff7d8d53db0021c006360c89d2f9debc",
-                       "2d69147fba56a459417a461ac4fb9e2bdcd40bf3"):
+                       "2d69147fba56a459417a461ac4fb9e2bdcd40bf3",
+                       "e3ff51605c1bb3cdfce11f734d9b73096b1fa20b",
+                       "efbeb39027b18b8ac28270306b69e5f94f89b881",
+                       "f066ca67032d79335116abbe2d049a420a5e37f8",
+                       "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
+                       "33b52a51611db690e2693d859ec829313391d093",
+                       "8ca044b89c74940a01f1d90cbb596bc2f302e01b",
+                       "4d0d1523979203aec9e073302ca46d5bcdb7c10b"):
             self.assertEqual(export.selected_hepta_source(commit), commit)
 
     def test_unreviewed_or_implicit_source_cannot_select_a_pair(self):
@@ -412,6 +744,13 @@ class FullSourceControls(unittest.TestCase):
                        "3DDBFF7718F24C51C1A7E6D506D8BA01B6B6880F",
                        "6062EE0FFF7D8D53DB0021C006360C89D2F9DEBC",
                        "2d69147", "2D69147FBA56A459417A461AC4FB9E2BDCD40BF3",
+                       "e3ff516", "E3FF51605C1BB3CDFCE11F734D9B73096B1FA20B",
+                       "efbeb390", "EFBEB39027B18B8AC28270306B69E5F94F89B881",
+                       "f066ca67", "F066CA67032D79335116ABBE2D049A420A5E37F8",
+                       "7404591a", "7404591AE8CBC57EA5BBDC1E36BD3ACA1FF4A631",
+                       "33b52a51", "33B52A51611DB690E2693D859EC829313391D093",
+                       "8ca044b8", "8CA044B89C74940A01F1D90CBB596BC2F302E01B",
+                       "4d0d1523", "4D0D1523979203AEC9E073302CA46D5BCDB7C10B",
                        "96cf8b3f1d0a24d6eb5bc63300ad2d38eed0f043"):
             with self.subTest(commit=commit):
                 with self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
@@ -421,7 +760,14 @@ class FullSourceControls(unittest.TestCase):
         reviewed = ("e271a4c6190bb50e8fc072303a56ba2090f61fbc",
                     "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
                     "6062ee0fff7d8d53db0021c006360c89d2f9debc",
-                    "2d69147fba56a459417a461ac4fb9e2bdcd40bf3")
+                    "2d69147fba56a459417a461ac4fb9e2bdcd40bf3",
+                       "e3ff51605c1bb3cdfce11f734d9b73096b1fa20b",
+                       "efbeb39027b18b8ac28270306b69e5f94f89b881",
+                       "f066ca67032d79335116abbe2d049a420a5e37f8",
+                       "7404591ae8cbc57ea5bbdc1e36bd3aca1ff4a631",
+                       "33b52a51611db690e2693d859ec829313391d093",
+                       "8ca044b89c74940a01f1d90cbb596bc2f302e01b",
+                       "4d0d1523979203aec9e073302ca46d5bcdb7c10b")
         for selected, actual in ((selected, actual) for selected in reviewed
                                  for actual in reviewed if selected != actual):
             with self.subTest(selected=selected, actual=actual):
@@ -444,7 +790,7 @@ class FullSourceControls(unittest.TestCase):
 
     def test_full_source_records_actual_file_denominator_and_bytes(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, raw = Path(temporary), b"VALUE = 1\n"
+            root, raw = Path(temporary).resolve(strict=True), b"VALUE = 1\n"
             export.create_file(root / "tracked.py", raw)
             identity, records = self.check_snapshot(root, raw)
             self.assertEqual(identity["files"], 1)
@@ -453,14 +799,14 @@ class FullSourceControls(unittest.TestCase):
 
     def test_unchanged_git_metadata_does_not_hide_actual_source_edits(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, raw = Path(temporary), b"VALUE = 1\n"
+            root, raw = Path(temporary).resolve(strict=True), b"VALUE = 1\n"
             export.create_file(root / "tracked.py", b"VALUE = 2\n")
             with self.assertRaisesRegex(RuntimeError, "actual source differs from Git"):
                 self.check_snapshot(root, raw)
 
     def test_unchanged_bytes_do_not_hide_source_mode_changes(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root, raw = Path(temporary), b"VALUE = 1\n"
+            root, raw = Path(temporary).resolve(strict=True), b"VALUE = 1\n"
             export.create_file(root / "tracked.py", raw)
             (root / "tracked.py").chmod(0o700)
             with self.assertRaisesRegex(RuntimeError, "actual source differs from Git"):
@@ -468,7 +814,7 @@ class FullSourceControls(unittest.TestCase):
 
     def test_empty_tracked_sources_are_included_in_full_manifest(self):
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary)
+            root = Path(temporary).resolve(strict=True)
             export.create_file(root / "tracked.py", b"")
             identity, records = self.check_snapshot(root, b"")
             self.assertEqual(identity["files"], 1)

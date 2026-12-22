@@ -1,0 +1,72 @@
+name: HIA Ubuntu 22.04 source pair qualification
+
+# Independent hosted evidence using the original complete qualification bodies.
+# Existing Ubuntu 24.04 workflows and every original gate remain required.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'src/**'
+      - 'hia/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'config/hia-worker*.example.json'
+      - 'deploy/**'
+      - 'tests/hia*.py'
+      - 'tests/test_hia*.py'
+      - 'scripts/**'
+      - 'docs/HIA_SOURCE_PAIR_INTEGRATION.md'
+      - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
+      - '.github/workflows/hia-*'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'hia/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'config/hia-worker*.example.json'
+      - 'deploy/**'
+      - 'tests/hia*.py'
+      - 'tests/test_hia*.py'
+      - 'scripts/**'
+      - 'docs/HIA_SOURCE_PAIR_INTEGRATION.md'
+      - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
+      - '.github/workflows/hia-*'
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}-${{ github.event.pull_request.head.sha || github.sha }}
+  cancel-in-progress: false
+
+jobs:
+  common:
+    name: Ubuntu 22.04 common source pair
+    uses: ./.github/workflows/hia-common-native-integration.yml
+    with:
+      ubuntu_22_04: true
+
+  audited:
+    name: Ubuntu 22.04 original audited routes
+    uses: ./.github/workflows/hia-audited-candidate-integration.yml
+    with:
+      hepta_source_sha: '4b1ab3c564d0c381e039f569f9769f1a9d11a879'
+      ubuntu_22_04: true
+
+  explicit:
+    name: Ubuntu 22.04 explicit product routes
+    uses: ./.github/workflows/hia-explicit-product-integration.yml
+    with:
+      ubuntu_22_04: true
+
+  arm:
+    name: Ubuntu 22.04 producer and its original Mac consumer
+    # This call contains its own single producer -> Mac dependency. Neither job
+    # depends on an Ubuntu 24.04 producer or another caller's artifact.
+    uses: ./.github/workflows/hia-arm64-retained-subjects.yml
+    with:
+      ubuntu_22_04: true

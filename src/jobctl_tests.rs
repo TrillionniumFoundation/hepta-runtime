@@ -32,7 +32,7 @@ fn cwd_symlink_escape_is_rejected() {
 	let other = tempfile::tempdir().unwrap();
 	std::os::unix::fs::symlink(other.path(), root.path().join("escape")).unwrap();
 	let p = Policy {
-		workspace: root.path().to_owned(),
+		workspace: root.path().canonicalize().unwrap(),
 		allow_network: false,
 		max_timeout_seconds: 60,
 		max_cpu_percent: 25,
@@ -45,7 +45,7 @@ fn cwd_symlink_escape_is_rejected() {
 fn resources_are_capped_by_admin() {
 	let root = tempfile::tempdir().unwrap();
 	let p = Policy {
-		workspace: root.path().to_owned(),
+		workspace: root.path().canonicalize().unwrap(),
 		allow_network: false,
 		max_timeout_seconds: 60,
 		max_cpu_percent: 25,
@@ -66,7 +66,7 @@ fn isolated_registry_retains_129_originals_while_admitting_another_job() {
 	let root = tempfile::tempdir().unwrap();
 	let registry = root.path().join("registry");
 	let p = Policy {
-		workspace: root.path().to_owned(),
+		workspace: root.path().canonicalize().unwrap(),
 		allow_network: false,
 		max_timeout_seconds: 60,
 		max_cpu_percent: 25,
@@ -170,7 +170,7 @@ fn isolated_systemd_command_has_no_task_ceiling_and_keeps_its_security_contract(
 	for interactive in [false, true] {
 		for allow_network in [false, true] {
 			let p = Policy {
-				workspace: root.path().to_owned(),
+				workspace: root.path().canonicalize().unwrap(),
 				allow_network,
 				max_timeout_seconds: 60,
 				max_cpu_percent: 25,

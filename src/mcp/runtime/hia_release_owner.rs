@@ -82,6 +82,8 @@ pub(crate) struct FrozenOwner {
 	pub lease_subject: ReleaseLeaseSubject,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub terminal: Option<super::hia_release_terminal_profile::Capture>,
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub manager_scope: Option<super::hia_release_terminal_profile::ManagerScope>,
 	pub ledger: super::hia_release_ledger::LedgerCapture,
 }
 
@@ -142,6 +144,14 @@ impl FrozenOwner {
 			.validate_binding(&self.prepared.profile, &subject, &self.lease_subject)?;
 		if let Some(terminal) = &self.terminal {
 			terminal.configuration()?;
+		}
+		if self.manager_scope
+			!= self
+				.terminal
+				.as_ref()
+				.and_then(|terminal| terminal.selection.profile.manager_scope())
+		{
+			bail!("original manager scope differs from its frozen terminal profile");
 		}
 		Ok(())
 	}
@@ -577,6 +587,10 @@ impl Admission {
 			capture: self.capture.clone(),
 			ledger: self.ledger.clone(),
 			terminal: self.terminal.clone(),
+			manager_scope: self
+				.terminal
+				.as_ref()
+				.and_then(|terminal| terminal.selection.profile.manager_scope()),
 			lease_subject: FrozenOwner::lease_binding(&subject, &self.capture, &self.authority)?,
 		};
 		owner.validate()?;
