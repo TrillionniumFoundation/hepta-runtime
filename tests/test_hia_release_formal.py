@@ -4,6 +4,7 @@
 """Temporary-source controls; no Core proof, privileged command or HIA image runs."""
 import copy
 import ctypes
+from contextlib import ExitStack,contextmanager
 import importlib.util
 import json
 import os
@@ -13,6 +14,7 @@ import shlex
 import signal
 import stat
 import subprocess
+import sysconfig
 import time
 import unittest
 from unittest.mock import patch
@@ -230,6 +232,85 @@ class FormalSourceControls(unittest.TestCase):
                           ('HIA_SKIP_PROOF','1'),('HEPTA_HIA_PENDING_VIEW_PROFILE','native-pending-v2')]:
             with self.subTest(key=key),self.assertRaises(ValueError):
                 formal.step_environment({**inherited,key:value},step,self.core_sha,Path('/tmp/original'),'1')
+
+    @contextmanager
+    def selected_python_fixture(self):
+        # Filesystem-only stand-in for setup-python metadata.  This executable is
+        # never run, and the fixture is not a proof or hosted-runner qualification.
+        cache=self.root/'toolcache';location=cache/'Python'/'3.14.11'/'x64'
+        library=location/'lib';library.mkdir(parents=True)
+        executable=location/'bin'/'python3.14';self.write(executable,b'not executed\n',0o755)
+        alias=executable.with_name('python');alias.symlink_to(executable.name)
+        inherited={**self.github,**formal.RUNTIME_BUILD_ENV,'PATH':'/usr/bin:/bin',
+                   'RUNNER_TOOL_CACHE':str(cache),'pythonLocation':str(location),
+                   'LD_LIBRARY_PATH':str(library)}
+        with ExitStack() as stack:
+            for name,value in [('platform','linux'),('version_info',(3,14,11,'final',0)),
+                               ('prefix',str(location)),('base_prefix',str(location)),
+                               ('executable',str(alias))]:
+                stack.enter_context(patch.object(formal.sys,name,value))
+            stack.enter_context(patch.object(sysconfig,'get_config_var',return_value=str(library)))
+            yield inherited,location
+
+    def test_exact_setup_python_library_environment_is_preserved(self):
+        step=self.selected['profiles']['formal']['steps'][0]
+        with self.selected_python_fixture() as (inherited,location):
+            env,added=formal.step_environment(inherited,step,self.core_sha,self.root,'1')
+            self.assertEqual(env['LD_LIBRARY_PATH'],str(location/'lib'))
+            self.assertEqual(env['pythonLocation'],inherited['pythonLocation'])
+            self.assertEqual(env['RUNNER_TOOL_CACHE'],inherited['RUNNER_TOOL_CACHE'])
+            self.assertEqual(added,{'HIA_EXPECTED_HEAD':self.core_sha})
+            self.assertNotIn('HEPTA_HIA_BUILD_CONTRACT_PROFILE',env)
+
+    def test_setup_python_library_rejects_other_paths_selections_and_loader_overrides(self):
+        step=self.selected['profiles']['formal']['steps'][0]
+        with self.selected_python_fixture() as (inherited,location):
+            mutations=[{'LD_LIBRARY_PATH':str(location/'lib')+':'},
+                       {'LD_LIBRARY_PATH':':'+str(location/'lib')},
+                       {'LD_LIBRARY_PATH':str(location/'lib')+':/foreign'},
+                       {'LD_LIBRARY_PATH':'relative/lib'},
+                       {'LD_LIBRARY_PATH':str(location/'lib')+'/'},
+                       {'LD_LIBRARY_PATH':str(location/'lib'/'..'/'lib')},
+                       {'LD_LIBRARY_PATH':'x'*4097},
+                       {'pythonLocation':str(location.parent/'other')},
+                       {'pythonLocation':''},{'RUNNER_TOOL_CACHE':''},
+                       {'RUNNER_TOOL_CACHE':str(location.parent)},
+                       {'LD_PRELOAD':'/foreign'},{'LD_AUDIT':'/foreign'},
+                       {'LD_DEBUG':'libs'},{'LD_BIND_NOW':'1'}]
+            for delta in mutations:
+                with self.subTest(delta=delta),self.assertRaises(ValueError):
+                    formal.step_environment({**inherited,**delta},step,self.core_sha,self.root,'1')
+            for name,value in [('prefix',str(self.root)),('base_prefix',str(self.root)),
+                               ('version_info',(3,14,10,'final',0)),('executable','/usr/bin/true'),
+                               ('platform','darwin')]:
+                with self.subTest(name=name),patch.object(formal.sys,name,value),self.assertRaises(ValueError):
+                    formal.step_environment(inherited,step,self.core_sha,self.root,'1')
+            with patch.object(sysconfig,'get_config_var',return_value='/foreign/lib'),self.assertRaises(ValueError):
+                formal.step_environment(inherited,step,self.core_sha,self.root,'1')
+
+    def test_setup_python_library_rechecks_actual_path_for_each_step(self):
+        step=self.selected['profiles']['formal']['steps'][0]
+        with self.selected_python_fixture() as (inherited,location):
+            formal.step_environment(inherited,step,self.core_sha,self.root,'1')
+            (location/'lib').rename(location/'original-lib')
+            (location/'lib').symlink_to('original-lib',target_is_directory=True)
+            with self.assertRaisesRegex(ValueError,'library'):
+                formal.step_environment(inherited,step,self.core_sha,self.root,'1')
+
+    def test_setup_python_library_rejects_linked_toolcache_and_interpreter(self):
+        step=self.selected['profiles']['formal']['steps'][0]
+        with self.selected_python_fixture() as (inherited,location):
+            cache=Path(inherited['RUNNER_TOOL_CACHE']);alias=self.root/'linked-cache'
+            alias.symlink_to(cache,target_is_directory=True)
+            selected=alias/'Python'/'3.14.11'/'x64'
+            with self.assertRaisesRegex(ValueError,'canonical'):
+                formal.step_environment({**inherited,'RUNNER_TOOL_CACHE':str(alias),
+                    'pythonLocation':str(selected),'LD_LIBRARY_PATH':str(selected/'lib')},
+                    step,self.core_sha,self.root,'1')
+            executable=location/'bin'/'python3.14';moved=self.root/'foreign-interpreter'
+            executable.rename(moved);executable.symlink_to(moved)
+            with self.assertRaisesRegex(ValueError,'interpreter'):
+                formal.step_environment(inherited,step,self.core_sha,self.root,'1')
 
     def test_original_run_and_environment_and_both_streams_required(self):
         directory=self.profile_fixture();self.admit(directory)

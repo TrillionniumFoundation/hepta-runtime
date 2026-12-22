@@ -14,6 +14,7 @@ import signal
 import stat
 import subprocess
 import sys
+import sysconfig
 import time
 import types
 
@@ -158,9 +159,44 @@ def load_plan(runtime,core):
     return {'contract':contract,'contract_raw':contract_raw,'workflow_raw':raw,'profiles':plans}
 
 
+def setup_python_library_environment(original):
+    # The selected setup-python action adds this one directory on Linux.  Its
+    # presence is not permission to search another installation or append paths.
+    value=original.get('LD_LIBRARY_PATH')
+    if not value:return
+    require(type(value) is str and len(value)<=4096 and ':' not in value,
+            'single selected setup-python library directory required')
+    require(sys.platform=='linux' and sys.version_info[:2]==(3,14),
+            'selected Linux Python 3.14 library environment required')
+    cache=original.get('RUNNER_TOOL_CACHE');location=original.get('pythonLocation')
+    require(type(cache) is str and type(location) is str and cache and location
+            and len(cache)<=4096 and len(location)<=4096,
+            'setup-python tool cache and installation selection required')
+    cache,location=Path(cache),Path(location)
+    require(cache.is_absolute() and cache.resolve(strict=True)==cache and cache.is_dir(),
+            'canonical setup-python tool cache required')
+    version='.'.join(str(part) for part in sys.version_info[:3])
+    expected=cache/'Python'/version/'x64'
+    require(location==expected and location.resolve(strict=True)==location and location.is_dir()
+            and Path(sys.prefix)==location and Path(sys.base_prefix)==location,
+            'setup-python installation must be the running original interpreter')
+    library=location/'lib'
+    require(value==str(library) and library.resolve(strict=True)==library and library.is_dir()
+            and sysconfig.get_config_var('LIBDIR')==str(library),
+            'setup-python library must equal the running interpreter LIBDIR')
+    executable=Path(sys.executable).resolve(strict=True)
+    require(executable==location/'bin'/'python3.14' and executable.is_file()
+            and os.access(executable,os.X_OK),
+            'original interpreter must be inside the selected setup-python installation')
+
+
 def step_environment(original,step,core_sha,runner_temp,attempt):
-    for key in ('BASH_ENV','ENV','LD_PRELOAD','LD_LIBRARY_PATH','PYTHONHOME','PYTHONPATH'):
+    for key in ('BASH_ENV','ENV','PYTHONHOME','PYTHONPATH'):
         require(not original.get(key),'undeclared formal environment override: '+key)
+    for key,value in original.items():
+        require(not key.startswith('LD_') or key=='LD_LIBRARY_PATH' or not value,
+                'undeclared formal loader override: '+key)
+    setup_python_library_environment(original)
     selected=dict(original)
     for key in list(selected):
         if key.startswith(('HIA_','HEPTA_')):
