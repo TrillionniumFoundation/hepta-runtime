@@ -9,6 +9,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from sync_hia_catalog import (DEPLOY_CONTRACT, ROOT, RUNTIME_CATALOG, SOURCE_CATALOG,
                               deployment_bytes, synchronize)
@@ -18,11 +19,12 @@ class CatalogSynchronizationTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-catalog-sync-")
         self.addCleanup(self.temporary.cleanup)
-        self.root = Path(self.temporary.name)
+        self.root = Path(self.temporary.name).resolve()
         self.runtime = self.root / "runtime"
         self.hepta = self.root / "Hepta"
         self.raw = (ROOT / RUNTIME_CATALOG).read_bytes()
         self.source = self.hepta / SOURCE_CATALOG
+        self.worker = self.hepta / "worker.py"
         self.catalog = self.runtime / RUNTIME_CATALOG
         self.contract = self.runtime / DEPLOY_CONTRACT
         for path, raw in ((self.source, self.raw), (self.catalog, self.raw),
@@ -36,6 +38,7 @@ class CatalogSynchronizationTests(unittest.TestCase):
         }
         for path, raw in self.protected.items():
             path.write_bytes(raw)
+        self.worker.write_text("VALUE = 7\n", encoding="utf-8")
 
     def snapshot(self):
         return {path: (path.read_bytes(), path.stat().st_mtime_ns)
@@ -45,21 +48,23 @@ class CatalogSynchronizationTests(unittest.TestCase):
         self.source.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
                                encoding="utf-8")
 
+    def git(self, *args):
+        return subprocess.run(["git", "-C", str(self.hepta), *args],
+                              capture_output=True, text=True, check=True, timeout=15).stdout.strip()
+
     def pin_source(self):
-        def git(*args):
-            return subprocess.run(["git", "-C", str(self.hepta), *args],
-                                  capture_output=True, text=True, check=True).stdout.strip()
-        git("init", "--quiet")
-        git("add", "--all")
-        git("-c", "user.name=Catalog fixture", "-c", "user.email=fixture@example.invalid",
-            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Synthetic source fixture")
-        return git("rev-parse", "HEAD")
+        self.git("init", "--quiet")
+        self.git("add", "--all")
+        self.git("-c", "user.name=Catalog fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Synthetic source fixture")
+        return self.git("rev-parse", "HEAD")
 
     def test_exact_pair_and_local_check_leave_every_byte_and_mtime_unchanged(self):
         before = self.snapshot()
         result = synchronize(self.runtime, hepta_root=self.hepta)
         self.assertTrue(result["cross_repository_checked"])
         self.assertFalse(result["source_revision_checked"])
+        self.assertFalse(result["source_bytes_checked"])
         self.assertIsNone(result["hepta_source_sha"])
         self.assertEqual(result["catalog_sha256"], hashlib.sha256(self.raw).hexdigest())
         self.assertEqual(result["tool_count"], 12)
@@ -156,11 +161,11 @@ class CatalogSynchronizationTests(unittest.TestCase):
     def test_pinned_tracked_and_untracked_source_changes_are_refused(self):
         pin = self.pin_source()
         self.source.write_bytes(self.raw + b"\n")
-        with self.assertRaisesRegex(ValueError, "checkout is dirty"):
+        with self.assertRaisesRegex(ValueError, "catalog bytes differ from the pinned source blob"):
             synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
         self.source.write_bytes(self.raw)
         (self.hepta / "unreviewed_worker.py").write_text("pass\n", encoding="utf-8")
-        with self.assertRaisesRegex(ValueError, "checkout is dirty"):
+        with self.assertRaisesRegex(ValueError, "untracked source files"):
             synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
 
     def test_clean_index_cannot_hide_catalog_bytes_different_from_pinned_blob(self):
@@ -170,6 +175,79 @@ class CatalogSynchronizationTests(unittest.TestCase):
         self.source.write_bytes(self.raw + b"\n")
         with self.assertRaisesRegex(ValueError, "catalog bytes differ from the pinned source blob"):
             synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def test_hidden_non_catalog_source_changes_refuse_before_any_write(self):
+        pin = self.pin_source()
+        before = self.snapshot()
+        for flag in ("--assume-unchanged", "--skip-worktree"):
+            with self.subTest(flag=flag):
+                self.git("update-index", flag, "worker.py")
+                self.worker.write_text("VALUE = 8\n", encoding="utf-8")
+                self.assertEqual(self.git("status", "--porcelain"), "")
+                with self.assertRaisesRegex(ValueError, "source bytes differ from the pinned blob"):
+                    synchronize(self.runtime, hepta_root=self.hepta,
+                                expected_hepta_sha=pin, write=True)
+                self.assertEqual(self.snapshot(), before)
+                self.worker.write_text("VALUE = 7\n", encoding="utf-8")
+                self.git("update-index", "--no-assume-unchanged", "--no-skip-worktree", "worker.py")
+
+    def test_staged_non_catalog_source_cannot_replace_selected_head(self):
+        pin = self.pin_source()
+        self.worker.write_text("VALUE = 8\n", encoding="utf-8")
+        self.git("add", "worker.py")
+        with self.assertRaisesRegex(ValueError, "source index differs from HEAD tree"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def test_hidden_executable_mode_drift_is_refused(self):
+        pin = self.pin_source()
+        self.git("config", "core.filemode", "false")
+        self.worker.chmod(0o755)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        with self.assertRaisesRegex(ValueError, "source mode differs from the pinned tree"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def test_replaced_head_cannot_rebind_original_source(self):
+        pin = self.pin_source()
+        self.worker.write_text("VALUE = 8\n", encoding="utf-8")
+        replacement = self.pin_source()
+        self.git("replace", pin, replacement)
+        self.git("reset", "--hard", pin)
+        self.assertEqual(self.git("rev-parse", "HEAD"), pin)
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        with self.assertRaisesRegex(ValueError, "source index differs from HEAD tree"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def test_unchanged_hardlinked_non_catalog_source_is_refused(self):
+        pin = self.pin_source()
+        os.link(self.worker, self.root / "worker-alias.py")
+        self.assertEqual(self.git("status", "--porcelain"), "")
+        with self.assertRaisesRegex(ValueError, "unreviewed hard links"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def test_checkout_filter_is_refused_before_any_source_filter_runs(self):
+        (self.hepta / ".gitattributes").write_text("worker.py filter=source_probe\n")
+        pin = self.pin_source()
+        marker = self.root / "filter-executed"
+        self.git("config", "filter.source_probe.clean",
+                 "touch " + str(marker) + "; printf 'VALUE = 7\\n'")
+        self.worker.write_text("VALUE = 8\n", encoding="utf-8")
+        with self.assertRaisesRegex(ValueError, "unreviewed executable Git checkout filter"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+        self.assertFalse(marker.exists())
+
+    def test_existing_ci_build_environment_is_preserved_for_the_caller(self):
+        pin = self.pin_source()
+        build_environment = {
+            "CARGO_INCREMENTAL": "0", "CARGO_PROFILE_DEV_DEBUG": "0",
+            "CARGO_PROFILE_TEST_DEBUG": "0", "RUSTUP_TOOLCHAIN": "1.95.0",
+            "HEPTA_CLANG": "/usr/bin/clang-20", "CLANG": "/usr/bin/clang-20",
+            "PYTHONDONTWRITEBYTECODE": "1",
+        }
+        with patch.dict(os.environ, build_environment):
+            before = dict(os.environ)
+            result = synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+            self.assertEqual(result["hepta_source_sha"], pin)
+            self.assertEqual(dict(os.environ), before)
 
     def worker_source(self):
         source = self.hepta / "hepta/hia_agent_worker.py"

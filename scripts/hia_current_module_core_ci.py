@@ -17,16 +17,29 @@ from pathlib import Path
 import re
 import stat
 
-PROFILE = "module-built-classic-v9-native-core-object-development-v1"
-STAGES = ("runtime_checkout", "pair", "hepta_checkout", "python", "identities", "dependencies",
-          "catalog", "contracts", "ci_controls", "source_controls", "rust", "build", "cold",
-          "module_build", "module_pin", "bridge", "admission", "module_worker", "core_build",
-          "core_pin", "core_controls", "core_worker", "objects", "mcp")
+PROFILES = {
+    "module": "module-built-classic-v9-object-development-v1",
+    "core": "module-built-classic-v9-native-core-object-development-v1",
+}
+COMMON_STAGES = ("runtime_checkout", "pair", "hepta_checkout", "python", "identities", "dependencies",
+                 "catalog", "contracts", "ci_controls", "source_controls", "rust", "build", "cold",
+                 "module_build", "module_pin", "bridge", "admission", "module_worker")
+PROFILE_STAGES = {
+    "module": ("module_objects", "module_mcp"),
+    "core": ("core_build", "core_pin", "core_controls", "core_worker", "core_objects", "core_mcp"),
+}
+STAGES = COMMON_STAGES + PROFILE_STAGES["core"] + PROFILE_STAGES["module"]
 BUILD_STATUSES = {
     "module": ("CURRENT_V9_MODULE_WORKER_INSTALLATION_PASS",
                "hia.current-v9-module-compiler-linux-x86_64.v1"),
     "core": ("CURRENT_V9_NATIVE_CORE_COMPOSITION_PUBLISHED",
              "hia.current-v9-module-native-core-compiler-linux-x86_64.v1"),
+}
+WORKER_REPORTS = {
+    "module": ("hepta.audit.current-v9-module-installed-worker-local.v1",
+               "ACTUAL_INSTALLED_CURRENT_V9_MODULE_WORKER_TOOL_PATH_PASS"),
+    "core": ("hepta.audit.current-v9-module-native-core-installed-worker-local.v1",
+             "ACTUAL_INSTALLED_CURRENT_V9_MODULE_NATIVE_CORE_WORKER_TOOL_PATH_PASS"),
 }
 
 
@@ -81,66 +94,90 @@ def select_manifest(kind, path, build_report):
     if kind == "core":
         require(build.get("result", {}).get("manifest_sha256") == observation["sha256"],
                 "composition build does not bind these exact manifest bytes")
+    else:
+        # The module builder publishes the complete original report as a pinned
+        # installation member; unlike the composition report it has no result.
+        bound_report = manifest.get("files", {}).get("build-observations.json", {})
+        require(bound_report.get("sha256") == report_observation["sha256"]
+                and bound_report.get("bytes") == report_observation["bytes"],
+                "module manifest does not bind the original completed build report")
     return {"schema": "hepta.runtime.current-module-core-manifest-selection.v1", "kind": kind,
             "manifest": observation, "build_report": report_observation,
             "selection_only": True, "mcp_qualification_inherited": False}
 
 
-def select_objects(manifest_path, worker_root):
-    _, manifest = snapshot(manifest_path, 1 << 20)
+def select_objects(kind, manifest_path, worker_root):
+    manifest_value, manifest = record(manifest_path, 1 << 20)
+    require(manifest_value.get("profile") == BUILD_STATUSES[kind][1]
+            and manifest_value.get("qualification") == "development",
+            "object selection requires the matching development installation")
     root = Path(worker_root)
     # Complete reports contain many independently bounded tool observations.
     # This read limit does not change any original input or process budget.
     worker, worker_observation = record(root / "report.json", 64 << 20)
-    require(worker.get("status") == "ACTUAL_INSTALLED_CURRENT_V9_MODULE_NATIVE_CORE_WORKER_TOOL_PATH_PASS"
+    schema, status = WORKER_REPORTS[kind]
+    require(worker.get("schema") == schema and worker.get("status") == status
             and worker.get("manifest_sha256") == manifest["sha256"]
             and worker.get("checks") and all(value is True for value in worker["checks"].values())
             and worker.get("scope", {}).get("object_only") is True
             and worker["scope"].get("generated_object_invocations") == 0
             and worker["scope"].get("rust_mcp_exercised") is False,
-            "object selection needs the completed native-Core local worker gate")
+            "object selection needs the completed matching local worker gate")
     objects = {}
     for name, filename, receipt in (("word", "candidate.o", "build-receipt.json"),
                                    ("complete", "complete-compiler.o", "complete-compiler-build.json")):
         _, observation = snapshot(root / filename, 1 << 20)
         build, build_observation = record(root / receipt)
         produced = build["native_build"]["producer_receipt"]
+        installation = "native_core_installation" if kind == "core" else "module_installation"
         require(build.get("output_kind") == "object"
                 and build.get("native_artifact", {}).get("sha256") == observation["sha256"]
                 and produced.get("artifact_sha256") == observation["sha256"]
-                and produced.get("artifact_bytes") == observation["bytes"],
+                and produced.get("artifact_bytes") == observation["bytes"]
+                and produced.get(installation, {}).get("manifest_sha256") == manifest["sha256"],
                 "actual object bytes differ from their original producer receipt")
         objects[name] = {**observation, "build_receipt": build_observation}
-    return {"schema": "hepta.runtime.current-module-core-object-selection.v1",
+    return {"schema": "hepta.runtime.current-module-core-object-selection.v2", "kind": kind,
+            "selected_profile": PROFILES[kind],
             "manifest": manifest, "worker_report": worker_observation, "objects": objects,
             "object_only": True, "generated_object_invocations": 0,
             "object_pins_are_not_mcp_qualification": True}
 
 
-def stage_outcomes(steps, mcp_path, runtime_sha, hepta_sha):
-    outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in STAGES}
+def mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha):
+    required = {name: outcomes[name] for name in COMMON_STAGES + PROFILE_STAGES[kind]}
     observation, error, mcp_passed = None, None, False
     try:
-        mcp, observation = record(mcp_path, 64 << 20)
+        mcp, observation = record(path, 64 << 20)
         scope = mcp.get("scope", {})
         mcp_passed = (mcp.get("schema") == "hepta.runtime.current-v9-module-mcp.v1"
             and mcp.get("status") == "PASS" and bool(mcp.get("checks"))
             and all(value is True for value in mcp["checks"].values())
-            and mcp.get("cleanup_errors") == [] and scope.get("selected_profile") == PROFILE
+            and mcp.get("cleanup_errors") == [] and scope.get("selected_profile") == PROFILES[kind]
             and scope.get("object_only") is True and scope.get("generated_object_invocations") == 0
             and scope.get("production_deployed") is False
             and mcp.get("sources", {}).get("runtime", {}).get("commit") == runtime_sha
             and mcp.get("sources", {}).get("hepta", {}).get("commit") == hepta_sha)
     except Exception as exc:
         error = {"type": type(exc).__name__, "message": str(exc)}
-    passed = (all(value == "success" for value in outcomes.values()) and mcp_passed
+    passed = (all(value == "success" for value in required.values()) and mcp_passed
         and all(type(pin) is str and re.fullmatch(r"[0-9a-f]{40}", pin)
                 for pin in (runtime_sha, hepta_sha)))
-    return {"schema": "hepta.runtime.current-module-core-ci-stages.v1",
+    return {"status": "PASS" if passed else "HOLD", "required_stage_outcomes": required,
+            "selected_profile": PROFILES[kind], "mcp_report": observation,
+            "mcp_report_read_error": error, "mcp_report_passed": mcp_passed,
+            "runtime_mcp_qualified": bool(passed)}
+
+
+def stage_outcomes(steps, module_mcp_path, core_mcp_path, runtime_sha, hepta_sha):
+    outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in STAGES}
+    profiles = {kind: mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha)
+                for kind, path in (("module", module_mcp_path), ("core", core_mcp_path))}
+    passed = all(row["runtime_mcp_qualified"] for row in profiles.values())
+    return {"schema": "hepta.runtime.current-module-core-ci-stages.v2",
         "status": "PASS" if passed else "HOLD", "required_stage_outcomes": outcomes,
-        "runtime_source": runtime_sha, "hepta_source": hepta_sha, "mcp_report": observation,
-        "mcp_report_read_error": error, "mcp_report_passed": mcp_passed,
-        "selected_profile": PROFILE, "object_only": True, "generated_object_invocations": 0,
+        "runtime_source": runtime_sha, "hepta_source": hepta_sha, "profile_outcomes": profiles,
+        "object_only": True, "generated_object_invocations": 0,
         "runtime_mcp_qualified": bool(passed), "production_deployed": False,
         "whole_language_soundness_proved": False, "historical_qualification_inherited": False,
         "job_timeout_minutes": 60, "cold_wall_seconds": 180, "cold_cleanup_seconds": 3}
@@ -168,10 +205,12 @@ def main(argv=None):
     manifest.add_argument("--path", type=Path, required=True)
     manifest.add_argument("--build-report", type=Path, required=True)
     objects = sub.add_parser("objects")
+    objects.add_argument("--kind", choices=tuple(PROFILES), required=True)
     objects.add_argument("--manifest", type=Path, required=True)
     objects.add_argument("--worker-root", type=Path, required=True)
     outcomes = sub.add_parser("outcomes")
-    outcomes.add_argument("--mcp-report", type=Path, required=True)
+    outcomes.add_argument("--module-mcp-report", type=Path, required=True)
+    outcomes.add_argument("--core-mcp-report", type=Path, required=True)
     outcomes.add_argument("--runtime-sha", required=True)
     outcomes.add_argument("--hepta-sha", required=True)
     for command in (source, manifest, objects, outcomes):
@@ -184,7 +223,7 @@ def main(argv=None):
         value = select_manifest(args.kind, args.path, args.build_report)
         outputs = {"manifest_sha256": value["manifest"]["sha256"]}
     elif args.command == "objects":
-        value = select_objects(args.manifest, args.worker_root)
+        value = select_objects(args.kind, args.manifest, args.worker_root)
         outputs = {f"{name}_object_{field}": row[field]
                    for name, row in value["objects"].items() for field in ("sha256", "bytes")}
     else:
@@ -194,7 +233,8 @@ def main(argv=None):
             require(type(steps) is dict, "stage outcomes must be an object")
         except (KeyError, ValueError) as exc:
             steps, steps_error = {}, {"type": type(exc).__name__, "message": str(exc)}
-        value = stage_outcomes(steps, args.mcp_report, args.runtime_sha, args.hepta_sha)
+        value = stage_outcomes(steps, args.module_mcp_report, args.core_mcp_report,
+                               args.runtime_sha, args.hepta_sha)
         value["stage_input_error"] = steps_error
         outputs = {}
     write_result(args.output, value, outputs)

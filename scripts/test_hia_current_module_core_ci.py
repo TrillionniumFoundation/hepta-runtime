@@ -64,116 +64,237 @@ class SelectionControls(unittest.TestCase):
             with self.subTest(key=key), self.assertRaises(ValueError):
                 ci.select_manifest("core", manifest, report)
 
-    def objects(self):
+    def test_module_manifest_binds_the_original_embedded_build_report(self):
+        # The actual module builder has no report.result. Its manifest pins
+        # the complete original report as build-observations.json instead.
+        value = {"status": ci.BUILD_STATUSES["module"][0], "source_unchanged": True}
+        report = self.write("module-build.json", value)
+        raw = report.read_bytes()
+        manifest = self.write("module-manifest.json", {
+            "profile": ci.BUILD_STATUSES["module"][1], "qualification": "development",
+            "files": {"build-observations.json": {"sha256": sha256(raw).hexdigest(), "bytes": len(raw)}}})
+        selected = ci.select_manifest("module", manifest, report)
+        self.assertEqual(selected["build_report"]["sha256"], sha256(raw).hexdigest())
+        self.write("module-build.json", {**value, "other_build": True})
+        with self.assertRaisesRegex(ValueError, "original completed build report"):
+            ci.select_manifest("module", manifest, report)
+
+    def objects(self, kind):
         # File/receipt fixtures test byte binding only; no ELF or native result.
-        manifest = self.write("manifest.json", {"fixture": "selection only"})
-        value = {"status": "ACTUAL_INSTALLED_CURRENT_V9_MODULE_NATIVE_CORE_WORKER_TOOL_PATH_PASS",
-            "manifest_sha256": sha256(manifest.read_bytes()).hexdigest(), "checks": {"fixture": True},
-            "scope": {"object_only": True, "generated_object_invocations": 0, "rust_mcp_exercised": False}}
-        self.write("worker/report.json", value)
+        manifest = self.write(kind + "/manifest.json", {
+            "profile": ci.BUILD_STATUSES[kind][1], "qualification": "development"})
+        pin = sha256(manifest.read_bytes()).hexdigest()
+        schema, status = ci.WORKER_REPORTS[kind]
+        value = {"schema": schema, "status": status, "manifest_sha256": pin,
+            "checks": {"fixture": True}, "scope": {"object_only": True,
+                "generated_object_invocations": 0, "rust_mcp_exercised": False}}
+        root = self.root / kind / "worker"
+        self.write(root / "report.json", value)
+        installation = "native_core_installation" if kind == "core" else "module_installation"
         for filename, receipt in (("candidate.o", "build-receipt.json"),
                                   ("complete-compiler.o", "complete-compiler-build.json")):
             raw = ("byte-boundary fixture " + filename).encode()
-            self.write("worker/" + filename, raw)
-            pin = sha256(raw).hexdigest()
-            self.write("worker/" + receipt, {"output_kind": "object", "native_artifact": {"sha256": pin},
-                "native_build": {"producer_receipt": {"artifact_sha256": pin, "artifact_bytes": len(raw)}}})
-        return manifest, self.root / "worker", value
+            self.write(root / filename, raw)
+            object_pin = sha256(raw).hexdigest()
+            self.write(root / receipt, {"output_kind": "object", "native_artifact": {"sha256": object_pin},
+                "native_build": {"producer_receipt": {"artifact_sha256": object_pin, "artifact_bytes": len(raw),
+                    installation: {"manifest_sha256": pin}}}})
+        return manifest, root, value
 
-    def test_object_pins_are_derived_from_both_actual_files(self):
-        manifest, root, _ = self.objects()
-        selected = ci.select_objects(manifest, root)
-        for name, file in (("word", "candidate.o"), ("complete", "complete-compiler.o")):
-            raw = (root / file).read_bytes()
-            self.assertEqual(selected["objects"][name]["sha256"], sha256(raw).hexdigest())
-            self.assertEqual(selected["objects"][name]["bytes"], len(raw))
-        self.assertTrue(selected["object_pins_are_not_mcp_qualification"])
+    def test_each_profile_derives_pins_from_both_actual_files(self):
+        for kind in ci.PROFILES:
+            manifest, root, _ = self.objects(kind)
+            selected = ci.select_objects(kind, manifest, root)
+            with self.subTest(kind=kind):
+                self.assertEqual(selected["selected_profile"], ci.PROFILES[kind])
+                self.assertEqual(selected["kind"], kind)
+                for name, file in (("word", "candidate.o"), ("complete", "complete-compiler.o")):
+                    raw = (root / file).read_bytes()
+                    self.assertEqual(selected["objects"][name]["sha256"], sha256(raw).hexdigest())
+                    self.assertEqual(selected["objects"][name]["bytes"], len(raw))
+                self.assertTrue(selected["object_pins_are_not_mcp_qualification"])
 
     def test_failed_or_incomplete_local_worker_cannot_supply_mcp_pins(self):
-        manifest, root, value = self.objects()
-        for field, changed in (("status", "FAIL"), ("checks", {}), ("checks", {"fixture": False}),
-                               ("manifest_sha256", "0" * 64), ("scope", {})):
-            self.write("worker/report.json", {**value, field: changed})
-            with self.subTest(field=field), self.assertRaises(ValueError):
-                ci.select_objects(manifest, root)
+        for kind in ci.PROFILES:
+            manifest, root, value = self.objects(kind)
+            for field, changed in (("status", "FAIL"), ("schema", "other-profile"), ("checks", {}),
+                                   ("checks", {"fixture": False}), ("manifest_sha256", "0" * 64), ("scope", {})):
+                self.write(root / "report.json", {**value, field: changed})
+                with self.subTest(kind=kind, field=field), self.assertRaises(ValueError):
+                    ci.select_objects(kind, manifest, root)
+
+    def test_profiles_cannot_substitute_each_others_worker_or_installation(self):
+        for kind, other in (("module", "core"), ("core", "module")):
+            manifest, root, value = self.objects(kind)
+            with self.subTest(kind=kind, substituted="installation"), self.assertRaises(ValueError):
+                ci.select_objects(other, manifest, root)
+            schema, status = ci.WORKER_REPORTS[other]
+            self.write(root / "report.json", {**value, "schema": schema, "status": status})
+            with self.subTest(kind=kind, substituted="worker"), self.assertRaises(ValueError):
+                ci.select_objects(kind, manifest, root)
+
+    def test_each_original_producer_receipt_binds_its_selected_manifest(self):
+        for kind in ci.PROFILES:
+            for filename in ("build-receipt.json", "complete-compiler-build.json"):
+                manifest, root, _ = self.objects(kind)
+                receipt = json.loads((root / filename).read_bytes())
+                installation = "native_core_installation" if kind == "core" else "module_installation"
+                receipt["native_build"]["producer_receipt"][installation]["manifest_sha256"] = "0" * 64
+                self.write(root / filename, receipt)
+                with self.subTest(kind=kind, file=filename), self.assertRaisesRegex(ValueError, "producer receipt"):
+                    ci.select_objects(kind, manifest, root)
 
     def test_changed_or_missing_object_does_not_inherit_a_previous_receipt(self):
-        manifest, root, _ = self.objects()
-        (root / "complete-compiler.o").write_bytes(b"changed")
-        with self.assertRaisesRegex(ValueError, "original producer receipt"):
-            ci.select_objects(manifest, root)
-        (root / "candidate.o").unlink()
-        with self.assertRaises(OSError):
-            ci.select_objects(manifest, root)
+        for kind in ci.PROFILES:
+            manifest, root, _ = self.objects(kind)
+            (root / "complete-compiler.o").write_bytes(b"changed")
+            with self.subTest(kind=kind), self.assertRaisesRegex(ValueError, "original producer receipt"):
+                ci.select_objects(kind, manifest, root)
+            (root / "candidate.o").unlink()
+            with self.subTest(kind=kind), self.assertRaises(OSError):
+                ci.select_objects(kind, manifest, root)
 
     def summary_fixture(self):
         steps = {name: {"outcome": "success"} for name in ci.STAGES}
-        mcp = {"schema": "hepta.runtime.current-v9-module-mcp.v1",
-            "status": "PASS", "checks": {"predicate_fixture": True}, "cleanup_errors": [],
-            "scope": {"selected_profile": ci.PROFILE, "object_only": True,
-                      "generated_object_invocations": 0, "production_deployed": False},
-            "sources": {"runtime": {"commit": "a" * 40}, "hepta": {"commit": "b" * 40}}}
-        return steps, mcp, self.write("mcp.json", mcp)
+        reports, paths = {}, {}
+        for kind, profile in ci.PROFILES.items():
+            report = {"schema": "hepta.runtime.current-v9-module-mcp.v1",
+                "status": "PASS", "checks": {"predicate_fixture": True}, "cleanup_errors": [],
+                "scope": {"selected_profile": profile, "object_only": True,
+                          "generated_object_invocations": 0, "production_deployed": False},
+                "sources": {"runtime": {"commit": "a" * 40}, "hepta": {"commit": "b" * 40}}}
+            reports[kind] = report
+            paths[kind] = self.write(kind + "-mcp.json", report)
+        return steps, reports, paths
 
-    def test_summary_needs_every_stage_and_a_matching_mcp_report(self):
-        steps, _, path = self.summary_fixture()
-        self.assertEqual(ci.stage_outcomes(steps, path, "a" * 40, "b" * 40)["status"], "PASS")
+    def outcomes(self, steps, paths):
+        return ci.stage_outcomes(steps, paths["module"], paths["core"], "a" * 40, "b" * 40)
+
+    def test_summary_needs_both_independent_reports_and_the_shared_chain(self):
+        steps, _, paths = self.summary_fixture()
+        result = self.outcomes(steps, paths)
+        self.assertEqual(result["schema"], "hepta.runtime.current-module-core-ci-stages.v2")
+        self.assertEqual(result["status"], "PASS")
+        self.assertTrue(result["runtime_mcp_qualified"])
+        self.assertEqual(set(result["profile_outcomes"]), {"module", "core"})
         for outcome in ("failure", "skipped", "cancelled", "missing"):
             changed = deepcopy(steps)
             changed["cold"]["outcome"] = outcome
-            result = ci.stage_outcomes(changed, path, "a" * 40, "b" * 40)
+            result = self.outcomes(changed, paths)
             with self.subTest(outcome=outcome):
                 self.assertEqual(result["status"], "HOLD")
                 self.assertFalse(result["runtime_mcp_qualified"])
-        del steps["core_worker"]
-        self.assertEqual(ci.stage_outcomes(steps, path, "a" * 40, "b" * 40)["status"], "HOLD")
+                self.assertTrue(all(not row["runtime_mcp_qualified"]
+                                    for row in result["profile_outcomes"].values()))
+
+    def test_one_profile_failure_preserves_only_the_other_completed_profile(self):
+        steps, _, paths = self.summary_fixture()
+        for kind, other in (("module", "core"), ("core", "module")):
+            for stage in ci.PROFILE_STAGES[kind]:
+                changed = deepcopy(steps)
+                del changed[stage]
+                result = self.outcomes(changed, paths)
+                with self.subTest(kind=kind, missing_stage=stage):
+                    self.assertEqual(result["status"], "HOLD")
+                    self.assertFalse(result["runtime_mcp_qualified"])
+                    self.assertFalse(result["profile_outcomes"][kind]["runtime_mcp_qualified"])
+                    self.assertTrue(result["profile_outcomes"][other]["runtime_mcp_qualified"])
 
     def test_wrong_mcp_scope_source_or_cleanup_never_passes(self):
-        steps, mcp, path = self.summary_fixture()
-        variants = [{**mcp, "status": "HOLD"}, {**mcp, "cleanup_errors": ["unreaped"]},
-                    {**mcp, "sources": {}}, {**mcp, "checks": {"fixture": False}}]
-        for field, value in (("selected_profile", "module-only"), ("generated_object_invocations", 1),
-                             ("object_only", False), ("production_deployed", True)):
-            variants.append({**mcp, "scope": {**mcp["scope"], field: value}})
-        for index, value in enumerate(variants):
-            self.write("mcp.json", value)
-            with self.subTest(index=index):
-                self.assertEqual(ci.stage_outcomes(steps, path, "a" * 40, "b" * 40)["status"], "HOLD")
+        steps, reports, paths = self.summary_fixture()
+        for kind, report in reports.items():
+            variants = [{**report, "status": "HOLD"}, {**report, "cleanup_errors": ["unreaped"]},
+                        {**report, "sources": {}}, {**report, "checks": {"fixture": False}}]
+            for field, value in (("selected_profile", ci.PROFILES["core" if kind == "module" else "module"]),
+                                 ("generated_object_invocations", 1), ("object_only", False),
+                                 ("production_deployed", True)):
+                variants.append({**report, "scope": {**report["scope"], field: value}})
+            for index, value in enumerate(variants):
+                self.write(paths[kind], value)
+                result = self.outcomes(steps, paths)
+                with self.subTest(kind=kind, index=index):
+                    self.assertEqual(result["status"], "HOLD")
+                    self.assertFalse(result["profile_outcomes"][kind]["runtime_mcp_qualified"])
+            self.write(paths[kind], report)
 
-    def test_missing_mcp_still_writes_hold_and_returns_failure(self):
+    def test_swapped_reports_cannot_qualify_either_profile(self):
+        steps, _, paths = self.summary_fixture()
+        result = self.outcomes(steps, {"module": paths["core"], "core": paths["module"]})
+        self.assertEqual(result["status"], "HOLD")
+        self.assertTrue(all(not row["runtime_mcp_qualified"] for row in result["profile_outcomes"].values()))
+
+    def test_missing_mcp_still_writes_hold_and_preserves_the_other_result(self):
+        steps, _, paths = self.summary_fixture()
+        paths["core"].unlink()
         output = self.root / "outcomes.json"
-        with patch.dict(os.environ, {"HIA_CI_STEPS_JSON": "{}"}), redirect_stdout(io.StringIO()):
-            result = ci.main(["outcomes", "--mcp-report", str(self.root / "missing.json"),
-                "--runtime-sha", "a" * 40, "--hepta-sha", "", "--output", str(output)])
+        with patch.dict(os.environ, {"HIA_CI_STEPS_JSON": json.dumps(steps)}), redirect_stdout(io.StringIO()):
+            result = ci.main(["outcomes", "--module-mcp-report", str(paths["module"]),
+                "--core-mcp-report", str(paths["core"]), "--runtime-sha", "a" * 40,
+                "--hepta-sha", "b" * 40, "--output", str(output)])
         self.assertEqual(result, 1)
-        self.assertEqual(json.loads(output.read_text())["status"], "HOLD")
+        document = json.loads(output.read_text())
+        self.assertEqual(document["status"], "HOLD")
+        self.assertTrue(document["profile_outcomes"]["module"]["runtime_mcp_qualified"])
+        self.assertFalse(document["profile_outcomes"]["core"]["runtime_mcp_qualified"])
+        self.assertIsNotNone(document["profile_outcomes"]["core"]["mcp_report_read_error"])
 
     def test_complete_report_is_not_limited_to_one_tool_input(self):
-        steps, mcp, path = self.summary_fixture()
-        mcp["multiple_tool_observations_fixture"] = "x" * (8 << 20)
-        self.write("mcp.json", mcp)
-        result = ci.stage_outcomes(steps, path, "a" * 40, "b" * 40)
+        steps, reports, paths = self.summary_fixture()
+        reports["core"]["multiple_tool_observations_fixture"] = "x" * (8 << 20)
+        self.write(paths["core"], reports["core"])
+        result = self.outcomes(steps, paths)
         self.assertEqual(result["status"], "PASS")
-        self.assertGreater(result["mcp_report"]["bytes"], 8 << 20)
+        self.assertGreater(result["profile_outcomes"]["core"]["mcp_report"]["bytes"], 8 << 20)
 
 
 class WorkflowControls(unittest.TestCase):
+    def workflow(self):
+        return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+
     def test_all_required_stages_exist_without_replacing_original_budgets(self):
-        workflow = (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+        workflow = self.workflow()
         ids = re.findall(r"^        id: ([a-z_]+)$", workflow, re.MULTILINE)
         self.assertEqual(ids, list(ci.STAGES))
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIn("timeout-minutes: 60", workflow)
         self.assertIn("python-version: '3.14'", workflow)
         self.assertIn("rustup toolchain install 1.95.0 --profile minimal", workflow)
-        self.assertIn("ref: ${{ github.sha }}", workflow)
+        self.assertIn("ref: " + "$" + "{{ github.sha }}", workflow)
         self.assertIn("--pair config/hia-source-pair.json", workflow)
-        self.assertIn("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd", workflow)
+        self.assertEqual(workflow.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 2)
         self.assertNotIn("GITHUB_ACTIONS:", workflow)
         self.assertNotIn("RUNNER_ENVIRONMENT:", workflow)
         self.assertNotIn("--timeout", workflow)
         self.assertEqual(workflow.count("if: always()"), 2)
-        self.assertNotIn("/mcp.private/", workflow)
+        self.assertNotIn(".private/", workflow)
+
+    def test_each_profile_uses_its_own_worker_objects_manifest_and_original_observer(self):
+        workflow = self.workflow()
+        blocks = {}
+        for block in workflow.split("      - name: "):
+            found = re.search(r"^        id: ([a-z_]+)$", block, re.MULTILINE)
+            if found:
+                blocks[found[1]] = block
+        for kind in ci.PROFILES:
+            with self.subTest(kind=kind):
+                objects, mcp = blocks[kind + "_objects"], blocks[kind + "_mcp"]
+                self.assertIn("objects --kind " + kind, objects)
+                self.assertIn("/" + kind + "-worker", objects)
+                manifest = "/core-build/installation-files/module-core-manifest.json" if kind == "core" else (
+                    "/module-build/installation-files/module-manifest.json")
+                self.assertIn(manifest, objects)
+                self.assertIn(manifest, mcp)
+                self.assertIn("--worker-profile " + ci.PROFILES[kind], mcp)
+                self.assertIn("experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py", mcp)
+                self.assertIn("/" + kind + "-mcp", mcp)
+                for subject in ("word", "complete"):
+                    for field in ("sha256", "bytes"):
+                        self.assertIn("steps." + kind + "_objects.outputs." + subject + "_object_" + field, mcp)
+                self.assertIn("--" + kind + "-mcp-report", workflow)
+                self.assertIn("/" + kind + "-mcp/", workflow)
+        self.assertIn("!cancelled() && steps.module_worker.outcome == 'success'", blocks["module_objects"])
+        self.assertIn("!cancelled() && steps.module_objects.outcome == 'success'", blocks["module_mcp"])
+        self.assertNotIn("steps.core_", blocks["module_mcp"])
 
 
 if __name__ == "__main__":

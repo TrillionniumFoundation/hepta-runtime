@@ -34,7 +34,7 @@ env:
 
 jobs:
   current-module-core:
-    name: Exact source pair, module compiler, native Core and object-only MCP
+    name: Exact source pair and both module compiler MCP profiles
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -273,25 +273,25 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/core-worker.log"
 
       - name: Derive both object pins from this successful native-Core worker
-        id: objects
+        id: core_objects
         run: |
           set -euo pipefail
-          python -I -B scripts/hia_current_module_core_ci.py objects \
+          python -I -B scripts/hia_current_module_core_ci.py objects --kind core \
             --manifest "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
             --worker-root "$RUNNER_TEMP/hia-current-module-core/core-worker" \
-            --output "$RUNNER_TEMP/hia-current-module-core/object-selection.json"
+            --output "$RUNNER_TEMP/hia-current-module-core/core-object-selection.json"
 
       - name: Qualify native-Core module objects over actual Rust MCP and SSH
-        id: mcp
+        id: core_mcp
         working-directory: hia-source
         env:
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
           HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
           CORE_SHA256: ${{ steps.core_pin.outputs.manifest_sha256 }}
-          WORD_SHA256: ${{ steps.objects.outputs.word_object_sha256 }}
-          WORD_BYTES: ${{ steps.objects.outputs.word_object_bytes }}
-          COMPLETE_SHA256: ${{ steps.objects.outputs.complete_object_sha256 }}
-          COMPLETE_BYTES: ${{ steps.objects.outputs.complete_object_bytes }}
+          WORD_SHA256: ${{ steps.core_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.core_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.core_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.core_objects.outputs.complete_object_bytes }}
         run: |
           set -euo pipefail
           python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
@@ -304,8 +304,45 @@ jobs:
             --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
             --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
             --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
-            --output "$RUNNER_TEMP/hia-current-module-core/mcp" \
-            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/mcp.log"
+            --output "$RUNNER_TEMP/hia-current-module-core/core-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/core-mcp.log"
+
+      - name: Derive both module-only object pins from its successful worker
+        id: module_objects
+        if: ${{ !cancelled() && steps.module_worker.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py objects --kind module \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-module-core/module-worker" \
+            --output "$RUNNER_TEMP/hia-current-module-core/module-object-selection.json"
+
+      - name: Qualify module-only objects over actual Rust MCP and SSH
+        id: module_mcp
+        if: ${{ !cancelled() && steps.module_objects.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+          WORD_SHA256: ${{ steps.module_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.module_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.module_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.module_objects.outputs.complete_object_bytes }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+            --worker-profile module-built-classic-v9-object-development-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --expected-manifest-sha256 "$MODULE_SHA256" \
+            --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
+            --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-current-module-core/module-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/module-mcp.log"
 
       - name: Preserve all stage outcomes and require the complete original chain
         if: always()
@@ -318,7 +355,8 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hia-current-module-core"
           if test -f scripts/hia_current_module_core_ci.py; then
             python3 -I -B scripts/hia_current_module_core_ci.py outcomes \
-              --mcp-report "$RUNNER_TEMP/hia-current-module-core/mcp/report.json" \
+              --module-mcp-report "$RUNNER_TEMP/hia-current-module-core/module-mcp/report.json" \
+              --core-mcp-report "$RUNNER_TEMP/hia-current-module-core/core-mcp/report.json" \
               --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
               --output "$RUNNER_TEMP/hia-current-module-core/stage-outcomes.json"
           else
@@ -352,7 +390,8 @@ jobs:
             ${{ runner.temp }}/hia-current-module-core/core-build/
             ${{ runner.temp }}/hia-current-module-core/core-controls/
             ${{ runner.temp }}/hia-current-module-core/core-worker/
-            ${{ runner.temp }}/hia-current-module-core/mcp/
+            ${{ runner.temp }}/hia-current-module-core/core-mcp/
+            ${{ runner.temp }}/hia-current-module-core/module-mcp/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

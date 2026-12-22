@@ -96,13 +96,34 @@ The command executes actual default Worker discovery after checking the source
 pair. It neither installs a service nor qualifies a native/MCP run. Alternative
 worker selections must retain their own emitted installation pins.
 
+An exact source check reads the complete Hepta HEAD/index/worktree through the
+existing bounded, no-follow source-byte boundary. Every tracked file is compared
+even when index flags hide status changes; unchanged flags are accepted only
+after the complete byte and mode comparison. Staged source, executable-mode
+drift, path aliases and unreviewed Git filters are refused. A clean status or
+unchanged catalog alone cannot bind the producer source.
+This requires a complete checkout, not a sparse or partial source view.
+The short-lived inspector uses an isolated standard-library Python process
+and a fixed command search path. The caller's build/compiler environment is
+preserved for its subsequent real execution. This source observation does not
+qualify that execution environment or replace any cold, native or MCP gate.
+
 `hia-current-module-core.yml` is the separate current v9 composition gate. It
 reads this same pair, repeats original cold qualification, runs the original
 38-call module installation, bridge/admission controls, both worker paths and
-native Core controls, then supplies actual new manifest/object hashes to the
-original native-Core Rust MCP/SSH observer. Every stage must succeed on the
-same sources; missing, skipped, failed and cancelled stages remain HOLD. The
-scope remains an explicit object-only development installation, with generated
-object invocation, evaluation, adoption and production activation unavailable.
+native Core controls, then supplies each installation's actual manifest and
+both complete-subject object hashes to separate runs of the original Rust
+MCP/SSH observer. The module-only and native-Core selections each retain their
+own object receipts, replay observations and MCP report. Their original
+180-second MCP, 120-second worker and 45-second discovery limits are unchanged.
+
+The stage summary records both profile outcomes independently. Both must pass
+for the joint result to pass; a missing, skipped, failed or cancelled required
+stage remains HOLD. The module-only observer can still run after a separate
+native-Core failure when its own local worker and object selection succeeded.
+Each profile keeps its own status, so a completed composition cannot qualify
+the module-only route or the reverse. The scope remains explicit object-only
+development installations, with generated object invocation, evaluation,
+adoption and production activation unavailable.
 The always-retained raw output is evidence of the actual outcome; a workflow
 file or a historical PASS is insufficient.
