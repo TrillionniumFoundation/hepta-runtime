@@ -7,17 +7,20 @@ installed entry's isolation and byte-forwarding boundary using fake modules.
 """
 from __future__ import annotations
 
+import ast
 import copy
 import importlib.util
 import io
 import json
 import os
 from pathlib import Path
+import re
 import sys
 import tempfile
 import unittest
 from unittest import mock
 from contextlib import redirect_stderr
+from types import SimpleNamespace
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
@@ -600,6 +603,112 @@ class GateAdmissionControls(unittest.TestCase):
                      '$' + '{{ runner.temp }}/hia-pair-installed-object/'):
             self.assertIn(text, workflow)
         self.assertNotIn('$' + '{{ runner.temp }}/hia-pair-installed-object.private/', workflow)
+
+
+class MachinePlanRequestControls(unittest.TestCase):
+    """Check this catalog fragment with stdlib, not a general schema validator.
+
+    The expression is read from the actual qualifier. No qualifier, client,
+    transport or Worker is called by these two controls.
+    """
+
+    def requests(self):
+        catalog = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+        schemas = {row["name"]: row["inputSchema"] for row in catalog["tools"]}
+        profile = lambda name: {"id": name, "sha256": "a" * 64}
+        artifact = lambda name: {**profile(name), "uri": "hia://artifacts/" + name}
+        common = {"catalog_sha256": "b" * 64, "context": profile("inert-context"),
+                  "request_key": "inert-schema-refusal"}
+        session = SimpleNamespace(backend=profile("inert-selected-backend"),
+            profiles={name: profile("inert-" + name) for name in ("validation", "lowering", "plan")},
+            arguments=lambda **values: {**common, **values})
+        bindings = {"session": session, "candidate": artifact("inert-candidate"),
+            "v9_candidate": artifact("inert-v9-candidate"), "plan": artifact("inert-plan"),
+            "admitted": {"verification_receipt": artifact("inert-core-receipt")},
+            "v9_admitted": {"verification_receipt": artifact("inert-v9-receipt")},
+            "emitted": {"native_artifact": artifact("inert-object"),
+                        "build_receipt": artifact("inert-build-receipt")}}
+        source = ast.parse(Path(gate.__file__).read_text())
+        qualify = next(node for node in source.body
+                       if isinstance(node, ast.FunctionDef) and node.name == "qualify")
+        rows = {}
+        for node in ast.walk(qualify):
+            if not (isinstance(node, ast.Assign) and len(node.targets) == 1):
+                continue
+            target = node.targets[0]
+            if not (isinstance(target, ast.Subscript) and isinstance(target.value, ast.Name)
+                    and target.value.id == "refusals" and isinstance(target.slice, ast.Constant)):
+                continue
+            call = node.value
+            self.assertIsInstance(call, ast.Call)
+            self.assertIsInstance(call.func, ast.Name)
+            self.assertEqual(call.func.id, "refuse")
+            self.assertEqual(len(call.args), 3)
+            name = target.slice.value
+            self.assertNotIn(name, rows)
+            request = eval(compile(ast.Expression(call.args[1]), "<inert-refusal-request>", "eval"),
+                           {"__builtins__": {}}, bindings)
+            rows[name] = (ast.literal_eval(call.args[0]), request, ast.literal_eval(call.args[2]))
+        self.assertEqual(set(rows), {"shared", "v9", "machine_plan", "execution"})
+        return schemas, session, rows
+
+    def machine_plan(self):
+        schemas, session, rows = self.requests()
+        tool, request, code = rows["machine_plan"]
+        self.assertEqual(tool, "hia_verify")
+        self.assertEqual(code, "E_HIA_SELFHOST_PROFILE")
+        variants = [item for item in schemas[tool]["properties"]["subject"]["oneOf"]
+                    if item.get("properties", {}).get("kind", {}).get("const")
+                    == "agent_machine_plan"]
+        self.assertEqual(len(variants), 1)
+        subject_schema = variants[0]
+        required = set(subject_schema["required"])
+        self.assertEqual(required, {"kind", "backend_profile", "plan_profile", "plan"})
+        self.assertEqual(set(subject_schema["properties"]), required)
+        self.assertEqual(subject_schema["type"], "object")
+        self.assertIs(subject_schema["additionalProperties"], False)
+        return subject_schema, session, request
+
+    def test_actual_machine_plan_request_supplies_catalog_required_selected_references(self):
+        subject_schema, session, request = self.machine_plan()
+        subject = request["subject"]
+        self.assertEqual(set(subject), set(subject_schema["required"]))
+        self.assertIs(request["subject"]["backend_profile"], session.backend)
+        self.assertIs(request["subject"]["plan_profile"], session.profiles["plan"])
+        self.assertEqual(request["subject"]["kind"], "agent_machine_plan")
+        self.assertEqual(request["claims"], ["lowering_refinement"])
+        for name in ("backend_profile", "plan_profile", "plan"):
+            with self.subTest(reference=name):
+                fragment = subject_schema["properties"][name]
+                self.assertEqual(fragment["type"], "object")
+                self.assertIs(fragment["additionalProperties"], False)
+                self.assertEqual(set(fragment["required"]), set(fragment["properties"]))
+                self.assertEqual(set(subject[name]), set(fragment["required"]))
+                for field, value in subject[name].items():
+                    self.assertEqual(fragment["properties"][field]["type"], "string")
+                    self.assertIs(type(value), str)
+                    self.assertIsNotNone(re.fullmatch(fragment["properties"][field]["pattern"], value))
+
+    def test_missing_backend_fails_this_required_field_check_before_inert_dispatch(self):
+        subject_schema, _, request = self.machine_plan()
+        self.assertIn("backend_profile", request["subject"])
+        changed = copy.deepcopy(request)
+        del changed["subject"]["backend_profile"]
+        dispatched = []
+
+        def inert_dispatch(arguments):
+            # Only this fragment's required-field predicate is modeled here.
+            # The production ToolClient still performs its full schema check.
+            missing = set(subject_schema["required"]) - set(arguments["subject"])
+            if missing:
+                raise ValueError("machine-plan required fields missing: " + ",".join(sorted(missing)))
+            dispatched.append(arguments)
+
+        with self.assertRaisesRegex(ValueError, "required fields missing: backend_profile"):
+            inert_dispatch(changed)
+        self.assertEqual(dispatched, [])
+        inert_dispatch(request)
+        self.assertEqual(dispatched, [request])
 
 
 if __name__ == "__main__":

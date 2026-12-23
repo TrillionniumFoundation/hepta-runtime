@@ -721,14 +721,38 @@ def select_objects(kind, manifest_path, worker_root):
             "object_pins_are_not_mcp_qualification": True}
 
 
-def required_stages(kind):
+def private_stage_order(stages):
+    """The explicit performance profile inserts one prerequisite, never a replacement."""
+    stages = list(stages)
+    require("dependencies" in stages and "python_prefix" not in stages,
+            "original unmodified stage sequence required")
+    stages.insert(stages.index("dependencies") + 1, "python_prefix")
+    return tuple(stages)
+
+
+def private_python_capture(kind, path, report, observation, runtime_sha, hepta_sha):
+    # Fixed sibling CI source, never an artifact-supplied module or selector.
+    from importlib.util import module_from_spec, spec_from_file_location
+    source = Path(__file__).with_name("hia_module_mcp_capture.py")
+    spec = spec_from_file_location("current_module_private_capture", source)
+    module = module_from_spec(spec)
+    exec(compile(source.read_bytes(), str(source), "exec"), module.__dict__)
+    return module.verify_private_python_capture(
+        kind, path, report, observation["sha256"], runtime_sha, hepta_sha)
+
+
+def required_stages(kind, *, require_private_python=False):
     inherited = PROFILE_STAGES["generation"][:-1] if kind == "generation_core" else ()
-    return COMMON_STAGES + inherited + PROFILE_STAGES[kind]
+    stages = COMMON_STAGES + inherited + PROFILE_STAGES[kind]
+    return private_stage_order(stages) if require_private_python else stages
 
 
-def mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha):
-    required = {name: outcomes[name] for name in required_stages(kind)}
+def mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha, *, require_private_python=False):
+    require(type(require_private_python) is bool, "private Python outcome selection must be boolean")
+    required = {name: outcomes[name] for name in required_stages(
+        kind, require_private_python=require_private_python)}
     observation, error, mcp_passed = None, None, False
+    private_observation = None
     try:
         mcp, observation = record(path, 64 << 20)
         scope = mcp.get("scope", {})
@@ -746,20 +770,30 @@ def mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha):
                 and scope.get("previous_generation_qualification_inherited") is False
                 and type(scope.get("generated_object_invocations")) is int
                 and scope["generated_object_invocations"] == 0)
+        if require_private_python:
+            private_observation = private_python_capture(kind, path, mcp, observation, runtime_sha, hepta_sha)
     except Exception as exc:
+        if require_private_python:
+            mcp_passed = False
         error = {"type": type(exc).__name__, "message": str(exc)}
     passed = (all(value == "success" for value in required.values()) and mcp_passed
         and all(type(pin) is str and re.fullmatch(r"[0-9a-f]{40}", pin)
                 for pin in (runtime_sha, hepta_sha)))
-    return {"status": "PASS" if passed else "HOLD", "required_stage_outcomes": required,
+    result = {"status": "PASS" if passed else "HOLD", "required_stage_outcomes": required,
             "selected_profile": PROFILES[kind], "mcp_report": observation,
             "mcp_report_read_error": error, "mcp_report_passed": mcp_passed,
             "runtime_mcp_qualified": bool(passed)}
+    if require_private_python:
+        result["private_python_capture"] = private_observation
+        result["private_python_capture_required"] = True
+    return result
 
 
-def stage_outcomes(steps, module_mcp_path, core_mcp_path, runtime_sha, hepta_sha):
-    outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in STAGES}
-    profiles = {kind: mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha)
+def stage_outcomes(steps, module_mcp_path, core_mcp_path, runtime_sha, hepta_sha, *, require_private_python=False):
+    stages = private_stage_order(STAGES) if require_private_python else STAGES
+    outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in stages}
+    profiles = {kind: mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha,
+                               require_private_python=require_private_python)
                 for kind, path in (("module", module_mcp_path), ("core", core_mcp_path))}
     passed = all(row["runtime_mcp_qualified"] for row in profiles.values())
     return {"schema": "hepta.runtime.current-module-core-ci-stages.v2",
@@ -771,10 +805,13 @@ def stage_outcomes(steps, module_mcp_path, core_mcp_path, runtime_sha, hepta_sha
         "job_timeout_minutes": 60, "cold_wall_seconds": 180, "cold_cleanup_seconds": 3}
 
 
-def generation_stage_outcomes(steps, path, runtime_sha, hepta_sha):
+def generation_stage_outcomes(steps, path, runtime_sha, hepta_sha, *, require_private_python=False):
     stages = COMMON_STAGES + PROFILE_STAGES["generation"]
+    if require_private_python:
+        stages = private_stage_order(stages)
     outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in stages}
-    profile = mcp_outcome("generation", path, outcomes, runtime_sha, hepta_sha)
+    profile = mcp_outcome("generation", path, outcomes, runtime_sha, hepta_sha,
+                          require_private_python=require_private_python)
     return {"schema": "hepta.runtime.current-generation-ci-stages.v1", "status": profile["status"],
         "required_stage_outcomes": outcomes, "runtime_source": runtime_sha, "hepta_source": hepta_sha,
         "profile_outcome": profile, "runtime_mcp_qualified": profile["runtime_mcp_qualified"],
@@ -784,9 +821,11 @@ def generation_stage_outcomes(steps, path, runtime_sha, hepta_sha):
         "required_native_calls": {"generation": 175, "interruption": 16, "recovery": 16}}
 
 
-def generation_core_stage_outcomes(steps, path, runtime_sha, hepta_sha):
-    outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in required_stages("generation_core")}
-    profile = mcp_outcome("generation_core", path, outcomes, runtime_sha, hepta_sha)
+def generation_core_stage_outcomes(steps, path, runtime_sha, hepta_sha, *, require_private_python=False):
+    outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in required_stages(
+        "generation_core", require_private_python=require_private_python)}
+    profile = mcp_outcome("generation_core", path, outcomes, runtime_sha, hepta_sha,
+                          require_private_python=require_private_python)
     return {"schema": "hepta.runtime.current-generation-core-ci-stages.v1", "status": profile["status"],
         "required_stage_outcomes": outcomes, "runtime_source": runtime_sha, "hepta_source": hepta_sha,
         "profile_outcome": profile, "runtime_mcp_qualified": profile["runtime_mcp_qualified"],
@@ -854,6 +893,8 @@ def main(argv=None):
     core_outcomes.add_argument("--generation-core-mcp-report", type=Path, required=True)
     core_outcomes.add_argument("--runtime-sha", required=True)
     core_outcomes.add_argument("--hepta-sha", required=True)
+    for selected_outcome in (outcomes, generation_outcomes, core_outcomes):
+        selected_outcome.add_argument("--require-private-python", action="store_true")
     for command in (source, manifest, objects, outcomes, generations, interruption, generation_outcomes,
                     core_interruption, core_outcomes, core_controls):
         command.add_argument("--output", type=Path, required=True)
@@ -895,13 +936,16 @@ def main(argv=None):
             steps, steps_error = {}, {"type": type(exc).__name__, "message": str(exc)}
         if args.command == "generation-outcomes":
             value = generation_stage_outcomes(steps, args.generation_mcp_report,
-                                              args.runtime_sha, args.hepta_sha)
+                                              args.runtime_sha, args.hepta_sha,
+                                              require_private_python=args.require_private_python)
         elif args.command == "generation-core-outcomes":
             value = generation_core_stage_outcomes(steps, args.generation_core_mcp_report,
-                                                   args.runtime_sha, args.hepta_sha)
+                                                   args.runtime_sha, args.hepta_sha,
+                                                   require_private_python=args.require_private_python)
         else:
             value = stage_outcomes(steps, args.module_mcp_report, args.core_mcp_report,
-                                   args.runtime_sha, args.hepta_sha)
+                                   args.runtime_sha, args.hepta_sha,
+                                   require_private_python=args.require_private_python)
         value["stage_input_error"] = steps_error
         outputs = {}
     write_result(args.output, value, outputs)

@@ -60,7 +60,11 @@ impl Fixture {
 		}))
 		.unwrap();
 		save_record_at(&root.path().join("jobs/original-owner.json"), &record).unwrap();
-		Self { root, params, record }
+		Self {
+			root,
+			params,
+			record,
+		}
 	}
 
 	fn retain(&self) {
@@ -73,7 +77,10 @@ impl Fixture {
 			self.params.idempotency_key.as_deref().unwrap(),
 		)
 		.unwrap();
-		self.root.path().join(DIRECTORY).join(format!("{digest}.json"))
+		self.root
+			.path()
+			.join(DIRECTORY)
+			.join(format!("{digest}.json"))
 	}
 
 	fn original(&self) -> PathBuf {
@@ -125,7 +132,10 @@ fn assert_unknown_wire(reason: &'static str) {
 #[test]
 fn missing_index_does_not_create_a_directory_or_scan_unrelated_records() {
 	let fixture = Fixture::new();
-	write_private(&fixture.root.path().join("jobs/unrelated.json"), b"invalid-json");
+	write_private(
+		&fixture.root.path().join("jobs/unrelated.json"),
+		b"invalid-json",
+	);
 	let before = std::fs::read(fixture.original()).unwrap();
 	assert!(fixture.read().is_err());
 	assert!(!fixture.root.path().join(DIRECTORY).exists());
@@ -154,14 +164,20 @@ fn exact_owner_survives_fresh_reads_without_a_process_local_cache() {
 	}
 	assert_eq!(std::fs::read(fixture.original()).unwrap(), original);
 	assert_eq!(std::fs::read(fixture.index()).unwrap(), index);
-	assert_eq!(std::fs::metadata(fixture.index()).unwrap().mode() & 0o7777, 0o600);
+	assert_eq!(
+		std::fs::metadata(fixture.index()).unwrap().mode() & 0o7777,
+		0o600
+	);
 }
 
 #[test]
 fn valid_index_does_not_claim_a_complete_registry_inventory() {
 	let fixture = Fixture::new();
 	fixture.retain();
-	write_private(&fixture.root.path().join("jobs/unrelated.json"), b"invalid-json");
+	write_private(
+		&fixture.root.path().join("jobs/unrelated.json"),
+		b"invalid-json",
+	);
 	let observed = fixture.read().unwrap();
 	let result: Value =
 		serde_json::from_str(&observed.project(&fixture.status()).unwrap()).unwrap();
@@ -224,7 +240,12 @@ fn key_only_missing_empty_and_oversized_keys_never_resolve_an_owner() {
 		"host": "fixture", "idempotency_key": "original-request"
 	}))
 	.is_err());
-	for key in [None, Some(String::new()), Some(" ".to_owned()), Some("x".repeat(257))] {
+	for key in [
+		None,
+		Some(String::new()),
+		Some(" ".to_owned()),
+		Some("x".repeat(257)),
+	] {
 		let mut params = fixture.params.clone();
 		params.idempotency_key = key;
 		assert!(lookup_at(fixture.root.path(), &params).is_err());
@@ -233,8 +254,14 @@ fn key_only_missing_empty_and_oversized_keys_never_resolve_an_owner() {
 
 #[test]
 fn the_operation_key_is_framed_and_never_becomes_a_path_component() {
-	assert_ne!(key_digest("ab", "c").unwrap(), key_digest("a", "bc").unwrap());
-	assert_ne!(key_digest("host", "key").unwrap(), key_digest("other", "key").unwrap());
+	assert_ne!(
+		key_digest("ab", "c").unwrap(),
+		key_digest("a", "bc").unwrap()
+	);
+	assert_ne!(
+		key_digest("host", "key").unwrap(),
+		key_digest("other", "key").unwrap()
+	);
 	let result = key_digest("fixture", "../../outside/request").unwrap();
 	assert!(valid_sha(&result));
 	assert!(!result.contains('/'));
@@ -278,7 +305,10 @@ fn corrupt_foreign_and_ambiguous_index_bindings_are_refused_without_repair() {
 		value[name] = changed;
 		let bytes = serde_json::to_vec(&value).unwrap();
 		write_private(&fixture.index(), &bytes);
-		assert!(fixture.read().is_err(), "changed index field {name} accepted");
+		assert!(
+			fixture.read().is_err(),
+			"changed index field {name} accepted"
+		);
 		assert_eq!(std::fs::read(fixture.index()).unwrap(), bytes);
 	}
 	let mut extra = base;
@@ -322,7 +352,10 @@ fn original_owner_fields_and_full_request_fingerprint_are_checked() {
 		let mut value = base.clone();
 		value[name] = changed;
 		write_private(&fixture.original(), &serde_json::to_vec(&value).unwrap());
-		assert!(fixture.read().is_err(), "changed owner field {name} accepted");
+		assert!(
+			fixture.read().is_err(),
+			"changed owner field {name} accepted"
+		);
 	}
 	write_private(&fixture.original(), &original);
 	fixture.read().unwrap();
@@ -348,7 +381,11 @@ fn symlinked_index_and_original_receipts_are_refused() {
 	for target in ["index", "original"] {
 		let fixture = Fixture::new();
 		fixture.retain();
-		let path = if target == "index" { fixture.index() } else { fixture.original() };
+		let path = if target == "index" {
+			fixture.index()
+		} else {
+			fixture.original()
+		};
 		let saved = path.with_extension("saved");
 		std::fs::rename(&path, &saved).unwrap();
 		symlink(&saved, &path).unwrap();
@@ -361,7 +398,11 @@ fn hard_linked_index_and_original_receipts_are_refused() {
 	for target in ["index", "original"] {
 		let fixture = Fixture::new();
 		fixture.retain();
-		let path = if target == "index" { fixture.index() } else { fixture.original() };
+		let path = if target == "index" {
+			fixture.index()
+		} else {
+			fixture.original()
+		};
 		std::fs::hard_link(&path, path.with_extension("linked")).unwrap();
 		assert!(fixture.read().is_err(), "{target} hard link accepted");
 	}
@@ -373,7 +414,11 @@ fn fifo_inputs_are_rejected_without_waiting_for_a_writer() {
 	for target in ["index", "original"] {
 		let fixture = Fixture::new();
 		fixture.retain();
-		let path = if target == "index" { fixture.index() } else { fixture.original() };
+		let path = if target == "index" {
+			fixture.index()
+		} else {
+			fixture.original()
+		};
 		std::fs::remove_file(&path).unwrap();
 		let raw = std::ffi::CString::new(path.as_os_str().as_bytes()).unwrap();
 		assert_eq!(unsafe { libc::mkfifo(raw.as_ptr(), 0o600) }, 0);
@@ -387,7 +432,11 @@ fn unsafe_file_modes_are_refused_including_owner_execute_and_special_bits() {
 		for mode in [0o640, 0o604, 0o700, 0o1600] {
 			let fixture = Fixture::new();
 			fixture.retain();
-			let path = if target == "index" { fixture.index() } else { fixture.original() };
+			let path = if target == "index" {
+				fixture.index()
+			} else {
+				fixture.original()
+			};
 			std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
 			assert!(fixture.read().is_err(), "{target} mode {mode:o} accepted");
 		}
@@ -401,7 +450,10 @@ fn unsafe_or_symlinked_directory_components_are_refused() {
 		fixture.retain();
 		let path = fixture.root.path().join(directory);
 		std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o750)).unwrap();
-		assert!(fixture.read().is_err(), "shared directory {directory} accepted");
+		assert!(
+			fixture.read().is_err(),
+			"shared directory {directory} accepted"
+		);
 	}
 	for directory in ["jobs", DIRECTORY] {
 		let fixture = Fixture::new();
@@ -410,7 +462,10 @@ fn unsafe_or_symlinked_directory_components_are_refused() {
 		let moved = fixture.root.path().join(format!("{directory}-original"));
 		std::fs::rename(&path, &moved).unwrap();
 		symlink(&moved, &path).unwrap();
-		assert!(fixture.read().is_err(), "symlinked directory {directory} accepted");
+		assert!(
+			fixture.read().is_err(),
+			"symlinked directory {directory} accepted"
+		);
 	}
 }
 
@@ -442,7 +497,12 @@ fn oversized_index_and_original_receipts_fail_before_an_unbounded_read() {
 		} else {
 			(fixture.original(), MAX_JOB_RECORD_BYTES + 1)
 		};
-		OpenOptions::new().write(true).open(path).unwrap().set_len(size).unwrap();
+		OpenOptions::new()
+			.write(true)
+			.open(path)
+			.unwrap()
+			.set_len(size)
+			.unwrap();
 		assert!(fixture.read().is_err());
 	}
 }
@@ -453,12 +513,19 @@ fn replacing_same_bytes_during_observation_invalidates_descriptor_custody() {
 		let fixture = Fixture::new();
 		fixture.retain();
 		let observed = fixture.read().unwrap();
-		let path = if target == "index" { fixture.index() } else { fixture.original() };
+		let path = if target == "index" {
+			fixture.index()
+		} else {
+			fixture.original()
+		};
 		let bytes = std::fs::read(&path).unwrap();
 		let replacement = path.with_extension("replacement");
 		write_private(&replacement, &bytes);
 		std::fs::rename(&replacement, &path).unwrap();
-		assert!(observed.verify(fixture.root.path()).is_err(), "{target} replaced");
+		assert!(
+			observed.verify(fixture.root.path()).is_err(),
+			"{target} replaced"
+		);
 	}
 }
 
@@ -485,7 +552,13 @@ fn replacing_the_jobs_directory_invalidates_old_and_fresh_observations() {
 	std::fs::set_permissions(&jobs, std::fs::Permissions::from_mode(0o700)).unwrap();
 	write_private(
 		&fixture.original(),
-		&std::fs::read(fixture.root.path().join("jobs-original/original-owner.json")).unwrap(),
+		&std::fs::read(
+			fixture
+				.root
+				.path()
+				.join("jobs-original/original-owner.json"),
+		)
+		.unwrap(),
 	);
 	assert!(observed.verify(fixture.root.path()).is_err());
 	assert!(fixture.read().is_err());
@@ -734,7 +807,10 @@ print(json.dumps({"job_id": request["job_id"], "state": state,
 	let index_directory = fixture.root.path().join(DIRECTORY);
 	write_private(&index_directory, b"blocked fixture");
 	save_pending_with_request_index(&fixture.record).unwrap();
-	assert_eq!(read_record_at(&fixture.original(), &fixture.record.id).unwrap(), fixture.record);
+	assert_eq!(
+		read_record_at(&fixture.original(), &fixture.record.id).unwrap(),
+		fixture.record
+	);
 	assert_eq!(std::fs::read(&index_directory).unwrap(), b"blocked fixture");
 	let runtime = tokio::runtime::Builder::new_current_thread()
 		.enable_all()
@@ -742,7 +818,9 @@ print(json.dumps({"job_id": request["job_id"], "state": state,
 		.unwrap();
 	runtime.block_on(async {
 		let missing: Value = serde_json::from_str(
-			&crate::native::observe_indexed_request(fixture.params.clone()).await.unwrap(),
+			&crate::native::observe_indexed_request(fixture.params.clone())
+				.await
+				.unwrap(),
 		)
 		.unwrap();
 		assert_eq!(missing["lookup_state"], "UNKNOWN");
@@ -756,7 +834,9 @@ print(json.dumps({"job_id": request["job_id"], "state": state,
 	let index_bytes = std::fs::read(fixture.index()).unwrap();
 	runtime.block_on(async {
 		let observed: Value = serde_json::from_str(
-			&crate::native::observe_indexed_request(fixture.params.clone()).await.unwrap(),
+			&crate::native::observe_indexed_request(fixture.params.clone())
+				.await
+				.unwrap(),
 		)
 		.unwrap();
 		assert_eq!(observed["lookup_state"], "ORIGINAL_OWNER_OBSERVED");
@@ -772,17 +852,24 @@ print(json.dumps({"job_id": request["job_id"], "state": state,
 		let before_trace = std::fs::read(&trace).unwrap();
 		let deadline = tokio::time::Instant::now() + Duration::from_millis(5);
 		let timed: Value = serde_json::from_str(
-			&observe_before(fixture.params.clone(), deadline).await.unwrap(),
+			&observe_before(fixture.params.clone(), deadline)
+				.await
+				.unwrap(),
 		)
 		.unwrap();
 		assert_eq!(timed["lookup_state"], "UNKNOWN");
 		assert_eq!(timed["reason"], "original_observation_deadline_expired");
-		assert!(lane.try_lock().is_err(), "observer must not steal the original key lane");
+		assert!(
+			lane.try_lock().is_err(),
+			"observer must not steal the original key lane"
+		);
 		assert_eq!(std::fs::read(&trace).unwrap(), before_trace);
 		drop(held);
 		write_private(&selected_status, b"retired_unobserved");
 		let retired: Value = serde_json::from_str(
-			&crate::native::observe_indexed_request(fixture.params.clone()).await.unwrap(),
+			&crate::native::observe_indexed_request(fixture.params.clone())
+				.await
+				.unwrap(),
 		)
 		.unwrap();
 		assert_eq!(retired["lookup_state"], "UNKNOWN");
@@ -823,7 +910,12 @@ fn missing_original_terminal_confirmation_is_not_invented() {
 	fixture.retain();
 	let observed = fixture.read().unwrap();
 	let mut status = fixture.status();
-	status.as_object_mut().unwrap().remove("terminal_publication_confirmed");
+	status
+		.as_object_mut()
+		.unwrap()
+		.remove("terminal_publication_confirmed");
 	let output: Value = serde_json::from_str(&observed.project(&status).unwrap()).unwrap();
-	assert!(output["status"].get("terminal_publication_confirmed").is_none());
+	assert!(output["status"]
+		.get("terminal_publication_confirmed")
+		.is_none());
 }

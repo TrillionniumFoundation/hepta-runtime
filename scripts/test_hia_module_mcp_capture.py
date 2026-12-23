@@ -564,12 +564,604 @@ class CaptureControls(unittest.TestCase):
         self.assertEqual((self.evidence / "mcp-capture-result.json").read_bytes(), prior)
 
 
+class PrivatePythonControls(unittest.TestCase):
+    # Reuse only inert fixture builders; no inherited product-like test runs.
+    setUp = CaptureControls.setUp
+    write = CaptureControls.write
+    arguments = CaptureControls.arguments
+    fixture = CaptureControls.fixture
+    capture_fixture = CaptureControls.capture_fixture
+
+    def preparation(self):
+        output = self.root / "private-python"
+        prefix = output / "prefix"
+        (prefix / "bin").mkdir(parents=True)
+        (prefix / "lib").mkdir()
+        executable = prefix / "bin/python3.14"
+        library = prefix / "lib/libpython3.14.so.1.0"
+        executable.write_bytes(b"inert ELF-shaped input, never executed")
+        library.write_bytes(b"inert shared-library-shaped input, never loaded")
+        executable.chmod(0o555)
+        library.chmod(0o555)
+        invoked = prefix / "bin/python"
+        invoked.symlink_to("python3")
+        (prefix / "bin/python3").symlink_to("python3.14")
+        for directory in (prefix / "bin", prefix / "lib", prefix):
+            directory.chmod(0o500)
+        rows = {}
+        for path in (prefix, *sorted(prefix.rglob("*"))):
+            info = path.lstat()
+            name = str(path.relative_to(prefix)) if path != prefix else ""
+            identity = cap.python_identity(info)
+            if path.is_symlink():
+                row = {"kind": "link", "identity": identity, "target": os.readlink(path)}
+            elif path.is_dir():
+                row = {"kind": "directory", "identity": identity}
+            else:
+                raw = path.read_bytes()
+                row = {"kind": "file", "identity": identity, "bytes": len(raw), "sha256": cap.sha(raw)}
+            rows[name] = row
+        raw = cap.wire(rows)
+        self.write(output / "private-inventory.json", raw)
+        probe = {"schema": "hepta.runtime.private-python-probe.v1", "version": cap.sys.version,
+            "executable": str(executable), "proc_self_exe": str(executable), "shared_libpython": 1,
+            **{key: str(prefix) for key in ("prefix", "base_prefix", "exec_prefix", "base_exec_prefix")},
+            "mapped_identities": {"prefix/" + name: rows[name] for name in (
+                "bin/python3.14", "lib/libpython3.14.so.1.0")}}
+        value = {"schema": "hepta.runtime.private-python-preparation.v1", "status": "PREPARED",
+            "budget_seconds": 120, "output": str(output), "selected_executable": str(executable),
+            "selected_identity": rows["bin/python3.14"], "private_probe": probe,
+            "private_inventory": {"entries": len(rows), "bytes": len(raw), "sha256": cap.sha(raw)},
+            "source_prefix_unchanged": True, "private_prefix_unchanged": True,
+            "installed_MCP_verified": False, "production_activated": False,
+            "source_control_fixture_only": True}
+        preparation = self.write(output / "preparation.json", value)
+        mapped = b""
+        for index, path in enumerate((executable, library)):
+            info = path.stat()
+            mapped += (f"{index+1:x}000-{index+2:x}000 r-xp 00000000 "
+                       f"{os.major(info.st_dev):02x}:{os.minor(info.st_dev):02x} "
+                       f"{info.st_ino} {path}\n").encode()
+        return {"path": preparation, "value": value, "prefix": prefix, "executable": executable,
+                "invoked": invoked, "library": library, "rows": rows, "maps": mapped}
+
+    def select(self, fixture, *, maps=None, proc_executable=None):
+        original_resolve = Path.resolve
+        def resolve(path, *args, **kwargs):
+            if str(path) == "/proc/self/exe":
+                return fixture["executable"] if proc_executable is None else proc_executable
+            return original_resolve(path, *args, **kwargs)
+        with patch.object(cap.Path, "resolve", new=resolve), \
+                patch.multiple(cap.sys, executable=str(fixture["invoked"]),
+                    **{key: str(fixture["prefix"]) for key in
+                       ("prefix", "base_prefix", "exec_prefix", "base_exec_prefix")}), \
+                patch.object(cap, "read_process_maps", return_value=fixture["maps"], side_effect=maps), \
+                patch.dict(cap.os.environ, {"LD_LIBRARY_PATH": ""}, clear=True):
+            return cap.private_python_selection(fixture["path"])
+
+    def complete_prefix_fixture(self):
+        fixture = self.preparation()
+        selection = self.select(fixture)
+        output, receipt, controller = self.fixture()
+        controller["command"][0] = str(fixture["invoked"])
+        controller["command_sha256"] = cap.sha(cap.wire(controller["command"]))
+        controller["python"] = {"path": str(fixture["executable"]),
+                                "sha256": fixture["rows"]["bin/python3.14"]["sha256"]}
+        controller["python_prefix"] = selection
+        self.write(receipt, controller)
+        private = output.with_name(output.name + ".private")
+        config = {"hia_worker": {"python_executable": str(fixture["invoked"]), "fixture_only": True},
+                  "state_dir": str(private / "controller-state")}
+        fresh = deepcopy(config)
+        fresh["state_dir"] = str(private / "fresh-controller-state")
+        for name, value in (("runtime-config.json", config), ("runtime-config-restart.json", config),
+                            ("runtime-config-fresh-worker.json", fresh)):
+            self.write(output / name, value)
+        profile = cap.sha(json.dumps(config["hia_worker"], sort_keys=True, separators=(",", ":"),
+                                    ensure_ascii=False).encode())
+        report = {"schema": "hepta.runtime.current-v9-module-mcp.v1", "status": "PASS",
+            "checks": {"inert_source_fixture_only": True}, "cleanup_errors": [],
+            "sources": {"runtime": {"commit": "a" * 40}, "hepta": {"commit": "b" * 40}},
+            "scope": {"selected_profile": cap.PROFILES["module"], "object_only": True,
+                      "generated_object_invocations": 0, "production_deployed": False},
+            "owner_observations": {}}
+        for label in sorted(cap.COMPLETE_OWNER_LABELS):
+            use_fresh = label.endswith("emission-fresh-worker")
+            ident = "inert-fresh-owner" if use_fresh else "inert-original-owner"
+            owner = {"id": ident, "executable": str(fixture["invoked"]), "args": ["inert-only"],
+                     "request_digest": "9" * 64, "env_keys": [], "fixture_only": True}
+            owner_file = Path((fresh if use_fresh else config)["state_dir"]) / "jobs" / (ident + ".json")
+            self.write(owner_file, owner)
+            worker = {"fixture_only": True, "profile_sha256": profile, "request_sha256": "8" * 64}
+            stdout = cap.wire(worker)
+            capture = {"job_id": ident, "streams": {
+                "stdout": {"path": ident + ".stdout", "retained_bytes": len(stdout), "sha256": cap.sha(stdout)},
+                "stderr": {"path": ident + ".stderr", "retained_bytes": 0, "sha256": cap.sha(b"")}}}
+            for suffix, raw in ((".json", cap.wire(capture)), (".stdout", stdout), (".stderr", b"")):
+                self.write(output / ("owner-" + label) / (ident + suffix), raw)
+            report["owner_observations"][label] = {"owner": owner, "capture": capture, "worker": worker}
+        self.write(output / "report.json", report)
+        return fixture, output, receipt, controller, report
+
+    def test_bound_preparation_preserves_realpath_aliases_and_controller_map_scope(self):
+        fixture = self.preparation()
+        selected = self.select(fixture)
+        self.assertEqual(selected["invoked_executable"], str(fixture["invoked"]))
+        self.assertEqual(selected["selected_executable"], str(fixture["executable"]))
+        self.assertEqual([row["relative"] for row in selected["aliases"]],
+                         ["bin/python", "bin/python3", "bin/python3.14"])
+        self.assertEqual(set(selected["controller_actual_mappings"]),
+                         {"bin/python3.14", "lib/libpython3.14.so.1.0"})
+        self.assertTrue(selected["controller_actual_executable_verified"])
+        for name in ("worker_proc_exe_independently_observed", "continuous_stdlib_custody", "qualification_granted"):
+            self.assertIs(selected[name], False)
+
+    def test_failed_or_typed_preparation_and_changed_inventory_are_refused(self):
+        fixture = self.preparation()
+        original = fixture["value"]
+        for key, value in (("status", "HOLD"), ("budget_seconds", 120.0), ("budget_seconds", True),
+                           ("source_prefix_unchanged", 1), ("private_prefix_unchanged", False),
+                           ("installed_MCP_verified", True), ("production_activated", True)):
+            self.write(fixture["path"], {**original, key: value})
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                cap.preparation_inputs(fixture["path"])
+        self.write(fixture["path"], original)
+        inventory = fixture["path"].parent / "private-inventory.json"
+        inventory.write_bytes(inventory.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "inventory"):
+            cap.preparation_inputs(fixture["path"])
+
+    def test_replaced_or_modified_selected_file_is_not_a_prepared_identity(self):
+        fixture = self.preparation()
+        selected = fixture["library"]
+        raw = selected.read_bytes()
+        selected.parent.chmod(0o700)
+        selected.unlink()
+        selected.write_bytes(raw)
+        selected.chmod(0o555)
+        selected.parent.chmod(0o500)
+        with self.assertRaises(ValueError):
+            cap.preparation_inputs(fixture["path"])
+
+    def test_changed_alias_and_parent_identity_are_refused(self):
+        fixture = self.preparation()
+        fixture["invoked"].parent.chmod(0o700)
+        fixture["invoked"].unlink()
+        fixture["invoked"].symlink_to("/usr/bin/python3")
+        fixture["invoked"].parent.chmod(0o500)
+        with self.assertRaises(ValueError):
+            cap.prefix_alias(fixture["prefix"], str(fixture["invoked"]), fixture["executable"], fixture["rows"])
+
+    def test_wrong_missing_deleted_or_foreign_libpython_map_is_refused(self):
+        fixture = self.preparation()
+        inputs, _, _, _ = cap.preparation_inputs(fixture["path"])
+        raw = fixture["maps"]
+        cases = [raw.splitlines(keepends=True)[0], raw.replace(str(fixture["library"]).encode(),
+                 b"/outside/libpython3.14.so.1.0"), raw.replace(str(fixture["library"]).encode(),
+                 str(fixture["library"]).encode() + b" (deleted)"),
+                 raw.replace(str(fixture["library"].stat().st_ino).encode(), b"1")]
+        for changed in cases:
+            with self.subTest(raw=changed), self.assertRaises(ValueError):
+                cap.selected_mappings(changed, fixture["prefix"], inputs["bound_files"])
+
+    def test_nonempty_loader_environment_is_refused_before_controller_maps(self):
+        fixture = self.preparation()
+        with patch.dict(cap.os.environ, {"LD_PRELOAD": "/wrong/library"}, clear=True), \
+                patch.object(cap, "read_process_maps") as maps:
+            with self.assertRaisesRegex(ValueError, "loader environment"):
+                cap.private_python_selection(fixture["path"])
+            maps.assert_not_called()
+
+    def test_shared_or_wrong_actual_controller_prefix_cannot_select_private_profile(self):
+        fixture = self.preparation()
+        with patch.dict(cap.os.environ, {}, clear=True):
+            with self.assertRaises(ValueError):
+                cap.private_python_selection(fixture["path"])
+
+    def test_controller_library_mapping_change_between_reads_is_refused(self):
+        fixture = self.preparation()
+        changed = fixture["maps"].replace(str(fixture["executable"].stat().st_ino).encode(), b"3")
+        with self.assertRaises(ValueError):
+            self.select(fixture, maps=[fixture["maps"], changed])
+
+    def test_actual_proc_executable_cannot_be_replaced_by_an_invoked_alias_claim(self):
+        fixture = self.preparation()
+        with self.assertRaisesRegex(ValueError, "actual controller"):
+            self.select(fixture, proc_executable=Path("/outside/other-python"))
+
+    def test_wrapper_option_is_separate_from_all_original_observer_arguments(self):
+        args = self.arguments()
+        selected = self.root / "preparation.json"
+        with patch.object(cap, "direct_exec") as call:
+            self.assertEqual(cap.main(["run", "--python-preparation", str(selected), str(self.observer), *args]), 1)
+            call.assert_called_once_with(self.observer, args, python_preparation=selected)
+        with patch.object(cap, "direct_exec") as call:
+            self.assertEqual(cap.main(["run", str(self.observer), *args]), 1)
+            call.assert_called_once_with(self.observer, args)
+
+    def test_complete_capture_retains_actual_original_record_bytes_and_scope(self):
+        fixture, output, receipt, controller, report = self.complete_prefix_fixture()
+        result = self.capture_fixture()
+        self.assertEqual(result["status"], "CAPTURED")
+        root = self.evidence / "mcp-capture/module-mcp"
+        joined = cap.document(cap.read(root / "python-prefix-owner-join.json"))
+        self.assertEqual(len(joined["original_owner_observations"]), 23)
+        self.assertEqual(len(joined["original_records"]), 2)
+        for pin in joined["original_records"].values():
+            self.assertEqual((root / pin["retained_path"]).read_bytes(), Path(pin["path"]).read_bytes())
+        checked = cap.verify_private_python_capture("module", root / "report.json", report,
+                                                     cap.sha(cap.wire(report)), "a" * 40, "b" * 40)
+        self.assertEqual(checked["original_owner_observations_joined"], 23)
+        self.assertFalse(checked["worker_proc_exe_independently_observed"])
+        self.assertFalse(checked["continuous_stdlib_custody"])
+        self.assertFalse(checked["qualification_granted"])
+        source = ROOT / "scripts/hia_current_module_core_ci.py"
+        spec = importlib.util.spec_from_file_location("private_capture_outcome_controls", source)
+        ci = importlib.util.module_from_spec(spec)
+        exec(compile(source.read_bytes(), str(source), "exec"), ci.__dict__)
+        stages = {name: "success" for name in ci.required_stages("module", require_private_python=True)}
+        value = ci.mcp_outcome("module", root / "report.json", stages, "a" * 40, "b" * 40,
+                               require_private_python=True)
+        self.assertEqual(value["status"], "PASS")
+        self.assertEqual(value["private_python_capture"]["original_owner_observations_joined"], 23)
+        (root / "python-prefix-owner-join.json").unlink()
+        value = ci.mcp_outcome("module", root / "report.json", stages, "a" * 40, "b" * 40,
+                               require_private_python=True)
+        self.assertEqual(value["status"], "HOLD")
+        self.assertFalse(value["mcp_report_passed"])
+
+    def test_wrong_configuration_or_missing_owner_stays_incomplete(self):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        config = cap.document((output / "runtime-config.json").read_bytes())
+        Path(config["state_dir"], "jobs/inert-original-owner.json").unlink()
+        result = self.capture_fixture()
+        self.assertEqual(result["status"], "HOLD")
+        self.assertEqual(result["profiles"]["module"]["status"], "INCOMPLETE_REFERENCES")
+        self.assertFalse((self.evidence / "mcp-capture/module-mcp").exists())
+
+    def test_worker_profile_or_interpreter_mismatch_does_not_publish_a_join(self):
+        _, output, _, _, report = self.complete_prefix_fixture()
+        path = output / "runtime-config.json"
+        config = cap.document(path.read_bytes())
+        config["hia_worker"]["python_executable"] = "/outside/python"
+        self.write(path, config)
+        result = self.capture_fixture()
+        self.assertEqual(result["status"], "HOLD")
+        self.assertFalse((self.evidence / "mcp-capture/module-mcp").exists())
+
+    def test_unrelated_state_inventory_cannot_substitute_original_owner(self):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        path = output / "runtime-config.json"
+        value = cap.document(path.read_bytes())
+        value["state_dir"] = str(self.root)
+        self.write(path, value)
+        result = self.capture_fixture()
+        self.assertEqual(result["status"], "HOLD")
+
+    def test_changed_original_record_during_join_is_refused(self):
+        _, output, _, _, report = self.complete_prefix_fixture()
+        original = cap.read
+        changed = False
+        def mutate(path, *args, **kwargs):
+            nonlocal changed
+            raw = original(path, *args, **kwargs)
+            if Path(path).name == "inert-original-owner.json" and not changed:
+                changed = True
+                Path(path).write_bytes(raw + b" ")
+            return raw
+        with patch.object(cap, "read", side_effect=mutate):
+            result = self.capture_fixture()
+        self.assertTrue(changed)
+        self.assertEqual(result["status"], "HOLD")
+        self.assertFalse((self.evidence / "mcp-capture/module-mcp").exists())
+
+    def test_capture_consumer_rejects_scope_types_report_pin_and_missing_originals(self):
+        _, _, _, _, report = self.complete_prefix_fixture()
+        self.capture_fixture()
+        root = self.evidence / "mcp-capture/module-mcp"
+        sidecar = root / "python-prefix-owner-join.json"
+        original = sidecar.read_bytes()
+        joined = cap.document(original)
+        for key, value in (("worker_proc_exe_independently_observed", 0),
+                           ("controller_actual_executable_verified", 1),
+                           ("qualification_granted", True), ("report_sha256", "0" * 64)):
+            sidecar.chmod(0o600)
+            self.write(sidecar, {**joined, key: value})
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                cap.verify_private_python_capture("module", root / "report.json", report,
+                    cap.sha(cap.wire(report)), "a" * 40, "b" * 40)
+        self.write(sidecar, original)
+        pin = next(iter(joined["original_records"].values()))
+        (root / pin["retained_path"]).unlink()
+        with self.assertRaises(FileNotFoundError):
+            cap.verify_private_python_capture("module", root / "report.json", report,
+                cap.sha(cap.wire(report)), "a" * 40, "b" * 40)
+
+    def test_prefix_file_change_while_retaining_owners_keeps_capture_incomplete(self):
+        fixture, _, _, _, _ = self.complete_prefix_fixture()
+        original = cap.read
+        changed = False
+        def mutate(path, *args, **kwargs):
+            nonlocal changed
+            raw = original(path, *args, **kwargs)
+            if Path(path).name == "inert-original-owner.json" and not changed:
+                changed = True
+                fixture["library"].chmod(0o755)
+                fixture["library"].write_bytes(b"changed after initial prefix selection")
+                fixture["library"].chmod(0o555)
+            return raw
+        with patch.object(cap, "read", side_effect=mutate):
+            result = self.capture_fixture()
+        self.assertTrue(changed)
+        self.assertEqual(result["status"], "HOLD")
+        self.assertFalse((self.evidence / "mcp-capture/module-mcp").exists())
+
+    def test_nonpass_original_report_keeps_explicit_performance_capture_incomplete(self):
+        _, output, _, _, report = self.complete_prefix_fixture()
+        report["status"] = "HOLD"
+        self.write(output / "report.json", report)
+        result = self.capture_fixture()
+        self.assertEqual(result["status"], "HOLD")
+        self.assertFalse((self.evidence / "mcp-capture/module-mcp").exists())
+
+    def test_explicit_private_profile_missing_report_is_retained_as_incomplete(self):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        (output / "report.json").unlink()
+        result = self.capture_fixture()
+        self.assertEqual(result["status"], "HOLD")
+        self.assertEqual(result["profiles"]["module"]["reference_error"]["type"], "MissingOriginalReport")
+
+    def test_prefix_original_retention_cannot_exceed_the_existing_capture_budget(self):
+        _, output, receipt, controller, report = self.complete_prefix_fixture()
+        budget = {"entries": cap.MAX_FILES, "files": 0, "bytes": 0}
+        with self.assertRaisesRegex(ValueError, "capture bounds"):
+            cap.private_python_owner_join(output, output, controller, receipt.read_bytes(),
+                                          cap.wire(report), budget=budget)
+        self.assertFalse((output / "python-prefix-originals").exists())
+
+    def join_record_budget_edge(self, counter, *, accept=False):
+        self.complete_prefix_fixture()
+        original = cap.private_python_owner_join
+        observed = {}
+        def edge(*args, **kwargs):
+            joined = original(*args, **kwargs)
+            budget = kwargs["budget"]
+            raw = cap.wire(joined)
+            observed.update(budget=budget, raw=raw)
+            if counter == "bytes":
+                cap.MAX_TOTAL_BYTES = budget["bytes"] + len(raw) - (0 if accept else 1)
+            else:
+                # Exercise each independent admission counter at its exact
+                # retained boundary, without allocating MAX_FILES fixtures.
+                budget[counter] = cap.MAX_FILES - (1 if accept else 0)
+            observed["before"] = dict(budget)
+            return joined
+        with patch.object(cap, "MAX_TOTAL_BYTES", cap.MAX_TOTAL_BYTES), \
+                patch.object(cap, "private_python_owner_join", side_effect=edge):
+            result = self.capture_fixture()
+        self.assertIn("before", observed)
+        if accept:
+            self.assertEqual(result["status"], "CAPTURED")
+            root = self.evidence / "mcp-capture/module-mcp"
+            self.assertEqual((root / "python-prefix-owner-join.json").read_bytes(), observed["raw"])
+            self.assertEqual(observed["budget"], {
+                "entries": observed["before"]["entries"] + 1,
+                "files": observed["before"]["files"] + 1,
+                "bytes": observed["before"]["bytes"] + len(observed["raw"])})
+        else:
+            self.assertEqual(result["status"], "HOLD")
+            self.assertEqual(result["profiles"]["module"]["status"], "INCOMPLETE_REFERENCES")
+            self.assertIn("join record exceeds", result["profiles"]["module"]["reference_error"]["message"])
+            self.assertEqual(observed["budget"], observed["before"])
+            self.assertFalse((self.evidence / "mcp-capture/module-mcp").exists())
+            root = self.evidence / "mcp-incomplete/module-mcp"
+            self.assertTrue((root / "python-prefix-originals/preparation.json").is_file())
+            self.assertFalse((root / "python-prefix-owner-join.json").exists())
+
+    def test_join_record_rejects_exhausted_shared_entry_budget_before_creation(self):
+        self.join_record_budget_edge("entries")
+
+    def test_join_record_rejects_exhausted_shared_file_budget_before_creation(self):
+        self.join_record_budget_edge("files")
+
+    def test_join_record_rejects_one_byte_beyond_shared_capture_budget(self):
+        self.join_record_budget_edge("bytes")
+
+    def test_join_record_exact_byte_boundary_updates_all_shared_counters(self):
+        self.join_record_budget_edge("bytes", accept=True)
+
+    def assert_owner_directory_refused(self, result):
+        self.assertEqual(result["status"], "HOLD")
+        self.assertEqual(result["profiles"]["module"]["status"], "INCOMPLETE_REFERENCES")
+        self.assertFalse((self.evidence / "mcp-capture/module-mcp").exists())
+        self.assertTrue((self.evidence / "mcp-incomplete/module-mcp/report.json").is_file())
+
+    def symlinked_jobs_fixture(self, *, fresh):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        name = "runtime-config-fresh-worker.json" if fresh else "runtime-config.json"
+        state = Path(cap.document((output / name).read_bytes())["state_dir"])
+        jobs = state / "jobs"
+        outside = self.root / "outside-original-jobs"
+        jobs.rename(outside)
+        jobs.symlink_to(outside, target_is_directory=True)
+        self.assert_owner_directory_refused(self.capture_fixture())
+
+    def test_original_jobs_symlink_cannot_escape_its_state(self):
+        self.symlinked_jobs_fixture(fresh=False)
+
+    def test_fresh_jobs_symlink_cannot_escape_its_state(self):
+        self.symlinked_jobs_fixture(fresh=True)
+
+    def test_jobs_parent_replacement_during_original_read_is_refused(self):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        state = Path(cap.document((output / "runtime-config.json").read_bytes())["state_dir"])
+        original = cap.read
+        changed = False
+        def replace(path, *args, **kwargs):
+            nonlocal changed
+            raw = original(path, *args, **kwargs)
+            if Path(path).name == "inert-original-owner.json" and not changed:
+                changed = True
+                jobs = state / "jobs"
+                moved = self.root / "moved-original-jobs"
+                jobs.rename(moved)
+                jobs.symlink_to(moved, target_is_directory=True)
+            return raw
+        with patch.object(cap, "read", side_effect=replace):
+            result = self.capture_fixture()
+        self.assertTrue(changed)
+        self.assert_owner_directory_refused(result)
+
+    def test_state_replacement_after_final_prefix_check_is_refused(self):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        state = Path(cap.document((output / "runtime-config.json").read_bytes())["state_dir"])
+        original = cap.preparation_inputs
+        calls = 0
+        def replace(path):
+            nonlocal calls
+            result = original(path)
+            calls += 1
+            if calls == 2:
+                moved = self.root / "moved-original-state"
+                state.rename(moved)
+                state.symlink_to(moved, target_is_directory=True)
+            return result
+        with patch.object(cap, "preparation_inputs", side_effect=replace):
+            result = self.capture_fixture()
+        self.assertEqual(calls, 2)
+        self.assert_owner_directory_refused(result)
+
+    def test_second_jobs_open_failure_closes_all_owned_directory_fds(self):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        state = Path(cap.document((output / "runtime-config-fresh-worker.json").read_bytes())["state_dir"])
+        real_open, real_close = os.open, os.close
+        live, failed = set(), []
+        def opened(path, flags, *args, **kwargs):
+            parent = kwargs.get("dir_fd")
+            if path == "jobs" and parent is not None and Path(f"/proc/self/fd/{parent}").resolve() == state:
+                failed.append(True)
+                raise PermissionError("inert second inventory admission failure")
+            fd = real_open(path, flags, *args, **kwargs)
+            if flags & os.O_DIRECTORY:
+                live.add(fd)
+            return fd
+        def closed(fd):
+            try:
+                return real_close(fd)
+            finally:
+                live.discard(fd)
+        with patch.object(cap.os, "open", side_effect=opened), patch.object(cap.os, "close", side_effect=closed):
+            result = self.capture_fixture()
+        self.assertEqual(failed, [True])
+        self.assertEqual(live, set())
+        self.assert_owner_directory_refused(result)
+
+    def test_owner_read_failure_closes_leaf_and_inventory_fds(self):
+        _, output, _, _, _ = self.complete_prefix_fixture()
+        private = output.with_name(output.name + ".private")
+        real_open, real_close, real_read = os.open, os.close, os.read
+        live, failed = set(), []
+        def opened(path, flags, *args, **kwargs):
+            fd = real_open(path, flags, *args, **kwargs)
+            target = Path(os.readlink(f"/proc/self/fd/{fd}"))
+            if target.is_relative_to(private):
+                live.add(fd)
+            return fd
+        def closed(fd):
+            try:
+                return real_close(fd)
+            finally:
+                live.discard(fd)
+        def read_failed(fd, length):
+            target = os.readlink(f"/proc/self/fd/{fd}")
+            if target.endswith("/jobs/inert-original-owner.json") and not failed:
+                failed.append(True)
+                raise OSError("inert original owner read failure")
+            return real_read(fd, length)
+        with patch.object(cap.os, "open", side_effect=opened), \
+                patch.object(cap.os, "close", side_effect=closed), \
+                patch.object(cap.os, "read", side_effect=read_failed):
+            result = self.capture_fixture()
+        self.assertEqual(failed, [True])
+        self.assertEqual(live, set())
+        self.assert_owner_directory_refused(result)
+
+
+PERFORMANCE_PREPARATION_STEP = "      - name: Prepare the explicit task-private Python profile within the original job budget\n        id: python_prefix\n        run: |\n          set -euo pipefail\n          python -I -B tests/test_hia_private_python.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-current-module-core/prefix-source-controls.log\"\n          python -I -B tests/test_hia_private_timestamp_cache.py -v 2>&1 | tee \"$RUNNER_TEMP/hia-current-module-core/timestamp-cache-source-controls.log\"\n          python -I -B deploy/prepare_hia_private_python.py --derive-timestamp-pyc --output \"$RUNNER_TEMP/hia-four-profile-private-python\" \\\n            2>&1 | tee \"$RUNNER_TEMP/hia-current-module-core/prefix-preparation.log\"\n          printf '%s\\n' \"$RUNNER_TEMP/hia-four-profile-private-python/prefix/bin\" >> \"$GITHUB_PATH\"\n          printf 'LD_LIBRARY_PATH=\\n' >> \"$GITHUB_ENV\"\n\n"
+PERFORMANCE_WORKFLOW_LINES = [
+    [
+        1,
+        "      - 'deploy/prepare_hia_private_python.py'\n"
+    ],
+    [
+        1,
+        "      - 'tests/test_hia_private_python.py'\n"
+    ],
+    [
+        1,
+        "      - 'tests/test_hia_private_timestamp_cache.py'\n"
+    ],
+    [
+        4,
+        "            --python-preparation \"$RUNNER_TEMP/hia-four-profile-private-python/preparation.json\" \\\n"
+    ],
+    [
+        3,
+        "              --require-private-python \\\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/*.json\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/*.elf\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/*-probe.stdout\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/*-probe.stderr\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-compiler.stdout\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-compiler.stderr\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-files/*.pyc\n"
+    ],
+    [
+        1,
+        "            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-mode-files/*.pyc\n"
+    ]
+]
+CAPTURE_ONLY_WORKFLOW_SHA256 = "7c1b45e863317e04b8661bd81cd8d39e663ca84441b25f834f7d43a687306238"
+
+
+def capture_only_workflow(workflow):
+    """Exact inverse of this separate performance-profile version, not a relaxed assertion."""
+    for count, text in [(1, PERFORMANCE_PREPARATION_STEP), *PERFORMANCE_WORKFLOW_LINES]:
+        if workflow.count(text) != count:
+            raise AssertionError("explicit performance workflow seam differs: " + repr(text))
+        workflow = workflow.replace(text, "")
+    if cap.sha(workflow.encode()) != CAPTURE_ONLY_WORKFLOW_SHA256:
+        raise AssertionError("the original capture-only workflow or observer tails changed")
+    return workflow
+
+
 class WorkflowControls(unittest.TestCase):
     def workflow(self):
         return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
 
     def test_original_interpreter_and_budget_are_unchanged_by_capture_only_patch(self):
-        workflow = self.workflow()
+        workflow = capture_only_workflow(self.workflow())
         self.assertIn("python-version: '3.14'", workflow)
         self.assertNotIn("hia-four-profile-private-python", workflow)
         self.assertNotIn("--derive-timestamp-pyc", workflow)
@@ -578,7 +1170,7 @@ class WorkflowControls(unittest.TestCase):
         self.assertNotIn("--timeout", workflow)
 
     def test_every_original_observer_is_direct_exec_without_detached_tee(self):
-        workflow = self.workflow()
+        workflow = capture_only_workflow(self.workflow())
         blocks = {re.search(r"^        id: ([a-z_]+)$", block, re.M).group(1): block
                   for block in workflow.split("      - name: ") if re.search(r"^        id: ([a-z_]+)$", block, re.M)}
         for kind in cap.PROFILES:
@@ -603,6 +1195,44 @@ class WorkflowControls(unittest.TestCase):
         self.assertIn("/mcp-incomplete/", workflow)
         self.assertNotIn("/mcp-capture-work/", workflow)
         self.assertEqual(workflow.count("if: always()"), 4)
+
+
+
+    def test_explicit_performance_stage_is_inside_the_same_budget_and_keeps_original_projection(self):
+        workflow = self.workflow()
+        original = capture_only_workflow(workflow)
+        self.assertEqual(cap.sha(original.encode()), CAPTURE_ONLY_WORKFLOW_SHA256)
+        ids = re.findall(r"^        id: ([a-z_]+)$", workflow, re.M)
+        old_ids = re.findall(r"^        id: ([a-z_]+)$", original, re.M)
+        self.assertEqual(len(old_ids), 43)
+        self.assertEqual(len(ids), 44)
+        self.assertEqual([value for value in ids if value != "python_prefix"], old_ids)
+        self.assertEqual(ids[ids.index("dependencies") + 1], "python_prefix")
+        self.assertEqual(ids[ids.index("python_prefix") + 1], "catalog")
+        self.assertEqual(workflow.count("--python-preparation "), 4)
+        self.assertEqual(workflow.count("--require-private-python"), 3)
+        blocks = {re.search(r"^        id: ([a-z_]+)$", block, re.M).group(1): block
+                  for block in workflow.split("      - name: ") if re.search(r"^        id: ([a-z_]+)$", block, re.M)}
+        for kind in cap.PROFILES:
+            block = blocks[kind + "_mcp"]
+            self.assertEqual(block.count("--python-preparation "), 1)
+            self.assertLess(block.index("hia_module_mcp_capture.py\" run"), block.index("--python-preparation "))
+            self.assertLess(block.index("--python-preparation "), block.index(cap.OBSERVER))
+        self.assertIn("deploy/prepare_hia_private_python.py --derive-timestamp-pyc", workflow)
+        self.assertEqual(workflow.count("timeout-minutes:"), 1)
+        self.assertIn("timeout-minutes: 60", workflow)
+        self.assertNotIn("--budget", workflow)
+
+    def test_performance_retention_is_bounded_and_does_not_upload_private_prefix_or_keys(self):
+        workflow = self.workflow()
+        for name in ("*.json", "*.elf", "*-probe.stdout", "*-probe.stderr",
+                     "timestamp-cache-files/*.pyc", "timestamp-cache-mode-files/*.pyc"):
+            self.assertIn("/hia-four-profile-private-python/" + name, workflow)
+        self.assertNotRegex(workflow, r"(?m)^            .*hia-four-profile-private-python/$")
+        self.assertNotIn("/hia-four-profile-private-python/prefix/", workflow.split("path: |", 1)[1])
+        self.assertNotIn(".private/", workflow)
+        self.assertIn("printf 'LD_LIBRARY_PATH=\\n'", workflow)
+        self.assertNotIn("LD_PRELOAD=", workflow)
 
 
 if __name__ == "__main__":

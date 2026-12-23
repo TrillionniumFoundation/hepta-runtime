@@ -64,7 +64,10 @@ fn observation_reuses_the_complete_original_process_start_input_schema() {
 		"cpu_quota_percent",
 		"memory_max_bytes",
 	] {
-		assert!(properties.contains_key(name), "missing original binding field {name}");
+		assert!(
+			properties.contains_key(name),
+			"missing original binding field {name}"
+		);
 	}
 	assert_eq!(properties.len(), 11);
 	assert_eq!(wire["inputSchema"]["additionalProperties"], false);
@@ -82,28 +85,48 @@ fn the_single_route_contract_matches_current_generated_mcp_metadata() {
 	assert_eq!(tools.len(), 1);
 	let expected = &tools[0];
 	let generated = served(observation_tool());
-	for key in ["name", "title", "description", "inputSchema", "outputSchema"] {
+	for key in [
+		"name",
+		"title",
+		"description",
+		"inputSchema",
+		"outputSchema",
+	] {
 		assert_eq!(generated[key], expected[key], "{key}");
 	}
-	for key in ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] {
-		assert_eq!(generated["annotations"][key], expected["annotations"][key], "{key}");
+	for key in [
+		"readOnlyHint",
+		"destructiveHint",
+		"idempotentHint",
+		"openWorldHint",
+	] {
+		assert_eq!(
+			generated["annotations"][key], expected["annotations"][key],
+			"{key}"
+		);
 	}
 }
 
 #[test]
 fn key_only_or_unknown_fields_cannot_deserialize_into_an_observation_request() {
-	assert!(serde_json::from_value::<runtime::jobs::ProcessStartParams>(json!({
-		"host": "fixture", "idempotency_key": "key-only"
-	}))
-	.is_err());
-	assert!(serde_json::from_value::<runtime::jobs::ProcessStartParams>(json!({
-		"host": "fixture", "executable": "/bin/true", "idempotency_key": "original",
-		"repair": true
-	}))
-	.is_err());
-	assert!(serde_json::from_value::<runtime::jobs::ProcessStartParams>(json!({
-		"host": "fixture", "executable": "/bin/true", "idempotency_key": "original",
-		"observation_timeout_seconds": 600
-	}))
-	.is_err());
+	assert!(
+		serde_json::from_value::<runtime::jobs::ProcessStartParams>(json!({
+			"host": "fixture", "idempotency_key": "key-only"
+		}))
+		.is_err()
+	);
+	assert!(
+		serde_json::from_value::<runtime::jobs::ProcessStartParams>(json!({
+			"host": "fixture", "executable": "/bin/true", "idempotency_key": "original",
+			"repair": true
+		}))
+		.is_err()
+	);
+	assert!(
+		serde_json::from_value::<runtime::jobs::ProcessStartParams>(json!({
+			"host": "fixture", "executable": "/bin/true", "idempotency_key": "original",
+			"observation_timeout_seconds": 600
+		}))
+		.is_err()
+	);
 }

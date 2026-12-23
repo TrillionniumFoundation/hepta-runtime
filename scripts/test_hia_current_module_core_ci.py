@@ -809,6 +809,83 @@ class SelectionControls(unittest.TestCase):
             "generation": 175, "interruption": 16, "recovery": 16, "core_interruption": 1, "core_recovery": 1})
 
 
+
+    def test_explicit_private_prefix_requires_its_stage_and_retained_join(self):
+        steps, _, paths = self.summary_fixture()
+        self.assertEqual(self.outcomes(steps, paths)["status"], "PASS")
+        selected = lambda values: ci.stage_outcomes(values, paths["module"], paths["core"],
+            "a" * 40, "b" * 40, require_private_python=True)
+        value = selected(steps)
+        self.assertEqual(value["status"], "HOLD")
+        self.assertEqual(value["required_stage_outcomes"]["python_prefix"], "missing")
+        steps["python_prefix"] = {"outcome": "success"}
+        value = selected(steps)
+        self.assertEqual(value["status"], "HOLD")
+        self.assertTrue(all(row["private_python_capture_required"] for row in value["profile_outcomes"].values()))
+        self.assertTrue(all(row["mcp_report_passed"] is False for row in value["profile_outcomes"].values()))
+        with patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}) as join:
+            self.assertEqual(selected(steps)["status"], "PASS")
+            self.assertEqual(join.call_count, 2)
+            for outcome in ("failure", "cancelled", "skipped", "missing"):
+                changed = deepcopy(steps)
+                changed["python_prefix"]["outcome"] = outcome
+                self.assertEqual(selected(changed)["status"], "HOLD")
+        self.assertNotIn("python_prefix", self.outcomes(steps, paths)["required_stage_outcomes"])
+        self.assertNotIn("private_python_capture_required",
+                         self.outcomes(steps, paths)["profile_outcomes"]["module"])
+
+    def test_each_explicit_profile_keeps_the_original_stage_order_and_failures(self):
+        for kind in ci.PROFILES:
+            old = ci.required_stages(kind)
+            new = ci.required_stages(kind, require_private_python=True)
+            self.assertEqual(tuple(name for name in new if name != "python_prefix"), old)
+            self.assertEqual(new.index("python_prefix"), new.index("dependencies") + 1)
+            self.assertEqual(new.count("python_prefix"), 1)
+        steps, reports, paths = self.summary_fixture()
+        for kind in ("generation", "generation_core"):
+            report = deepcopy(reports["module"])
+            report["scope"]["selected_profile"] = ci.PROFILES[kind]
+            if kind == "generation_core":
+                report["scope"].update(generational_native_core_composition_selected=True,
+                                      previous_generation_qualification_inherited=False)
+            path = self.write(kind + "-explicit-mcp.json", report)
+            outcomes = {name: {"outcome": "success"} for name in ci.required_stages(
+                kind, require_private_python=True)}
+            function = ci.generation_stage_outcomes if kind == "generation" else ci.generation_core_stage_outcomes
+            with patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}) as join:
+                value = function(outcomes, path, "a" * 40, "b" * 40, require_private_python=True)
+                self.assertEqual(value["status"], "PASS")
+                self.assertEqual(join.call_args.args[0], kind)
+                outcomes["python_prefix"]["outcome"] = "cancelled"
+                value = function(outcomes, path, "a" * 40, "b" * 40, require_private_python=True)
+                self.assertEqual(value["status"], "HOLD")
+
+    def test_explicit_cli_requires_prefix_join_without_changing_old_default(self):
+        steps, _, paths = self.summary_fixture()
+        steps["python_prefix"] = {"outcome": "success"}
+        for command, option, report in (
+                ("outcomes", "--module-mcp-report", paths["module"]),
+                ("generation-outcomes", "--generation-mcp-report", paths["module"]),
+                ("generation-core-outcomes", "--generation-core-mcp-report", paths["module"])):
+            output = self.root / (command + "-private.json")
+            arguments = [command, "--require-private-python", option, str(report),
+                         "--runtime-sha", "a" * 40, "--hepta-sha", "b" * 40,
+                         "--output", str(output)]
+            if command == "outcomes":
+                arguments += ["--core-mcp-report", str(paths["core"])]
+            with patch.dict(os.environ, {"HIA_CI_STEPS_JSON": json.dumps(steps)}), redirect_stdout(io.StringIO()):
+                self.assertEqual(ci.main(arguments), 1)
+            result = json.loads(output.read_bytes())
+            self.assertEqual(result["status"], "HOLD")
+            self.assertIn("python_prefix", result["required_stage_outcomes"])
+            self.assertFalse(result["runtime_mcp_qualified"])
+
+    def test_private_outcome_selection_rejects_boolean_aliases(self):
+        with self.assertRaises(ValueError):
+            ci.mcp_outcome("module", self.root / "absent", {}, "a" * 40, "b" * 40,
+                           require_private_python=1)
+
+
 class WorkflowControls(unittest.TestCase):
     def workflow(self):
         return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
@@ -816,6 +893,9 @@ class WorkflowControls(unittest.TestCase):
     def test_all_required_stages_exist_without_replacing_original_budgets(self):
         workflow = self.workflow()
         ids = re.findall(r"^        id: ([a-z_]+)$", workflow, re.MULTILINE)
+        self.assertEqual(ids, list(ci.private_stage_order(ci.STAGES + ci.PROFILE_STAGES["generation"]
+                                                        + ci.PROFILE_STAGES["generation_core"])))
+        ids.remove("python_prefix")
         self.assertEqual(ids, list(ci.STAGES + ci.PROFILE_STAGES["generation"] + ci.PROFILE_STAGES["generation_core"]))
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIn("timeout-minutes: 60", workflow)
