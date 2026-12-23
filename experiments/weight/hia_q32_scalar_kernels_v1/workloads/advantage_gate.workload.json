@@ -1,0 +1,24 @@
+{
+  "schema":"hepta.hia.agent.workload.v1",
+  "warmup_iterations":0,
+  "repetitions":1,
+  "cases":[
+    {"function":"advantage_gate","arguments":[0,0,0,0,0],"expected":{"status":"returned","values":[1]}},
+    {"function":"advantage_gate","arguments":[4294967296,0,0,0,1],"expected":{"status":"returned","values":[1]}},
+    {"function":"advantage_gate","arguments":[4294967296,4294967296,0,0,1],"expected":{"status":"returned","values":[0]}},
+    {"function":"advantage_gate","arguments":[4294967296,1073741824,0,1073741824,2147483648],"expected":{"status":"returned","values":[1]}},
+    {"function":"advantage_gate","arguments":[4294967296,1073741824,0,1073741824,2147483649],"expected":{"status":"returned","values":[0]}},
+    {"function":"advantage_gate","arguments":[0,18446744073709551615,1,18446744073709551615,18446744073709551615],"expected":{"status":"returned","values":[0]}},
+    {"function":"advantage_gate","arguments":[0,0,1,0,0],"expected":{"status":"returned","values":[0]}},
+    {"function":"advantage_gate","arguments":[18446744073709551615,0,0,0,0],"expected":{"status":"returned","values":[1]}},
+    {"function":"advantage_gate","arguments":[18446744073709551615,18446744073709551615,0,0,0],"expected":{"status":"returned","values":[1]}},
+    {"function":"advantage_gate","arguments":[18446744073709551615,18446744073709551615,0,1,0],"expected":{"status":"trapped"}},
+    {"function":"advantage_gate","arguments":[18446744073709551615,18446744073709551614,0,1,1],"expected":{"status":"trapped"}},
+    {"function":"advantage_gate","arguments":[18446744073709551614,18446744073709551615,0,0,0],"expected":{"status":"returned","values":[0]}},
+    {"function":"advantage_gate","arguments":[18446744073709551615,0,18446744073709551615,0,0],"expected":{"status":"returned","values":[1]}},
+    {"function":"advantage_gate","arguments":[9223372036854775808,0,9223372036854775808,0,1],"expected":{"status":"returned","values":[0]}},
+    {"function":"advantage_gate","arguments":[9223372036854775808,1,9223372036854775807,0,0],"expected":{"status":"returned","values":[1]}},
+    {"function":"advantage_gate","arguments":[9223372036854775807,0,9223372036854775808,0,0],"expected":{"status":"returned","values":[0]}},
+    {"function":"advantage_gate","arguments":[0,0,0,18446744073709551615,0],"expected":{"status":"returned","values":[0]}}
+  ]
+}

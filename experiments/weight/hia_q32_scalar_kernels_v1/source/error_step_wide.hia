@@ -1,0 +1,28 @@
+hia-asm.v1 hepta.hia.program.v6 ndu_q32_error_step_wide_v1
+exports(error_step_wide)
+fn error_step_wide(r_raw:u64,eta_raw:u64,gain_raw:u64,e_next_raw:u64) -> (u64) effects(trap) entry(entry)
+block entry(r_raw:u64,eta_raw:u64,gain_raw:u64,e_next_raw:u64)
+  scale:u64 = const() {"value":4294967296}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  a:u64 = int.div.checked(gain_raw,scale)
+  b:u64 = int.rem.checked(gain_raw,scale)
+  c:u64 = int.div.checked(e_next_raw,scale)
+  d:u64 = int.rem.checked(e_next_raw,scale)
+  ac:u64 = int.mul.checked(a,c)
+  ad:u64 = int.mul.checked(a,d)
+  bc:u64 = int.mul.checked(b,c)
+  bd:u64 = int.mul.checked(b,d)
+  high_term:u64 = int.mul.checked(ac,scale)
+  low_quotient:u64 = int.div.checked(bd,scale)
+  low_remainder:u64 = int.rem.checked(bd,scale)
+  has_remainder:bool = compare.ne(low_remainder,zero)
+  increment:u64 = select(has_remainder,one,zero)
+  with_ad:u64 = int.add.checked(high_term,ad)
+  with_bc:u64 = int.add.checked(with_ad,bc)
+  floor_product:u64 = int.add.checked(with_bc,low_quotient)
+  propagated:u64 = int.add.checked(floor_product,increment)
+  with_residual:u64 = int.add.checked(propagated,r_raw)
+  result:u64 = int.add.checked(with_residual,eta_raw)
+  ret(result)
+end

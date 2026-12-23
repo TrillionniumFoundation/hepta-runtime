@@ -1,0 +1,19 @@
+hia-asm.v1 hepta.hia.program.v6 ndu_q32_advantage_gate_v1
+exports(advantage_gate)
+fn advantage_gate(q_new_code:u64,b_new_raw:u64,q_old_code:u64,b_old_raw:u64,margin_raw:u64) -> (u64) effects(trap) entry(entry)
+block entry(q_new_code:u64,b_new_raw:u64,q_old_code:u64,b_old_raw:u64,margin_raw:u64)
+  new_is_lower:bool = compare.lt(q_new_code,q_old_code)
+  branch new_is_lower lower() compare_gap(q_new_code,b_new_raw,q_old_code,b_old_raw,margin_raw)
+block lower()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+block compare_gap(new_code:u64,new_bound:u64,old_code:u64,old_bound:u64,margin:u64)
+  gap:u64 = int.sub.checked(new_code,old_code)
+  bound_sum:u64 = int.add.checked(new_bound,old_bound)
+  required:u64 = int.add.checked(bound_sum,margin)
+  sufficient:bool = compare.ge(gap,required)
+  yes:u64 = const() {"value":1}
+  no:u64 = const() {"value":0}
+  answer:u64 = select(sufficient,yes,no)
+  ret(answer)
+end

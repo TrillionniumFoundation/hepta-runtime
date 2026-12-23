@@ -1,0 +1,33 @@
+{
+  "schema":"hepta.hia.agent.workload.v1",
+  "warmup_iterations":0,
+  "repetitions":1,
+  "cases":[
+    {"function":"error_step_wide","arguments":[0,0,0,0],"expected":{"status":"returned","values":[0]}},
+    {"function":"error_step_wide","arguments":[7,11,0,18446744073709551615],"expected":{"status":"returned","values":[18]}},
+    {"function":"error_step_wide","arguments":[0,0,1,1],"expected":{"status":"returned","values":[1]}},
+    {"function":"error_step_wide","arguments":[0,0,4294967296,1],"expected":{"status":"returned","values":[1]}},
+    {"function":"error_step_wide","arguments":[3,5,4294967296,4294967295],"expected":{"status":"returned","values":[4294967303]}},
+    {"function":"error_step_wide","arguments":[0,0,4294967297,4294967295],"expected":{"status":"returned","values":[4294967296]}},
+    {"function":"error_step_wide","arguments":[0,0,2,2147483648],"expected":{"status":"returned","values":[1]}},
+    {"function":"error_step_wide","arguments":[0,0,2,2147483649],"expected":{"status":"returned","values":[2]}},
+    {"function":"error_step_wide","arguments":[0,0,4294967296,4294967296],"expected":{"status":"returned","values":[4294967296]}},
+    {"function":"error_step_wide","arguments":[18446744073709551615,0,1,1],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[18446744073709551614,1,0,1],"expected":{"status":"returned","values":[18446744073709551615]}},
+    {"function":"error_step_wide","arguments":[18446744073709551615,1,0,0],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[0,0,18446744073709551615,1],"expected":{"status":"returned","values":[4294967296]}},
+    {"function":"error_step_wide","arguments":[0,0,18446744073709551615,2],"expected":{"status":"returned","values":[8589934592]}},
+    {"function":"error_step_wide","arguments":[0,0,4294967297,4294967297],"expected":{"status":"returned","values":[4294967299]}},
+    {"function":"error_step_wide","arguments":[0,0,4294967295,4294967295],"expected":{"status":"returned","values":[4294967295]}},
+    {"function":"error_step_wide","arguments":[0,0,18446744073709551615,4294967296],"expected":{"status":"returned","values":[18446744073709551615]}},
+    {"function":"error_step_wide","arguments":[0,0,281474976710656,281474976710656],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[0,0,18446744069414584320,4294967298],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[0,0,18446744073709551615,4294967297],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[0,0,8589934590,9223372041149743103],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[0,0,4294967298,18446744065119617026],"expected":{"status":"returned","values":[18446744073709551615]}},
+    {"function":"error_step_wide","arguments":[0,0,4294967298,18446744065119617027],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[1,0,4294967298,18446744065119617026],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[0,1,4294967298,18446744065119617026],"expected":{"status":"trapped"}},
+    {"function":"error_step_wide","arguments":[18446744069414584318,1,4294967296,4294967296],"expected":{"status":"returned","values":[18446744073709551615]}}
+  ]
+}
