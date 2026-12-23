@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse, hashlib, json, os, stat, sys, time, traceback, types
 from pathlib import Path, PurePosixPath
-OBSERVER_PIN={"bytes":29786,"sha256":"7af23787a19824d5d897e7d1c415d4651e054366aa328d209fa570a7b5084002"}
+OBSERVER_PIN={"bytes":29786,"sha256":"7e122a25b5b22258ac72fb83018a724e2daca085c2dc5ab8a3ddf9fc1deeb360"}
 B3={"bytes":628108,"sha256":"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"}
 B3_SOURCE="examples/hia_bootstrap/selfhost.hepta"
 B3_SOURCE_PIN={"bytes":468872,"sha256":"30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35"}
@@ -11,7 +11,7 @@ ENV={"PATH":"","LANG":"C","LC_ALL":"C","TZ":"UTC"}
 INSTALL_SCHEMA="hepta.hia.current-native-read-set-install-development.v1"
 INVENTORY_SCHEMA="hepta.hia.current-native-read-inventory-staging.v1"
 PHASES={
- "inventory":("current_inventory",10,0,INVENTORY_SCHEMA,"declared-native-read-component-inventory-development-v1"),
+ "inventory":("current_inventory",18,0,INVENTORY_SCHEMA,"declared-native-read-component-inventory-development-v1"),
  "install":("install_current_read_set",13,4,INSTALL_SCHEMA,"declared-native-read-set-install-development-v1")}
 COMPONENTS={"inventory":("request","business","store","artifact","carrier"),
             "install":("inventory","launcher","collection")}
@@ -96,6 +96,12 @@ class Directories:
         else:self.captured[key]=identity
         return list(identity)
     def member(self,root,name,expected,mode):
+        self.h.require(type(mode) is int,"component member mode differs")
+        raw,identity,_=self._member(root,name,expected,(mode,))
+        return raw,identity
+    def cost_flat_member(self,root,name,expected):
+        return self._member(root,name,expected,(0o600,0o644))
+    def _member(self,root,name,expected,modes):
         root=Path(root);h=self.h
         h.require(type(name) is str and name and PurePosixPath(name).as_posix()==name
             and not name.startswith("/") and "\\" not in name
@@ -106,10 +112,10 @@ class Directories:
             path=path/part;parents.append({"name":part,"identity":self.directory(path)})
         path=path/parts[-1]
         raw=self.inputs.read(path,expected);value=path.lstat()
-        h.require(type(mode) is int and stat.S_IMODE(value.st_mode)==mode,"component member mode differs")
+        h.require(type(modes) is tuple and all(type(mode) is int for mode in modes) and stat.S_IMODE(value.st_mode) in modes,"component member mode differs")
         identity={"root":root_identity,"parents":parents,"file":list(h.stamp(value))}
         self.recheck()
-        return raw,identity
+        return raw,identity,stat.S_IMODE(value.st_mode)
     def recheck(self):
         for name,before in self.captured.items():
             path=Path(name)
@@ -195,7 +201,9 @@ def component_observations(h,directories,build,roots,manifest,phase):
     physical={}
     if phase=="inventory":
         flat=manifest["cost_flat"]
-        capture("store",flat["relative_path"],flat["image"],0o644)
+        _flat,identity,mode=directories.cost_flat_member(roots["store"],flat["relative_path"],flat["image"])
+        expected[("store",flat["relative_path"])]= {"component":"store","relative_path":flat["relative_path"],
+            "pin":flat["image"],"mode":format(mode,"04o"),"identity":identity}
         for name,row in manifest["physical_files"].items():
             physical[name]=capture(row["component"],row["relative_path"],data_pin(row),int(row["mode"],8))
         observed=build.get("component_input_observations")

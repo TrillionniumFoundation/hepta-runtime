@@ -2,7 +2,7 @@
 from __future__ import annotations
 import argparse, hashlib, json, os, stat, sys, time, traceback, types
 from pathlib import Path
-OBSERVER_PIN={"bytes":29786,"sha256":"7af23787a19824d5d897e7d1c415d4651e054366aa328d209fa570a7b5084002"}
+OBSERVER_PIN={"bytes":29786,"sha256":"7e122a25b5b22258ac72fb83018a724e2daca085c2dc5ab8a3ddf9fc1deeb360"}
 B3={"bytes":628108,"sha256":"b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96"}
 B3_SOURCE="examples/hia_bootstrap/selfhost.hepta"
 B3_SOURCE_PIN={"bytes":468872,"sha256":"30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35"}
@@ -175,6 +175,22 @@ def validate_driver_sources(h,drivers,phase,module,core_rows,runtime_rows,genera
         h.require(type(row) is dict and row==expected_pin,
                   "native driver is not from the selected complete source: "+name)
 
+def collection_owner(h,value):
+    h.require(type(value) is dict and set(value)=={"owner","request","result","source_after","after_ECHILD"}
+        and value["source_after"] is True and value["after_ECHILD"] is True,
+        "closed original collection owner envelope required")
+    for key in ("request","result"):
+        row=value[key]
+        h.require(type(row) is dict and set(row)=={"bytes","sha256"}
+            and type(row["bytes"]) is int and row["bytes"]>0 and h.digest(row["sha256"],64),
+            "original collection envelope pin differs")
+    owner=value["owner"]
+    h.require(type(owner) is dict and h.completed(owner,20)
+        and type(owner.get("qualification_seconds")) is int and type(owner.get("cleanup_seconds")) is int
+        and owner.get("implementation_sha256")==h.OWNER_PIN["sha256"],
+        "original collection inner 20/3 owner differs")
+    return True
+
 def validate_build(h,inputs,build,phase,context,core_rows,runtime_rows,products,compiler,generated_pin):
     module,_source_count,count,schema,profile=PHASES[phase]
     core_snapshot=h.pin(h.pretty({n:{k:r[k] for k in ("bytes","sha256")} for n,r in core_rows.items()}))
@@ -239,13 +255,13 @@ def validate_build(h,inputs,build,phase,context,core_rows,runtime_rows,products,
         tests=build.get("original_tests",{})
         suite_ok(h,tests.get("tests"),17,"run")
         h.require(len(tests.get("mappings_closed",[]))==7 and tests.get("cleanup_errors")==[]
-            and h.completed(build.get("tests_owner",{}),20) and len(build.get("products",{}))==4
+            and collection_owner(h,build.get("tests_owner",{})) and len(build.get("products",{}))==4
             and len(build.get("pack_calls",[]))==4 and build.get("original_tests_changed") is False
             and build.get("native_collection_qualified") is False and build.get("production_activated") is False,
             "original collection controls/products/closure differs")
         for item in build["pack_calls"]:
             h.require(item.get("development_owner_seconds")==20 and item.get("cleanup_seconds")==3
-                and h.completed(item.get("owner",{}),20),"original collection pack owner differs")
+                and collection_owner(h,item.get("owner",{})),"original collection pack owner differs")
     return observed
 
 def prior_command(h,inputs,folder,row,argv,budget):

@@ -11,11 +11,11 @@ import time
 import traceback
 import types
 
-SOURCE_PIN = {"bytes": 29786, "sha256": "7af23787a19824d5d897e7d1c415d4651e054366aa328d209fa570a7b5084002"}
-NATIVE_PIN = {"bytes": 30382, "sha256": "7ac23f6103f8a5e74eb732c578975b9fbc4365944bac3a9c9fd64ebc6a5a069d"}
+SOURCE_PIN = {"bytes": 29786, "sha256": "7e122a25b5b22258ac72fb83018a724e2daca085c2dc5ab8a3ddf9fc1deeb360"}
+NATIVE_PIN = {"bytes": 31282, "sha256": "54926e62b95eac986dcbb1e1a89f687c38e5d3dfb200ae1ca59211d95438d203"}
 MODEL_PIN = {"bytes": 16589, "sha256": "d564992bc033c7723763cb117684dc0670c279d80d00270f6b5eed6d567f689c"}
-# The distinct downstream observer retains its original 25 source controls.
-LATE_PIN = {"bytes": 38702, "sha256": "4fafac9cdb381657156764d31df7d02a702c1d87107477aa80438c478ac7590b"}
+# The selected downstream observer passed its 30 closed data controls.
+LATE_PIN = {"bytes": 39340, "sha256": "7dd0f755b87d055a281aef37fae368f54a145f7f43c68bfd36ae0881cb7dc90d"}
 REFERENCE = "experiments/hia_native_worker_read_82624_v1/"
 TEMPLATES = {
  "CURRENT_INVENTORY_INPUTS.json": {"bytes": 14282, "sha256": "b5329b8616073d0a21af1e8ca44a64d475796632b321e4a7c4704757d83d6b99"},

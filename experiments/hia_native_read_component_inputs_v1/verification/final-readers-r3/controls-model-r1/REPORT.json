@@ -1,0 +1,140 @@
+{
+  "actual_reader_bootstrap": {
+    "late": {
+      "bytes": 39340,
+      "path": "/home/qq/hia-native-three-slot-final-readers-a79e-r1/reference/run_original_inventory_install.py",
+      "sha256": "7dd0f755b87d055a281aef37fae368f54a145f7f43c68bfd36ae0881cb7dc90d"
+    },
+    "native": {
+      "bytes": 31282,
+      "path": "/home/qq/hia-native-three-slot-final-readers-a79e-r1/reference/run_original_component.py",
+      "sha256": "54926e62b95eac986dcbb1e1a89f687c38e5d3dfb200ae1ca59211d95438d203"
+    },
+    "source": {
+      "bytes": 29786,
+      "path": "/home/qq/hia-native-three-slot-final-readers-a79e-r1/reference/run_original_source_gate.py",
+      "sha256": "7e122a25b5b22258ac72fb83018a724e2daca085c2dc5ab8a3ddf9fc1deeb360"
+    }
+  },
+  "captured_source_unchanged": true,
+  "cleanup_seconds": 3,
+  "commands": [],
+  "elapsed_ns": 149509712,
+  "errors": 0,
+  "evidence_errors": [],
+  "failures": 0,
+  "invocation": {
+    "argv": [
+      "/home/qq/hia-mcp-cost-a79e-20261221/.venv/bin/python",
+      "-I",
+      "-B",
+      "/home/qq/hia-native-three-slot-final-readers-a79e-r1/source/test_component_slots.py",
+      "-v"
+    ],
+    "cleanup_seconds": 3,
+    "cwd": "/home/qq/hia-native-three-slot-final-readers-a79e-r1",
+    "env": {
+      "LANG": "C",
+      "LC_ALL": "C",
+      "PATH": "/usr/bin:/bin",
+      "PYTHONDONTWRITEBYTECODE": "1",
+      "TMPDIR": "/home/qq/hia-native-three-slot-final-readers-a79e-r1/controls-model-r1/tmp",
+      "TZ": "UTC"
+    },
+    "qualification_seconds": 20
+  },
+  "native_executed": false,
+  "owner": {
+    "child_enumeration": "bounded kernel task list with PPID scan when absent; final kernel waitid ECHILD required",
+    "cleanup": {
+      "attempted": true,
+      "complete": true,
+      "deadline_exceeded": false,
+      "elapsed_ns": 3927963,
+      "errors": [],
+      "leader_reaped": true,
+      "observed_echild": true,
+      "remaining_direct_children": [],
+      "started_ns": 5068500282927475
+    },
+    "cleanup_seconds": 3,
+    "direct_and_adopted_children": [
+      {
+        "pgid": 1011873,
+        "pid": 1011874,
+        "ppid": 1011873,
+        "sid": 1011873,
+        "start_ticks": 506850020
+      }
+    ],
+    "event_overflow": false,
+    "events": [
+      {
+        "kind": "qualification_started",
+        "monotonic_ns": 5068500202430200,
+        "pid": 1011874
+      },
+      {
+        "kind": "owned_child_observed",
+        "monotonic_ns": 5068500202466119,
+        "pgid": 1011873,
+        "pid": 1011874,
+        "ppid": 1011873,
+        "sid": 1011873,
+        "start_ticks": 506850020
+      },
+      {
+        "kind": "qualification_exit_observed",
+        "monotonic_ns": 5068500282926035,
+        "pid": 1011874,
+        "si_code": 1,
+        "si_status": 0
+      },
+      {
+        "kind": "owned_child_reaped",
+        "monotonic_ns": 5068500285553220,
+        "pid": 1011874,
+        "returncode": 0,
+        "start_ticks": 506850020
+      }
+    ],
+    "exit_observed_before_deadline": true,
+    "historical_descendant_inventory_complete": false,
+    "implementation_sha256": "415fc329ce3feae64dc6d3dc10aa1863a992d7b6ac1e83bc0df6a4fbaf72ceea",
+    "interrupted_signals": [],
+    "parent_pid": 1011870,
+    "platform": "linux",
+    "qualification_pid": 1011874,
+    "qualification_seconds": 20,
+    "qualification_started": true,
+    "receipt_sha256": "bf8781072b7674b62132325662d6483d69b08c9801f09f99def5344a2d86f6a7",
+    "request_sha256": "cf32b72d92d2999cdd7f30a8c1ef232ffc8d90b9d39dfcb702a6fcf225e3a517",
+    "returncode": 0,
+    "schema": "hepta.hia.selfhost-process-owner.v1",
+    "status": "OWNED_PROCESS_COMPLETED",
+    "subreaper_enabled": true,
+    "supervisor_pid": 1011873,
+    "supervisor_returncode": 0,
+    "timed_out": false
+  },
+  "project_native_qualification": false,
+  "qualification_seconds": 20,
+  "runtime_executed": false,
+  "schema": "hepta.audit.native-three-slot-final-reader-model-controls.v1",
+  "skipped": 0,
+  "status": "PASS",
+  "stderr": {
+    "bytes": 1965,
+    "path": "/home/qq/hia-native-three-slot-final-readers-a79e-r1/controls-model-r1/stderr.log",
+    "sha256": "5c164eaf3b91499aac7e466255eea8a4b1d41a64516e9f0dacf2106a347dd1dd",
+    "text": "test_canonical_data_refuses_duplicate_keys_nonfinite_and_trailing_reencoding (__main__.SlotControls.test_canonical_data_refuses_duplicate_keys_nonfinite_and_trailing_reencoding) ... ok\ntest_capsule_rejects_changed_installed_closure_authority_and_abi (__main__.SlotControls.test_capsule_rejects_changed_installed_closure_authority_and_abi) ... ok\ntest_capsule_rejects_incomplete_installation_and_old_launcher_producer (__main__.SlotControls.test_capsule_rejects_incomplete_installation_and_old_launcher_producer) ... ok\ntest_inventory_rejects_missing_extra_and_mutated_physical_files (__main__.SlotControls.test_inventory_rejects_missing_extra_and_mutated_physical_files) ... ok\ntest_inventory_rejects_selector_swap_and_duplicate_cost_case (__main__.SlotControls.test_inventory_rejects_selector_swap_and_duplicate_cost_case) ... ok\ntest_inventory_rejects_wrong_source_failed_or_promoted_reports (__main__.SlotControls.test_inventory_rejects_wrong_source_failed_or_promoted_reports) ... ok\ntest_original_capsule_consumer_and_all_current_producers (__main__.SlotControls.test_original_capsule_consumer_and_all_current_producers) ... ok\ntest_original_inventory_consumer_and_exact_record (__main__.SlotControls.test_original_inventory_consumer_and_exact_record) ... ok\ntest_original_read_set_consumer_and_historical_failure_preserved (__main__.SlotControls.test_original_read_set_consumer_and_historical_failure_preserved) ... ok\ntest_projection_never_sets_any_qualification_flag (__main__.SlotControls.test_projection_never_sets_any_qualification_flag) ... ok\ntest_read_set_rejects_changed_owner_budget_and_product_bytes (__main__.SlotControls.test_read_set_rejects_changed_owner_budget_and_product_bytes) ... ok\ntest_read_set_rejects_rebound_inventory_and_missing_collection (__main__.SlotControls.test_read_set_rejects_rebound_inventory_and_missing_collection) ... ok\n\n----------------------------------------------------------------------\nRan 12 tests in 0.034s\n\nOK\n"
+  },
+  "stdout": {
+    "bytes": 0,
+    "path": "/home/qq/hia-native-three-slot-final-readers-a79e-r1/controls-model-r1/stdout.log",
+    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "text": ""
+  },
+  "synthetic_receipts_are_not_native_evidence": true,
+  "tests": 12
+}

@@ -15,7 +15,7 @@ import types
 
 CORE = {"commit": "b0a7ad3ff2c01f1f68e4b03461c470bca355343b", "tree": "faeef7be357e82266abcccf92058d463ad46eb5e"}
 CORE_ROWS_PIN = {"bytes": 1179363, "sha256": "5b1e8119de6f66029c0a31cc867ac06cf2e6060dd7832359e3ee7cf4054e995d"}
-OVERLAY_ROWS_PIN = {'bytes': 18633, 'sha256': 'bdb1f4b845ed92d5842fd009368a70d3fd987733ab475bbf5026528a5994c36b'}
+OVERLAY_ROWS_PIN = {'bytes': 18633, 'sha256': '0bbc776521400745dee6c3576d856d26830c0fd45b3cf70f38a44eb5099d46fc'}
 CATALOG_PIN = {"bytes": 451805, "sha256": "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd"}
 PYTHON = "/home/qq/hia-mcp-cost-a79e-20261221/.venv/bin/python"
 OWNER = "tools/hia_selfhost_process_owner.py"
@@ -36,7 +36,7 @@ GROUPS = {
  "business": (("test_business_source",11),), "store": (("test_store_source",6),),
  "artifact": (("test_artifact_source",10),), "carrier": (("test_carrier_source",9),),
  "collection": (("test_current_collection_source",20),), "launcher": (("test_current_launcher_source",8),),
- "inventory": (("test_current_inventory_source",10),), "install": (("test_current_read_set_source",13),),
+ "inventory": (("test_current_inventory_source",18),), "install": (("test_current_read_set_source",13),),
  "capsule": (("test_current_capsule_source",11),), "word_launcher": (("test_launcher_word_io_source",10),),
  "word_install": (("test_word_read_set_source",19),), "word_capsule": (("test_word_capsule_source",13),),
  "ordinary": (("test_word_read_worker_source",35),)}

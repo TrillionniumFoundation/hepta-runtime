@@ -36,9 +36,19 @@ def load_inputs():
     return (value, raw)
 
 def capture_file(root, name, pin, mode):
+    """Preserve the exact single-mode capture API for installed and ordinary inputs."""
+    require(type(mode) is int, 'invalid component file capture')
+    raw, identity, _ = _capture_file(root, name, pin, (mode,))
+    return (raw, identity)
+
+def capture_cost_flat(root, name, pin):
+    """Capture an uninstalled compile_stage output and retain its actual mode."""
+    return _capture_file(root, name, pin, (0o600, 0o644))
+
+def _capture_file(root, name, pin, modes):
     """Observe the original directory chain and regular file without following links."""
     root = Path(root)
-    require(root.is_absolute() and type(mode) is int and (type(pin) is dict) and (set(pin) == {'bytes', 'sha256'}) and (type(pin['bytes']) is int) and (0 <= pin['bytes'] <= MAX_FILE), 'invalid component file capture')
+    require(root.is_absolute() and type(modes) is tuple and len(modes) > 0 and all(type(mode) is int for mode in modes) and (type(pin) is dict) and (set(pin) == {'bytes', 'sha256'}) and (type(pin['bytes']) is int) and (0 <= pin['bytes'] <= MAX_FILE), 'invalid component file capture')
     parts = admission.relative_parts(name)
     descriptors, links = ([], [])
     primary = None
@@ -57,7 +67,7 @@ def capture_file(root, name, pin, mode):
             require(admission.identity(before) == admission.identity(os.fstat(directory)), 'component parent changed before opening')
             links.append((parent, part, admission.identity(before)))
         before = os.stat(parts[-1], dir_fd=directory, follow_symlinks=False)
-        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and (stat.S_IMODE(before.st_mode) == mode) and (before.st_size == pin['bytes']), 'component file type/mode/links/extent differs')
+        require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and (stat.S_IMODE(before.st_mode) in modes) and (before.st_size == pin['bytes']), 'component file type/mode/links/extent differs')
         fd = os.open(parts[-1], os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK, dir_fd=directory)
         descriptors.append(fd)
         require(admission.identity(before) == admission.identity(os.fstat(fd)), 'component file changed before opening')
@@ -74,7 +84,7 @@ def capture_file(root, name, pin, mode):
         for parent, part, identity in links:
             require(admission.identity(os.stat(part, dir_fd=parent, follow_symlinks=False)) == identity, 'component parent path changed during capture')
         require(admission.identity(root.lstat()) == admission.identity(root_before), 'component root path changed during capture')
-        return (raw, {'root': list(admission.identity(root_before)), 'parents': [{'name': part, 'identity': list(identity)} for _, part, identity in links], 'file': list(admission.identity(before))})
+        return (raw, {'root': list(admission.identity(root_before)), 'parents': [{'name': part, 'identity': list(identity)} for _, part, identity in links], 'file': list(admission.identity(before))}, stat.S_IMODE(before.st_mode))
     except OSError as exc:
         primary = admission.SourceRefused('component capture failed: ' + str(exc))
         raise primary from exc
@@ -167,8 +177,8 @@ def capture_components(roots, manifest, retained=None):
         retained[name, 'BUILD.json'] = (raw, identity, pin, 384)
     validate_members(reports, manifest)
     flat = manifest['cost_flat']
-    raw, identity = capture_file(roots['store'], flat['relative_path'], flat['image'], 420)
-    retained['store', flat['relative_path']] = (raw, identity, flat['image'], 420)
+    raw, identity, cost_mode = capture_cost_flat(roots['store'], flat['relative_path'], flat['image'])
+    retained['store', flat['relative_path']] = (raw, identity, flat['image'], cost_mode)
     cost_flat = raw
     inspect, verify_cost = entry_modules()
     products = {}
