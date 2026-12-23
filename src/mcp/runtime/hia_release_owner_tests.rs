@@ -14,6 +14,11 @@ fn request(text: &str) -> Value {
 
 #[cfg(unix)]
 fn admission(root: &Path, text: &str) -> (RuntimeConfig, Admission) {
+	admission_for_request(root, "hia_artifact", request(text))
+}
+
+#[cfg(unix)]
+fn admission_for_request(root: &Path, tool: &str, arguments: Value) -> (RuntimeConfig, Admission) {
 	let (mut config, subject, raw) = fixture();
 	config.state_dir = root.to_owned();
 	config.hia_worker = Some(
@@ -26,14 +31,8 @@ fn admission(root: &Path, text: &str) -> (RuntimeConfig, Admission) {
 		&subject,
 		&sha256(raw.as_bytes()),
 	);
-	let arguments = request(text);
-	let prepared = prepare_request(
-		&config,
-		"hia_artifact",
-		arguments.clone(),
-		Path::new("/controller"),
-	)
-	.unwrap();
+	let prepared =
+		prepare_request(&config, tool, arguments.clone(), Path::new("/controller")).unwrap();
 	let key = prepared.params.idempotency_key.as_ref().unwrap();
 	let lock = Arc::new(acquire_at(root, key, true).unwrap().unwrap());
 	let capture = WorkerEntryCapture {
@@ -51,7 +50,7 @@ fn admission(root: &Path, text: &str) -> (RuntimeConfig, Admission) {
 		capture,
 		ledger,
 		authority: Authority::capture(&config).unwrap(),
-		tool: "hia_artifact".into(),
+		tool: tool.into(),
 		transport_arguments: arguments,
 	};
 	(config, value)
@@ -94,6 +93,63 @@ fn hia_release_original_owner_survives_new_selection_and_execution_revocation() 
 		.observe("hia_candidate", &request("original bytes"), &config)
 		.is_err());
 	assert_eq!(stored.job_id, "original-native-job");
+}
+
+#[cfg(all(unix, not(hia_c703_native_contract)))]
+#[test]
+fn hia_discovery_original_observation_survives_profile_change_without_relaunch() {
+	let root = directory();
+	let arguments = json!({"section":"manifest", "observation_key":"discovery/original"});
+	let (mut config, admission) =
+		admission_for_request(root.path(), "hia_describe", arguments.clone());
+	let original_config = config.clone();
+	let key = admission.prepared.params.idempotency_key.clone().unwrap();
+	admission
+		.persist_first_owner("original-discovery-job")
+		.unwrap();
+	drop(admission);
+	let lock = acquire_at(root.path(), &key, false).unwrap().unwrap();
+	let stored = lock.read_inner().unwrap().unwrap();
+	let before = serde_json::to_value(&stored.prepared).unwrap();
+	// Reopening the durable record must not consult or activate the new profile.
+	let selected = config.hia_worker.as_mut().unwrap();
+	selected.worker_release_manifest = Some("/srv/removed/next-release.json".into());
+	selected.worker_release_sha256 = Some("9".repeat(64));
+	selected.python_executable = "/srv/removed/next-entry".into();
+	selected.backend_sha256 = "8".repeat(64);
+	config.hosts.get_mut("worker").unwrap().allow_execute = false;
+	config.hosts.get_mut("worker").unwrap().allow_write = false;
+	stored
+		.observe_retained("hia_describe", &arguments, &config)
+		.unwrap();
+	for changed in [
+		json!({"section":"language", "observation_key":"discovery/original"}),
+		json!({"section":"manifest", "observation_key":"discovery/original", "max_bytes":16384}),
+		json!({"section":"manifest", "observation_key":"discovery/original", "cursor":"next-page"}),
+		json!({"section":"manifest", "observation_key":"discovery/next"}),
+	] {
+		assert!(stored
+			.observe_retained("hia_describe", &changed, &config)
+			.is_err());
+	}
+	assert_eq!(serde_json::to_value(&stored.prepared).unwrap(), before);
+	assert_eq!(stored.job_id, "original-discovery-job");
+	let next = prepare_request(
+		&original_config,
+		"hia_describe",
+		json!({"section":"manifest", "observation_key":"discovery/next"}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let next_key = next.params.idempotency_key.as_ref().unwrap();
+	assert_ne!(&key, next_key);
+	let next_lock = acquire_at(root.path(), next_key, true).unwrap().unwrap();
+	assert!(next_lock.read_inner().unwrap().is_none());
+	assert_eq!(
+		lock.read_inner().unwrap().unwrap().job_id,
+		"original-discovery-job"
+	);
+	assert!(!root.path().join("jobs").exists());
 }
 
 #[cfg(unix)]

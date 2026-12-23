@@ -115,12 +115,18 @@ original owner binding. It preserves that owner's original schemas and Typed
 capability without admitting a fresh request under an old catalog or adding
 execution/terminal-consumer authority.
 
+The exact preceding 451,319-byte `82f8ae…2957` catalog is retained as
+`hia_tool_catalog_retained_82f8_v1.json`. Its existing complete owners keep
+their original twelve-tool schemas and Typed, complete-source and scalar-call
+capabilities. Its discovery shape does not gain `observation_key`. This
+observation-only view cannot admit new work or choose another producer.
+
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`9078a0db3e129403629dd068b556f2c3d6b77dc2`](https://github.com/TrillionniumFoundation/Hepta/commit/9078a0db3e129403629dd068b556f2c3d6b77dc2).
-Runtime embeds its exact 451,319-byte default catalog:
-`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
+[`e0e9ee7109d73a438ac5d7e6865546dadefe2041`](https://github.com/TrillionniumFoundation/Hepta/commit/e0e9ee7109d73a438ac5d7e6865546dadefe2041).
+Runtime embeds its exact 451,950-byte default catalog:
+`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -823,6 +829,51 @@ worker host, interpreter, installation or producer. Passing another
 service rejects an unavailable profile. Existing catalog, target, permission
 and execution refusals remain authoritative.
 
+### Explicit discovery observations
+
+The default catalog accepts an optional `observation_key` on `hia_describe`:
+
+```json
+{
+  "section": "manifest",
+  "observation_key": "agent-session/discovery/1"
+}
+```
+
+Use a new key for a new installation observation. Repeat the same key and the
+complete unchanged arguments to observe the original request and its result.
+Changing the section, cursor, page size or other argument under that key is a
+conflict. Each pagination call therefore needs its own key. The key is 1–192
+ASCII characters matching `^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$`; whitespace
+is rejected rather than trimmed. It is distinct from a mutation's `request_key`
+and is not accepted by other tools. The eleven-tool `c703-native-v1` contract
+continues to use its existing discovery shape.
+
+A completed result echoes the supplied `observation_key`; Runtime checks it
+against the original arguments. When the key is omitted, the prior stable
+argument/profile identity and result shape are preserved. Repeating an unkeyed
+call can consequently recover an older observation and does not by itself
+establish freshness.
+
+An explicitly keyed request consults its original durable owner before a newly
+selected Worker release. Reconfiguration, an unavailable executable or revoked
+execution permission does not authorize relaunching that owner. A new key only
+selects a new read-only observation; it proves neither a successful worker entry
+nor an installed source revision. Retain the returned operation until its
+complete report is available, and inspect the actual manifest identities using
+the capability decision above. Recovery from an interrupted request still uses
+its original key and arguments.
+
+### Typed workspace imports
+
+The explicitly selected Typed workspace profile admits both
+`core-workspace-json.v1` and `module-workspace-json.v1` candidate imports. The
+latter carries declared module/export/import structure. Both forms remain
+bound to the selected context, source artifact, request key and complete worker
+report. A module import cannot inherit another request's report, and changing
+its format under the same request key remains a conflict. Unsupported mutation
+forms and executable-consumer operations retain their existing refusals.
+
 `hia_artifact` accepts bounded UTF-8 text. Path capture accepts an absolute path
 on the configured worker, or the corresponding registered SSH URI. It uses the
 runtime path resolver and refuses foreign hosts, explicit user/port overrides,
@@ -841,8 +892,10 @@ measured benefit remain separate claims. Unsupported proof domains stay explicit
 Every call is submitted to the existing native process owner with fixed argv and
 bounded JSON stdin. Mutation identity binds the tool and caller's `request_key`;
 changing payload or installation under that same key conflicts with the existing
-owner binding. Read-only calls use a stable digest of their complete arguments and
-profile. Original path spelling is additionally bound before normalization.
+owner binding. An explicit discovery observation binds its own `observation_key`
+to one complete request. Other unkeyed read-only calls use a stable digest of
+their complete arguments and profile. Original path spelling is additionally
+bound before normalization.
 
 The adapter first observes the original request. For a new request it uses
 `native::execute_or_observe_with_entry`, whose locked owner path never relaunches

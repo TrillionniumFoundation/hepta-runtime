@@ -44,6 +44,268 @@ fn rejected_report(prepared: &PreparedRequest) -> Value {
 			"error":{"code":"HIA_INPUT", "phase":"validation", "message":"Unsupported input", "retry_action":"correct_input", "details_artifact":null}}})
 }
 
+fn discovery_request(arguments: Value) -> Result<PreparedRequest> {
+	prepare_request(
+		&config(),
+		"hia_describe",
+		arguments,
+		Path::new("/controller"),
+	)
+}
+
+fn discovery_report(prepared: &PreparedRequest) -> Value {
+	let mut report = rejected_report(prepared);
+	report["response"] = json!({
+		"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"discovery-observation", "status":"completed",
+		"result":{
+			"catalog_sha256":prepared.profile.catalog_sha256,
+			"manifest":{"id":"manifest", "sha256":"c".repeat(64), "uri":"hia://artifacts/manifest"},
+			"language_catalogs":[], "backend_profiles":[], "artifact_profiles":[],
+			"resources":[], "next_cursor":null
+		}
+	});
+	if let Some(key) = prepared.worker.arguments.get("observation_key") {
+		report["response"]["result"]["observation_key"] = key.clone();
+	}
+	report
+}
+
+#[test]
+fn hia_discovery_without_observation_key_retains_original_request_identity() {
+	let arguments = json!({"section":"manifest"});
+	let request = discovery_request(arguments.clone()).unwrap();
+	let repeated = discovery_request(arguments.clone()).unwrap();
+	let expected = format!(
+		"hia-agent-{}",
+		sha256(
+			&canonical(&json!({
+				"tool":"hia_describe", "readonly_request_sha256":request.worker.request_sha256
+			}))
+			.unwrap()
+		)
+	);
+	assert_eq!(
+		request.params.idempotency_key.as_deref(),
+		Some(expected.as_str())
+	);
+	assert_eq!(
+		request.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(request.params.stdin, repeated.params.stdin);
+	assert!(explicit_owner_key("hia_describe", &arguments)
+		.unwrap()
+		.is_none());
+	request.validate_frozen("hia_describe", &arguments).unwrap();
+	validate_report(
+		&request,
+		&serde_json::to_vec(&discovery_report(&request)).unwrap(),
+		0,
+	)
+	.unwrap();
+}
+
+#[test]
+fn hia_discovery_observation_keys_select_fresh_owners_and_replay_exact_requests() {
+	let arguments = json!({"section":"manifest", "observation_key":"discovery/session-1"});
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(discovery_request(arguments).is_err());
+		return;
+	}
+	let original = discovery_request(arguments.clone()).unwrap();
+	let repeated = discovery_request(arguments.clone()).unwrap();
+	let next = discovery_request(json!({
+		"section":"manifest", "observation_key":"discovery/session-2"
+	}))
+	.unwrap();
+	let legacy = prepared();
+	assert_eq!(
+		original.params.idempotency_key,
+		repeated.params.idempotency_key
+	);
+	assert_eq!(original.params.stdin, repeated.params.stdin);
+	assert_eq!(
+		original.worker.request_sha256,
+		repeated.worker.request_sha256
+	);
+	assert_ne!(original.params.idempotency_key, next.params.idempotency_key);
+	assert_ne!(
+		original.params.idempotency_key,
+		legacy.params.idempotency_key
+	);
+	assert_ne!(original.worker.request_sha256, next.worker.request_sha256);
+	assert_eq!(
+		original.params.idempotency_key,
+		explicit_owner_key("hia_describe", &arguments).unwrap()
+	);
+	assert!(mutation_owner_key("hia_describe", &arguments)
+		.unwrap()
+		.is_none());
+	original
+		.validate_frozen("hia_describe", &arguments)
+		.unwrap();
+	assert!(original
+		.validate_frozen("hia_describe", &next.worker.arguments)
+		.is_err());
+	let raw = serde_json::to_vec(&discovery_report(&original)).unwrap();
+	validate_report(&original, &raw, 0).unwrap();
+	validate_report(&repeated, &raw, 0).unwrap();
+	assert!(validate_report(&next, &raw, 0).is_err());
+}
+
+#[test]
+fn hia_discovery_observation_key_keeps_changed_arguments_and_profiles_in_conflict() {
+	let arguments = json!({"section":"manifest", "observation_key":"discovery/fixed"});
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(discovery_request(arguments).is_err());
+		return;
+	}
+	let original = discovery_request(arguments.clone()).unwrap();
+	for changed in [
+		json!({"section":"language", "observation_key":"discovery/fixed"}),
+		json!({"section":"manifest", "observation_key":"discovery/fixed", "max_bytes":16384}),
+		json!({"section":"manifest", "observation_key":"discovery/fixed", "cursor":"next-page"}),
+	] {
+		let candidate = discovery_request(changed.clone()).unwrap();
+		assert_eq!(
+			original.params.idempotency_key,
+			candidate.params.idempotency_key
+		);
+		assert_ne!(
+			original.worker.request_sha256,
+			candidate.worker.request_sha256
+		);
+		assert_ne!(
+			super::super::runtime::jobs::request_digest(&original.params).unwrap(),
+			super::super::runtime::jobs::request_digest(&candidate.params).unwrap()
+		);
+		assert!(original.validate_frozen("hia_describe", &changed).is_err());
+		assert!(validate_report(
+			&candidate,
+			&serde_json::to_vec(&discovery_report(&original)).unwrap(),
+			0
+		)
+		.is_err());
+	}
+	let mut new_config = config();
+	new_config.hia_worker.as_mut().unwrap().worker_sha256 = "9".repeat(64);
+	let changed_profile = prepare_request(
+		&new_config,
+		"hia_describe",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	assert_eq!(
+		original.params.idempotency_key,
+		changed_profile.params.idempotency_key
+	);
+	assert_ne!(
+		original.worker.profile_sha256,
+		changed_profile.worker.profile_sha256
+	);
+	assert_ne!(
+		original.worker.request_sha256,
+		changed_profile.worker.request_sha256
+	);
+	assert!(validate_report(
+		&changed_profile,
+		&serde_json::to_vec(&discovery_report(&original)).unwrap(),
+		0
+	)
+	.is_err());
+	original
+		.validate_frozen("hia_describe", &arguments)
+		.unwrap();
+}
+
+#[test]
+fn hia_discovery_observation_key_schema_rejects_invalid_values_and_other_tools() {
+	prepared()
+		.validate_frozen("hia_describe", &json!({"section":"manifest"}))
+		.unwrap();
+	for key in [
+		"a".to_owned(),
+		"a".repeat(192),
+		"Agent.discovery:/step-1_2".to_owned(),
+	] {
+		let request = discovery_request(json!({"section":"manifest", "observation_key":key}));
+		assert_eq!(request.is_ok(), !hia_contract::C703_CONTRACT_SELECTED);
+	}
+	for key in [
+		Value::Null,
+		json!(true),
+		json!(17),
+		json!([]),
+		json!({}),
+		json!(""),
+		json!(" "),
+		json!(" leading"),
+		json!("trailing "),
+		json!("line\nbreak"),
+		json!("a\n"),
+		json!("a\r"),
+		json!("a\t"),
+		json!("a\u{7f}"),
+		json!("a b"),
+		json!("观察"),
+		json!(".prefix"),
+		json!("a".repeat(193)),
+	] {
+		let arguments = json!({"section":"manifest", "observation_key":key});
+		assert!(explicit_owner_key("hia_describe", &arguments).is_err());
+		assert!(discovery_request(arguments).is_err());
+	}
+	let mut mutation = artifact_request("payload");
+	let original = prepare_request(
+		&config(),
+		"hia_artifact",
+		mutation.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	mutation["observation_key"] = json!("discovery/fixed");
+	assert!(prepare_request(
+		&config(),
+		"hia_artifact",
+		mutation,
+		Path::new("/controller")
+	)
+	.is_err());
+	assert_eq!(
+		original.params.idempotency_key,
+		mutation_owner_key("hia_artifact", &original.worker.arguments).unwrap()
+	);
+}
+
+#[test]
+fn hia_discovery_report_must_echo_only_its_original_observation_key() {
+	let arguments = json!({"section":"manifest", "observation_key":"discovery/original"});
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(discovery_request(arguments).is_err());
+		return;
+	}
+	let request = discovery_request(arguments).unwrap();
+	let original = discovery_report(&request);
+	validate_report(&request, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
+	for value in [None, Some(Value::Null), Some(json!("discovery/forged"))] {
+		let mut changed = original.clone();
+		let result = changed["response"]["result"].as_object_mut().unwrap();
+		if let Some(value) = value {
+			result.insert("observation_key".into(), value);
+		} else {
+			result.remove("observation_key");
+		}
+		assert!(validate_report(&request, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
+	}
+	let legacy = prepared();
+	let mut unsolicited = discovery_report(&legacy);
+	unsolicited["response"]["result"]["observation_key"] = json!("discovery/original");
+	hia_contract::validate_output("hia_describe", &unsolicited["response"]).unwrap();
+	assert!(validate_report(&legacy, &serde_json::to_vec(&unsolicited).unwrap(), 0).is_err());
+}
+
 fn native_config() -> RuntimeConfig {
 	let mut config = config();
 	let profile = config.hia_worker.as_mut().unwrap();
@@ -5975,9 +6237,11 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 			"context":{"id":"compile-only","sha256":"d".repeat(64)}, "request_key":"typed-workspace",
 			"change":{"kind":"import","format":"core-json","source":artifact}});
 		assert_typed_workspace_c703_denied("hia_candidate", arguments.clone());
-		let mut workspace = arguments;
-		workspace["change"]["format"] = json!("core-workspace-json.v1");
-		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		for format in ["core-workspace-json.v1", "module-workspace-json.v1"] {
+			let mut workspace = arguments.clone();
+			workspace["change"]["format"] = json!(format);
+			assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		}
 		return;
 	}
 	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
@@ -6011,6 +6275,33 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
 	let (unselected, transferred) = candidate_report(&config(), workspace);
 	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
+	let declared_workspace =
+		json!({"kind":"import","format":"module-workspace-json.v1","source":artifact});
+	let (declared, declared_report) =
+		candidate_report(&typed_workspace_config(), declared_workspace.clone());
+	hia_contract::validate_output("hia_candidate", &declared_report["response"]).unwrap();
+	validate_report(&declared, &serde_json::to_vec(&declared_report).unwrap(), 0).unwrap();
+	declared
+		.validate_frozen("hia_candidate", &declared.worker.arguments)
+		.unwrap();
+	assert_ne!(
+		selected.worker.request_sha256,
+		declared.worker.request_sha256
+	);
+	assert_eq!(
+		selected.params.idempotency_key,
+		declared.params.idempotency_key
+	);
+	assert!(validate_report(&selected, &serde_json::to_vec(&declared_report).unwrap(), 0).is_err());
+	assert!(validate_report(&declared, &serde_json::to_vec(&admitted).unwrap(), 0).is_err());
+	let (unselected_declared, transferred_declared) =
+		candidate_report(&config(), declared_workspace);
+	assert!(validate_report(
+		&unselected_declared,
+		&serde_json::to_vec(&transferred_declared).unwrap(),
+		0
+	)
+	.is_err());
 	for format in ["core-json", "hia-asm.v1", "hia-asm.v2"] {
 		let change = json!({"kind":"import","format":format,"source":artifact});
 		let (legacy, original) = candidate_report(&config(), change.clone());

@@ -18,6 +18,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		RETAINED_EBE_SHA256.to_uppercase(),
 		RETAINED_6B680_SHA256.to_uppercase(),
 		RETAINED_28673_SHA256.to_uppercase(),
+		RETAINED_82F8_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -30,6 +31,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_EBE_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_6B680_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_28673_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_82F8_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -223,11 +225,13 @@ fn retained_28673_adds_only_the_reviewed_asm_v2_import_format() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn current_catalog_adds_only_the_reviewed_declared_module_import() {
+fn retained_82f8_adds_only_the_reviewed_declared_module_import() {
 	assert_eq!(RETAINED_28673_BYTES.len(), 451075);
 	assert_eq!(sha256(RETAINED_28673_BYTES), RETAINED_28673_SHA256);
+	assert_eq!(RETAINED_82F8_BYTES.len(), 451319);
+	assert_eq!(sha256(RETAINED_82F8_BYTES), RETAINED_82F8_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_28673_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(RETAINED_82F8_BYTES).unwrap();
 	let original = previous["tools"]
 		.as_array()
 		.unwrap()
@@ -269,6 +273,93 @@ fn current_catalog_adds_only_the_reviewed_declared_module_import() {
 	formats.retain(|format| format.as_str() != Some("module-workspace-json.v1"));
 	// Every other input, output, description and metadata field must be identical.
 	assert_eq!(restored, previous);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn current_catalog_adds_only_explicit_discovery_observation_keys() {
+	let previous: Value = serde_json::from_slice(RETAINED_82F8_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let original = previous["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|tool| tool["name"] == "hia_describe")
+		.unwrap();
+	let describe = restored["tools"]
+		.as_array_mut()
+		.unwrap()
+		.iter_mut()
+		.find(|tool| tool["name"] == "hia_describe")
+		.unwrap();
+	assert_eq!(
+		describe["description"],
+		json!(format!(
+			"{} Use a new observation_key for an explicit current observation; retry the same key with identical arguments to observe its original result. Omitting the key preserves legacy discovery replay.",
+			original["description"].as_str().unwrap()
+		))
+	);
+	describe["description"] = original["description"].clone();
+	let input = describe["inputSchema"]["properties"]
+		.as_object_mut()
+		.unwrap()
+		.remove("observation_key")
+		.unwrap();
+	assert_eq!(
+		input,
+		json!({
+			"type":"string", "pattern":"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+			"description":"One explicit read-only observation. ASCII identifier, 1-192 characters; no whitespace. Reuse only for an identical retry."
+		})
+	);
+	let output = describe["outputSchema"]["properties"]["result"]["properties"]
+		.as_object_mut()
+		.unwrap()
+		.remove("observation_key")
+		.unwrap();
+	assert_eq!(
+		output,
+		json!({
+			"type":"string", "pattern":"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+		})
+	);
+	// Required fields, all other tools and every legacy result branch stay exact.
+	assert_eq!(restored, previous);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_82f8_preserves_original_capabilities_without_observation_keys() {
+	let retained = ContractView::for_retained_owner(RETAINED_82F8_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.sha256(), RETAINED_82F8_SHA256);
+	assert_eq!(retained.catalog().tools.len(), 12);
+	assert!(retained.permits_typed_workspace_profiles());
+	assert!(retained.permits_complete_pipeline_profiles());
+	assert!(retained.permits_scalar_call_profiles());
+	assert!(retained.requires_native_selection_binding());
+	retained
+		.validate_input("hia_describe", &json!({"section":"manifest"}))
+		.unwrap();
+	let keyed = json!({"section":"manifest", "observation_key":"new-observation"});
+	ContractView::current()
+		.validate_input("hia_describe", &keyed)
+		.unwrap();
+	assert!(retained.validate_input("hia_describe", &keyed).is_err());
+	for format in ["core-workspace-json.v1", "module-workspace-json.v1"] {
+		retained
+			.validate_input(
+				"hia_candidate",
+				&json!({
+					"catalog_sha256":RETAINED_82F8_SHA256, "context":profile(),
+					"request_key":"original-import", "change":{
+						"kind":"import", "format":format, "source":reference()
+					}
+				}),
+			)
+			.unwrap();
+	}
+	assert!(ContractView::current().is_current());
 }
 
 #[cfg(not(hia_c703_native_contract))]
@@ -321,18 +412,29 @@ fn retained_28673_keeps_asm_v2_and_original_profiles_without_module_import() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn retained_28673_complete_owner_is_observation_only_and_keeps_all_bindings() {
+	assert_retained_complete_owner_is_observation_only(RETAINED_28673_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_82f8_complete_owner_is_observation_only_and_keeps_all_bindings() {
+	assert_retained_complete_owner_is_observation_only(RETAINED_82F8_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+fn assert_retained_complete_owner_is_observation_only(catalog: &str) {
 	use crate::mcp::hia_provider::{prepare_request, retained_tests::fixture_with_catalog};
 	use crate::mcp::hia_worker_release::WorkerReleaseSubject;
 	use std::path::Path;
 	let (config, owner) = fixture_with_catalog(
 		Path::new("/synthetic/controller"),
-		"original 28673 bytes",
-		RETAINED_28673_SHA256,
+		"original retained bytes",
+		catalog,
 	);
 	let contract = owner
 		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
 		.unwrap();
-	assert_eq!(contract.sha256(), RETAINED_28673_SHA256);
+	assert_eq!(contract.sha256(), catalog);
 	assert!(!contract.is_current());
 	assert!(owner.validate().is_err());
 	assert!(owner

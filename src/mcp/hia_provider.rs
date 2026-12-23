@@ -1052,6 +1052,14 @@ impl std::fmt::Display for TypedWorkspaceScopeError {
 
 impl std::error::Error for TypedWorkspaceScopeError {}
 
+fn is_typed_workspace_import(arguments: &Value) -> bool {
+	arguments["change"]["kind"] == "import"
+		&& matches!(
+			arguments["change"]["format"].as_str(),
+			Some("core-workspace-json.v1" | "module-workspace-json.v1")
+		)
+}
+
 /// Reject known out-of-scope Typed operations before constructing a worker
 /// request or durable owner. The other build/profile paths retain their admission.
 fn validate_typed_request_scope(
@@ -1073,10 +1081,7 @@ fn validate_typed_request_scope(
 				"HIA Typed workspace request does not admit execution or activation"
 			));
 		}
-		"hia_candidate"
-			if arguments["change"]["kind"] != "import"
-				|| arguments["change"]["format"] != "core-workspace-json.v1" =>
-		{
+		"hia_candidate" if !is_typed_workspace_import(arguments) => {
 			bail!(TypedWorkspaceScopeError(
 				"HIA Typed workspace request requires a canonical workspace import"
 			));
@@ -1218,14 +1223,7 @@ pub(super) fn prepare_request(
 		profile_sha256,
 		catalog_sha256: profile.catalog_sha256.clone(),
 	};
-	// Payload and profile are deliberately absent for keyed requests: an altered
-	// request with the same tool/key must collide in the durable owner. A slot
-	// observation also needs an explicit key so new keys obtain fresh snapshots.
-	let identity = match worker.arguments.get("request_key").and_then(Value::as_str) {
-		Some(key) => json!({"tool":tool,"key":key}),
-		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
-	};
-	let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
+	let key = request_owner_key(tool, &worker.arguments, &request_sha256)?;
 	let params = process_params(&profile, &worker, &transport_arguments_sha256, &key)?;
 	Ok(PreparedRequest {
 		params,
@@ -1479,6 +1477,48 @@ pub(crate) fn mutation_owner_key(tool: &str, arguments: &Value) -> Result<Option
 		.transpose()
 }
 
+/// An explicit discovery observation owns one immutable request, independently
+/// from mutation keys. Reuse observes that owner before any new installation.
+fn explicit_owner_key(tool: &str, arguments: &Value) -> Result<Option<String>> {
+	if tool != "hia_describe" {
+		return mutation_owner_key(tool, arguments);
+	}
+	let Some(value) = arguments.get("observation_key") else {
+		return Ok(None);
+	};
+	let key = value
+		.as_str()
+		.filter(|key| {
+			// Check every byte: some JSON Schema regex engines allow a trailing
+			// newline before `$`, while an owner identifier never permits it.
+			!key.is_empty()
+				&& key.len() <= 192
+				&& key.as_bytes()[0].is_ascii_alphanumeric()
+				&& key
+					.bytes()
+					.all(|byte| byte.is_ascii_alphanumeric() || b"_.:/-".contains(&byte))
+		})
+		.context("HIA discovery observation_key must be a 1-192 character ASCII identifier")?;
+	Ok(Some(format!(
+		"hia-agent-{}",
+		sha256(&canonical(&json!({"tool":tool,"observation_key":key}))?)
+	)))
+}
+
+fn request_owner_key(tool: &str, arguments: &Value, request_sha256: &str) -> Result<String> {
+	// Keyed requests omit payload/profile from the owner key so a changed body
+	// conflicts with the original owner. Unkeyed reads keep their prior identity.
+	if let Some(key) = explicit_owner_key(tool, arguments)? {
+		return Ok(key);
+	}
+	Ok(format!(
+		"hia-agent-{}",
+		sha256(&canonical(
+			&json!({"tool":tool,"readonly_request_sha256":request_sha256})
+		)?)
+	))
+}
+
 impl PreparedRequest {
 	pub(crate) fn validate_frozen(&self, tool: &str, original: &Value) -> Result<()> {
 		self.validate_frozen_with_contract(tool, original, ContractView::current())
@@ -1544,16 +1584,7 @@ impl PreparedRequest {
 		if canonical(&caller)? != canonical(&worker_arguments)? {
 			bail!("frozen HIA worker body differs from original transport arguments");
 		}
-		let identity = match self
-			.worker
-			.arguments
-			.get("request_key")
-			.and_then(Value::as_str)
-		{
-			Some(key) => json!({"tool":tool,"key":key}),
-			None => json!({"tool":tool,"readonly_request_sha256":self.worker.request_sha256}),
-		};
-		let key = format!("hia-agent-{}", sha256(&canonical(&identity)?));
+		let key = request_owner_key(tool, &self.worker.arguments, &self.worker.request_sha256)?;
 		let expected = process_params(
 			&self.profile,
 			&self.worker,
@@ -2153,12 +2184,14 @@ fn validate_result_bindings_with_contract(
 	if tool == "hia_describe" && result["catalog_sha256"] != profile.catalog_sha256 {
 		bail!("HIA discovery changed the admitted catalog identity");
 	}
+	if tool == "hia_describe" && result.get("observation_key") != arguments.get("observation_key") {
+		bail!("HIA discovery changed its explicit observation key");
+	}
 	if tool == "hia_resource_read" && result["artifact"]["uri"] != arguments["uri"] {
 		bail!("HIA resource result changed its exact issued URI");
 	}
 	if tool == "hia_candidate" {
-		let workspace_import = arguments["change"]["kind"] == "import"
-			&& arguments["change"]["format"] == "core-workspace-json.v1";
+		let workspace_import = is_typed_workspace_import(arguments);
 		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
 			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
 		}
@@ -2555,9 +2588,9 @@ async fn execute_selected(
 	mutation_lock: Option<std::sync::Arc<super::runtime::hia_release_owner::OwnerLock>>,
 ) -> Result<Value> {
 	use super::runtime::hia_release_owner::{self, Admission, Authority};
-	// A complete existing mutation binding was already checked by execute().
+	// A complete existing explicit binding was already checked by execute().
 	// Only a previously unbound request may read the operator's new manifest.
-	if let Some(key) = mutation_owner_key(tool, &arguments)? {
+	if let Some(key) = explicit_owner_key(tool, &arguments)? {
 		if super::runtime::jobs::hia_owner_present_any_host(&key).await? {
 			bail!("an original HIA owner predates the complete release binding; retain that original job and key, not a replacement release");
 		}
@@ -2609,16 +2642,16 @@ async fn execute_selected(
 	}
 }
 
-/// A selected mutation first consults its durable original owner. A new
-/// operator manifest cannot change the old stdin, profile, host or effect.
+/// A keyed request first consults its durable original owner. A new operator
+/// manifest cannot change the old stdin, profile, host, effect or observation.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
 	let config = runtime_config()?;
 	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
 	});
-	let mutation = mutation_owner_key(tool, &arguments)?;
+	let explicit = explicit_owner_key(tool, &arguments)?;
 	let mut held = None;
-	if let Some(key) = mutation {
+	if let Some(key) = explicit {
 		held = super::runtime::hia_release_owner::acquire(&key, selected).await?;
 		if let Some(lock) = &held {
 			if let Some(owner) = lock.read().await? {

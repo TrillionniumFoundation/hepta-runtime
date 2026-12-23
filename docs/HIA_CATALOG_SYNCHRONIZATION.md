@@ -6,12 +6,15 @@ matching list of tool names is insufficient: an input enum, result schema,
 description, or metadata change changes the raw catalog identity used by both
 process boundaries.
 
-The current default wire contract retains `hia-asm.v2` and adds
-`module-workspace-json.v1` to the closed import-format list in `hia_candidate`.
+The current default wire contract retains `hia-asm.v2` and
+`module-workspace-json.v1` in the closed import-format list in `hia_candidate`.
 The module form requires an explicitly selected Typed workspace producer; the
-other producers still reject workspace imports. The exact default catalog
-SHA-256 is
-`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
+other producers still reject workspace imports. `hia_describe` adds an optional
+`observation_key` for one explicit read-only observation. Exact retries retain
+the original result; changing arguments under that key conflicts with the
+original owner. Completed results echo the key, while unkeyed discovery keeps
+its existing request and result shape. The exact default catalog SHA-256 is
+`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
 The existing runtime and worker digest checks remain mandatory.
 
 ## Check an exact source pair
@@ -68,16 +71,28 @@ A deliberate catalog transition must also review its existing worker
 configuration pins, installation identity, live MCP integration, and retained
 owner compatibility. The generator does not silently rewrite those independent
 assertions. Current examples and the scalar-call integration driver must bind
-the exact new default catalog. Rust tests keep the module format outside the
-C703 contract. Python controls check the complete ordered five-format list and
-the two exact description changes, then undo only those changes to recover all
+the exact new default catalog. Rust tests keep the module format and discovery
+observation key outside the C703 contract. The current transition checks both
+optional key fields and the exact discovery description, then removes only
+those changes to recover all 451,319 bytes of the retained `82f8` catalog.
+The earlier module transition remains checked against that original successor:
+its complete ordered five-format list and two description changes recover all
 451,075 predecessor bytes and their original SHA-256. Removing the earlier
 `hia-asm.v2` addition still recovers the complete older catalog. A later change
 must update these controls deliberately.
 
 ## Preserve earlier owners and the explicit C703 build
 
-The 451,075-byte previous default catalog is retained unchanged as
+The 451,319-byte previous default catalog is retained unchanged as
+`src/mcp/hia_tool_catalog_retained_82f8_v1.json`, SHA-256
+`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
+Only complete existing owners can select its private validation view. It keeps
+the original declared-module input and Typed, complete-source and scalar-call
+capabilities. Its discovery shape does not gain `observation_key`, and it cannot
+admit new work or select another producer. The explicit C703 build rejects this
+default-family observation view.
+
+The earlier 451,075-byte default catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_28673_v1.json`, SHA-256
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
 Its private validation view is selected only from a complete existing owner
