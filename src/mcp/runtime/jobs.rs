@@ -4581,8 +4581,13 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	// particular, do not use start_job's optional launch reconciliation path.
 	// Honor only the existing selected observation transport. Its failure stays
 	// unknown; start/reuse reconciliation still uses its original direct path.
-	let status =
-		read_reuse_status(&existing, false, &mut guard, status_observation(&existing, 0)).await;
+	let status = read_reuse_status(
+		&existing,
+		false,
+		&mut guard,
+		status_observation(&existing, 0),
+	)
+	.await;
 	Ok(Some(serde_json::to_string_pretty(&json!({
 		"observation_only": true,
 		"reused": true,

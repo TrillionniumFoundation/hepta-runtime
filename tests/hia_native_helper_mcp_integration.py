@@ -2089,6 +2089,27 @@ def validate_native_assembly_positions(index, pages, mapping):
     return actual
 
 
+
+def read_native_assembly_example(session, described):
+    """Read only the exact issued JSON example from the mixed resource list."""
+    manifest = session.manifest
+    resources = manifest.get("resources") if type(manifest) is dict else None
+    reference = resources.get("examples") if type(resources) is dict else None
+    require(type(reference) is dict and set(reference) == {"id", "sha256", "uri"}
+            and all(type(reference[key]) is str and reference[key] for key in ("id", "sha256", "uri"))
+            and re.fullmatch("[0-9a-f]{64}", reference["sha256"]) is not None
+            and reference["uri"].startswith("hia://"),
+            "native assembly manifest did not issue one exact example reference")
+    announced = described.get("resources") if type(described) is dict else None
+    require(type(announced) is list and sum(item == reference for item in announced) == 1,
+            "native assembly describe must announce its exact issued example once")
+    reference = copy.deepcopy(reference)
+    document = session.read_json(reference)
+    require(type(document) is dict and document.get("schema") == "hepta.hia.agent.examples.v1",
+            "issued native assembly example has another schema")
+    return reference, document
+
+
 def native_assembly_mcp_scene(session, component, renderer_component=None):
     """Read actual MCP Core/maps against the independently hosted syntax oracle."""
     from hepta.hia_agent_assembly import assemble_program_with_map, render_assembly
@@ -2106,11 +2127,7 @@ def native_assembly_mcp_scene(session, component, renderer_component=None):
     if renderer_component is not None:
         described = session.client.result("hia_describe", {"section": "examples"})
         describe_record = copy.deepcopy(session.client.records[-1])
-        examples = [(reference, session.read_json(reference)) for reference in described["resources"]]
-        examples = [(reference, value) for reference, value in examples
-                    if type(value) is dict and value.get("schema") == "hepta.hia.agent.examples.v1"]
-        require(len(examples) == 1, "ordinary MCP did not retain one original assembly example")
-        reference, example = examples[0]
+        reference, example = read_native_assembly_example(session, described)
         expected = verify_program(example["core"])
         presentation = validate_native_assembly_rendered_example(example,
             expected_core=expected.canonical_bytes, expected_text=render_assembly(expected))

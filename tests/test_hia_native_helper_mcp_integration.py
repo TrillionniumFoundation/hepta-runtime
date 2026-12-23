@@ -4305,6 +4305,130 @@ class NativeAssemblyRendererControls(unittest.TestCase):
         self.assertIn("78dc7aff54ffa76d677ab5e316795b448fb1d78f", retained)
 
 
+
+
+class NativeAssemblyExampleResourceControls(unittest.TestCase):
+    """Model discovery reads only; no frontend, verifier, process or native call."""
+
+    def fixture(self):
+        expected = {"schema": "hepta.hia.agent.examples.v1",
+            "core": {"model_custody_only": True}, "assembly": "model canonical assembly\n"}
+        contents = {
+            "examples": integration.encoded(expected),
+            "verification_examples": integration.encoded({"schema": "verification-model"}),
+            "assembly_workspace_authoring": integration.encoded({
+                "schema": "hepta.hia.agent.assembly-workspace-authoring.v1"}),
+            "installed_word64_workspace_guide": b"# Installed Word64 workspace through ordinary MCP\n",
+            "other_examples": integration.encoded({
+                "schema": "hepta.hia.agent.examples.v1", "core": {"foreign": True}, "assembly": "foreign"}),
+        }
+        references = {name: {"id": "model-" + name, "sha256": sha256(raw).hexdigest(),
+                            "uri": "hia://artifacts/model-" + name}
+                      for name, raw in contents.items()}
+        reads = []
+        by_uri = {references[name]["uri"]: raw for name, raw in contents.items()}
+
+        def read_json(reference):
+            reads.append(copy.deepcopy(reference))
+            return json.loads(by_uri[reference["uri"]])
+
+        session = SimpleNamespace(
+            manifest={"resources": {"examples": copy.deepcopy(references["examples"])}},
+            read_json=read_json)
+        described = {"resources": [copy.deepcopy(references[name]) for name in (
+            "verification_examples", "assembly_workspace_authoring",
+            "installed_word64_workspace_guide", "other_examples", "examples")]}
+        return session, described, references, reads, expected
+
+    def test_exact_issued_example_is_read_once_among_JSON_and_Markdown_resources(self):
+        for reverse in (False, True):
+            session, described, references, reads, expected = self.fixture()
+            if reverse:
+                described["resources"].reverse()
+            before = copy.deepcopy(described)
+            reference, document = integration.read_native_assembly_example(session, described)
+            self.assertEqual(reference, references["examples"])
+            self.assertEqual(document, expected)
+            self.assertEqual(reads, [references["examples"]])
+            self.assertEqual(described, before)
+            self.assertIsNot(reference, session.manifest["resources"]["examples"])
+
+    def test_missing_or_malformed_manifest_reference_is_refused_before_any_read(self):
+        invalid = [None, {}, {"resources": {}}, {"resources": {"examples": None}},
+                   {"resources": {"examples": "not-an-issued-ref"}}]
+        session, _described, references, _reads, _expected = self.fixture()
+        for field, value in (("id", ""), ("sha256", "not-a-digest"),
+                             ("uri", "file:///unissued"), ("extra", "authority")):
+            changed = copy.deepcopy(references["examples"])
+            changed[field] = value
+            invalid.append({"resources": {"examples": changed}})
+        for manifest in invalid:
+            session, described, _references, reads, _expected = self.fixture()
+            session.manifest = manifest
+            with self.subTest(manifest=manifest), self.assertRaises(RuntimeError):
+                integration.read_native_assembly_example(session, described)
+            self.assertEqual(reads, [])
+
+    def test_missing_duplicate_or_foreign_described_reference_never_falls_back(self):
+        for change in ("missing", "duplicate", "foreign-id", "foreign-hash", "foreign-uri",
+                       "tuple-list", "missing-list"):
+            session, described, references, reads, _expected = self.fixture()
+            if change == "missing":
+                described["resources"] = described["resources"][:-1]
+            elif change == "duplicate":
+                described["resources"].append(copy.deepcopy(references["examples"]))
+            elif change.startswith("foreign-"):
+                field = change.split("-", 1)[1]
+                described["resources"][-1][{"hash": "sha256"}.get(field, field)] = (
+                    "f" * 64 if field == "hash" else "foreign")
+            elif change == "tuple-list":
+                described["resources"] = tuple(described["resources"])
+            else:
+                described = {}
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                integration.read_native_assembly_example(session, described)
+            self.assertEqual(reads, [])
+
+    def test_malformed_selected_JSON_is_not_skipped_for_another_example(self):
+        session, described, references, _reads, _expected = self.fixture()
+        error = json.JSONDecodeError("selected original is malformed", "#", 0)
+        session.read_json = mock.Mock(side_effect=error)
+        with self.assertRaises(json.JSONDecodeError) as caught:
+            integration.read_native_assembly_example(session, described)
+        self.assertIs(caught.exception, error)
+        session.read_json.assert_called_once_with(references["examples"])
+
+    def test_selected_document_with_wrong_schema_is_not_replaced_by_a_decoy(self):
+        for document in (None, [], {"schema": "foreign-example"},
+                         {"schema": "hepta.hia.agent.assembly-workspace-authoring.v1"}):
+            session, described, references, _reads, _expected = self.fixture()
+            session.read_json = mock.Mock(return_value=document)
+            with self.subTest(document=document), self.assertRaisesRegex(RuntimeError, "another schema"):
+                integration.read_native_assembly_example(session, described)
+            session.read_json.assert_called_once_with(references["examples"])
+
+    def test_actual_scene_uses_the_bound_reader_before_original_Core_and_renderer_checks(self):
+        source = Path(integration.__file__).read_text(encoding="utf-8")
+        tree = ast.parse(source)
+        scene = next(node for node in tree.body
+                     if isinstance(node, ast.FunctionDef) and node.name == "native_assembly_mcp_scene")
+        calls = [node for node in ast.walk(scene) if isinstance(node, ast.Call)]
+        selected = [node for node in calls if isinstance(node.func, ast.Name)
+                    and node.func.id == "read_native_assembly_example"]
+        self.assertEqual(len(selected), 1)
+        self.assertEqual([ast.dump(arg) for arg in selected[0].args],
+                         [ast.dump(ast.Name(id=name, ctx=ast.Load())) for name in ("session", "described")])
+        self.assertEqual(selected[0].keywords, [])
+        for name in ("verify_program", "validate_native_assembly_rendered_example"):
+            checked = [node for node in calls if isinstance(node.func, ast.Name) and node.func.id == name]
+            self.assertEqual(len(checked), 1)
+            self.assertLess(selected[0].lineno, checked[0].lineno)
+        self.assertFalse(any(isinstance(node, ast.ListComp)
+            and any(isinstance(item, ast.Subscript)
+                    and isinstance(item.value, ast.Name) and item.value.id == "described"
+                    for item in ast.walk(node)) for node in ast.walk(scene)))
+
+
 class NativeAssemblyPositionAndRefusalControls(unittest.TestCase):
     def test_paged_map_retains_exact_expanded_origins_source_identity_and_spans(self):
         nodes = [{"kind": "expanded_value_definition", "path": "function/0/entry/0",

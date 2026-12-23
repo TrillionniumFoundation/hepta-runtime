@@ -202,7 +202,11 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 		assert_eq!(direct_rows.len(), 1);
 		let command = direct_rows[0]["argv"].as_array().unwrap().last().unwrap();
 		let command = command.as_str().unwrap().to_owned();
-		let input = direct_rows[0]["raw_utf8"].as_str().unwrap().as_bytes().to_vec();
+		let input = direct_rows[0]["raw_utf8"]
+			.as_str()
+			.unwrap()
+			.as_bytes()
+			.to_vec();
 		assert_eq!(
 			direct_rows[0]["request"],
 			json!({
@@ -246,7 +250,11 @@ print(json.dumps({"job_id": request["job_id"], "state": "running"}))
 		// result. No direct fallback, replacement owner or internal retry is allowed.
 		for response in [
 			Err(anyhow!("private pooled transport failure")),
-			Ok(captured(256, b"{}".to_vec(), b"private pooled stderr".to_vec())),
+			Ok(captured(
+				256,
+				b"{}".to_vec(),
+				b"private pooled stderr".to_vec(),
+			)),
 			Ok(captured(0, b"{".to_vec(), Vec::new())),
 		] {
 			let failed = pooled(request(), &mut receiver, &command, &input, response).await;

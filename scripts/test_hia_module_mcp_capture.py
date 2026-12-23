@@ -2181,6 +2181,25 @@ class OwnedAdoptedKernelControls(unittest.TestCase):
             cleanup=cleanup, cleanup_pin=cleanup_pin, ledger=ledger, pin=pin,
             role_values=role_values, role_pins=role_pins, terminal=terminal)
 
+    @contextmanager
+    def mutable_custody_fixture(self, path):
+        """Edit only an inert test original, then restore its production mode."""
+        path = Path(path)
+        before = path.lstat()
+        self.assertTrue(stat.S_ISREG(before.st_mode))
+        self.assertEqual(before.st_uid, os.geteuid())
+        self.assertEqual(before.st_nlink, 1)
+        self.assertEqual(stat.S_IMODE(before.st_mode), 0o400)
+        path.chmod(0o600)
+        try:
+            yield path
+        finally:
+            path.chmod(0o400)
+            after = path.lstat()
+            self.assertEqual((after.st_dev, after.st_ino, after.st_uid, after.st_gid, after.st_nlink),
+                             (before.st_dev, before.st_ino, before.st_uid, before.st_gid, before.st_nlink))
+            self.assertEqual(stat.S_IMODE(after.st_mode), 0o400)
+
     def test_readmission_uses_the_complete_original_ledger_pin(self):
         with self.observation() as value:
             cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
@@ -2243,7 +2262,7 @@ class OwnedAdoptedKernelControls(unittest.TestCase):
                 if corruption in {"oversize_actual", "role_oversize_actual"}:
                     target = root / ("adopted-reaps.json" if corruption == "oversize_actual"
                                      else "core_worker/terminal.json")
-                    with target.open("r+b") as stream:
+                    with self.mutable_custody_fixture(target), target.open("r+b") as stream:
                         stream.truncate((64 << 20) + 1)  # Sparse; never read a large payload.
                     oversized = (target.stat().st_dev, target.stat().st_ino)
                     original_read = os.read
@@ -2256,7 +2275,8 @@ class OwnedAdoptedKernelControls(unittest.TestCase):
                         cap._owned_read_adopted(root, request, request_pin, terminal, current.cleanup)
                     continue
                 if corruption == "bytes":
-                    (root / "adopted-reaps.json").write_bytes(cap.wire({**ledger, "records": []}))
+                    with self.mutable_custody_fixture(root / "adopted-reaps.json") as path:
+                        path.write_bytes(cap.wire({**ledger, "records": []}))
                 elif corruption == "missing_custody":
                     del terminal["adopted_error"]
                 elif corruption == "failed_custody":
@@ -2304,8 +2324,9 @@ class OwnedAdoptedKernelControls(unittest.TestCase):
                     else:
                         self.assertEqual(corruption, "role_noncanonical")
                     path = root / role / "terminal.json"
-                    path.write_bytes((json.dumps(result, sort_keys=True, indent=2).encode() + b"\n")
-                                     if corruption == "role_noncanonical" else cap.wire(result))
+                    with self.mutable_custody_fixture(path):
+                        path.write_bytes((json.dumps(result, sort_keys=True, indent=2).encode() + b"\n")
+                                         if corruption == "role_noncanonical" else cap.wire(result))
                     # Recompute the real file pin, so schema/lineage refusal
                     # cannot pass merely because a stale digest was supplied.
                     _, terminal["roles"][role] = cap._owned_file(path, 64 << 20)
@@ -2330,10 +2351,12 @@ class OwnedAdoptedKernelControls(unittest.TestCase):
                 else:
                     current.terminal["roles"]["core_worker"] = {
                         **current.terminal["roles"]["core_worker"], "bytes": (64 << 20) + 1}
-                (current.root / "request.json").write_bytes(cap.wire(current.request))
+                with self.mutable_custody_fixture(current.root / "request.json") as path:
+                    path.write_bytes(cap.wire(current.request))
                 _, current.request_pin = cap._owned_file(current.root / "request.json", 64 << 20)
                 current.terminal["request_sha256"] = current.request_pin["sha256"]
-                (current.root / "terminal.json").write_bytes(cap.wire(current.terminal))
+                with self.mutable_custody_fixture(current.root / "terminal.json") as path:
+                    path.write_bytes(cap.wire(current.terminal))
                 allowed = [current.root / name for name in ("terminal.json", "request.json", "cleanup.json")]
                 original_file, opened = cap._owned_file, []
                 def closed_file(path, *args, **kwargs):

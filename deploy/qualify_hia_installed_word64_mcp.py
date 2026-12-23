@@ -1369,9 +1369,20 @@ class Qualification:
         request = copy.deepcopy(subject["arguments"])
         request["request_key"], request["backend_profile"]["sha256"] = session.key("stale-backend"), "0" * 64
         reject("stale-backend", "hia_emit", request, "E_HIA_PROFILE_STALE")
-        for claim in ("encoding_check", "lowering_refinement", "behavior_equivalence"):
-            reject(claim, "hia_verify", session.arguments(candidate=subject["candidate"], base_program=None,
-                validation_profile=session.profiles["validation"], subject={"kind": "core"}, claims=[claim]),
+        # Reach the selected profile's refusal with catalog-valid, already issued subjects.
+        for claim, base_program, verification_subject in (
+            ("encoding_check", None, {"kind": "native_artifact",
+                "backend_profile": session.profiles["backend"],
+                "native_artifact": subject["emitted"]["native_artifact"],
+                "build_receipt": subject["emitted"]["build_receipt"]}),
+            ("lowering_refinement", None, {"kind": "canonical_lowering",
+                "backend_profile": session.profiles["backend"],
+                "lowering_profile": session.profiles["lowering"]}),
+            ("behavior_equivalence", subject["candidate"], {"kind": "core"}),
+        ):
+            reject(claim, "hia_verify", session.arguments(candidate=subject["candidate"],
+                base_program=base_program, validation_profile=session.profiles["validation"],
+                subject=verification_subject, claims=[claim]),
                 "E_HIA_WORD64_WORKSPACE_PROFILE")
         reject("base-program", "hia_verify", session.arguments(
             candidate=subject["candidate"], base_program=subject["candidate"],

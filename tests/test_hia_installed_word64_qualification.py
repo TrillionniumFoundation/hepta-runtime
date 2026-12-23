@@ -604,6 +604,7 @@ class ActualRefusalSchemaControls(unittest.TestCase):
 
     def test_all_fifteen_refusals_use_real_catalog_valid_requests_and_exact_error_classes(self):
         controller = self.fixture()
+        before = copy.deepcopy((controller.subject, controller.session.profiles))
         gate.Qualification.refuse_requests(controller)
         self.assertEqual(len(controller.client.records), 15)
         self.assertEqual(len(controller.report["refusals"]), 15)
@@ -611,6 +612,57 @@ class ActualRefusalSchemaControls(unittest.TestCase):
         self.assertEqual(controller.report["checks"], {
             "unsupported_format_output_backend_claims_and_execution_refused": True,
             "adoption_rollback_and_slot_access_refused_before_effects": True})
+        self.assertEqual(list(controller.report["refusals"]), [
+            "object", "shared", "missing-core-receipt", "non-workspace-format",
+            "unissued-backend", "stale-backend", "encoding_check", "lowering_refinement",
+            "behavior_equivalence", "base-program", "machine-plan", "target-execution",
+            "hia_slot_status", "hia_rollback", "hia_adopt"])
+        records = controller.client.records[6:9]
+        self.assertEqual([record["tool"] for record in records], ["hia_verify"] * 3)
+        self.assertEqual([record["arguments"]["claims"] for record in records], [
+            ["encoding_check"], ["lowering_refinement"], ["behavior_equivalence"]])
+        expected = [
+            (None, {"kind": "native_artifact", "backend_profile": controller.session.profiles["backend"],
+                "native_artifact": controller.subject["emitted"]["native_artifact"],
+                "build_receipt": controller.subject["emitted"]["build_receipt"]}),
+            (None, {"kind": "canonical_lowering", "backend_profile": controller.session.profiles["backend"],
+                "lowering_profile": controller.session.profiles["lowering"]}),
+            (controller.subject["candidate"], {"kind": "core"}),
+        ]
+        for record, (base_program, verification_subject) in zip(records, expected):
+            arguments = record["arguments"]
+            self.assertEqual(arguments["candidate"], controller.subject["candidate"])
+            self.assertEqual(arguments["validation_profile"], controller.session.profiles["validation"])
+            self.assertEqual(arguments["base_program"], base_program)
+            self.assertEqual(arguments["subject"], verification_subject)
+        self.assertEqual((controller.subject, controller.session.profiles), before)
+
+    def test_claim_subject_or_base_drift_is_refused_by_real_schema_before_recording(self):
+        from jsonschema.exceptions import ValidationError
+        controller = self.fixture()
+        gate.Qualification.refuse_requests(controller)
+        requests = {record["arguments"]["claims"][0]: record["arguments"]
+            for record in controller.client.records[6:9]}
+        mutations = (
+            ("encoding-core-subject", "encoding_check", lambda value: value.update(subject={"kind": "core"})),
+            ("encoding-missing-native", "encoding_check", lambda value: value["subject"].pop("native_artifact")),
+            ("encoding-missing-build", "encoding_check", lambda value: value["subject"].pop("build_receipt")),
+            ("lowering-core-subject", "lowering_refinement", lambda value: value.update(subject={"kind": "core"})),
+            ("lowering-missing-profile", "lowering_refinement", lambda value: value["subject"].pop("lowering_profile")),
+            ("equivalence-null-base", "behavior_equivalence", lambda value: value.update(base_program=None)),
+            ("equivalence-incomplete-base", "behavior_equivalence", lambda value: value.update(base_program={
+                "id": value["base_program"]["id"], "sha256": value["base_program"]["sha256"]})),
+        )
+        for label, claim, mutate in mutations:
+            request = copy.deepcopy(requests[claim])
+            mutate(request)
+            self.assertEqual(request["candidate"], controller.subject["candidate"])
+            fresh = self.fixture()
+            with self.subTest(label=label), self.assertRaises(ValidationError):
+                fresh.client.call("hia_verify", request, expected_status="rejected")
+            self.assertEqual(fresh.client.records, [])
+            fresh.keep.assert_not_called()
+            self.assertEqual(fresh.report["checks"], {})
 
     def test_an_unrelated_failure_cannot_count_as_the_required_refusal(self):
         controller = self.fixture(wrong_code=True)
