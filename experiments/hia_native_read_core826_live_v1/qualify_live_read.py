@@ -13,6 +13,7 @@ BINARY=b"\0HIA\xff"+bytes(range(64))
 DRIVER_FILES=("live_read_release_gate.py","live_read_capture.py","live_read_protocol.py","live_read_transport.py",
               "qualify_live_read.py","prepare_live_plan.py","run_owned_live_read.py",
               "retained_hia_selfhost_process_owner.py")
+def driver_paths():return {name:HERE/name for name in DRIVER_FILES}
 JOB_FILES={"request.json":4<<20,"stdin.bin":1<<19,"started.json":16384,"launch.json":16384,
  "child.json":4096,"worker-release-cgroup.json":16384,"worker-release-entry.json":16384,"native-read-process.json":65536,
  "exit.json":1<<20,"exit.witness.json":4096,"worker-terminal-success-custody.json":65536,"worker-terminal-success-retain.bin":256,
@@ -111,6 +112,9 @@ def admit_staging(local,config,profile,ledger):
     return staging
 
 class Qualification:
+    catalog=p.CATALOG
+    business_core=p.BUSINESS_SOURCE["core"]
+    def driver_paths(self):return driver_paths()
     def __init__(self,plan,output,deadline):
         self.plan,self.output,self.deadline=plan,Path(output),deadline
         self.counter=0;self.session=None;self.sessions=[];self.calls=[];self.local_raw={}
@@ -118,11 +122,12 @@ class Qualification:
                           "XDG_RUNTIME_DIR","DBUS_SESSION_BUS_ADDRESS") if k in os.environ}
         self.environment.update(PYTHONDONTWRITEBYTECODE="1",LANG="C",LC_ALL="C")
         self.driver_raw={}
-        p.require(set(plan["driver_sources"])==set(DRIVER_FILES),"complete fixed driver source set required")
+        paths=self.driver_paths()
+        p.require(set(plan["driver_sources"])==set(paths),"complete fixed driver source set required")
         folder=self.output/"captured-driver";folder.mkdir(mode=0o700)
-        for name in DRIVER_FILES:
+        for name,path in paths.items():
             row=plan["driver_sources"][name]
-            p.require(row["path"]==str(HERE/name),"driver origin differs")
+            p.require(row["path"]==str(path),"driver origin differs")
             self.driver_raw[name]=read_pinned(row,deadline,1<<20)
             transport.save(folder/name,self.driver_raw[name])
         for name,row in plan["local_inputs"].items():
@@ -131,17 +136,22 @@ class Qualification:
         self.config=p.decode(self.local_raw["config"]);self.subject=p.decode(self.local_raw["subject"])
         self.profile=p.decode(self.local_raw["profile"]);self.entry=p.decode(self.local_raw["entry"])
         self.ledger=p.decode(self.local_raw["ledger"]);self.artifacts=p.decode(self.local_raw["artifacts"])
-        p.require(self.config["hia_native_read"]==self.profile and self.config.get("hia_worker") is None
-          and self.profile["artifact_roots"]==[] and self.profile["limits"]==p.LIMITS
-          and self.profile["identity"]["catalog_sha256"]==p.CATALOG,"explicit current Read selection required")
-        p.require(self.config["hia_worker_terminal"]["profile"]==p.PROFILE,"success custody profile differs")
-        admit_staging(self.local_raw,self.config,self.profile,self.ledger)
+        self.admit_inputs()
         p.require(self.artifacts["payloads"]=={"text":p.pin(TEXT),"binary":p.pin(BINARY)},"original seed payloads differ")
         self.host=self.config["hosts"][self.profile["host"]]
         p.require(self.host["platform"]=="linux" and self.host["execution_mode"]=="operator",
                   "configured Linux operator host required")
         self.state=Path(self.config["state_dir"])
         self.observer=self.driver_raw["live_read_capture.py"].decode()
+    def admit_inputs(self):
+        p.require(self.config["hia_native_read"]==self.profile and self.config.get("hia_worker") is None
+          and self.profile["artifact_roots"]==[] and self.profile["limits"]==p.LIMITS
+          and self.profile["identity"]["catalog_sha256"]==p.CATALOG,"explicit current Read selection required")
+        p.require(self.config["hia_worker_terminal"]["profile"]==p.PROFILE,"success custody profile differs")
+        admit_staging(self.local_raw,self.config,self.profile,self.ledger)
+    def check_business_pair(self,raw):return p.check_business_pair(raw)
+    def check_owner(self,raw,job,tool,arguments):
+        return p.check_owner(raw,job,tool,arguments,self.config,self.local_raw["subject"],self.profile,self.entry)
     def recheck_local(self):
         for name,row in self.plan["local_inputs"].items():
             p.require(read_pinned(row,self.deadline,row.get("maximum",16<<20))==self.local_raw[name],"original local input changed")
@@ -210,7 +220,7 @@ class Qualification:
         if pending is not None:
             p.require(pending["job_id"]==owner["job_id"] and pending["host"]==self.profile["host"]
               and pending["request_sha256"]==owner["prepared"]["worker"]["request_sha256"],"pending original identity changed")
-        p.check_owner(record["raw"],job,tool,arguments,self.config,self.local_raw["subject"],self.profile,self.entry)
+        self.check_owner(record["raw"],job,tool,arguments)
         return self.capture_call(label,record["raw"],owner,job,response,replay)
     def capture_call(self,label,owner_raw,owner,job,response,replay):
         folder=self.output/label;folder.mkdir(mode=0o700)
@@ -278,7 +288,7 @@ class Qualification:
         if errors:raise p.Refusal("; ".join(errors))
 
 def runtime_gate(q):
-    p.check_business_pair(q.local_raw["runtime_pair_contract"])
+    q.check_business_pair(q.local_raw["runtime_pair_contract"])
     if "release_inputs" not in q.local_raw:
         rust=p.decode(q.local_raw["rust_report"])
         logs={feature:{stream:q.local_raw[feature+"-"+stream] for stream in ("stdout","stderr")}
@@ -288,7 +298,7 @@ def runtime_gate(q):
     selection=p.decode(q.local_raw["release_inputs"])
     material={k:q.local_raw["release-"+k] for k in selection["files"]}
     report,members=release_gate.admit(material)
-    p.require(report["build_pair_core"]==p.BUSINESS_SOURCE["core"],"actual release Core differs from business Core")
+    p.require(report["build_pair_core"]==q.business_core,"actual release Core differs from business Core")
     p.require(p.decode(q.local_raw["runtime_rows"])==report["source_rows"]
       and all(q.plan["runtime_source"][k]==report["runtime_source"][k] for k in ("tree","files","bytes"))
       and {k:q.plan["runtime_binary"][k] for k in ("bytes","sha256")}==report["runtime_binary"],
@@ -303,15 +313,20 @@ def run(plan,output):
     p.require(plan.get("business_core")==p.BUSINESS_SOURCE["core"]
       and {key:plan["helper_core"].get(key) for key in ("commit","tree")}==p.HELPER_CORE,
       "live plan business and helper source domains differ")
+    return run_selected(plan,output,Qualification,p.SCOPE,"hepta.native-read-current-live-qualification.v1")
+
+def run_selected(plan,output,qualification_type,scope,report_schema):
+    p.require(plan.get("scope")==scope and plan.get("qualification_seconds")==150
+      and plan.get("cleanup_seconds")==3,"closed selected live scope/budget")
     output=Path(p.absolute(str(output)));output.mkdir(mode=0o700,exist_ok=False)
     transport.save(output/"PLAN.json",p.wire(plan,True))
-    report={"schema":"hepta.native-read-current-live-qualification.v1","scope":p.SCOPE,"passed":False,
+    report={"schema":report_schema,"scope":scope,"passed":False,
             "live_started":False,"live_qualified":False,"failure":None,"cleanup_errors":[],
             "source_before":False,"source_after":False,"native_process_seconds":3,
             "process_wall_seconds":20,"cleanup_seconds":3,"qualification_seconds":150,**p.FALSE_SCOPE}
     started=time.monotonic();deadline=started+150;q=None;primary=None;before={}
     try:
-        q=Qualification(plan,output,deadline)
+        q=qualification_type(plan,output,deadline)
         report["runtime_gate"]=runtime_gate(q)
         q.recheck_local()
         for name,action in (("runtime",q.source_snapshot),("core",q.remote_sources),
@@ -326,14 +341,14 @@ def run(plan,output):
         textref=q.artifacts["references"]["text"];binaryref=q.artifacts["references"]["binary"]
         pages=[];cursor=None
         for index in range(3):
-            arguments={"catalog_sha256":p.CATALOG,"artifact":textref,"max_bytes":512}
+            arguments={"catalog_sha256":q.catalog,"artifact":textref,"max_bytes":512}
             if cursor is not None:arguments["cursor"]=cursor
             original=q.one_call("hia_read",arguments,"text-page-%d"%index)
             raw,cursor=p.check_response(original["response"],textref,TEXT[index*512:(index+1)*512])
             p.require((cursor is None)==(index==2),"original three page completion differs")
             pages.append(raw);q.replay(original,"text-page-%d-observe"%index)
         p.require(b"".join(pages)==TEXT,"complete text across original cursor pages differs")
-        original=q.one_call("hia_read",{"catalog_sha256":p.CATALOG,"artifact":binaryref,"max_bytes":512},"binary")
+        original=q.one_call("hia_read",{"catalog_sha256":q.catalog,"artifact":binaryref,"max_bytes":512},"binary")
         p.require(p.check_response(original["response"],binaryref,BINARY)[1] is None,"binary did not complete")
         q.replay(original,"binary-observe")
         resource=q.one_call("hia_resource_read",{"uri":textref["uri"],"max_bytes":65536},"resource")

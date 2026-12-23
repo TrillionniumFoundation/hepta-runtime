@@ -81,12 +81,18 @@ def finite_time(value):
     require(type(value) in (int,float) and math.isfinite(value) and value>=0,"finite monotonic timestamp")
     return value
 def check_business_pair(raw):
+    return check_business_pair_for_core(raw,BUSINESS_SOURCE["core"])
+
+def check_business_pair_for_core(raw,expected_core):
+    require(type(expected_core) is dict and set(expected_core)=={"commit","tree"}
+      and all(type(value) is str and re.fullmatch("[0-9a-f]{40}",value)
+              and value!="0"*40 for value in expected_core.values()),"closed selected Core Git pair required")
     value=decode(raw)
     require(value.get("schema")=="hepta.runtime.release-pair.v1"
       and value.get("profile")=="linux-x86_64-core-runtime.v1"
-      and value.get("core")=={"repository":"TrillionniumFoundation/Hepta",**BUSINESS_SOURCE["core"]},
-      "actual Runtime source contract does not select the complete 826 business Core")
-    return BUSINESS_SOURCE["core"]
+      and value.get("core")=={"repository":"TrillionniumFoundation/Hepta",**expected_core},
+      "actual Runtime source contract does not select the complete expected business Core")
+    return dict(expected_core)
 def command_completed(row):
     require(type(row) is dict and row.get("returncode")==row.get("expected_returncode")==0
        and all(row.get(k) is True for k in ("completed","child_reaped","echild_confirmed"))
@@ -176,6 +182,10 @@ def check_response(response,artifact,expected=None):
     return raw,cursor
 
 def check_owner(raw,job,tool,arguments,config,subject_raw,profile,entry):
+    return check_owner_for_catalog(raw,job,tool,arguments,config,subject_raw,profile,entry,CATALOG)
+
+def check_owner_for_catalog(raw,job,tool,arguments,config,subject_raw,profile,entry,expected_catalog):
+    digest(expected_catalog)
     owner=decode(raw)
     require(owner.get("schema")==OWNER_SCHEMA and owner.get("tool")==tool
       and wire(owner.get("transport_arguments"))==wire(arguments),"original owner body/version differs")
@@ -185,12 +195,12 @@ def check_owner(raw,job,tool,arguments,config,subject_raw,profile,entry):
     require(prepared["profile"]==profile and params["host"]==job["host"]==profile["host"]
       and capture["subject_json"].encode()==subject_raw and capture["subject_sha256"]==sha(subject_raw)
       and capture["profile_json"].encode()==wire(profile) and capture["entry_json"].encode()==wire(entry),"frozen subject/profile/entry differs")
-    require(profile["identity"]["catalog_sha256"]==CATALOG and profile["limits"]==LIMITS
+    require(profile["identity"]["catalog_sha256"]==expected_catalog and profile["limits"]==LIMITS
       and profile["artifact_roots"]==[],"non-current or unimplemented scope")
     require(params["executable"]==entry["argv"][0] and params["args"]==entry["argv"][1:]
       and params["stdin"].encode()==wire(worker,True) and params["timeout_seconds"]==20 and params["nice"]==0
       and params["cpu_quota_percent"]==100 and params["memory_max_bytes"]==2<<30,"frozen invocation/resource differs")
-    require(worker["tool"]==tool and worker["arguments"]==arguments and worker["catalog_sha256"]==CATALOG,"Worker request differs")
+    require(worker["tool"]==tool and worker["arguments"]==arguments and worker["catalog_sha256"]==expected_catalog,"Worker request differs")
     require(owner["manager_scope"]==job.get("manager_scope")==MANAGER_SCOPE
       and owner["terminal"]["selection"]["profile"]==PROFILE,"success owner scope differs")
     host=config["hosts"][profile["host"]]

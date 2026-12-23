@@ -8,7 +8,7 @@ import live_read_capture as capture
 import live_read_protocol as p
 import live_read_release_gate as release_gate
 import live_read_transport as transport
-from qualify_live_read import DRIVER_FILES, admit_staging
+from qualify_live_read import DRIVER_FILES, admit_staging, driver_paths
 CORE = {'root': '/home/qq/hia-core-native-subject-evidence-domains-author-a79e-r1/Core',
  'commit': '866105d23c472ea8ccff269909c90f1351b736a7',
  'tree': 'b97dbfbfb01586f4f04a688e28ddddf1a63dc7c5',
@@ -21,14 +21,21 @@ LOCAL={"config":"manager-success/staging-r1/runtime-config.json",
        "ledger":"evidence/selection-r1/ledger.json","entry":"evidence/selection-r1/entry.json",
        "artifacts":"evidence/preparation-r1/ARTIFACTS.json","core_rows":"CORE_SOURCE_ROWS.json"}
 def prepare(args):
+    return prepare_selected(args,None)
+
+def prepare_selected(args,context):
     deadline=time.monotonic()+60;captured={};raws={}
+    selected_core=CORE if context is None else context.core
+    business_core=p.BUSINESS_SOURCE["core"] if context is None else context.business_core
+    catalog=p.CATALOG if context is None else context.catalog
+    locations=LOCAL if context is None else context.local
     collection_path=p.absolute(args.collection)
     def keep(name,path,maximum=16<<20):
         raw,row=capture.read(p.absolute(str(path)),maximum,deadline)
         captured[name]={"path":row["path"],"maximum":maximum,**p.pin(raw)};raws[name]=raw
         return raw
     root=Path(p.absolute(args.inputs))
-    for name,path in LOCAL.items():keep(name,root/path)
+    for name,path in locations.items():keep(name,root/path,65536 if name=="evidence_domain" else 16<<20)
     binary,binrow=capture.read(args.binary,1<<30,deadline)
     p.require(len(binary)>=64 and binary[:6]==b"\x7fELF\x02\x01" and binary[18:20]==b"\x3e\0","actual Linux x86_64 ELF required")
     runtime={"path":binrow["path"],**p.pin(binary)}
@@ -43,7 +50,7 @@ def prepare(args):
             raw=keep("release-"+key,row["path"],1<<30 if key=="archive" else 64<<20)
             p.check_pin(raw,row);material[key]=raw
         admission,members=release_gate.admit(material)
-        p.require(admission["build_pair_core"]==p.BUSINESS_SOURCE["core"],"actual release Core differs from business Core")
+        p.require(admission["build_pair_core"]==business_core,"actual release Core differs from business Core")
         jobctl=keep("jobctl",args.jobctl,512<<20)
         jobrow=capture.read(args.jobctl,512<<20,deadline)[1]
         p.require(binary==members["hepta-runtime"] and jobctl==members["hepta-runtime-jobctl"]
@@ -78,18 +85,19 @@ def prepare(args):
     pairrows=[row for row in rows if row["path"]==pairpath]
     p.require(len(pairrows)==1 and pairrows[0]["bytes"]==len(pairraw)
       and pairrows[0]["blob"]==capture.git_blob(pairraw),"captured Runtime pair differs from complete Git source")
-    p.check_business_pair(pairraw)
+    p.check_business_pair_for_core(pairraw,business_core)
     if args.release_inputs is not None:
         expected={r["path"]:r["sha256"] for r in admission["source_sha_rows"]}
         p.require({r["path"]:r["sha256"] for r in before}==expected,"complete actual release source SHA differs")
     corerows=p.decode(raws["core_rows"])
-    p.require(len(corerows)==CORE["files"] and sum(r["bytes"] for r in corerows)==CORE["bytes"]
-      and capture.tree_hash(corerows)==CORE["tree"],"selected 866 helper Core identity differs")
+    p.require(len(corerows)==selected_core["files"] and sum(r["bytes"] for r in corerows)==selected_core["bytes"]
+      and capture.tree_hash(corerows)==selected_core["tree"],"complete selected helper Core identity differs")
     subject,profile,ledger,config=(p.decode(raws[k]) for k in ("subject","profile","ledger","config"))
     p.require(config["hia_native_read"]==profile and profile["identity"]==subject["identity"]
-      and profile["identity"]["catalog_sha256"]==p.CATALOG and profile["limits"]==p.LIMITS
+      and profile["identity"]["catalog_sha256"]==catalog and profile["limits"]==p.LIMITS
       and config["hia_worker_terminal"]["profile"]==p.PROFILE,"explicit current-catalog success profile differs")
-    admit_staging(raws, config, profile, ledger)
+    if context is None:admit_staging(raws, config, profile, ledger)
+    else:context.admit(raws,config,profile,ledger)
     for name in ("subject","ledger"):
         selected=profile["selection"][name]
         p.require(type(selected) is dict and set(selected)=={"path","sha256"}
@@ -97,8 +105,9 @@ def prepare(args):
     installed_root=p.absolute(subject["installation"]["root"])
     p.require(collection_path!=installed_root and not collection_path.startswith(installed_root+"/")
       and not installed_root.startswith(collection_path+"/"),"collection must be external to the installed tree")
-    p.require(ledger["schema"]=="hepta.hia.installed-release-ledger-helper-config.v2" and len(ledger["modules"])==9,
-              "explicit nine-module v2 journal required")
+    ledger_schema="hepta.hia.installed-release-ledger-helper-config.v2" if context is None else context.ledger_schema
+    p.require(ledger["schema"]==ledger_schema and len(ledger["modules"])==9,
+              "explicit selected nine-module journal required")
     remote={}
     def add(row,maximum=16<<20,retain=False,expected=None):
         path=p.absolute(row["path"]);p.digest(row["sha256"])
@@ -108,6 +117,7 @@ def prepare(args):
         remote[path]=item
     add({**profile["selection"]["subject"],**p.pin(raws["subject"])},1<<20)
     add({**profile["selection"]["ledger"],**p.pin(raws["ledger"])},1<<20)
+    if context is not None:add(context.evidence_domain,65536)
     add({"path":collection_path,**{key:subject["collection"][key] for key in ("bytes","sha256")}},64<<20)
     for key in ("capsule","native_identity"):add(subject[key])
     for key in ("installation","capsule","ordinary_read"):add(subject["evidence"][key]["report"],4<<20)
@@ -120,13 +130,16 @@ def prepare(args):
         p.require(type(manifest.get(key)) is dict,"complete fixed success author material "+key+" missing")
         add(manifest[key],2<<20)
     drivers={}
-    for name in DRIVER_FILES:
-        raw,row=capture.read(HERE/name,1<<20,deadline)
+    paths=driver_paths() if context is None else context.driver_paths()
+    for name,path in paths.items():
+        raw,row=capture.read(path,1<<20,deadline)
         drivers[name]={"path":row["path"],**p.pin(raw)}
-    plan={"schema":"hepta.native-read.current-live-plan.v1","scope":p.SCOPE,
+    plan={"schema":"hepta.native-read.current-live-plan.v1" if context is None else context.schema,
+       "scope":p.SCOPE if context is None else context.scope,
        "qualification_seconds":150,"cleanup_seconds":3,"runtime_binary":runtime,"runtime_source":info,
-       "business_core":p.BUSINESS_SOURCE["core"],"helper_core":CORE,"local_inputs":captured,"remote_inputs":[remote[k] for k in sorted(remote)],
+       "business_core":business_core,"helper_core":selected_core,"local_inputs":captured,"remote_inputs":[remote[k] for k in sorted(remote)],
        "driver_sources":drivers,"runtime_gate":gate,"source_controls_do_not_authorize_live":True,**p.FALSE_SCOPE}
+    if context is not None:plan["evidence_domain"]=dict(context.evidence_domain)
     transport.save(args.output,p.wire(plan,True))
     return {"path":args.output,**p.pin(p.wire(plan,True)),"runtime_binary_executed":False,"live_qualified":False}
 def main():

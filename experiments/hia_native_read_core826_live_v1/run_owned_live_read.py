@@ -6,7 +6,7 @@ HERE=Path(__file__).absolute().parent;sys.path.insert(0,str(HERE))
 import live_read_capture as capture
 import live_read_protocol as p
 import live_read_transport as transport
-from qualify_live_read import DRIVER_FILES,read_pinned
+from qualify_live_read import DRIVER_FILES,read_pinned,driver_paths
 OWNER_SHA="1c507ab9a1b67f80aecba5690c4057d6b19100cfd0e83e1681cf4add63b673eb"
 def completed_owner(result):
     cleanup=result.get("cleanup",{})
@@ -20,24 +20,30 @@ def completed_owner(result):
       and cleanup.get("deadline_exceeded") is False and cleanup.get("errors")==[]
       and cleanup.get("remaining_direct_children")==[],"original 150/3 owner/reap incomplete")
 def run(args):
+    return run_selected(args,driver_paths(),HERE/"qualify_live_read.py",p.SCOPE,
+        "hepta.native-read-live-owner.v1","hepta.native-read-current-live-qualification.v1")
+
+def run_selected(args,paths,qualifier,scope,report_schema,inner_schema,plan_validator=None):
     source_deadline=time.monotonic()+30
     plan_raw=read_pinned({"path":args.plan,"bytes":args.plan_bytes,"sha256":args.plan_sha256},source_deadline)
     plan=p.decode(plan_raw,canonical=True)
-    p.require(plan["scope"]==p.SCOPE and set(plan["driver_sources"])==set(DRIVER_FILES),"fixed live driver scope/source set")
+    if plan_validator is not None:plan_validator(plan)
+    p.require(plan["scope"]==scope and set(plan["driver_sources"])==set(paths),"fixed live driver scope/source set")
+    p.require(str(qualifier) in {str(path) for path in paths.values()},"selected qualifier outside fixed source set")
     originals={}
     for name,row in plan["driver_sources"].items():
-        p.require(row["path"]==str(HERE/name),"driver origin differs")
+        p.require(row["path"]==str(paths[name]),"driver origin differs")
         originals[name]=read_pinned(row,source_deadline,1<<20)
     p.require(p.sha(originals["retained_hia_selfhost_process_owner.py"])==OWNER_SHA,"original owner implementation changed")
     output=Path(p.absolute(args.output));output.mkdir(mode=0o700,exist_ok=False)
     owner_out=output/"outer-owner";owner_out.mkdir(mode=0o700)
     transport.save(output/"PLAN.json",plan_raw)
-    report={"schema":"hepta.native-read-live-owner.v1","scope":p.SCOPE,"passed":False,"failure":None,
+    report={"schema":report_schema,"scope":scope,"passed":False,"failure":None,
             "qualification_seconds":150,"cleanup_seconds":3,"source_after":False,"live_qualified":False,**p.FALSE_SCOPE}
     environment={k:os.environ[k] for k in ("PATH","HOME","USER","LOGNAME","SSH_AUTH_SOCK",
                  "XDG_RUNTIME_DIR","DBUS_SESSION_BUS_ADDRESS") if k in os.environ}
     environment.update(PYTHONDONTWRITEBYTECODE="1",LANG="C",LC_ALL="C")
-    command=[sys.executable,"-I","-B",str(HERE/"qualify_live_read.py"),"--plan",args.plan,
+    command=[sys.executable,"-I","-B",str(qualifier),"--plan",args.plan,
              "--plan-bytes",str(args.plan_bytes),"--plan-sha256",args.plan_sha256,"--output",str(output/"live")]
     primary=None
     try:
@@ -64,7 +70,8 @@ def run(args):
         report["original_streams"]={k:p.pin(read(k+".bin",8<<20)) for k in ("stdout","stderr")}
         inner_raw=capture.read(output/"live/REPORT.json",4<<20,time.monotonic()+3)[0]
         inner=p.decode(inner_raw,canonical=True)
-        p.require(inner["passed"] is True and inner["live_qualified"] is True
+        p.require(inner["schema"]==inner_schema and inner["scope"]==scope
+          and inner["passed"] is True and inner["live_qualified"] is True
           and all(inner[k]==v for k,v in p.FALSE_SCOPE.items()),"inner live qualification incomplete")
         report.update(inner_report=p.pin(inner_raw),live_qualified=True)
     except BaseException as error:
@@ -72,7 +79,7 @@ def run(args):
     finally:
         errors=[]
         for name,raw in originals.items():
-            try:p.require(capture.read(HERE/name,1<<20,time.monotonic()+3)[0]==raw,"original driver source changed")
+            try:p.require(capture.read(paths[name],1<<20,time.monotonic()+3)[0]==raw,"original driver source changed")
             except BaseException as error:errors.append(name+": "+repr(error))
         report["source_after"]=not errors;report["source_errors"]=errors
         report["passed"]=primary is None and not errors and report["live_qualified"]
