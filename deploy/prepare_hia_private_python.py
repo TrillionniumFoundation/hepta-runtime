@@ -869,8 +869,8 @@ CACHE_SCHEMA = "hepta.runtime.private-python-timestamp-pyc-derivation.v1"
 CACHE_MODE_SCHEMA = "hepta.runtime.private-python-cache-mode-derivation.v1"
 
 
-def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None):
-    """Read a specific protected private file without following a replacement."""
+def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None, file_fd=None):
+    """Read a protected file; an explicit borrowed FD is rewound, never closed."""
     require(type(row) is dict and set(row) == {"kind", "identity", "bytes", "sha256"}
             and type(row["identity"]) is dict and set(row["identity"]) == set(FIELDS)
             and all(type(value) is int for value in row["identity"].values())
@@ -882,6 +882,8 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None)
             and row["identity"]["st_uid"] == os.getuid()
             and row["identity"]["st_nlink"] == 1,
             "cache input must be an owned protected bounded regular file")
+    require(file_fd is None or (parent is not None and type(file_fd) is int and file_fd >= 0),
+            "cache input borrowed file descriptor binding differs")
     own_parent = parent is None
     scope = None
     if own_parent:
@@ -896,10 +898,15 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None)
         parent.check()
     fd = None
     try:
-        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
-                     dir_fd=parent.fd)
+        fd = (os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                      dir_fd=parent.fd) if file_fd is None else file_fd)
         observed = os.fstat(fd)
         require(identity(observed) == row["identity"], "cache input changed before open")
+        if file_fd is not None:
+            require(stat.S_ISREG(observed.st_mode) and not os.get_inheritable(fd)
+                    and identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)) == row["identity"],
+                    "borrowed cache file path or descriptor changed")
+            os.lseek(fd, 0, os.SEEK_SET)
         raw = bytearray()
         while len(raw) <= row["bytes"]:
             deadline.remaining()
@@ -914,7 +921,7 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None)
         parent.check()
         return (bytes(raw), int(observed.st_mtime)) if with_timestamp else bytes(raw)
     finally:
-        if fd is not None:
+        if fd is not None and file_fd is None:
             os.close(fd)
         if own_parent:
             release_cache_parent(parent, scope)
@@ -1178,7 +1185,7 @@ def replace_timestamp_cache(path, before, derived, deadline):
                 "cache derivation changed an undeclared file property")
         row = {"kind": "file", "identity": after, "bytes": len(derived),
                "sha256": hashlib.sha256(derived).hexdigest()}
-        require(cache_bound_bytes(path, row, deadline, parent=parent) == derived, "cache derivation readback differs")
+        require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == derived, "cache derivation readback differs")
         parent.check()
         return original, row
     finally:
@@ -1204,7 +1211,7 @@ def retain_original_cache(path, raw, deadline):
     try:
         require(type(raw) is bytes and 16 <= len(raw) <= CACHE_FILE_LIMIT,
                 "original cache evidence is not bounded")
-        fd = os.open(path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+        fd = os.open(path.name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
                      0o600, dir_fd=parent.fd)
         view = memoryview(raw)
         while view:
@@ -1219,7 +1226,7 @@ def retain_original_cache(path, raw, deadline):
                 "original cache evidence path changed")
         row = {"kind": "file", "identity": observed, "bytes": len(raw),
                "sha256": hashlib.sha256(raw).hexdigest()}
-        require(cache_bound_bytes(path, row, deadline, parent=parent) == raw, "original cache evidence readback differs")
+        require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == raw, "original cache evidence readback differs")
         parent.check()
         return row
     finally:
@@ -1252,7 +1259,7 @@ def restrict_cache_mode(path, before, deadline):
                 and after == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
                 "private cache changed beyond execute-bit removal")
         row = {**before, "identity": after}
-        require(cache_bound_bytes(path, row, deadline, parent=parent) == original,
+        require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == original,
                 "cache bytes changed during mode restriction")
         parent.check()
         deadline.remaining()

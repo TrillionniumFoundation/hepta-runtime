@@ -1577,6 +1577,287 @@ print(json.dumps({"value": module.VALUE, "debug": module.DEBUG, "doc": module.__
             file_fstats=12, file_named_stats=6))
 
 
+    def test_borrowed_leaf_rewinds_full_reads_without_reopen_or_close(self):
+        self.fixture()
+        path = self.caches[0]
+        row = self.new[path.relative_to(self.destination).as_posix()]
+        parent = prepare.DirectoryBinding(path.parent)
+        self.addCleanup(parent.close)
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                     dir_fd=parent.fd)
+        self.addCleanup(os.close, fd)
+        os.lseek(fd, 7, os.SEEK_SET)
+        original_read, chunks = os.read, []
+        def read(selected, count):
+            raw = original_read(selected, count)
+            self.assertEqual(selected, fd)
+            chunks.append(raw)
+            return raw
+        with mock.patch.object(os, "open", wraps=os.open) as opened, \
+                mock.patch.object(os, "read", side_effect=read), \
+                mock.patch.object(parent, "check", wraps=parent.check) as checked:
+            one = prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent, file_fd=fd)
+            two, seconds = prepare.cache_bound_bytes(path, row, prepare.Deadline(),
+                parent=parent, file_fd=fd, with_timestamp=True)
+            opened.assert_not_called()
+            self.assertEqual(checked.call_count, 4)
+        self.assertEqual(one, two)
+        self.assertEqual(one, path.read_bytes())
+        self.assertEqual(b"".join(chunks), one + one)
+        self.assertEqual(seconds, int(path.stat().st_mtime))
+        self.assertEqual(os.lseek(fd, 0, os.SEEK_CUR), len(one))
+        self.assertEqual(prepare.identity(os.fstat(fd)), row["identity"])
+        self.assertIsNotNone(parent.fd)
+
+    def test_borrowed_leaf_rejects_invalid_foreign_closed_or_unowned_descriptor(self):
+        self.fixture()
+        path = self.caches[0]
+        row = self.new[path.relative_to(self.destination).as_posix()]
+        parent = prepare.DirectoryBinding(path.parent)
+        self.addCleanup(parent.close)
+        foreign = self.root / "foreign-cache.pyc"
+        foreign.write_bytes(path.read_bytes())
+        foreign.chmod(0o444)
+        other = os.open(foreign, os.O_RDONLY | os.O_CLOEXEC)
+        self.addCleanup(os.close, other)
+        closed = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+        os.close(closed)
+        cases = ((False, parent, ValueError), (-1, parent, ValueError),
+                 (object(), parent, ValueError), (other, None, ValueError),
+                 (other, parent, ValueError), (closed, parent, OSError))
+        for selected, directory, error in cases:
+            with self.subTest(selected_type=type(selected).__name__, parent=directory is not None), \
+                    mock.patch.object(os, "read") as read, mock.patch.object(os, "open") as opened:
+                with self.assertRaises(error):
+                    prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=directory, file_fd=selected)
+                read.assert_not_called()
+                opened.assert_not_called()
+        self.assertEqual(os.fstat(other).st_ino, foreign.stat().st_ino)
+        self.assertIsNotNone(parent.fd)
+
+    def test_borrowed_leaf_rejects_inheritable_and_nonregular_descriptors_before_read(self):
+        self.fixture()
+        path = self.caches[0]
+        row = self.new[path.relative_to(self.destination).as_posix()]
+        parent = prepare.DirectoryBinding(path.parent)
+        self.addCleanup(parent.close)
+        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+        self.addCleanup(os.close, fd)
+        os.set_inheritable(fd, True)
+        try:
+            with mock.patch.object(os, "read") as read:
+                with self.assertRaisesRegex(ValueError, "borrowed cache file path or descriptor"):
+                    prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent, file_fd=fd)
+                read.assert_not_called()
+        finally:
+            os.set_inheritable(fd, False)
+        pipe_in, pipe_out = os.pipe()
+        self.addCleanup(os.close, pipe_in)
+        self.addCleanup(os.close, pipe_out)
+        os.fchmod(pipe_in, 0o444)
+        fake = {"kind": "file", "identity": prepare.identity(os.fstat(pipe_in)),
+                "bytes": 0, "sha256": hashlib.sha256(b"").hexdigest()}
+        with mock.patch.object(os, "read") as read:
+            with self.assertRaisesRegex(ValueError, "borrowed cache file path or descriptor"):
+                prepare.cache_bound_bytes(path, fake, prepare.Deadline(), parent=parent, file_fd=pipe_in)
+            read.assert_not_called()
+        self.assertTrue(stat.S_ISFIFO(os.fstat(pipe_in).st_mode))
+
+    def test_borrowed_leaf_rejects_replaced_or_symlink_name_even_when_fd_identity_matches(self):
+        for symlink in (False, True):
+            with self.subTest(symlink=symlink):
+                directory = self.root / ("bound-name-" + str(symlink))
+                directory.mkdir(mode=0o700)
+                path = directory / "cache.pyc"
+                body = b"BOUND ORIGINAL FILE BODY\n"
+                path.write_bytes(body)
+                path.chmod(0o444)
+                directory.chmod(0o500)
+                parent = prepare.DirectoryBinding(directory)
+                self.addCleanup(parent.close)
+                fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+                self.addCleanup(os.close, fd)
+                directory.chmod(0o700)
+                moved = directory / "old-cache.pyc"
+                path.rename(moved)
+                if symlink:
+                    path.symlink_to(moved.name)
+                else:
+                    path.write_bytes(body)
+                    path.chmod(0o444)
+                directory.chmod(0o500)
+                row = {"kind": "file", "identity": prepare.identity(os.fstat(fd)),
+                       "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+                with mock.patch.object(os, "read") as read:
+                    with self.assertRaisesRegex(ValueError, "borrowed cache file path or descriptor"):
+                        prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent, file_fd=fd)
+                    read.assert_not_called()
+                self.assertEqual(os.fstat(fd).st_ino, moved.stat().st_ino)
+
+    def test_borrowed_leaf_preserves_full_hash_and_post_read_parent_rejection(self):
+        self.fixture()
+        path = self.caches[0]
+        row = self.new[path.relative_to(self.destination).as_posix()]
+        parent = prepare.DirectoryBinding(path.parent)
+        self.addCleanup(parent.close)
+        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+        self.addCleanup(os.close, fd)
+        wrong = copy.deepcopy(row)
+        wrong["sha256"] = "0" * 64
+        with self.assertRaisesRegex(ValueError, "cache input bytes or file identity changed"):
+            prepare.cache_bound_bytes(path, wrong, prepare.Deadline(), parent=parent, file_fd=fd)
+        original_read, replaced = os.read, []
+        def read(selected, count):
+            raw = original_read(selected, count)
+            if raw and not replaced:
+                path.parent.parent.chmod(0o700)
+                path.parent.rename(path.parent.with_name("moved-held-parent"))
+                path.parent.mkdir(mode=0o500)
+                replaced.append(True)
+            return raw
+        with mock.patch.object(os, "read", side_effect=read):
+            with self.assertRaisesRegex(ValueError, "directory object changed"):
+                prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent, file_fd=fd)
+        self.assertEqual(replaced, [True])
+        self.assertEqual(os.fstat(fd).st_ino, row["identity"]["st_ino"])
+
+    def test_borrowed_leaf_retains_expired_deadline_and_caller_ownership(self):
+        self.fixture()
+        path = self.caches[0]
+        row = self.new[path.relative_to(self.destination).as_posix()]
+        parent = prepare.DirectoryBinding(path.parent)
+        self.addCleanup(parent.close)
+        fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC)
+        self.addCleanup(os.close, fd)
+        deadline = prepare.Deadline()
+        deadline.started -= 121
+        with mock.patch.object(os, "read") as read:
+            with self.assertRaises(TimeoutError):
+                prepare.cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd)
+            read.assert_not_called()
+        self.assertEqual(os.fstat(fd).st_ino, row["identity"]["st_ino"])
+        self.assertIsNotNone(parent.fd)
+
+    def test_borrowed_leaf_mode_readback_failure_keeps_hold_and_closes_owner_fd(self):
+        self.executable_cache_fixture()
+        output = self.output()
+        original_read, failed = prepare.cache_bound_bytes, []
+        def refuse(path, row, deadline, **kwargs):
+            if kwargs.get("file_fd") is not None and path in self.caches:
+                failed.append(kwargs["file_fd"])
+                raise OSError("BORROWED_MODE_READBACK_UNKNOWN")
+            return original_read(path, row, deadline, **kwargs)
+        with mock.patch.object(prepare, "cache_bound_bytes", side_effect=refuse), \
+                mock.patch.object(prepare.subprocess, "run") as child:
+            with self.assertRaisesRegex(OSError, "BORROWED_MODE_READBACK_UNKNOWN"):
+                prepare.derive_timestamp_caches(self.selected, self.destination, self.old, self.new,
+                    output, prepare.Deadline())
+            child.assert_not_called()
+        self.assertEqual(len(failed), 1)
+        with self.assertRaises(OSError):
+            os.fstat(failed[0])
+        partial = json.loads((output / "timestamp-cache-mode-derivation.json").read_bytes())
+        self.assertEqual(partial["status"], "HOLD")
+        self.assertEqual(partial["files"], [])
+        self.assertEqual(len(partial["originals"]), 3)
+        self.assertEqual(sorted(stat.S_IMODE(p.stat().st_mode) for p in self.caches), [0o444, 0o555, 0o555])
+
+    def test_borrowed_leaf_retention_readback_failure_keeps_original_and_closes_owner_fd(self):
+        output = self.output() / "original.pyc"
+        body = b"ALL ORIGINAL BYTES SURVIVE REFUSAL\n"
+        original_read, held = prepare.cache_bound_bytes, []
+        def refuse(path, row, deadline, **kwargs):
+            self.assertEqual(path, output)
+            self.assertIsNotNone(kwargs.get("file_fd"))
+            self.assertEqual(stat.S_IMODE(os.fstat(kwargs["file_fd"]).st_mode), 0o444)
+            held.append(kwargs["file_fd"])
+            self.assertEqual(original_read(path, row, deadline, **kwargs), body)
+            raise OSError("ORIGINAL_READBACK_UNKNOWN")
+        with mock.patch.object(prepare, "cache_bound_bytes", side_effect=refuse):
+            with self.assertRaisesRegex(OSError, "ORIGINAL_READBACK_UNKNOWN"):
+                prepare.retain_original_cache(output, body, prepare.Deadline())
+        self.assertEqual(len(held), 1)
+        with self.assertRaises(OSError):
+            os.fstat(held[0])
+        self.assertEqual(output.read_bytes(), body)
+        self.assertEqual(stat.S_IMODE(output.stat().st_mode), 0o444)
+
+    def test_borrowed_leaf_avoids_only_reopens_and_keeps_all_read_hash_sync_guards(self):
+        def measure(borrowed):
+            directory = self.root / ("leaf-counts-" + str(borrowed))
+            directory.mkdir(mode=0o700)
+            path = directory / "cache.pyc"
+            body = b"WHOLE CACHE BODY MUST ALWAYS BE READ\n"
+            path.write_bytes(body)
+            path.chmod(0o555)
+            before = {"kind": "file", "identity": prepare.identity(path.stat()),
+                      "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+            directory.chmod(0o500)
+            output_dir = self.root / ("leaf-output-" + str(borrowed))
+            output_dir.mkdir(mode=0o700)
+            output = output_dir / "original.pyc"
+            counts = dict(opens=0, reads=0, read_bytes=0, hashes=0, syncs=0, fstats=0, named=0, parents=0)
+            fds = set()
+            actual_open, actual_close, actual_read = os.open, os.close, os.read
+            actual_stat, actual_fstat, actual_sync = os.stat, os.fstat, os.fsync
+            actual_hash, actual_parent, actual_bound = hashlib.sha256, prepare.DirectoryBinding.check, prepare.cache_bound_bytes
+            def opened(name, flags, *args, **kwargs):
+                fd = actual_open(name, flags, *args, **kwargs)
+                if not flags & os.O_DIRECTORY:
+                    fds.add(fd)
+                    counts["opens"] += 1
+                return fd
+            def closed(fd):
+                fds.discard(fd)
+                return actual_close(fd)
+            def read(fd, size):
+                raw = actual_read(fd, size)
+                counts["reads"] += 1
+                counts["read_bytes"] += len(raw)
+                return raw
+            def fstat(fd):
+                counts["fstats"] += int(fd in fds)
+                return actual_fstat(fd)
+            def named(name, *args, **kwargs):
+                counts["named"] += int(kwargs.get("dir_fd") is not None)
+                return actual_stat(name, *args, **kwargs)
+            def sync(fd):
+                counts["syncs"] += 1
+                return actual_sync(fd)
+            def digest(raw=b"", *args, **kwargs):
+                counts["hashes"] += 1
+                return actual_hash(raw, *args, **kwargs)
+            def parent(binding):
+                counts["parents"] += 1
+                return actual_parent(binding)
+            def bound(selected, row, deadline, **kwargs):
+                if not borrowed:
+                    kwargs.pop("file_fd", None)
+                return actual_bound(selected, row, deadline, **kwargs)
+            with mock.patch.object(os, "open", side_effect=opened), mock.patch.object(os, "close", side_effect=closed), \
+                    mock.patch.object(os, "read", side_effect=read), mock.patch.object(os, "stat", side_effect=named), \
+                    mock.patch.object(os, "fstat", side_effect=fstat), mock.patch.object(os, "fsync", side_effect=sync), \
+                    mock.patch.object(hashlib, "sha256", side_effect=digest), \
+                    mock.patch.object(prepare.DirectoryBinding, "check", parent), \
+                    mock.patch.object(prepare, "cache_bound_bytes", side_effect=bound):
+                narrowed = prepare.restrict_cache_mode(path, before, prepare.Deadline())
+                saved, changed = prepare.replace_timestamp_cache(path, narrowed, body + b"NEW", prepare.Deadline())
+                retained = prepare.retain_original_cache(output, saved, prepare.Deadline())
+            self.assertFalse(fds)
+            self.assertEqual(path.read_bytes(), body + b"NEW")
+            self.assertEqual(output.read_bytes(), body)
+            self.assertEqual(retained["sha256"], hashlib.sha256(body).hexdigest())
+            self.assertEqual(stat.S_IMODE(changed["identity"]["st_mode"]), 0o444)
+            return counts
+        plain, borrowed = measure(False), measure(True)
+        self.assertEqual((plain.pop("opens"), borrowed.pop("opens")), (9, 6))
+        self.assertEqual(borrowed.pop("named"), plain.pop("named") + 3)
+        self.assertEqual(plain, borrowed)
+        self.assertEqual(borrowed["reads"], 10)
+        self.assertEqual(borrowed["syncs"], 3)
+        self.assertEqual(borrowed["hashes"], 7)
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)
