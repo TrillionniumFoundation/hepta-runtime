@@ -41,6 +41,39 @@ owners and the 868 cases per target. It establishes no performance or native
 execution result until that exact source pair completes the original gates.
 Earlier debug-binary failures retain their own source and binary identities.
 
+### Task-owned Python for producer imports
+
+After the original release build, the Linux job prepares a protected private
+copy of the selected standalone Python prefix with
+`deploy/prepare_hia_private_python.py --derive-timestamp-pyc`. The complete copy,
+permitted loader derivation, optional timestamp-cache derivation and original
+probes share the preparer's fixed 120-second deadline. Its original prefix
+controls and complete timestamp-cache controls run first. The cold replay and
+ordinary MCP exporter then use the exact `selected_executable` in the successful
+preparation receipt. Their children and Worker selections retain that same
+`sys.executable`; preparation failure prevents both product gates.
+
+Only existing stale, mapped timestamp caches in the task copy may be rebuilt
+from the bound source bytes at their recorded optimization levels. The shared
+setup-python prefix and its cache files remain untouched. Hepta and Runtime
+source trees receive no import cache. Their full source checks and each checked
+business call remain inside their original gate boundaries. The original and
+derived cache bodies, compiler request/receipt/raw streams, complete inventories,
+loader bytes and prefix probes are retained by the always-upload evidence step.
+The preparation report records its complete elapsed time; it is additional
+preparation cost, not an excluded part of a claimed end-to-end speedup.
+
+The original `a888a961` run
+[51182056641](https://github.com/TrillionniumFoundation/hepta-runtime/actions/runs/51182056641)
+remains a producer failure: its first target completed nine fixtures before the
+180-second owner expired, and its Mac consumer did not execute. Repeated Worker
+startup cost motivates this explicit interpreter preparation, but the retained
+RPC timings alone do not establish that stale Python caches caused that failure.
+This successor must independently finish both original 180/3 producer owners,
+all 22 subjects, complete Worker custody and the original native consumer. The
+three-lane schedule, 60,000 ms fixture context, 120-second/1 GiB Worker limits,
+60-minute Linux job and every existing source/refusal control are unchanged.
+
 ### Explicit disposable observation profile
 
 The ARM producer and audited ordinary-native workflow now explicitly pass
