@@ -22,6 +22,12 @@ use super::config::{ExecutionMode, Platform};
 use super::ssh::{run_jobctl, run_python_json};
 use super::ssh::{run_jobctl_with_entry, run_python_json_with_entry};
 
+#[path = "jobs_launch_diagnostic.rs"]
+mod launch_diagnostic;
+#[cfg(test)]
+#[path = "jobs_launch_diagnostic_tests.rs"]
+mod launch_diagnostic_tests;
+
 #[path = "jobs_record_projection.rs"]
 mod record_projection;
 use record_projection::BorrowedJobString;
@@ -4240,6 +4246,7 @@ fn retain_result_after_audit(mut result: Value, outcome: Result<()>) -> Value {
 struct LaunchOutcome {
 	value: Value,
 	local_record_pending: bool,
+	private_diagnostic_recorded: Option<bool>,
 }
 
 fn trusted_launch_ack(record: &JobRecord, value: &Value) -> bool {
@@ -4313,26 +4320,53 @@ where
 	LaunchOutcome {
 		value,
 		local_record_pending: persist(record).is_err(),
+		private_diagnostic_recorded: None,
 	}
 }
 
 async fn preserve_launch_outcome_async(
 	record: &mut JobRecord,
 	outcome: Result<Value>,
+	diagnostic: Option<Result<PreparedAudit>>,
 	ownership: impl Send + 'static,
 	persist: impl FnOnce(&JobRecord) -> Result<()> + Send + 'static,
 ) -> LaunchOutcome {
-	// From receiving the ACK to handing its original outcome and ownership to
-	// the blocking worker there is no cancellable await, even when writers are busy.
+	// Both original observations enter the physical writer before the first
+	// cancellable suspension. Audit failure must not discard the UNKNOWN record.
+	let diagnostic_required = diagnostic.is_some();
 	let mut retained = preserve_launch_outcome(record, outcome, |_| Ok(()));
 	let publication = record.clone();
-	retained.local_record_pending = run_start_io(ownership, move || persist(&publication))
-		.await
-		.is_err();
+	let saved = run_start_io(ownership, move || {
+		// Publish the private reason first: a crash before the record update can
+		// leave pending metadata, but must not create a new execution identity.
+		let diagnostic_recorded =
+			diagnostic.map(|prepared| prepared.and_then(append_audit).is_ok());
+		let record_saved = persist(&publication).is_ok();
+		Ok((record_saved, diagnostic_recorded))
+	})
+	.await;
+	match saved {
+		Ok((record_saved, diagnostic_recorded)) => {
+			retained.local_record_pending = !record_saved;
+			retained.private_diagnostic_recorded = diagnostic_recorded;
+		}
+		Err(_) => {
+			retained.local_record_pending = true;
+			retained.private_diagnostic_recorded = diagnostic_required.then_some(false);
+		}
+	}
 	retained
 }
 
 fn attach_launch_record_warning(result: &mut Value, outcome: &LaunchOutcome) {
+	if let Some(recorded) = outcome.private_diagnostic_recorded {
+		result["launch_diagnostic_recorded"] = json!(recorded);
+		if !recorded {
+			result["launch_diagnostic_warning"] = json!(
+				"Private launch diagnostic could not be confirmed durable. Keep the original job_id and unknown outcome; do not create a replacement."
+			);
+		}
+	}
 	result["local_record_pending"] = json!(outcome.local_record_pending);
 	if outcome.local_record_pending {
 		result["reconcile_warning"] = json!(
@@ -4499,9 +4533,11 @@ where
 		)
 		.await
 	};
+	let diagnostic = launch_diagnostic::prepare(record, &launch_result);
 	Ok(preserve_launch_outcome_async(
 		record,
 		launch_result,
+		diagnostic,
 		(guard.clone(), owner.clone(), selected.cloned()),
 		save_record,
 	)

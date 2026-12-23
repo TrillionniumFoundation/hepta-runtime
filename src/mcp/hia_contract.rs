@@ -261,6 +261,26 @@ impl ContractView {
 		self.kind == ContractKind::Current
 	}
 
+	/// The 28673 view already admitted these five operator-selected module routes.
+	/// Keep its historical set explicit so a future enum variant cannot acquire
+	/// authority through a retained catalogue. This never selects a new request.
+	pub(crate) fn permits_selfhost_module_profile(self, _profile: &str) -> bool {
+		match self.kind {
+			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained28673 => matches!(
+				_profile,
+				"module-built-classic-v9-object-development-v1"
+					| "module-built-classic-v9-native-core-object-development-v1"
+					| "module-built-classic-v9-generational-object-development-v1"
+					| "module-built-classic-v9-generational-native-core-object-development-v1"
+					| "module-built-classic-v9-generational-native-json-core-object-development-v1"
+			),
+			#[cfg(not(hia_c703_native_contract))]
+			_ => false,
+		}
+	}
+
 	/// The reviewed ecba and later views already admitted Typed workspaces. Retaining an
 	/// owner changes its catalogue identity, not its original capability set.
 	pub(crate) fn permits_typed_workspace_profiles(self) -> bool {
@@ -275,9 +295,7 @@ impl ContractView {
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe => true,
 			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained6b680 => true,
-			#[cfg(not(hia_c703_native_contract))]
-			ContractKind::Retained28673 => true,
+			ContractKind::Retained6b680 | ContractKind::Retained28673 => true,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained61325 | ContractKind::RetainedEf881 => false,
 		}

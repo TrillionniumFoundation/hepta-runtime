@@ -18,7 +18,7 @@ permissions:
 
 env:
   # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '9078a0db3e129403629dd068b556f2c3d6b77dc2'
+  HEPTA_SOURCE_SHA: '657b1798961a4c93f95afeef5ae3056b403f8340'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -85,6 +85,54 @@ jobs:
           python --version > "$RUNNER_TEMP/hia-common-stage/python.txt"
           /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-common-stage/clang.txt"
           /usr/bin/ld --version > "$RUNNER_TEMP/hia-common-stage/ld.txt"
+
+      - name: Replay current HIA page authors from the exact source pair
+        id: current_page_authors
+        run: |
+          set -euo pipefail
+          page_evidence="$(mktemp -d "$RUNNER_TEMP/hia-source-page-authors.XXXXXX")"
+          paired_hepta="$(realpath "$GITHUB_WORKSPACE/hia-source")"
+          python -B scripts/sync_hia_catalog.py --check --hepta-root "$paired_hepta" --expected-hepta-sha "$HEPTA_SOURCE_SHA" 2>&1 | tee "$page_evidence/source-pair-before.log"
+          python -I -B hia/authoring/public_process_list_page_v1/author.py --runtime "$PWD/hia" --hepta "$paired_hepta" --output "$page_evidence/cursor" 2>&1 | tee "$page_evidence/cursor.log"
+          python -I -B hia/authoring/public_process_list_page_v1/author_wire.py --runtime "$PWD/hia" --hepta "$paired_hepta" --output "$page_evidence/wire" 2>&1 | tee "$page_evidence/wire.log"
+          python -I -B hia/authoring/public_process_list_page_render_v1/author.py --runtime "$PWD/hia" --hepta "$paired_hepta" --output "$page_evidence/render" 2>&1 | tee "$page_evidence/render.log"
+          HIA_PAGE_OUTPUT="$page_evidence" python -I -B - <<'PY'
+          import hashlib, json, os, stat, subprocess
+          from pathlib import Path
+          root, shipped = Path(os.environ["HIA_PAGE_OUTPUT"]), Path("hia/native")
+          files = {}
+          for part in ("cursor", "wire", "render"):
+              names = {"process_list_page_" + part + "_v1.hepta",
+                       "process_list_page_" + part + "_v1_composition.json"}
+              directory = root / part
+              if {p.name for p in directory.iterdir()} != names:
+                  raise SystemExit("Page author output inventory differs: " + part)
+              for name in sorted(names):
+                  actual, expected = directory / name, shipped / name
+                  for path in (actual, expected):
+                      value = path.lstat()
+                      if not stat.S_ISREG(value.st_mode) or value.st_nlink != 1:
+                          raise SystemExit("Page author output custody differs: " + str(path))
+                  raw = actual.read_bytes()
+                  if raw != expected.read_bytes():
+                      raise SystemExit("Page author complete bytes differ: " + name)
+                  files[name] = {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+          report = {"schema": "hepta.runtime.page-author-ci.v1", "files": files,
+                    "runtime_source": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+                    "hepta_source": os.environ["HEPTA_SOURCE_SHA"],
+                    "native_qualified": False, "installed_qualified": False, "mcp_qualified": False}
+          (root / "page-authors.json").write_text(json.dumps(report, sort_keys=True, indent=2) + "\n")
+          print(json.dumps(report, sort_keys=True))
+          PY
+          python -B scripts/sync_hia_catalog.py --check --hepta-root "$paired_hepta" --expected-hepta-sha "$HEPTA_SOURCE_SHA" 2>&1 | tee "$page_evidence/source-pair-after.log"
+
+      - name: Retain original HIA page author outputs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-page-authors-${{ github.job }}-${{ strategy.job-index }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-source-page-authors.*
+          if-no-files-found: warn
 
       - name: Reject foreign cold sources and cached or hidden import substitutions
         id: source_controls
@@ -225,6 +273,7 @@ jobs:
           if [[ "$TYPED_SELECTION_OUTCOME" == success ]]; then
             typed_workspace_args=(
               --typed-scalar-workspace-profile hepta.hia.agent.typed-scalar-workspace-elf.v1
+              --typed-module-package-roundtrip
               --typed-scalar-workspace-graph-manifest "$RUNNER_TEMP/hia-typed-workspace-agent/build-graph/manifest.json"
               --typed-scalar-workspace-graph-manifest-sha256 "$TYPED_GRAPH_SHA256"
               --typed-scalar-workspace-object-manifest "$RUNNER_TEMP/hia-typed-workspace-agent/build-object/manifest.json"

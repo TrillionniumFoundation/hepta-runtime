@@ -169,6 +169,28 @@ class Retained61325Tests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+    def test_declared_module_format_preserves_the_previous_complete_catalog(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_28673_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451075)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
+        prior = json.loads(raw)
+        current = json.loads(catalog_path("default").read_bytes())
+        old = next(tool for tool in prior["tools"] if tool["name"] == "hia_candidate")
+        candidate = next(tool for tool in current["tools"] if tool["name"] == "hia_candidate")
+        formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]["enum"]
+        self.assertEqual(formats, ["hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1", "module-workspace-json.v1"])
+        formats.remove("module-workspace-json.v1")
+        expected = old["description"].replace(
+            "An explicitly selected Typed workspace producer accepts only core-workspace-json.v1 imports.",
+            "An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately.",
+        ).replace("Other producers reject that format;", "Other producers reject those formats;")
+        self.assertEqual(candidate["description"], expected)
+        candidate["description"] = old["description"]
+        self.assertEqual(canonical(current), canonical(prior))
+
     def _before_asm_v2(self):
         import hashlib
         raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes()

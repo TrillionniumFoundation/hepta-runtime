@@ -18,6 +18,22 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+
+## Explicit declared-module workspace input
+
+The selected Typed producer accepts `core-workspace-json.v1` and
+`module-workspace-json.v1`. The latter retains its original wrapper,
+deterministic legacy projection and normalized interface receipt separately.
+Exact interfaces, Core, native graph, module objects and ELF are bound to
+the same request under the existing compile-only verification scope.
+
+The integration observer runs both forms with separate original 60-second
+contexts. Each retains the five refusal classes, complete original owner
+streams and request binding, followed by controller restart and same-key
+replay without a new job. Both scenes share the original 64 MiB retained-read
+ceiling and 8 MiB per-artifact limit. Native call counts and unexecuted output
+claims remain required. Source controls do not qualify actual MCP execution.
+
 ## Configured HIA discovery before worker access
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`
@@ -118,7 +134,7 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`9078a0db3e129403629dd068b556f2c3d6b77dc2`](https://github.com/TrillionniumFoundation/Hepta/commit/9078a0db3e129403629dd068b556f2c3d6b77dc2).
+[`657b1798961a4c93f95afeef5ae3056b403f8340`](https://github.com/TrillionniumFoundation/Hepta/commit/657b1798961a4c93f95afeef5ae3056b403f8340).
 Runtime embeds its exact 451,319-byte default catalog:
 `82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
 This is the catalog's source identity, not an installed Worker identity or a

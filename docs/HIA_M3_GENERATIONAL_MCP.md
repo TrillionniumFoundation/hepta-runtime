@@ -140,3 +140,42 @@ The fifth path becomes MCP-qualified only when its actual observer and every
 required stage pass on the same recorded source pair. The existing four
 profile outcomes remain independently required by the job, and the three
 earlier outcome consumers retain their original stage definitions.
+
+## Complete object-derived compiler selection
+
+The sixth explicit development profile is
+`complete-object-regenerated-v9-object-development-v1`.
+Set `selfhost_compiler_manifest` to its fresh
+`installation-files/object-compiler-manifest.json` and
+`selfhost_compiler_sha256` to that manifest's exact digest.
+The external helper fields and `selfhost_module_native_helpers_sha256`
+remain absent. Existing compiler, delivery, execution and Typed selections
+stay mutually exclusive; retained historical catalogs and C703 cannot acquire
+this selection.
+
+The Hepta selector binds the original complete compiler object emitted by
+the ordinary Worker, the retained 34-call object-regeneration construction,
+and the actual compiler image derived from that object. This is the complete
+126-function, 1,520-block, 8,057-operation compiler subject. The separate
+installation uses that object-derived compiler for two actual frontend/packer
+builds and the HIA packer for the executable composition.
+
+The parent publishes the selectable manifest only after the original outer
+controller has terminated and its prepared files and native owner have been
+reconciled. Original request, source, compiler, output and process identities
+remain part of selection. Native and outer-controller interruption cases
+retain their own failed attempts and require a separate fresh recovery.
+
+This profile remains canonical primitive-v8/v9 object-only development.
+The public object loader and resource-export refusal are unchanged.
+It grants no evaluation, adoption, slot access or arbitrary object execution.
+Its private complete-compiler construction does not establish all-input
+compiler refinement or replace host storage, process and transport owners.
+
+Use the separate current-source complete-object Worker qualification and the
+original Rust MCP/SSH observer with this exact Worker profile. The actual
+ordinary Worker, complete compiler subject, installation, replay and
+interruption/recovery reports must agree on the same published source pair.
+The other five profile outcomes keep their original identities and remain
+independently required; a successful construction alone is not MCP or
+product qualification.

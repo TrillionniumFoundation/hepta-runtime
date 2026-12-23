@@ -77,17 +77,28 @@ must update these controls deliberately.
 
 ## Preserve earlier owners and the explicit C703 build
 
-The 451,075-byte previous default catalog is retained unchanged as
+The previous 451,075-byte default catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_28673_v1.json`, SHA-256
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
-Its private validation view is selected only from a complete existing owner
-record with the original catalog identity. It retains the original `hia-asm.v2`
-input and result contracts and rejects `module-workspace-json.v1`. It does not
-become a public build profile, admit a new request under the old catalog, or
-promote an old owner to the current language. The explicit C703 build does not
-accept this default-family observation view.
+Its exact source is Runtime `f3dbd0f15942fbe8339c1b140447ad57e48377ec`,
+also used by `783936d`. It preserves the original four import formats and
+proof/result capabilities; it rejects `module-workspace-json.v1`.
 
-The earlier default catalog remains unchanged as
+The private validation view is selected only from a complete existing owner
+record with its original catalog identity. It preserves exactly the original
+five v9 profile names: M0 module, M0 native Core, M3 generation, M3 native Core
+and M3 private JSON/Core. Earlier catalogs and C703 cannot acquire these
+profiles. The incompatibility between module profiles and Worker release
+selection remains. This view does not become a public build profile, admit a
+new request under the old catalog, or promote an old owner to the current
+language.
+
+Synthetic complete-request and report controls do not constitute historical
+MCP replay evidence. Original module jobs retain their process status/read
+route. New admission, release publication and lease consumption require the
+current catalog; observation never rewrites an old owner.
+
+The preceding default catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_6b680_v1.json`, SHA-256
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
 Its private validation view is selected only from an existing complete owner
@@ -127,7 +138,7 @@ The explicit `c703-native-v1` catalog remains the unchanged eleven-tool build
 contract. The synchronization command never reads it as a replacement source
 and never rewrites it or its deployment contract. Its SHA-256 remains
 `5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68`.
-That build does not accept the distinct `61325` observation view.
+That build does not accept the distinct `61325` or `28673` observation views.
 
 ## Gates and evidence
 

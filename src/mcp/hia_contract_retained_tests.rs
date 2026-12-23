@@ -188,7 +188,7 @@ fn retained_61325_keeps_its_original_eleven_tool_scope() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn retained_28673_adds_only_the_reviewed_asm_v2_import_format() {
+fn retained_28673_catalog_added_only_the_reviewed_asm_v2_import_format() {
 	assert_eq!(RETAINED_6B680_BYTES.len(), 451039);
 	assert_eq!(sha256(RETAINED_6B680_BYTES), RETAINED_6B680_SHA256);
 	assert_eq!(RETAINED_28673_BYTES.len(), 451075);
@@ -684,4 +684,130 @@ fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta(
 			"{name} output delta widened"
 		);
 	}
+}
+
+#[test]
+fn retained_module_profile_scope_is_closed_to_the_original_five_routes() {
+	let profiles = [
+		"module-built-classic-v9-object-development-v1",
+		"module-built-classic-v9-native-core-object-development-v1",
+		"module-built-classic-v9-generational-object-development-v1",
+		"module-built-classic-v9-generational-native-core-object-development-v1",
+		"module-built-classic-v9-generational-native-json-core-object-development-v1",
+	];
+	for profile in profiles {
+		assert_eq!(
+			ContractView::current().permits_selfhost_module_profile(profile),
+			!C703_CONTRACT_SELECTED
+		);
+	}
+	#[cfg(not(hia_c703_native_contract))]
+	{
+		let retained = ContractView::for_retained_owner(RETAINED_28673_SHA256).unwrap();
+		for profile in profiles {
+			assert!(retained.permits_selfhost_module_profile(profile));
+			for older in [
+				RETAINED_61325_SHA256,
+				RETAINED_EF881_SHA256,
+				RETAINED_ECBA_SHA256,
+				RETAINED_967184_SHA256,
+				RETAINED_4A5_SHA256,
+				RETAINED_EBE_SHA256,
+				RETAINED_6B680_SHA256,
+			] {
+				assert!(!ContractView::for_retained_owner(older)
+					.unwrap()
+					.permits_selfhost_module_profile(profile));
+			}
+		}
+		for newer_or_unknown in [
+			"complete-object-regenerated-v9-object-development-v1",
+			"module-built-classic-v10-object-development-v1",
+			"module-built-classic-v9-generational-native-json-core-object-development-v2",
+			"module-workspace-json.v1",
+			"",
+			"caller-selection",
+		] {
+			assert!(!retained.permits_selfhost_module_profile(newer_or_unknown));
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn current_catalog_adds_only_declared_module_import_and_its_explicit_description() {
+	assert_eq!(RETAINED_28673_BYTES.len(), 451075);
+	assert_eq!(sha256(RETAINED_28673_BYTES), RETAINED_28673_SHA256);
+	let previous: Value = serde_json::from_slice(RETAINED_28673_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let old = previous["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	let candidate = restored["tools"]
+		.as_array_mut()
+		.unwrap()
+		.iter_mut()
+		.find(|tool| tool["name"] == "hia_candidate")
+		.unwrap();
+	let formats = candidate
+		.pointer_mut("/inputSchema/properties/change/oneOf/0/properties/format/enum")
+		.unwrap()
+		.as_array_mut()
+		.unwrap();
+	assert_eq!(
+		Value::Array(formats.clone()),
+		json!([
+			"hia-asm.v1",
+			"hia-asm.v2",
+			"core-json",
+			"core-workspace-json.v1",
+			"module-workspace-json.v1"
+		])
+	);
+	formats.retain(|format| format.as_str() != Some("module-workspace-json.v1"));
+	let expected_description = old["description"].as_str().unwrap()
+		.replace("An explicitly selected Typed workspace producer accepts only core-workspace-json.v1 imports.",
+			"An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately.")
+		.replace("Other producers reject that format;", "Other producers reject those formats;");
+	assert_eq!(candidate["description"], expected_description);
+	candidate["description"] = old["description"].clone();
+	assert_eq!(restored, previous);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_28673_keeps_old_formats_and_cannot_acquire_declared_module_imports() {
+	let retained = ContractView::for_retained_owner(RETAINED_28673_SHA256).unwrap();
+	assert!(!retained.is_current());
+	assert_eq!(retained.catalog().tools.len(), 12);
+	assert!(retained.permits_typed_workspace_profiles());
+	assert!(retained.permits_complete_pipeline_profiles());
+	assert!(retained.permits_scalar_call_profiles());
+	assert!(retained.requires_native_selection_binding());
+	for format in [
+		"hia-asm.v1",
+		"hia-asm.v2",
+		"core-json",
+		"core-workspace-json.v1",
+		"module-workspace-json.v1",
+	] {
+		let request = json!({"catalog_sha256":RETAINED_28673_SHA256,"context":profile(),
+			"request_key":"original-import","change":{"kind":"import","format":format,"source":reference()}});
+		ContractView::current()
+			.validate_input("hia_candidate", &request)
+			.unwrap();
+		assert_eq!(
+			retained.validate_input("hia_candidate", &request).is_ok(),
+			format != "module-workspace-json.v1"
+		);
+	}
+	let injected =
+		json!({"section":"manifest", "observation_catalog_sha256":RETAINED_28673_SHA256});
+	assert!(retained.validate_input("hia_describe", &injected).is_err());
+	assert!(ContractView::current()
+		.validate_input("hia_describe", &injected)
+		.is_err());
 }
