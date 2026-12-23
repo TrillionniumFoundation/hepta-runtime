@@ -31,8 +31,8 @@ and build receipt. It uses the downloaded release binary for the original full
 ordinary MCP lifecycle. It never rebuilds a replacement binary after that gate.
 
 This current release profile fixes Hepta to
-`823b0f321f96c0184660c089de4192302cf7736c`, tree
-`15b2f8e311382d257421e27857c2705eb8f012d2`. The manifest, package helper,
+`c3332170cb8f40cb0a3199445de7fe3434d33c5a`, tree
+`cd25b60e9b46e7ab84f2499475dc68b89d70d5cc`. The manifest, package helper,
 installed-M3 qualifier and release workflow select these same source bytes.
 The common/audited/explicit workflows, their source-pair wrapper and scalar-call
 driver also select this exact source. Each route still requires its own current

@@ -2,22 +2,30 @@
 
 The common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`823b0f321f96c0184660c089de4192302cf7736c`. This exact source contains the default 451,075-byte catalog
+`c3332170cb8f40cb0a3199445de7fe3434d33c5a`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
 The current release, four-module-profile, independent generation/Core, and
-installed-M3 workflows select the same Hepta `823b0f321f96c0184660c089de4192302cf7736c`,
-tree `15b2f8e311382d257421e27857c2705eb8f012d2`, through the reviewed current
+installed-M3 workflows select the same Hepta `c3332170cb8f40cb0a3199445de7fe3434d33c5a`,
+tree `cd25b60e9b46e7ab84f2499475dc68b89d70d5cc`, through the reviewed current
 source pair and matching release literals. Its sole parent is
-`910a86a61b5489883d3dad7247f4080386dde1be`. This successor validates the
-three retained M0/M3/Core source manifests against their original GNU compiler
-target `x86_64-unknown-linux-gnu`, while retaining the distinct installed and
-helper-bundle ABI target `linux-x86_64-lp64`. It does not introduce target aliases
-or relax the reciprocal target-domain refusals. The interrupted 32-control
-observation remains unknown; source review and the original support generator
-and check do not qualify installed-M3 execution.
+`823b0f321f96c0184660c089de4192302cf7736c`. This successor places the existing
+word64 workspace protocol in the installed `hepta` package and retains the
+experiment module as a compatibility facade. The original forty-three
+protocol checks and fifteen consumer test declarations keep their complete
+semantics; three additional declarations check package generation and import
+compatibility. The source generator now records the explicit package output.
+The regenerated support document and actual default Worker metadata belong
+to these exact source bytes. Current installed and MCP outcomes still require
+this pair's original execution receipts.
+
+The inherited target-domain repair validates the three retained M0/M3/Core
+source manifests against their original GNU compiler target
+`x86_64-unknown-linux-gnu`, while retaining the distinct installed and
+helper-bundle ABI target `linux-x86_64-lp64` and reciprocal domain refusals.
+The earlier interrupted 32-control observation remains unknown.
 The inherited bounded JSON-escape normalization remains limited to the supported
 ASCII word characters in the separately selected stdio assembly v2 frontend.
 The parent repaired its generated coverage/support identities with the original
