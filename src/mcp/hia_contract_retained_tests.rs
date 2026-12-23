@@ -750,6 +750,7 @@ fn retained_82f8_keeps_original_profiles_and_legacy_describe_observations() {
 	assert!(retained.permits_typed_workspace_profiles());
 	assert!(retained.permits_complete_pipeline_profiles());
 	assert!(retained.permits_scalar_call_profiles());
+	assert!(retained.permits_module_profiles());
 	assert!(retained.requires_native_selection_binding());
 	for format in [
 		"hia-asm.v1",

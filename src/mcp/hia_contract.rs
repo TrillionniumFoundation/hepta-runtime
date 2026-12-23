@@ -340,6 +340,18 @@ impl ContractView {
 		}
 	}
 
+	/// The predecessor already admitted v9 module owners. This retained capability
+	/// validates their original records; it cannot authorize another admission.
+	pub(crate) fn permits_module_profiles(self) -> bool {
+		match self.kind {
+			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained82f8 => true,
+			#[cfg(not(hia_c703_native_contract))]
+			_ => false,
+		}
+	}
+
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),

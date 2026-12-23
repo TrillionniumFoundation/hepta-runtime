@@ -242,7 +242,7 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --runtime-source /path/to/runtime-source \
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
-  --hepta /path/to/exact-Hepta-d0be133 \
+  --hepta /path/to/exact-Hepta-source \
   --expected-hepta-source 349f0ad9f32931773cd39cd2d19b9b390abae6bf \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
