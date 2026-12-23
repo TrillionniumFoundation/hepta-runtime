@@ -18,6 +18,22 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+
+## Explicit declared-module workspace input
+
+The selected Typed producer accepts `core-workspace-json.v1` and
+`module-workspace-json.v1`. The latter retains its original wrapper,
+deterministic legacy projection and normalized interface receipt separately.
+Exact interfaces, Core, native graph, module objects and ELF are bound to
+the same request under the existing compile-only verification scope.
+
+The integration observer runs both forms with separate original 60-second
+contexts. Each retains the five refusal classes, complete original owner
+streams and request binding, followed by controller restart and same-key
+replay without a new job. Both scenes share the original 64 MiB retained-read
+ceiling and 8 MiB per-artifact limit. Native call counts and unexecuted output
+claims remain required. Source controls do not qualify actual MCP execution.
+
 ## Configured HIA discovery before worker access
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`
@@ -118,9 +134,9 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`0da6372108aa1590bd44bb09304bc7c5a4ac91f0`](https://github.com/TrillionniumFoundation/Hepta/commit/0da6372108aa1590bd44bb09304bc7c5a4ac91f0).
-Runtime embeds its exact 451,075-byte default catalog:
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+[`62fd2c43efb1080fab6d5003bd9e050b5313f8ca`](https://github.com/TrillionniumFoundation/Hepta/commit/62fd2c43efb1080fab6d5003bd9e050b5313f8ca).
+Runtime embeds its exact 451,319-byte default catalog:
+`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 

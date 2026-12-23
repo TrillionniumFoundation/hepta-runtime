@@ -6,9 +6,10 @@ matching list of tool names is insufficient: an input enum, result schema,
 description, or metadata change changes the raw catalog identity used by both
 process boundaries.
 
-The `hia-asm.v2` update admits that input format in `hia_candidate`. The exact
+The `module-workspace-json.v1` update adds an explicit declared-module import
+for the selected Typed workspace producer. The exact
 new default catalog SHA-256 is
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
 The existing runtime and worker digest checks remain mandatory.
 
 ## Check an exact source pair
@@ -64,13 +65,31 @@ must use the exact commit check after those changes are committed.
 A deliberate catalog transition must also review its existing worker
 configuration pins, installation identity, live MCP integration, and retained
 owner compatibility. The generator does not silently rewrite those independent
-assertions. Rust and Python tests pin the `hia-asm.v2` change to its single
+assertions. The new controls isolate the declared-module enum and description
+changes and compare every other field against the exact previous catalog.
+The earlier Rust and Python tests still pin the `hia-asm.v2` change to its single
 reviewed input enum addition and compare every other field to the prior
 catalog. A later change must update those controls deliberately.
 
 ## Preserve earlier owners and the explicit C703 build
 
-The previous default catalog is retained unchanged as
+The previous 451,075-byte default catalog is retained unchanged as
+`src/mcp/hia_tool_catalog_retained_28673_v1.json`, SHA-256
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+Its exact source is Runtime `f3dbd0f15942fbe8339c1b140447ad57e48377ec`,
+also used by `783936d`. It preserves the original four import formats and
+proof/result capabilities; it rejects `module-workspace-json.v1`.
+
+The private validation view preserves exactly the original five v9 profile
+names: M0 module, M0 native Core, M3 generation, M3 native Core and M3 private
+JSON/Core. Earlier catalogs and C703 cannot acquire these profiles. The
+incompatibility between module profiles and Worker release selection remains.
+Synthetic complete-request and report controls do not constitute historical
+MCP replay evidence. Original module jobs retain their process status/read
+route. New admission, release publication and lease consumption require the
+current catalog; observation never rewrites an old owner.
+
+The preceding default catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_6b680_v1.json`, SHA-256
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
 Its private validation view is selected only from an existing complete owner
@@ -110,7 +129,7 @@ The explicit `c703-native-v1` catalog remains the unchanged eleven-tool build
 contract. The synchronization command never reads it as a replacement source
 and never rewrites it or its deployment contract. Its SHA-256 remains
 `5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68`.
-That build does not accept the distinct `61325` observation view.
+That build does not accept the distinct `61325` or `28673` observation views.
 
 ## Gates and evidence
 

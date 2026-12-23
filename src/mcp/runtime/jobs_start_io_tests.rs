@@ -393,6 +393,7 @@ fn acknowledged_launch_is_owned_before_cancellation_even_with_a_busy_blocking_po
 			preserve_launch_outcome_async(
 				&mut record,
 				Ok(acknowledgement()),
+				None,
 				(Some(guard), Arc::new(owner)),
 				move |record| {
 					save_record_at(&publication_path, record)?;
@@ -457,13 +458,14 @@ async fn successful_remote_ack_survives_local_publication_failure() {
 	for failure in ["write", "panic"] {
 		let mut record = record();
 		let ack = acknowledgement();
-		let retained = preserve_launch_outcome_async(&mut record, Ok(ack.clone()), (), move |_| {
-			if failure == "write" {
-				bail!("private sync failure");
-			}
-			panic!("original outcome writer panic fixture")
-		})
-		.await;
+		let retained =
+			preserve_launch_outcome_async(&mut record, Ok(ack.clone()), None, (), move |_| {
+				if failure == "write" {
+					bail!("private sync failure");
+				}
+				panic!("original outcome writer panic fixture")
+			})
+			.await;
 		assert_eq!(retained.value, ack);
 		assert!(retained.local_record_pending);
 		assert_eq!(record.id, "original-start");
@@ -487,7 +489,7 @@ async fn uncertain_ack_publishes_only_the_original_unknown_identity() {
 		let saved = Arc::new(Mutex::new(None));
 		let observed = saved.clone();
 		let mut record = record();
-		let retained = preserve_launch_outcome_async(&mut record, ack, (), move |record| {
+		let retained = preserve_launch_outcome_async(&mut record, ack, None, (), move |record| {
 			*observed.lock().unwrap() = Some(record.clone());
 			Ok(())
 		})

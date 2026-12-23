@@ -71,7 +71,7 @@ permissions:
 env:
   # Direct events qualify the explicit current catalog/source pair. Earlier
   # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '0da6372108aa1590bd44bb09304bc7c5a4ac91f0' }}
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '62fd2c43efb1080fab6d5003bd9e050b5313f8ca' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -340,6 +340,7 @@ jobs:
           if [[ "$TYPED_SELECTION_OUTCOME" == success ]]; then
             typed_workspace_args=(
               --typed-scalar-workspace-profile hepta.hia.agent.typed-scalar-workspace-elf.v1
+              --typed-module-package-roundtrip
               --typed-scalar-workspace-graph-manifest "$RUNNER_TEMP/hia-typed-workspace-agent/build-graph/manifest.json"
               --typed-scalar-workspace-graph-manifest-sha256 "$TYPED_GRAPH_SHA256"
               --typed-scalar-workspace-object-manifest "$RUNNER_TEMP/hia-typed-workspace-agent/build-object/manifest.json"

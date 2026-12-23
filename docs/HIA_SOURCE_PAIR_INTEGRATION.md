@@ -2,12 +2,12 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`0da6372108aa1590bd44bb09304bc7c5a4ac91f0`. This exact source contains the default 451,075-byte catalog
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
+`62fd2c43efb1080fab6d5003bd9e050b5313f8ca`. This exact source contains the default 451,319-byte catalog
+`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
-The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
+The pair supports six explicit [compiler selections](HIA_M3_GENERATIONAL_MCP.md), including the complete-object compiler installation. Each selection retains its own compiler lineage, installation pins, original Worker reports and actual MCP result.
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
@@ -193,3 +193,31 @@ not change authentication, system services or linger. The default GitHub
 profile still requires its original disposable-runner authorization and
 environment. The independent [private local profile](HIA_PRIVATE_LOCAL_SSH.md)
 remains available with its own explicit selection and execution evidence.
+
+## Explicit declared-module workspace input
+
+The selected Typed producer accepts `core-workspace-json.v1` and
+`module-workspace-json.v1`. The latter retains its original wrapper,
+deterministic legacy projection and normalized interface receipt separately.
+Exact interfaces, Core, native graph, module objects and ELF are bound to
+the same request under the existing compile-only verification scope.
+
+The integration observer runs both forms with separate original 60-second
+contexts. Each retains the five refusal classes, complete original owner
+streams and request binding, followed by controller restart and same-key
+replay without a new job. All selected scenes share the original 64 MiB retained-read
+ceiling and 8 MiB per-artifact limit. Native call counts and unexecuted output
+claims remain required. Source controls do not qualify actual MCP execution.
+
+The active audited and common workflows also pass
+`--typed-module-package-roundtrip` after all seven original Typed selections
+are available. This adds a third independent context using the actual local
+package CLI: six declared source files, a locked dependency version, and
+`lock` followed by `resolve`. The exported declared-module workspace and
+original lock/source records are retained before the context is frozen.
+Resolution remains unadmitted until the existing Core and native graph route
+checks it. The third scene uses the original refusal, owner, restart and replay
+checks under the same shared read budget; it creates no additional tool.
+
+The previous `28673` catalog remains a closed original-owner observation view.
+New admission and lease or release publication still require the current catalog.
