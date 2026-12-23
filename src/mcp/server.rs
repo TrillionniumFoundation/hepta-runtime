@@ -248,6 +248,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"sudo_start",
 	"host_list",
 	"process_start",
+	"process_observe_request",
 	"process_status",
 	"process_read",
 	"process_wait",
@@ -3143,6 +3144,25 @@ impl OctofsServer {
 	}
 
 	#[tool(
+		title = "Process Observe Request",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Observe one retained original process request when its start acknowledgement was lost. Supply the same configured host, idempotency_key and complete canonical start request, including the original argv, cwd, env, stdin, timeout and resource values; guessed defaults or a key alone cannot identify an owner. A 15-second deadline covers same-key waiting, bounded local reads and the original status observation. Results are capped at 16 KiB and expose only owner binding and selected status, never argv, env or stdin. Missing, invalid, changed, retired or retained-ambiguous evidence returns UNKNOWN. This neither proves registry-wide uniqueness nor authorizes replay. It never scans the job registry, creates or repairs retention, starts, reconciles a launch, signals, or retires a process. Preserve the original request after UNKNOWN."
+	)]
+	async fn process_observe_request(
+		&self,
+		Parameters(params): Parameters<runtime::jobs::ProcessStartParams>,
+	) -> Result<String, String> {
+		runtime::jobs::observe_indexed_request(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
 		title = "Process Status",
 		annotations(
 			read_only_hint = true,
@@ -4517,6 +4537,10 @@ impl ServerHandler for OctofsServer {
 #[cfg(test)]
 #[path = "server_tests.rs"]
 mod server_tests;
+
+#[cfg(test)]
+#[path = "process_request_observation_tests.rs"]
+mod request_observation_tests;
 
 /// Drain this request's hints and append them to the tool result.
 /// Called after tool execution (inside the request scope) to surface guidance to the LLM.

@@ -58,6 +58,14 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 	jobs::observe_request(params).await
 }
 
+/// Observe an exact retained request within a 15-second read-only deadline.
+/// Unlike the legacy full-registry observer, this never scans, repairs, starts,
+/// replays, or retires an owner. The bounded JSON contains no argv, env or stdin.
+/// UNKNOWN is not evidence of absence or permission to repeat the operation.
+pub async fn observe_indexed_request(params: ProcessStartParams) -> Result<String> {
+	jobs::observe_indexed_request(params).await
+}
+
 /// Read the original job. This cannot launch or repair an unknown effect.
 pub async fn status(params: ProcessRefParams) -> Result<String> {
 	jobs::status_job(params).await

@@ -18,6 +18,17 @@ Relative paths resolve against the session workdir (see
 [architecture.md](architecture.md#state)); every file tool also accepts
 `ssh://` / `sftp://` URLs transparently (see [remote.md](remote.md)).
 
+## Runtime: exact original-request observation
+
+The runtime-only `process_observe_request` route accepts the exact original
+`ProcessStartParams` and reads its retained original owner without a job-registry
+scan or any launch, replay, repair or retirement. Its fixed 15-second deadline
+includes key-lane waiting. Responses are capped at 16 KiB, exclude private
+request payloads, and explicitly do not prove global uniqueness or authorize
+replay. Missing, changed, retired or retained-ambiguous evidence is `UNKNOWN`.
+See [the request-observation contract](process-request-observation.md) for
+persistence order, failure semantics and the independent one-route descriptor.
+
 ---
 
 ## `view` — read files, list directories, search content

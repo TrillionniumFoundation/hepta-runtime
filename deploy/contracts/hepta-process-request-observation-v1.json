@@ -1,0 +1,86 @@
+{
+  "catalog_sha256": "662857e5039a347ca639b7a49732a5759c38852a3b1babf403d3419775bac7bc",
+  "execution_backend": "existing hepta-runtime original process owner; read-only indexed observation",
+  "name": "Hepta Process Request Observation",
+  "schema": "hepta-native-tool-contract-v1",
+  "tool_count": 1,
+  "tools": [
+    {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": true
+      },
+      "description": "Observe one retained original process request when its start acknowledgement was lost. Supply the same configured host, idempotency_key and complete canonical start request, including the original argv, cwd, env, stdin, timeout and resource values; guessed defaults or a key alone cannot identify an owner. A 15-second deadline covers same-key waiting, bounded local reads and the original status observation. Results are capped at 16 KiB and expose only owner binding and selected status, never argv, env or stdin. Missing, invalid, changed, retired or retained-ambiguous evidence returns UNKNOWN. This neither proves registry-wide uniqueness nor authorizes replay. It never scans the job registry, creates or repairs retention, starts, reconciles a launch, signals, or retires a process. Preserve the original request after UNKNOWN.",
+      "inputSchema": {
+        "additionalProperties": false,
+        "properties": {
+          "args": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "cpu_quota_percent": {
+            "description": "Optional transient systemd CPUQuota percentage, 1..1000.",
+            "maximum": 65535,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "cwd": {
+            "type": "string"
+          },
+          "env": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "default": {},
+            "type": "object"
+          },
+          "executable": {
+            "description": "Absolute executable path on the configured host.",
+            "type": "string"
+          },
+          "host": {
+            "description": "Configured host name, never a raw SSH destination.",
+            "type": "string"
+          },
+          "idempotency_key": {
+            "description": "Mandatory stable operation key; exact retries reconcile the original durable job.",
+            "type": "string"
+          },
+          "memory_max_bytes": {
+            "description": "Optional transient systemd MemoryMax in bytes.",
+            "minimum": 0,
+            "type": "integer"
+          },
+          "nice": {
+            "description": "Non-negative Unix nice adjustment, 0..19.",
+            "maximum": 255,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "stdin": {
+            "description": "Optional standard input written once at process start (max 1 MiB).",
+            "type": "string"
+          },
+          "timeout_seconds": {
+            "description": "Optional process timeout. The remote supervisor terminates the process group.",
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "host",
+          "executable",
+          "idempotency_key"
+        ],
+        "type": "object"
+      },
+      "name": "process_observe_request",
+      "title": "Process Observe Request"
+    }
+  ]
+}
