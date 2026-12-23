@@ -802,6 +802,11 @@ fn open_database(file: File, deadline: Instant) -> Result<(Database, bool)> {
 			session.abort();
 		}
 	});
+	#[cfg(target_os = "android")]
+	let database = builder.create_with_backend(
+		crate::mcp::runtime::android_file_backend::AndroidFileBackend::new(file),
+	)?;
+	#[cfg(not(target_os = "android"))]
 	let database = builder.create_file(file)?;
 	Ok((database, repaired.load(Ordering::Relaxed)))
 }
@@ -1100,7 +1105,7 @@ fn lock_cache_for_validation(file: &File) -> Result<()> {
 	}
 	#[cfg(not(target_os = "macos"))]
 	{
-		match file.try_lock() {
+		match crate::mcp::runtime::file_lock::try_lock_exclusive(file) {
 			Ok(()) => Ok(()),
 			Err(std::fs::TryLockError::WouldBlock) => {
 				Err(redb::DatabaseError::DatabaseAlreadyOpen.into())

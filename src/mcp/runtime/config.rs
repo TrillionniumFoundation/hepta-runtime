@@ -384,7 +384,7 @@ fn claim_controller_state_dir(state_dir: &Path) -> Result<ControllerLocks> {
 		}
 		#[cfg(not(unix))]
 		let _ = legacy;
-		owner.try_lock().map_err(|error| {
+		super::file_lock::try_lock_exclusive(&owner).map_err(|error| {
 			anyhow!(
 				"controller state directory {} is already owned or cannot be locked: {error}",
 				state_dir.display()
