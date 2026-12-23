@@ -56,6 +56,14 @@ def file_record(raw, mode):
 builder = types.SimpleNamespace(file_record=file_record)
 
 
+def remote_inspection_fixture():
+    state = "/fixture/.local/state/hepta-runtime-operator-host"
+    return {"hostname": "fixture", "uid": os.getuid(), "home": "/fixture", "platform": "linux",
+            "remote_state_dir": state,
+            "remote_state_check": {"schema": "hepta.operator.remote-state-readiness.v1",
+                                   "status": "READY", "path": state, "read_only": True}}
+
+
 def captured_client_adapter(module, client):
     original = module._release_package.load_http_client
     def selected(root, selection=None):
@@ -425,7 +433,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         def run(args, **_kwargs):
             calls.append(args)
             return types.SimpleNamespace(stdout=json.dumps(
-                {"hostname": "fixture", "uid": os.getuid(), "home": "/fixture", "platform": "linux"}))
+                remote_inspection_fixture()))
         args = self.operator_arguments("install-operator-user.py") + ["--check-only"]
         with patch.object(sys, "argv", args), patch.object(module, "run", run), contextlib.redirect_stdout(io.StringIO()):
             module.main()
@@ -444,6 +452,54 @@ class PrivateReleasePackageTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 module.main()
         run.assert_not_called()
+
+    def assert_remote_inspection_refused_before_installation(self, value, arguments=()):
+        home = self.work / "rejected-install-home"
+        home.mkdir(exist_ok=True)
+        module = load_script(self.bundle / "deploy/install-operator-user.py", "release_install_remote_refusal")
+        argv = self.operator_arguments("install-operator-user.py") + list(arguments)
+        before = package.inventory(self.bundle)
+        with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
+             patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
+             patch.object(module, "run", return_value=types.SimpleNamespace(stdout=json.dumps(value))) as run, \
+             patch.object(module.socket, "socket") as socket:
+            with self.assertRaisesRegex(RuntimeError, "remote state inspection differs from the explicit selection: main"):
+                module.main()
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0][:2], ["ssh", "-T"])
+        socket.assert_not_called()
+        self.assertEqual(list(home.iterdir()), [])
+        self.assertFalse((self.work / "operator-report.json").exists())
+        self.assertEqual(package.inventory(self.bundle), before)
+
+    def test_selected_install_rejects_missing_remote_state_binding_before_writes(self):
+        missing = (("remote_state_dir",), ("remote_state_check",),
+                   ("remote_state_check", "schema"), ("remote_state_check", "status"),
+                   ("remote_state_check", "path"), ("remote_state_check", "read_only"))
+        for fields in missing:
+            value = remote_inspection_fixture()
+            target = value if len(fields) == 1 else value[fields[0]]
+            del target[fields[-1]]
+            with self.subTest(missing=fields):
+                self.assert_remote_inspection_refused_before_installation(value)
+
+    def test_selected_install_rejects_mismatched_remote_state_binding_before_writes(self):
+        changes = (("remote_state_dir", None, "/fixture/.local/state/another-host"),
+                   ("remote_state_check", "schema", "hepta.operator.remote-state-readiness.v2"),
+                   ("remote_state_check", "status", "STARTING"),
+                   ("remote_state_check", "path", "/fixture/.local/state/another-host"),
+                   ("remote_state_check", "read_only", False),
+                   ("remote_state_check", "read_only", 1))
+        for field, key, replacement in changes:
+            value = remote_inspection_fixture()
+            if key is None:
+                value[field] = replacement
+            else:
+                value[field][key] = replacement
+            with self.subTest(field=field, key=key, replacement=replacement):
+                self.assert_remote_inspection_refused_before_installation(value)
+        self.assert_remote_inspection_refused_before_installation(
+            remote_inspection_fixture(), ("--remote-state-namespace", "candidate"))
 
     def upgrade_fixture(self):
         home = self.work / "home"
@@ -632,7 +688,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
             calls.append(args)
             if args[0] == "ssh":
                 return types.SimpleNamespace(stdout=json.dumps(
-                    {"hostname": "fixture", "uid": os.getuid(), "home": "/fixture", "platform": "linux"}))
+                    remote_inspection_fixture()))
             self.assertNotEqual(args[0], "git")
             if args[:3] == ["systemctl", "--user", "is-active"] and tamper_after_start:
                 path = self.bundle / "config/hia-worker.example.json"
