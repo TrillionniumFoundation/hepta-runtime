@@ -7,6 +7,9 @@ on:
     branches: [main, 'work/hia-*', 'qualification/hia-arm64-*']
     paths:
       - '.github/workflows/hia-arm64-retained-subjects.yml'
+      - 'deploy/prepare_hia_private_python.py'
+      - 'tests/test_hia_private_python.py'
+      - 'tests/test_hia_private_timestamp_cache.py'
       - 'tests/hia_arm64_github_qualification.py'
       - 'tests/test_hia_arm64_github_qualification.py'
       - 'tests/hia_arm64_producer_retention.py'
@@ -26,6 +29,9 @@ on:
   pull_request:
     paths:
       - '.github/workflows/hia-arm64-retained-subjects.yml'
+      - 'deploy/prepare_hia_private_python.py'
+      - 'tests/test_hia_private_python.py'
+      - 'tests/test_hia_private_timestamp_cache.py'
       - 'tests/hia_arm64_github_qualification.py'
       - 'tests/test_hia_arm64_github_qualification.py'
       - 'tests/hia_arm64_producer_retention.py'
@@ -153,11 +159,23 @@ jobs:
           cargo build --locked --release --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-build.log"
           sha256sum target/release/hepta-runtime > "$RUNNER_TEMP/hia-arm-linux-evidence/runtime-binary.sha256"
 
+      - name: Prepare task-owned Python for the original producer gates
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_private_python.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/prefix-source-controls.log"
+          python -I -B tests/test_hia_private_timestamp_cache.py -v 2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/timestamp-cache-source-controls.log"
+          python -I -B deploy/prepare_hia_private_python.py --derive-timestamp-pyc --output "$RUNNER_TEMP/hia-arm-private-python" \
+            2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/prefix-preparation.log"
+          selected_python=$(python -I -B -c 'import json,sys; report=json.load(open(sys.argv[1])); assert report["status"] == "PREPARED"; print(report["selected_executable"])' "$RUNNER_TEMP/hia-arm-private-python/preparation.json")
+          printf 'HIA_ARM_PRIVATE_PYTHON=%s\n' "$selected_python" >> "$GITHUB_ENV"
+          printf '%s\n' "$RUNNER_TEMP/hia-arm-private-python/prefix/bin" >> "$GITHUB_PATH"
+          printf 'LD_LIBRARY_PATH=\n' >> "$GITHUB_ENV"
+
       - name: Run original source-only cold replay under its 180/3 owner
         working-directory: ${{ github.workspace }}/hepta-source
         run: |
           set -euo pipefail
-          python -B tools/replay_hia_selfhost_cold.py \
+          "$HIA_ARM_PRIVATE_PYTHON" -B tools/replay_hia_selfhost_cold.py \
             --output "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" \
             2>&1 | tee "$RUNNER_TEMP/hia-arm-linux-evidence/cold.log"
 
@@ -168,7 +186,7 @@ jobs:
           umask 077
           runtime_sha=$(sha256sum target/release/hepta-runtime | cut -d ' ' -f 1)
           cold_sha=$(sha256sum "$RUNNER_TEMP/hia-arm-linux-evidence/cold.json" | cut -d ' ' -f 1)
-          python -I -B tests/hia_arm64_subject_export.py \
+          "$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_subject_export.py \
             --runtime "$GITHUB_WORKSPACE/runtime-source/target/release/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
@@ -250,6 +268,13 @@ jobs:
             ${{ runner.temp }}/hia-arm-export/requests/*.json
             ${{ runner.temp }}/hia-arm-owner-diagnostics
             ${{ runner.temp }}/hia-arm-original-captures
+            ${{ runner.temp }}/hia-arm-private-python/*.json
+            ${{ runner.temp }}/hia-arm-private-python/*.elf
+            ${{ runner.temp }}/hia-arm-private-python/*-probe.stdout
+            ${{ runner.temp }}/hia-arm-private-python/*-probe.stderr
+            ${{ runner.temp }}/hia-arm-private-python/timestamp-cache-compiler.stdout
+            ${{ runner.temp }}/hia-arm-private-python/timestamp-cache-compiler.stderr
+            ${{ runner.temp }}/hia-arm-private-python/timestamp-cache-files/*.pyc
           if-no-files-found: warn
           retention-days: 14
 
