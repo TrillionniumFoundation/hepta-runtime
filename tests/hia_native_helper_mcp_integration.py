@@ -3923,12 +3923,12 @@ def typed_package_sources(workspace):
             "Typed package example requires its one independent library")
     library = libraries[0]
     sources = {
-        "package.json": {"schema": "hepta.hia.module-package.v1",
+        "package.json": {"schema": "hepta.hia.package-graph.v1",
             "name": "qualification_app", "version": "1.0.0",
             "modules": [{"core": "src/app.core.json", "interface": "src/app.interface.json"}],
             "dependencies": [{"name": "qualification_library", "version": "1.0.0",
                               "manifest": "packages/library.json"}]},
-        "packages/library.json": {"schema": "hepta.hia.module-package.v1",
+        "packages/library.json": {"schema": "hepta.hia.package-graph.v1",
             "name": "qualification_library", "version": "1.0.0",
             "modules": [{"core": "src/library.core.json", "interface": "src/library.interface.json"}],
             "dependencies": []},
@@ -3966,7 +3966,7 @@ def validate_typed_package_exports(files, *, inputs, workspace_bytes, locked, or
     captured = canonical("package-inputs.json", newline=True)
     expected_inputs = [{"path": name, "bytes_hex": raw.hex(), "sha256": sha256(raw).hexdigest()}
                        for name, raw in sorted(inputs.items())]
-    require(captured == {"schema": "hepta.hia.module-package-inputs.v1", "files": expected_inputs},
+    require(captured == {"schema": "hepta.hia.package-graph-inputs.v1", "files": expected_inputs},
             "Typed package original input bytes differ")
     lock = canonical("package-lock.json")
     record_value = canonical("package-resolution.json")
@@ -3974,7 +3974,7 @@ def validate_typed_package_exports(files, *, inputs, workspace_bytes, locked, or
                       for name, raw in sorted(inputs.items())]
     workspace = json.loads(workspace_bytes)
     packages = lock.get("packages")
-    require(lock.get("schema") == "hepta.hia.module-package-lock.v1"
+    require(lock.get("schema") == "hepta.hia.package-graph-lock.v1"
             and lock.get("root_manifest") == "package.json"
             and lock.get("entry") == workspace["entry"] and lock.get("target") == workspace["target"]
             and lock.get("interface_profile") == "hia.module-interface.native-graph.v1"
@@ -3984,7 +3984,7 @@ def validate_typed_package_exports(files, *, inputs, workspace_bytes, locked, or
             and [item.get("name") for item in packages] == ["qualification_library", "qualification_app"]
             and all(item.get("version") == "1.0.0" for item in packages),
             "Typed package lock lost its exact source, package, target or workspace binding")
-    require(record_value.get("schema") == "hepta.hia.module-package-resolution.v1"
+    require(record_value.get("schema") == "hepta.hia.package-graph-resolution.v1"
             and record_value.get("status") == "RESOLVED_UNADMITTED"
             and record_value.get("root_manifest") == "package.json"
             and record_value.get("entry") == workspace["entry"]

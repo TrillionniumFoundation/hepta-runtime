@@ -4221,14 +4221,14 @@ class TypedModulePackageExportControls(unittest.TestCase):
     """Original public CLI bytes and protocol failures; no native qualification."""
 
     def setUp(self):
-        path = Path(__file__).parent / "fixtures/hia_module_package_eef_exports.json"
+        path = Path(__file__).parent / "fixtures/hia_package_graph_68198_exports.json"
         raw = path.read_bytes()
         self.assertEqual(sha256(raw).hexdigest(),
-                         "533d1f6eb1d1da9309b0f69b3a7f2d691e9bbbebba72f1f5ccfc08e35e6d628d")
+                         "fa81ba6d6cff2ba387f91466c0d01f85e1fa71bb66386cd214093ed9d2a8f4bd")
         fixture = json.loads(raw)
-        self.assertEqual(fixture["source_head"], "eefde695d20e4364993928524f3b67dd3801ba25")
+        self.assertEqual(fixture["source_head"], "68198e84c8dfec5bec15123ad6aee27749758799")
         self.assertEqual(fixture["cli_sha256"],
-                         "4bc8d71208b9452e88f45653cbd72653fa1b8c812e5763f8f94dae017d6be74a")
+                         "dbf234042a20902c7dbfcec52a49f449ffea8fcadaf5ddc316ab5524fbeec4e1")
         self.issued = bytes.fromhex(fixture["issued_workspace_hex"])
         self.workspace = json.loads(self.issued)
         self.inputs = {name: bytes.fromhex(value) for name, value in fixture["inputs"].items()}
@@ -4252,6 +4252,49 @@ class TypedModulePackageExportControls(unittest.TestCase):
             self.assertEqual(record["status"], "RESOLVED_UNADMITTED")
             self.assertIs(record["execution_authority_granted"], False)
             self.assertEqual(record["native_graph_invocations"], 0)
+
+    def test_historical_package_exports_cannot_stand_in_for_the_current_graph_profile(self):
+        path = Path(__file__).parent / "fixtures/hia_module_package_eef_exports.json"
+        raw = path.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "533d1f6eb1d1da9309b0f69b3a7f2d691e9bbbebba72f1f5ccfc08e35e6d628d")
+        historical = json.loads(raw)
+        old_inputs = {name: bytes.fromhex(value) for name, value in historical["inputs"].items()}
+        old_exports = {name: bytes.fromhex(value)
+                       for name, value in historical["exports"]["resolve"].items()}
+        self.assertEqual(historical["issued_workspace_hex"], self.issued.hex())
+        self.assertEqual(old_exports["module-workspace.json"], self.workspace_bytes)
+        with self.assertRaisesRegex(RuntimeError, "original input bytes differ"):
+            integration.validate_typed_package_exports(old_exports, inputs=old_inputs,
+                workspace_bytes=self.workspace_bytes, locked=True,
+                original_lock=bytes.fromhex(historical["exports"]["lock"]["package-lock.json"]))
+
+    def test_each_obsolete_export_schema_is_refused_independently(self):
+        schemas = {"package-inputs.json": "hepta.hia.module-package-inputs.v1",
+                   "package-lock.json": "hepta.hia.module-package-lock.v1",
+                   "package-resolution.json": "hepta.hia.module-package-resolution.v1"}
+        for name, obsolete in schemas.items():
+            with self.subTest(name=name):
+                files = dict(self.exports["resolve"])
+                value = json.loads(files[name])
+                value["schema"] = obsolete
+                files[name] = integration.encoded(value) + (b"\n" if name == "package-inputs.json" else b"")
+                original_lock = self.exports["lock"]["package-lock.json"]
+                messages = {"package-inputs.json": "original input bytes differ",
+                            "package-lock.json": "lock lost its exact source",
+                            "package-resolution.json": "resolution changed its original source"}
+                if name == "package-lock.json":
+                    # Keep the lock and every dependent digest self-consistent.
+                    # Only the obsolete schema must trigger this refusal.
+                    original_lock = files[name]
+                    files["supplied-lock.json"] = original_lock
+                    resolution = json.loads(files["package-resolution.json"])
+                    resolution["lock_sha256"] = sha256(original_lock).hexdigest()
+                    resolution["supplied_lock_sha256"] = sha256(original_lock).hexdigest()
+                    files["package-resolution.json"] = integration.encoded(resolution)
+                with self.assertRaisesRegex(RuntimeError, messages[name]):
+                    integration.validate_typed_package_exports(files, inputs=self.inputs,
+                        workspace_bytes=self.workspace_bytes, locked=True, original_lock=original_lock)
 
     def test_captured_cli_bytes_cannot_gain_admission_or_replace_source_and_lock(self):
         for mutation in ("missing_inventory", "original_input", "workspace_bytes", "supplied_lock",
