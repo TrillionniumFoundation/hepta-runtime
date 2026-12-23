@@ -326,6 +326,58 @@ class EvidenceControls(unittest.TestCase):
         self.assertIn("different original root", result["reason"])
 
 
+    def test_completed_adopted_children_are_reaped_before_leader_exits(self):
+        self.assertEqual(ci.MAX_CHILDREN, 4096)
+        self.assertEqual(ci.CLEANUP_SECONDS, 3)
+        orphan = (
+            "import json,os,pathlib,sys,time\n"
+            "pid=os.fork()\n"
+            "if pid:\n"
+            " raw=pathlib.Path('/proc/%d/stat'%pid).read_text()\n"
+            " start=int(raw[raw.rfind(')')+2:].split()[19])\n"
+            " pathlib.Path(sys.argv[1]).write_text(json.dumps({'pid':pid,'start_ticks':start}))\n"
+            " os._exit(0)\n"
+            "os.setsid()\n"
+            "time.sleep(0.03)\n"
+            "os._exit(0)\n"
+        )
+        extra = (
+            "observed=[]\n"
+            "for number in range(6):\n"
+            " record=out/('adopted-%d.json'%number)\n"
+            " subprocess.run([sys.executable,'-I','-B','-c'," + repr(orphan)
+            + ",str(record)],check=True)\n"
+            " expected=json.loads(record.read_text()); observed.append(expected)\n"
+            " deadline=time.monotonic()+2\n"
+            " while time.monotonic()<deadline:\n"
+            "  try: raw=pathlib.Path('/proc/%d/stat'%expected['pid']).read_text()\n"
+            "  except FileNotFoundError: break\n"
+            "  if int(raw[raw.rfind(')')+2:].split()[19])!=expected['start_ticks']: break\n"
+            "  time.sleep(0.01)\n"
+            " else:\n"
+            "  (out/'unreaped-orphans.json').write_text(json.dumps(observed))\n"
+            "  raise SystemExit(29)\n"
+            "(out/'adopted-identities.json').write_text(json.dumps(observed))\n"
+        )
+        child = self.start(self.child_program(extra))
+        code, report, stdout, stderr = self.finish(child)
+        self.assertEqual(code, 0, (report, stdout, stderr))
+        self.assertEqual(report["returncode"], 0)
+        self.assertEqual(report["interrupted_signals"], [])
+        self.assertEqual(report["cleanup_seconds"], 3)
+        self.assertTrue(report["cleanup"]["observed_echild"])
+        self.assertTrue(report["cleanup"]["complete"])
+        self.assertFalse(report["cleanup"]["unexpected_live_descendants"])
+        self.assertFalse(report["qualification_pass_claimed"])
+        expected = json.loads((self.root / ci.MCP_NAME / "adopted-identities.json").read_bytes())
+        self.assertEqual(len(expected), 6)
+        actual = {(row["pid"], row["start_ticks"]): row
+                  for row in report["direct_and_adopted_children"]}
+        for row in expected:
+            self.assertEqual(actual[(row["pid"], row["start_ticks"])]["ppid"],
+                             report["supervisor_pid"])
+
+
 class WorkflowControls(unittest.TestCase):
     def test_seventh_upload_uses_only_closed_atomic_publications_and_original_command(self):
         root = SCRIPT.parent.parent

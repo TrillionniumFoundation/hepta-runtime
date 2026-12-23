@@ -402,6 +402,18 @@ def run(root, frozen, command):
             info = os.waitid(os.P_PID, process.pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
             if info is not None:
                 break
+            # Long-lived commands can leave exited, adopted grandchildren.
+            # Reap those actual terminal children while the leader is running,
+            # before they accumulate beyond the unchanged kernel-list bound.
+            for pid in children():
+                if pid == process.pid:
+                    continue
+                terminal = os.waitid(os.P_PID, pid, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                if terminal is None:
+                    continue
+                remember(pid)
+                reaped, _ = os.waitpid(pid, os.WNOHANG)
+                require(reaped == pid, "owned terminal child was not reaped")
             time.sleep(0.05)
         if interrupted:
             cancellation_cleanup_deadline = time.monotonic() + CLEANUP_SECONDS
