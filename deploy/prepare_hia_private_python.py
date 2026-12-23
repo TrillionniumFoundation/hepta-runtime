@@ -796,7 +796,7 @@ def timestamp_cache_plan(prefix, old, new, deadline):
 # source buffers. It never imports or executes a selected source module. Outputs
 # are create-only evidence files; no private cache is writable in this child.
 CACHE_COMPILER = r'''
-import hashlib, importlib.util, json, marshal, os, stat, struct, sys
+import hashlib, importlib._bootstrap_external, importlib.util, json, os, stat, sys
 from pathlib import Path
 FIELDS = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
           "st_size", "st_mtime_ns", "st_ctime_ns")
@@ -834,8 +834,14 @@ def compile_bytes(raw, filename, mtime_seconds, optimization):
     require(type(raw) is bytes and len(raw) <= 16 << 20 and type(mtime_seconds) is int
             and type(optimization) is int and optimization in (0, 1, 2), "invalid compilation input")
     code = compile(raw, filename, "exec", dont_inherit=True, optimize=optimization)
-    return (importlib.util.MAGIC_NUMBER + struct.pack("<III", 0,
-        mtime_seconds & 0xffffffff, len(raw)) + marshal.dumps(code))
+    # Match public py_compile, including the code object's marshal reference
+    # table. A container keeps an owning reference across CPython 3.14's borrowed
+    # local-variable loads; changing FLAG_REF bytes after encoding is unsound.
+    retained = [code]
+    result = bytes(importlib._bootstrap_external._code_to_timestamp_pyc(
+        code, mtime_seconds, len(raw)))
+    require(retained[0] is code, "compiled cache object changed during encoding")
+    return result
 def run():
     raw_request = sys.stdin.buffer.read((16 << 20) + 1)
     require(len(raw_request) <= 16 << 20, "cache request exceeds bound")

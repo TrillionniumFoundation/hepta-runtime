@@ -127,6 +127,42 @@ class CacheDerivationControls(PrefixFixture, unittest.TestCase):
                            for i in range(3)}
         self.assertEqual(saved_originals, {row[0] for row in original})
 
+    def test_nested_code_and_repeated_constants_equal_public_py_compile(self):
+        raw = (
+            '"module documentation"\n'
+            'LABEL = "λ repeated label"\n'
+            'def outer(value):\n'
+            '    "nested documentation"\n'
+            '    def inner():\n'
+            '        return value, "λ repeated label", (17, 17, 2.5, 2.5)\n'
+            '    return inner\n'
+            'class Example:\n'
+            '    def method(self):\n'
+            '        return "λ repeated label"\n'
+            'raise RuntimeError("GENERATED_CODE_MUST_NOT_RUN")\n'
+        ).encode("utf-8")
+        self.fixture(raw)
+        receipt, _ = self.derive()
+        for entry in receipt["files"]:
+            expected = self.root / ("nested-expected-" + str(entry["optimization"]) + ".pyc")
+            py_compile.compile(str(self.subject), cfile=str(expected), dfile=str(self.subject),
+                doraise=True, optimize=entry["optimization"],
+                invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+            actual = (self.destination / entry["cache_path"]).read_bytes()
+            self.assertEqual(actual, expected.read_bytes())
+            code = marshal.loads(actual[16:])
+            pending, nested = [code], []
+            while pending:
+                parent = pending.pop()
+                for item in parent.co_consts:
+                    if isinstance(item, type(code)):
+                        self.assertEqual(item.co_filename, str(self.subject))
+                        nested.append(item.co_name)
+                        pending.append(item)
+            self.assertEqual(sorted(nested), ["Example", "inner", "method", "outer"])
+        self.assertEqual({row["optimization"] for row in receipt["files"]}, {0, 1, 2})
+        self.assertFalse(receipt["compiler_executed_generated_code"])
+
     def test_compiler_generates_code_without_executing_raising_source(self):
         self.fixture(b'raise RuntimeError("GENERATED_CODE_MUST_NOT_RUN")\n')
         receipt, _ = self.derive()
