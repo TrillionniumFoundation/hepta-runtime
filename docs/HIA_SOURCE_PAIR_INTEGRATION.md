@@ -2,19 +2,26 @@
 
 The common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`757d253b4051c151fe348ddd0afccdc345d77469`. This exact source contains the default 451,075-byte catalog
+`823b0f321f96c0184660c089de4192302cf7736c`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
 The current release, four-module-profile, independent generation/Core, and
-installed-M3 workflows select the same Hepta `757d253b4051c151fe348ddd0afccdc345d77469`,
-tree `21faf1ecc196b27572de037122842f3185fdb9eb`, through the reviewed current
-source pair and matching release literals. This is the sole-parent successor of
-`95f319c431d125973599443e6b5e6cedfd38ab95`. It adds bounded JSON-escape normalization for
-the supported ASCII word characters in the separately selected stdio assembly
-v2 frontend, with the corresponding original native-gate controls. Static
-author generation, support-contract checks and inert controls do not establish
+installed-M3 workflows select the same Hepta `823b0f321f96c0184660c089de4192302cf7736c`,
+tree `15b2f8e311382d257421e27857c2705eb8f012d2`, through the reviewed current
+source pair and matching release literals. Its sole parent is
+`910a86a61b5489883d3dad7247f4080386dde1be`. This successor validates the
+three retained M0/M3/Core source manifests against their original GNU compiler
+target `x86_64-unknown-linux-gnu`, while retaining the distinct installed and
+helper-bundle ABI target `linux-x86_64-lp64`. It does not introduce target aliases
+or relax the reciprocal target-domain refusals. The interrupted 32-control
+observation remains unknown; source review and the original support generator
+and check do not qualify installed-M3 execution.
+The inherited bounded JSON-escape normalization remains limited to the supported
+ASCII word characters in the separately selected stdio assembly v2 frontend.
+The parent repaired its generated coverage/support identities with the original
+source-only generators. Those source changes and their receipts do not establish
 native execution or ordinary MCP language qualification for this new source.
 The inherited module Worker schedule keeps semantic operations and refusal
 controls before immutable artifact custody reads, with the same context, every

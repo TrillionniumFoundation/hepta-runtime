@@ -319,6 +319,7 @@ def partial_business_rows(raw, lane):
 
 
 BUSINESS_BYTES = 512 << 10
+BUSINESS_DIAGNOSTIC_FILES = 2 * 11 * (1 + 3 * 8)
 BUSINESS_BINDING_FIELDS = frozenset({"owner_id", "idempotency_key", "request_sha256",
     "profile_sha256", "stdin_bytes", "stdin_sha256", "process_request_sha256", "worker_report_sha256"})
 PROCESS_FIELDS = frozenset({"allow_detached_fallback", "allow_job_network", "allowed_cwd_prefixes",
@@ -548,8 +549,121 @@ def original_index_absent(path):
     return False
 
 
-def retain(export_output, output, identity, pair, *, business_originals=False):
+def retain_failed_business_diagnostics(prefix, capture, request, terminals, copy,
+                                       retained_raw, retained_json):
+    """Retain independently verifiable siblings; never repair the required result.
+
+    The caller supplies only its already-admitted complete capture and terminal
+    index. No partial journal or new JSON file can expand this authority. The
+    original validators still govern stdin, process requests and both streams.
+    """
+    require(prefix in ("targets/macos/", "targets/android/"), "closed diagnostic target required")
+    rows, subjects = capture.get("original_business_workers"), capture.get("subjects")
+    require(type(rows) is list and len(rows) == 11 and type(subjects) is list and len(subjects) == 11
+            and all(type(row) is dict for row in rows + subjects),
+            "complete original eleven-fixture diagnostic index required")
+    names = [row.get("name") for row in rows]
+    require(all(type(name) is str and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,127}", name) for name in names)
+            and len(set(names)) == 11 and set(names) == {row["name"] for row in subjects}
+            and all(row["target"] == request["selection"]["target"] for row in subjects),
+            "closed same-target original diagnostic fixture names required")
+    terminal_index = {row["owner_id"]: row for row in terminals}
+    require(len(terminal_index) == len(terminals), "unique original diagnostic terminal index required")
+    lane_calls = {lane: retained_json(prefix + "lane-%d/capture.json" % lane).get("calls") for lane in range(3)}
+    require(all(type(calls) is list and 1 <= len(calls) <= MAX_WORKERS_PER_TARGET for calls in lane_calls.values()),
+            "bounded original diagnostic lane calls required")
+    selected_owners, selections = set(), []
+    roles = ("import", "core_admission", "emit")
+    tools = ("hia_candidate", "hia_verify", "hia_emit")
+    directories = ("import-worker", "admission-worker", "emit-worker")
+    # Validate the complete bounded selection before opening any business file.
+    for row in rows:
+        require(set(row) == {"name", "context", "source", "candidate", "import", "core_admission", "emit",
+                "verification_receipt_sha256", "target_native_calls"}
+                and type(row["target_native_calls"]) is int and row["target_native_calls"] == 0,
+                "closed original diagnostic fixture binding required")
+        lanes, workers = [], []
+        for role, tool, directory in zip(roles, tools, directories):
+            selected = row[role]
+            require(type(selected) is dict and set(selected) == BUSINESS_BINDING_FIELDS
+                    and type(selected["owner_id"]) is str and selected["owner_id"] in terminal_index
+                    and selected["owner_id"] not in selected_owners
+                    and type(selected["stdin_bytes"]) is int and 0 < selected["stdin_bytes"] <= BUSINESS_BYTES
+                    and all(type(selected[k]) is str and re.fullmatch(r"[0-9a-f]{64}", selected[k])
+                            for k in ("request_sha256", "profile_sha256", "stdin_sha256", "process_request_sha256", "worker_report_sha256")),
+                    "closed unique indexed original diagnostic binding required")
+            ident = selected["owner_id"]
+            selected_owners.add(ident)
+            terminal = terminal_index[ident]
+            lane = terminal["controller_lane"]
+            require(type(lane) is int and 0 <= lane < 3, "closed original diagnostic controller lane required")
+            lanes.append(lane)
+            owner_raw = retained_raw(prefix + "original-owner-inventory/" + ident + ".json")
+            owner, status = route.document(owner_raw), terminal["status"]
+            require(owner["id"] == ident and owner["idempotency_key"] == selected["idempotency_key"]
+                    and type(selected["idempotency_key"]) is str
+                    and re.fullmatch(r"hia-agent-[0-9a-f]{64}", selected["idempotency_key"]),
+                    "original diagnostic selection does not bind its admitted owner")
+            require(status.get("job_id") == ident and status.get("state") == "succeeded"
+                    and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                    and all(status.get(k) is True for k in ("terminal_publication_confirmed", "output_complete", "output_durable"))
+                    and status.get("timed_out") is False and status.get("cancelled") is False,
+                    "original diagnostic terminal must be confirmed, complete and durable")
+            workers.append((selected, tool, directory, owner_raw, owner, status))
+        require(len(set(lanes)) == 1, "one original diagnostic lane required for all three selected owners")
+        selections.append((prefix + "lane-%d/" % lanes[0] + row["name"] + "/", lanes[0], workers))
+    require(len(selected_owners) == 33, "all thirty-three original diagnostic owners required")
+
+    for fixture, lane, workers in selections:
+        def admit_calls(raw):
+            calls = route.document(raw)
+            require(type(calls) is list and len(calls) == 3, "three original diagnostic calls required")
+            for call, (selected, tool, _, _, owner, _) in zip(calls, workers):
+                require(type(call) is dict and set(call) == {"arguments", "elapsed_ns", "response", "tool"}
+                        and call["tool"] == tool and type(call["response"]) is dict
+                        and call["response"].get("status") == "completed"
+                        and any(same_json(call, other) for other in lane_calls[lane])
+                        and owner["idempotency_key"] == "hia-agent-" + route.digest(route.wire(
+                            {"tool": tool, "key": call["arguments"]["request_key"]})[:-1]),
+                        "diagnostic call does not bind its original lane and owner")
+
+        calls_raw = copy(fixture + "original-business-calls.json", admit_calls)
+        calls = None if calls_raw is None else route.document(calls_raw)
+        for index, (selected, tool, directory, owner_raw, owner, status) in enumerate(workers):
+            ident = selected["owner_id"]
+            selected_dir = fixture + directory + "/"
+            call = None if calls is None else calls[index]
+            copy(selected_dir + "owner-record.json", lambda raw: require(raw == owner_raw, "original diagnostic owner differs"))
+            copy(selected_dir + "binding.json", lambda raw: require(same_json(route.document(raw), selected), "original diagnostic binding differs"))
+            copy(selected_dir + "terminal-observation.json", lambda raw: require(same_json(route.document(raw), status), "original diagnostic terminal differs"))
+            stdin = copy(selected_dir + "request.stdin.bin",
+                         None if call is None else lambda raw: original_request(raw, selected, call, request, capture["profile_sha256"]),
+                         unavailable=None if call is not None else "OriginalCallUnavailable")
+            copy(selected_dir + "process-request.json",
+                 None if stdin is None else lambda raw: original_process(raw, selected, owner, stdin, status),
+                 unavailable=None if stdin is not None else "OriginalStdinUnavailable")
+            stream_raw = copy(selected_dir + ident + ".json", lambda raw: original_stream_capture(raw, ident, status))
+            observed = None if stream_raw is None else route.document(stream_raw)
+            for stream in ("stdout", "stderr"):
+                unavailable = ("OriginalStreamCaptureUnavailable" if observed is None else
+                               "OriginalCallUnavailable" if stream == "stdout" and call is None else None)
+                def admit_stream(raw):
+                    pin = observed["streams"][stream]
+                    require(len(raw) == pin["retained_bytes"] and route.digest(raw) == pin["sha256"], "original diagnostic stream digest differs")
+                    if stream == "stderr":
+                        require(raw == b"", "selected successful diagnostic Worker has nonempty stderr")
+                    else:
+                        original_worker_stdout(raw, selected, call, request)
+                copy(selected_dir + ident + "." + stream, None if unavailable else admit_stream,
+                     empty=stream == "stderr", unavailable=unavailable)
+    return {"status": "DIAGNOSTIC_ONLY", "fixtures": 11, "workers": 33, "selected_files": 275,
+            "required_originals_repaired": False, "qualification_accepted": False}
+
+
+def retain(export_output, output, identity, pair, *, business_originals=False, diagnostic_business_originals=False):
     require(type(business_originals) is bool, "explicit business-original selection required")
+    require(type(diagnostic_business_originals) is bool and (not diagnostic_business_originals or business_originals),
+            "explicit business-original diagnostics require business-original retention")
     require(pair.get("schema") == "hepta.runtime.arm64-github-source-pair.v1"
             and all(pair.get("sources", {}).get(name, {}).get("commit") == identity[name + "_commit"]
                     for name in ("runtime", "hepta")), "original run/source pair required")
@@ -575,13 +689,25 @@ def retain(export_output, output, identity, pair, *, business_originals=False):
         "outer_supervisor_request_originals_retained": False,
         "outer_supervisor_request_exclusion": "inherited private environment; not read or copied",
         "original_qualification_or_cleanup_limits_changed": False}
+    diagnostics = None
+    if diagnostic_business_originals:
+        diagnostics = {"schema": "hepta.runtime.arm64-failed-business-diagnostics.v1",
+            "scope": "independently_admitted_existing_original_bytes_only", "files": {}, "targets": {},
+            "limits": {"selected_files": BUSINESS_DIAGNOSTIC_FILES, "file_bytes": BUSINESS_BYTES,
+                       "shared_archive_bytes": TOTAL_BYTES},
+            "retained_bytes": 0, "reserved_bytes": 0, "retained_files": 0,
+            "required_originals_repaired": False, "qualification_accepted": False}
+        report["diagnostic_business_originals"] = diagnostics
+
+    def remaining_bytes():
+        return TOTAL_BYTES - report["retained_bytes"] - (0 if diagnostics is None else diagnostics["reserved_bytes"])
 
     def keep(name, validator=None, *, empty=False, file_limit=None):
         try:
             limit = CAPTURE_BYTES if name.endswith(("/capture.json", "/calls.jsonl")) else route.MAX_FILE
             if file_limit is not None:
                 limit = min(limit, file_limit)
-            raw = route.ordinary(export_output / name, limit=min(limit, TOTAL_BYTES - report["retained_bytes"]),
+            raw = route.ordinary(export_output / name, limit=min(limit, remaining_bytes()),
                                  empty=empty or name.endswith(".jsonl"))
             if validator is not None:
                 validator(raw)
@@ -609,6 +735,42 @@ def retain(export_output, output, identity, pair, *, business_originals=False):
 
     def retained_json(name):
         return route.document(retained_raw(name))
+
+    def diagnostic_copy(name, validator, *, empty=False, unavailable=None):
+        require(diagnostics is not None and name not in diagnostics["files"]
+                and len(diagnostics["files"]) < BUSINESS_DIAGNOSTIC_FILES,
+                "bounded unique diagnostic file selection required")
+        record = {"state": "unavailable"}
+        diagnostics["files"][name] = record
+        if unavailable is not None:
+            record["reason"] = unavailable
+            return None
+        require(callable(validator), "independent original diagnostic validator required")
+        try:
+            if report["files"].get(name, {}).get("state") == "retained":
+                raw = retained_raw(name, empty=empty)
+                validator(raw)
+                record.update(state="already_retained", path=name, bytes=len(raw), sha256=route.digest(raw))
+                return raw
+            raw = route.ordinary(export_output / name, limit=min(BUSINESS_BYTES, remaining_bytes()), empty=empty)
+            validator(raw)
+            destination = "business-diagnostics/" + name
+            # Reserve before publication. A failed write/readback is not known
+            # to have no effect, and cannot release this shared byte allowance.
+            diagnostics["reserved_bytes"] += len(raw)
+            record.update(destination=destination, reserved_bytes=len(raw), publication_effect_unknown=True)
+            route.create(output / destination, raw)
+            require(route.ordinary(output / destination, limit=BUSINESS_BYTES, empty=empty) == raw,
+                    "diagnostic original publication readback differs")
+            diagnostics["retained_bytes"] += len(raw)
+            diagnostics["retained_files"] += 1
+            record.update(state="retained", bytes=len(raw), sha256=route.digest(raw), publication_effect_unknown=False)
+            return raw
+        except FileNotFoundError:
+            record["state"] = "missing" if "destination" not in record else "unavailable"
+        except (OSError, RuntimeError, ValueError, TypeError, KeyError, RecursionError) as error:
+            record["error_type"] = type(error).__name__
+        return None
 
     def retain_partial(prefix, state, request, preparation):
         inventory = prefix + "original-owner-inventory/"
@@ -668,6 +830,7 @@ def retain(export_output, output, identity, pair, *, business_originals=False):
         state = {"state": "unavailable", "original_workers_retained": 0}
         report["targets"][label] = state
         request_admitted = False
+        diagnostic_authority = None
         try:
             request = retained_json("requests/" + label + ".json")
             preparation = retained_json(PREPARATION)
@@ -720,6 +883,8 @@ def retain(export_output, output, identity, pair, *, business_originals=False):
                         "original complete lane capture required")
             state.update(state="originals_retained", indexed_workers=len(terminals),
                          independent_terminal_review_required=True)
+            if diagnostics is not None:
+                diagnostic_authority = (capture, request, terminals)
             if business_originals:
                 state["business_originals"] = {"status": "INCOMPLETE"}
                 state["business_originals"] = retain_business_originals(prefix, capture, request, terminals,
@@ -728,6 +893,16 @@ def retain(export_output, output, identity, pair, *, business_originals=False):
             state["error_type"] = type(error).__name__
             if business_originals and "business_originals" in state:
                 state["state"] = "business_originals_incomplete"
+            if diagnostics is not None:
+                diagnostic_state = {"status": "UNAVAILABLE", "reason": "CompleteBoundCaptureUnavailable",
+                                    "required_originals_repaired": False}
+                diagnostics["targets"][label] = diagnostic_state
+                if diagnostic_authority is not None:
+                    try:
+                        diagnostics["targets"][label] = retain_failed_business_diagnostics(
+                            prefix, *diagnostic_authority, diagnostic_copy, retained_raw, retained_json)
+                    except (OSError, RuntimeError, ValueError, TypeError, KeyError, RecursionError) as diagnostic_error:
+                        diagnostic_state.update(reason="OriginalDiagnosticAdmissionFailed", error_type=type(diagnostic_error).__name__)
             index = prefix + "original-owner-inventory/terminals.json"
             # An available final index keeps all its original digest checks.
             # A malformed or changed index must never select this fallback.
@@ -737,6 +912,8 @@ def retain(export_output, output, identity, pair, *, business_originals=False):
                 else:
                     report["files"][index] = {"state": "unavailable",
                                              "error_type": "OriginalIndexAbsenceUnconfirmed"}
+        if diagnostics is not None and label not in diagnostics["targets"]:
+            diagnostics["targets"][label] = {"status": "NOT_NEEDED", "required_originals_repaired": False}
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
     report["business_originals_complete"] = business_originals and all(
         row.get("business_originals", {}).get("status") == "ORIGINAL_BUSINESS_SNAPSHOTS_RETAINED"
@@ -745,6 +922,9 @@ def retain(export_output, output, identity, pair, *, business_originals=False):
             and all(row["state"] == "originals_retained" for row in report["targets"].values())
             and (not business_originals or report["business_originals_complete"])):
         report["status"] = "ORIGINALS_RETAINED"
+    if diagnostics is not None:
+        report["total_retained_bytes"] = report["retained_bytes"] + diagnostics["retained_bytes"]
+        report["total_reserved_bytes"] = report["retained_bytes"] + diagnostics["reserved_bytes"]
     route.create(output / "retention.json", route.wire(report))
     return report
 
@@ -756,13 +936,18 @@ def main(argv=None):
     parser.add_argument("--require-complete", action="store_true")
     parser.add_argument("--business-originals", action="store_true",
                         help="Retain only indexed existing import/admission/emission snapshots; never outer environments")
+    parser.add_argument("--diagnostic-business-originals", action="store_true",
+                        help="On complete bound targets, retain independently verifiable missing/failed business siblings without repairing the result")
     parser.add_argument("--source-profile", choices=route.SOURCE_PROFILES, default=route.LEGACY_SOURCE_PROFILE)
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "Python -I -B required")
     os.umask(0o077)
+    options = {"business_originals": args.business_originals}
+    if args.diagnostic_business_originals:
+        options["diagnostic_business_originals"] = True
     report = retain(args.export_output, args.output,
                     route.run_identity(os.environ, source_profile=args.source_profile),
-                    route.document(route.ordinary(args.source_before)), business_originals=args.business_originals)
+                    route.document(route.ordinary(args.source_before)), **options)
     print(route.wire({key: report[key] for key in ("status", "retained_files", "retained_bytes")}).decode(), end="")
     return 1 if args.require_complete and report["status"] != "ORIGINALS_RETAINED" else 0
 

@@ -7,11 +7,18 @@ its files, passing source controls, or qualifying one of the four repository
 development profiles does not qualify this installed profile.
 
 The selected source pair for this profile is Hepta
-`757d253b4051c151fe348ddd0afccdc345d77469`, tree
-`21faf1ecc196b27572de037122842f3185fdb9eb`.
+`823b0f321f96c0184660c089de4192302cf7736c`, tree
+`15b2f8e311382d257421e27857c2705eb8f012d2`.
 The tracked Runtime source-pair configuration and package helper must name the
 same source before the new gate can run. Source identities select inputs; they
 do not transfer another commit's runtime qualification.
+
+The retained source M0/M3/Core manifests use the original GNU compiler target
+`x86_64-unknown-linux-gnu`. The separately installed portable manifest and its
+four-helper bundle keep the ABI target `linux-x86_64-lp64`. These are distinct
+fields with independent exact checks; neither target spelling is an alias for
+the other. Source-only preparation and metadata observations do not qualify the
+installed Worker, and the interrupted 32-control observation remains unknown.
 
 ## Operator selection and discovery
 

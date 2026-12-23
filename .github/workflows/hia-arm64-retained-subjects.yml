@@ -104,7 +104,7 @@ jobs:
           set -euo pipefail
           case "$HIA_ARM_SOURCE_PROFILE" in
             legacy-78dc) selected_hepta_source=78dc7aff54ffa76d677ab5e316795b448fb1d78f ;;
-            current-source-pair-v1) selected_hepta_source=757d253b4051c151fe348ddd0afccdc345d77469 ;;
+            current-source-pair-v1) selected_hepta_source=823b0f321f96c0184660c089de4192302cf7736c ;;
             *) exit 2 ;;
           esac
           printf 'HEPTA_SOURCE_SHA=%s\n' "$selected_hepta_source" >> "$GITHUB_ENV"
@@ -239,6 +239,7 @@ jobs:
           "$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_producer_retention.py \
             --source-profile "$HIA_ARM_SOURCE_PROFILE" \
             --business-originals \
+            --diagnostic-business-originals \
             --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
             --export-output "$RUNNER_TEMP/hia-arm-export" \
             --output "$RUNNER_TEMP/hia-arm-original-captures" "${required[@]}"
@@ -320,7 +321,7 @@ jobs:
           set -euo pipefail
           case "$HIA_ARM_SOURCE_PROFILE" in
             legacy-78dc) selected_hepta_source=78dc7aff54ffa76d677ab5e316795b448fb1d78f ;;
-            current-source-pair-v1) selected_hepta_source=757d253b4051c151fe348ddd0afccdc345d77469 ;;
+            current-source-pair-v1) selected_hepta_source=823b0f321f96c0184660c089de4192302cf7736c ;;
             *) exit 2 ;;
           esac
           printf 'HEPTA_SOURCE_SHA=%s\n' "$selected_hepta_source" >> "$GITHUB_ENV"

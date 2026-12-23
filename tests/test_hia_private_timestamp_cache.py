@@ -1858,6 +1858,394 @@ print(json.dumps({"value": module.VALUE, "debug": module.DEBUG, "doc": module.__
         self.assertEqual(borrowed["hashes"], 7)
 
 
+class ModeLeafScopeControls(PrefixFixture, unittest.TestCase):
+    """Tiny inert file controls for a phase-owned leaf; no child is launched."""
+
+    def mode_file(self, label="mode"):
+        prefix = self.root / label
+        prefix.mkdir(mode=0o700)
+        path = prefix / "cache.pyc"
+        body = b"COMPLETE INERT CACHE BODY; NEVER IMPORTED\n"
+        path.write_bytes(body)
+        path.chmod(0o555)
+        row = {"kind": "file", "identity": prepare.identity(path.stat()),
+               "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+        prefix.chmod(0o500)
+        return prefix, path, row, body
+
+    def mode_inputs(self, label):
+        source, private = self.root / (label + "-source"), self.root / (label + "-private")
+        source.mkdir(mode=0o700)
+        subject = source / "subject.py"
+        subject.write_bytes(b"# Inert source bytes, never executed.\n")
+        caches = source / "__pycache__"
+        caches.mkdir(mode=0o700)
+        body = importlib.util.MAGIC_NUMBER + struct.pack("<III", 0, 1, subject.stat().st_size) + b"INERT BODY"
+        for tail in ("", ".opt-1", ".opt-2"):
+            path = caches / ("subject." + sys.implementation.cache_tag + tail + ".pyc")
+            path.write_bytes(body)
+            path.chmod(0o555)
+        old, new = prepare.copy_prefix(source, private, prepare.Deadline())
+        output = self.root / (label + "-evidence")
+        output.mkdir(mode=0o700)
+        return source, private, old, new, output
+
+    def test_phase_scope_removes_one_open_close_per_item_without_fewer_reads_or_syncs(self):
+        def measure(enabled, label):
+            source, prefix, old, new, output = self.mode_inputs(label)
+            counts = {name: 0 for name in ("opens", "closes", "reads", "read_bytes", "hashes",
+                "syncs", "fstats", "named", "parents", "bound_reads")}
+            fds, owned = set(), []
+            real_open, real_close, real_read = os.open, os.close, os.read
+            real_fstat, real_stat, real_sync = os.fstat, os.stat, os.fsync
+            real_hash, real_parent = hashlib.sha256, prepare.DirectoryBinding.check
+            real_bound, real_scope = prepare.cache_bound_bytes, prepare.owned_mode_cache_file
+
+            def opened(name, flags, *args, **kwargs):
+                fd = real_open(name, flags, *args, **kwargs)
+                if not flags & os.O_DIRECTORY and os.fspath(name).endswith((".py", ".pyc")):
+                    fds.add(fd)
+                    counts["opens"] += 1
+                return fd
+
+            def closed(fd):
+                if fd in fds:
+                    counts["closes"] += 1
+                    fds.remove(fd)
+                return real_close(fd)
+
+            def read(fd, size):
+                raw = real_read(fd, size)
+                if fd in fds:
+                    counts["reads"] += 1
+                    counts["read_bytes"] += len(raw)
+                return raw
+
+            def fstat(fd):
+                counts["fstats"] += int(fd in fds)
+                return real_fstat(fd)
+
+            def named(name, *args, **kwargs):
+                counts["named"] += int(kwargs.get("dir_fd") is not None)
+                return real_stat(name, *args, **kwargs)
+
+            def sync(fd):
+                counts["syncs"] += int(fd in fds)
+                return real_sync(fd)
+
+            def digest(raw=b"", *args, **kwargs):
+                counts["hashes"] += 1
+                return real_hash(raw, *args, **kwargs)
+
+            def parent(binding):
+                counts["parents"] += 1
+                return real_parent(binding)
+
+            def bound(path, row, deadline, **kwargs):
+                result = real_bound(path, row, deadline, **kwargs)
+                counts["bound_reads"] += 1
+                leaf = getattr(deadline, "_mode_cache_file_owner", None)
+                if leaf is not None:
+                    owned.append((leaf, leaf.fd, kwargs.get("file_fd"), result))
+                return result
+
+            selected_scope = real_scope if enabled else lambda *args: prepare.nullcontext(None)
+            with mock.patch.object(os, "open", side_effect=opened), mock.patch.object(os, "close", side_effect=closed), \
+                    mock.patch.object(os, "read", side_effect=read), mock.patch.object(os, "fstat", side_effect=fstat), \
+                    mock.patch.object(os, "stat", side_effect=named), mock.patch.object(os, "fsync", side_effect=sync), \
+                    mock.patch.object(hashlib, "sha256", side_effect=digest), \
+                    mock.patch.object(prepare.DirectoryBinding, "check", parent), \
+                    mock.patch.object(prepare, "cache_bound_bytes", side_effect=bound), \
+                    mock.patch.object(prepare, "owned_mode_cache_file", side_effect=selected_scope), \
+                    mock.patch.object(prepare.subprocess, "run") as child:
+                result = prepare.restrict_timestamp_cache_modes(prefix, old, new, output, prepare.Deadline())
+                child.assert_not_called()
+            self.assertEqual(result["status"], "RESTRICTED_TO_NONEXECUTABLE_DATA")
+            self.assertEqual(len(result["files"]), 3)
+            self.assertFalse(fds)
+            self.assertEqual(old, prepare.inventory(source, prepare.Deadline()))
+            self.assertEqual(new, prepare.inventory(prefix, prepare.Deadline(), protected=True))
+            if enabled:
+                self.assertEqual(len(owned), 6)
+                for first, last in zip(owned[::2], owned[1::2]):
+                    self.assertIs(first[0], last[0])
+                    self.assertEqual(first[1], last[1])
+                    self.assertIsNone(first[2])
+                    self.assertEqual(last[2], first[1])
+                    self.assertEqual(first[3], last[3])
+                    self.assertTrue(first[0].closed)
+                    self.assertIsNone(first[0].fd)
+            else:
+                self.assertEqual(owned, [])
+            return counts
+
+        legacy, scoped = measure(False, "legacy"), measure(True, "scoped")
+        self.assertEqual((legacy.pop("opens"), scoped.pop("opens")), (27, 24))
+        self.assertEqual((legacy.pop("closes"), scoped.pop("closes")), (27, 24))
+        self.assertEqual(legacy, scoped)
+        self.assertEqual(scoped["bound_reads"], 27)
+        self.assertEqual(scoped["syncs"], 6)
+
+    def test_invalid_row_is_refused_before_first_leaf_open_in_the_new_scope(self):
+        prefix, path, row, body = self.mode_file()
+        invalid = {**row, "foreign": "not admitted"}
+        opened, real_open = [], os.open
+        def observe(name, flags, *args, **kwargs):
+            if not flags & os.O_DIRECTORY:
+                opened.append(name)
+            return real_open(name, flags, *args, **kwargs)
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline), \
+                mock.patch.object(os, "open", side_effect=observe), mock.patch.object(os, "fchmod") as chmod:
+            with self.assertRaisesRegex(ValueError, "cache input must be an owned protected bounded regular file"):
+                prepare.restrict_cache_mode(path, invalid, deadline)
+            chmod.assert_not_called()
+            self.assertIsNone(getattr(deadline, "_mode_cache_file_owner", None))
+        self.assertEqual(opened, [])
+        self.assertEqual(path.read_bytes(), body)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o555)
+
+    def test_first_hash_refusal_closes_the_owned_leaf_without_any_mode_write(self):
+        prefix, path, row, body = self.mode_file()
+        invalid = {**row, "sha256": "0" * 64}
+        fds, closed, real_open, real_close = [], [], os.open, os.close
+        def opened(name, flags, *args, **kwargs):
+            fd = real_open(name, flags, *args, **kwargs)
+            if not flags & os.O_DIRECTORY:
+                fds.append(fd)
+            return fd
+        def close(fd):
+            closed.append(fd)
+            return real_close(fd)
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline), \
+                mock.patch.object(os, "open", side_effect=opened), \
+                mock.patch.object(os, "close", side_effect=close), mock.patch.object(os, "fchmod") as chmod:
+            with self.assertRaisesRegex(ValueError, "cache input bytes or file identity changed"):
+                prepare.restrict_cache_mode(path, invalid, deadline)
+            chmod.assert_not_called()
+            self.assertIsNone(getattr(deadline, "_mode_cache_file_owner", None))
+        self.assertEqual(len(fds), 1)
+        self.assertEqual(closed.count(fds[0]), 1)
+        with self.assertRaises(OSError):
+            os.fstat(fds[0])
+        self.assertEqual(path.read_bytes(), body)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o555)
+
+    def test_fstat_and_hash_exceptions_after_adopt_close_once_before_wrapper_return(self):
+        for stage in ("fstat", "hash"):
+            with self.subTest(stage=stage):
+                prefix, path, row, body = self.mode_file(stage)
+                deadline, held, closed = prepare.Deadline(), [], []
+                real_fstat, real_hash, real_close = os.fstat, hashlib.sha256, os.close
+                def failed_fd():
+                    owner = getattr(deadline, "_mode_cache_file_owner", None)
+                    if owner is not None and owner.fd is not None:
+                        held.append((owner, owner.fd))
+                        raise OSError("OWNED_INITIAL_" + stage.upper())
+                def fstat(fd):
+                    owner = getattr(deadline, "_mode_cache_file_owner", None)
+                    if stage == "fstat" and owner is not None and owner.fd == fd:
+                        failed_fd()
+                    return real_fstat(fd)
+                def digest(raw=b"", *args, **kwargs):
+                    if stage == "hash":
+                        failed_fd()
+                    return real_hash(raw, *args, **kwargs)
+                def close(fd):
+                    closed.append(fd)
+                    return real_close(fd)
+                with prepare.prefix_parent_bindings(prefix, deadline), \
+                        mock.patch.object(os, "fstat", side_effect=fstat), \
+                        mock.patch.object(hashlib, "sha256", side_effect=digest), \
+                        mock.patch.object(os, "close", side_effect=close), mock.patch.object(os, "fchmod") as chmod:
+                    with self.assertRaisesRegex(OSError, "OWNED_INITIAL_" + stage.upper()):
+                        prepare.restrict_cache_mode(path, row, deadline)
+                    chmod.assert_not_called()
+                    self.assertIsNone(deadline._mode_cache_file_owner)
+                self.assertEqual(len(held), 1)
+                self.assertEqual(closed.count(held[0][1]), 1)
+                self.assertTrue(held[0][0].closed)
+                with self.assertRaises(OSError):
+                    os.fstat(held[0][1])
+                self.assertEqual(path.read_bytes(), body)
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o555)
+
+    def test_leaf_replacement_after_the_first_read_cannot_change_the_borrowed_inode(self):
+        prefix, path, row, body = self.mode_file()
+        original_read, held = prepare.cache_bound_bytes, []
+        def replace_after_read(selected, before, deadline, **kwargs):
+            raw = original_read(selected, before, deadline, **kwargs)
+            if kwargs.get("file_fd") is None:
+                held.append(deadline._mode_cache_file_owner.fd)
+                prefix.chmod(0o700)
+                replacement = prefix / "replacement.pyc"
+                replacement.write_bytes(body)
+                replacement.chmod(0o555)
+                self.assertNotEqual((replacement.stat().st_dev, replacement.stat().st_ino),
+                                    (row["identity"]["st_dev"], row["identity"]["st_ino"]))
+                replacement.replace(path)
+                prefix.chmod(0o500)
+            return raw
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline), \
+                mock.patch.object(prepare, "cache_bound_bytes", side_effect=replace_after_read), \
+                mock.patch.object(os, "fchmod") as chmod:
+            with self.assertRaisesRegex(ValueError, "private cache changed before mode restriction"):
+                prepare.restrict_cache_mode(path, row, deadline)
+            chmod.assert_not_called()
+        self.assertEqual(len(held), 1)
+        with self.assertRaises(OSError):
+            os.fstat(held[0])
+        self.assertEqual(path.read_bytes(), body)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o555)
+
+    def test_failed_final_read_preserves_hold_originals_and_one_restricted_mode(self):
+        source, prefix, old, new, output = self.mode_inputs("partial")
+        real_read, held = prepare.cache_bound_bytes, []
+        def refused(path, row, deadline, **kwargs):
+            if kwargs.get("file_fd") is not None and getattr(deadline, "_mode_cache_file_owner", None) is not None:
+                owner = deadline._mode_cache_file_owner
+                self.assertEqual(owner.fd, kwargs["file_fd"])
+                held.append((owner, owner.fd))
+                raise OSError("OWNED_FINAL_READ_UNKNOWN")
+            return real_read(path, row, deadline, **kwargs)
+        deadline = prepare.Deadline()
+        with mock.patch.object(prepare, "cache_bound_bytes", side_effect=refused), \
+                mock.patch.object(prepare.subprocess, "run") as child:
+            with self.assertRaisesRegex(OSError, "OWNED_FINAL_READ_UNKNOWN"):
+                prepare.restrict_timestamp_cache_modes(prefix, old, new, output, deadline)
+            child.assert_not_called()
+        report = json.loads((output / "timestamp-cache-mode-derivation.json").read_bytes())
+        self.assertEqual(report["status"], "HOLD")
+        self.assertEqual(report["files"], [])
+        self.assertEqual(len(report["originals"]), 3)
+        self.assertEqual(len(held), 1)
+        self.assertTrue(held[0][0].closed)
+        self.assertIsNone(held[0][0].fd)
+        with self.assertRaises(OSError):
+            os.fstat(held[0][1])
+        self.assertEqual(sorted(stat.S_IMODE(p.stat().st_mode) for p in (prefix / "__pycache__").iterdir()),
+                         [0o444, 0o555, 0o555])
+        self.assertEqual(old, prepare.inventory(source, prepare.Deadline()))
+
+    def test_nested_owner_is_refused_without_closing_the_outer_leaf(self):
+        prefix, path, row, body = self.mode_file()
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            parent, scope = prepare.take_cache_parent(path, deadline)
+            try:
+                with prepare.owned_mode_cache_file(path, row, deadline, parent) as owner:
+                    self.assertEqual(prepare.cache_bound_bytes(path, row, deadline, parent=parent), body)
+                    fd = owner.fd
+                    with self.assertRaisesRegex(ValueError, "scopes cannot nest"):
+                        with prepare.owned_mode_cache_file(path, row, deadline, parent):
+                            self.fail("nested scope entered")
+                    self.assertIs(deadline._mode_cache_file_owner, owner)
+                    self.assertEqual(owner.borrowed(), fd)
+                    self.assertEqual(prepare.identity(os.fstat(fd)), row["identity"])
+                self.assertTrue(owner.closed)
+                self.assertIsNone(owner.fd)
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+            finally:
+                prepare.release_cache_parent(parent, scope)
+
+    def test_caller_cannot_replace_borrowed_fd_even_with_a_same_inode_duplicate(self):
+        prefix, path, row, body = self.mode_file()
+        deadline, duplicate = prepare.Deadline(), None
+        try:
+            with prepare.prefix_parent_bindings(prefix, deadline):
+                parent, scope = prepare.take_cache_parent(path, deadline)
+                try:
+                    with prepare.owned_mode_cache_file(path, row, deadline, parent) as owner:
+                        self.assertEqual(prepare.cache_bound_bytes(path, row, deadline, parent=parent), body)
+                        fd = owner.fd
+                        duplicate = os.dup(fd)
+                        os.set_inheritable(duplicate, False)
+                        with self.assertRaises(AttributeError):
+                            owner.fd = duplicate
+                        with mock.patch.object(os, "read") as read:
+                            with self.assertRaisesRegex(ValueError, "owned cache mode leaf descriptor differs"):
+                                prepare.cache_bound_bytes(path, row, deadline, parent=parent, file_fd=duplicate)
+                            read.assert_not_called()
+                        self.assertEqual(owner.borrowed(), fd)
+                    with self.assertRaises(OSError):
+                        os.fstat(fd)
+                    self.assertEqual(prepare.identity(os.fstat(duplicate)), row["identity"])
+                finally:
+                    prepare.release_cache_parent(parent, scope)
+        finally:
+            if duplicate is not None:
+                os.close(duplicate)
+
+    def test_scope_slot_replacement_refuses_success_and_closes_only_its_original_fd(self):
+        prefix, path, row, body = self.mode_file()
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            parent, scope = prepare.take_cache_parent(path, deadline)
+            try:
+                with self.assertRaisesRegex(ValueError, "owned cache mode leaf owner changed"):
+                    with prepare.owned_mode_cache_file(path, row, deadline, parent) as owner:
+                        self.assertEqual(prepare.cache_bound_bytes(path, row, deadline, parent=parent), body)
+                        fd = owner.fd
+                        deadline._mode_cache_file_owner = object()
+                self.assertTrue(owner.closed)
+                self.assertIsNone(owner.fd)
+                self.assertIsNone(deadline._mode_cache_file_owner)
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+            finally:
+                prepare.release_cache_parent(parent, scope)
+
+    def test_wrong_parent_lease_or_foreign_phase_is_refused_before_leaf_open(self):
+        prefix, path, row, body = self.mode_file()
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            parent, scope = prepare.take_cache_parent(path, deadline)
+            prepare.release_cache_parent(parent, scope)
+            with mock.patch.object(os, "open") as opened:
+                with self.assertRaisesRegex(ValueError, "scope or parent changed"):
+                    with prepare.owned_mode_cache_file(path, row, deadline, parent):
+                        self.fail("unleased parent entered")
+                opened.assert_not_called()
+            self.assertIsNotNone(parent.fd)
+            self.assertIsNone(deadline._mode_cache_file_owner)
+            other = prepare.Deadline()
+            other._prefix_parent_bindings = scope
+            with mock.patch.object(os, "open") as opened:
+                with self.assertRaisesRegex(ValueError, "requires its original prefix phase"):
+                    with prepare.owned_mode_cache_file(path, row, other, parent):
+                        self.fail("foreign phase entered")
+                opened.assert_not_called()
+            self.assertFalse(scope.closed)
+
+    def test_first_read_interruption_closes_scope_without_chmod_or_clearing_parent_owner(self):
+        prefix, path, row, body = self.mode_file()
+        deadline, held = prepare.Deadline(), []
+        real_read = os.read
+        def interrupted(fd, size):
+            owner = getattr(deadline, "_mode_cache_file_owner", None)
+            if owner is not None and fd == owner.fd:
+                held.append((owner, fd))
+                raise TimeoutError("OWNED_INITIAL_READ_INTERRUPTED")
+            return real_read(fd, size)
+        with prepare.prefix_parent_bindings(prefix, deadline) as outer, \
+                mock.patch.object(os, "read", side_effect=interrupted), mock.patch.object(os, "fchmod") as chmod:
+            with self.assertRaisesRegex(TimeoutError, "OWNED_INITIAL_READ_INTERRUPTED"):
+                prepare.restrict_cache_mode(path, row, deadline)
+            chmod.assert_not_called()
+            self.assertIs(deadline._prefix_parent_bindings, outer)
+            self.assertFalse(outer.closed)
+            self.assertIsNone(deadline._mode_cache_file_owner)
+        self.assertEqual(len(held), 1)
+        self.assertTrue(held[0][0].closed)
+        with self.assertRaises(OSError):
+            os.fstat(held[0][1])
+        self.assertEqual(path.read_bytes(), body)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o555)
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)

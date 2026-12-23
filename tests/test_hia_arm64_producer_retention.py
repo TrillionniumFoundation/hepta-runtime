@@ -1414,5 +1414,400 @@ class BusinessLaneLayoutControls(unittest.TestCase):
         self.assertFalse((self.output / selected.relative_to(self.export)).exists())
 
 
+class FailedBusinessDiagnosticControls(unittest.TestCase):
+    """Only existing inert snapshots; diagnostics cannot fill required evidence."""
+    put = RetentionControls.put
+    put_capture = ObservationRetentionControls.put_capture
+    setUp = BusinessOriginalControls.setUp
+    selection = BusinessOriginalControls.selection
+    repin = BusinessOriginalControls.repin
+    terminal_index = BusinessLaneLayoutControls.terminal_index
+    bind_terminal_index = BusinessLaneLayoutControls.bind_terminal_index
+
+    def run_diagnostics(self, **options):
+        with patch.object(route.subprocess, "run", side_effect=AssertionError("no subprocess")), \
+                patch.object(route.subprocess, "check_output", side_effect=AssertionError("no subprocess")):
+            return retention.retain(self.export, self.output, self.identity, self.pair,
+                                    business_originals=True, diagnostic_business_originals=True, **options)
+
+    def remove_calls(self, label="macos"):
+        name = "targets/" + label + "/lane-0/inert_fixture_00/original-business-calls.json"
+        (self.export / name).unlink()
+        return name
+
+    def assert_incomplete(self, result):
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse(result["business_originals_complete"])
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertFalse(result["target_execution_qualified"])
+        self.assertFalse(result["diagnostic_business_originals"]["required_originals_repaired"])
+        self.assertFalse(result["diagnostic_business_originals"]["qualification_accepted"])
+
+    def test_diagnostics_require_boolean_explicit_business_selection_before_write(self):
+        for selected in (None, 1, "yes"):
+            with self.subTest(selected=selected), self.assertRaisesRegex(RuntimeError, "explicit business-original diagnostics"):
+                retention.retain(self.export, self.output, self.identity, self.pair,
+                                 business_originals=True, diagnostic_business_originals=selected)
+            self.assertFalse(self.output.exists())
+        with self.assertRaisesRegex(RuntimeError, "explicit business-original diagnostics"):
+            retention.retain(self.export, self.output, self.identity, self.pair, diagnostic_business_originals=True)
+        self.assertFalse(self.output.exists())
+
+    def test_default_failure_has_no_diagnostic_paths_keys_or_reads(self):
+        self.remove_calls()
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reads:
+            result = BusinessOriginalControls.run_business(self)
+        self.assertNotIn("diagnostic_business_originals", result)
+        self.assertNotIn("total_reserved_bytes", result)
+        self.assertFalse((self.output / "business-diagnostics").exists())
+        _, _, _, directory = self.selection()
+        self.assertNotIn(self.export / (directory + "binding.json"), {item.args[0] for item in reads.call_args_list})
+        self.assertEqual(result["status"], "INCOMPLETE")
+
+    def test_complete_business_originals_are_not_copied_again(self):
+        with patch.object(route, "create", wraps=route.create) as creates:
+            result = self.run_diagnostics()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertTrue(result["business_originals_complete"])
+        diagnostics = result["diagnostic_business_originals"]
+        self.assertEqual(diagnostics["files"], {})
+        self.assertEqual(diagnostics["retained_bytes"], 0)
+        self.assertEqual(diagnostics["reserved_bytes"], 0)
+        self.assertEqual({row["status"] for row in diagnostics["targets"].values()}, {"NOT_NEEDED"})
+        self.assertFalse(any("business-diagnostics" in item.args[0].parts for item in creates.call_args_list))
+        self.assertFalse((self.output / "business-diagnostics").exists())
+
+    def test_missing_calls_retain_independent_siblings_without_reading_dependents(self):
+        missing = self.remove_calls()
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reads:
+            result = self.run_diagnostics()
+        self.assert_incomplete(result)
+        self.assertEqual(result["files"][missing]["state"], "missing")
+        diagnostics = result["diagnostic_business_originals"]
+        self.assertEqual(len(diagnostics["files"]), 275)
+        self.assertEqual(diagnostics["retained_files"], 265)
+        self.assertEqual(diagnostics["files"][missing]["state"], "missing")
+        observed_reads = {item.args[0] for item in reads.call_args_list}
+        for role in ("import", "core_admission", "emit"):
+            _, _, selected, directory = self.selection(role)
+            for leaf, reason in (("request.stdin.bin", "OriginalCallUnavailable"),
+                                 ("process-request.json", "OriginalStdinUnavailable"),
+                                 (selected["owner_id"] + ".stdout", "OriginalCallUnavailable")):
+                self.assertEqual(diagnostics["files"][directory + leaf]["reason"], reason)
+                self.assertNotIn(self.export / (directory + leaf), observed_reads)
+                self.assertFalse((self.output / "business-diagnostics" / (directory + leaf)).exists())
+            for leaf in ("owner-record.json", "binding.json", "terminal-observation.json",
+                         selected["owner_id"] + ".json", selected["owner_id"] + ".stderr"):
+                row = diagnostics["files"][directory + leaf]
+                self.assertEqual(row["state"], "retained")
+                self.assertEqual((self.output / row["destination"]).read_bytes(), (self.export / (directory + leaf)).read_bytes())
+        self.assertFalse((self.output / missing).exists())
+        self.assertEqual(diagnostics["targets"]["android"]["status"], "NOT_NEEDED")
+
+    def test_missing_stdin_keeps_original_failure_and_never_fabricates_process_input(self):
+        _, _, selected, directory = self.selection()
+        missing = directory + "request.stdin.bin"
+        (self.export / missing).unlink()
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reads, \
+                patch.object(route, "create", wraps=route.create) as creates:
+            result = self.run_diagnostics()
+        self.assert_incomplete(result)
+        diagnostics = result["diagnostic_business_originals"]
+        self.assertEqual(result["files"][missing]["state"], "missing")
+        self.assertEqual(diagnostics["files"][missing]["state"], "missing")
+        self.assertEqual(diagnostics["files"][directory + "process-request.json"]["reason"], "OriginalStdinUnavailable")
+        self.assertNotIn(self.export / (directory + "process-request.json"), {item.args[0] for item in reads.call_args_list})
+        self.assertEqual(diagnostics["files"][directory + selected["owner_id"] + ".stdout"]["state"], "retained")
+        reused = {name for name, row in diagnostics["files"].items() if row["state"] == "already_retained"}
+        self.assertEqual(len(reused), 12)
+        destinations = {item.args[0] for item in creates.call_args_list}
+        for name in reused:
+            self.assertNotIn(self.output / "business-diagnostics" / name, destinations)
+        self.assertFalse((self.output / "business-diagnostics" / missing).exists())
+
+    def test_missing_process_preserves_later_streams_without_reconstructing_original(self):
+        _, _, selected, directory = self.selection()
+        missing = directory + "process-request.json"
+        (self.export / missing).unlink()
+        result = self.run_diagnostics()
+        self.assert_incomplete(result)
+        diagnostics = result["diagnostic_business_originals"]
+        self.assertEqual(result["files"][missing]["state"], "missing")
+        self.assertEqual(diagnostics["files"][missing]["state"], "missing")
+        for suffix in (".json", ".stdout", ".stderr"):
+            self.assertEqual(diagnostics["files"][directory + selected["owner_id"] + suffix]["state"], "retained")
+        self.assertFalse((self.output / "business-diagnostics" / missing).exists())
+
+    def test_private_environment_and_unknown_process_fields_remain_excluded(self):
+        for index, mutation in enumerate(("environment", "unknown_field")):
+            if index:
+                self.setUp()
+            with self.subTest(mutation=mutation):
+                _, _, _, directory = self.selection()
+                name = directory + "process-request.json"
+                value = route.document((self.export / name).read_bytes())
+                if mutation == "environment":
+                    value["env"]["PRIVATE_UNRELATED_KEY"] = "inert-sensitive-marker"
+                else:
+                    value["private_unknown"] = "inert-sensitive-marker"
+                self.repin("process-request.json", value, "process_request_sha256")
+                result = self.run_diagnostics()
+                self.assert_incomplete(result)
+                self.assertEqual(result["files"][name]["state"], "unavailable")
+                self.assertEqual(result["diagnostic_business_originals"]["files"][name]["state"], "unavailable")
+                self.assertFalse((self.output / name).exists())
+                self.assertFalse((self.output / "business-diagnostics" / name).exists())
+                self.assertNotIn(b"inert-sensitive-marker", route.wire(result))
+
+    def test_missing_stream_capture_never_reads_dependent_streams(self):
+        _, _, selected, directory = self.selection()
+        missing = directory + selected["owner_id"] + ".json"
+        (self.export / missing).unlink()
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reads:
+            result = self.run_diagnostics()
+        self.assert_incomplete(result)
+        diagnostics = result["diagnostic_business_originals"]
+        for suffix in (".stdout", ".stderr"):
+            name = directory + selected["owner_id"] + suffix
+            self.assertEqual(diagnostics["files"][name]["reason"], "OriginalStreamCaptureUnavailable")
+            self.assertNotIn(self.export / name, {item.args[0] for item in reads.call_args_list})
+            self.assertFalse((self.output / "business-diagnostics" / name).exists())
+
+    def test_partial_or_unbound_capture_cannot_select_diagnostic_business_files(self):
+        for index, mutation in enumerate(("missing_index", "capture_digest", "missing_lane")):
+            if index:
+                self.setUp()
+            with self.subTest(mutation=mutation):
+                if mutation == "missing_index":
+                    (self.export / "targets/macos/original-owner-inventory/terminals.json").unlink()
+                elif mutation == "capture_digest":
+                    capture, _, _, _ = self.selection()
+                    capture["request_sha256"] = "0" * 64
+                    self.put_capture("macos", capture)
+                else:
+                    (self.export / "targets/macos/lane-2/capture.json").unlink()
+                with patch.object(route, "ordinary", wraps=route.ordinary) as reads:
+                    result = self.run_diagnostics()
+                self.assert_incomplete(result)
+                diagnostics = result["diagnostic_business_originals"]
+                self.assertEqual(diagnostics["targets"]["macos"]["status"], "UNAVAILABLE")
+                self.assertEqual(diagnostics["files"], {})
+                self.assertFalse(any(str(item.args[0]).startswith(str(self.export / "targets/macos/lane-0/inert_fixture_00"))
+                                     for item in reads.call_args_list))
+
+    def test_cross_lane_unknown_owner_and_noninteger_lane_cannot_select_diagnostics(self):
+        for index, mutation in enumerate(("cross_lane", "unknown_owner", "bool_lane")):
+            if index:
+                self.setUp()
+            with self.subTest(mutation=mutation):
+                capture, row, selected, _ = self.selection()
+                if mutation == "unknown_owner":
+                    selected["owner_id"] = "unindexed-owner"
+                    self.put_capture("macos", capture)
+                else:
+                    terminals = self.terminal_index()
+                    next(item for item in terminals if item["owner_id"] == selected["owner_id"])["controller_lane"] = 1 if mutation == "cross_lane" else True
+                    self.bind_terminal_index(terminals)
+                with patch.object(route, "ordinary", wraps=route.ordinary) as reads:
+                    result = self.run_diagnostics()
+                self.assert_incomplete(result)
+                self.assertEqual(result["diagnostic_business_originals"]["targets"]["macos"]["status"], "UNAVAILABLE")
+                self.assertEqual(result["diagnostic_business_originals"]["files"], {})
+                self.assertFalse(any(str(item.args[0]).startswith(str(self.export / "targets/macos/lane-0/inert_fixture_00"))
+                                     for item in reads.call_args_list))
+
+    def test_diagnostics_use_the_already_bound_index_and_never_select_flat_decoys(self):
+        missing = self.remove_calls()
+        _, row, selected, directory = self.selection()
+        index_path = self.export / "targets/macos/original-owner-inventory/terminals.json"
+        changed, reads = False, []
+        ordinary = route.ordinary
+        def original(path, **kwargs):
+            nonlocal changed
+            reads.append(path)
+            if path == self.export / missing and not changed:
+                changed = True
+                value = route.document(index_path.read_bytes())
+                for terminal in value:
+                    if terminal["owner_id"] == selected["owner_id"]:
+                        terminal["controller_lane"] = 2
+                index_path.write_bytes(route.wire(value))
+            return ordinary(path, **kwargs)
+        decoy = "targets/macos/" + row["name"] + "/admission-worker/binding.json"
+        self.put(decoy, {"private_decoy": True})
+        with patch.object(route, "ordinary", side_effect=original):
+            result = self.run_diagnostics()
+        self.assert_incomplete(result)
+        self.assertTrue(changed)
+        self.assertEqual(reads.count(index_path), 1)
+        self.assertNotIn(self.export / decoy, reads)
+        self.assertEqual(result["diagnostic_business_originals"]["files"][directory + "binding.json"]["state"], "retained")
+
+    def test_diagnostic_symlink_hardlink_fifo_and_middle_link_are_refused(self):
+        for index, kind in enumerate(("symlink", "hardlink", "fifo", "middle_link")):
+            if index:
+                self.setUp()
+            with self.subTest(kind=kind):
+                self.remove_calls()
+                _, _, _, directory = self.selection()
+                name = directory + "binding.json"
+                path = self.export / name
+                if kind == "middle_link":
+                    target = self.root / "external-diagnostic-directory"
+                    os.replace(path.parent, target)
+                    path.parent.symlink_to(target, target_is_directory=True)
+                else:
+                    external = self.root / "external-original"
+                    external.write_bytes(path.read_bytes())
+                    external.chmod(0o600)
+                    path.unlink()
+                    if kind == "symlink":
+                        path.symlink_to(external)
+                    elif kind == "hardlink":
+                        os.link(external, path)
+                    else:
+                        os.mkfifo(path, 0o600)
+                with patch.object(retention.os, "open", wraps=os.open) as opening:
+                    result = self.run_diagnostics()
+                self.assert_incomplete(result)
+                self.assertEqual(result["diagnostic_business_originals"]["files"][name]["state"], "unavailable")
+                self.assertNotIn(path, {item.args[0] for item in opening.call_args_list})
+                self.assertFalse((self.output / "business-diagnostics" / name).exists())
+
+    def test_original_business_file_bound_is_not_truncated_or_relaxed(self):
+        for index, excess in enumerate((0, 1)):
+            if index:
+                self.setUp()
+            with self.subTest(excess=excess):
+                _, _, _, directory = self.selection()
+                missing = directory + "process-request.json"
+                (self.export / missing).unlink()
+                call_name = "targets/macos/lane-0/inert_fixture_00/original-business-calls.json"
+                body = (self.export / call_name).read_bytes()
+                padded = body + b" " * (retention.BUSINESS_BYTES + excess - len(body))
+                self.put(call_name, padded)
+                result = self.run_diagnostics()
+                self.assert_incomplete(result)
+                row = result["diagnostic_business_originals"]["files"][call_name]
+                if excess:
+                    self.assertEqual(row["state"], "unavailable")
+                    self.assertFalse((self.output / call_name).exists())
+                    self.assertFalse((self.output / "business-diagnostics" / call_name).exists())
+                else:
+                    self.assertEqual(row["state"], "already_retained")
+                    self.assertEqual((self.output / call_name).read_bytes(), padded)
+
+    def test_diagnostic_publication_consumes_the_same_exact_remaining_budget(self):
+        for index, allowance_delta in enumerate((0, -1)):
+            if index:
+                self.setUp()
+            with self.subTest(allowance_delta=allowance_delta):
+                self.remove_calls()
+                _, _, _, directory = self.selection("import")
+                first = directory + "owner-record.json"
+                first_size = (self.export / first).stat().st_size
+                created_bytes, admitted_cap = 0, None
+                create, diagnose = route.create, retention.retain_failed_business_diagnostics
+                def tracking_create(path, raw):
+                    nonlocal created_bytes
+                    result = create(path, raw)
+                    if path.name != "retention.json":
+                        created_bytes += len(raw)
+                    return result
+                def bounded_diagnostics(*args, **kwargs):
+                    nonlocal admitted_cap
+                    if admitted_cap is None:
+                        admitted_cap = created_bytes + first_size + allowance_delta
+                        retention.TOTAL_BYTES = admitted_cap
+                    return diagnose(*args, **kwargs)
+                with patch.object(retention, "TOTAL_BYTES", retention.TOTAL_BYTES), \
+                        patch.object(route, "create", side_effect=tracking_create), \
+                        patch.object(retention, "retain_failed_business_diagnostics", side_effect=bounded_diagnostics):
+                    result = self.run_diagnostics()
+                self.assert_incomplete(result)
+                self.assertIsNotNone(admitted_cap)
+                self.assertLessEqual(result["total_reserved_bytes"], admitted_cap)
+                self.assertLessEqual(created_bytes, admitted_cap)
+                row = result["diagnostic_business_originals"]["files"][first]
+                self.assertEqual(row["state"], "retained" if allowance_delta == 0 else "unavailable")
+                if allowance_delta:
+                    self.assertFalse((self.output / "business-diagnostics" / first).exists())
+
+    def test_unknown_or_unconfirmed_terminal_cannot_admit_diagnostic_siblings(self):
+        for index, change in enumerate(({"state": "unknown"}, {"exit_code": False},
+                                        {"terminal_publication_confirmed": False}, {"output_durable": False})):
+            if index:
+                self.setUp()
+            with self.subTest(change=change):
+                self.remove_calls()
+                _, _, selected, _ = self.selection()
+                terminals = self.terminal_index()
+                next(row for row in terminals if row["owner_id"] == selected["owner_id"])["status"].update(change)
+                self.bind_terminal_index(terminals)
+                result = self.run_diagnostics()
+                self.assert_incomplete(result)
+                self.assertEqual(result["diagnostic_business_originals"]["files"], {})
+                self.assertEqual(result["diagnostic_business_originals"]["targets"]["macos"]["status"], "UNAVAILABLE")
+                self.assertFalse((self.output / "business-diagnostics").exists())
+
+    def test_failed_publication_keeps_reservation_and_unknown_effect_without_success(self):
+        self.remove_calls()
+        _, _, _, directory = self.selection("import")
+        first = directory + "owner-record.json"
+        destination = self.output / "business-diagnostics" / first
+        create = route.create
+        def changed_readback(path, raw):
+            result = create(path, raw)
+            if path == destination:
+                path.write_bytes(b"X" * len(raw))
+            return result
+        with patch.object(route, "create", side_effect=changed_readback):
+            result = self.run_diagnostics()
+        self.assert_incomplete(result)
+        diagnostics = result["diagnostic_business_originals"]
+        row = diagnostics["files"][first]
+        self.assertEqual(row["state"], "unavailable")
+        self.assertTrue(row["publication_effect_unknown"])
+        self.assertEqual(row["reserved_bytes"], (self.export / first).stat().st_size)
+        self.assertEqual(diagnostics["reserved_bytes"] - diagnostics["retained_bytes"], row["reserved_bytes"])
+        self.assertNotIn("sha256", row)
+
+    def test_two_complete_failed_targets_have_at_most_exact_550_selected_files(self):
+        missing = {self.remove_calls(label) for label in ("macos", "android")}
+        result = self.run_diagnostics()
+        self.assert_incomplete(result)
+        diagnostics = result["diagnostic_business_originals"]
+        self.assertEqual(retention.BUSINESS_DIAGNOSTIC_FILES, 550)
+        self.assertEqual(len(diagnostics["files"]), 550)
+        self.assertEqual(diagnostics["retained_files"], 530)
+        self.assertEqual({name for name, row in diagnostics["files"].items() if row["state"] == "missing"}, missing)
+        self.assertTrue(all(row["status"] == "DIAGNOSTIC_ONLY" for row in diagnostics["targets"].values()))
+        self.assertEqual(result["total_retained_bytes"], result["retained_bytes"] + diagnostics["retained_bytes"])
+        self.assertLessEqual(result["total_reserved_bytes"], retention.TOTAL_BYTES)
+
+    def test_cli_opt_in_keeps_original_required_failure_exit_and_no_extra_profile(self):
+        source = self.root / "source-before.json"
+        source.write_bytes(route.wire(self.pair))
+        argv = ["--source-before", str(source), "--export-output", str(self.export), "--output", str(self.output),
+                "--business-originals", "--diagnostic-business-originals", "--require-complete"]
+        with patch.object(route, "run_identity", return_value=self.identity), \
+                patch.object(retention, "retain", return_value={"status": "INCOMPLETE", "retained_files": 0, "retained_bytes": 0}) as retained, \
+                patch("builtins.print"):
+            self.assertEqual(retention.main(argv), 1)
+        self.assertEqual(retained.call_args.kwargs, {"business_originals": True, "diagnostic_business_originals": True})
+
+    def test_workflow_explicit_opt_in_uses_existing_capture_output_without_glob(self):
+        workflow = (PATH.parents[1] / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        self.assertEqual(workflow.count("--diagnostic-business-originals"), 1)
+        before, block = workflow.split("      - name: Retain full original public captures and indexed HIA owners\n", 1)
+        block, after = block.split("      - name: Bind the complete published bundle", 1)
+        self.assertIn("--diagnostic-business-originals", block)
+        self.assertIn("--business-originals", block)
+        self.assertIn('required+=(--require-complete)', block)
+        self.assertNotIn("--diagnostic-business-originals", before + after)
+        self.assertNotIn("hia-arm-export/targets/**", workflow)
+        self.assertIn("${{ runner.temp }}/hia-arm-original-captures", workflow)
+
+
 if __name__ == "__main__":
     unittest.main()

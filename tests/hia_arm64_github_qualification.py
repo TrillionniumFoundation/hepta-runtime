@@ -27,9 +27,9 @@ HEPTA_SOURCE = "78dc7aff54ffa76d677ab5e316795b448fb1d78f"
 LEGACY_SOURCE_PROFILE = "legacy-78dc"
 CURRENT_SOURCE_PROFILE = "current-source-pair-v1"
 SOURCE_PROFILES = (LEGACY_SOURCE_PROFILE, CURRENT_SOURCE_PROFILE)
-CURRENT_HEPTA_SOURCE = "757d253b4051c151fe348ddd0afccdc345d77469"
+CURRENT_HEPTA_SOURCE = "823b0f321f96c0184660c089de4192302cf7736c"
 CURRENT_SOURCE_PAIR = "config/hia-source-pair.json"
-CURRENT_SOURCE_PAIR_SHA256 = "d0f5e6f588bc6ab6be8ff7a31b7d43cd59731f9524c5827f32e5d46167300a63"
+CURRENT_SOURCE_PAIR_SHA256 = "1244422107d771d8a8331e4071f0770020f509ff79ee9f5fcc0b91614ac06e10"
 CURRENT_MAC_CONSUMER_SHA256 = "c5339cabb61cc1363aeba131506489d3f7599ce5f0c5d8364846044aab8d12e4"
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
 TARGET = "arm64-apple-macos13"
@@ -59,7 +59,7 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "208bf3f6983540dea67a7a130b9fe164a6a412533399b4e9e7bc3fcf7965eb55",
+        EXPORTER: "10954c124b54f145b7b0ccc5ecf7e45a9570e24c43c55c951b19e1ca8f6f06d4",
         "tests/hia_native_helper_mcp_integration.py": "5f708dbaee73873ea7270a76bfc2e64df11b9af1ab6ca479c83a9b7f8e00941a",
         "tests/hia_ssh_observation_profile.py": "890a3cf89b62c1f121bc00391ebb874f0eaa0695f7f919ce339cba27ed0d2bd9",
         "tests/hia_complete_pipeline_mcp_integration.py": "2c5bbd9e76fabd36fb1066c175829266f07031279c518cda3672ba149ade24ad",

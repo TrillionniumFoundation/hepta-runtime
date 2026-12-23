@@ -912,6 +912,89 @@ CACHE_SCHEMA = "hepta.runtime.private-python-timestamp-pyc-derivation.v1"
 CACHE_MODE_SCHEMA = "hepta.runtime.private-python-cache-mode-derivation.v1"
 
 
+class _ModeCacheFileOwner:
+    """One leaf FD owned by a current prefix phase, never transferred to a caller."""
+    __slots__ = ("path", "row", "parent", "parent_fd", "deadline", "scope", "_fd", "closed")
+
+    def __init__(self, path, row, parent, deadline, scope):
+        self.path, self.row, self.parent = path, row, parent
+        self.parent_fd, self.deadline, self.scope = parent.fd, deadline, scope
+        self._fd, self.closed = None, False
+
+    @property
+    def fd(self):
+        return self._fd
+
+    def live(self):
+        entry = self.scope.entries.get(self.parent.path)
+        require(not self.closed and not self.scope.closed
+                and getattr(self.deadline, "_prefix_parent_bindings", None) is self.scope
+                and getattr(self.deadline, "_mode_cache_file_owner", None) is self
+                and self.scope.deadline is self.deadline
+                and entry is not None and entry[0] is self.parent and entry[1] > 0
+                and self.parent.fd == self.parent_fd,
+                "owned cache mode leaf scope or parent changed")
+
+    def admit_read(self, path, row, parent, deadline, file_fd, with_timestamp):
+        self.live()
+        require(path == self.path and parent is self.parent and deadline is self.deadline
+                and with_timestamp is False, "owned cache mode leaf read binding differs")
+        if file_fd is None:
+            require(row is self.row and self._fd is None,
+                    "owned cache mode leaf initial read is not unique")
+        else:
+            require(type(file_fd) is int and file_fd == self._fd,
+                    "owned cache mode leaf descriptor differs")
+
+    def adopt(self, fd):
+        self.live()
+        require(self._fd is None and type(fd) is int and fd >= 0,
+                "owned cache mode leaf descriptor already exists")
+        self._fd = fd
+
+    def borrowed(self):
+        self.live()
+        require(type(self._fd) is int and self._fd >= 0,
+                "owned cache mode leaf was not fully read")
+        return self._fd
+
+    def close(self):
+        fd, self._fd = self._fd, None
+        self.closed = True
+        if fd is not None:
+            os.close(fd)
+
+
+@contextmanager
+def owned_mode_cache_file(path, row, deadline, parent):
+    """Opt into one owned leaf only inside the existing bounded prefix phase."""
+    scope = getattr(deadline, "_prefix_parent_bindings", None)
+    if scope is None:
+        # Standalone/custom callers retain the original API and descriptor trace.
+        yield None
+        return
+    require(type(deadline) is Deadline and type(scope) is PrefixParentBindings
+            and scope.deadline is deadline and not scope.closed,
+            "owned cache mode leaf requires its original prefix phase")
+    require(getattr(deadline, "_mode_cache_file_owner", None) is None,
+            "owned cache mode leaf scopes cannot nest")
+    owner = _ModeCacheFileOwner(path, row, parent, deadline, scope)
+    deadline._mode_cache_file_owner = owner
+    try:
+        owner.live()
+        yield owner
+    finally:
+        try:
+            require(getattr(deadline, "_mode_cache_file_owner", None) is owner,
+                    "owned cache mode leaf owner changed")
+        finally:
+            # Close only this context's FD even when its public slot was replaced.
+            try:
+                owner.close()
+            finally:
+                deadline._mode_cache_file_owner = None
+
+
 def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None, file_fd=None):
     """Read a protected file; an explicit borrowed FD is rewound, never closed."""
     require(type(row) is dict and set(row) == {"kind", "identity", "bytes", "sha256"}
@@ -940,9 +1023,17 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None,
                 "cache input parent binding differs")
         parent.check()
     fd = None
+    file_owner = None
     try:
+        file_owner = getattr(deadline, "_mode_cache_file_owner", None)
+        if file_owner is not None:
+            require(type(file_owner) is _ModeCacheFileOwner,
+                    "owned cache mode leaf has a foreign owner")
+            file_owner.admit_read(path, row, parent, deadline, file_fd, with_timestamp)
         fd = (os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
                       dir_fd=parent.fd) if file_fd is None else file_fd)
+        if file_fd is None and file_owner is not None:
+            file_owner.adopt(fd)
         observed = os.fstat(fd)
         require(identity(observed) == row["identity"], "cache input changed before open")
         if file_fd is not None:
@@ -964,7 +1055,8 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None,
         parent.check()
         return (bytes(raw), int(observed.st_mtime)) if with_timestamp else bytes(raw)
     finally:
-        if fd is not None and file_fd is None:
+        if (fd is not None and file_fd is None
+                and (file_owner is None or file_owner.fd != fd)):
             os.close(fd)
         if own_parent:
             release_cache_parent(parent, scope)
@@ -1285,31 +1377,34 @@ def restrict_cache_mode(path, before, deadline):
             "cache mode derivation requires the original protected executable copy")
     parent, scope = take_cache_parent(path, deadline)
     fd = None
+    owner = None
     try:
-        original = cache_bound_bytes(path, before, deadline, parent=parent)
-        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
-                     dir_fd=parent.fd)
-        require(identity(os.fstat(fd)) == before["identity"]
-                == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
-                "private cache changed before mode restriction")
-        deadline.remaining()
-        os.fchmod(fd, 0o444)
-        os.fsync(fd)
-        after = identity(os.fstat(fd))
-        require(stat.S_IMODE(after["st_mode"]) == 0o444
-                and all(after[key] == before["identity"][key] for key in FIELDS
-                        if key not in {"st_mode", "st_ctime_ns"})
-                and after == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
-                "private cache changed beyond execute-bit removal")
-        row = {**before, "identity": after}
-        require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == original,
-                "cache bytes changed during mode restriction")
-        parent.check()
-        deadline.remaining()
-        return row
+        with owned_mode_cache_file(path, before, deadline, parent) as owner:
+            original = cache_bound_bytes(path, before, deadline, parent=parent)
+            fd = (os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                          dir_fd=parent.fd) if owner is None else owner.borrowed())
+            require(identity(os.fstat(fd)) == before["identity"]
+                    == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                    "private cache changed before mode restriction")
+            deadline.remaining()
+            os.fchmod(fd, 0o444)
+            os.fsync(fd)
+            after = identity(os.fstat(fd))
+            require(stat.S_IMODE(after["st_mode"]) == 0o444
+                    and all(after[key] == before["identity"][key] for key in FIELDS
+                            if key not in {"st_mode", "st_ctime_ns"})
+                    and after == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                    "private cache changed beyond execute-bit removal")
+            row = {**before, "identity": after}
+            require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == original,
+                    "cache bytes changed during mode restriction")
+            parent.check()
+            deadline.remaining()
+            return row
     finally:
-        # Do not restore execute permission on a partial or interrupted failure.
-        if fd is not None:
+        # The scoped owner closes its one leaf; the legacy path still closes here.
+        # Neither path restores execute permission after a partial failure.
+        if fd is not None and owner is None:
             os.close(fd)
         release_cache_parent(parent, scope)
 

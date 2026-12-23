@@ -297,8 +297,8 @@ compatibility assessment.
 
 ## Explicit installed M3 successor and process observation
 
-The current source pair selects Hepta `757d253b4051c151fe348ddd0afccdc345d77469`
-and tree `21faf1ecc196b27572de037122842f3185fdb9eb`. The source pair and unselected default Worker identities
+The current source pair selects Hepta `823b0f321f96c0184660c089de4192302cf7736c`
+and tree `15b2f8e311382d257421e27857c2705eb8f012d2`. The source pair and unselected default Worker identities
 are recorded in `config/hia-source-pair.json`; the public HIA
 catalog remains twelve tools.
 
