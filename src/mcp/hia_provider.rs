@@ -22,6 +22,11 @@ const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
 const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1";
+const SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY: &str = "selfhost-scalar-leaf-immediates-v2";
+const SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION: &str =
+	"selfhost-scalar-leaf-immediates-execution-v2";
+const SELFHOST_SCALAR_LEAF_IMMEDIATES_METHOD: &str =
+	"independent_selfhost_scalar_leaf_immediates_validation";
 
 // This reviewed catalogue already admitted complete source owners. Retaining it
 // must not erase their original capability or grant it to older catalogues.
@@ -208,6 +213,9 @@ impl SelfhostModuleProfile {
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
 	pub host: String,
+	/// Optional original-supervisor witness author, frozen with this complete profile.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub exit_witness_encoder: Option<super::runtime::hia_exit_witness::Selection>,
 	/// Operator-only immutable native Worker subject. Never a public tool input.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub worker_release_manifest: Option<String>,
@@ -353,6 +361,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		bail!("invalid HIA worker host alias");
 	}
 	let host = config.host(&profile.host)?;
+	super::runtime::hia_exit_witness::validate_profile(config, profile)?;
 	let release_selected =
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some();
 	// Old-owner observation does not require permission for a new execution.
@@ -432,10 +441,13 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&& (profile.hosted_scalar_object_profile.is_some()
 			|| profile.hosted_scalar_object_owner_profile.is_some()
 			|| profile.hosted_scalar_object_proof_profile.is_some()
-			|| profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
-			|| profile.selfhost_execution_profile.as_deref()
-				== Some(SELFHOST_SCALAR_LEAF_EXECUTION))
-	{
+			|| matches!(
+				profile.selfhost_delivery_profile.as_deref(),
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+			) || matches!(
+			profile.selfhost_execution_profile.as_deref(),
+			Some(SELFHOST_SCALAR_LEAF_EXECUTION | SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+		)) {
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
 	validate_module_selection(config, profile)?;
@@ -546,7 +558,9 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		if !matches!(
 			delivery.as_str(),
-			SELFHOST_SCALAR_SHARED_DELIVERY | SELFHOST_SCALAR_LEAF_DELIVERY
+			SELFHOST_SCALAR_SHARED_DELIVERY
+				| SELFHOST_SCALAR_LEAF_DELIVERY
+				| SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY
 		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
 		{
@@ -567,6 +581,9 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			) | (
 				Some(SELFHOST_SCALAR_LEAF_DELIVERY),
 				SELFHOST_SCALAR_LEAF_EXECUTION
+			) | (
+				Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY),
+				SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
 			)
 		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
@@ -1603,6 +1620,28 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	// Observation validates only the captured selection. It does not ask the
+	// current host for fresh execution authority or upgrade an old catalogue.
+	let immediates = profile.selfhost_delivery_profile.as_deref()
+		== Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+		|| profile.selfhost_execution_profile.as_deref()
+			== Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION);
+	if immediates {
+		if !contract.is_current() || hia_contract::C703_CONTRACT_SELECTED {
+			bail!("historical or C703 HIA owner cannot acquire scalar leaf immediates v2");
+		}
+		if profile.selfhost_delivery_profile.as_deref()
+			!= Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+			|| profile
+				.selfhost_execution_profile
+				.as_deref()
+				.is_some_and(|selection| selection != SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+			|| profile.selfhost_compiler_manifest.is_none()
+			|| profile.selfhost_compiler_sha256.is_none()
+		{
+			bail!("HIA scalar leaf immediates v2 requires its matching delivery, execution and compiler pins");
+		}
+	}
 	if profile
 		.selfhost_module_profile
 		.is_some_and(|selection| !contract.permits_selfhost_module_profile(selection.as_str()))
@@ -1913,7 +1952,10 @@ fn validate_result_bindings_with_contract(
 			} else {
 				"object"
 			};
-			let codegen = if delivery == Some(SELFHOST_SCALAR_LEAF_DELIVERY) {
+			let codegen = if matches!(
+				delivery,
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+			) {
 				"explicit_scalar_leaf"
 			} else {
 				"canonical"
@@ -2044,6 +2086,9 @@ fn validate_result_bindings_with_contract(
 				Some(SELFHOST_SCALAR_LEAF_DELIVERY) => {
 					Some("independent_selfhost_scalar_leaf_validation")
 				}
+				Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY) => {
+					Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_METHOD)
+				}
 				_ => None,
 			};
 			let method = check["checker"]["method"].as_str();
@@ -2058,11 +2103,14 @@ fn validate_result_bindings_with_contract(
 				method,
 				Some("independent_selfhost_scalar_shared_validation")
 					| Some("independent_selfhost_scalar_leaf_validation")
+					| Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_METHOD)
 			);
 			if selfhost_method && method != selected_method
 				|| selected_method.is_some()
 					&& check["claim"] == "lowering_refinement"
-					&& check["status"] == "proved"
+					&& (check["status"] == "proved"
+						|| profile.selfhost_delivery_profile.as_deref()
+							== Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY))
 					&& subject.get("kind") == Some(&json!("native_artifact"))
 					&& method != selected_method
 			{
@@ -2158,7 +2206,9 @@ fn validate_result_bindings_with_contract(
 			Some(selected)
 				if matches!(
 					selected,
-					SELFHOST_SCALAR_SHARED_EXECUTION | SELFHOST_SCALAR_LEAF_EXECUTION
+					SELFHOST_SCALAR_SHARED_EXECUTION
+						| SELFHOST_SCALAR_LEAF_EXECUTION
+						| SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
 				) && result["selfhost_execution_profile"] == selected => {}
 			None if result.get("selfhost_execution_profile").is_none() => {}
 			_ => bail!("HIA result differs from the administrator-selected execution profile"),
@@ -2166,7 +2216,9 @@ fn validate_result_bindings_with_contract(
 		if profile.selfhost_delivery_profile.is_some()
 			&& !matches!(
 				profile.selfhost_execution_profile.as_deref(),
-				Some(SELFHOST_SCALAR_SHARED_EXECUTION) | Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+				Some(SELFHOST_SCALAR_SHARED_EXECUTION)
+					| Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+					| Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
 			) {
 			bail!("HIA scalar shared delivery does not support evaluation or adoption");
 		}

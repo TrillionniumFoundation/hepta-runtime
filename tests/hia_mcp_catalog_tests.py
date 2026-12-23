@@ -169,6 +169,56 @@ class Retained61325Tests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+
+    def _before_leaf_immediates(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_e2f7_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451950)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9")
+        restored = json.loads(catalog_path("default").read_bytes())
+        paths = [
+            ("/tools/6/outputSchema/properties/result/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_validation", "independent_selfhost_scalar_leaf_immediates_validation"),
+            ("/tools/6/outputSchema/properties/result/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_validation", "independent_selfhost_scalar_leaf_immediates_validation"),
+            ("/tools/6/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_validation", "independent_selfhost_scalar_leaf_immediates_validation"),
+            ("/tools/7/outputSchema/properties/result/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-v1", "selfhost-scalar-leaf-immediates-v2"),
+            ("/tools/7/outputSchema/properties/result/allOf/0/else/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-v1", "selfhost-scalar-leaf-immediates-v2"),
+            ("/tools/7/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-v1", "selfhost-scalar-leaf-immediates-v2"),
+            ("/tools/8/outputSchema/properties/result/properties/selfhost_execution_profile/enum", "selfhost-scalar-leaf-execution-v1", "selfhost-scalar-leaf-immediates-execution-v2"),
+            ("/tools/9/outputSchema/properties/result/properties/selfhost_execution_profile/enum", "selfhost-scalar-leaf-execution-v1", "selfhost-scalar-leaf-immediates-execution-v2"),
+        ]
+        for pointer, old, new in paths:
+            values = restored
+            for part in pointer.split("/")[1:]:
+                values = values[int(part)] if isinstance(values, list) else values[part]
+            self.assertEqual(values.count(old), 1, pointer)
+            self.assertEqual(values.count(new), 1, pointer)
+            values.remove(new)
+        restored_raw = (json.dumps(restored, ensure_ascii=False, indent=2) + "\n").encode()
+        self.assertEqual(restored_raw, raw)
+        return restored
+
+    def test_leaf_immediates_changes_only_eight_explicit_output_enums(self):
+        self._before_leaf_immediates()
+
+    def test_retained_e2f7_cannot_register_or_select_a_current_contract(self):
+        from hia_mcp_catalog import catalog_path
+        original = registered_tools_from_catalog(self._before_leaf_immediates())
+        self.assertEqual(len(original), 12)
+        for build in ("default", "c703-native-v1"):
+            with self.subTest(build=build), self.assertRaises(ValueError):
+                verify_native(original, build)
+        for build in ("retained-e2f7", "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9"):
+            with self.subTest(build=build), self.assertRaisesRegex(ValueError, "Unknown reviewed"):
+                catalog_path(build)
+        c703 = catalog_path("c703-native-v1").read_bytes()
+        for token in (b"selfhost-scalar-leaf-immediates-v2",
+                      b"selfhost-scalar-leaf-immediates-execution-v2",
+                      b"independent_selfhost_scalar_leaf_immediates_validation"):
+            self.assertNotIn(token, c703)
+
+
     def _before_observation_key(self):
         import hashlib
         raw = (ROOT / "src/mcp/hia_tool_catalog_retained_82f8_v1.json").read_bytes()
@@ -177,11 +227,11 @@ class BuildContractProfileTests(unittest.TestCase):
                          "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957")
         return json.loads(raw)
 
-    def test_keyed_discovery_changes_only_three_declared_fields_and_recovers_82f8_bytes(self):
+    def test_retained_e2f7_discovery_changes_only_three_fields_and_recovers_82f8_bytes(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
         prior = self._before_observation_key()
-        current_raw = catalog_path("default").read_bytes()
+        current_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_e2f7_v1.json").read_bytes()
         self.assertEqual(len(current_raw), 451950)
         self.assertEqual(hashlib.sha256(current_raw).hexdigest(),
                          "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9")
@@ -401,7 +451,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+            "default": "3e20dcf031f6ea9b3cd77b4843a285ea5b827938d0e53e89e6179e19ee706ecd",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -461,7 +511,7 @@ class BuildContractProfileTests(unittest.TestCase):
             "hia_verify": "e6d8a3fcf3e9e21e887e4019890abf8a0929de6a3425a7ee144e1e552be63658",
             "hia_emit": "22fa30bf969dcb47962a8b9fa96697d4c593cf3392ab482ed6edfb84f38d2696",
         }
-        tools = json.loads(catalog_path("default").read_bytes())["tools"]
+        tools = self._before_leaf_immediates()["tools"]
         for name, pin in expected.items():
             with self.subTest(tool=name):
                 tool = self._without_scalar_call_equivalence(

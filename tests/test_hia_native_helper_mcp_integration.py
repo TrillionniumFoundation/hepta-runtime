@@ -4444,5 +4444,326 @@ class TypedModulePackageExportControls(unittest.TestCase):
             started.assert_not_called()
 
 
+
+
+class NativeScalarLeafImmediatesEvidenceControls(NativeScalarLeafEvidenceControls):
+    """Versioned synthetic binding controls; never executable native evidence."""
+
+    def _bind_fixture(self):
+        self.manifest_sha = sha256(integration.encoded(self.manifest)).hexdigest()
+        self.producer["producer_manifest_sha256"] = self.manifest_sha
+        self.pins["backend_sha256"] = sha256(integration.encoded({
+            "producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.receipt["installation"] = copy.deepcopy(self.pins)
+        self.receipt["producer"] = copy.deepcopy(self.producer)
+        native = self.receipt["native_build"]
+        native["producer"] = copy.deepcopy(self.producer)
+        native["implementation_sha256"] = self.pins["backend_sha256"]
+        raw = native["producer_receipt"]
+        raw["producer_manifest_sha256"] = self.manifest_sha
+        raw["profile"] = self.producer["profile"]
+        plan_sha = sha256(integration.encoded(self.plan)).hexdigest()
+        self.receipt["machine_plan"] = copy.deepcopy(self.plan)
+        self.receipt["codegen"]["plan"]["sha256"] = plan_sha
+        native["machine_plan_sha256"] = raw["machine_plan_sha256"] = plan_sha
+        self.linked["machine_plan_sha256"] = plan_sha
+        self.linked["producer"] = copy.deepcopy(self.producer)
+        self.linked["producer_receipt"] = copy.deepcopy(raw)
+        self.proof["checks"][0]["checker"]["installation"] = copy.deepcopy(self.pins)
+        self.evidence["artifact_binding"]["machine_plan_sha256"] = plan_sha
+
+    def setUp(self):
+        super().setUp()
+        protocol = integration.scalar_leaf_protocol(integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+        self.plan.update(schema=protocol["plan_schema"], profile=protocol["plan_profile"],
+                         constant_forms={}, operation_forms={})
+        self.manifest["schema"] = protocol["manifest_schema"]
+        self.producer.update(schema=protocol["producer_schema"],
+            profile=protocol["producer_profile"], manifest_schema=protocol["manifest_schema"],
+            delivery_profile=protocol["delivery"],
+            scalar_instruction_profile=protocol["instruction_profile"])
+        self.build["selfhost_delivery_profile"] = protocol["delivery"]
+        self.receipt["delivery_profile"] = protocol["delivery"]
+        native = self.receipt["native_build"]
+        native.update(schema=protocol["native_build_schema"], delivery_profile=protocol["delivery"],
+                      scalar_instruction_profile=protocol["instruction_profile"])
+        native["producer_receipt"].update(schema=protocol["emission_schema"],
+            scalar_instruction_profile=protocol["instruction_profile"])
+        self.linked.update(schema=protocol["linked_schema"],
+                           scalar_instruction_profile=protocol["instruction_profile"])
+        self.proof["checks"][0]["checker"]["method"] = protocol["method"]
+        self.evidence.update(method=protocol["method"], delivery_profile=protocol["delivery"])
+        self.evidence["artifact_binding"]["scalar_instruction_profile"] = protocol["instruction_profile"]
+        for validation in (self.linked["validation"], self.evidence["validation"]):
+            validation["subject"]["scalar_instruction_profile"] = protocol["instruction_profile"]
+        self._bind_fixture()
+
+    def validate(self):
+        integration.validate_selfhost_scalar_leaf_capture(
+            self.build, self.receipt, self.linked, self.proof, self.evidence,
+            self.data, self.final, self.query_data, pins=self.pins, producer=self.producer,
+            manifest=self.manifest, manifest_sha256=self.manifest_sha,
+            cold_report_sha256=self.cold_sha, plan=self.plan,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+
+    def test_old_v1_schemas_remain_refused_after_consistent_digest_rebinding(self):
+        old = integration.scalar_leaf_protocol(integration.SELFHOST_SCALAR_LEAF_DELIVERY)
+        for field in ("manifest", "producer", "producer_profile", "native_build", "emission",
+                      "linked", "plan_schema", "plan_profile", "proof_method"):
+            with self.subTest(field=field):
+                self.setUp()
+                native = self.receipt["native_build"]
+                if field == "manifest":
+                    self.manifest["schema"] = self.producer["manifest_schema"] = old["manifest_schema"]
+                elif field == "producer":
+                    self.producer["schema"] = old["producer_schema"]
+                elif field == "producer_profile":
+                    self.producer["profile"] = old["producer_profile"]
+                elif field == "native_build":
+                    native["schema"] = old["native_build_schema"]
+                elif field == "emission":
+                    native["producer_receipt"]["schema"] = old["emission_schema"]
+                elif field == "linked":
+                    self.linked["schema"] = old["linked_schema"]
+                elif field == "plan_schema":
+                    self.plan["schema"] = old["plan_schema"]
+                elif field == "plan_profile":
+                    self.plan["profile"] = old["plan_profile"]
+                else:
+                    self.proof["checks"][0]["checker"]["method"] = old["method"]
+                    self.evidence["method"] = old["method"]
+                self._bind_fixture()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_instruction_bindings_and_complete_plan_form_inventory_are_required(self):
+        for field in ("producer", "native", "raw", "linked", "evidence",
+                      "linked_validation", "proof_validation", "constant_forms", "operation_forms"):
+            with self.subTest(field=field):
+                self.setUp()
+                native = self.receipt["native_build"]
+                targets = {"producer": self.producer, "native": native,
+                    "raw": native["producer_receipt"], "linked": self.linked,
+                    "evidence": self.evidence["artifact_binding"],
+                    "linked_validation": self.linked["validation"]["subject"],
+                    "proof_validation": self.evidence["validation"]["subject"]}
+                if field in targets:
+                    targets[field].pop("scalar_instruction_profile")
+                else:
+                    self.plan.pop(field)
+                self._bind_fixture()
+                with self.assertRaisesRegex(RuntimeError, "instruction profile|form inventory"):
+                    self.validate()
+
+    def test_v2_capture_cannot_be_consumed_under_original_v1_selection(self):
+        with self.assertRaises(RuntimeError):
+            integration.validate_selfhost_scalar_leaf_capture(
+                self.build, self.receipt, self.linked, self.proof, self.evidence,
+                self.data, self.final, self.query_data, pins=self.pins, producer=self.producer,
+                manifest=self.manifest, manifest_sha256=self.manifest_sha,
+                cold_report_sha256=self.cold_sha, plan=self.plan)
+
+
+
+class NativeScalarLeafImmediatesExecutionEvidenceControls(NativeScalarLeafExecutionEvidenceControls):
+    """The new pair still consumes complete RX, RAX and five original queries."""
+
+    def setUp(self):
+        super().setUp()
+        self.evaluation["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
+        for side in ("baseline", "candidate"):
+            run = self.measured["native_runs"][side]["normal"]
+            run["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
+            report = run["report"]
+            report.update(
+                schema="hepta.hia.agent.selfhost-scalar-leaf-immediates-execution-observation.v1",
+                selfhost_execution_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+            report["validation"]["subject"]["scalar_instruction_profile"] = (
+                integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_INSTRUCTIONS)
+
+    def validate(self):
+        return integration.validate_selfhost_scalar_execution_capture(
+            self.evaluation, self.measured, self.costs, baseline=self.baseline,
+            candidate=self.candidate, cases=self.cases, query_data=self.query_data,
+            execution_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+
+    def test_original_leaf_observation_and_missing_instruction_domain_are_rejected(self):
+        for field in ("schema", "instruction", "profile", "queries", "loaded_bytes"):
+            with self.subTest(field=field):
+                self.setUp()
+                run = self.measured["native_runs"]["candidate"]["normal"]
+                if field == "schema":
+                    run["report"]["schema"] = "hepta.hia.agent.selfhost-scalar-leaf-execution-observation.v1"
+                elif field == "instruction":
+                    run["report"]["validation"]["subject"].pop("scalar_instruction_profile")
+                elif field == "profile":
+                    run["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_EXECUTION
+                elif field == "queries":
+                    run["execution_queries"].pop()
+                else:
+                    run["report"]["loaded_after"]["exact_live_executable_bytes_observed"] = False
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_immediate_execution_does_not_grant_original_leaf_execution_authority(self):
+        with self.assertRaises(RuntimeError):
+            integration.validate_selfhost_scalar_execution_capture(
+                self.evaluation, self.measured, self.costs, baseline=self.baseline,
+                candidate=self.candidate, cases=self.cases, query_data=self.query_data,
+                execution_profile=integration.SELFHOST_SCALAR_LEAF_EXECUTION)
+
+
+class ScalarLeafVersionSelectionControls(unittest.TestCase):
+    def test_original_control_runs_before_explicit_new_version(self):
+        old, new = integration.SELFHOST_SCALAR_LEAF_DELIVERY, integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY
+        self.assertEqual(integration.scalar_leaf_qualification_sequence(), ())
+        self.assertEqual(integration.scalar_leaf_qualification_sequence(leaf=True), (old,))
+        self.assertEqual(integration.scalar_leaf_qualification_sequence(leaf=True, immediates=True), (old, new))
+        for arguments in ({"immediates": True}, {"leaf": 1}, {"leaf": True, "immediates": "true"}):
+            with self.subTest(arguments=arguments):
+                with self.assertRaises(RuntimeError):
+                    integration.scalar_leaf_qualification_sequence(**arguments)
+
+    def test_each_consumer_selects_one_complete_version_pair(self):
+        expected = {
+            (False, False, False): None,
+            (True, False, False): (integration.SELFHOST_SCALAR_SHARED_DELIVERY,
+                                   integration.SELFHOST_SCALAR_SHARED_EXECUTION),
+            (False, True, False): (integration.SELFHOST_SCALAR_LEAF_DELIVERY,
+                                   integration.SELFHOST_SCALAR_LEAF_EXECUTION),
+            (False, False, True): (integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY,
+                                   integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)}
+        for shared in (False, True):
+            for leaf in (False, True):
+                for immediates in (False, True):
+                    key = shared, leaf, immediates
+                    if key in expected:
+                        self.assertEqual(integration.scalar_execution_consumer_selection(
+                            shared=shared, leaf=leaf, immediates=immediates), expected[key])
+                    else:
+                        with self.assertRaises(RuntimeError):
+                            integration.scalar_execution_consumer_selection(
+                                shared=shared, leaf=leaf, immediates=immediates)
+        with self.assertRaises(RuntimeError):
+            integration.scalar_execution_consumer_selection(immediates=1)
+        for unknown in ("selfhost-scalar-leaf-v2", "", None):
+            with self.assertRaises(RuntimeError):
+                integration.scalar_leaf_protocol(unknown)
+
+    def test_explicit_fixture_forms_and_original_register_only_plan(self):
+        operations = [
+            {"op": "const", "out": [{"name": "increment"}], "attrs": {"value": 7}},
+            {"op": "add", "args": ["x", "increment"], "out": [{"name": "answer"}]}]
+        program = {"functions": [{"blocks": [{"ops": operations}]}]}
+        registers = {"x": "r8", "increment": "r9", "answer": "rdx"}
+        old = integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_DELIVERY)
+        self.assertEqual(old, {"schema": "hepta.hia.scalar-leaf-plan.v1",
+            "profile": "hepta.hia.pure-u8-sysv-leaf.x86_64.v1",
+            "core_sha256": "c" * 64, "value_registers": registers})
+        new = integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+        self.assertEqual(new["constant_forms"], {"increment": "embedded_only"})
+        self.assertEqual(new["operation_forms"], {"answer": "rhs_simm8"})
+        program["functions"][0]["blocks"][0]["ops"][0]["attrs"]["value"] = 128
+        new = integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+        self.assertEqual(new["operation_forms"], {"answer": "rhs_simm32"})
+        for wrong in (True, -1, 256):
+            program["functions"][0]["blocks"][0]["ops"][0]["attrs"]["value"] = wrong
+            with self.assertRaises(RuntimeError):
+                integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+                    delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+
+    def test_new_cli_retains_object_shared_execution_and_v1_before_any_process(self):
+        base = ["--runtime", "/fixture/runtime", "--runtime-source", "/fixture/runtime-source",
+            "--hepta", "/fixture/hepta", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", "b" * 40, "--cold-report", "/fixture/cold.json",
+            "--output", "/fixture/output"]
+        chain = ["--selfhost-object-producer", "--selfhost-scalar-shared-producer",
+            "--selfhost-scalar-shared-execution", "--selfhost-scalar-leaf-execution",
+            "--selfhost-scalar-leaf-immediates-execution"]
+        with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            for missing in chain[:-1]:
+                with self.subTest(missing=missing):
+                    with self.assertRaisesRegex(RuntimeError, "retains"):
+                        integration.main(base + [flag for flag in chain if flag != missing])
+            class EnvironmentReached(Exception):
+                pass
+            with mock.patch.object(integration, "environment_workspace", side_effect=EnvironmentReached):
+                with self.assertRaises(EnvironmentReached):
+                    integration.main(base + chain)
+
+
+
+class ScalarLeafSlotObservationControls(unittest.TestCase):
+    def setUp(self):
+        self.arguments = {"catalog_sha256": "c" * 64, "request_key": "immediates-slot-held",
+                          "target_slot": "qualified-immediate-leaf"}
+        self.snapshot = {"target_slot": self.arguments["target_slot"],
+            "current": {"generation": "1", "epoch": "1"},
+            "active_artifact": {"id": "leaf", "sha256": "a" * 64, "uri": "hia://artifacts/leaf"},
+            "context": {"id": "context", "sha256": "b" * 64},
+            "in_flight_leases": 1,
+            "snapshot_is_adoption_authority": False}
+        self.response = {"status": "completed", "result": {
+            **copy.deepcopy(self.snapshot), **self.arguments, "present": True,
+            "native_observation": {"observation_scope": "original_request",
+                "execution_authority_granted": False, "is_formal_proof": False}}}
+
+    def validate(self):
+        integration.validate_scalar_leaf_slot_observation(self.response, arguments=self.arguments,
+                                                         expected_snapshot=self.snapshot)
+
+    def test_snapshot_tracks_held_rollback_and_released_state_without_authorizing_it(self):
+        self.validate()
+        for current, leases in (({"generation": "0", "epoch": "2"}, self.snapshot["in_flight_leases"]),
+                                ({"generation": "0", "epoch": "2"}, 0)):
+            self.snapshot.update(current=current, in_flight_leases=leases)
+            self.response["result"].update(copy.deepcopy(self.snapshot))
+            self.validate()
+
+    def test_key_generation_artifact_context_lease_or_authority_cannot_drift(self):
+        for field in ("key", "catalog", "target", "generation", "artifact", "context",
+                      "lease", "present", "adoption_authority", "scope", "execution", "proof", "incomplete"):
+            with self.subTest(field=field):
+                self.setUp()
+                result = self.response["result"]
+                if field in {"key", "catalog", "target"}:
+                    result[{"key": "request_key", "catalog": "catalog_sha256",
+                            "target": "target_slot"}[field]] = "different"
+                elif field == "generation":
+                    result["current"]["generation"] = "2"
+                elif field == "artifact":
+                    result["active_artifact"]["sha256"] = "d" * 64
+                elif field == "context":
+                    result["context"]["sha256"] = "e" * 64
+                elif field == "lease":
+                    result["in_flight_leases"] = 0
+                elif field == "present":
+                    result["present"] = False
+                elif field == "adoption_authority":
+                    result["snapshot_is_adoption_authority"] = True
+                elif field == "scope":
+                    result["native_observation"]["observation_scope"] = "future_authority"
+                elif field == "execution":
+                    result["native_observation"]["execution_authority_granted"] = True
+                elif field == "proof":
+                    result["native_observation"]["is_formal_proof"] = True
+                else:
+                    self.response["status"] = "unknown"
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_self_consistent_invalid_lease_count_is_not_a_valid_snapshot(self):
+        for count in (True, -1, 1 << 64, [], "1"):
+            with self.subTest(count=count):
+                self.setUp()
+                self.snapshot["in_flight_leases"] = copy.deepcopy(count)
+                self.response["result"]["in_flight_leases"] = copy.deepcopy(count)
+                with self.assertRaisesRegex(RuntimeError, "lease count"):
+                    self.validate()
+
 if __name__ == "__main__":
     unittest.main()

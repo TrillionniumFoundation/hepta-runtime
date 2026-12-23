@@ -631,6 +631,7 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 			validate_output("hia_verify", &response).unwrap();
 			for unsupported in [
 				"independent_selfhost_scalar_leaf_validation",
+				"independent_selfhost_scalar_leaf_immediates_validation",
 				"arm64-scalar-supplied-object-smt-v1",
 				"independent_scalar_call_supplied_elf_validation",
 			] {
@@ -689,6 +690,7 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 		for expected in [
 			"independent_selfhost_scalar_shared_validation",
 			"independent_selfhost_scalar_leaf_validation",
+			"independent_selfhost_scalar_leaf_immediates_validation",
 			"arm64-scalar-supplied-object-smt-v1",
 			"independent_scalar_call_supplied_elf_validation",
 		] {
@@ -745,7 +747,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9"
+		"3e20dcf031f6ea9b3cd77b4843a285ea5b827938d0e53e89e6179e19ee706ecd"
 	);
 	assert_eq!(
 		sha256(c703),

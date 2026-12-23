@@ -15,6 +15,7 @@ pub mod effect_owner_fence;
 pub mod effective_config;
 pub mod execution;
 pub mod health;
+pub(crate) mod hia_exit_witness;
 pub(crate) mod hia_release_ledger;
 pub(crate) mod hia_release_owner;
 pub(crate) mod hia_release_terminal;

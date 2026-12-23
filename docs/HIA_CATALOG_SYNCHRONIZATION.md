@@ -6,13 +6,17 @@ matching list of tool names is insufficient: an input enum, result schema,
 description, or metadata change changes the raw catalog identity used by both
 process boundaries.
 
-The current default wire contract adds the optional `hia_describe.observation_key`
-and echoes it in the completed discovery result. A new key requests one explicit
+The current default wire contract adds the explicit scalar-leaf immediates-v2
+delivery, execution and proof-method values to eight reviewed output enum
+positions. All tool names, input schemas and other output fields retain their
+preceding meaning. The active raw catalog identity is recorded in
+[`config/hia-source-pair.json`](../config/hia-source-pair.json).
+
+The optional `hia_describe.observation_key` continues to identify one explicit
 current observation; an identical keyed retry observes its original result.
 Omitting the key retains the original discovery replay. Runtime binds a returned
 key to the complete original request and rejects a missing, changed or introduced
-key. The exact 451,950-byte default catalog SHA-256 is
-`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
+key. This behavior is also preserved in the exact e2f7 historical view.
 
 The same contract retains `hia-asm.v2` and `module-workspace-json.v1` in the closed
 import-format list in `hia_candidate`. The module form requires an explicitly
@@ -74,16 +78,33 @@ A deliberate catalog transition must also review its existing worker
 configuration pins, installation identity, live MCP integration, and retained
 owner compatibility. The generator does not silently rewrite those independent
 assertions. Current examples and the scalar-call integration driver must bind
-the exact new default catalog. Rust tests keep keyed discovery and the module
-format outside C703. Python controls undo only the two optional observation-key
-schema fields and the exact discovery-description suffix, recovering all 451,319
-predecessor bytes and their original SHA-256. Separate historical controls retain
+the exact new default catalog. Rust tests keep leaf-immediates-v2, keyed discovery
+and the module format outside C703. Python and Rust controls remove only the
+eight explicitly added leaf-immediates enum values and recover the exact
+451,950-byte e2f7 catalog. Separate historical controls undo only its two optional
+observation-key fields and exact discovery-description suffix, recovering all
+451,319 predecessor bytes and their original SHA-256. Historical controls retain
 the complete ordered five-format list and the declared-module description
 changes in that predecessor, recovering all 451,075 bytes of `28673`. Removing
 the earlier `hia-asm.v2` addition still recovers its complete older catalog.
 A later change must update these controls deliberately.
 
 ## Preserve earlier owners and the explicit C703 build
+
+The preceding 451,950-byte catalog is retained unchanged as
+`src/mcp/hia_tool_catalog_retained_e2f7_v1.json`, SHA-256
+`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
+These are the original bytes embedded by Runtime
+`427bb9613abbc7efd16eceb8913810b46357ead5`, paired with Hepta
+`5fa22e8f0a61dd8f21c5676a35589ad383490e72`.
+
+This private observation view preserves the original seven module profiles,
+both Typed workspace formats, scalar-v1 routes and keyed discovery requests
+and responses. It checks the complete original request, report, process and
+installation bindings. It does not promote older payload-hash discovery
+records to correctly keyed owners, create replacement owners, admit new
+requests, publish releases or grant leases. New leaf-immediates-v2 selections
+and proof methods remain outside this historical contract.
 
 The preceding 451,319-byte catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_82f8_v1.json`, SHA-256
@@ -169,7 +190,7 @@ The explicit `c703-native-v1` catalog remains the unchanged eleven-tool build
 contract. The synchronization command never reads it as a replacement source
 and never rewrites it or its deployment contract. Its SHA-256 remains
 `5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68`.
-That build does not accept the distinct `61325`, `28673` or `82f8` observation views.
+That build does not accept the distinct `61325`, `28673`, `82f8` or `e2f7` observation views.
 
 ## Gates and evidence
 

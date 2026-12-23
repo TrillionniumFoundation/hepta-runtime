@@ -678,12 +678,7 @@ fn retained_module_fixture(mut original: PreparedRequest, digest: &str) -> Prepa
 		"arguments":original.worker.arguments,"profile_sha256":original.worker.profile_sha256,
 		"catalog_sha256":digest});
 	original.worker.request_sha256 = sha256(&canonical(&body).unwrap());
-	let identity = match original
-		.worker
-		.arguments
-		.get("request_key")
-		.and_then(Value::as_str)
-	{
+	let identity = match explicit_request_key(&original.worker.tool, &original.worker.arguments) {
 		Some(key) => json!({"tool":original.worker.tool,"key":key}),
 		None => {
 			json!({"tool":original.worker.tool,"readonly_request_sha256":original.worker.request_sha256})
@@ -1020,7 +1015,11 @@ fn pre_82f8_catalogues_cannot_acquire_complete_object_compiler_authority() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn retained_82f8_typed_imports_preserve_both_original_formats_and_selected_scope() {
-	let digest = hia_contract::RETAINED_82F8_SHA256;
+	assert_retained_typed_imports_preserve_both_formats(hia_contract::RETAINED_82F8_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+fn assert_retained_typed_imports_preserve_both_formats(digest: &str) {
 	let contract = ContractView::for_retained_owner(digest).unwrap();
 	let artifact =
 		json!({"id":"workspace","sha256":"c".repeat(64),"uri":"hia://artifacts/workspace"});
@@ -1245,5 +1244,239 @@ fn retained_82f8_discovery_and_resource_wrappers_keep_exact_original_identity() 
 				"{selection:?} {field}"
 			);
 		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_module_originals_bind_all_seven_complete_requests_and_reports() {
+	assert_retained_module_original_requests_and_reports(
+		hia_contract::RETAINED_E2F7_SHA256,
+		&RETAINED_82F8_MODULE_PROFILES,
+	);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_module_proof_and_effect_boundaries_keep_original_installation_scope() {
+	assert_retained_module_proof_and_effect_boundaries(
+		hia_contract::RETAINED_E2F7_SHA256,
+		&RETAINED_82F8_MODULE_PROFILES,
+	);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_typed_imports_preserve_both_original_formats_and_selected_scope() {
+	assert_retained_typed_imports_preserve_both_formats(hia_contract::RETAINED_E2F7_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_keyed_discovery_binds_original_requests_and_complete_resources() {
+	let digest = hia_contract::RETAINED_E2F7_SHA256;
+	let contract = ContractView::for_retained_owner(digest).unwrap();
+	let artifact = json!({"id":"original-manifest","sha256":"c".repeat(64),
+		"uri":"hia://artifacts/original-manifest"});
+	for selection in RETAINED_82F8_MODULE_PROFILES {
+		let configured = module_config(selection);
+		for key in [None, Some("original-observation")] {
+			let mut arguments = json!({"section":"manifest"});
+			if let Some(key) = key {
+				arguments["observation_key"] = json!(key);
+			}
+			let current = prepare_request(
+				&configured,
+				"hia_describe",
+				arguments,
+				Path::new("/controller"),
+			)
+			.unwrap();
+			let original = retained_module_fixture(current, digest);
+			let before = serde_json::to_vec(&original).unwrap();
+			original
+				.validate_frozen_with_contract("hia_describe", &original.worker.arguments, contract)
+				.unwrap();
+			let mut report = module_report(&original);
+			report["response"] = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+				"request_id":"historical-discovery","status":"completed",
+				"result":{"catalog_sha256":digest,"manifest":artifact,"language_catalogs":[],
+					"backend_profiles":[],"artifact_profiles":[],"resources":[artifact],"next_cursor":null}});
+			if let Some(key) = key {
+				report["response"]["result"]["observation_key"] = json!(key);
+			}
+			let bytes = serde_json::to_vec(&report).unwrap();
+			validate_report_with_contract(contract, &original, &bytes, 0).unwrap();
+			assert!(validate_report(&original, &bytes, 0).is_err());
+			for change in 0..4 {
+				let mut changed = report.clone();
+				match change {
+					0 => changed["response"]["result"]["observation_key"] = json!("different-key"),
+					1 => {
+						changed["response"]["result"]["catalog_sha256"] =
+							json!(hia_contract::catalog_sha256())
+					}
+					2 => {
+						changed["response"]["result"]["resources"] = json!([{"artifact":artifact}])
+					}
+					_ => changed["request_sha256"] = json!("9".repeat(64)),
+				}
+				assert!(
+					validate_report_with_contract(
+						contract,
+						&original,
+						&serde_json::to_vec(&changed).unwrap(),
+						0
+					)
+					.is_err(),
+					"{selection:?}/{key:?}/{change}"
+				);
+			}
+			if key.is_some() {
+				let mut missing = report.clone();
+				missing["response"]["result"]
+					.as_object_mut()
+					.unwrap()
+					.remove("observation_key");
+				assert!(validate_report_with_contract(
+					contract,
+					&original,
+					&serde_json::to_vec(&missing).unwrap(),
+					0
+				)
+				.is_err());
+			}
+			for (field, value) in [
+				("section", json!("language")),
+				("observation_key", json!("new-key")),
+			] {
+				let mut changed = original.worker.arguments.clone();
+				changed[field] = value;
+				assert!(original
+					.validate_frozen_with_contract("hia_describe", &changed, contract)
+					.is_err());
+			}
+			assert_eq!(serde_json::to_vec(&original).unwrap(), before);
+			assert_eq!(serde_json::to_vec(&report).unwrap(), bytes);
+		}
+	}
+	let current = prepare_request(
+		&config(),
+		"hia_resource_read",
+		json!({"uri":artifact["uri"],"max_bytes":512}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	let original = retained_module_fixture(current, digest);
+	original
+		.validate_frozen_with_contract("hia_resource_read", &original.worker.arguments, contract)
+		.unwrap();
+	let mut report = module_report(&original);
+	report["response"] = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+		"request_id":"original-resource-read","status":"completed",
+		"result":{"artifact":artifact,"encoding":"utf8","content":"original bytes","next_cursor":null}});
+	validate_report_with_contract(
+		contract,
+		&original,
+		&serde_json::to_vec(&report).unwrap(),
+		0,
+	)
+	.unwrap();
+	for wrong in [
+		json!({"artifact":artifact}),
+		json!({"id":"original-manifest","sha256":"c".repeat(64),"uri":"hia://artifacts/different"}),
+	] {
+		let mut changed = report.clone();
+		changed["response"]["result"]["artifact"] = wrong;
+		assert!(validate_report_with_contract(
+			contract,
+			&original,
+			&serde_json::to_vec(&changed).unwrap(),
+			0
+		)
+		.is_err());
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn no_historical_contract_can_acquire_self_consistent_leaf_immediates_selection() {
+	for execution in [false, true] {
+		let current = prepare_request(
+			&immediates_leaf_selfhost_config(execution),
+			"hia_describe",
+			json!({"section":"manifest"}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		for digest in [
+			hia_contract::RETAINED_61325_SHA256,
+			hia_contract::RETAINED_EF881_SHA256,
+			hia_contract::RETAINED_ECBA_SHA256,
+			hia_contract::RETAINED_967184_SHA256,
+			hia_contract::RETAINED_4A5_SHA256,
+			hia_contract::RETAINED_EBE_SHA256,
+			hia_contract::RETAINED_6B680_SHA256,
+			hia_contract::RETAINED_28673_SHA256,
+			hia_contract::RETAINED_82F8_SHA256,
+			hia_contract::RETAINED_E2F7_SHA256,
+		] {
+			// Rebind all captured bytes, argv and operation identity, so refusal
+			// must come from the version boundary rather than a stale digest.
+			let original = retained_module_fixture(current.clone(), digest);
+			let contract = ContractView::for_retained_owner(digest).unwrap();
+			let error = original
+				.validate_frozen_with_contract("hia_describe", &original.worker.arguments, contract)
+				.unwrap_err();
+			assert!(
+				error
+					.to_string()
+					.contains("cannot acquire scalar leaf immediates v2"),
+				"{digest}: {error}"
+			);
+			let error = validate_report_with_contract(
+				contract,
+				&original,
+				&serde_json::to_vec(&module_report(&original)).unwrap(),
+				0,
+			)
+			.unwrap_err();
+			assert!(
+				error
+					.to_string()
+					.contains("cannot acquire scalar leaf immediates v2"),
+				"{digest}: {error}"
+			);
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_keeps_scalar_v1_execution_results_without_v2_promotion() {
+	let digest = hia_contract::RETAINED_E2F7_SHA256;
+	let contract = ContractView::for_retained_owner(digest).unwrap();
+	for tool in ["hia_evaluate", "hia_adopt"] {
+		let (current, emitted) = execution_scope_report(&leaf_selfhost_config(true), tool);
+		let original = retained_module_fixture(current, digest);
+		original
+			.validate_frozen_with_contract(tool, &original.worker.arguments, contract)
+			.unwrap();
+		let mut report = module_report(&original);
+		report["response"] = emitted["response"].clone();
+		let before = serde_json::to_vec(&report).unwrap();
+		validate_report_with_contract(contract, &original, &before, 0).unwrap();
+		assert!(validate_report(&original, &before, 0).is_err());
+		let mut changed = report.clone();
+		changed["response"]["result"]["selfhost_execution_profile"] =
+			json!(SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION);
+		assert!(validate_report_with_contract(
+			contract,
+			&original,
+			&serde_json::to_vec(&changed).unwrap(),
+			0
+		)
+		.is_err());
+		assert_eq!(serde_json::to_vec(&report).unwrap(), before);
 	}
 }

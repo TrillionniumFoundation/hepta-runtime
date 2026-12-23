@@ -19,6 +19,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		RETAINED_6B680_SHA256.to_uppercase(),
 		RETAINED_28673_SHA256.to_uppercase(),
 		RETAINED_82F8_SHA256.to_uppercase(),
+		RETAINED_E2F7_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -32,6 +33,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_6B680_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_28673_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_82F8_SHA256).is_err());
+		assert!(ContractView::for_retained_owner(RETAINED_E2F7_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -821,11 +823,13 @@ fn retained_28673_keeps_old_formats_and_cannot_acquire_declared_module_imports()
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn current_catalog_adds_only_explicit_discovery_observation_keys() {
+fn retained_e2f7_catalog_adds_only_explicit_discovery_observation_keys() {
+	assert_eq!(RETAINED_E2F7_BYTES.len(), 451950);
+	assert_eq!(sha256(RETAINED_E2F7_BYTES), RETAINED_E2F7_SHA256);
 	assert_eq!(RETAINED_82F8_BYTES.len(), 451319);
 	assert_eq!(sha256(RETAINED_82F8_BYTES), RETAINED_82F8_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_82F8_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(RETAINED_E2F7_BYTES).unwrap();
 	let old = previous["tools"]
 		.as_array()
 		.unwrap()
@@ -870,9 +874,14 @@ fn current_catalog_adds_only_explicit_discovery_observation_keys() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn retained_82f8_keeps_its_original_seven_module_profiles_and_two_workspace_formats() {
-	let retained = ContractView::for_retained_owner(RETAINED_82F8_SHA256).unwrap();
+	assert_retained_seven_profiles_and_workspace_formats(RETAINED_82F8_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+fn assert_retained_seven_profiles_and_workspace_formats(digest: &str) {
+	let retained = ContractView::for_retained_owner(digest).unwrap();
 	assert!(!retained.is_current());
-	assert_eq!(retained.sha256(), RETAINED_82F8_SHA256);
+	assert_eq!(retained.sha256(), digest);
 	assert_eq!(retained.catalog().tools.len(), 12);
 	assert!(retained.permits_typed_workspace_profiles());
 	assert!(retained.permits_complete_pipeline_profiles());
@@ -912,23 +921,28 @@ fn retained_82f8_keeps_its_original_seven_module_profiles_and_two_workspace_form
 		"core-workspace-json.v1",
 		"module-workspace-json.v1",
 	] {
-		let request = json!({"catalog_sha256":RETAINED_82F8_SHA256,"context":profile(),
+		let request = json!({"catalog_sha256":digest,"context":profile(),
 			"request_key":"original-import","change":{"kind":"import","format":format,"source":reference()}});
 		retained.validate_input("hia_candidate", &request).unwrap();
 	}
-	let newer = json!({"catalog_sha256":RETAINED_82F8_SHA256,"context":profile(),
+	let newer = json!({"catalog_sha256":digest,"context":profile(),
 		"request_key":"original-import","change":{"kind":"import","format":"module-workspace-json.v2","source":reference()}});
 	assert!(retained.validate_input("hia_candidate", &newer).is_err());
-	retained.validate_input("hia_slot_status", &json!({
-		"catalog_sha256":RETAINED_82F8_SHA256, "request_key":"original-slot", "target_slot":"original-slot"
-	})).unwrap();
+	retained
+		.validate_input(
+			"hia_slot_status",
+			&json!({
+				"catalog_sha256":digest, "request_key":"original-slot", "target_slot":"original-slot"
+			}),
+		)
+		.unwrap();
 	assert!(ContractView::current().is_current());
-	assert_ne!(ContractView::current().sha256(), RETAINED_82F8_SHA256);
+	assert_ne!(ContractView::current().sha256(), digest);
 }
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn explicit_discovery_keys_are_current_only_bounded_and_never_select_a_contract() {
+fn explicit_discovery_keys_keep_pre_key_catalogues_closed_and_never_select_a_contract() {
 	let current = ContractView::current();
 	let retained = ContractView::for_retained_owner(RETAINED_82F8_SHA256).unwrap();
 	let legacy = json!({"section":"manifest"});
@@ -1022,11 +1036,13 @@ fn retained_82f8_results_refuse_keyed_or_wrapped_discovery_resources() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn current_catalog_adds_only_the_reviewed_describe_observation_key() {
+fn retained_e2f7_catalog_adds_only_the_reviewed_describe_observation_key() {
+	assert_eq!(RETAINED_E2F7_BYTES.len(), 451950);
+	assert_eq!(sha256(RETAINED_E2F7_BYTES), RETAINED_E2F7_SHA256);
 	assert_eq!(RETAINED_82F8_BYTES.len(), 451319);
 	assert_eq!(sha256(RETAINED_82F8_BYTES), RETAINED_82F8_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_82F8_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(RETAINED_E2F7_BYTES).unwrap();
 	let original = previous["tools"]
 		.as_array()
 		.unwrap()
@@ -1149,18 +1165,23 @@ fn retained_82f8_keeps_original_profiles_and_legacy_describe_observations() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn retained_82f8_complete_owner_is_observation_only_and_keeps_all_bindings() {
+	assert_retained_complete_owner_observation_only(RETAINED_82F8_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+fn assert_retained_complete_owner_observation_only(digest: &str) {
 	use crate::mcp::hia_provider::{prepare_request, retained_tests::fixture_with_catalog};
 	use crate::mcp::hia_worker_release::WorkerReleaseSubject;
 	use std::path::Path;
 	let (config, owner) = fixture_with_catalog(
 		Path::new("/synthetic/controller"),
 		"original 82f8 bytes",
-		RETAINED_82F8_SHA256,
+		digest,
 	);
 	let contract = owner
 		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
 		.unwrap();
-	assert_eq!(contract.sha256(), RETAINED_82F8_SHA256);
+	assert_eq!(contract.sha256(), digest);
 	assert!(!contract.is_current());
 	assert!(owner.validate().is_err());
 	assert!(owner
@@ -1192,4 +1213,137 @@ fn retained_82f8_complete_owner_is_observation_only_and_keeps_all_bindings() {
 		}
 		assert!(changed.validate_retained().is_err(), "binding {variation}");
 	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn current_catalog_adds_only_the_eight_reviewed_leaf_immediates_enum_values() {
+	assert_eq!(RETAINED_E2F7_BYTES.len(), 451950);
+	assert_eq!(sha256(RETAINED_E2F7_BYTES), RETAINED_E2F7_SHA256);
+	let previous: Value = serde_json::from_slice(RETAINED_E2F7_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let paths = [
+		("/tools/6/outputSchema/properties/result/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_validation", "independent_selfhost_scalar_leaf_immediates_validation"),
+		("/tools/6/outputSchema/properties/result/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_validation", "independent_selfhost_scalar_leaf_immediates_validation"),
+		("/tools/6/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum", "independent_selfhost_scalar_leaf_validation", "independent_selfhost_scalar_leaf_immediates_validation"),
+		("/tools/7/outputSchema/properties/result/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-v1", "selfhost-scalar-leaf-immediates-v2"),
+		("/tools/7/outputSchema/properties/result/allOf/0/else/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-v1", "selfhost-scalar-leaf-immediates-v2"),
+		("/tools/7/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/selfhost_delivery_profile/enum", "selfhost-scalar-leaf-v1", "selfhost-scalar-leaf-immediates-v2"),
+		("/tools/8/outputSchema/properties/result/properties/selfhost_execution_profile/enum", "selfhost-scalar-leaf-execution-v1", "selfhost-scalar-leaf-immediates-execution-v2"),
+		("/tools/9/outputSchema/properties/result/properties/selfhost_execution_profile/enum", "selfhost-scalar-leaf-execution-v1", "selfhost-scalar-leaf-immediates-execution-v2"),
+	];
+	for (pointer, old, new) in paths {
+		let values = restored
+			.pointer_mut(pointer)
+			.unwrap()
+			.as_array_mut()
+			.unwrap();
+		assert_eq!(
+			values
+				.iter()
+				.filter(|value| value.as_str() == Some(old))
+				.count(),
+			1,
+			"{pointer}"
+		);
+		assert_eq!(
+			values
+				.iter()
+				.filter(|value| value.as_str() == Some(new))
+				.count(),
+			1,
+			"{pointer}"
+		);
+		values.retain(|value| value.as_str() != Some(new));
+	}
+	// No input, other output, required list, description, property or tool
+	// may change incidentally while adding this explicit operator route.
+	assert_eq!(restored, previous);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_keeps_seven_modules_and_both_workspace_formats() {
+	assert_retained_seven_profiles_and_workspace_formats(RETAINED_E2F7_SHA256);
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_preserves_bounded_keyed_discovery_and_refuses_new_leaf_method() {
+	let retained = ContractView::for_retained_owner(RETAINED_E2F7_SHA256).unwrap();
+	assert!(!retained.is_current());
+	for key in [
+		"original".to_owned(),
+		"snapshot:01/manifest".to_owned(),
+		"x".repeat(192),
+	] {
+		retained
+			.validate_input(
+				"hia_describe",
+				&json!({"section":"manifest", "observation_key":key}),
+			)
+			.unwrap();
+		let response = json!({"contract_version":CONTRACT_VERSION,"request_id":"retained-discovery",
+			"status":"completed","result":{"catalog_sha256":RETAINED_E2F7_SHA256,
+				"manifest":reference(),"language_catalogs":[],"backend_profiles":[],
+				"artifact_profiles":[],"resources":[reference()],"next_cursor":null,"observation_key":key}});
+		retained.validate_output("hia_describe", &response).unwrap();
+		let mut wrapped = response;
+		wrapped["result"]["resources"] = json!([{"artifact":reference()}]);
+		assert!(retained.validate_output("hia_describe", &wrapped).is_err());
+	}
+	for key in [
+		json!(""),
+		json!("x".repeat(193)),
+		json!("a b"),
+		json!("_leading"),
+		json!("\u{4e2d}"),
+		json!(true),
+		json!(0),
+		json!(null),
+		json!([]),
+		json!({}),
+	] {
+		assert!(
+			retained
+				.validate_input(
+					"hia_describe",
+					&json!({"section":"manifest","observation_key":key})
+				)
+				.is_err(),
+			"{key}"
+		);
+	}
+	for field in [
+		"observation_catalog_sha256",
+		"contract_view",
+		"catalog_sha256",
+		"profile",
+	] {
+		let mut injected = json!({"section":"manifest","observation_key":"original"});
+		injected[field] = json!(RETAINED_E2F7_SHA256);
+		assert!(
+			retained.validate_input("hia_describe", &injected).is_err(),
+			"{field}"
+		);
+	}
+	let mut proof: Value =
+		serde_json::from_str(include_str!("hia_scoped_proof_fixture.json")).unwrap();
+	proof["result"]["checks"][0]["checker"]["installation"]["catalog_sha256"] =
+		json!(RETAINED_E2F7_SHA256);
+	proof["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_selfhost_scalar_leaf_validation");
+	retained.validate_output("hia_verify", &proof).unwrap();
+	proof["result"]["checks"][0]["checker"]["method"] =
+		json!("independent_selfhost_scalar_leaf_immediates_validation");
+	assert!(retained.validate_output("hia_verify", &proof).is_err());
+	ContractView::current()
+		.validate_output("hia_verify", &proof)
+		.unwrap();
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_e2f7_complete_owner_is_observation_only_and_keeps_all_bindings() {
+	assert_retained_complete_owner_observation_only(RETAINED_E2F7_SHA256);
 }
