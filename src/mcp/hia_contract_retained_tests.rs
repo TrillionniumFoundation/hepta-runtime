@@ -722,6 +722,7 @@ fn retained_module_profile_scope_is_closed_to_the_original_five_routes() {
 		}
 		for newer_or_unknown in [
 			"complete-object-regenerated-v9-object-development-v1",
+			"complete-object-regenerated-v9-native-json-core-object-development-v1",
 			"module-built-classic-v10-object-development-v1",
 			"module-built-classic-v9-generational-native-json-core-object-development-v2",
 			"module-workspace-json.v1",

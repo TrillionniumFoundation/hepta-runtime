@@ -174,6 +174,8 @@ pub enum SelfhostModuleProfile {
 	ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 	#[serde(rename = "complete-object-regenerated-v9-object-development-v1")]
 	CompleteObjectRegeneratedV9ObjectDevelopmentV1,
+	#[serde(rename = "complete-object-regenerated-v9-native-json-core-object-development-v1")]
+	CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -194,6 +196,9 @@ impl SelfhostModuleProfile {
 			}
 			Self::CompleteObjectRegeneratedV9ObjectDevelopmentV1 => {
 				"complete-object-regenerated-v9-object-development-v1"
+			}
+			Self::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1 => {
+				"complete-object-regenerated-v9-native-json-core-object-development-v1"
 			}
 		}
 	}
@@ -751,7 +756,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 			Some(
 				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
 				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),

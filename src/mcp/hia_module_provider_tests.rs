@@ -13,13 +13,14 @@ const MODULE_PROFILES: [SelfhostModuleProfile; 5] = [
 	SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 ];
 
-const CURRENT_MODULE_PROFILES: [SelfhostModuleProfile; 6] = [
+const CURRENT_MODULE_PROFILES: [SelfhostModuleProfile; 7] = [
 	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::CompleteObjectRegeneratedV9ObjectDevelopmentV1,
+	SelfhostModuleProfile::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1,
 ];
 
 fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
@@ -29,7 +30,8 @@ fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
 		| SelfhostModuleProfile::CompleteObjectRegeneratedV9ObjectDevelopmentV1 => false,
 		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
 		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => true,
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1 => true,
 	}
 }
 
@@ -59,6 +61,12 @@ fn module_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 	if selection == SelfhostModuleProfile::CompleteObjectRegeneratedV9ObjectDevelopmentV1 {
 		profile.selfhost_compiler_manifest =
 			Some("/srv/hia-install/installation-files/object-compiler-manifest.json".into());
+	}
+	if selection
+		== SelfhostModuleProfile::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1
+	{
+		profile.selfhost_compiler_manifest =
+			Some("/srv/hia-install/installation-files/object-json-core-manifest.json".into());
 	}
 	config
 }
@@ -105,6 +113,7 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 		json!("module-built-classic-v9-generational-native-json-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-object-development-v2"),
 		json!("complete-object-regenerated-v9-object-development-v2"),
+		json!("complete-object-regenerated-v9-native-json-core-object-development-v2"),
 		json!(""),
 		json!(true),
 		json!(3),
@@ -143,6 +152,10 @@ fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
 			Some("e".repeat(64)),
 		),
 		("complete-object-regenerated-v9-object-development-v1", None),
+		(
+			"complete-object-regenerated-v9-native-json-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
 	];
 	assert_eq!(CURRENT_MODULE_PROFILES.len(), expected.len());
 	for (selection, (name, helper)) in CURRENT_MODULE_PROFILES.into_iter().zip(expected) {
@@ -477,47 +490,51 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn private_json_owner_changes_cannot_reuse_a_core_only_identity() {
-	let selection = SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1;
-	let config = module_config(selection);
-	let original = prepare_request(
-		&config,
-		"hia_describe",
-		json!({"section":"manifest"}),
-		Path::new("/controller"),
-	)
-	.unwrap();
-	for field in ["selfhost_compiler_sha256", "backend_sha256"] {
-		let mut wire = serde_json::to_value(&config).unwrap();
-		wire["hia_worker"][field] = json!("9".repeat(64));
-		let changed_config: RuntimeConfig = serde_json::from_value(wire).unwrap();
-		let changed = prepare_request(
-			&changed_config,
+	for selection in [
+		SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+		SelfhostModuleProfile::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1,
+	] {
+		let config = module_config(selection);
+		let original = prepare_request(
+			&config,
 			"hia_describe",
 			json!({"section":"manifest"}),
 			Path::new("/controller"),
 		)
 		.unwrap();
-		assert_eq!(
-			selected_native_helpers_sha256(&original.profile).unwrap(),
-			selected_native_helpers_sha256(&changed.profile).unwrap()
-		);
-		assert_ne!(
-			original.worker.profile_sha256,
-			changed.worker.profile_sha256
-		);
-		assert_ne!(original.params.stdin, changed.params.stdin);
-		assert!(validate_report(
-			&changed,
-			&serde_json::to_vec(&module_report(&original)).unwrap(),
-			0
-		)
-		.is_err());
-		validate_report(
-			&changed,
-			&serde_json::to_vec(&module_report(&changed)).unwrap(),
-			0,
-		)
-		.unwrap();
+		for field in ["selfhost_compiler_sha256", "backend_sha256"] {
+			let mut wire = serde_json::to_value(&config).unwrap();
+			wire["hia_worker"][field] = json!("9".repeat(64));
+			let changed_config: RuntimeConfig = serde_json::from_value(wire).unwrap();
+			let changed = prepare_request(
+				&changed_config,
+				"hia_describe",
+				json!({"section":"manifest"}),
+				Path::new("/controller"),
+			)
+			.unwrap();
+			assert_eq!(
+				selected_native_helpers_sha256(&original.profile).unwrap(),
+				selected_native_helpers_sha256(&changed.profile).unwrap()
+			);
+			assert_ne!(
+				original.worker.profile_sha256,
+				changed.worker.profile_sha256
+			);
+			assert_ne!(original.params.stdin, changed.params.stdin);
+			assert!(validate_report(
+				&changed,
+				&serde_json::to_vec(&module_report(&original)).unwrap(),
+				0
+			)
+			.is_err());
+			validate_report(
+				&changed,
+				&serde_json::to_vec(&module_report(&changed)).unwrap(),
+				0,
+			)
+			.unwrap();
+		}
 	}
 }
 
@@ -909,39 +926,43 @@ fn retained_module_proof_and_effect_boundaries_keep_original_installation_scope(
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn historical_catalogues_cannot_acquire_complete_object_compiler_authority() {
-	let selection = SelfhostModuleProfile::CompleteObjectRegeneratedV9ObjectDevelopmentV1;
-	let current = prepare_request(
-		&module_config(selection),
-		"hia_describe",
-		json!({"section":"manifest"}),
-		Path::new("/controller"),
-	)
-	.unwrap();
-	for digest in [
-		hia_contract::RETAINED_28673_SHA256,
-		hia_contract::RETAINED_61325_SHA256,
-		hia_contract::RETAINED_EF881_SHA256,
-		hia_contract::RETAINED_ECBA_SHA256,
-		hia_contract::RETAINED_967184_SHA256,
-		hia_contract::RETAINED_4A5_SHA256,
-		hia_contract::RETAINED_EBE_SHA256,
-		hia_contract::RETAINED_6B680_SHA256,
+	for selection in [
+		SelfhostModuleProfile::CompleteObjectRegeneratedV9ObjectDevelopmentV1,
+		SelfhostModuleProfile::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1,
 	] {
-		let original = retained_module_fixture(current.clone(), digest);
-		let contract = ContractView::for_retained_owner(digest).unwrap();
-		let error = original
-			.validate_frozen_with_contract("hia_describe", &original.worker.arguments, contract)
-			.unwrap_err();
-		assert!(
-			error.to_string().contains("v9 module selection absent"),
-			"{digest}: {error}"
-		);
-		assert!(validate_report_with_contract(
-			contract,
-			&original,
-			&serde_json::to_vec(&module_report(&original)).unwrap(),
-			0
+		let current = prepare_request(
+			&module_config(selection),
+			"hia_describe",
+			json!({"section":"manifest"}),
+			Path::new("/controller"),
 		)
-		.is_err());
+		.unwrap();
+		for digest in [
+			hia_contract::RETAINED_28673_SHA256,
+			hia_contract::RETAINED_61325_SHA256,
+			hia_contract::RETAINED_EF881_SHA256,
+			hia_contract::RETAINED_ECBA_SHA256,
+			hia_contract::RETAINED_967184_SHA256,
+			hia_contract::RETAINED_4A5_SHA256,
+			hia_contract::RETAINED_EBE_SHA256,
+			hia_contract::RETAINED_6B680_SHA256,
+		] {
+			let original = retained_module_fixture(current.clone(), digest);
+			let contract = ContractView::for_retained_owner(digest).unwrap();
+			let error = original
+				.validate_frozen_with_contract("hia_describe", &original.worker.arguments, contract)
+				.unwrap_err();
+			assert!(
+				error.to_string().contains("v9 module selection absent"),
+				"{digest}: {error}"
+			);
+			assert!(validate_report_with_contract(
+				contract,
+				&original,
+				&serde_json::to_vec(&module_report(&original)).unwrap(),
+				0
+			)
+			.is_err());
+		}
 	}
 }
