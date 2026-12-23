@@ -35,7 +35,7 @@ jobs:
           cargo +1.95.0 nextest run --locked --all-targets --all-features \
             --test-threads 1 --retries 0 --no-fail-fast
           python3 tests/file_capabilities.py
-          python3 -I -B tests/test_private_release_package.py -v
+          env -u CARGO_INCREMENTAL python3 -I -B tests/test_private_release_package.py -v
 
       - name: Locked Linux runtime and root-helper build
         run: |
@@ -46,7 +46,7 @@ jobs:
         env:
           HEPTA_RELEASE_OUTPUT: ${{ runner.temp }}/hepta-runtime-release
         run: |
-          python3 -B scripts/build_private_release.py --output "$HEPTA_RELEASE_OUTPUT"
+          env -u CARGO_INCREMENTAL python3 -B scripts/build_private_release.py --output "$HEPTA_RELEASE_OUTPUT"
 
       - name: Retain private release artifact
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
