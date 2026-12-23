@@ -227,6 +227,20 @@ class JsonCoreSelectionControls(unittest.TestCase):
         self.write(result_path, result)
         self.assertEqual(self.select(recovered, interrupted)["kind"], ci.KIND)
 
+    def test_installation_target_refuses_helper_abi_and_unknown_targets(self):
+        recovered, interrupted = self.chain()
+        manifest_path = recovered / "installation-files" / ci.MANIFEST_NAME
+        manifest = self.read(manifest_path)
+        result_path = recovered / "installation-result.json"
+        result = self.read(result_path)
+        for target in ("linux-x86_64-lp64", "UNKNOWN", "x86_64-linux-gnu",
+                       "aarch64-unknown-linux-gnu", None, True):
+            self.write(manifest_path, {**manifest, "target": target})
+            self.write(result_path, {**result,
+                "manifest_sha256": sha256(manifest_path.read_bytes()).hexdigest()})
+            with self.subTest(target=target), self.assertRaisesRegex(ValueError, "exact completed recovery"):
+                self.select(recovered, interrupted)
+
     def test_scope_cannot_expand_budgets_or_authority_or_coerce_booleans(self):
         ci.require_scope(self.scope)
         changes = (("json_native_compile_calls", 1), ("json_native_compile_wall_seconds", 40),
@@ -318,7 +332,7 @@ class JsonCoreSelectionControls(unittest.TestCase):
         result_path = recovered / "installation-result.json"
         original_result = self.read(result_path)
         for key, value in (("target", "linux-x86_64-lp64"), ("target", "aarch64-unknown-linux-gnu"),
-                           ("target", "x86_64-pc-windows-msvc"),
+                           ("target", "x86_64-pc-windows-msvc"), ("target", "UNKNOWN"),
                            ("json_environment_selectors", True), ("compiler_sha256", "0" * 64),
                            ("core_manifest", "/unselected/core.json")):
             self.write(path, {**original, key: value})

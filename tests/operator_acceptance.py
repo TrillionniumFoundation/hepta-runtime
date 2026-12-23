@@ -181,7 +181,7 @@ def main():
                 result = pty_until(c, sid, '0\r\n')
                 c.call('pty_close', {'host': 'operator', 'session_id': sid})
                 passed('temporary sudo PTY real uid=0 using existing authorization only')
-                p = {'host': 'operator', 'executable': '/usr/bin/sudo', 'args': ['-n', '--', '/usr/bin/id', '-u'], 'cwd': target_dir, 'timeout_seconds': 15}
+                p = {'host': 'operator', 'executable': '/usr/bin/sudo', 'args': ['-n', '--', '/usr/bin/id', '-u'], 'cwd': target_dir, 'timeout_seconds': 15, 'idempotency_key': key+'-sudo'}
                 j = c.call('process_start', p)['job']['id']
                 assert wait(c, j)['state'] == 'succeeded'
                 assert c.call('process_read', {'host': 'operator', 'job_id': j})['stdout']['text'].strip() == '0'

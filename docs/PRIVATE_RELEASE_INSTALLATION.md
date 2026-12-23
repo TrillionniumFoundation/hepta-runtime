@@ -58,11 +58,25 @@ An existing installation is refused. A failed final check uses the original
 cleanup path for only the newly created unit; it does not overwrite an existing
 operator or Desktop Commander service.
 
+Each installation or upgrade attempt records its remote operation keys before
+starting validation work. UID checks use the mandatory durable-process key;
+Unicode PTY checks and restart probes use their own keys for each configured
+host. Restart reconciliation repeats the original request and key and requires
+the original job identity, complete output and exactly one execution. Probe
+directories are newly created with mode 0700 under each target's installed
+runtime state directory. Host names and remote homes come from the installation,
+so the controller need not have a host named main or share a target's home path.
+
 A package upgrade additionally requires the same original successful real-host
 matrix covering the installed host set. Its binary digest and source revision
 must match the selected package. The existing activity refusal, recovery
 service, immutable binary, original unit/manifest backup, restart, durable
 job replay and final executable checks remain required.
+
+The activity gate traverses every PTY inventory page and reads the original
+host/session identity again. A discovery summary does not confirm termination.
+Running, unknown, unavailable or malformed observations refuse the upgrade;
+the gate does not close another task's terminal.
 
     python3 -B /absolute/hepta-runtime/deploy/upgrade-operator-user.py \
       --release-manifest /absolute/hepta-runtime/manifest.json \
@@ -81,6 +95,37 @@ command without that drill flag. Package changes detected before final use are
 refused, and a change detected after service switching enters the original
 rollback branch. A package declaration never substitutes for the real-host
 matrix.
+
+### Independent recovery selection
+
+The default recovery profile remains desktop-commander-user-v1. It requires
+the existing Desktop Commander user service to have an independent live PID,
+then requires the same PID after the upgrade or rollback.
+
+A controller with an existing system OpenSSH recovery route can explicitly
+select system-openssh-roundtrip-v1. Supply the actual ssh.service or
+sshd.service unit, an existing peer alias reachable from the controller and an
+existing return alias on that peer which reaches the controller login:
+
+    --recovery-profile system-openssh-roundtrip-v1 \
+    --recovery-system-unit ssh.service \
+    --recovery-peer-ssh-alias EXISTING_PEER_ALIAS \
+    --recovery-return-ssh-alias EXISTING_CONTROLLER_RETURN_ALIAS
+
+Add these arguments to the upgrade command above, including the rollback drill
+when requested. This profile observes the independent system service, root-owned
+unit/drop-in/configured executable files, and daemon PID/start time/control group.
+It then performs fresh, strict authenticated SSH connections from controller to
+peer and back. The returning process must match the controller's UID, home,
+hostname and boot, and its observed parent chain must reach that same system
+daemon. A different SSH daemon on the same machine cannot satisfy that binding.
+
+The complete route is observed before switching the controller and again after
+the upgrade or restoration. Changed or unavailable recovery refuses success,
+even if the original binary was restored. No SSH key, trust record, service unit
+or configuration is created or relaxed. Configured executable checks do not
+attest loaded process memory. Reports record this OpenSSH observation separately
+and make no Desktop Commander verification claim for that profile.
 
 ## Check the HIA pair before configuring a Worker
 

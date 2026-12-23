@@ -35,6 +35,8 @@ jobs:
           cargo +1.95.0 nextest run --locked --all-targets --all-features \
             --test-threads 1 --retries 0 --no-fail-fast
           python3 tests/file_capabilities.py
+          python3 -I -B tests/test_operator_client_contract.py -v
+          python3 -I -B tests/test_operator_recovery.py -v
           env -u CARGO_INCREMENTAL python3 -I -B tests/test_private_release_package.py -v
 
       - name: Locked Linux runtime and root-helper build

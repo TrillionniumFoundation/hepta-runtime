@@ -26,6 +26,7 @@ original_pin, same = base.original_pin, base.same_bound_value
 
 KIND = "generation_core_json"
 PROFILE = "hia.current-v9-generational-module-native-json-core-compiler-linux-x86_64.v1"
+TARGET = "x86_64-unknown-linux-gnu"
 WORKER_PROFILE = "module-built-classic-v9-generational-native-json-core-object-development-v1"
 PREFIX = "hepta.audit.current-v9-generation-native-json-core-"
 MANIFEST_NAME = "module-generation-json-core-manifest.json"
@@ -290,7 +291,7 @@ def owner_bindings(path, native, prior, members):
             "source_sha256": value["source_sha256"], "image_path": str(parent / value["image_path"]),
             "image_sha256": value["image_sha256"], "compiler_sha256": compiler}
     descriptor, observation = record(parent / "private-json-owners.json")
-    require(same(descriptor, {"schema": "hepta.hia.m3-private-json-owners.v1", "target": "x86_64-unknown-linux-gnu",
+    require(same(descriptor, {"schema": "hepta.hia.m3-private-json-owners.v1", "target": TARGET,
         "json_environment_selectors": False, "core_manifest": str(original_core_path / "core-admission.manifest.json"),
         "core_manifest_sha256": binding["core_admission_identity"]["manifest_sha256"],
         "private_json_owners": {role: {"manifest_path": prefix + ".manifest.json",
@@ -316,7 +317,7 @@ def select_manifest(path, build_report, core_selection, interruption_selection):
             and set(manifest) == {"schema", "profile", "target", "qualification", "scope", "checkout",
                 "source_map_sha256", "core_manifest", "core_manifest_pin", "files"}
             and manifest["schema"] == PREFIX + "installation.v1" and manifest["profile"] == PROFILE
-            and manifest["target"] == "x86_64-unknown-linux-gnu" and manifest["qualification"] == "development"
+            and manifest["target"] == TARGET and manifest["qualification"] == "development"
             and same(manifest["scope"], proof["scope"]) and same(manifest["checkout"], proof["checkout"])
             and manifest["source_map_sha256"] == proof["source_map_sha256"]
             and manifest["core_manifest"] == prior["selected"]["manifest"]["path"]

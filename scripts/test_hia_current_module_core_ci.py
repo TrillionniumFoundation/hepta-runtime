@@ -796,6 +796,65 @@ class WorkflowControls(unittest.TestCase):
     def workflow(self):
         return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
 
+    def test_parallel_lanes_keep_every_original_dependency_and_separate_outcomes(self):
+        workflow = self.workflow()
+        lanes = ("module_core", "generation", "generation_core", "generation_core_json")
+        self.assertIn("    strategy:\n      fail-fast: false\n      matrix:\n"
+                      "        lane: [" + ", ".join(lanes) + "]", workflow)
+        selected = {lane: set() for lane in lanes}
+        guards = {
+            "matrix.lane == 'module_core'": {"module_core"},
+            "matrix.lane != 'module_core'": set(lanes[1:]),
+            "matrix.lane == 'generation'": {"generation"},
+            "(matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json')": set(lanes[2:]),
+            "matrix.lane == 'generation_core'": {"generation_core"},
+            "matrix.lane == 'generation_core_json'": {"generation_core_json"},
+        }
+        outcome_commands = {
+            "module_core": "scripts/hia_current_module_core_ci.py outcomes",
+            "generation": "scripts/hia_current_module_core_ci.py generation-outcomes",
+            "generation_core": "scripts/hia_current_module_core_ci.py generation-core-outcomes",
+            "generation_core_json": "scripts/hia_current_module_json_ci.py outcomes",
+        }
+        observed_outcomes = {}
+        for block in workflow.split("      - name: "):
+            found = re.search(r"^        id: ([a-z_]+)$", block, re.MULTILINE)
+            condition = re.search(r"^        if: (.+)$", block, re.MULTILINE)
+            if found:
+                identity = found[1]
+                if condition is None:
+                    self.assertIn(identity, ci.COMMON_STAGES)
+                    owners = set(lanes)
+                else:
+                    matches = [owners for guard, owners in guards.items()
+                               if condition[1].startswith("${{ " + guard + " && ")]
+                    self.assertEqual(len(matches), 1, identity)
+                    owners = matches[0]
+                    self.assertNotIn(identity, ci.COMMON_STAGES)
+                for lane in owners:
+                    selected[lane].add(identity)
+            elif condition and condition[1].startswith("always() && matrix.lane == "):
+                lane = condition[1].removeprefix("always() && matrix.lane == ").strip("'")
+                self.assertIn(lane, lanes)
+                self.assertNotIn(lane, observed_outcomes)
+                self.assertIn(outcome_commands[lane], block)
+                self.assertIn("HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}", block)
+                observed_outcomes[lane] = True
+        fifth = {"generation_core_json_" + suffix for suffix in
+                 ("source_controls", "interrupt", "build", "manifest", "controls", "worker", "objects", "mcp")}
+        expected = {
+            "module_core": set(ci.STAGES),
+            "generation": set(ci.required_stages("generation")),
+            "generation_core": set(ci.required_stages("generation_core")),
+            "generation_core_json": set(ci.COMMON_STAGES)
+                | set(ci.PROFILE_STAGES["generation"][:-1])
+                | set(ci.PROFILE_STAGES["generation_core"][:-1]) | fifth,
+        }
+        self.assertEqual(selected, expected)
+        self.assertEqual(set(observed_outcomes), set(lanes))
+        self.assertIn("name: hia-current-module-core-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_attempt }}",
+                      workflow)
+
     def test_all_required_stages_exist_without_replacing_original_budgets(self):
         workflow = self.workflow()
         ids = re.findall(r"^        id: ([a-z_]+)$", workflow, re.MULTILINE)

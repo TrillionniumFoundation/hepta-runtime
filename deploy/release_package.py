@@ -47,6 +47,7 @@ REQUIRED = frozenset(SOURCE_PAYLOAD) | {
     "bin/hepta-runtime", "bin/hepta-runtime-jobctl",
     "deploy/release_package.py", "deploy/install-operator-user.py",
     "deploy/upgrade-operator-user.py", "deploy/hia_mcp_catalog.py",
+    "deploy/operator_recovery.py",
     "deploy/mcp_tool_contract.py", "deploy/contracts/hepta-hia-agent-native-v1.json",
     "deploy/contracts/hepta-hia-c703-native-v1.json",
 }
