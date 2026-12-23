@@ -236,6 +236,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"rea_model_session_open",
 		"rea_static_start",
 		"rea_static_cancel",
+		"weight_saved_output_start",
 		"weight_artifact_patch",
 		"weight_artifact_restore",
 		"weight_cohort_patch",
@@ -362,6 +363,17 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				format!("{{self.dispatch_hia(\"{name}\",arguments,&context).await}}"),
 				"{name} must transfer to the audited native HIA route"
 			);
+		} else if name == "weight_saved_output_start" {
+			assert_eq!(
+				body.chars()
+					.filter(|value| !value.is_ascii_whitespace())
+					.collect::<String>(),
+				concat!(
+					"{weight_saved_output_start::start(params).await",
+					".map_err(|error|error.to_string())}"
+				),
+				"saved-output start must delegate to its audited durable-owner route"
+			);
 		} else if cohort_native.contains(name) {
 			assert!(
 				body.contains("weight_artifact::cohort::"),
@@ -416,7 +428,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	assert_eq!(actual.difference(&retained).count(), 55);
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -433,6 +445,46 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 	);
 	let jobs = include_str!("jobs.rs");
 	let pty = include_str!("pty.rs");
+	let saved_output = include_str!("../weight_saved_output_start.rs");
+	let compact_function = |source: &str, signature: &str| {
+		assert_eq!(source.matches(signature).count(), 1);
+		let at = source.find(signature).unwrap();
+		let start = source[at..].find('{').unwrap() + at;
+		owner_fence_tool_body(source, start)
+			.lines()
+			.filter(|line| !line.trim_start().starts_with("//"))
+			.flat_map(|line| line.chars().filter(|value| !value.is_ascii_whitespace()))
+			.collect::<String>()
+	};
+	assert_eq!(
+		compact_function(saved_output, "pub async fn start("),
+		concat!(
+			"{letprocess=process_params(&params)?;",
+			"check_route_policy(&params,&process)?;",
+			"delegate_once(process,|request|{",
+			"jobs::start_job_with_entry(request,|_|Ok(()))}).await}"
+		),
+		"saved-output start must preserve policy and exactly one original-owner delegation"
+	);
+	assert_eq!(
+		compact_function(saved_output, "async fn delegate_once<"),
+		"{owner(params).await}",
+		"the delegation seam must not start a second owner or reinterpret its response"
+	);
+	assert_eq!(
+		compact_function(jobs, "pub(crate) async fn start_job_with_entry<"),
+		"{start_job_with_policy(params,false,enter,None).await}",
+		"saved-output owner entry must retain the no-relaunch policy"
+	);
+	let policy = compact_function(jobs, "async fn start_job_with_policy<");
+	let admission = "let_owner_admission=super::effect_owner_fence::admit_new_effect().await?;";
+	assert_eq!(policy.matches(admission).count(), 1);
+	assert!(
+		policy.find(admission).unwrap()
+			< policy.find("letdigest=request_digest(&params)?;").unwrap()
+			&& policy.find(admission).unwrap() < policy.find("find_idempotent_async(").unwrap(),
+		"the real durable owner must admit before binding lookup or any new launch"
+	);
 	assert!(jobs
 		.contains("let _owner_admission = super::effect_owner_fence::admit_new_effect().await?;"));
 	assert!(pty
