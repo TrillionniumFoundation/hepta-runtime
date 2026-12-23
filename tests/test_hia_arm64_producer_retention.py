@@ -673,12 +673,89 @@ class ObservationRetentionControls(unittest.TestCase):
         self.assertFalse((self.output / name).exists())
 
 
+class InterpreterRetentionControls(unittest.TestCase):
+    setUp = RetentionControls.setUp
+    put = RetentionControls.put
+    run_retention = RetentionControls.run_retention
+    put_capture = ObservationRetentionControls.put_capture
+
+    def bind_fixture_interpreter(self):
+        selected = self.root / "prefix/bin/python3.14"
+        selected.parent.mkdir(parents=True)
+        selected.write_bytes(b"synthetic interpreter identity; never executed\n")
+        for label in self.requests:
+            prefix = "targets/" + label + "/"
+            terminal_name = prefix + "original-owner-inventory/terminals.json"
+            terminals = route.document((self.export / terminal_name).read_bytes())
+            for row in terminals:
+                name = prefix + "original-owner-inventory/" + row["owner_id"] + ".json"
+                owner = route.document((self.export / name).read_bytes())
+                owner["executable"] = str(selected)
+                row["owner_sha256"] = route.digest(self.put(name, owner))
+            terminal_raw = self.put(terminal_name, terminals)
+            capture = route.document((self.export / (prefix + "capture.json")).read_bytes())
+            capture["original_owner_inventory"]["original_terminals_sha256"] = route.digest(terminal_raw)
+            self.put_capture(label, capture)
+        return selected
+
+    def test_same_selected_interpreter_retains_all_original_fixture_bytes(self):
+        selected = self.bind_fixture_interpreter()
+        before = {str(path.relative_to(self.export)): path.read_bytes()
+                  for path in self.export.rglob("*") if path.is_file()}
+        with patch.object(retention.sys, "executable", str(selected)):
+            result = self.run_retention()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertEqual([value["original_workers_retained"]
+                          for value in result["targets"].values()], [3, 3])
+        for name, raw in before.items():
+            self.assertEqual((self.output / name).read_bytes(), raw)
+            self.assertEqual(result["files"][name]["sha256"], route.digest(raw))
+            self.assertEqual((self.export / name).read_bytes(), raw)
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertFalse(result["processes_started_observed_or_signalled"])
+
+    def test_same_file_alias_cannot_replace_exact_selected_interpreter(self):
+        selected = self.bind_fixture_interpreter()
+        for alias_name in ("python", "python3"):
+            with self.subTest(alias=alias_name):
+                alias = selected.with_name(alias_name)
+                alias.symlink_to(selected.name)
+                self.assertEqual(alias.resolve(), selected.resolve())
+                self.output = self.root / ("refused-interpreter-" + alias_name)
+                with patch.object(retention.sys, "executable", str(alias)):
+                    name = "targets/macos/original-owner-inventory/macos-owner-0.json"
+                    with self.assertRaisesRegex(RuntimeError, "original disposable HIA owner identity"):
+                        retention.admit_owner_shape((self.export / name).read_bytes(),
+                            "macos-owner-0", self.requests["macos"], self.preparation)
+                    result = self.run_retention()
+                self.assertEqual(result["status"], "INCOMPLETE")
+                for label in self.requests:
+                    self.assertEqual(result["targets"][label]["original_workers_retained"], 0)
+                    for lane in range(3):
+                        name = ("targets/" + label + "/original-owner-inventory/"
+                                + label + "-owner-%d.json" % lane)
+                        self.assertEqual(result["files"][name]["state"], "unavailable")
+                        self.assertFalse((self.output / name).exists())
+                self.assertFalse(result["producer_qualification_accepted"])
+                self.assertFalse(result["processes_started_observed_or_signalled"])
+
+
 class WorkflowControls(unittest.TestCase):
+    def test_collector_uses_the_exact_selected_producer_interpreter(self):
+        workflow = (PATH.parents[1] / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        self.assertIn('"$HIA_ARM_PRIVATE_PYTHON" -B tools/replay_hia_selfhost_cold.py', workflow)
+        self.assertIn('"$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_subject_export.py', workflow)
+        block = workflow.split("      - name: Retain full original public captures and indexed HIA owners\n", 1)[1]
+        block = block.split("      - name: Bind the complete published bundle", 1)[0]
+        self.assertIn('"$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_producer_retention.py', block)
+        self.assertNotIn("python -I -B tests/hia_arm64_producer_retention.py", block)
+        self.assertIn('required+=(--require-complete)', block)
+
     def test_original_owners_and_failure_diagnostics_precede_independent_retention(self):
         workflow = (PATH.parents[1] / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
         exporter = workflow.index("--allow-disposable-sshd")
         diagnostics = workflow.index("diagnose-producer")
-        retention_command = workflow.index("python -I -B tests/hia_arm64_producer_retention.py")
+        retention_command = workflow.index('"$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_producer_retention.py')
         publication = workflow.index("Bind the complete published bundle")
         self.assertLess(exporter, diagnostics)
         self.assertLess(diagnostics, retention_command)

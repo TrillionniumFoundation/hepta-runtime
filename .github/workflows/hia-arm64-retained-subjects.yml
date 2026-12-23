@@ -218,7 +218,7 @@ jobs:
           if [[ "$ORIGINAL_EXPORT_OUTCOME" == success ]]; then
             required+=(--require-complete)
           fi
-          python -I -B tests/hia_arm64_producer_retention.py \
+          "$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_producer_retention.py \
             --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
             --export-output "$RUNNER_TEMP/hia-arm-export" \
             --output "$RUNNER_TEMP/hia-arm-original-captures" "${required[@]}"
