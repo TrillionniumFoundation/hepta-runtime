@@ -27,8 +27,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from package_private_release import (BINARIES, Stager, admit_build, canonical, capture,
     document, git, relative, require, sha256, source_snapshot, write_json, write_new)
 
-HEPTA_SOURCE = "95f319c431d125973599443e6b5e6cedfd38ab95"
-HEPTA_TREE = "996435f147b8042d4058231ad552baa56917560a"
+HEPTA_SOURCE = "757d253b4051c151fe348ddd0afccdc345d77469"
+HEPTA_TREE = "21faf1ecc196b27572de037122842f3185fdb9eb"
 CATALOG_SHA256 = "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f"
 SCHEMA = "hepta.runtime.private-hia-release-pair.v1"
 AUTHOR_MANIFEST = "docs/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json"

@@ -2,27 +2,34 @@
 
 The common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`95f319c431d125973599443e6b5e6cedfd38ab95`. This exact source contains the default 451,075-byte catalog
+`757d253b4051c151fe348ddd0afccdc345d77469`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
 The current release, four-module-profile, independent generation/Core, and
-installed-M3 workflows instead select Hepta `95f319c431d125973599443e6b5e6cedfd38ab95`,
-tree `996435f147b8042d4058231ad552baa56917560a`, through the reviewed current
+installed-M3 workflows select the same Hepta `757d253b4051c151fe348ddd0afccdc345d77469`,
+tree `21faf1ecc196b27572de037122842f3185fdb9eb`, through the reviewed current
 source pair and matching release literals. This is the sole-parent successor of
-`cbcc476a88dca657d27491da045f3b0c7359721d`: it schedules the existing
-module Worker semantic operations and refusal controls before immutable artifact
-custody reads, retaining the same context, every read and validation, and the
-original 600000 ms context budget. The inherited 640 KiB proof unit target,
-2 MiB proof source bound, original proof bytes and deadlines remain unchanged.
+`95f319c431d125973599443e6b5e6cedfd38ab95`. It adds bounded JSON-escape normalization for
+the supported ASCII word characters in the separately selected stdio assembly
+v2 frontend, with the corresponding original native-gate controls. Static
+author generation, support-contract checks and inert controls do not establish
+native execution or ordinary MCP language qualification for this new source.
+The inherited module Worker schedule keeps semantic operations and refusal
+controls before immutable artifact custody reads, with the same context, every
+read and validation, and the original 600000 ms context budget. The inherited
+640 KiB proof unit target, 2 MiB proof source bound, original proof bytes and
+deadlines remain unchanged.
 Its own native, formal, MCP and installed results require new original receipts.
-Its default Worker identity is observed from these exact source bytes. The
+Its unselected default Worker identity is observed from these exact source
+bytes; it is distinct from a selected installed-M3 Worker identity. The
 common/audited/explicit workflows, their source-pair wrapper and scalar-call
-driver now select this same source. Each route, this current release and each
+driver select this same source. Each route, this current release and each
 selected ARM profile still requires its own original execution receipts.
-Historical `1cbf51308a23bee8e87995770292db3081282dac` results remain bound to
-that source and do not qualify the current pair or another profile.
+Historical `95f319c431d125973599443e6b5e6cedfd38ab95` and
+`1cbf51308a23bee8e87995770292db3081282dac` results remain bound to their
+original sources and do not qualify the current pair or another profile.
 
 The earlier aeab93f55ee1273d977902dd2aaadb095b7bfb2c source is the real merge of guarded pipeline identity
 `cb91e2e3d986b6d9beddf380e426f6d2e21638b3` and four-platform scalar support
