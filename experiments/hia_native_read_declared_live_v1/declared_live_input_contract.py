@@ -10,8 +10,8 @@ CORE = {"commit": "b0a7ad3ff2c01f1f68e4b03461c470bca355343b",
         "tree": "faeef7be357e82266abcccf92058d463ad46eb5e"}
 CORE_FILES = 4765
 CORE_BYTES = 146938450
-RUNTIME = {"commit": "40428d518ea2c03e55283f722cb1b4e8d8870bcd",
-           "tree": "fc59bfd9de474fa5df707bb296bf31aadf82b5ee"}
+RUNTIME = {"commit": "7e6e30cd30f3b4b83286835e0a72ccb79e262d53",
+           "tree": "d323b3e4f12fe912954cba16463bbdf3381914b8"}
 CHECKER_PINS = {
     "legacy": {"bytes": 41555, "sha256": "b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1"},
     "evidence": {"bytes": 55242, "sha256": "975fc0f6c74234e2ddf415f81c77ec91bf87180b43737c6168b2b021afe1509d"},

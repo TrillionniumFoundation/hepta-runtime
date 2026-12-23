@@ -1,6 +1,6 @@
 # Declared Native Read live input author
 
-This author selects Core b0a7 and Runtime 40428. A separately pinned plan declares
+This author selects Core b0a7 and Runtime 7e6e. A separately pinned plan declares
 the evidence-domain file, complete Core inventory, three original component
 reports, native identity, capsule, installed collection and retained policy.
 Agent context never supplies a missing semantic field.
