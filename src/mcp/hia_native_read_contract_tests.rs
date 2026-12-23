@@ -1097,7 +1097,7 @@ fn native_read_refuses_cross_domain_schema_tuples_after_complete_rebinding() {
 		] {
 			let mut f = fixture();
 			select_fixture_evidence_domain(&mut f, 1);
-			let mut rows = [
+			let rows = [
 				&mut f.subject.evidence.installation,
 				&mut f.subject.evidence.capsule,
 				&mut f.subject.evidence.ordinary_read,
