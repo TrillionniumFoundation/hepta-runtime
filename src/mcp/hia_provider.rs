@@ -2584,6 +2584,16 @@ fn original_job_unavailable(
 	)
 }
 
+fn bind_frozen_observation(
+	owner: &super::runtime::hia_release_owner::FrozenOwner,
+	raw: &Value,
+) -> Result<()> {
+	if raw["job"]["id"] != owner.job_id {
+		bail!("retained original owner has a different native job identity");
+	}
+	super::runtime::hia_release_binding::validate_observed_execution_protocols(owner, &raw["job"])
+}
+
 async fn observe_frozen(
 	owner: super::runtime::hia_release_owner::FrozenOwner,
 	lock: std::sync::Arc<super::runtime::hia_release_owner::OwnerLock>,
@@ -2597,9 +2607,9 @@ async fn observe_frozen(
 		Ok(Some(raw)) => {
 			let raw: Value = serde_json::from_str(&raw)
 				.context("native original-owner observation is invalid")?;
-			if raw["job"]["id"] != owner.job_id {
+			if bind_frozen_observation(&owner, &raw).is_err() {
 				return pending_with_contract(contract, &owner.prepared, operation, Some(("HIA_OWNER_BINDING_MISMATCH",
-                    "The retained original owner has a different native job identity; do not execute or allocate another owner.")));
+                    "The retained original owner has a different native job identity or execution protocol; do not execute or allocate another owner.")));
 			}
 			let response =
 				observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;

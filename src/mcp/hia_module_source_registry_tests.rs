@@ -329,3 +329,226 @@ fn duplicated_native_core_source_count_member_is_refused_even_after_rebinding() 
 	)
 	.is_err());
 }
+
+#[test]
+fn native_core_v3_counts_the_complete_capture_and_unique_support_contract() {
+	let registry: Value = serde_json::from_slice(REGISTRY).unwrap();
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	let row = &registry["module_build_profiles"]["profiles"][index];
+	let contracts = row["native_core_source_count_contracts"]
+		.as_array()
+		.unwrap();
+	assert_eq!(contracts.len(), 3);
+	for (index, value) in contracts.iter().enumerate() {
+		let parsed: NativeCoreSourceCountContract = serde_json::from_value(value.clone()).unwrap();
+		assert!(parsed.matches_reviewed_version((index + 1) as u8));
+		for other in 1..=3 {
+			if other != (index + 1) as u8 {
+				assert!(!parsed.matches_reviewed_version(other));
+			}
+		}
+	}
+	assert_eq!(contracts[2]["complete_capture_maximum_files"], 4096);
+	assert_eq!(
+		contracts[2]["generated_contract_included_in_complete_capture_count"],
+		true
+	);
+	assert_eq!(contracts[2]["module_maximum_files"], 2048);
+	assert_eq!(contracts[2]["source_declaration_is_qualification"], false);
+	assert_eq!(
+		row["current_native_core_build_source_count_contract"],
+		"module-and-cold-source-domains-v3"
+	);
+	validate_projection(REGISTRY, SOURCE_PAIR, RELEASE_PAIR).unwrap();
+}
+
+#[test]
+fn native_core_v3_complete_capture_bounds_and_types_cannot_be_rebound() {
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	for (field, wrong) in [
+		("complete_capture_maximum_files", json!(4095)),
+		("complete_capture_maximum_files", json!(4097)),
+		("complete_capture_maximum_files", json!(4096.0)),
+		("complete_capture_maximum_files", json!(true)),
+		("complete_capture_maximum_files", Value::Null),
+		(
+			"generated_contract_included_in_complete_capture_count",
+			json!(false),
+		),
+		(
+			"generated_contract_included_in_complete_capture_count",
+			json!(1),
+		),
+		(
+			"generated_contract_included_in_complete_capture_count",
+			Value::Null,
+		),
+		("cold_bound", json!("complete_single_source_map_bytes")),
+		("cold_maximum_files", json!(4096)),
+		("generated_contract_outside_cold_member_count", json!(true)),
+		("module_maximum_files", json!(4096)),
+		("schema", json!("hepta.audit.native-core-source-count.v2")),
+		("selection", json!("module-and-cold-source-domains-v2")),
+		("generated_contract_files", json!(2)),
+		("generated_contract_path", json!("other/SUPPORT.json")),
+		("source_declaration_is_qualification", json!(true)),
+	] {
+		let (raw, pair) = changed_registry(|registry| {
+			registry["module_build_profiles"]["profiles"][index]
+				["native_core_source_count_contracts"][2][field] = wrong;
+		});
+		assert!(
+			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+			"{field}"
+		);
+	}
+	for field in [
+		"complete_capture_maximum_files",
+		"generated_contract_included_in_complete_capture_count",
+	] {
+		let (raw, pair) = changed_registry(|registry| {
+			registry["module_build_profiles"]["profiles"][index]
+				["native_core_source_count_contracts"][2]
+				.as_object_mut()
+				.unwrap()
+				.remove(field);
+		});
+		assert!(
+			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+			"{field}"
+		);
+	}
+}
+
+#[test]
+fn retained_v1_and_v2_do_not_acquire_v3_count_fields() {
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	for retained in 0..2 {
+		for (field, value) in [
+			("complete_capture_maximum_files", json!(4096)),
+			("complete_capture_maximum_files", Value::Null),
+			(
+				"generated_contract_included_in_complete_capture_count",
+				json!(true),
+			),
+			(
+				"generated_contract_included_in_complete_capture_count",
+				json!(false),
+			),
+			(
+				"generated_contract_included_in_complete_capture_count",
+				Value::Null,
+			),
+		] {
+			let (raw, pair) = changed_registry(|registry| {
+				registry["module_build_profiles"]["profiles"][index]
+					["native_core_source_count_contracts"][retained][field] = value;
+			});
+			assert!(
+				validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+				"{retained}:{field}"
+			);
+		}
+	}
+}
+
+#[test]
+fn current_v3_cannot_downgrade_or_duplicate_an_explicit_contract() {
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	for mutation in [
+		"current-v2",
+		"arguments-v2",
+		"complete-v2",
+		"duplicate-v3",
+		"swap-v2-v3",
+	] {
+		let (raw, pair) = changed_registry(|registry| {
+			let row = &mut registry["module_build_profiles"]["profiles"][index];
+			match mutation {
+				"current-v2" => {
+					row["current_native_core_build_source_count_contract"] =
+						json!("module-and-cold-source-domains-v2")
+				}
+				"arguments-v2" => {
+					row["current_native_core_build_arguments"][1] =
+						json!("module-and-cold-source-domains-v2")
+				}
+				"complete-v2" => {
+					row["native_core_source_count_contracts"]
+						.as_array_mut()
+						.unwrap()
+						.truncate(2);
+					row["current_native_core_build_source_count_contract"] =
+						json!("module-and-cold-source-domains-v2");
+					row["current_native_core_build_arguments"][1] =
+						json!("module-and-cold-source-domains-v2");
+				}
+				"duplicate-v3" => {
+					let value = row["native_core_source_count_contracts"][2].clone();
+					row["native_core_source_count_contracts"]
+						.as_array_mut()
+						.unwrap()
+						.push(value);
+				}
+				_ => row["native_core_source_count_contracts"]
+					.as_array_mut()
+					.unwrap()
+					.swap(1, 2),
+			}
+		});
+		assert!(
+			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+			"{mutation}"
+		);
+	}
+}
+
+#[test]
+fn duplicated_v3_members_are_refused_even_after_the_pair_is_rebound() {
+	let registry: Value = serde_json::from_slice(REGISTRY).unwrap();
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	let row = serde_json::to_string(&registry["module_build_profiles"]["profiles"][index]).unwrap();
+	for member in [
+		"\"complete_capture_maximum_files\":4096",
+		"\"generated_contract_included_in_complete_capture_count\":true",
+	] {
+		assert_eq!(row.matches(member).count(), 1);
+		let changed_row = row.replacen(member, &format!("{member},{member}"), 1);
+		let original = serde_json::to_string(&registry).unwrap();
+		assert_eq!(original.matches(&row).count(), 1);
+		let raw = original.replacen(&row, &changed_row, 1);
+		let mut pair: Value = serde_json::from_slice(SOURCE_PAIR).unwrap();
+		pair["language_registry_sha256"] = json!(sha256(raw.as_bytes()));
+		assert!(validate_projection(
+			raw.as_bytes(),
+			&serde_json::to_vec(&pair).unwrap(),
+			RELEASE_PAIR
+		)
+		.is_err());
+	}
+}

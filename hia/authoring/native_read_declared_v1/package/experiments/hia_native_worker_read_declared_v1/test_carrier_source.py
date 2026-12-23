@@ -23,7 +23,7 @@ class CarrierSourceControls(unittest.TestCase):
         self.assertEqual(r['core'], build.current.CORE)
         self.assertEqual(r['catalog'], build.current.CATALOG)
         self.assertEqual(r['historical'], build.HISTORICAL_CORE)
-        self.assertEqual(r['complete_core_source_files'], 4765)
+        self.assertEqual(r['complete_core_source_files'], len(_package_context.current().core_rows))
         self.assertEqual(r['retained_source_files'], 15)
         self.assertEqual(r['native_target_entries'], 0)
         self.assertEqual(r['entry_modules'], list(build.ENTRY_MODULES))

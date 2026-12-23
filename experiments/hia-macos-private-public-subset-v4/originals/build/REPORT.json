@@ -1,0 +1,353 @@
+{
+  "binaries": {
+    "hepta-runtime": {
+      "bytes": 25892080,
+      "identity": [
+        16777232,
+        840485717,
+        33216,
+        1,
+        501,
+        20,
+        25892080,
+        1798048933581814290,
+        1798048933620758208
+      ],
+      "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/target/release/hepta-runtime",
+      "sha256": "e634f2b7e538b1e3015f5f345e396836991bc7ef015bff08bdbfd678dc926fe2"
+    },
+    "hepta-runtime-jobctl": {
+      "bytes": 603040,
+      "identity": [
+        16777232,
+        840481611,
+        33216,
+        1,
+        501,
+        20,
+        603040,
+        1798048826035624715,
+        1798048826042167395
+      ],
+      "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/target/release/hepta-runtime-jobctl",
+      "sha256": "5fd1fb73159b63d8825af924bb25016da6ef58a27ac643bec5c9b84464b1e1c8"
+    }
+  },
+  "build_budget_seconds": 1800,
+  "cargo_jobs": 2,
+  "commands": [
+    {
+      "argv": [
+        "/usr/bin/git",
+        "--no-replace-objects",
+        "-C",
+        "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+        "rev-parse",
+        "HEAD",
+        "HEAD^{tree}"
+      ],
+      "cwd": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+      "elapsed_seconds": 0.061158415977843106,
+      "expected_returncode": 0,
+      "label": "runtime-git-identity",
+      "returncode": 0,
+      "status": "COMPLETED",
+      "stderr": {
+        "bytes": 0,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/runtime-git-identity.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 82,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/runtime-git-identity.stdout",
+        "sha256": "b93a76f832d90695555e171cc7808ec9b1a8498f242278375e9369c720894d6f"
+      },
+      "timeout_seconds": 15
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "--no-replace-objects",
+        "-C",
+        "/Users/qianqi/hia-core-b0a7-clean-mac-a79e-r1/Core",
+        "rev-parse",
+        "HEAD",
+        "HEAD^{tree}"
+      ],
+      "cwd": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+      "elapsed_seconds": 0.05611583299469203,
+      "expected_returncode": 0,
+      "label": "core-git-identity",
+      "returncode": 0,
+      "status": "COMPLETED",
+      "stderr": {
+        "bytes": 0,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/core-git-identity.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 82,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/core-git-identity.stdout",
+        "sha256": "e0c3e36b6ff988a08168c6f0f731e0806171f7606e89f3db9ccdb451e907aed2"
+      },
+      "timeout_seconds": 15
+    },
+    {
+      "argv": [
+        "/Users/qianqi/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/cargo",
+        "build",
+        "--locked",
+        "--release",
+        "--bins",
+        "--all-features"
+      ],
+      "cwd": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+      "elapsed_seconds": 289.9365623330232,
+      "expected_returncode": 0,
+      "label": "cargo-build",
+      "returncode": 0,
+      "status": "COMPLETED",
+      "stderr": {
+        "bytes": 9804,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/cargo-build.stderr",
+        "sha256": "b1efa93c812c5e4b6a364bdf255c86899708a6373625fb6e2969b3fe7735b62a"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/cargo-build.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 1800
+    },
+    {
+      "argv": [
+        "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/target/release/hepta-runtime",
+        "--help"
+      ],
+      "cwd": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+      "elapsed_seconds": 1.4551557919476181,
+      "expected_returncode": 0,
+      "label": "hepta-runtime-help",
+      "returncode": 0,
+      "status": "COMPLETED",
+      "stderr": {
+        "bytes": 0,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/hepta-runtime-help.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 459,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/hepta-runtime-help.stdout",
+        "sha256": "90c7299d0a7b7b4c8fcbf986afbe4d4830520aa38eb7a24a16b69073c4f85024"
+      },
+      "timeout_seconds": 20
+    },
+    {
+      "argv": [
+        "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/target/release/hepta-runtime-jobctl",
+        "--help"
+      ],
+      "cwd": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+      "elapsed_seconds": 0.530525374924764,
+      "expected_returncode": 1,
+      "label": "jobctl-argument-refusal",
+      "returncode": 1,
+      "status": "COMPLETED",
+      "stderr": {
+        "bytes": 59,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/jobctl-argument-refusal.stderr",
+        "sha256": "cf21403dae0914863fdedc8f34b9a09f42651281e2cc577e5cc0e6ba8aaae456"
+      },
+      "stdout": {
+        "bytes": 0,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/jobctl-argument-refusal.stdout",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "timeout_seconds": 20
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "--no-replace-objects",
+        "-C",
+        "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+        "rev-parse",
+        "HEAD",
+        "HEAD^{tree}"
+      ],
+      "cwd": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+      "elapsed_seconds": 0.049070583074353635,
+      "expected_returncode": 0,
+      "label": "runtime-git-identity-after",
+      "returncode": 0,
+      "status": "COMPLETED",
+      "stderr": {
+        "bytes": 0,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/runtime-git-identity-after.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 82,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/runtime-git-identity-after.stdout",
+        "sha256": "b93a76f832d90695555e171cc7808ec9b1a8498f242278375e9369c720894d6f"
+      },
+      "timeout_seconds": 15
+    },
+    {
+      "argv": [
+        "/usr/bin/git",
+        "--no-replace-objects",
+        "-C",
+        "/Users/qianqi/hia-core-b0a7-clean-mac-a79e-r1/Core",
+        "rev-parse",
+        "HEAD",
+        "HEAD^{tree}"
+      ],
+      "cwd": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/Runtime",
+      "elapsed_seconds": 0.03390354197472334,
+      "expected_returncode": 0,
+      "label": "core-git-identity-after",
+      "returncode": 0,
+      "status": "COMPLETED",
+      "stderr": {
+        "bytes": 0,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/core-git-identity-after.stderr",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "stdout": {
+        "bytes": 82,
+        "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/core-git-identity-after.stdout",
+        "sha256": "e0c3e36b6ff988a08168c6f0f731e0806171f7606e89f3db9ccdb451e907aed2"
+      },
+      "timeout_seconds": 15
+    }
+  ],
+  "core_source_after": {
+    "bytes": 917288,
+    "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/CORE_SOURCE_AFTER.json",
+    "sha256": "a7074b5dc1ba1ea22235335ccca79802102694ec6d322350b5e77674556b7aba"
+  },
+  "core_source_before": {
+    "bytes": 917288,
+    "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/CORE_SOURCE_BEFORE.json",
+    "sha256": "a7074b5dc1ba1ea22235335ccca79802102694ec6d322350b5e77674556b7aba"
+  },
+  "core_source_unchanged": true,
+  "direct_child_namespace_echild": true,
+  "driver": {
+    "bytes": 11205,
+    "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/DRIVER.py",
+    "sha256": "d2aecba844786f95311a97fe2a3f4856d9b31931e0a9a37149641594fdb78b9d"
+  },
+  "elapsed_seconds": 296.2943287079688,
+  "environment": {
+    "CARGO_BUILD_JOBS": "2",
+    "CARGO_INCREMENTAL": "0",
+    "CARGO_TARGET_DIR": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/target",
+    "CARGO_TERM_COLOR": "never",
+    "GIT_CONFIG_GLOBAL": "/dev/null",
+    "GIT_CONFIG_NOSYSTEM": "1",
+    "GIT_NO_LAZY_FETCH": "1",
+    "GIT_NO_REPLACE_OBJECTS": "1",
+    "GIT_OPTIONAL_LOCKS": "0",
+    "HEPTA_HIA_BUILD_CONTRACT_PROFILE": "default",
+    "HEPTA_HIA_PENDING_VIEW_PROFILE": "reference",
+    "LANG": "C",
+    "LC_ALL": "C",
+    "PATH": "/Users/qianqi/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin:/opt/homebrew/bin:/usr/bin:/bin",
+    "PYTHONDONTWRITEBYTECODE": "1",
+    "RUSTC": "/Users/qianqi/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustc",
+    "RUSTDOC": "/Users/qianqi/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustdoc",
+    "RUSTUP_AUTO_INSTALL": "0",
+    "TMPDIR": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/tmp"
+  },
+  "evidence_errors": [],
+  "jobctl_argument_refusal_checked": true,
+  "mac_cli_executed": true,
+  "mac_installed_or_recovered": false,
+  "mac_mcp_qualified": false,
+  "mac_runtime_built": true,
+  "native_worker_release_qualified": false,
+  "phase": "completed",
+  "platform": {
+    "machine": "arm64",
+    "python": "3.14.3 (main, Feb  3 2026, 15:32:20) [Clang 17.0.0 (clang-1700.6.3.2)]",
+    "system": "Darwin"
+  },
+  "prior_qualification_inherited": false,
+  "runtime_source_after": {
+    "bytes": 2476860,
+    "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/RUNTIME_SOURCE_AFTER.json",
+    "sha256": "6df7b8edd82be6728bd91046b303912c80ce89a286f59b6083ba77e1ce99c826"
+  },
+  "runtime_source_before": {
+    "bytes": 2476860,
+    "path": "/Users/qianqi/hia-runtime6f5b66-b0a7-mac-a79e-r1/mac-product-build-r1/RUNTIME_SOURCE_BEFORE.json",
+    "sha256": "6df7b8edd82be6728bd91046b303912c80ce89a286f59b6083ba77e1ce99c826"
+  },
+  "runtime_source_unchanged": true,
+  "schema": "hepta.audit.runtime6f5b66-macos-product-build.v1",
+  "source_pair": {
+    "core": {
+      "commit": "b0a7ad3ff2c01f1f68e4b03461c470bca355343b",
+      "tree": "faeef7be357e82266abcccf92058d463ad46eb5e"
+    },
+    "runtime": {
+      "commit": "6f5b66fe63ad880f38fa66ff71e668d1c72bef9b",
+      "tree": "09d55b18b602f98695144233efe35b9dfcebd6ab"
+    }
+  },
+  "status": "PASS",
+  "toolchain_before": {
+    "cargo": {
+      "bytes": 31232696,
+      "identity": [
+        16777232,
+        409608528,
+        33216,
+        1,
+        501,
+        20,
+        31232696,
+        1784982504117364174,
+        1784982504216177628
+      ],
+      "path": "/Users/qianqi/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/cargo",
+      "sha256": "c512bff73c86143b557463f021d0c3d5b0490d97d65040ba59ea2b3427784758"
+    },
+    "rustc": {
+      "bytes": 412504,
+      "identity": [
+        16777232,
+        409665585,
+        33216,
+        1,
+        501,
+        20,
+        412504,
+        1784982510088097034,
+        1784982510952615035
+      ],
+      "path": "/Users/qianqi/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustc",
+      "sha256": "b829b733131d4e1673eeebd1f34d06ae1e9ff4977b051313cf42e2a9e79ecf1c"
+    },
+    "rustdoc": {
+      "bytes": 11710264,
+      "identity": [
+        16777232,
+        409665584,
+        33216,
+        1,
+        501,
+        20,
+        11710264,
+        1784982510090220014,
+        1784982510952674411
+      ],
+      "path": "/Users/qianqi/.rustup/toolchains/1.95.0-aarch64-apple-darwin/bin/rustdoc",
+      "sha256": "59bc6a1caf617032284a2edc2aa03916396e70589c435a8b51e3957887f90ce5"
+    }
+  },
+  "toolchain_unchanged": true,
+  "whole_release_qualified": false
+}

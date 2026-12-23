@@ -284,5 +284,107 @@ class ModuleRegistryControls(unittest.TestCase):
 
 
 
+
+    def test_v3_complete_capture_includes_unique_support_without_changing_retained_contracts(self):
+        index = self.profiles.index(author.COUNT_PROFILE)
+        row = self.registry["module_build_profiles"]["profiles"][index]
+        contracts = row["native_core_source_count_contracts"]
+        self.assertEqual(len(contracts), 3)
+        self.assertEqual([item["schema"] for item in contracts],
+                         ["hepta.audit.native-core-source-count.v1",
+                          "hepta.audit.native-core-source-count.v2",
+                          "hepta.audit.native-core-source-count.v3"])
+        self.assertEqual(contracts[0]["cold_maximum_files"], 2048)
+        self.assertEqual(contracts[1]["cold_bound"], "complete_single_source_map_bytes")
+        self.assertEqual(contracts[2]["complete_capture_maximum_files"], 4096)
+        self.assertIs(contracts[2]["generated_contract_included_in_complete_capture_count"], True)
+        self.assertEqual(contracts[2]["module_maximum_files"], 2048)
+        self.assertIs(contracts[2]["source_declaration_is_qualification"], False)
+        self.assertEqual(row["current_native_core_build_arguments"],
+                         ["--source-count-contract", "module-and-cold-source-domains-v3"])
+        self.validate()
+
+    def test_v3_complete_capture_limits_types_and_required_fields_are_exact(self):
+        index = self.profiles.index(author.COUNT_PROFILE)
+        mutations = (
+            ("complete_capture_maximum_files", 4095),
+            ("complete_capture_maximum_files", 4097),
+            ("complete_capture_maximum_files", 4096.0),
+            ("complete_capture_maximum_files", True),
+            ("complete_capture_maximum_files", None),
+            ("generated_contract_included_in_complete_capture_count", False),
+            ("generated_contract_included_in_complete_capture_count", 1),
+            ("generated_contract_included_in_complete_capture_count", None),
+            ("cold_bound", "complete_single_source_map_bytes"),
+            ("cold_maximum_files", 4096),
+            ("generated_contract_outside_cold_member_count", True),
+            ("module_maximum_files", 4096),
+            ("schema", "hepta.audit.native-core-source-count.v2"),
+            ("selection", "module-and-cold-source-domains-v2"),
+            ("generated_contract_files", 2),
+            ("generated_contract_path", "other/SUPPORT.json"),
+            ("source_declaration_is_qualification", True),
+        )
+        for field, wrong in mutations:
+            registry = copy.deepcopy(self.registry)
+            registry["module_build_profiles"]["profiles"][index]["native_core_source_count_contracts"][2][field] = wrong
+            with self.subTest(field=field, wrong=wrong), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+        for field in ("complete_capture_maximum_files", "generated_contract_included_in_complete_capture_count"):
+            registry = copy.deepcopy(self.registry)
+            del registry["module_build_profiles"]["profiles"][index]["native_core_source_count_contracts"][2][field]
+            with self.subTest(missing=field), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+
+    def test_retained_v1_v2_refuse_all_v3_count_field_spellings(self):
+        index = self.profiles.index(author.COUNT_PROFILE)
+        for retained in (0, 1):
+            for field, value in (("complete_capture_maximum_files", 4096),
+                                 ("complete_capture_maximum_files", None),
+                                 ("generated_contract_included_in_complete_capture_count", True),
+                                 ("generated_contract_included_in_complete_capture_count", False),
+                                 ("generated_contract_included_in_complete_capture_count", None)):
+                registry = copy.deepcopy(self.registry)
+                registry["module_build_profiles"]["profiles"][index]["native_core_source_count_contracts"][retained][field] = value
+                with self.subTest(retained=retained, field=field, value=value), self.assertRaises(ValueError):
+                    self.validate(registry, rebind=True)
+
+    def test_current_v3_refuses_complete_v2_downgrade_and_contract_duplication(self):
+        index = self.profiles.index(author.COUNT_PROFILE)
+        for mutation in ("current-v2", "arguments-v2", "complete-v2", "duplicate-v3", "swap-v2-v3"):
+            registry = copy.deepcopy(self.registry)
+            row = registry["module_build_profiles"]["profiles"][index]
+            if mutation == "current-v2":
+                row["current_native_core_build_source_count_contract"] = "module-and-cold-source-domains-v2"
+            elif mutation == "arguments-v2":
+                row["current_native_core_build_arguments"][1] = "module-and-cold-source-domains-v2"
+            elif mutation == "complete-v2":
+                row["native_core_source_count_contracts"] = row["native_core_source_count_contracts"][:2]
+                row["current_native_core_build_source_count_contract"] = "module-and-cold-source-domains-v2"
+                row["current_native_core_build_arguments"][1] = "module-and-cold-source-domains-v2"
+            elif mutation == "duplicate-v3":
+                row["native_core_source_count_contracts"].append(copy.deepcopy(row["native_core_source_count_contracts"][2]))
+            else:
+                values = row["native_core_source_count_contracts"]
+                values[1], values[2] = values[2], values[1]
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+
+    def test_duplicate_v3_members_refused_after_independent_pair_rebinding(self):
+        index = self.profiles.index(author.COUNT_PROFILE)
+        row = self.registry["module_build_profiles"]["profiles"][index]
+        original = json.dumps(row, sort_keys=True, separators=(",", ":")).encode()
+        for member in (b'"complete_capture_maximum_files":4096',
+                       b'"generated_contract_included_in_complete_capture_count":true'):
+            self.assertEqual(original.count(member), 1)
+            changed = original.replace(member, member + b"," + member, 1)
+            raw = json.dumps(self.registry, sort_keys=True, separators=(",", ":")).encode()
+            self.assertEqual(raw.count(original), 1)
+            raw = raw.replace(original, changed, 1)
+            pair = copy.deepcopy(self.pair)
+            pair["language_registry_sha256"] = hashlib.sha256(raw).hexdigest()
+            with self.subTest(member=member), self.assertRaisesRegex(ValueError, "duplicate"):
+                author.validate_registry(raw, pair, self.release, self.profiles)
+
 if __name__ == "__main__":
     unittest.main()

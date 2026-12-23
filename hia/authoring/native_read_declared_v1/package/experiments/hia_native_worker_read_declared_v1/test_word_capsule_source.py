@@ -255,7 +255,7 @@ class CapsuleSourceControls(unittest.TestCase):
         current, _ = build.load_inputs()
         self.assertEqual(build.PROFILE, 'declared-native-word-read-capsule-development-v1')
         self.assertEqual(build.SCHEMA, 'hepta.hia.declared-native-word-read-capsule.v1')
-        self.assertEqual(current['core'], {'commit': 'b0a7ad3ff2c01f1f68e4b03461c470bca355343b', 'tree': 'faeef7be357e82266abcccf92058d463ad46eb5e'})
+        self.assertEqual(current['core'], _package_context.current().core)
         self.assertEqual(old['core'], {'commit': 'c245535dbccdc304c5076f36157d069c8d9952cf', 'tree': '8ac44bc4ca4cffba97bae50fc0190a9b3bfaa3ac'})
         relabelled = copy.deepcopy(old)
         for field in ('core', 'catalog', 'schema', 'profile'):
@@ -267,5 +267,15 @@ class CapsuleSourceControls(unittest.TestCase):
             with self.subTest(case=label), mock.patch.object(build.admission, 'read_regular', read), mock.patch.object(build, 'MANIFEST_PIN', build.admission.pin(raw)):
                 with self.assertRaises(build.admission.SourceRefused):
                     build.load_inputs()
+
+    def test_current_capsule_oracle_rejects_foreign_core_commit_and_tree(self):
+        value, raw = build.load_inputs()
+        self.test_legacy_c245_word_capsule_is_refused_after_repin_and_relabelling()
+        for field in ('commit', 'tree'):
+            changed = copy.deepcopy(value)
+            changed['core'][field] = '0' * 40
+            with self.subTest(field=field), mock.patch.object(build, 'load_inputs', return_value=(changed, raw)):
+                with self.assertRaises(AssertionError):
+                    self.test_legacy_c245_word_capsule_is_refused_after_repin_and_relabelling()
 if __name__ == '__main__':
     unittest.main()

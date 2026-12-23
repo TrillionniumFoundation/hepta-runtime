@@ -971,3 +971,279 @@ fn retention_overflow_includes_final_ack_budget_without_losing_original_response
 		.unwrap();
 	assert!(stored.state == ResultState::Overflow && stored.payload_base64.is_none());
 }
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn android_private_root() -> tempfile::TempDir {
+	let root = tempfile::tempdir_in(std::env::temp_dir().canonicalize().unwrap()).unwrap();
+	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+	root
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn android_search_only_ancestor_control(
+	open: fn(&Path) -> anyhow::Result<File>,
+	private: fn(&File) -> anyhow::Result<()>,
+) {
+	use std::os::fd::AsRawFd;
+	use std::os::unix::fs::MetadataExt;
+	assert_ne!(
+		unsafe { libc::geteuid() },
+		0,
+		"permission control requires an ordinary user"
+	);
+	let root = android_private_root();
+	let ancestor = root.path().join("search-only");
+	let leaf = ancestor.join("private");
+	fs::create_dir(&ancestor).unwrap();
+	fs::create_dir(&leaf).unwrap();
+	fs::set_permissions(&leaf, fs::Permissions::from_mode(0o700)).unwrap();
+	let original = leaf.metadata().unwrap();
+	let alias = root.path().join("alias");
+	symlink(&ancestor, &alias).unwrap();
+	fs::set_permissions(&ancestor, fs::Permissions::from_mode(0o100)).unwrap();
+	let observed = (|| -> anyhow::Result<()> {
+		let refusal = File::open(&ancestor)
+			.err()
+			.ok_or_else(|| anyhow::anyhow!("ancestor unexpectedly readable"))?;
+		anyhow::ensure!(refusal.raw_os_error() == Some(libc::EACCES));
+		let directory = open(&leaf)?;
+		private(&directory)?;
+		let actual = directory.metadata()?;
+		anyhow::ensure!((actual.dev(), actual.ino()) == (original.dev(), original.ino()));
+		let flags = unsafe { libc::fcntl(directory.as_raw_fd(), libc::F_GETFL) };
+		anyhow::ensure!(
+			flags >= 0 && flags & libc::O_PATH == 0 && flags & libc::O_ACCMODE == libc::O_RDONLY
+		);
+		directory.sync_all()?;
+		anyhow::ensure!(open(&alias.join("private")).is_err());
+		anyhow::ensure!(open(Path::new("relative/private")).is_err());
+		let parent_traversal = PathBuf::from(format!(
+			"{}/search-only/../search-only/private",
+			root.path().display()
+		));
+		anyhow::ensure!(open(&parent_traversal).is_err());
+		fs::set_permissions(&leaf, fs::Permissions::from_mode(0o100))?;
+		anyhow::ensure!(
+			open(&leaf).is_err(),
+			"final directory read permission remains required"
+		);
+		Ok(())
+	})();
+	let restored_leaf = fs::set_permissions(&leaf, fs::Permissions::from_mode(0o700));
+	let restored_ancestor = fs::set_permissions(&ancestor, fs::Permissions::from_mode(0o700));
+	restored_leaf.unwrap();
+	restored_ancestor.unwrap();
+	observed.unwrap();
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn android_noreplace_publication_control() {
+	use std::ffi::CString;
+	use std::os::unix::fs::MetadataExt;
+	let root = android_private_root();
+	let directory = File::open(root.path()).unwrap();
+	let pending = root.path().join("pending");
+	let occupied = root.path().join("occupied");
+	let bytes = b"complete original private publication";
+	for (path, raw) in [
+		(&pending, bytes.as_slice()),
+		(&occupied, b"original destination".as_slice()),
+	] {
+		let mut file = OpenOptions::new()
+			.write(true)
+			.create_new(true)
+			.mode(0o600)
+			.open(path)
+			.unwrap();
+		std::io::Write::write_all(&mut file, raw).unwrap();
+		file.sync_all().unwrap();
+	}
+	let held = File::open(&pending).unwrap();
+	let original = held.metadata().unwrap();
+	let destination_before = occupied.metadata().unwrap();
+	let from = CString::new("pending").unwrap();
+	let to = CString::new("occupied").unwrap();
+	assert_eq!(
+		rename_without_replacement(&directory, &from, &to)
+			.unwrap_err()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert_eq!(fs::read(&occupied).unwrap(), b"original destination");
+	assert_eq!(occupied.metadata().unwrap().ino(), destination_before.ino());
+	assert_eq!(held.metadata().unwrap().ino(), original.ino());
+	let fresh = CString::new("published").unwrap();
+	rename_without_replacement(&directory, &from, &fresh).unwrap();
+	directory.sync_all().unwrap();
+	assert!(!pending.exists());
+	let published = root.path().join("published");
+	let metadata = published.metadata().unwrap();
+	assert_eq!(
+		(metadata.dev(), metadata.ino()),
+		(original.dev(), original.ino())
+	);
+	assert_eq!(metadata.mode() & 0o7777, 0o600);
+	assert_eq!(metadata.nlink(), 1);
+	assert_eq!(held.metadata().unwrap().ino(), metadata.ino());
+	assert_eq!(fs::read(&published).unwrap(), bytes);
+	let mut descriptor_bytes = Vec::new();
+	std::io::Read::read_to_end(&mut held.try_clone().unwrap(), &mut descriptor_bytes).unwrap();
+	assert_eq!(descriptor_bytes, bytes);
+	let link = root.path().join("linked");
+	symlink(&occupied, &link).unwrap();
+	assert_eq!(
+		rename_without_replacement(&directory, &fresh, &CString::new("linked").unwrap())
+			.unwrap_err()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert!(fs::symlink_metadata(&link)
+		.unwrap()
+		.file_type()
+		.is_symlink());
+	assert_eq!(fs::read(&occupied).unwrap(), b"original destination");
+	assert_eq!(fs::read(&published).unwrap(), bytes);
+	assert_ne!(unsafe { libc::geteuid() }, 0);
+	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o500)).unwrap();
+	let refused = rename_without_replacement(&directory, &fresh, &CString::new("denied").unwrap());
+	fs::set_permissions(root.path(), fs::Permissions::from_mode(0o700)).unwrap();
+	assert_eq!(refused.unwrap_err().raw_os_error(), Some(libc::EACCES));
+	assert!(published.exists() && !root.path().join("denied").exists());
+	assert_eq!(fs::read(&published).unwrap(), bytes);
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+fn android_anchor_fixture(root: &Path) -> ArchiveAnchor {
+	use std::os::unix::fs::MetadataExt;
+	fn identity(path: &Path) -> DirectoryIdentity {
+		let metadata = path.metadata().unwrap();
+		DirectoryIdentity {
+			device: metadata.dev(),
+			inode: metadata.ino(),
+		}
+	}
+	let legacy = root.join("fixture-legacy");
+	let store = root.join("fixture-store");
+	let archive = store.join("fixture-archive");
+	for path in [&legacy, &store, &archive] {
+		fs::create_dir(path).unwrap();
+		fs::set_permissions(path, fs::Permissions::from_mode(0o700)).unwrap();
+	}
+	let mut shards = Vec::new();
+	for index in 0..256 {
+		let path = archive.join(format!("{index:02x}"));
+		fs::create_dir(&path).unwrap();
+		fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
+		shards.push(identity(&path));
+	}
+	for path in [root, legacy.as_path(), store.as_path(), archive.as_path()] {
+		File::open(path).unwrap().sync_all().unwrap();
+	}
+	ArchiveAnchor {
+		schema: 2,
+		root: identity(root),
+		legacy: identity(&legacy),
+		store: identity(&store),
+		archive: identity(&archive),
+		shards,
+	}
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_results_root_preserves_search_only_ancestors_and_readable_final_directory() {
+	android_search_only_ancestor_control(android_open_root, private_directory);
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_results_noreplace_preserves_inode_mode_and_existing_destination() {
+	android_noreplace_publication_control();
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_results_anchor_publication_never_overwrites_original_history() {
+	use std::os::unix::fs::MetadataExt;
+	let root = android_private_root();
+	let directory = File::open(root.path()).unwrap();
+	let anchor = android_anchor_fixture(root.path());
+	publish_anchor(&directory, &anchor).unwrap();
+	let path = root.path().join(ARCHIVE_ANCHOR);
+	let original = fs::read(&path).unwrap();
+	let metadata = path.metadata().unwrap();
+	assert_eq!(original, serde_json::to_vec(&anchor).unwrap());
+	assert_eq!(metadata.mode() & 0o7777, 0o600);
+	assert_eq!(metadata.nlink(), 1);
+	let decoded: ArchiveAnchor = serde_json::from_slice(&original).unwrap();
+	assert_eq!(serde_json::to_vec(&decoded).unwrap(), original);
+	assert!(publish_anchor(&directory, &anchor).is_err());
+	assert_eq!(fs::read(&path).unwrap(), original);
+	assert_eq!(path.metadata().unwrap().ino(), metadata.ino());
+	assert!(fs::read_dir(root.path()).unwrap().all(|entry| !entry
+		.unwrap()
+		.file_name()
+		.to_string_lossy()
+		.starts_with(".result-anchor-")));
+	let other = android_private_root();
+	symlink(&path, other.path().join(ARCHIVE_ANCHOR)).unwrap();
+	assert!(publish_anchor(&File::open(other.path()).unwrap(), &anchor).is_err());
+	assert!(fs::symlink_metadata(other.path().join(ARCHIVE_ANCHOR))
+		.unwrap()
+		.file_type()
+		.is_symlink());
+	assert_eq!(fs::read(&path).unwrap(), original);
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_results_fresh_record_collision_and_completed_replacement_stay_closed() {
+	use std::os::unix::fs::MetadataExt;
+	let root = android_private_root();
+	let directory = File::open(root.path()).unwrap();
+	let mut record = Record {
+		request_id: "1".repeat(64),
+		owner: "a".repeat(64),
+		tool_name: "host_list".to_owned(),
+		accepted_unix_ms: 1001,
+		policy_binding: "b".repeat(64),
+		state: ResultState::Unknown,
+		payload_base64: None,
+		payload_bytes: None,
+		payload_sha256: None,
+	};
+	save_inner(&directory, &record, false).unwrap();
+	let filename = format!("{}.json", record.request_id);
+	let path = root.path().join(&filename);
+	let initial = fs::read(&path).unwrap();
+	let metadata = path.metadata().unwrap();
+	assert_eq!(metadata.mode() & 0o7777, 0o600);
+	assert_eq!(metadata.nlink(), 1);
+	assert_eq!(initial, serde_json::to_vec(&record).unwrap());
+	assert!(read_record(&directory, &filename).unwrap() == record);
+	assert!(save_inner(&directory, &record, false).is_err());
+	assert_eq!(fs::read(&path).unwrap(), initial);
+	assert_eq!(path.metadata().unwrap().ino(), metadata.ino());
+	let pending = root
+		.path()
+		.join(format!(".{}-{}.tmp", record.request_id, record.request_id));
+	assert!(!pending.exists());
+	let mut wrong_owner = record.clone();
+	wrong_owner.owner = "c".repeat(64);
+	assert!(save_inner(&directory, &wrong_owner, true).is_err());
+	assert_eq!(fs::read(&path).unwrap(), initial);
+	record.state = ResultState::NotCompleted;
+	save_inner(&directory, &record, true).unwrap();
+	assert!(read_record(&directory, &filename).unwrap() == record);
+	let completed = fs::read(&path).unwrap();
+	let completed_inode = path.metadata().unwrap().ino();
+	save_inner(&directory, &record, true).unwrap();
+	assert_eq!(path.metadata().unwrap().ino(), completed_inode);
+	assert_eq!(fs::read(&path).unwrap(), completed);
+	let mut rewritten = record.clone();
+	rewritten.state = ResultState::Overflow;
+	assert!(save_inner(&directory, &rewritten, true).is_err());
+	assert_eq!(fs::read(&path).unwrap(), completed);
+	assert_eq!(path.metadata().unwrap().ino(), completed_inode);
+	assert!(!pending.exists());
+}

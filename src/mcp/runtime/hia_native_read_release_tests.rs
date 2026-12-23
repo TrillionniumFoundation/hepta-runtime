@@ -87,6 +87,7 @@ pub(crate) fn fixture() -> (RuntimeConfig, NativeReadOwner) {
 		capture,
 		terminal: None,
 		manager_scope: None,
+		execution_protocol: None,
 		ledger,
 	};
 	owner.validate().unwrap();

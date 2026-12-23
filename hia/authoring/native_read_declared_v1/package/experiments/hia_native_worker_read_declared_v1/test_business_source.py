@@ -36,7 +36,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
         report = self.report
         self.assertEqual(report['core'], profile.CORE)
         self.assertEqual(report['catalog'], profile.CATALOG)
-        self.assertEqual(report['complete_core_source_files'], 4765)
+        self.assertEqual(report['complete_core_source_files'], len(_package_context.current().core_rows))
         self.assertEqual(len(report['current_author_inputs']), 227)
         self.assertEqual(report['current_mcp_author_source_count'], 220)
         self.assertEqual(len(report['retained_author_inputs']), 10)
@@ -153,7 +153,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
         value = json.loads(child.stdout)
         self.assertTrue(value['passed'] and value['source_after'])
         self.assertEqual(value['native_target_entries'], 0)
-        self.assertEqual(value['complete_core_source_files'], 4765)
+        self.assertEqual(value['complete_core_source_files'], len(_package_context.current().core_rows))
         self.assertEqual(value['original_tests_constructed'], 23)
         self.assertEqual(value['core'], profile.CORE)
         self.assertEqual(value['catalog'], profile.CATALOG)

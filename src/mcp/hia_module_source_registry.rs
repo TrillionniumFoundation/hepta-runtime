@@ -107,6 +107,10 @@ struct NativeCoreSourceCountContract {
 	module_and_cold_overlap: Option<String>,
 	#[serde(default, deserialize_with = "present_option")]
 	module_membership: Option<String>,
+	#[serde(default, deserialize_with = "present_option")]
+	complete_capture_maximum_files: Option<u64>,
+	#[serde(default, deserialize_with = "present_option")]
+	generated_contract_included_in_complete_capture_count: Option<bool>,
 }
 
 impl NativeCoreSourceCountContract {
@@ -126,7 +130,10 @@ impl NativeCoreSourceCountContract {
 						&& self.selection == "cold-source-members-v1"
 						&& self.cold_maximum_files == Some(2048)
 						&& self.generated_contract_outside_cold_member_count == Some(true)
-						&& self.cold_bound.is_none()
+						&& self.complete_capture_maximum_files.is_none()
+						&& self
+							.generated_contract_included_in_complete_capture_count
+							.is_none() && self.cold_bound.is_none()
 						&& self.cold_membership.is_none()
 						&& self.generated_contract_outside_cold_member_set.is_none()
 						&& self.module_and_cold_overlap.is_none()
@@ -137,13 +144,33 @@ impl NativeCoreSourceCountContract {
 						&& self.selection == "module-and-cold-source-domains-v2"
 						&& self.cold_maximum_files.is_none()
 						&& self.generated_contract_outside_cold_member_count.is_none()
-						&& self.cold_bound.as_deref() == Some("complete_single_source_map_bytes")
+						&& self.complete_capture_maximum_files.is_none()
+						&& self
+							.generated_contract_included_in_complete_capture_count
+							.is_none() && self.cold_bound.as_deref()
+						== Some("complete_single_source_map_bytes")
 						&& self.cold_membership.as_deref()
 							== Some("same_validated_selfhost_source_identity")
 						&& self.generated_contract_outside_cold_member_set == Some(true)
 						&& self.module_and_cold_overlap.as_deref()
 							== Some("exact_current_module_members_in_complete_capture")
 						&& self.module_membership.as_deref() == Some("current_module_source_paths")
+				}
+				3 => {
+					self.schema == "hepta.audit.native-core-source-count.v3"
+						&& self.selection == "module-and-cold-source-domains-v3"
+						&& self.cold_maximum_files.is_none()
+						&& self.generated_contract_outside_cold_member_count.is_none()
+						&& self.cold_bound.as_deref()
+							== Some("complete_capture_files_and_single_source_map_bytes")
+						&& self.cold_membership.as_deref()
+							== Some("same_validated_selfhost_source_identity")
+						&& self.generated_contract_outside_cold_member_set == Some(true)
+						&& self.module_and_cold_overlap.as_deref()
+							== Some("exact_current_module_members_in_complete_capture")
+						&& self.module_membership.as_deref() == Some("current_module_source_paths")
+						&& self.complete_capture_maximum_files == Some(4096)
+						&& self.generated_contract_included_in_complete_capture_count == Some(true)
 				}
 				_ => false,
 			}
@@ -156,18 +183,19 @@ fn validate_native_core_count_declarations(row: &ModuleProfile) -> Result<()> {
 			bail!("missing reviewed native Core source-count declarations");
 		};
 		ensure!(
-			contracts.len() == 2
+			contracts.len() == 3
 				&& contracts[0].matches_reviewed_version(1)
 				&& contracts[1].matches_reviewed_version(2)
+				&& contracts[2].matches_reviewed_version(3)
 				&& row
 					.current_native_core_build_source_count_contract
-					.as_deref() == Some("module-and-cold-source-domains-v2")
+					.as_deref() == Some("module-and-cold-source-domains-v3")
 				&& row
 					.current_native_core_build_arguments
 					.as_ref()
 					.is_some_and(|args| args.iter().map(String::as_str).eq([
 						"--source-count-contract",
-						"module-and-cold-source-domains-v2"
+						"module-and-cold-source-domains-v3"
 					])),
 			"native Core source-count declaration or explicit build selection differs"
 		);

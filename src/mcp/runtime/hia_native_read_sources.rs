@@ -115,6 +115,13 @@ pub(crate) fn start_code(original: &str) -> Result<String> {
 	bounded(format!("{parent_before}runner = r'''{native_runner}'''\nrunner_path = job / \"runner.py\"\n{parent_after}"))
 }
 
+#[path = "hia_native_read_transport.rs"]
+mod transport;
+pub(crate) use transport::launch_transport;
+
+#[path = "hia_native_read_connected_sources.rs"]
+pub(crate) mod connected;
+
 #[cfg(test)]
 #[path = "hia_native_read_sources_tests.rs"]
 mod tests;

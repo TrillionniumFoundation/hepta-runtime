@@ -645,3 +645,66 @@ fn native_fully_rebound_external_inputs_inside_journal_still_refuse_publication_
 		assert!(!root.path().join("jobs").exists());
 	}
 }
+
+#[test]
+fn native_connected_owner_roundtrip_keeps_original_selection_after_profile_revocation() {
+	let root = directory();
+	let (mut config, mut owner, lock) = acquire_native(root.path());
+	owner.execution_protocol =
+		super::super::hia_native_read_sources::connected::first_admission(None).unwrap();
+	owner.validate().unwrap();
+	lock.publish(&owner).unwrap();
+	let path = owner_path(root.path(), &owner);
+	let raw = std::fs::read(&path).unwrap();
+	let identity = std::fs::metadata(&path).unwrap();
+	let selected = config.hia_native_read.as_mut().unwrap();
+	selected.selection.subject.path = "/not-present/new-native-subject.json".into();
+	selected.selection.subject.sha256 = "e".repeat(64);
+	selected.selection.ledger.path = "/not-present/new-native-ledger.json".into();
+	selected.selection.ledger.sha256 = "d".repeat(64);
+	config.hosts.get_mut("worker").unwrap().allow_execute = false;
+	config.hosts.get_mut("worker").unwrap().allow_write = false;
+	let (stored, pin) = lock
+		.read_original_inner::<NativeReadOwner>()
+		.unwrap()
+		.unwrap();
+	stored
+		.observe_retained(&stored.tool, &stored.transport_arguments, &config)
+		.unwrap();
+	assert_eq!(stored.execution_protocol, owner.execution_protocol);
+	assert_eq!(pin, sha256(&raw));
+	assert_eq!(lock.retained_original_sha256(&owner).unwrap(), pin);
+	assert!(lock.read_original_inner::<FrozenOwner>().is_err());
+	assert!(lock.publish(&stored).is_err());
+	let after = std::fs::metadata(&path).unwrap();
+	assert_eq!(
+		(identity.dev(), identity.ino(), identity.mode()),
+		(after.dev(), after.ino(), after.mode())
+	);
+	assert_eq!(std::fs::read(&path).unwrap(), raw);
+	assert!(!root.path().join("jobs").exists());
+}
+
+#[test]
+fn native_connected_new_selection_cannot_replace_original_unselected_owner() {
+	let root = directory();
+	let (_, owner, lock) = acquire_native(root.path());
+	assert!(owner.execution_protocol.is_none());
+	lock.publish(&owner).unwrap();
+	let path = owner_path(root.path(), &owner);
+	let raw = std::fs::read(&path).unwrap();
+	let mut replacement = owner.clone();
+	replacement.execution_protocol =
+		super::super::hia_native_read_sources::connected::first_admission(None).unwrap();
+	replacement.validate().unwrap();
+	assert!(lock.publish(&replacement).is_err());
+	assert!(lock.retained_original_sha256(&replacement).is_err());
+	let (stored, pin) = lock
+		.read_original_inner::<NativeReadOwner>()
+		.unwrap()
+		.unwrap();
+	assert!(stored.execution_protocol.is_none());
+	assert_eq!(pin, sha256(&raw));
+	assert_eq!(std::fs::read(&path).unwrap(), raw);
+	assert!(!root.path().join("jobs").exists());
+}

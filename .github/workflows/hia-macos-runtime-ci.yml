@@ -7,6 +7,7 @@ on:
       - 'audit/hia-macos-runtime-*'
     paths:
       - 'src/**'
+      - 'tests/test_hia_native_read_launch_transport.py'
       - 'hia/**'
       - 'vendor/**'
       - 'Cargo.toml'
@@ -18,6 +19,7 @@ on:
   pull_request:
     paths:
       - 'src/**'
+      - 'tests/test_hia_native_read_launch_transport.py'
       - 'hia/**'
       - 'vendor/**'
       - 'Cargo.toml'
@@ -137,6 +139,12 @@ jobs:
           rg --version > "$RUNNER_TEMP/hia-macos-rust/ripgrep.txt"
           python -m pip install jsonschema==4.26.0
 
+      - name: Validate NativeRead launch decoding boundaries
+        id: native_launch_controls
+        run: |
+          set -euo pipefail
+          python -I -S -B tests/test_hia_native_read_launch_transport.py -v 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/native-read-launch-controls.log"
+
       - name: Check original Rust formatting
         id: fmt
         run: |
@@ -178,6 +186,7 @@ jobs:
           FEATURES: ${{ matrix.features }}
           SOURCE_BEFORE: ${{ steps.source_before.outcome }}
           TOOLCHAIN: ${{ steps.toolchain.outcome }}
+          NATIVE_LAUNCH_CONTROLS: ${{ steps.native_launch_controls.outcome }}
           FMT: ${{ steps.fmt.outcome }}
           CHECK: ${{ steps.check.outcome }}
           CLIPPY: ${{ steps.clippy.outcome }}
@@ -192,7 +201,7 @@ jobs:
           root = Path(os.environ['RUNNER_TEMP']) / 'hia-macos-rust'
           before = (root / 'source-before.json').read_bytes()
           after = (root / 'source-after.json').read_bytes()
-          outcomes = {name.lower(): os.environ[name] for name in ('SOURCE_BEFORE', 'TOOLCHAIN', 'FMT', 'CHECK', 'CLIPPY', 'NEXTEST', 'RELEASE')}
+          outcomes = {name.lower(): os.environ[name] for name in ('SOURCE_BEFORE', 'TOOLCHAIN', 'NATIVE_LAUNCH_CONTROLS', 'FMT', 'CHECK', 'CLIPPY', 'NEXTEST', 'RELEASE')}
           features = os.environ['FEATURES']
           assert features in ('all-features', 'no-default-features')
           required = {name: 'success' for name in outcomes}

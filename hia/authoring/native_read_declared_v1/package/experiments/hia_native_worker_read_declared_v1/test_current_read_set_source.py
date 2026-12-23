@@ -23,7 +23,11 @@ class CurrentReadSetSourceTests(unittest.TestCase):
         self.assertEqual(value['role_names'], original['role_names'])
         self.assertEqual(len(value['role_names']), 19)
         self.assertEqual(value['physical_files']['hia-agent-read-launcher'], {'bytes': 50348, 'sha256': 'cf34449f75cafc9bcb808a336a026fae85f50e1641d6d48f019a13fcc44581e4', 'mode': '0500', 'kind': 'ELF'})
-        self.assertEqual(value['components']['collection']['commit'], 'dfdc278d0c40c45c3e9d664b58bb861de0ff6d20')
+        self.assertEqual(value['components']['collection']['commit'], _package_context.current().runtime['commit'])
+        self.assertEqual(set(value['components']), {'inventory', 'launcher', 'collection'})
+        for name, component in value['components'].items():
+            self.assertEqual({field: component[field] for field in ('commit', 'tree')},
+                             _package_context.current().runtime, name)
         self.assertEqual(value['collection_original_outer_observer']['status'], 'failed')
         self.assertEqual(value['collection_current_outer_observer']['status'], 'succeeded')
         self.assertEqual(admission.pin(raw), subject.MANIFEST_PIN)
@@ -260,5 +264,23 @@ class CurrentReadSetSourceTests(unittest.TestCase):
                 with self.assertRaises(admission.SourceRefused):
                     subject.build(roots, output)
             self.assertEqual((output / 'original').read_bytes(), b'keep')
+
+    def test_current_producer_oracle_rejects_foreign_or_mixed_source_heads(self):
+        value, raw = subject.load_inputs()
+        self.test_exact_inventory_extends_twenty_six_with_real_launcher()
+        cases = []
+        for name in ('inventory', 'launcher', 'collection'):
+            for field in ('commit', 'tree'):
+                changed = deepcopy(value)
+                changed['components'][name][field] = '0' * 40
+                cases.append((name + ':' + field, changed))
+        changed = deepcopy(value)
+        for component in changed['components'].values():
+            component['commit'] = 'dfdc278d0c40c45c3e9d664b58bb861de0ff6d20'
+        cases.append(('all-historical-producers', changed))
+        for label, changed in cases:
+            with self.subTest(case=label), patch.object(subject, 'load_inputs', return_value=(changed, raw)):
+                with self.assertRaises(AssertionError):
+                    self.test_exact_inventory_extends_twenty_six_with_real_launcher()
 if __name__ == '__main__':
     unittest.main()

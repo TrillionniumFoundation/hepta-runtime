@@ -704,3 +704,96 @@ fn legacy_61325_original_proof_preserves_scope_and_installation_without_new_fiel
 		original_prepared
 	);
 }
+
+#[test]
+fn hia_retained_observation_rejects_new_protocol_fields_for_old_owner() {
+	let temp = tempfile::tempdir().unwrap();
+	let (_, owner) = fixture(temp.path(), "original protocol observation");
+	let original = serde_json::to_value(&owner).unwrap();
+	assert!(original.get("execution_protocol").is_none());
+	let accepted = json!({"job": {"id": owner.job_id.clone()}});
+	bind_frozen_observation(&owner, &accepted).unwrap();
+
+	let legacy = serde_json::to_value(
+		crate::mcp::runtime::hia_release_selection::connected::first_admission(None)
+			.unwrap()
+			.unwrap(),
+	)
+	.unwrap();
+	let native = serde_json::to_value(
+		crate::mcp::runtime::hia_native_read_sources::connected::first_admission(None)
+			.unwrap()
+			.unwrap(),
+	)
+	.unwrap();
+	for (field, value) in [
+		("hia_worker_execution_protocol", Value::Null),
+		("hia_native_read_execution_protocol", Value::Null),
+		("hia_worker_execution_protocol", legacy),
+		("hia_native_read_execution_protocol", native),
+	] {
+		let mut changed = accepted.clone();
+		changed["job"][field] = value;
+		assert!(
+			bind_frozen_observation(&owner, &changed).is_err(),
+			"{field}"
+		);
+	}
+	for malformed in [Value::Null, json!([]), json!(false)] {
+		assert!(
+			crate::mcp::runtime::hia_release_binding::validate_observed_execution_protocols(
+				&owner, &malformed
+			)
+			.is_err()
+		);
+	}
+	let mut wrong_job = accepted;
+	wrong_job["job"]["id"] = json!("different-original-job");
+	assert!(bind_frozen_observation(&owner, &wrong_job).is_err());
+	assert_eq!(serde_json::to_value(&owner).unwrap(), original);
+}
+
+#[test]
+fn hia_selected_legacy_observation_requires_exact_protocol_and_no_native_route() {
+	let mut owner = crate::mcp::runtime::hia_release_ledger::tests::owner();
+	owner.execution_protocol =
+		crate::mcp::runtime::hia_release_selection::connected::first_admission(None).unwrap();
+	assert!(owner.execution_protocol.is_some());
+	owner.validate().unwrap();
+	let original = serde_json::to_value(&owner).unwrap();
+	let protocol = serde_json::to_value(owner.execution_protocol.as_ref().unwrap()).unwrap();
+	let accepted = json!({"job": {
+		"id": owner.job_id.clone(),
+		"hia_worker_execution_protocol": protocol
+	}});
+	bind_frozen_observation(&owner, &accepted).unwrap();
+
+	let mut missing = accepted.clone();
+	missing["job"]
+		.as_object_mut()
+		.unwrap()
+		.remove("hia_worker_execution_protocol");
+	assert!(bind_frozen_observation(&owner, &missing).is_err());
+	let mut null = accepted.clone();
+	null["job"]["hia_worker_execution_protocol"] = Value::Null;
+	assert!(bind_frozen_observation(&owner, &null).is_err());
+	let mut tampered = accepted.clone();
+	tampered["job"]["hia_worker_execution_protocol"]["source_sha256"] = json!("0".repeat(64));
+	assert!(bind_frozen_observation(&owner, &tampered).is_err());
+
+	let native = serde_json::to_value(
+		crate::mcp::runtime::hia_native_read_sources::connected::first_admission(None)
+			.unwrap()
+			.unwrap(),
+	)
+	.unwrap();
+	for other in [Value::Null, native.clone()] {
+		let mut mixed = accepted.clone();
+		mixed["job"]["hia_native_read_execution_protocol"] = other;
+		assert!(bind_frozen_observation(&owner, &mixed).is_err());
+	}
+	let mut switched = missing;
+	switched["job"]["hia_native_read_execution_protocol"] = native;
+	assert!(bind_frozen_observation(&owner, &switched).is_err());
+	assert_eq!(serde_json::to_value(&owner).unwrap(), original);
+}

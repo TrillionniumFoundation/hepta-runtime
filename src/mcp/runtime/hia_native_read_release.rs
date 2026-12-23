@@ -98,6 +98,12 @@ pub(crate) struct NativeReadOwner {
 	pub terminal: Option<TerminalCapture>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub manager_scope: Option<ManagerScope>,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "crate::mcp::hia_native_read_contract::present_option"
+	)]
+	pub execution_protocol: Option<super::hia_native_read_sources::connected::Selection>,
 	pub ledger: LedgerCapture,
 }
 
@@ -215,6 +221,12 @@ impl NativeReadOwner {
 		{
 			bail!("native Read manager scope differs from its frozen terminal selection");
 		}
+		if let Some(protocol) = &self.execution_protocol {
+			protocol.validate()?;
+			if self.manager_scope.is_some() {
+				bail!("NativeRead connected execution has no manager-scope qualification");
+			}
+		}
 		Ok(())
 	}
 
@@ -305,6 +317,11 @@ impl OriginalReleaseOwner for NativeReadOwner {
 	}
 	fn manager_scope(&self) -> Option<ManagerScope> {
 		self.manager_scope
+	}
+	fn native_read_execution_protocol(
+		&self,
+	) -> Option<&super::hia_native_read_sources::connected::Selection> {
+		self.execution_protocol.as_ref()
 	}
 	fn observe_current_authority(&self, config: &RuntimeConfig) -> Result<()> {
 		self.observe_retained(&self.tool, &self.transport_arguments, config)?;
@@ -437,6 +454,7 @@ pub(crate) struct SelectedNativeRead {
 	pub capture: NativeReadCapture,
 	pub ledger: LedgerCapture,
 	pub terminal: Option<TerminalCapture>,
+	pub execution_protocol: Option<super::hia_native_read_sources::connected::Selection>,
 }
 
 pub(crate) async fn select(config: &RuntimeConfig) -> Result<SelectedNativeRead> {
@@ -529,12 +547,15 @@ pub(crate) async fn select(config: &RuntimeConfig) -> Result<SelectedNativeRead>
 		profile_json: String::from_utf8(canonical(&serde_json::to_value(profile)?)?)?,
 		entry_json: String::from_utf8(canonical(&serde_json::to_value(entry)?)?)?,
 	};
+	let execution_protocol =
+		super::hia_native_read_sources::connected::first_admission(terminal.as_ref())?;
 	Ok(SelectedNativeRead {
 		subject,
 		profile: profile.clone(),
 		capture,
 		ledger,
 		terminal,
+		execution_protocol,
 	})
 }
 
@@ -542,6 +563,7 @@ pub(crate) async fn select(config: &RuntimeConfig) -> Result<SelectedNativeRead>
 pub(crate) struct NativeReadAdmission {
 	pub lock: Arc<OwnerLock>,
 	pub terminal: Option<TerminalCapture>,
+	pub execution_protocol: Option<super::hia_native_read_sources::connected::Selection>,
 	pub prepared: PreparedNativeRead,
 	pub capture: NativeReadCapture,
 	pub ledger: LedgerCapture,
@@ -571,6 +593,7 @@ impl NativeReadAdmission {
 			capture: self.capture.clone(),
 			ledger: self.ledger.clone(),
 			terminal: self.terminal.clone(),
+			execution_protocol: self.execution_protocol.clone(),
 			manager_scope: self
 				.terminal
 				.as_ref()

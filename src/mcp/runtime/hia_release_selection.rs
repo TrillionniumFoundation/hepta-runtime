@@ -56,8 +56,9 @@ fn launch_source_transport(
 ) -> Result<String> {
 	match (version, legacy_connected) {
 		(ReleaseVersion::LegacyV1, false) => Ok(complete),
-		(ReleaseVersion::LegacyV1, true) | (ReleaseVersion::NativeReadV2, false) => {
-			connected::launch_transport(&complete)
+		(ReleaseVersion::LegacyV1, true) => connected::launch_transport(&complete),
+		(ReleaseVersion::NativeReadV2, false) => {
+			super::hia_native_read_sources::launch_transport(&complete)
 		}
 		(ReleaseVersion::NativeReadV2, true) => {
 			bail!("native Read cannot select the Legacy connected execution protocol")
@@ -70,6 +71,15 @@ impl SelectedAdmission {
 		match self {
 			Self::Legacy(owner) => owner.execution_protocol.as_ref(),
 			Self::NativeRead(_) => None,
+		}
+	}
+
+	pub(crate) fn native_execution_protocol(
+		&self,
+	) -> Option<&super::hia_native_read_sources::connected::Selection> {
+		match self {
+			Self::Legacy(_) => None,
+			Self::NativeRead(owner) => owner.execution_protocol.as_ref(),
 		}
 	}
 
@@ -152,6 +162,10 @@ impl SelectedAdmission {
 			Self::NativeRead(admission) => {
 				request["hia_worker_release"] = serde_json::to_value(&admission.capture)?;
 				let owner = admission.frozen(job_id)?;
+				if let Some(protocol) = &owner.execution_protocol {
+					protocol.validate()?;
+					request["hia_native_read_exec_protocol"] = serde_json::to_value(protocol)?;
+				}
 				add_terminal(&owner, &admission.lock, request, job_dir, unit)
 			}
 		}
@@ -164,6 +178,13 @@ impl SelectedAdmission {
 		if let Some(protocol) = connected_selection {
 			protocol.validate()?;
 		}
+		let native_selection = self.native_execution_protocol();
+		if let Some(protocol) = native_selection {
+			protocol.validate()?;
+			if self.manager_scope().is_some() {
+				bail!("NativeRead connected execution has no manager-scope qualification");
+			}
+		}
 		let (entry, start) = match self.version() {
 			ReleaseVersion::LegacyV1 if connected_selection.is_some() => {
 				connected::launch_sources(original_start)?
@@ -172,6 +193,9 @@ impl SelectedAdmission {
 				include_str!("hia_worker_entry.py").to_owned(),
 				original_start.to_owned(),
 			),
+			ReleaseVersion::NativeReadV2 if native_selection.is_some() => {
+				super::hia_native_read_sources::connected::launch_sources(original_start)?
+			}
 			ReleaseVersion::NativeReadV2 => (
 				super::hia_native_read_sources::entry_bundle()?,
 				super::hia_native_read_sources::start_code(original_start)?,

@@ -175,8 +175,8 @@ class LauncherWordIoSourceTests(unittest.TestCase):
         from hia_native_worker_read_declared_v1 import build_word_launcher as build
         self.assertEqual(build.PROFILE, 'declared-retained-read-word-io-development-v1')
         self.assertEqual(build.SCHEMA, 'hepta.hia.declared-word-io-launcher-development.v1')
-        self.assertEqual(build.current.CORE, {'commit': 'b0a7ad3ff2c01f1f68e4b03461c470bca355343b', 'tree': 'faeef7be357e82266abcccf92058d463ad46eb5e'})
-        self.assertEqual(build.current.CATALOG, {'bytes': 451842, 'sha256': '6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b'})
+        self.assertEqual(build.current.CORE, _package_context.current().core)
+        self.assertEqual(build.current.CATALOG, {key: _package_context.current().core_rows['docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'][key] for key in ('bytes', 'sha256')})
         manifest, _ = build.current.load_manifest()
         wrong = copy.deepcopy(manifest)
         wrong['core'] = {'commit': 'a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c', 'tree': 'ce84bd82f60f6a23f3293aab6b4a26fd79648555'}
@@ -189,5 +189,21 @@ class LauncherWordIoSourceTests(unittest.TestCase):
         for module in (build.original, build.capsule, build.current, build.author):
             self.assertIn('hia_native_worker_read_declared_v1', module.__name__)
         self.assertEqual(build.author.PROFILE, build.PROFILE)
+
+    def test_current_pair_oracle_rejects_foreign_core_tree_and_catalog(self):
+        from hia_native_worker_read_declared_v1 import build_word_launcher as build
+        self.test_current_profile_is_explicit_and_legacy_identity_is_refused()
+        for field in ('commit', 'tree'):
+            changed = copy.deepcopy(build.current.CORE)
+            changed[field] = '0' * 40
+            with self.subTest(core_field=field), mock.patch.object(build.current, 'CORE', changed):
+                with self.assertRaises(AssertionError):
+                    self.test_current_profile_is_explicit_and_legacy_identity_is_refused()
+        for field in ('bytes', 'sha256'):
+            changed = copy.deepcopy(build.current.CATALOG)
+            changed[field] = changed[field] + 1 if field == 'bytes' else '0' * 64
+            with self.subTest(catalog_field=field), mock.patch.object(build.current, 'CATALOG', changed):
+                with self.assertRaises(AssertionError):
+                    self.test_current_profile_is_explicit_and_legacy_identity_is_refused()
 if __name__ == '__main__':
     unittest.main()

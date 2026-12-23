@@ -57,6 +57,7 @@ fn record(id: &str, key: &str) -> JobRecord {
 		launch_state: "launched".to_owned(),
 		launch_error: None,
 		hia_worker_execution_protocol: None,
+		hia_native_read_execution_protocol: None,
 	}
 }
 

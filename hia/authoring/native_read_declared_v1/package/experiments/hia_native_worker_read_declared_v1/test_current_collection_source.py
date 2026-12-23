@@ -22,7 +22,7 @@ class CurrentCollectionSourceTests(unittest.TestCase):
         self.assertTrue(data['passed'] and data['source_after'])
         self.assertEqual(data['core'], build.current.CORE)
         self.assertEqual(data['catalog'], build.current.CATALOG)
-        self.assertEqual(data['complete_core_source_files'], 4765)
+        self.assertEqual(data['complete_core_source_files'], len(_package_context.current().core_rows))
         self.assertEqual(data['core'], build.current.CORE)
         self.assertEqual(data['original_driver'], build.ORIGINAL_DRIVER)
         self.assertIs(data['historical_results_transferred'], False)

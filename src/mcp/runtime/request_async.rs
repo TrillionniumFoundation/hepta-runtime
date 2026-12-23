@@ -295,7 +295,7 @@ fn private_file(file: &File) -> Result<()> {
 	}
 	Ok(())
 }
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 fn root_handle(root: &Path) -> Result<File> {
 	let raw = root
 		.to_str()
@@ -308,6 +308,74 @@ fn root_handle(root: &Path) -> Result<File> {
 		base = open_at(&base, component, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
 	}
 	Ok(base)
+}
+
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+fn android_root_handle(root: &Path) -> Result<File> {
+	use std::os::fd::FromRawFd;
+	let raw = root
+		.to_str()
+		.ok_or_else(|| anyhow!("private async root unavailable"))?;
+	if !root.is_absolute() || raw.split('/').any(|part| part == "." || part == "..") {
+		bail!("private async root unavailable");
+	}
+	let mut components = raw.split('/').filter(|part| !part.is_empty()).peekable();
+	// Ancestors need search permission; the final directory still needs read access.
+	let flags = if components.peek().is_some() {
+		libc::O_PATH
+	} else {
+		libc::O_RDONLY
+	};
+	let slash = std::ffi::CString::new("/")?;
+	let descriptor = unsafe {
+		libc::open(
+			slash.as_ptr(),
+			flags | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+		)
+	};
+	if descriptor < 0 {
+		return Err(std::io::Error::last_os_error().into());
+	}
+	let mut base = unsafe { File::from_raw_fd(descriptor) };
+	while let Some(component) = components.next() {
+		let flags = if components.peek().is_some() {
+			libc::O_PATH
+		} else {
+			libc::O_RDONLY
+		};
+		base = open_at(&base, component, flags | libc::O_DIRECTORY, 0)?;
+	}
+	Ok(base)
+}
+
+#[cfg(target_os = "android")]
+fn root_handle(root: &Path) -> Result<File> {
+	android_root_handle(root)
+}
+
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+fn rename_without_replacement(
+	directory: &File,
+	pending_name: &std::ffi::CStr,
+	final_name: &std::ffi::CStr,
+) -> std::io::Result<()> {
+	use std::os::fd::AsRawFd;
+	let result = unsafe {
+		libc::syscall(
+			libc::SYS_renameat2,
+			directory.as_raw_fd(),
+			pending_name.as_ptr(),
+			directory.as_raw_fd(),
+			final_name.as_ptr(),
+			libc::RENAME_NOREPLACE,
+		)
+	};
+	if result == 0 {
+		Ok(())
+	} else {
+		// Preserve refusal on ENOSYS/EACCES; no link, overwrite, or copy fallback.
+		Err(std::io::Error::last_os_error())
+	}
 }
 #[cfg(unix)]
 fn root_at(root: &Path) -> Result<File> {
@@ -363,20 +431,25 @@ fn publish<T: Serialize>(dir: &File, name: &str, value: &T) -> Result<()> {
 		f.sync_all()?;
 		let from = std::ffi::CString::new(temporary.as_str())?;
 		let to = std::ffi::CString::new(name)?;
-		if unsafe {
-			libc::linkat(
-				dir.as_raw_fd(),
-				from.as_ptr(),
-				dir.as_raw_fd(),
-				to.as_ptr(),
-				0,
-			)
-		} < 0
+		#[cfg(target_os = "android")]
+		rename_without_replacement(dir, &from, &to)?;
+		#[cfg(not(target_os = "android"))]
 		{
-			return Err(std::io::Error::last_os_error().into());
-		}
-		if unsafe { libc::unlinkat(dir.as_raw_fd(), from.as_ptr(), 0) } < 0 {
-			return Err(std::io::Error::last_os_error().into());
+			if unsafe {
+				libc::linkat(
+					dir.as_raw_fd(),
+					from.as_ptr(),
+					dir.as_raw_fd(),
+					to.as_ptr(),
+					0,
+				)
+			} < 0
+			{
+				return Err(std::io::Error::last_os_error().into());
+			}
+			if unsafe { libc::unlinkat(dir.as_raw_fd(), from.as_ptr(), 0) } < 0 {
+				return Err(std::io::Error::last_os_error().into());
+			}
 		}
 		dir.sync_all()?;
 		Ok(())

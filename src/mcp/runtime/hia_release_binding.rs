@@ -4,7 +4,7 @@
 //! Shared original-owner bindings for explicit v1 and native Read v2 records.
 //! Version selection comes from a closed retained owner, never a public tool field.
 
-use anyhow::{Context, Result};
+use anyhow::{bail, Context, Result};
 use serde::{de::DeserializeOwned, Serialize};
 
 use super::hia_release_ledger::{HelperConfig, LedgerCapture};
@@ -41,6 +41,18 @@ pub(crate) trait OriginalReleaseOwner:
 		terminal: bool,
 	) -> Result<()>;
 
+	fn legacy_execution_protocol(
+		&self,
+	) -> Option<&super::hia_release_selection::connected::Selection> {
+		None
+	}
+
+	fn native_read_execution_protocol(
+		&self,
+	) -> Option<&super::hia_native_read_sources::connected::Selection> {
+		None
+	}
+
 	fn evidence_domain(&self) -> Result<Option<crate::mcp::hia_native_read_contract::Digest>> {
 		Ok(None)
 	}
@@ -67,9 +79,41 @@ pub(crate) trait OriginalReleaseOwner:
 	}
 }
 
+/// Check the execution route retained by the original owner before consuming
+/// an observed domain result or its terminal lease. Omitted fields preserve
+/// old owners; explicit null or a descriptor from the other route is refused.
+pub(crate) fn validate_observed_execution_protocols<O: OriginalReleaseOwner>(
+	owner: &O,
+	job: &serde_json::Value,
+) -> Result<()> {
+	let job = job
+		.as_object()
+		.context("original native job observation is not an object")?;
+	let legacy = owner
+		.legacy_execution_protocol()
+		.map(serde_json::to_value)
+		.transpose()?;
+	let native = owner
+		.native_read_execution_protocol()
+		.map(serde_json::to_value)
+		.transpose()?;
+	if (legacy.is_some() && native.is_some())
+		|| job.get("hia_worker_execution_protocol") != legacy.as_ref()
+		|| job.get("hia_native_read_execution_protocol") != native.as_ref()
+	{
+		bail!("observed execution protocol differs from the complete original owner");
+	}
+	Ok(())
+}
+
 impl OriginalReleaseOwner for FrozenOwner {
 	fn version(&self) -> ReleaseVersion {
 		ReleaseVersion::LegacyV1
+	}
+	fn legacy_execution_protocol(
+		&self,
+	) -> Option<&super::hia_release_selection::connected::Selection> {
+		self.execution_protocol.as_ref()
 	}
 	fn validate_current(&self) -> Result<()> {
 		self.validate()

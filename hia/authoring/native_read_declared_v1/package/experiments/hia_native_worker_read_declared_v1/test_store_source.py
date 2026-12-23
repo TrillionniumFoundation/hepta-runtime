@@ -21,7 +21,7 @@ class DeclaredCoreStoreSourceControls(unittest.TestCase):
         self.assertTrue(report['passed'] and report['source_after'])
         self.assertEqual(report['core'], build.current.CORE)
         self.assertEqual(report['catalog'], build.current.CATALOG)
-        self.assertEqual(report['complete_core_source_files'], 4765)
+        self.assertEqual(report['complete_core_source_files'], len(_package_context.current().core_rows))
         self.assertEqual(report['native_target_entries'], 0)
         self.assertEqual(report['entry_modules'], list(build.ENTRY_MODULES))
         self.assertEqual(set(report['original_function_asts']), set(build.ORIGINAL_FUNCTIONS))

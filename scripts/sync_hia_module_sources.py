@@ -52,7 +52,7 @@ COUNT_ROW_KEYS = frozenset((
     "current_native_core_build_source_count_contract",
     "current_native_core_build_arguments",
 ))
-# This is the reviewed v1/v2 declaration vocabulary, not installation evidence.
+# This is the reviewed v1/v2/v3 declaration vocabulary, not installation evidence.
 # The complete original Core registry remains independently source-pinned.
 REVIEWED_COUNT_DECLARATIONS = json.loads(r'''{
   "native_core_source_count_contracts": [
@@ -86,12 +86,31 @@ REVIEWED_COUNT_DECLARATIONS = json.loads(r'''{
       "schema": "hepta.audit.native-core-source-count.v2",
       "selection": "module-and-cold-source-domains-v2",
       "source_declaration_is_qualification": false
+    },
+    {
+      "cold_bound": "complete_capture_files_and_single_source_map_bytes",
+      "cold_membership": "same_validated_selfhost_source_identity",
+      "complete_capture_maximum_files": 4096,
+      "complete_cold_capture_required": true,
+      "generated_contract_files": 1,
+      "generated_contract_included_in_complete_capture_count": true,
+      "generated_contract_outside_cold_member_set": true,
+      "generated_contract_path": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "maximum_manifest_bytes": 65536,
+      "maximum_source_file_bytes": 4194304,
+      "maximum_source_map_bytes": 1048576,
+      "module_and_cold_overlap": "exact_current_module_members_in_complete_capture",
+      "module_maximum_files": 2048,
+      "module_membership": "current_module_source_paths",
+      "schema": "hepta.audit.native-core-source-count.v3",
+      "selection": "module-and-cold-source-domains-v3",
+      "source_declaration_is_qualification": false
     }
   ],
-  "current_native_core_build_source_count_contract": "module-and-cold-source-domains-v2",
+  "current_native_core_build_source_count_contract": "module-and-cold-source-domains-v3",
   "current_native_core_build_arguments": [
     "--source-count-contract",
-    "module-and-cold-source-domains-v2"
+    "module-and-cold-source-domains-v3"
   ]
 }''')
 

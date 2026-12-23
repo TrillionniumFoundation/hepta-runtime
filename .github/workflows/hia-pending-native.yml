@@ -81,6 +81,7 @@ jobs:
           /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v
           /usr/bin/python3 -B scripts/sync_hia_catalog.py --check
           /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
+          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v
 
       - name: Current HIA source registration consistency
         run: |

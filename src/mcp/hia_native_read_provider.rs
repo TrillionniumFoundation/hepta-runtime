@@ -60,6 +60,7 @@ fn observation_failure(
 
 fn bind_observation(owner: &NativeReadOwner, raw: &Value) -> Result<()> {
 	let record = &raw["job"];
+	super::runtime::hia_release_binding::validate_observed_execution_protocols(owner, record)?;
 	if record["id"] != owner.job_id
 		|| record["host"] != owner.prepared.params.host
 		|| record["idempotency_key"].as_str() != owner.prepared.params.idempotency_key.as_deref()
@@ -219,6 +220,7 @@ pub(super) async fn execute(tool: &str, arguments: Value, config: &RuntimeConfig
 	let admission = Arc::new(NativeReadAdmission {
 		lock: lock.clone(),
 		terminal: selected.terminal,
+		execution_protocol: selected.execution_protocol,
 		capture: selected.capture,
 		ledger: selected.ledger,
 		authority: Authority::capture_for(config, &profile.host, &profile.state_root)?,
