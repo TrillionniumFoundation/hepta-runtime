@@ -173,11 +173,42 @@ class ProtocolControls(unittest.TestCase):
         partial = M.wire(list_response())[:37]
         self.write_replies(initial, partial, raw=True)
         self.launch()
-        # This child waits for stdin EOF after a partial line; use the actual deadline.
-        with self.assertRaises(TimeoutError):
-            M.exchange_catalog(self.child, self.output, M.Deadline(0.05), self.report)
-        self.assertTrue((self.output.path / "protocol.stdout").read_bytes().endswith(partial))
+        # Bound startup by the ordinary inert exchange limit. Start the short
+        # missing-newline interval only after the real partial bytes arrived.
+        deadline = M.Deadline(2.0)
+        append = M.Stream.append
+        received = []
+
+        def retain_then_limit_wait(stream, raw):
+            append(stream, raw)
+            if stream.name == "protocol.stdout" and bytes(stream.raw) == initial + partial:
+                received.append(bytes(stream.raw))
+                deadline.end = min(deadline.end, time.monotonic() + 0.05)
+
+        with mock.patch.object(M.Stream, "append", retain_then_limit_wait), \
+                self.assertRaisesRegex(TimeoutError, "fixed private catalog observation budget exhausted"):
+            M.exchange_catalog(self.child, self.output, deadline, self.report)
+        self.assertEqual(received, [initial + partial])
+        self.assertEqual((self.output.path / "protocol.stdout").read_bytes(), initial + partial)
         self.assertFalse((self.output.path / "catalog.response.json").exists())
+
+    def test_partial_reply_retention_allows_bounded_child_startup_delay(self):
+        marker = "first = json.loads(sys.stdin.buffer.readline())"
+        self.assertEqual(INERT.count(marker), 1)
+        delayed = INERT.replace(marker, "time.sleep(0.1)\n" + marker)
+        with mock.patch.dict(globals(), INERT=delayed):
+            self.test_truncated_catalog_keeps_received_partial_bytes()
+
+    def test_timeout_before_reply_does_not_invent_received_bytes(self):
+        self.launch()
+        deadline = M.Deadline(0.0)
+        with self.assertRaisesRegex(TimeoutError, "fixed private catalog observation budget exhausted"):
+            M.exchange_catalog(self.child, self.output, deadline, self.report)
+        self.assertEqual((self.output.path / "protocol.stdout").read_bytes(), b"")
+        self.assertFalse((self.output.path / "catalog.response.json").exists())
+        self.assertEqual(self.report["streams"]["stdout"]["bytes"], 0)
+        self.assertEqual(self.report["streams"]["stdout"]["bytes_seen"], 0)
+        self.assertEqual(self.report["protocol"]["requested_methods"], [])
 
     def test_early_process_exit_is_not_a_complete_observation(self):
         with self.assertRaises((ValueError, BrokenPipeError)):

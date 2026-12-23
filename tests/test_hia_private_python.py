@@ -272,6 +272,286 @@ class PrefixControls(PrefixFixture, unittest.TestCase):
             prepare.inventory(self.source, deadline)
 
 
+class CopySubphaseControls(PrefixFixture, unittest.TestCase):
+    NAMES = ["source_inventory_and_copy", "private_inventory_readback", "compare_copy",
+             "source_inventory_revalidation", "compare_source_inventory"]
+
+    def test_subphase_clock_keeps_original_aggregate_failure_and_unknown_counts(self):
+        with mock.patch.object(prepare.time, "monotonic", side_effect=[100., 101., 102., 104., 105., 106., 109.]):
+            deadline = prepare.Deadline()
+            observer = deadline.observation
+            observer.phase("copy_and_select_private_prefix")
+            with observer.copy_subphase("read"):
+                pass
+            try:
+                with observer.copy_subphase("compare"):
+                    raise ValueError("ORIGINAL_REFUSAL")
+            except ValueError as error:
+                observer.fail(error)
+        value = observer.snapshot()
+        self.assertEqual(value["schema"], "hepta.runtime.private-python-preparation-observation.v1")
+        self.assertEqual(value["origin"], "Deadline.started")
+        self.assertEqual(value["deadline_started_monotonic"], 100.)
+        self.assertEqual(value["phases"], [{"name": "copy_and_select_private_prefix", "status": "failed",
+            "started_seconds": 1., "ended_seconds": 9., "elapsed_seconds": 8.}])
+        self.assertEqual(value["failure"], {"phase": "copy_and_select_private_prefix", "at_seconds": 9.,
+            "type": "ValueError", "message": "ORIGINAL_REFUSAL"})
+        self.assertEqual(value["copy_subphases"], [
+            {"name": "read", "parent_phase": "copy_and_select_private_prefix", "status": "completed",
+             "started_seconds": 2., "ended_seconds": 4., "elapsed_seconds": 2., "error": None},
+            {"name": "compare", "parent_phase": "copy_and_select_private_prefix", "status": "failed",
+             "started_seconds": 5., "ended_seconds": 6., "elapsed_seconds": 1.,
+             "error": {"type": "ValueError", "message": "ORIGINAL_REFUSAL"}},
+        ])
+        self.assertTrue(all(count is None for count in value["counts"].values()))
+        self.assertTrue(value["unknown_counts_are_null"])
+        self.assertTrue(value["incomplete_item_effect_is_not_inferred"])
+        self.assertFalse(value["qualification_granted"])
+        value["copy_subphases"][0]["name"] = "CALLER_MUTATION"
+        value["copy_subphases"][1]["error"]["message"] = "CALLER_MUTATION"
+        self.assertEqual(observer.snapshot()["copy_subphases"][0]["name"], "read")
+        self.assertEqual(observer.snapshot()["copy_subphases"][1]["error"]["message"], "ORIGINAL_REFUSAL")
+
+    def test_real_copy_records_three_independent_reads_and_two_comparisons_in_order(self):
+        deadline = prepare.Deadline()
+        deadline.observation.phase("copy_and_select_private_prefix")
+        real_inventory, real_read = prepare.inventory, prepare.read_regular
+        calls, reads, current = [], [], None
+
+        def inventory(root, actual, **kwargs):
+            nonlocal current
+            current = len(calls)
+            calls.append((Path(root), actual, kwargs))
+            return real_inventory(root, actual, **kwargs)
+
+        def read(*args, **kwargs):
+            result = real_read(*args, **kwargs)
+            reads.append((current, args[1], result["bytes"], result["sha256"]))
+            return result
+
+        with mock.patch.object(prepare, "inventory", side_effect=inventory), \
+                mock.patch.object(prepare, "read_regular", side_effect=read):
+            old, new = prepare.copy_prefix(self.source, self.destination, deadline)
+        deadline.observation.phase("source_probe")
+        self.assertEqual([(root, kwargs) for root, _, kwargs in calls], [
+            (self.source, {"copy_to": self.destination}),
+            (self.destination, {"protected": True}), (self.source, {})])
+        self.assertTrue(all(actual is deadline for _, actual, _ in calls))
+        expected = sorted((Path(name).name, row["bytes"], row["sha256"])
+                          for name, row in old.items() if row["kind"] == "file")
+        self.assertEqual(len(expected), 3)
+        for index in range(3):
+            self.assertEqual(sorted(row[1:] for row in reads if row[0] == index), expected)
+        prepare.compare_copy(old, new)
+        value = deadline.observation.snapshot()
+        self.assertEqual([row["name"] for row in value["copy_subphases"]], self.NAMES)
+        aggregate = value["phases"][0]
+        self.assertEqual(aggregate["name"], "copy_and_select_private_prefix")
+        self.assertEqual(aggregate["status"], "completed")
+        previous = aggregate["started_seconds"]
+        for row in value["copy_subphases"]:
+            self.assertEqual(row["parent_phase"], aggregate["name"])
+            self.assertEqual(row["status"], "completed")
+            self.assertIsNone(row["error"])
+            self.assertGreaterEqual(row["started_seconds"], previous)
+            self.assertGreaterEqual(row["ended_seconds"], row["started_seconds"])
+            self.assertLessEqual(row["ended_seconds"], aggregate["ended_seconds"])
+            self.assertAlmostEqual(row["elapsed_seconds"], row["ended_seconds"] - row["started_seconds"])
+            previous = row["ended_seconds"]
+        self.assertTrue(all(count is None for count in value["counts"].values()))
+
+    def test_each_inventory_failure_retains_effects_and_original_aggregate_refusal(self):
+        real_inventory = prepare.inventory
+        for failed_index, final_name in enumerate((self.NAMES[0], self.NAMES[1], self.NAMES[3])):
+            with self.subTest(failed_index=failed_index):
+                destination = self.root / ("failed-inventory-" + str(failed_index))
+                deadline = prepare.Deadline()
+                deadline.observation.phase("copy_and_select_private_prefix")
+                failure = TimeoutError("ORIGINAL_INVENTORY_FAILURE")
+                calls = []
+
+                def inventory(*args, **kwargs):
+                    calls.append((args, kwargs))
+                    result = real_inventory(*args, **kwargs)
+                    if len(calls) - 1 == failed_index:
+                        raise failure
+                    return result
+
+                with mock.patch.object(prepare, "inventory", side_effect=inventory), \
+                        self.assertRaises(TimeoutError) as caught:
+                    try:
+                        prepare.copy_prefix(self.source, destination, deadline)
+                    except BaseException as error:
+                        deadline.observation.fail(error)
+                        raise
+                self.assertIs(caught.exception, failure)
+                self.assertEqual(len(calls), failed_index + 1)
+                self.assertTrue((destination / "bin/python3.14").is_file())
+                value = deadline.observation.snapshot()
+                self.assertEqual(value["copy_subphases"][-1]["name"], final_name)
+                self.assertEqual(value["copy_subphases"][-1]["status"], "failed")
+                self.assertEqual(value["copy_subphases"][-1]["error"],
+                                 {"type": "TimeoutError", "message": str(failure)})
+                self.assertEqual(value["failure"]["phase"], "copy_and_select_private_prefix")
+                self.assertEqual(value["failure"]["message"], str(failure))
+                self.assertTrue(all(count is None for count in value["counts"].values()))
+
+
+    def test_original_copy_comparison_refusal_stops_before_third_inventory(self):
+        real_inventory = prepare.inventory
+        deadline = prepare.Deadline()
+        deadline.observation.phase("copy_and_select_private_prefix")
+        calls = []
+
+        def inventory(*args, **kwargs):
+            calls.append((args, kwargs))
+            result = real_inventory(*args, **kwargs)
+            if kwargs.get("protected"):
+                result["bin/python3.14"]["sha256"] = "0" * 64
+            return result
+
+        with mock.patch.object(prepare, "inventory", side_effect=inventory), \
+                self.assertRaisesRegex(ValueError, "private prefix bytes differ"):
+            try:
+                prepare.copy_prefix(self.source, self.destination, deadline)
+            except BaseException as error:
+                deadline.observation.fail(error)
+                raise
+        self.assertEqual(len(calls), 2)
+        value = deadline.observation.snapshot()
+        self.assertEqual([row["name"] for row in value["copy_subphases"]], self.NAMES[:3])
+        self.assertEqual(value["copy_subphases"][-1]["status"], "failed")
+        self.assertEqual(value["copy_subphases"][-1]["error"]["message"], "private prefix bytes differ")
+        self.assertEqual(value["failure"]["phase"], "copy_and_select_private_prefix")
+        self.assertTrue(all(count is None for count in value["counts"].values()))
+
+    def test_original_final_source_equality_refusal_keeps_all_three_reads(self):
+        real_inventory = prepare.inventory
+        deadline = prepare.Deadline()
+        deadline.observation.phase("copy_and_select_private_prefix")
+        calls = []
+        path = self.source / "lib/python3.14/os.py"
+        original = path.read_bytes()
+
+        def inventory(*args, **kwargs):
+            calls.append((args, kwargs))
+            if len(calls) == 3:
+                path.write_bytes(original + b"# CHANGED INPUT\n")
+            return real_inventory(*args, **kwargs)
+
+        with mock.patch.object(prepare, "inventory", side_effect=inventory), \
+                self.assertRaisesRegex(ValueError, "source prefix changed during copying"):
+            try:
+                prepare.copy_prefix(self.source, self.destination, deadline)
+            except BaseException as error:
+                deadline.observation.fail(error)
+                raise
+        self.assertEqual(len(calls), 3)
+        value = deadline.observation.snapshot()
+        self.assertEqual([row["name"] for row in value["copy_subphases"]], self.NAMES)
+        self.assertEqual([row["status"] for row in value["copy_subphases"]], ["completed"] * 4 + ["failed"])
+        self.assertEqual(value["copy_subphases"][-1]["error"]["message"], "source prefix changed during copying")
+        self.assertEqual((self.destination / "lib/python3.14/os.py").read_bytes(), original)
+        self.assertNotEqual(path.read_bytes(), original)
+        self.assertTrue(all(count is None for count in value["counts"].values()))
+
+    def test_original_prepare_finally_retains_hold_and_failed_copy_subphase(self):
+        real_inventory, real_resolve = prepare.inventory, Path.resolve
+        output = self.root / "failed-copy-preparation"
+        failure = TimeoutError("COPY_OPERATION_COMPLETED_BEFORE_REFUSAL")
+
+        def source_executable(path, *args, **kwargs):
+            if path == Path("/proc/self/exe"):
+                return self.source / "bin/python3.14"
+            return real_resolve(path, *args, **kwargs)
+
+        def inventory(*args, **kwargs):
+            real_inventory(*args, **kwargs)
+            raise failure
+
+        with mock.patch.object(prepare.sys, "prefix", str(self.source)), \
+                mock.patch.object(prepare.sys, "base_prefix", str(self.source)), \
+                mock.patch.object(Path, "resolve", source_executable), \
+                mock.patch.object(prepare, "inventory", side_effect=inventory), \
+                mock.patch.object(prepare, "probe") as probe, \
+                mock.patch.object(prepare.subprocess, "run") as child, \
+                self.assertRaises(TimeoutError) as caught:
+            prepare.prepare(output)
+        self.assertIs(caught.exception, failure)
+        probe.assert_not_called()
+        child.assert_not_called()
+        report = json.loads((output / "preparation.json").read_bytes())
+        self.assertEqual(report["schema"], "hepta.runtime.private-python-preparation.v1")
+        self.assertEqual(report["status"], "HOLD")
+        self.assertEqual(report["budget_seconds"], 120)
+        self.assertEqual(report["error"], {"type": "TimeoutError", "message": str(failure)})
+        self.assertFalse(report["installed_MCP_verified"])
+        self.assertFalse(report["production_activated"])
+        value = report["observation"]
+        self.assertEqual(value["failure"]["phase"], "copy_and_select_private_prefix")
+        self.assertEqual(len(value["copy_subphases"]), 1)
+        self.assertEqual(value["copy_subphases"][0]["status"], "failed")
+        self.assertEqual(value["copy_subphases"][0]["name"], self.NAMES[0])
+        self.assertTrue(all(count is None for count in value["counts"].values()))
+        self.assertTrue((output / "prefix/bin/python3.14").is_file())
+        self.assertFalse((output / "source-inventory.json").exists())
+        self.assertFalse((output / "private-inventory.json").exists())
+
+
+    def test_legacy_deadline_and_foreign_observer_do_not_gain_a_new_protocol(self):
+        class LegacyDeadline:
+            def __init__(self):
+                self.original = prepare.Deadline()
+                self.calls = 0
+
+            def remaining(self):
+                self.calls += 1
+                return self.original.remaining()
+
+            @property
+            def observation(self):
+                raise AssertionError("legacy caller must not gain an observation lookup")
+
+        class ForeignObserver:
+            @property
+            def copy_subphase(self):
+                raise AssertionError("foreign observer must not gain a new method call")
+
+        legacy = LegacyDeadline()
+        old, new = prepare.copy_prefix(self.source, self.root / "legacy-private", legacy)
+        prepare.compare_copy(old, new)
+        self.assertGreater(legacy.calls, 0)
+        actual = prepare.Deadline()
+        actual.observation = ForeignObserver()
+        old_again, new_again = prepare.copy_prefix(self.source, self.root / "foreign-private", actual)
+        self.assertEqual(old, old_again)
+        prepare.compare_copy(old_again, new_again)
+
+    def test_copy_subphases_add_no_filesystem_observations_or_deadline_checks(self):
+        names = ("open", "close", "read", "write", "stat", "lstat", "fstat", "listdir",
+                 "fchmod", "utime", "mkdir", "readlink", "symlink", "fsync")
+        originals = {name: getattr(os, name) for name in names}
+        observations, returned = [], []
+        for enabled in (False, True):
+            deadline = prepare.Deadline()
+            if not enabled:
+                deadline.observation = object()
+            wrapped = {name: mock.Mock(wraps=original) for name, original in originals.items()}
+            with mock.patch.multiple(prepare.os, **wrapped), \
+                    mock.patch.object(deadline, "remaining", wraps=deadline.remaining) as remaining:
+                old, new = prepare.copy_prefix(self.source, self.root / ("private-" + str(enabled)), deadline)
+            prepare.compare_copy(old, new)
+            returned.append(old)
+            observations.append({**{name: call.call_count for name, call in wrapped.items()},
+                                 "remaining": remaining.call_count})
+            if enabled:
+                self.assertEqual(len(deadline.observation.snapshot()["copy_subphases"]), 5)
+        self.assertEqual(observations[0], observations[1])
+        self.assertEqual(returned[0], returned[1])
+        self.assertEqual(observations[0]["read"], 18)
+        self.assertGreater(observations[0]["remaining"], 0)
+
+
 class ParentControls(PrefixFixture, unittest.TestCase):
     def test_task_owned_parent_descriptor_retains_identity_across_its_own_child_creation(self):
         binding = prepare.DirectoryBinding(self.root)

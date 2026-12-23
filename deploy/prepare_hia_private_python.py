@@ -10,7 +10,7 @@ not an installed MCP qualification or permission to change a host.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
@@ -282,6 +282,7 @@ class PreparationObservation:
         self.phases = []
         self.active = None
         self.failure = None
+        self.copy_subphases = []
         self.counts = {
             "copied_items_completed": None,
             "mode_restriction_items_completed": None,
@@ -323,12 +324,39 @@ class PreparationObservation:
             }
             self._close(now, "failed")
 
+    @contextmanager
+    def copy_subphase(self, name):
+        """Observe one existing operation without closing the aggregate phase."""
+        if self.failure is not None:
+            yield
+            return
+        row = {"name": name,
+               "parent_phase": None if self.active is None else self.active["name"],
+               "status": "running", "started_seconds": time.monotonic() - self.started,
+               "ended_seconds": None, "elapsed_seconds": None, "error": None}
+        self.copy_subphases.append(row)
+        status, error = "running", None
+        try:
+            yield
+        except BaseException as exc:
+            status = "failed"
+            error = {"type": type(exc).__name__, "message": str(exc)}
+            raise
+        else:
+            status = "completed"
+        finally:
+            ended = time.monotonic() - self.started
+            row.update(status=status, ended_seconds=ended,
+                       elapsed_seconds=ended - row["started_seconds"], error=error)
+
     def snapshot(self):
         return {
             "schema": "hepta.runtime.private-python-preparation-observation.v1",
             "clock": "time.monotonic", "origin": "Deadline.started",
             "deadline_started_monotonic": self.started,
             "phases": [dict(row) for row in self.phases],
+            "copy_subphases": [{**row, "error": None if row["error"] is None else dict(row["error"])}
+                               for row in self.copy_subphases],
             "counts": dict(self.counts),
             "failure": None if self.failure is None else dict(self.failure),
             "unknown_counts_are_null": True,
@@ -712,10 +740,20 @@ def copy_prefix(source, destination, deadline):
     require(destination.parent.resolve(strict=True) == destination.parent
             and not destination.is_relative_to(source) and not source.is_relative_to(destination),
             "source and private prefix must be disjoint canonical directories")
-    source_rows = inventory(source, deadline, copy_to=destination)
-    destination_rows = inventory(destination, deadline, protected=True)
-    compare_copy(source_rows, destination_rows)
-    require(source_rows == inventory(source, deadline), "source prefix changed during copying")
+    # Legacy/custom deadline callers need only remaining(); do not invoke any
+    # new observer protocol on them or on a substituted observation object.
+    observation = deadline.observation if type(deadline) is Deadline else None
+    subphase = (observation.copy_subphase if type(observation) is PreparationObservation else nullcontext)
+    with subphase("source_inventory_and_copy"):
+        source_rows = inventory(source, deadline, copy_to=destination)
+    with subphase("private_inventory_readback"):
+        destination_rows = inventory(destination, deadline, protected=True)
+    with subphase("compare_copy"):
+        compare_copy(source_rows, destination_rows)
+    with subphase("source_inventory_revalidation"):
+        source_after = inventory(source, deadline)
+    with subphase("compare_source_inventory"):
+        require(source_rows == source_after, "source prefix changed during copying")
     return source_rows, destination_rows
 
 
