@@ -242,6 +242,7 @@ fn fixture() -> Fixture {
 		})
 		.collect();
 	let mut subject = NativeReadSubjectV2 {
+		evidence_domain: None,
 		schema: SUBJECT_SCHEMA.into(),
 		profile: NativeReadProfileKind::WordOperatorSnapshotV2,
 		selection_kind: "operator-pinned-native-read-v2".into(),
@@ -327,6 +328,7 @@ fn fixture() -> Fixture {
 		state_root: "/synthetic-fixture/private-state".into(),
 		artifact_roots: Vec::new(),
 		selection: NativeReadSelection {
+			evidence_domain: None,
 			profile: subject.profile,
 			subject: PinnedLocator {
 				path: "/synthetic-fixture/selection/subject.json".into(),

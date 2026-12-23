@@ -46,6 +46,79 @@ ROW_KEYS = FALSE_ROWS | frozenset((
     "requires_operator_manifest",
 ))
 
+COUNT_PROFILE = "module-built-classic-v9-native-core-object-development-v1"
+COUNT_ROW_KEYS = frozenset((
+    "native_core_source_count_contracts",
+    "current_native_core_build_source_count_contract",
+    "current_native_core_build_arguments",
+))
+# This is the reviewed v1/v2 declaration vocabulary, not installation evidence.
+# The complete original Core registry remains independently source-pinned.
+REVIEWED_COUNT_DECLARATIONS = json.loads(r'''{
+  "native_core_source_count_contracts": [
+    {
+      "cold_maximum_files": 2048,
+      "complete_cold_capture_required": true,
+      "generated_contract_files": 1,
+      "generated_contract_outside_cold_member_count": true,
+      "generated_contract_path": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "maximum_manifest_bytes": 65536,
+      "maximum_source_file_bytes": 4194304,
+      "maximum_source_map_bytes": 1048576,
+      "module_maximum_files": 2048,
+      "schema": "hepta.audit.native-core-source-count.v1",
+      "selection": "cold-source-members-v1",
+      "source_declaration_is_qualification": false
+    },
+    {
+      "cold_bound": "complete_single_source_map_bytes",
+      "cold_membership": "same_validated_selfhost_source_identity",
+      "complete_cold_capture_required": true,
+      "generated_contract_files": 1,
+      "generated_contract_outside_cold_member_set": true,
+      "generated_contract_path": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "maximum_manifest_bytes": 65536,
+      "maximum_source_file_bytes": 4194304,
+      "maximum_source_map_bytes": 1048576,
+      "module_and_cold_overlap": "exact_current_module_members_in_complete_capture",
+      "module_maximum_files": 2048,
+      "module_membership": "current_module_source_paths",
+      "schema": "hepta.audit.native-core-source-count.v2",
+      "selection": "module-and-cold-source-domains-v2",
+      "source_declaration_is_qualification": false
+    }
+  ],
+  "current_native_core_build_source_count_contract": "module-and-cold-source-domains-v2",
+  "current_native_core_build_arguments": [
+    "--source-count-contract",
+    "module-and-cold-source-domains-v2"
+  ]
+}''')
+
+
+def exact_json(value, expected):
+    if type(value) is not type(expected):
+        return False
+    if type(expected) is dict:
+        return set(value) == set(expected) and all(
+            exact_json(value[name], item) for name, item in expected.items())
+    if type(expected) is list:
+        return len(value) == len(expected) and all(
+            exact_json(item, selected) for item, selected in zip(value, expected))
+    return value == expected
+
+
+def validate_count_declarations(row, wire):
+    if wire == COUNT_PROFILE:
+        require(all(name in row for name in COUNT_ROW_KEYS)
+                and exact_json({name: row[name] for name in COUNT_ROW_KEYS},
+                               REVIEWED_COUNT_DECLARATIONS),
+                "native Core source-count declaration or explicit build selection differs")
+    else:
+        require(not (set(row) & COUNT_ROW_KEYS),
+                "native Core source-count declarations are not part of this selector")
+
+
 
 def value(raw):
     return json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
@@ -122,7 +195,7 @@ def validate_registry(raw, pair, release, profiles):
     for wire, row in zip(profiles, rows):
         core = "-native-core-" in wire or "-native-json-core-" in wire
         native_json = "-native-json-core-" in wire
-        require(type(row) is dict and set(row) == ROW_KEYS
+        require(type(row) is dict and set(row) == (ROW_KEYS | (COUNT_ROW_KEYS if wire == COUNT_PROFILE else frozenset()))
                 and row["profile"] == wire
                 and "module-built-" + str(row["key"]) + "-object-development-v1" == wire
                 and row["native_core_admission"] is core
@@ -134,6 +207,7 @@ def validate_registry(raw, pair, release, profiles):
                 and row["requires_operator_manifest"] is True
                 and type(row["available_in_current_source"]) is bool,
                 "module selector does not match its original declaration")
+        validate_count_declarations(row, wire)
         require(all(row[name] is False for name in FALSE_ROWS),
                 "source declaration cannot grant installation or execution qualification")
         for name, seen in zip(("producer_module", "producer_class", "scope_function"), producers):

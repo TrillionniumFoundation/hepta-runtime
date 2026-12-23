@@ -120,9 +120,9 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`cd85c33a962808363a094ab2e7e6b353e2db8b6d`](https://github.com/TrillionniumFoundation/Hepta/commit/cd85c33a962808363a094ab2e7e6b353e2db8b6d).
-Runtime embeds its exact 451,842-byte default catalog:
-`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`.
+[`b0a7ad3ff2c01f1f68e4b03461c470bca355343b`](https://github.com/TrillionniumFoundation/Hepta/commit/b0a7ad3ff2c01f1f68e4b03461c470bca355343b).
+Runtime embeds its exact 451,805-byte default catalog:
+`12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -134,6 +134,14 @@ ordinary MCP owners. Installed identity and recovery come from the actual
 selected installation. See [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
 
 ### Catalog behavior and retained observations
+
+The current `hia_candidate` description differs from the retained complete
+`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`
+catalog; all twelve input and output schemas remain unchanged by that revision.
+Runtime keeps the original 676 catalog bytes for complete original-owner
+observation. It does not use that retained view to admit a fresh request or
+change the C703 contract. The source controls reverse only the reviewed
+description change and compare the complete original catalog JSON.
 
 The current increment adds `module-workspace-json.v1` to the explicit Typed
 workspace import and describes its native graph, admitted Core, original wrapper,
@@ -1258,8 +1266,8 @@ observer. Every original catalog, source, owner, recovery and refusal check
 remains in that chain. Its record identifies both the dispatcher commit and
 the different Runtime commit actually built and invoked.
 
-The current source pair selects Core cd85c33a962808363a094ab2e7e6b353e2db8b6d
-and catalog 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
+The current source pair selects Core b0a7ad3ff2c01f1f68e4b03461c470bca355343b
+and catalog 12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd.
 The complete original Core language registry is retained in
 src/mcp/hia_core_language_registry.json. Its module_build_profiles declaration
 drives the five current module source capabilities reported by effective_config
@@ -1277,9 +1285,55 @@ Retained owner observation keeps its original catalogue and source bindings;
 a retained view cannot introduce a new module selection.
 
 The independent cc9 and d0be workflows retain their original source pairs and
-receipts. They do not qualify this new b90 pair. The current-module workflow
+receipts. They do not qualify this selected source pair. The current-module workflow
 must produce new matching generation, installation, Worker and MCP evidence.
 Likewise the explicit NativeRead installation and evidence domain for business
-Core826 remains a retained source domain. Pairing this Runtime with b90 does not
-relabel that installation or its helper-author/seed provenance as b90.
+Core826 remains a retained source domain. Pairing this Runtime with the current
+Core does not relabel that installation or its helper-author/seed provenance.
 
+For `classic-v9-native-core`, the original registry also carries the closed
+v1 and v2 source-count declarations. Its current build arguments explicitly
+select `--source-count-contract module-and-cold-source-domains-v2`. The module
+member bound remains 2048. The complete cold source domain and the separate
+generated support contract remain captured under the original source-map,
+manifest and per-file byte limits. Other profile rows do not acquire these
+fields. These are source declarations and grant no execution qualification.
+
+## Explicit NativeRead source domains
+
+NativeRead has its own `hia_native_read` configuration and cannot be selected
+together with `hia_worker`. The declared profile
+`linux-x86_64-native-read-word-declared-operator-snapshot-v2` requires an
+operator-pinned `selection.evidence_domain` locator with an absolute path and
+SHA-256. The original word snapshot profile keeps its existing closed source
+domains and refuses this additional field.
+
+The declaration is independent authority supplied by the operator. Subject
+bytes and the three installation, capsule and ordinary-Read reports must agree
+with its complete Core commit/tree, original snapshot, source count, six
+producer-source identities and closed report schemas/profiles. Rehashing a
+report or renaming its namespace cannot supply that authority. The retained
+owner stores the original captured declaration bytes and selected pin; later
+observation cannot replace them from the current mutable configuration.
+
+The declared authoring package lives under
+`hia/authoring/native_read_declared_v1/` in this Runtime repository. Its 58
+algorithm/template members and two fixed bootstrap modules have an explicit
+mapping to complete Runtime Git source rows. Their logical experiment prefix
+is relative to the package root, not the repository root. The independent
+official Core remains a separate complete source tree. Both bootstrap modules
+are checked against the caller-pinned Runtime rows and tree before the captured
+context source is compiled.
+
+The nine predecessor metadata slots are external phase inputs. A separate
+pinned manifest binds each phase to the same Core, Runtime and package mapping;
+generated outputs stay outside both source roots. Missing phase inputs, mixed
+source identities and changed original files are refused. This avoids embedding
+a future Runtime commit into its own source.
+
+The fixed helper entry uses its declared-domain mode and v3 configuration and
+ledger-helper messages. The original terminal proof/request/result wire remains
+v2, with the original owner, time, output, descriptor and cleanup requirements.
+These source contracts do not establish a new native installation, an ordinary
+Read/reopen result, a qualified release or whole-Worker replacement. Original
+c245 and Core826 observations retain their complete original source domains.

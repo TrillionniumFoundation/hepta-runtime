@@ -51,6 +51,23 @@ wholly native worker. See the integration guide for exact source, installation
 and qualification boundaries.
 
 
+## HIA rewrite coverage
+
+Run the current source audit from this repository:
+
+```sh
+python3 -B scripts/check_hia_rewrite_coverage.py
+python3 -B scripts/check_hia_rewrite_coverage.py --require-source-complete
+```
+
+The audit reads the production tool declarations, the complete retained native
+registration and its migration binding. It checks each direct HIA owner against
+its recorded source identity and includes newly added production tools in the
+remaining work. The second command returns 2 while source coverage is incomplete;
+invalid source identities return 1. Both CI lanes and the local qualification
+runner execute the source audit and its regressions. Native execution, installed
+routing and old-owner retirement retain their separate qualification gates.
+
 ## Concurrent execution
 
 Independent requests have no Hepta Runtime execution-count ceiling. SSH,

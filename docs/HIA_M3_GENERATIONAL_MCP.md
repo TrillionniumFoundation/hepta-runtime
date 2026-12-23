@@ -27,22 +27,26 @@ native Core admission controls, Worker objects and four separate MCP outcomes
 all remain required. The dispatcher records its own commit separately from
 the Runtime and Core it builds. This retained route has no inherited pass.
 
-The current default Core 82624c4070a947982595e49b49d1a428675f6dd0 has neither
-generational Worker CLI profile nor the M3 generation installation tools. Its
-default catalog is 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
-The independent cc9 catalog remains
-28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f.
-Retaining the explicit Runtime M3 selector does not make that route available
-under the current Core. The effective configuration reports the same closed
-module-profile support registry used by request admission: both M3 selections
-are unavailable because their current Core producers are missing. The fresh
-module-selection check refuses before that branch handles request arguments or
-observes a target. Earlier static host/path configuration checks remain in place.
-The registry records source support only, with no installation or target probe.
-A missing or mismatched selection must refuse; an old
-catalog's retained-owner view cannot admit a new M3 request. Integrating M3
-into the current Core/Runtime product pair remains an unqualified separate
-task requiring new matching source, installation and MCP evidence.
+The current default Core is selected by `config/hia-source-pair.json` and
+the matching `deploy/contracts/hia-release-pair.json`. Runtime captures the
+complete original Core language registry and checks its five module-profile
+declarations against the compiled selector domain. The same checked projection
+drives effective configuration and fresh administrator selection. Unknown,
+missing or changed declarations fail closed.
+
+The earlier Core `82624c4070a947982595e49b49d1a428675f6dd0` source did not
+contain the generational Worker profiles or generation-installation tools. Its
+`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`
+catalog and observations retain that original boundary. The independent cc9
+catalog remains
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+
+Current source availability does not verify an installed compiler, probe a
+target or qualify execution. The original operator selection, manifest pins,
+effect refusals and C703 boundary remain required. A retained catalogue view
+cannot introduce a fresh module selection. The current pair needs its own
+matching generation, installation, Worker and MCP results; no earlier source
+pair supplies them.
 
 The administrator may select
 `module-built-classic-v9-generational-object-development-v1` through
@@ -184,3 +188,11 @@ The fifth path becomes MCP-qualified only when its actual observer and every
 required stage pass on the same recorded source pair. The existing four
 profile outcomes remain independently required by the job, and the three
 earlier outcome consumers retain their original stage definitions.
+
+For `classic-v9-native-core`, the original registry also carries the closed
+v1 and v2 source-count declarations. Its current build arguments explicitly
+select `--source-count-contract module-and-cold-source-domains-v2`. The module
+member bound remains 2048. The complete cold source domain and the separate
+generated support contract remain captured under the original source-map,
+manifest and per-file byte limits. Other profile rows do not acquire these
+fields. These are source declarations and grant no execution qualification.

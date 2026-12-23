@@ -97,7 +97,10 @@ def main():
                        'allow_execute': True, 'allow_pty': True, 'allow_write': True,
                        'allow_job_network': True, 'allow_detached_fallback': True,
                        'allowed_read_path_prefixes': ['/'], 'allowed_write_path_prefixes': ['/']}
-    report = {'hosts': meta, 'operator_authority': 'configured SSH login and its existing OS/sudo permissions', 'installed': False}
+    probe_attempt = secrets.token_hex(16)
+    report = {'hosts': meta, 'operator_authority': 'configured SSH login and its existing OS/sudo permissions', 'installed': False,
+              'probe_attempt': probe_attempt,
+              'uid_probe_keys': {name: 'operator-install-uid-' + probe_attempt + '-' + name for name in hosts}}
     if release_selection is not None:
         report['release_selection'] = release_selection
     if a.check_only:
@@ -164,11 +167,13 @@ def main():
                     time.sleep(.2)
             if client is None:
                 raise RuntimeError('installed endpoint did not become ready')
+            # Retain the original probe keys before any remote validation job.
+            atomic_write(pathlib.Path(a.out), json.dumps(report, indent=2) + '\n')
             listed = client.call('host_list', {})['hosts']
             assert {h['name'] for h in listed} == set(hosts)
             assert all(h['execution_mode'] == 'operator' for h in listed)
             for name in hosts:
-                j = client.call('process_start', {'host': name, 'executable': '/usr/bin/id', 'args': ['-u'], 'timeout_seconds': 15})['job']['id']
+                j = client.call('process_start', {'host': name, 'executable': '/usr/bin/id', 'args': ['-u'], 'timeout_seconds': 15, 'idempotency_key': report['uid_probe_keys'][name]})['job']['id']
                 status = client.call('process_wait', {'host': name, 'job_id': j, 'timeout_seconds': 20})
                 assert status['state'] == 'succeeded', (name, status)
                 value = client.call('process_read', {'host': name, 'job_id': j})['stdout']['text'].strip()

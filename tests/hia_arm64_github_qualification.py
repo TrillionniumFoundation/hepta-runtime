@@ -23,7 +23,7 @@ import time
 
 
 ROOT = Path(__file__).resolve().parents[1]
-HEPTA_SOURCE = "82624c4070a947982595e49b49d1a428675f6dd0"
+SOURCE_PAIR = "config/hia-source-pair.json"
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
 TARGET = "arm64-apple-macos13"
 TARGETS = (TARGET, "aarch64-linux-android")
@@ -55,15 +55,15 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "f6500afd40cdc6f0561a13ba9f7fdc4983e457445e7aa686c79e14bc12f04878",
+        EXPORTER: "51dd9035701e7b62b114cf90c04bb67949dadf285366296409cf7c8fcc7aab5f",
         "tests/hia_native_helper_mcp_integration.py": "88b69351863824405cc2155577afea0ec8e66d9687447915ffcf93a079a7dec9",
         "tests/hia_complete_pipeline_mcp_integration.py": "ac74351f0db5ebf12e536d3fc9023231c145188acf8a26ddf66a1b60c4866a6c",
     },
     "hepta": {
-        CONSUMER: "daaca1d113d83dbfda7aca57185154c948aac51f4bb75f643ae51dff8b74b3cc",
+        CONSUMER: "c5339cabb61cc1363aeba131506489d3f7599ce5f0c5d8364846044aab8d12e4",
         "tools/hia_arm64_scalar_subjects.py": "c0ead5c6533389aa500800f06e547def0f2c6ddfc9a6237525bf1c7eb9d4c05d",
         "tools/replay_hia_selfhost_cold.py": "732e93ce69fc997e9d9cb11aed89d015045f0a2f06c1962ea1134cc9359da38b",
-        "tools/hia_selfhost_process_owner.py": "1c507ab9a1b67f80aecba5690c4057d6b19100cfd0e83e1681cf4add63b673eb",
+        "tools/hia_selfhost_process_owner.py": "415fc329ce3feae64dc6d3dc10aa1863a992d7b6ac1e83bc0df6a4fbaf72ceea",
         "hepta/clang_capture.py": "9e57d955ec8456ebee4b78148c8542faaf3142f9521b17e171749ca7349733a7",
     },
 }
@@ -130,6 +130,21 @@ def ordinary(path, *, limit=MAX_FILE, empty=False):
         os.close(descriptor)
 
 
+def selected_hepta_source(runtime):
+    """Read the current committed pair; execution still requires the full source checks."""
+    value = document(ordinary(Path(runtime) / SOURCE_PAIR, limit=65536))
+    require(type(value) is dict and value.get("schema") == "hepta.runtime.source-pair.v1"
+            and value.get("hepta_repository") == "TrillionniumFoundation/Hepta"
+            and type(value.get("hepta_source_sha")) is str
+            and re.fullmatch("[0-9a-f]{40}", value["hepta_source_sha"]) is not None
+            and value.get("production_activated") is False,
+            "exact declared source pair and original scope required")
+    return value["hepta_source_sha"]
+
+
+HEPTA_SOURCE = selected_hepta_source(ROOT)
+
+
 def create(path, raw):
     path.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
     descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
@@ -192,6 +207,7 @@ def source_snapshot(root, expected, *, runtime=False):
 
 
 def source_pair(runtime, hepta, expected_runtime):
+    require(selected_hepta_source(runtime) == HEPTA_SOURCE, "selected source pair changed")
     result = {"schema": "hepta.runtime.arm64-github-source-pair.v1", "sources": {}}
     maps = {}
     for name, root, expected in (("runtime", runtime, expected_runtime), ("hepta", hepta, HEPTA_SOURCE)):
@@ -205,6 +221,8 @@ def source_pair(runtime, hepta, expected_runtime):
 
 
 def run_identity(environment):
+    require(environment.get("HEPTA_SOURCE_SHA") == HEPTA_SOURCE
+            and selected_hepta_source(ROOT) == HEPTA_SOURCE, "selected source pair differs from workflow")
     require(environment.get("GITHUB_ACTIONS") == "true"
             and environment.get("RUNNER_ENVIRONMENT") == "github-hosted"
             and environment.get("GITHUB_REPOSITORY") == REPOSITORY, "actual expected GitHub-hosted workflow required")

@@ -56,6 +56,29 @@ def file_record(raw, mode):
 builder = types.SimpleNamespace(file_record=file_record)
 
 
+def captured_client_adapter(module, client):
+    original = module._release_package.load_http_client
+    def selected(root, selection=None):
+        actual = original(root, selection)
+        if not callable(actual) or not callable(getattr(actual, "call", None)):
+            raise AssertionError("selected captured HTTP Client interface missing")
+        return client
+    return patch.object(module._release_package, "load_http_client", side_effect=selected)
+
+
+def captured_recovery_adapter(module, reference):
+    original = module._release_package.load_operator_recovery
+    def selected(root, selection=None):
+        actual = original(root, selection)
+        if actual.SCHEMA != reference.SCHEMA:
+            raise AssertionError("selected recovery source interface differs")
+        for name in ("_run", "_system_service", "_controller_identity", "_roundtrip"):
+            setattr(actual, name, getattr(reference, name))
+        return actual
+    return patch.object(module._release_package, "load_operator_recovery", side_effect=selected)
+
+
+
 class PrivateReleasePackageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -432,9 +455,11 @@ class PrivateReleasePackageTests(unittest.TestCase):
         manifest = {
             "endpoint": "http://127.0.0.1:8790/mcp", "service": "hepta-runtime-operator.service",
             "binary": str(old_binary), "binary_sha256": package.digest(old_binary.read_bytes()),
-            "hosts": {"main": {"uid": os.getuid()}},
+            "hosts": {"main": {"uid": os.getuid(), "home": "/fixture/target-home"}},
         }
         (conf / "manifest.json").write_text(json.dumps(manifest))
+        (conf / "runtime.json").write_text(json.dumps({"hosts": {
+            "main": {"remote_state_dir": "/fixture/target-home/.local/state/runtime"}}}))
         (conf / "token").write_text("private-fixture-token")
         unit = home / ".config/systemd/user/hepta-runtime-operator.service"
         unit.parent.mkdir(parents=True)
@@ -446,27 +471,38 @@ class PrivateReleasePackageTests(unittest.TestCase):
         matrix_path.write_text(json.dumps(matrix))
         return home, conf, unit, manifest, matrix_path
 
-    def run_upgrade_adapter(self, *, mutate_before_final_use=False):
+
+    def run_upgrade_adapter(self, *, mutate_before_final_use=False,
+                            ssh_recovery=False, recovery_refused_after=False):
         home, conf, unit, manifest, matrix = self.upgrade_fixture()
         module = load_script(self.bundle / "deploy/upgrade-operator-user.py", "release_upgrade_control")
+        recovery = load_script(self.bundle / "deploy/operator_recovery.py", "release_upgrade_recovery_control")
         original_unit, original_manifest = unit.read_bytes(), json.loads((conf / "manifest.json").read_bytes())
         actual_sha = module.sha
-        state = {"running": manifest["binary_sha256"], "calls": [], "mutated": False}
+        state = {"running": manifest["binary_sha256"], "calls": [], "mutated": False,
+                 "recovery_observations": 0}
         def run(args):
             state["calls"].append(args)
             if args[:3] == ["systemctl", "--user", "show"]:
-                if args[3] == module.DC:
-                    if mutate_before_final_use and not state["mutated"]:
-                        p = self.bundle / "config/hia-worker.example.json"
-                        p.write_bytes(p.read_bytes() + b" ")
-                        state["mutated"] = True
-                    return "456"
+                self.assertEqual(args[3], module.SERVICE)
                 return "123"
             if args[:3] == ["systemctl", "--user", "restart"]:
                 state["running"] = (manifest["binary_sha256"]
                                     if str(home / "original-runtime") in unit.read_text()
                                     else package.digest(self.binary.read_bytes()))
             return "active"
+        def recovery_run(args, timeout):
+            self.assertEqual(args, ["systemctl", "--user", "show", recovery.DC_SERVICE,
+                                    "-p", "MainPID", "--value"])
+            self.assertEqual(timeout, 10)
+            state["recovery_observations"] += 1
+            if mutate_before_final_use and not state["mutated"]:
+                p = self.bundle / "config/hia-worker.example.json"
+                p.write_bytes(p.read_bytes() + b" ")
+                state["mutated"] = True
+            if recovery_refused_after and state["recovery_observations"] > 1:
+                return "0"
+            return "456"
         def selected_sha(path):
             return state["running"] if str(path) == "/proc/123/exe" else actual_sha(path)
         class Client:
@@ -474,18 +510,36 @@ class PrivateReleasePackageTests(unittest.TestCase):
                 pass
             def call(self, name, _arguments):
                 if name == "pty_list":
-                    return {"sessions": []}
+                    return {"sessions": [], "has_more": False, "next_after_session_id": None}
                 if name == "host_list":
                     return {"hosts": [{"name": "main", "execution_mode": "operator"}]}
                 raise AssertionError("unexpected operation in the original rollback drill: " + name)
         argv = self.operator_arguments("upgrade-operator-user.py", upgrade=True)
         argv += ["--matrix", str(matrix), "--exercise-rollback"]
-        with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
+        if ssh_recovery:
+            argv += ["--recovery-profile", recovery.SSH_PROFILE,
+                     "--recovery-system-unit", "ssh.service",
+                     "--recovery-peer-ssh-alias", "fixture-peer",
+                     "--recovery-return-ssh-alias", "fixture-controller"]
+        # This adapter tests the real upgrade/recheck/report branch. Actual
+        # daemon ancestry and authenticated SSH have their independent controls.
+        service = {"manager": "system", "unit": "ssh.service", "process": {"pid": 456}}
+        controller = {"uid": os.getuid(), "home": str(home), "hostname": "fixture", "boot_id": "fixture"}
+        with patch.dict(sys.modules, {"operator_recovery": recovery}), \
+             patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run", run), patch.object(module, "sha", selected_sha), \
-             patch.object(module._release_package, "load_http_client", return_value=Client), contextlib.redirect_stdout(io.StringIO()):
+             patch.object(recovery, "_run", recovery_run), \
+             patch.object(recovery, "_system_service", return_value=service), \
+             patch.object(recovery, "_controller_identity", return_value=controller), \
+             patch.object(recovery, "_roundtrip", return_value={"completed": True, "fixture": True}) as roundtrip, \
+             captured_recovery_adapter(module, recovery), \
+             captured_client_adapter(module, Client), contextlib.redirect_stdout(io.StringIO()):
             if mutate_before_final_use:
-                with self.assertRaises(ValueError):
+                with self.assertRaises(module._release_package.ReleaseRefused):
+                    module.main()
+            elif recovery_refused_after:
+                with self.assertRaisesRegex(RuntimeError, "HEPTA_EXPECTED_ROLLBACK_DRILL"):
                     module.main()
             else:
                 module.main()
@@ -497,7 +551,18 @@ class PrivateReleasePackageTests(unittest.TestCase):
         self.assertTrue(report["rolled_back"])
         self.assertTrue(report["original_unit_restored"])
         self.assertTrue(report["original_manifest_restored"])
+        self.assertFalse(report["installed"])
+        self.assertFalse(report["verified"])
+        if ssh_recovery:
+            self.assertEqual(roundtrip.call_count, 2)
+            self.assertEqual(state["recovery_observations"], 0)
+            self.assertFalse(any(name.startswith("desktop_commander_") for name in report))
+        else:
+            self.assertEqual(state["recovery_observations"], 2)
+            self.assertEqual(roundtrip.call_count, 0)
+            self.assertEqual(report["desktop_commander_pid_before"], 456)
         return report
+
 
     def test_package_upgrade_uses_original_controlled_rollback_branch(self):
         self.assertTrue(self.run_upgrade_adapter()["rollback_drill_passed"])
@@ -517,7 +582,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run") as run:
-            with self.assertRaisesRegex(RuntimeError, "matrix source/binary differs"):
+            with self.assertRaisesRegex(RuntimeError, "real-host matrix source differs from the selected package declaration"):
                 module.main()
         run.assert_not_called()
 
@@ -601,7 +666,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run", run), patch.object(module.socket, "socket", return_value=Socket()), \
-             patch.object(module._release_package, "load_http_client", return_value=Client), \
+             captured_client_adapter(module, Client), \
              patch.object(module.subprocess, "run", cleanup), contextlib.redirect_stdout(io.StringIO()):
             if tamper_after_start:
                 with self.assertRaises(ValueError):
@@ -629,7 +694,13 @@ class PrivateReleasePackageTests(unittest.TestCase):
         home, _calls, cleanup = self.run_install_adapter(tamper_after_start=True)
         self.assertEqual(cleanup, [["systemctl", "--user", "disable", "--now", "hepta-runtime-operator.service"]])
         self.assertTrue((home / ".config/hepta-runtime-operator/runtime.json").exists())
-        self.assertFalse((self.work / "operator-report.json").exists())
+        report = json.loads((self.work / "operator-report.json").read_bytes())
+        self.assertFalse(report["installed"])
+        self.assertEqual(len(report["probe_attempt"]), 32)
+        self.assertEqual(set(report["uid_probe_keys"]), {"main"})
+        self.assertNotIn("source_revision", report)
+        self.assertFalse((home / ".config/hepta-runtime-operator/manifest.json").exists())
+
 
 
     def test_standalone_admission_and_client_import_need_no_git(self):

@@ -38,9 +38,13 @@ env:
 
 jobs:
   current-module-core:
-    name: Exact source pair and five module compiler MCP profiles
+    name: Exact source pair / ${{ matrix.lane }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        lane: [module_core, generation, generation_core, generation_core_json]
     steps:
       - name: Initialize new evidence directory
         run: mkdir -m 700 "$RUNNER_TEMP/hia-current-module-core"
@@ -231,6 +235,7 @@ jobs:
 
       - name: Build the paired native Core owner
         id: core_build
+        if: ${{ matrix.lane == 'module_core' && success() }}
         working-directory: hia-source
         env:
           HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -245,6 +250,7 @@ jobs:
 
       - name: Pin the newly published native Core composition
         id: core_pin
+        if: ${{ matrix.lane == 'module_core' && success() }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py manifest --kind core \
@@ -254,6 +260,7 @@ jobs:
 
       - name: Run actual native Core and package refusal controls
         id: core_controls
+        if: ${{ matrix.lane == 'module_core' && success() }}
         working-directory: hia-source
         env:
           HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -268,6 +275,7 @@ jobs:
 
       - name: Qualify the native-Core installed worker on both complete subjects
         id: core_worker
+        if: ${{ matrix.lane == 'module_core' && success() }}
         working-directory: hia-source
         env:
           CORE_SHA256: ${{ steps.core_pin.outputs.manifest_sha256 }}
@@ -280,6 +288,7 @@ jobs:
 
       - name: Derive both object pins from this successful native-Core worker
         id: core_objects
+        if: ${{ matrix.lane == 'module_core' && success() }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py objects --kind core \
@@ -289,6 +298,7 @@ jobs:
 
       - name: Qualify native-Core module objects over actual Rust MCP and SSH
         id: core_mcp
+        if: ${{ matrix.lane == 'module_core' && success() }}
         working-directory: hia-source
         env:
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -315,7 +325,7 @@ jobs:
 
       - name: Derive both module-only object pins from its successful worker
         id: module_objects
-        if: ${{ !cancelled() && steps.module_worker.outcome == 'success' }}
+        if: ${{ matrix.lane == 'module_core' && !cancelled() && steps.module_worker.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py objects --kind module \
@@ -325,7 +335,7 @@ jobs:
 
       - name: Qualify module-only objects over actual Rust MCP and SSH
         id: module_mcp
-        if: ${{ !cancelled() && steps.module_objects.outcome == 'success' }}
+        if: ${{ matrix.lane == 'module_core' && !cancelled() && steps.module_objects.outcome == 'success' }}
         working-directory: hia-source
         env:
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -352,7 +362,7 @@ jobs:
 
       - name: Check the original M3 lineage, installation and observer controls
         id: generation_controls
-        if: ${{ !cancelled() && steps.module_pin.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.module_pin.outcome == 'success' }}
         working-directory: hia-source
         run: |
           set -euo pipefail
@@ -364,7 +374,7 @@ jobs:
 
       - name: Execute all original 19 generation stages and 175 native calls
         id: generation_run
-        if: ${{ !cancelled() && steps.generation_controls.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.generation_controls.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -382,7 +392,7 @@ jobs:
 
       - name: Bind the actual complete generation records to this fresh M0
         id: generation_pin
-        if: ${{ !cancelled() && steps.generation_run.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.generation_run.outcome == 'success' }}
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
         run: |
@@ -396,7 +406,7 @@ jobs:
 
       - name: Require actual 16-call interrupted installation and refusal to publish
         id: generation_interrupt
-        if: ${{ !cancelled() && steps.generation_pin.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.generation_pin.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -427,7 +437,7 @@ jobs:
 
       - name: Recover with 16 new native calls and atomically publish M3 in a fresh directory
         id: generation_build
-        if: ${{ !cancelled() && steps.generation_interrupt.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.generation_interrupt.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -450,7 +460,7 @@ jobs:
 
       - name: Pin M3 only after the exact interruption and recovery consumers pass
         id: generation_manifest
-        if: ${{ !cancelled() && steps.generation_build.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.generation_build.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py manifest --kind generation \
@@ -462,7 +472,7 @@ jobs:
 
       - name: Qualify the installed M3 ordinary Worker on both complete subjects
         id: generation_worker
-        if: ${{ !cancelled() && steps.generation_manifest.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.generation_manifest.outcome == 'success' }}
         working-directory: hia-source
         env:
           M3_SHA256: ${{ steps.generation_manifest.outputs.manifest_sha256 }}
@@ -476,7 +486,7 @@ jobs:
 
       - name: Derive M3 object pins from its actual ordinary Worker receipts
         id: generation_objects
-        if: ${{ !cancelled() && steps.generation_worker.outcome == 'success' }}
+        if: ${{ matrix.lane != 'module_core' && !cancelled() && steps.generation_worker.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py objects --kind generation \
@@ -486,7 +496,7 @@ jobs:
 
       - name: Qualify the actual M3 objects over the original Rust MCP and SSH observer
         id: generation_mcp
-        if: ${{ !cancelled() && steps.generation_objects.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation' && !cancelled() && steps.generation_objects.outcome == 'success' }}
         working-directory: hia-source
         env:
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -513,7 +523,7 @@ jobs:
 
       - name: Check the independent M3 native Core source contracts
         id: generation_core_source_controls
-        if: ${{ !cancelled() && steps.generation_worker.outcome == 'success' }}
+        if: ${{ (matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json') && !cancelled() && steps.generation_worker.outcome == 'success' }}
         working-directory: hia-source
         run: |
           set -euo pipefail
@@ -523,7 +533,7 @@ jobs:
 
       - name: Require a real M3 Core compile interruption without publishing a composition
         id: generation_core_interrupt
-        if: ${{ !cancelled() && steps.generation_core_source_controls.outcome == 'success' }}
+        if: ${{ (matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json') && !cancelled() && steps.generation_core_source_controls.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -549,7 +559,7 @@ jobs:
 
       - name: Recover with a new M3 Core invocation and atomically publish the fourth composition
         id: generation_core_build
-        if: ${{ !cancelled() && steps.generation_core_interrupt.outcome == 'success' }}
+        if: ${{ (matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json') && !cancelled() && steps.generation_core_interrupt.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -567,7 +577,7 @@ jobs:
 
       - name: Bind the recovered Core composition to this original M3 and interruption
         id: generation_core_manifest
-        if: ${{ !cancelled() && steps.generation_core_build.outcome == 'success' }}
+        if: ${{ (matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json') && !cancelled() && steps.generation_core_build.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py manifest --kind generation_core \
@@ -579,7 +589,7 @@ jobs:
 
       - name: Exercise actual M3-produced Core admission and composition refusals
         id: generation_core_controls
-        if: ${{ !cancelled() && steps.generation_core_manifest.outcome == 'success' }}
+        if: ${{ (matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json') && !cancelled() && steps.generation_core_manifest.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -595,7 +605,7 @@ jobs:
 
       - name: Qualify the M3 native-Core ordinary Worker on both complete subjects
         id: generation_core_worker
-        if: ${{ !cancelled() && steps.generation_core_controls.outcome == 'success' }}
+        if: ${{ (matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json') && !cancelled() && steps.generation_core_controls.outcome == 'success' }}
         working-directory: hia-source
         env:
           M3_CORE_SHA256: ${{ steps.generation_core_manifest.outputs.manifest_sha256 }}
@@ -609,7 +619,7 @@ jobs:
 
       - name: Derive both fourth-profile objects from its actual Worker receipts
         id: generation_core_objects
-        if: ${{ !cancelled() && steps.generation_core_worker.outcome == 'success' }}
+        if: ${{ (matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json') && !cancelled() && steps.generation_core_worker.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py objects --kind generation_core \
@@ -619,7 +629,7 @@ jobs:
 
       - name: Qualify the fourth composition through the original Rust MCP and SSH observer
         id: generation_core_mcp
-        if: ${{ !cancelled() && steps.generation_core_objects.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core' && !cancelled() && steps.generation_core_objects.outcome == 'success' }}
         working-directory: hia-source
         env:
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -646,7 +656,7 @@ jobs:
 
       - name: Check the independent M3 private JSON and Core source contracts
         id: generation_core_json_source_controls
-        if: ${{ !cancelled() && steps.generation_core_worker.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_worker.outcome == 'success' }}
         working-directory: hia-source
         run: |
           set -euo pipefail
@@ -658,7 +668,7 @@ jobs:
 
       - name: Require two real M3 JSON owner calls and interruption before publication
         id: generation_core_json_interrupt
-        if: ${{ !cancelled() && steps.generation_core_json_source_controls.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_source_controls.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -684,7 +694,7 @@ jobs:
 
       - name: Recover with two fresh JSON owner calls and publish the fifth composition
         id: generation_core_json_build
-        if: ${{ !cancelled() && steps.generation_core_json_interrupt.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_interrupt.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -702,7 +712,7 @@ jobs:
 
       - name: Bind both JSON owners to the original M3 Core and interrupted construction
         id: generation_core_json_manifest
-        if: ${{ !cancelled() && steps.generation_core_json_build.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_build.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_json_ci.py manifest \
@@ -714,7 +724,7 @@ jobs:
 
       - name: Exercise actual private JSON intake and all original owner refusal controls
         id: generation_core_json_controls
-        if: ${{ !cancelled() && steps.generation_core_json_manifest.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_manifest.outcome == 'success' }}
         working-directory: hia-source
         env:
           SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
@@ -730,7 +740,7 @@ jobs:
 
       - name: Qualify the three-owner ordinary Worker on both complete subjects
         id: generation_core_json_worker
-        if: ${{ !cancelled() && steps.generation_core_json_controls.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_controls.outcome == 'success' }}
         working-directory: hia-source
         env:
           M3_JSON_SHA256: ${{ steps.generation_core_json_manifest.outputs.manifest_sha256 }}
@@ -744,7 +754,7 @@ jobs:
 
       - name: Derive fifth-profile objects and three-owner pins from actual Worker receipts
         id: generation_core_json_objects
-        if: ${{ !cancelled() && steps.generation_core_json_worker.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_worker.outcome == 'success' }}
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_json_ci.py objects \
@@ -754,7 +764,7 @@ jobs:
 
       - name: Qualify the fifth composition through actual Rust MCP and SSH
         id: generation_core_json_mcp
-        if: ${{ !cancelled() && steps.generation_core_json_objects.outcome == 'success' }}
+        if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_objects.outcome == 'success' }}
         working-directory: hia-source
         env:
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -780,7 +790,7 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-mcp.log"
 
       - name: Preserve all stage outcomes and require the complete original chain
-        if: always()
+        if: always() && matrix.lane == 'module_core'
         env:
           HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -808,7 +818,7 @@ jobs:
           fi
 
       - name: Preserve the independent M3 outcome without inheriting M0 or Core qualification
-        if: always()
+        if: always() && matrix.lane == 'generation'
         env:
           HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -835,7 +845,7 @@ jobs:
           fi
 
       - name: Preserve the independent fourth outcome without inheriting another MCP result
-        if: always()
+        if: always() && matrix.lane == 'generation_core'
         env:
           HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -862,7 +872,7 @@ jobs:
           fi
 
       - name: Preserve the fifth outcome with its exact objects and three-owner identity
-        if: always()
+        if: always() && matrix.lane == 'generation_core_json'
         env:
           HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
           RUNTIME_SOURCE_SHA: ${{ github.sha }}
@@ -902,7 +912,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: hia-current-module-core-${{ github.sha }}-${{ github.run_attempt }}
+          name: hia-current-module-core-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/hia-current-module-core/*.json
             ${{ runner.temp }}/hia-current-module-core/*.log

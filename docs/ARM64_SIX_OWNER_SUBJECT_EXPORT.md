@@ -17,7 +17,7 @@ and finishes with the original strict `RetainedScalarSubjects` consumer.
 ## Current source selection
 
 The active ARM workflow and driver select Hepta
-`82624c4070a947982595e49b49d1a428675f6dd0`, together with the exact Runtime
+`b0a7ad3ff2c01f1f68e4b03461c470bca355343b`, together with the exact Runtime
 candidate commit recorded by the run. This matches the common, audited and
 explicit product routes described in
 [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
@@ -89,7 +89,10 @@ The operator explicitly selects one of these complete Hepta revisions:
 | `7f157455a5de6775fee9a9decb638f284bc83958` | Retained source; qualifications remain tied to their original Runtime and host |
 | `a9f94bafdc63e455cbf3b521e4bfc84aaa417e0c` | Retained source; qualifications remain tied to their original Runtime and host |
 | `4b1ab3c564d0c381e039f569f9769f1a9d11a879` | Retained source; qualifications remain tied to their original Runtime and host |
-| `82624c4070a947982595e49b49d1a428675f6dd0` | Current active pairing, requiring a fresh complete export |
+| `82624c4070a947982595e49b49d1a428675f6dd0` | Retained source pairing; its original export and consumer results remain independent |
+| `cd85c33a962808363a094ab2e7e6b353e2db8b6d` | Reviewed source selection, requiring its own complete export |
+| `03cb33b5ed079fc55fe0238a878557bfc2c5793f` | Reviewed source selection, requiring its own complete export |
+| `b0a7ad3ff2c01f1f68e4b03461c470bca355343b` | Current active pairing, requiring a fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request

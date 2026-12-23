@@ -671,3 +671,161 @@ is the existing immutable publication/capture boundary, not inferred here.
         raise
     except (KeyError, TypeError, ValueError, OverflowError, RecursionError) as error:
         raise NativeReadEvidenceRefused("native Read component evidence: malformed or missing original data") from error
+
+
+# The declaration is independently captured by the caller. These constants
+# describe the reviewed report protocol, never a future build's own Git pin.
+_NRE_DECLARED_SCHEMA = "hepta.hia.native-read-evidence-domain.v1"
+_NRE_DECLARED_PROFILE = "native-read-word-declared-source-domain-v1"
+_NRE_DECLARED_SUBJECT_PROFILE = "linux-x86_64-native-read-word-declared-operator-snapshot-v2"
+_NRE_DECLARED_SELECTION = "operator-pinned-native-read-declared-v2"
+_NRE_DECLARED_PREFIX = "experiments/hia_native_worker_read_declared_v1/"
+_NRE_DECLARED_REPORTS = {
+    "installation": ("hepta.hia.declared-word-read-set-install-development.v1",
+                     "declared-native-word-read-set-install-development-v1"),
+    "capsule": ("hepta.hia.declared-native-word-read-capsule.v1",
+                "declared-native-word-read-capsule-development-v1"),
+    "ordinary_read": ("hepta.hia.declared-word-read-worker-development.v1",
+                      "declared-native-word-read-worker-development-v1"),
+}
+
+
+def _nre_decode_declared_domain(domain_raw, expected_domain_sha256):
+    """Validate a closed declaration against a separate operator-supplied pin."""
+    _nre_hex(expected_domain_sha256)
+    _nre_need(type(domain_raw) is bytes and 0 < len(domain_raw) <= 65536,
+              "bounded independent declaration bytes required")
+    _nre_same(_nre_bytes(domain_raw)["sha256"], expected_domain_sha256,
+              "independent declaration digest differs")
+    declaration = _nre_parse(domain_raw)
+    _nre_need(_nre_encode(declaration, lf=True) == domain_raw,
+              "independent declaration is not canonical")
+    _nre_need(set(declaration) == {"schema", "profile", "source_prefix", "source_files", "source", "evidence"},
+              "closed independent declaration required")
+    _nre_same(declaration["schema"], _NRE_DECLARED_SCHEMA, "declared schema differs")
+    _nre_same(declaration["profile"], _NRE_DECLARED_PROFILE, "declared profile differs")
+    _nre_same(declaration["source_prefix"], _NRE_DECLARED_PREFIX, "declared source prefix differs")
+    _nre_integer(declaration["source_files"], 1, 100000)
+    source = declaration["source"]
+    _nre_need(type(source) is dict and set(source) == {
+        "core", "core_snapshot", "retained_b3", "catalog", "source_profiles"},
+        "closed declared source required")
+    _nre_git(source["core"])
+    _nre_pin(source["core_snapshot"], 8 << 20, True)
+    for key in ("retained_b3", "catalog"):
+        _nre_pin(source[key], 1 << 20, True)
+    profiles = source["source_profiles"]
+    _nre_need(type(profiles) is dict and set(profiles) == {
+        "artifact", "business", "carrier", "launcher", "request", "store"},
+        "complete declared source profiles required")
+    for row in profiles.values():
+        _nre_git(row)
+    evidence = declaration["evidence"]
+    _nre_need(type(evidence) is dict and set(evidence) == set(_NRE_KEYS),
+              "complete declared report family required")
+    for kind, row in evidence.items():
+        _nre_need(type(row) is dict and set(row) == {"schema", "profile", "producer"},
+                  "closed declared report slot required")
+        _nre_same(row["schema"], _NRE_DECLARED_REPORTS[kind][0], "declared report schema differs")
+        _nre_same(row["profile"], _NRE_DECLARED_REPORTS[kind][1], "declared report profile differs")
+        _nre_git(row["producer"])
+    return declaration
+
+
+def _nre_evidence_declared_domain(subject, domain_raw, expected_domain_sha256):
+    declaration = _nre_decode_declared_domain(domain_raw, expected_domain_sha256)
+    _nre_need(type(subject) is dict and set(subject) == {
+        "schema", "profile", "selection_kind", "implementation", "target", "source",
+        "collection", "installation", "roles", "capsule", "native_identity", "identity",
+        "capsule_authority", "launcher_platform", "evidence", "limits", "evidence_domain"},
+        "closed declared native subject required")
+    _nre_same(subject["profile"], _NRE_DECLARED_SUBJECT_PROFILE, "declared subject profile differs")
+    _nre_same(subject["selection_kind"], _NRE_DECLARED_SELECTION, "declared subject selection differs")
+    embedded = subject["evidence_domain"]
+    _nre_need(type(embedded) is dict and set(embedded) == {"bytes", "sha256", "declaration"},
+              "closed embedded declaration required")
+    _nre_same({"bytes": embedded["bytes"], "sha256": embedded["sha256"]},
+              _nre_bytes(domain_raw), "embedded declaration byte pin differs")
+    _nre_need(_nre_encode(embedded["declaration"], lf=True) == domain_raw,
+              "embedded declaration differs from independent bytes")
+    _nre_same(subject["source"], declaration["source"], "subject declared source differs")
+    refs = subject["evidence"]
+    _nre_need(type(refs) is dict and set(refs) == set(_NRE_KEYS),
+              "closed subject evidence closure required")
+    for kind, row in refs.items():
+        _nre_need(type(row) is dict and set(row) == {"schema", "producer", "report"},
+                  "closed subject evidence reference required")
+        _nre_same(row["schema"], declaration["evidence"][kind]["schema"],
+                  "subject declared report schema differs")
+        _nre_same(row["producer"], declaration["evidence"][kind]["producer"],
+                  "subject declared producer differs")
+    return {
+        "name": "declared",
+        "schemas": {kind: row["schema"] for kind, row in declaration["evidence"].items()},
+        "profiles": {kind: row["profile"] for kind, row in declaration["evidence"].items()},
+        "prefix": declaration["source_prefix"],
+        "source_files": declaration["source_files"],
+        "source": declaration["source"],
+    }
+
+
+def check_native_read_component_evidence_in_domain(subject, captured, domain_raw, expected_domain_sha256):
+    """Check the complete three-report relation under independently pinned bytes.
+
+The original finite checks, owner receipts, call budgets and false scopes are
+unchanged. This pure-data result is neither provenance nor execution authority.
+"""
+    try:
+        _nre_need(type(subject) is dict and len(_nre_encode(subject)) <= 1 << 20, "bounded frozen subject required")
+        _nre_need(type(captured) is dict and set(captured) == set(_NRE_KEYS), "all three captured reports required")
+        for key, expected in {"schema": "hepta.hia.worker-release-subject.v2",
+                              "profile": _NRE_DECLARED_SUBJECT_PROFILE,
+                              "selection_kind": _NRE_DECLARED_SELECTION,
+                              "implementation": "native-hia-read", "target": "linux-x86_64-lp64"}.items():
+            _nre_same(subject[key], expected, "frozen native subject " + key + " differs")
+        _nre_git(subject["source"]["core"])
+        _nre_need(type(subject["identity"]) is dict and set(subject["identity"]) == set(_NRE_DOMAIN_KEYS), "four native identity domains required")
+        for value in subject["identity"].values():
+            _nre_hex(value)
+        _nre_same(subject["source"]["catalog"]["sha256"], subject["identity"]["catalog_sha256"], "subject catalog domain differs")
+        _nre_same(subject["limits"], {"native_process_seconds": 3, "wall_seconds": 20, "cleanup_seconds": 3,
+                  "CPU_seconds": 10, "address_bytes": 2 << 30, "stack_bytes": 8 << 20, "core_bytes": 0,
+                  "file_bytes": 67_112_960, "output_bytes": 8 << 20, "stderr_bytes": 65536,
+                  "request_bytes": 512 << 10, "nofile": "inherit-and-check"}, "frozen original entry limits differ")
+        evidence = subject["evidence"]
+        _nre_need(type(evidence) is dict and set(evidence) == set(_NRE_KEYS), "closed subject evidence closure required")
+        domain = _nre_evidence_declared_domain(subject, domain_raw, expected_domain_sha256)
+        reports, pins, closures = {}, {}, {}
+        for kind in _NRE_KEYS:
+            row = evidence[kind]
+            _nre_need(type(row) is dict and set(row) == {"schema", "producer", "report"}, "closed subject evidence reference required")
+            _nre_same(row["schema"], domain["schemas"][kind], "subject evidence schema differs")
+            _nre_git(row["producer"])
+            raw = captured[kind]
+            _nre_need(type(raw) is bytes and 0 < len(raw) <= _NRE_MAX_REPORT, "bounded original report required")
+            pins[kind] = _nre_bytes(raw)
+            _nre_same(pins[kind], _nre_project_pin(row["report"]), "captured report bytes differ from frozen subject pin")
+            reports[kind] = _nre_parse(raw)
+            closures[kind] = _nre_common(reports[kind], kind, subject, domain)
+        _nre_same([report["complete_core_source_files"] for report in reports.values()],
+                  [reports["installation"]["complete_core_source_files"]] * 3, "component source file counts differ")
+        combined = {}
+        for groups in closures.values():
+            for group in groups:
+                for name, value in group.items():
+                    if name in combined:
+                        _nre_same(value, combined[name], "shared component source bytes differ")
+                    combined[name] = value
+        implementation = _nre_pin(combined[_NRE_OWNER_SOURCE], nonempty=True)["sha256"]
+        table, identities = _nre_inventory(subject), set()
+        _nre_installation(reports["installation"], subject, table, implementation, identities)
+        _nre_capsule(reports["capsule"], subject, table, implementation, identities)
+        _nre_ordinary(reports["ordinary_read"], subject, table, implementation, identities, reports, pins, domain)
+        _nre_need(len(identities) == 21, "original 4+1+16 owner identity closure differs")
+        return {kind: {**pins[kind], "schema": domain["schemas"][kind],
+                       "producer": dict(evidence[kind]["producer"])} for kind in _NRE_KEYS}
+    except NativeReadEvidenceRefused:
+        raise
+    except (KeyError, TypeError, ValueError, OverflowError, RecursionError) as error:
+        raise NativeReadEvidenceRefused("native Read component evidence: malformed or missing original data") from error
+

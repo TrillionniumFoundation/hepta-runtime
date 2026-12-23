@@ -195,8 +195,45 @@ class BuildContractProfileTests(unittest.TestCase):
         formats.remove("hia-asm.v2")
         self.assertEqual(canonical(current), canonical(prior))
 
-    def _without_arm64_v4_owner(self, actual):
+    def _without_current_candidate_description(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] == "hia_candidate":
+            self.assertEqual(actual["description"], "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.")
+            actual["description"] = "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. Module contracts are checked against the same selected native graph and admitted Core. The original wrapper, deterministic old-wire projection and contract receipt remain separately bound. The producer retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject that format; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority."
+        return actual
+
+    def test_current_candidate_description_is_the_only_change_from_exact_676(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_676_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451842)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b")
+        prior = json.loads(raw)["tools"]
+        current = registered_tools()
+        self.assertEqual([tool["name"] for tool in current], [tool["name"] for tool in prior])
+        self.assertEqual(len(current), 12)
+        for actual, original in zip(current, prior, strict=True):
+            with self.subTest(tool=actual["name"]):
+                restored = self._without_current_candidate_description(actual)
+                restored.pop("title")
+                self.assertEqual(canonical(restored), canonical(original))
+
+    def test_current_candidate_description_drift_is_rejected_before_inverse(self):
+        current = next(tool for tool in registered_tools()
+                       if tool["name"] == "hia_candidate")
+        for description in ("", "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. Module contracts are checked against the same selected native graph and admitted Core. The original wrapper, deterministic old-wire projection and contract receipt remain separately bound. The producer retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject that format; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.", current["description"] + " ", True):
+            changed = copy.deepcopy(current)
+            changed["description"] = description
+            with self.subTest(description_type=type(description).__name__):
+                with self.assertRaises(AssertionError):
+                    self._without_current_candidate_description(changed)
+                rows = registered_tools()
+                rows = [changed if tool["name"] == "hia_candidate" else tool for tool in rows]
+                with self.assertRaisesRegex(ValueError, "hia_candidate"):
+                    verify_native({"tools": rows})
+
+    def _without_arm64_v4_owner(self, actual):
+        actual = self._without_current_candidate_description(actual)
         if actual["name"] in {"hia_verify", "hia_emit"}:
             result = actual["outputSchema"]["properties"]["result"]
             branches = (result, result["allOf"][0]["else"],
@@ -446,7 +483,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # The current output admits the explicit v4 ARM64 owner profile.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b",
+            "default": "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

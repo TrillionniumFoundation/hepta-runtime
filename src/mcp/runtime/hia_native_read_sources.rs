@@ -49,9 +49,33 @@ pub(crate) fn entry_bundle() -> Result<String> {
 }
 
 pub(crate) fn capture_subject() -> Result<String> {
-	bounded(format!(
-		"import sys,time\nsys.dont_write_bytecode=True\nn={{'__name__':'_hia_native_read_capture'}}\nexec(compile({},'<compiled-runtime:native-read-capture>','exec',dont_inherit=True,optimize=0),n)\nraw=sys.stdin.buffer.read(16385)\nif not raw or len(raw)>16384:raise ValueError('bounded native subject query required')\nr=n['_loads'](raw)\nif type(r) is not dict or set(r)!={{'path','sha256'}}:raise ValueError('closed native subject query required')\nb=n['_capture'](r['path'],r['sha256'],1<<20,time.monotonic()+15)\nsys.stdout.buffer.write(n['_canonical']({{'subject_json':b.decode('utf-8')}}))\n",
-		serde_json::to_string(include_str!("hia_release_ledger_transport.py"))?
+	let source = r#"import sys,time
+sys.dont_write_bytecode=True
+n={'__name__':'_hia_native_read_capture'}
+exec(compile(__CAPTURE_SOURCE__,'<compiled-runtime:native-read-capture>','exec',dont_inherit=True,optimize=0),n)
+raw=sys.stdin.buffer.read(16385)
+if not raw or len(raw)>16384:raise ValueError('bounded native subject query required')
+r=n['_loads'](raw)
+if type(r) is not dict:raise ValueError('closed native subject query required')
+if set(r)=={'path','sha256'}:
+    b=n['_capture'](r['path'],r['sha256'],1<<20,time.monotonic()+15)
+    result={'subject_json':b.decode('utf-8')}
+elif set(r)=={'path','sha256','evidence_domain'}:
+    selected=r['evidence_domain']
+    if type(selected) is not dict or set(selected)!={'path','sha256'}:raise ValueError('closed independent declaration locator required')
+    deadline=time.monotonic()+15
+    b=n['_capture'](r['path'],r['sha256'],1<<20,deadline)
+    d=n['_capture'](selected['path'],selected['sha256'],65536,deadline)
+    if n['_capture'](r['path'],r['sha256'],1<<20,deadline)!=b or n['_capture'](selected['path'],selected['sha256'],65536,deadline)!=d:raise ValueError('original captured source declaration changed')
+    if time.monotonic()>=deadline:raise TimeoutError('native subject and declaration capture deadline expired')
+    result={'subject_json':b.decode('utf-8'),'domain_json':d.decode('utf-8')}
+else:raise ValueError('closed native subject query required')
+sys.stdout.buffer.write(n['_canonical'](result))
+"#;
+	bounded(source.replacen(
+		"__CAPTURE_SOURCE__",
+		&serde_json::to_string(include_str!("hia_release_ledger_transport.py"))?,
+		1,
 	))
 }
 

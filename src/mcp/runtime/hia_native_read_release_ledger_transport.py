@@ -142,6 +142,9 @@ def _retire_original_helper(child,deadline):
 
 def run(r):
     started=time.monotonic()
+    nested=_loads(r["request_json"]) if type(r) is dict and type(r.get("request_json")) is str else None
+    if type(nested) is dict and nested.get("schema")=="hepta.hia.installed-release-ledger-helper-request.v3":
+        return run_in_domain(r,_started=started)
     if not isinstance(r,dict) or r.get("operation") not in ("capture_config","invoke_bound","observe_original"):
         raise ValueError("unsupported fixed helper transport operation")
     if r["operation"]=="capture_config":
@@ -186,6 +189,71 @@ def run(r):
             "worker_process_started":False,"process_launch_authorized":False}
     finally:
         _retire_original_helper(child,deadline)
+_CHILD_DECLARED = '\nimport json,sys\nr=json.load(sys.stdin)\nsys.argv=[r["path"],"--config",r["config_path"],"--config-sha256",r["config_sha256"],"--declared-domain"]\nimport io\nsys.stdin=io.TextIOWrapper(io.BytesIO(r["request"].encode("utf-8")),encoding="utf-8")\nnamespace={"__name__":"__main__","__file__":r["path"],"__package__":None}\nexec(compile(r["source"],r["path"],"exec",dont_inherit=True,optimize=0),namespace)\n'
+
+def _original_request_in_domain(r):
+    request=_loads(r["request_json"])
+    expected={"schema","operation","subject_sha256","lease_sha256","body_sha256","job_sha256","evidence_domain_sha256"}
+    operation={"invoke_bound":"bind_first_owner","observe_original":"observe"}.get(r["operation"])
+    if operation is None or not isinstance(request,dict) or set(request)!=expected or request["schema"]!="hepta.hia.installed-release-ledger-helper-request.v3" or request["operation"]!=operation:
+        raise ValueError("fixed transport and original-owner operation differ")
+    if _canonical(request)!=r["request_json"].encode("utf-8"):raise ValueError("noncanonical original owner request")
+    pin=request["evidence_domain_sha256"]
+    if type(pin) is not str or len(pin)!=64 or any(c not in "0123456789abcdef" for c in pin) or pin=="0"*64:
+        raise ValueError("independent declared owner digest required")
+    return request
+
+
+def run_in_domain(r, _started=None):
+    started=time.monotonic() if _started is None else _started
+    if not isinstance(r,dict) or r.get("operation") not in ("invoke_bound","observe_original"):
+        raise ValueError("unsupported fixed helper transport operation")
+    fields={"operation","config_path","config_sha256","config_json","helper_path","helper_sha256","request_json","timeout_seconds"}
+    if set(r)!=fields or type(r["timeout_seconds"]) not in (int,float) or not 0<r["timeout_seconds"]<=15:
+        raise ValueError("closed original fixed helper invocation required")
+    deadline=started+float(r["timeout_seconds"])
+    config_raw=_capture(r["config_path"],r["config_sha256"],MAX_CONFIG,deadline)
+    if config_raw!=r["config_json"].encode("utf-8"):raise ValueError("captured original helper configuration differs")
+    config=_loads(config_raw)
+    if not isinstance(config,dict) or set(config)!={"schema","subject","policy_image","policy_source","helper","authority_sha256","journal_root","modules","evidence_domain"} or config.get("schema")!="hepta.hia.installed-release-ledger-helper-config.v3":
+        raise ValueError("native Read transport requires its explicit declared v3 helper configuration")
+    if config.get("helper")!={"path":r["helper_path"],"sha256":r["helper_sha256"]}:
+        raise ValueError("helper capture is not the original operator selection")
+    source=_capture(r["helper_path"],r["helper_sha256"],MAX_HELPER,deadline)
+    request=_original_request_in_domain(r)
+    locator=config["evidence_domain"]
+    if type(locator) is not dict or set(locator)!={"path","sha256"} or locator["sha256"]!=request["evidence_domain_sha256"]:
+        raise ValueError("original request and independent declaration locator differ")
+    if time.monotonic()>=deadline:raise TimeoutError("original private helper deadline expired before spawn")
+    payload=_canonical({"path":r["helper_path"],"source":source.decode("utf-8"),
+        "config_path":r["config_path"],"config_sha256":r["config_sha256"],"request":r["request_json"]})
+    child=None
+    try:
+        # Reserve cleanup inside the same deadline. The reservation can only
+        # shorten the native helper's fixed 15 seconds; it never extends it.
+        remaining=deadline-time.monotonic()
+        if remaining<=0.25:raise TimeoutError("original private helper has no remaining cleanup budget")
+        child=subprocess.Popen(["/usr/bin/python3","-I","-S","-B","-c",_CHILD_DECLARED],
+            stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.PIPE,bufsize=0,start_new_session=True)
+        out,err=_bounded_exchange(child,payload,deadline)
+        if time.monotonic()>=deadline:raise TimeoutError("original private helper deadline expired after output")
+        if len(out)>MAX_OUTPUT or len(err)>MAX_OUTPUT:raise ValueError("bounded private helper response exceeded")
+        if child.returncode!=0:
+            raise RuntimeError("fixed private helper refused original owner: "+err[:4096].decode("utf-8",errors="replace"))
+        result=_loads(out)
+        if not isinstance(result,dict) or result.get("schema")!="hepta.hia.installed-release-ledger-helper-result.v3":
+            raise ValueError("native Read helper returned a different version")
+        if _canonical(result)!=out:raise ValueError("private helper result is not its canonical original bytes")
+        domain_pin=result.get("evidence_domain")
+        if type(domain_pin) is not dict or set(domain_pin)!={"bytes","sha256"} or type(domain_pin["bytes"]) is not int or not 0<domain_pin["bytes"]<=65536 or domain_pin["sha256"]!=request["evidence_domain_sha256"]:
+            raise ValueError("declared helper result differs from original independent pin")
+        return {"result_json":out.decode("utf-8"),"elapsed_seconds":time.monotonic()-started,
+            "child_exit_code":child.returncode,"child_reaped":True,"deadline_seconds":float(r["timeout_seconds"]),
+            "worker_process_started":False,"process_launch_authorized":False}
+    finally:
+        _retire_original_helper(child,deadline)
+
+
 def main():
     raw=sys.stdin.buffer.read(131073)
     if not raw or len(raw)>131072:raise ValueError("bounded private transport input required")

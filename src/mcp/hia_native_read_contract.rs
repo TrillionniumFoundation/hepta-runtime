@@ -17,6 +17,10 @@ use std::path::Path;
 use super::hia_contract::{self, ContractView};
 use super::hia_provider::canonical;
 
+#[path = "hia_native_read_declared_domain.rs"]
+mod declared_domain;
+pub(crate) use declared_domain::{AdmittedEvidenceDomain, EmbeddedEvidenceDomain};
+
 pub(crate) const SUBJECT_SCHEMA: &str = "hepta.hia.worker-release-subject.v2";
 pub(crate) const PROFILE_SCHEMA: &str = "hepta.hia.native-read-operator-profile.v2";
 pub(crate) const ENTRY_SCHEMA: &str = "hepta.hia.native-read-entry-contract.v1";
@@ -99,6 +103,8 @@ const OUTER_ARGV: [&str; 5] = [
 pub enum NativeReadProfileKind {
 	#[serde(rename = "linux-x86_64-native-read-word-operator-snapshot-v2")]
 	WordOperatorSnapshotV2,
+	#[serde(rename = "linux-x86_64-native-read-word-declared-operator-snapshot-v2")]
+	WordDeclaredOperatorSnapshotV2,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -167,6 +173,12 @@ pub struct NativeReadSelection {
 	pub profile: NativeReadProfileKind,
 	pub subject: PinnedLocator,
 	pub ledger: PinnedLocator,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "present_option"
+	)]
+	pub evidence_domain: Option<PinnedLocator>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -457,6 +469,12 @@ pub(crate) struct NativeReadSubjectV2 {
 	pub capsule_authority: Digest,
 	pub launcher_platform: Digest,
 	pub evidence: Evidence,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "present_option"
+	)]
+	pub evidence_domain: Option<EmbeddedEvidenceDomain>,
 	pub limits: ReadLimits,
 }
 
@@ -585,6 +603,14 @@ struct NativeInstallationIdentity {
 	whole_worker_release_qualified: bool,
 }
 
+pub(crate) fn present_option<'de, D, T>(decoder: D) -> std::result::Result<Option<T>, D::Error>
+where
+	D: serde::Deserializer<'de>,
+	T: Deserialize<'de>,
+{
+	T::deserialize(decoder).map(Some)
+}
+
 fn pin(value: &str) -> Result<()> {
 	if !super::rea_provider::is_sha256(value) || value.bytes().all(|byte| byte == b'0') {
 		bail!("native Read requires a nonzero lowercase SHA256 pin");
@@ -678,12 +704,25 @@ fn expected_kind(name: &str) -> (FileKind, Component, u32) {
 
 impl NativeReadSelection {
 	pub(crate) fn validate(&self) -> Result<()> {
-		for row in [&self.subject, &self.ledger] {
+		match (self.profile, self.evidence_domain.as_ref()) {
+			(NativeReadProfileKind::WordOperatorSnapshotV2, None)
+			| (NativeReadProfileKind::WordDeclaredOperatorSnapshotV2, Some(_)) => {}
+			_ => bail!("native Read selection requires its explicit evidence domain mode"),
+		}
+		let rows: Vec<_> = [&self.subject, &self.ledger]
+			.into_iter()
+			.chain(self.evidence_domain.iter())
+			.collect();
+		for (index, row) in rows.iter().enumerate() {
 			absolute(&row.path)?;
 			pin(&row.sha256)?;
-		}
-		if overlap(&self.subject.path, &self.ledger.path) {
-			bail!("native Read subject and ledger configuration must be distinct inputs");
+			if rows
+				.iter()
+				.skip(index + 1)
+				.any(|other| overlap(&row.path, &other.path))
+			{
+				bail!("native Read subject, ledger and declaration must be distinct inputs");
+			}
 		}
 		Ok(())
 	}
@@ -696,8 +735,53 @@ impl NativeReadSubjectV2 {
 	}
 
 	fn validate_with_contract(&self, contract: ContractView) -> Result<()> {
-		if self.schema != SUBJECT_SCHEMA
+		self.validate_in_source_domain(contract, None)
+	}
+
+	fn validate_for_selection(
+		&self,
+		selection: &NativeReadSelection,
+		contract: ContractView,
+	) -> Result<()> {
+		selection.validate()?;
+		if selection.profile != self.profile {
+			bail!("native Read selection and subject profiles differ");
+		}
+		match selection.evidence_domain.as_ref() {
+			None => self.validate_with_contract(contract),
+			Some(locator) => {
+				let embedded = self
+					.evidence_domain
+					.as_ref()
+					.context("native Read declaration missing")?;
+				let domain = embedded.admit(&locator.sha256)?;
+				self.validate_in_source_domain(contract, Some(&domain))
+			}
+		}
+	}
+
+	fn validate_in_source_domain(
+		&self,
+		contract: ContractView,
+		domain: Option<&AdmittedEvidenceDomain>,
+	) -> Result<()> {
+		self.validate_structure(&contract.sha256(), domain)
+	}
+
+	fn validate_structure(
+		&self,
+		expected_catalog: &str,
+		domain: Option<&AdmittedEvidenceDomain>,
+	) -> Result<()> {
+		if let Some(domain) = domain {
+			domain.validate_subject(self)?;
+		} else if self.profile != NativeReadProfileKind::WordOperatorSnapshotV2
 			|| self.selection_kind != "operator-pinned-native-read-v2"
+			|| self.evidence_domain.is_some()
+		{
+			bail!("legacy native Read admission cannot accept a declared domain");
+		}
+		if self.schema != SUBJECT_SCHEMA
 			|| self.target != TARGET
 			|| self.limits != ReadLimits::original()
 		{
@@ -736,7 +820,7 @@ impl NativeReadSubjectV2 {
 		] {
 			pin(value)?;
 		}
-		if self.identity.catalog_sha256 != contract.sha256()
+		if self.identity.catalog_sha256 != expected_catalog
 			|| self.source.catalog.sha256 != self.identity.catalog_sha256
 		{
 			bail!("native Read catalog differs from the selected original contract");
@@ -826,7 +910,11 @@ impl NativeReadSubjectV2 {
 			&self.evidence.capsule,
 			&self.evidence.ordinary_read,
 		];
-		if !evidence_source_domain_matches(&self.source, evidence.map(|row| row.schema.as_str())) {
+		if domain.is_none()
+			&& !evidence_source_domain_matches(
+				&self.source,
+				evidence.map(|row| row.schema.as_str()),
+			) {
 			bail!("native Read provenance source domain differs");
 		}
 		for row in evidence {
@@ -868,6 +956,47 @@ impl NativeReadSubjectV2 {
 	}
 
 	fn parse_with_contract(raw: &str, expected: &str, contract: ContractView) -> Result<Self> {
+		Self::parse_with_domain(raw, expected, contract, None)
+	}
+
+	pub(crate) fn parse_in_domain(
+		raw: &str,
+		expected: &str,
+		domain_raw: &str,
+		expected_domain: &str,
+	) -> Result<Self> {
+		Self::parse_retained_in_domain(
+			raw,
+			expected,
+			domain_raw,
+			expected_domain,
+			ContractView::current(),
+		)
+	}
+
+	pub(crate) fn parse_retained_in_domain(
+		raw: &str,
+		expected: &str,
+		domain_raw: &str,
+		expected_domain: &str,
+		contract: ContractView,
+	) -> Result<Self> {
+		let domain = AdmittedEvidenceDomain::parse(domain_raw, expected_domain)?;
+		Self::parse_with_domain(raw, expected, contract, Some(&domain))
+	}
+
+	fn parse_with_domain(
+		raw: &str,
+		expected: &str,
+		contract: ContractView,
+		domain: Option<&AdmittedEvidenceDomain>,
+	) -> Result<Self> {
+		let subject = Self::decode_canonical(raw, expected)?;
+		subject.validate_in_source_domain(contract, domain)?;
+		Ok(subject)
+	}
+
+	fn decode_canonical(raw: &str, expected: &str) -> Result<Self> {
 		pin(expected)?;
 		if raw.is_empty()
 			|| raw.len() > MAX_SUBJECT_BYTES
@@ -880,7 +1009,21 @@ impl NativeReadSubjectV2 {
 		if canonical_lf(&subject)? != raw.as_bytes() {
 			bail!("native Read subject is not exact canonical UTF-8 with one final newline");
 		}
-		subject.validate_with_contract(contract)?;
+		Ok(subject)
+	}
+
+	/// Pure format controls use the one shared synthetic catalog. Production
+	/// entry points above always require their compiled ContractView instead.
+	#[cfg(test)]
+	fn parse_declared_format_control(
+		raw: &str,
+		expected: &str,
+		domain_raw: &str,
+		expected_domain: &str,
+	) -> Result<Self> {
+		let domain = AdmittedEvidenceDomain::parse(domain_raw, expected_domain)?;
+		let subject = Self::decode_canonical(raw, expected)?;
+		subject.validate_structure(domain.catalog_for_format_control(), Some(&domain))?;
 		Ok(subject)
 	}
 
@@ -919,7 +1062,7 @@ impl NativeReadSubjectV2 {
 		profile: &NativeReadProfile,
 		contract: ContractView,
 	) -> Result<NativeReadEntryContract> {
-		self.validate_with_contract(contract)?;
+		self.validate_for_selection(&profile.selection, contract)?;
 		profile.validate_with_contract(self, contract)?;
 		let executable = ExternalFile {
 			path: format!("{}/{}", self.installation.root, LAUNCHER),
@@ -1297,7 +1440,7 @@ impl NativeReadProfile {
 		subject: &NativeReadSubjectV2,
 		contract: ContractView,
 	) -> Result<()> {
-		subject.validate_with_contract(contract)?;
+		subject.validate_for_selection(&self.selection, contract)?;
 		if self.schema != PROFILE_SCHEMA
 			|| !super::runtime::config::valid_name(&self.host)
 			|| self.selection.profile != subject.profile
@@ -1317,12 +1460,21 @@ impl NativeReadProfile {
 			self.selection.subject.path.as_str(),
 			self.selection.ledger.path.as_str(),
 		];
+		paths.extend(
+			self.selection
+				.evidence_domain
+				.iter()
+				.map(|row| row.path.as_str()),
+		);
 		let external_files = subject.external_files();
 		paths.extend(external_files.iter().map(|row| row.path.as_str()));
 		if paths.iter().any(|path| overlap(path, &self.state_root)) {
 			bail!("native Read immutable input overlaps the private mutable state");
 		}
-		for selected in [&self.selection.subject.path, &self.selection.ledger.path] {
+		for selected in [&self.selection.subject.path, &self.selection.ledger.path]
+			.into_iter()
+			.chain(self.selection.evidence_domain.iter().map(|row| &row.path))
+		{
 			if overlap(selected, &subject.installation.root)
 				|| subject
 					.external_files()
@@ -1426,4 +1578,13 @@ pub(crate) fn retained_request_test_fixture() -> (
 	ContractView,
 ) {
 	tests::retained_request_test_fixture()
+}
+
+#[cfg(test)]
+#[path = "hia_native_read_declared_tests.rs"]
+mod declared_tests;
+
+#[cfg(test)]
+pub(crate) fn declared_request_test_fixture() -> (NativeReadSubjectV2, NativeReadProfile, String) {
+	declared_tests::request_fixture()
 }

@@ -5,6 +5,8 @@
 from copy import deepcopy
 import importlib.util
 import os
+import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -168,7 +170,7 @@ class TransferControls(unittest.TestCase):
     def test_github_identity_is_observed(self):
         environment = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
             "GITHUB_REPOSITORY": route.REPOSITORY, "GITHUB_RUN_ID": "7", "GITHUB_RUN_ATTEMPT": "1",
-            "RUNTIME_SOURCE_SHA": "a" * 40}
+            "RUNTIME_SOURCE_SHA": "a" * 40, "HEPTA_SOURCE_SHA": route.HEPTA_SOURCE}
         self.assertEqual(route.run_identity(environment), self.identity)
         for field in environment:
             changed = dict(environment)
@@ -598,6 +600,113 @@ class RuntimeSourcePinControls(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(route.digest(route.ordinary(route.ROOT / path)), expected,
                                  "ARM qualification source pin must match its actual committed dependency")
+
+
+class CurrentSourcePairControls(unittest.TestCase):
+    def original_pair(self):
+        return json.loads((route.ROOT / "config/hia-source-pair.json").read_bytes())
+
+    def environment(self):
+        return {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+            "GITHUB_REPOSITORY": route.REPOSITORY, "GITHUB_RUN_ID": "7",
+            "GITHUB_RUN_ATTEMPT": "1", "RUNTIME_SOURCE_SHA": "a" * 40,
+            "HEPTA_SOURCE_SHA": route.HEPTA_SOURCE}
+
+    def write_pair(self, root, value):
+        path = root / "config/hia-source-pair.json"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(value))
+        return path
+
+    def test_actual_current_pair_workflow_and_route_select_one_core(self):
+        selected = self.original_pair()["hepta_source_sha"]
+        workflow = (route.ROOT / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        refs = re.findall(r"(?m)^  HEPTA_SOURCE_SHA: '([0-9a-f]{40})'$", workflow)
+        self.assertEqual(refs, [selected])
+        self.assertEqual(route.HEPTA_SOURCE, selected)
+
+    def test_source_selection_requires_exact_pair_identity_and_original_scope(self):
+        original = self.original_pair()
+        mutations = (("schema", "unknown"), ("hepta_repository", "another/Core"),
+            ("hepta_source_sha", "main"), ("hepta_source_sha", "A" * 40),
+            ("hepta_source_sha", True), ("hepta_source_sha", None),
+            ("production_activated", True), ("production_activated", 0))
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self.write_pair(root, original)
+            self.assertEqual(route.selected_hepta_source(root), original["hepta_source_sha"])
+            for field, value in mutations:
+                changed = dict(original, **{field: value})
+                self.write_pair(root, changed)
+                with self.subTest(field=field, value=value), self.assertRaises(RuntimeError):
+                    route.selected_hepta_source(root)
+            for field in ("schema", "hepta_repository", "hepta_source_sha", "production_activated"):
+                changed = dict(original)
+                changed.pop(field)
+                self.write_pair(root, changed)
+                with self.subTest(missing=field), self.assertRaises(RuntimeError):
+                    route.selected_hepta_source(root)
+            path = self.write_pair(root, original)
+            path.write_bytes(b'{"schema":"one","schema":"two"}')
+            with self.assertRaisesRegex(RuntimeError, "duplicate"):
+                route.selected_hepta_source(root)
+            path.write_bytes(b" " * 65537)
+            with self.assertRaisesRegex(RuntimeError, "bounded ordinary"):
+                route.selected_hepta_source(root)
+
+    def test_explicit_workflow_source_must_match_the_current_declaration(self):
+        environment = self.environment()
+        self.assertEqual(route.run_identity(environment)["hepta_commit"], route.HEPTA_SOURCE)
+        for value in (None, "main", "0" * 40, "82624c4070a947982595e49b49d1a428675f6dd0"):
+            changed = dict(environment)
+            if value is None:
+                changed.pop("HEPTA_SOURCE_SHA")
+            else:
+                changed["HEPTA_SOURCE_SHA"] = value
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "selected source pair"):
+                route.run_identity(changed)
+
+    def test_changed_declaration_refuses_before_any_checkout_capture(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self.write_pair(root, dict(self.original_pair(), hepta_source_sha="0" * 40))
+            with patch.object(route, "source_snapshot") as capture:
+                with self.assertRaisesRegex(RuntimeError, "selected source pair"):
+                    route.source_pair(root, root / "unused-core", "a" * 40)
+                capture.assert_not_called()
+            with patch.object(route, "ROOT", root):
+                with self.assertRaisesRegex(RuntimeError, "selected source pair"):
+                    route.run_identity(self.environment())
+
+    def test_declared_pair_cannot_silently_reload_a_different_core(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            self.write_pair(root, self.original_pair())
+            with patch.object(route, "ROOT", root):
+                self.assertEqual(route.run_identity(self.environment())["hepta_commit"], route.HEPTA_SOURCE)
+                self.write_pair(root, dict(self.original_pair(), hepta_source_sha="0" * 40))
+                with self.assertRaisesRegex(RuntimeError, "selected source pair"):
+                    route.run_identity(self.environment())
+
+    def test_reviewed_new_sources_preserve_closed_export_selection_and_checkout_identity(self):
+        path = PATH.with_name("hia_arm64_subject_export.py")
+        spec = importlib.util.spec_from_file_location("arm_current_pair_export_controls", path)
+        exporter = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), exporter.__dict__)
+        current = ("cd85c33a962808363a094ab2e7e6b353e2db8b6d", "03cb33b5ed079fc55fe0238a878557bfc2c5793f", "b0a7ad3ff2c01f1f68e4b03461c470bca355343b")
+        for selected in current:
+            self.assertEqual(exporter.selected_hepta_source(selected), selected)
+            for actual in current + ("82624c4070a947982595e49b49d1a428675f6dd0",):
+                if actual == selected:
+                    continue
+                with self.subTest(selected=selected, actual=actual), patch.object(
+                        exporter.subprocess, "check_output", return_value=actual + "\n") as git:
+                    with self.assertRaisesRegex(RuntimeError, "source commit differs"):
+                        exporter.full_source_manifest(Path("/unused-source-pair-control"), selected)
+                    git.assert_called_once()
+        for value in ("main", "HEAD", "03cb33b", current[1].upper(), "1" * 40, None, True, []):
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
+                exporter.selected_hepta_source(value)
 
 
 if __name__ == "__main__":

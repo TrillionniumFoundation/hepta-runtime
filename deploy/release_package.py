@@ -41,6 +41,7 @@ SOURCE_REQUIRED = frozenset(SOURCE_PAYLOAD) | {
     "deploy/release_package_v2.py",
     "deploy/install-operator-user.py",
     "deploy/upgrade-operator-user.py",
+    "deploy/operator_recovery.py",
     "deploy/hia_mcp_catalog.py",
     "deploy/mcp_tool_contract.py",
     "deploy/contracts/hia-release-pair.json",
@@ -79,6 +80,7 @@ def operator_client_contract():
         },
         "imports": {
             "runtime_http_acceptance": "tests/runtime_http_acceptance.py",
+            "operator_recovery": "deploy/operator_recovery.py",
             "hia_mcp_catalog": "deploy/hia_mcp_catalog.py",
             "mcp_tool_contract": "deploy/mcp_tool_contract.py",
         },
@@ -680,13 +682,50 @@ def load_http_client(root, selection=None):
     return module.Client
 
 
+def load_operator_recovery(root, selection=None):
+    """Compile only the admitted recovery source; no observation is performed."""
+    root = canonical_root(root)
+    relative = "deploy/operator_recovery.py"
+    selected_manifest = None
+    if selection is not None:
+        recheck_selection(selection)
+        require(str(root) == selection["root"], "recovery root differs from selected package")
+        selected_manifest = read_member(root, "manifest.json", retain=True, limit=MAX_JSON_BYTES)
+        require(digest(selected_manifest[1]) == selection["manifest_sha256"],
+                "selected recovery manifest changed")
+        manifest = json_value(selected_manifest[1])
+        domains = {
+            "hepta.runtime.selected-private-release.v1": STANDALONE_SCHEMA,
+            "hepta.runtime.selected-private-release.v2": SCHEMA,
+        }
+        require(selection.get("schema") in domains
+                and manifest.get("schema") == domains[selection["schema"]],
+                "selected recovery manifest domain differs")
+        require(relative in manifest["files"], "selected package lacks the recovery source")
+    source_pin, raw = read_member(root, relative, retain=True, limit=MAX_JSON_BYTES)
+    if selection is not None:
+        require({key: source_pin[key] for key in ("bytes", "sha256", "mode")}
+                == manifest["files"][relative], "selected recovery source bytes differ")
+    module = captured_module(root, "_selected_operator_recovery", relative, raw)
+    require(module.SCHEMA == "hepta.operator.independent-recovery.v1"
+            and callable(module.capture_recovery) and callable(module.recheck_recovery),
+            "selected recovery source interface missing")
+    require(read_member(root, relative, retain=True, limit=MAX_JSON_BYTES) == (source_pin, raw),
+            "selected recovery source changed during load")
+    if selection is not None:
+        require(read_member(root, "manifest.json", retain=True, limit=MAX_JSON_BYTES)
+                == selected_manifest, "selected recovery manifest changed during load")
+        recheck_selection(selection)
+    return module
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--expected-manifest-sha256", required=True)
     parser.add_argument("--binary", type=Path)
     parser.add_argument("--check-client-import", action="store_true",
-                        help="Also load the pinned Client source, without connecting to any endpoint")
+                        help="Also load pinned Client and recovery source, without connecting to any endpoint")
     arguments = parser.parse_args(argv)
     try:
         root = arguments.manifest.absolute().parent
@@ -696,7 +735,14 @@ def main(argv=None):
             client = load_http_client(root, result)
             require(callable(client) and callable(getattr(client, "call", None)),
                     "selected HTTP Client interface missing")
+            manifest = json_value(read_member(root, "manifest.json", retain=True, limit=MAX_JSON_BYTES)[1])
+            recovery_present = "deploy/operator_recovery.py" in manifest["files"]
+            if recovery_present:
+                load_operator_recovery(root, result)
+            # Loader custody compares the original selection exactly. Add CLI
+            # observations only after both captured imports have completed.
             result["client_import_checked"] = True
+            result["recovery_import_checked"] = recovery_present
     except (OSError, ValueError, TypeError, KeyError) as error:
         print("Private release refused: " + str(error), file=sys.stderr)
         return 1

@@ -1,0 +1,315 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SMALL
+    if valid_frame(s)==0:
+        return INVALID
+    if length(w)<WORK_SIZE:
+        return WORK_SMALL
+    start=find_start(s)
+    if start==MISSING:
+        return failure(o,1)
+    total=load(s,56)
+    end=choose(start+load(s,8)>total,total,start+load(s,8))
+    attempts=0
+    while 1==1:
+        attempts=attempts+1
+        payload(s,w,start,end)
+        if load(w,8)<=65536:
+            return success(o,w,start,end,total,attempts)
+        if end<=start+1:
+            return failure(o,2)
+        end=end-1
+    return INVALID
+
+def valid_frame(s:readbuf) -> u64:
+    if length(s)<HEADER:
+        return 0
+    if load(s,0)!=REQUEST or load(s,8)==0 or load(s,8)>128 or load(s,16)>1 or load(s,24)>1 or load(s,32)>1 or load(s,248)>1 or load(s,272)!=0:
+        return 0
+    count=load(s,56)
+    if count>(length(s)-HEADER)//64:
+        return 0
+    minimum=HEADER+count*64
+    if span(s,load(s,40),load(s,48),minimum)==0 or span(s,load(s,64),load(s,72),minimum)==0 or span(s,load(s,80),load(s,88),minimum)==0:
+        return 0
+    if load(s,32)==0 and load(s,48)!=0:
+        return 0
+    if span(s,load(s,256),load(s,264),minimum)==0:
+        return 0
+    if (load(s,248)==0 and load(s,264)!=0) or (load(s,248)==1 and load(s,264)==0):
+        return 0
+    index=0
+    while index<count:
+        at=HEADER+index*64
+        if load(s,at+8)>1 or span(s,load(s,at+16),load(s,at+24),minimum)==0 or span(s,load(s,at+32),load(s,at+40),minimum)==0 or span(s,load(s,at+48),load(s,at+56),minimum)==0:
+            return 0
+        if index>0:
+            if compare(s,load(s,at-48),load(s,at-40),load(s,at+16),load(s,at+24))!=1:
+                return 0
+        index=index+1
+    return 1
+
+def span(s:readbuf,offset:u64,size:u64,minimum:u64) -> u64:
+    if offset>length(s) or size>length(s)-offset:
+        return 0
+    if size>0 and offset<minimum:
+        return 0
+    return 1
+
+def compare(s:readbuf,left:u64,left_size:u64,right:u64,right_size:u64) -> u64:
+    index=0
+    while index<left_size and index<right_size:
+        a=byte(s,left+index)
+        b=byte(s,right+index)
+        if a<b:
+            return 1
+        if a>b:
+            return 2
+        index=index+1
+    if left_size<right_size:
+        return 1
+    if left_size>right_size:
+        return 2
+    return 0
+
+def find_start(s:readbuf) -> u64:
+    if load(s,32)==0:
+        return 0
+    low=0
+    high=load(s,56)
+    while low<high:
+        middle=low+(high-low)//2
+        at=HEADER+middle*64
+        order=compare(s,load(s,at+16),load(s,at+24),load(s,40),load(s,48))
+        if order==0:
+            return middle+1
+        if order==1:
+            low=middle+1
+        else:
+            high=middle
+    return MISSING
+
+def payload(s:readbuf,w:mutbuf,start:u64,end:u64) -> u64:
+    put(w,0,0)
+    put(w,8,WIRE_OVERHEAD)
+    captured=load(s,16)
+    more=choose(end<load(s,56),1,0)
+    lit_object_additions(w)
+    boolean(w,captured)
+    lit_content(w)
+    interval(s,w,160)
+    lit_protocol(w)
+    if captured==1:
+        lit_protocol_captured(w)
+    else:
+        lit_protocol_strict(w)
+    lit_more(w)
+    boolean(w,more)
+    lit_complete(w)
+    boolean(w,1-more)
+    lit_jobs(w)
+    index=start
+    while index<end and load(w,8)<=65536:
+        if index>start:
+            append(w,44)
+        row(s,w,HEADER+index*64)
+        index=index+1
+    append(w,93)
+    lit_lease(w)
+    if load(s,248)==1:
+        raw_bytes(s,w,load(s,256),load(s,264))
+    else:
+        lease(s,w,captured)
+    lit_capture(w)
+    if captured==1:
+        capture(s,w)
+    else:
+        lit_null(w)
+    lit_mode(w)
+    if captured==1:
+        lit_mode_captured(w)
+    else:
+        lit_mode_strict(w)
+    lit_next(w)
+    if more==1:
+        next_cursor(s,w,end,captured)
+    else:
+        lit_null(w)
+    lit_observation(w)
+    interval(s,w,136)
+    lit_fingerprint(w)
+    quoted(s,w,load(s,80),load(s,88))
+    lit_source_records(w)
+    decimal(w,load(s,96))
+    lit_validation(w)
+    interval(s,w,choose(load(s,24)==1,184,136))
+    lit_total(w)
+    decimal(w,load(s,56))
+    lit_end(w)
+    return 0
+
+def row(s:readbuf,w:mutbuf,at:u64) -> u64:
+    lit_row_created(w)
+    decimal(w,load(s,at))
+    lit_row_mode(w)
+    if load(s,at+8)==0:
+        lit_isolated(w)
+    else:
+        lit_operator(w)
+    lit_row_host(w)
+    quoted(s,w,load(s,at+32),load(s,at+40))
+    lit_row_id(w)
+    quoted(s,w,load(s,at+16),load(s,at+24))
+    lit_row_launch(w)
+    quoted(s,w,load(s,at+48),load(s,at+56))
+    append(w,125)
+    return 0
+
+def interval(s:readbuf,w:mutbuf,at:u64) -> u64:
+    lit_interval_completed(w)
+    decimal(w,load(s,at+8))
+    lit_elapsed(w)
+    decimal(w,load(s,at+16))
+    lit_started(w)
+    decimal(w,load(s,at))
+    append(w,125)
+    return 0
+
+def capture(s:readbuf,w:mutbuf) -> u64:
+    lit_interval_completed(w)
+    decimal(w,load(s,216))
+    lit_elapsed(w)
+    decimal(w,load(s,224))
+    lit_gate_held(w)
+    decimal(w,load(s,240))
+    lit_gate_wait(w)
+    decimal(w,load(s,232))
+    lit_started(w)
+    decimal(w,load(s,208))
+    append(w,125)
+    return 0
+
+def lease(s:readbuf,w:mutbuf,captured:u64) -> u64:
+    lit_anchor(w)
+    decimal(w,load(s,104))
+    lit_policy(w)
+    if captured==1:
+        lit_policy_captured(w)
+    else:
+        lit_policy_strict(w)
+    lit_remaining(w)
+    decimal(w,load(s,112))
+    lit_renewals(w)
+    decimal(w,load(s,120))
+    lit_ttl(w)
+    decimal(w,load(s,128))
+    append(w,125)
+    return 0
+
+def next_cursor(s:readbuf,w:mutbuf,end:u64,captured:u64) -> u64:
+    append(w,34)
+    if captured==1:
+        lit_capture_prefix(w)
+    string_bytes(s,w,load(s,64),load(s,72))
+    append(w,58)
+    at=HEADER+(end-1)*64
+    string_bytes(s,w,load(s,at+16),load(s,at+24))
+    append(w,34)
+    return 0
+
+def quoted(s:readbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    append(w,34)
+    string_bytes(s,w,start,size)
+    append(w,34)
+    return 0
+
+def raw_bytes(s:readbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    index=0
+    while index<size and load(w,8)<=65536:
+        append(w,byte(s,start+index))
+        index=index+1
+    return 0
+
+def string_bytes(s:readbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    index=0
+    while index<size and load(w,8)<=65536:
+        old=load(w,0)
+        ending=escaped(w,64+old,byte(s,start+index))
+        put(w,0,ending-64)
+        at=64+old
+        while at<ending:
+            charge(w,byte(w,at))
+            at=at+1
+        index=index+1
+    return 0
+
+def append(w:mutbuf,value:u64) -> u64:
+    if load(w,8)>65536:
+        return 0
+    size=load(w,0)
+    store(w,64+size,value)
+    put(w,0,size+1)
+    charge(w,value)
+    return 0
+
+def charge(w:mutbuf,value:u64) -> u64:
+    size=escaped(w,TEMP,value)-TEMP
+    measured=load(w,8)+size
+    put(w,8,choose(measured>65536,65537,measured))
+    return 0
+
+def boolean(w:mutbuf,value:u64) -> u64:
+    if value==1:
+        lit_true(w)
+    else:
+        lit_false(w)
+    return 0
+
+def decimal(w:mutbuf,value:u64) -> u64:
+    remaining=value
+    divisor=1
+    while remaining>=10:
+        remaining=remaining//10
+        divisor=divisor*10
+    while divisor>0:
+        append(w,48+(value//divisor)%10)
+        divisor=divisor//10
+    return 0
+
+def success(o:mutbuf,w:mutbuf,start:u64,end:u64,total:u64,attempts:u64) -> u32:
+    size=load(w,0)
+    if length(o)<64+size:
+        return SMALL
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,start)
+    put(o,24,end-start)
+    put(o,32,choose(end<total,1,0))
+    put(o,40,size)
+    put(o,48,load(w,8))
+    put(o,56,attempts)
+    copy_range(o,w,64,64,size)
+    return 64+size
+
+def failure(o:mutbuf,status:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    index=16
+    while index<64:
+        put(o,index,0)
+        index=index+8
+    return 64
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def put(o:mutbuf,at:u64,value:u64) -> u64:
+    store(o,at,value&255)
+    store(o,at+1,(value>>8)&255)
+    store(o,at+2,(value>>16)&255)
+    store(o,at+3,(value>>24)&255)
+    store(o,at+4,(value>>32)&255)
+    store(o,at+5,(value>>40)&255)
+    store(o,at+6,(value>>48)&255)
+    store(o,at+7,(value>>56)&255)
+    return 0

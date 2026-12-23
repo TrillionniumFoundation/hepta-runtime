@@ -32,7 +32,7 @@ fn hia_b23_observation_view_is_exact_closed_and_not_an_admission_selector() {
 		assert_eq!(original.catalog().tools.len(), 12);
 		assert_eq!(
 			catalog_sha256(),
-			"6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b"
+			"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd"
 		);
 		let mut caller = json!({"section":"manifest"});
 		for view in [original, ContractView::current()] {
@@ -49,7 +49,8 @@ fn hia_b23_observation_view_is_exact_closed_and_not_an_admission_selector() {
 #[test]
 fn hia_b23_full_catalog_is_recovered_by_only_six_output_enum_extensions() {
 	let original: Value = serde_json::from_slice(RETAINED_B23_BYTES).unwrap();
-	let mut current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// Preserve this historical six-enum transition on its complete original 676 bytes.
+	let mut current: Value = serde_json::from_slice(RETAINED_676_BYTES).unwrap();
 	let old_tools = original["tools"].as_array().unwrap();
 	let current_tools = current["tools"].as_array_mut().unwrap();
 	assert_eq!(current_tools.len(), 12);

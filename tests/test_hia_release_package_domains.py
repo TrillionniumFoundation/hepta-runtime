@@ -11,6 +11,8 @@ import contextlib
 import copy
 import json
 import os
+import subprocess
+import sys
 from pathlib import Path
 import types
 import unittest
@@ -208,6 +210,113 @@ class PackageDomainControls(unittest.TestCase):
                 with self.assertRaisesRegex(consumer.ReleaseRefused,
                                             "selected manifest changed during domain admission"):
                     self.admit(case)
+
+
+    def test_selected_recovery_uses_captured_source_in_both_domains(self):
+        for domain in (v2, v3):
+            with self.subTest(domain=domain.__name__), self.case(domain) as case:
+                selection = self.admit(case)
+                poison = types.ModuleType("operator_recovery")
+                poison.SCHEMA = "unreviewed ambient module"
+                with patch.dict(sys.modules, {"operator_recovery": poison,
+                                             "_selected_operator_recovery": poison}):
+                    actual = consumer.load_operator_recovery(case.bundle, selection)
+                self.assertIsNot(actual, poison)
+                self.assertEqual(actual.SCHEMA, "hepta.operator.independent-recovery.v1")
+                self.assertTrue(callable(actual.capture_recovery))
+                self.assertTrue(callable(actual.recheck_recovery))
+                self.assertEqual(selection, self.admit(case))
+
+    def test_source_recovery_loader_ignores_valid_bytecode_without_admitting_it(self):
+        import importlib._bootstrap_external as bytecode
+        for domain in (v2, v3):
+            with self.subTest(domain=domain.__name__), self.case(domain) as case:
+                path = case.bundle / "deploy/operator_recovery.py"
+                cache = path.parent / "__pycache__"
+                cache.mkdir()
+                code = compile("raise RuntimeError('UNREVIEWED_RECOVERY_CACHE_EXECUTED')",
+                               str(path), "exec")
+                payload = bytecode._code_to_timestamp_pyc(
+                    code, int(path.stat().st_mtime), path.stat().st_size)
+                (cache / ("operator_recovery." + sys.implementation.cache_tag + ".pyc")).write_bytes(payload)
+                actual = consumer.load_operator_recovery(case.bundle)
+                self.assertEqual(actual.SCHEMA, "hepta.operator.independent-recovery.v1")
+                # An explicit package still rejects this undeclared object.
+                with self.assertRaises(ValueError):
+                    self.admit(case)
+
+    def test_selected_recovery_rejects_same_bytes_new_source_object(self):
+        original = consumer.captured_module
+        for domain in (v2, v3):
+            with self.subTest(domain=domain.__name__), self.case(domain) as case:
+                selection = self.admit(case)
+                def replace_source(root, name, relative, raw, dependencies=None):
+                    actual = original(root, name, relative, raw, dependencies)
+                    if relative == "deploy/operator_recovery.py":
+                        path = case.bundle / relative
+                        replacement = path.with_name(path.name + ".replacement")
+                        replacement.write_bytes(path.read_bytes())
+                        replacement.chmod(path.stat().st_mode & 0o777)
+                        replacement.replace(path)
+                    return actual
+                with patch.object(consumer, "captured_module", side_effect=replace_source):
+                    with self.assertRaisesRegex(ValueError, "recovery source changed during load"):
+                        consumer.load_operator_recovery(case.bundle, selection)
+
+    def test_selected_recovery_rejects_same_bytes_new_manifest_object(self):
+        original = consumer.captured_module
+        for domain in (v2, v3):
+            with self.subTest(domain=domain.__name__), self.case(domain) as case:
+                selection = self.admit(case)
+                def replace_manifest(root, name, relative, raw, dependencies=None):
+                    actual = original(root, name, relative, raw, dependencies)
+                    if relative == "deploy/operator_recovery.py":
+                        replacement = case.manifest.with_name("manifest.replacement")
+                        replacement.write_bytes(case.manifest.read_bytes())
+                        replacement.chmod(case.manifest.stat().st_mode & 0o777)
+                        replacement.replace(case.manifest)
+                    return actual
+                with patch.object(consumer, "captured_module", side_effect=replace_manifest):
+                    with self.assertRaisesRegex(ValueError, "recovery manifest changed during load"):
+                        consumer.load_operator_recovery(case.bundle, selection)
+
+    def test_selected_recovery_domain_relabel_fails_before_capture(self):
+        for domain, foreign in ((v2, "hepta.runtime.selected-private-release.v2"),
+                                (v3, "hepta.runtime.selected-private-release.v1")):
+            with self.subTest(domain=domain.__name__), self.case(domain) as case:
+                selection = self.admit(case)
+                selection["schema"] = foreign
+                with patch.object(consumer, "captured_module", wraps=consumer.captured_module) as captured:
+                    with self.assertRaises(ValueError):
+                        consumer.load_operator_recovery(case.bundle, selection)
+                self.assertFalse(any(call.args[2] == "deploy/operator_recovery.py"
+                                     for call in captured.call_args_list))
+
+    def test_retained_v2_upgrade_without_recovery_keeps_its_separate_scope(self):
+        original = (ROOT / "tests/fixtures/operator_upgrade_without_recovery.py").read_bytes()
+        self.assertEqual(consumer.digest(original),
+                         "af057d7a4947d17e079b9c0ac0f52557d4b5eaed2b0ba47b6632f75fc750f16e")
+        with self.case(v2) as case:
+            case.replace_payload("deploy/upgrade-operator-user.py", original)
+            relative = "deploy/operator_recovery.py"
+            (case.bundle / relative).unlink()
+            case.rewrite_manifest(lambda value: value["files"].pop(relative))
+            selection = self.admit(case)
+            self.assertEqual(selection["schema"], "hepta.runtime.selected-private-release.v1")
+            self.assertFalse(selection["build_execution_verified"])
+            self.assertFalse(selection["native_or_mcp_qualified"])
+            with self.assertRaisesRegex(ValueError, "lacks the recovery source"):
+                consumer.load_operator_recovery(case.bundle, selection)
+            completed = subprocess.run(
+                [sys.executable, "-I", "-B", str(case.bundle / "deploy/release_package.py"),
+                 "--manifest", str(case.manifest), "--expected-manifest-sha256", case.expected,
+                 "--check-client-import"], cwd=case.work, env={"PATH": "/no-external-commands"},
+                capture_output=True, timeout=30)
+            self.assertEqual(completed.returncode, 0, completed.stderr.decode())
+            observed = json.loads(completed.stdout)
+            self.assertTrue(observed["client_import_checked"])
+            self.assertFalse(observed["recovery_import_checked"])
+            self.assertFalse(observed["production_activated"])
 
 
 if __name__ == "__main__":

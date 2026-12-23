@@ -1,0 +1,60 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    size=length(s)
+    if size>65536:
+        return TOO_LARGE
+    required=PREFIX_SIZE+SUFFIX_SIZE
+    index=0
+    while index<size:
+        value=byte(s,index)
+        if value==34 or value==92 or value==8 or value==9 or value==10 or value==12 or value==13:
+            required=required+2
+        else:
+            if value<32:
+                required=required+6
+            else:
+                required=required+1
+        if required>65536:
+            return TOO_LARGE
+        index=index+1
+    if length(o)<required:
+        return SMALL
+    prefix(o)
+    at=PREFIX_SIZE
+    index=0
+    while index<size:
+        at=escaped(o,at,byte(s,index))
+        index=index+1
+    suffix(o,at)
+    return required
+
+def escaped(o:mutbuf,at:u64,value:u64) -> u64:
+    if value==34 or value==92:
+        store(o,at,92)
+        store(o,at+1,value)
+        return at+2
+    if value==8 or value==9 or value==10 or value==12 or value==13:
+        letter=98
+        if value==9:
+            letter=116
+        if value==10:
+            letter=110
+        if value==12:
+            letter=102
+        if value==13:
+            letter=114
+        store(o,at,92)
+        store(o,at+1,letter)
+        return at+2
+    if value<32:
+        store(o,at,92)
+        store(o,at+1,117)
+        store(o,at+2,48)
+        store(o,at+3,48)
+        store(o,at+4,hex_digit(value>>4))
+        store(o,at+5,hex_digit(value&15))
+        return at+6
+    store(o,at,value)
+    return at+1
+
+def hex_digit(value:u64) -> u64:
+    return choose(value<10,value+48,value+87)

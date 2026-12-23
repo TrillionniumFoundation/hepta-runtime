@@ -627,7 +627,8 @@ class Keeper(_NativeReadOriginalKeeper):
             policy=modules["hepta.hia_installed_release_ledger_native"].NativeInstalledReleaseLedger(
                 image,config["policy_image"]["sha256"],config["policy_source"]["sha256"])
             cls=modules["hepta.hia_native_read_release_journal"].NativeReadReleaseJournal
-            with cls(config["journal_root"],subject,config["authority_sha256"],policy,create=False) as journal:
+            with cls(config["journal_root"],subject,config["authority_sha256"],policy,create=False,
+                     **core._journal_domain_arguments(config,subject)) as journal:
                 guard()
                 yield config,journal,lp,guard
                 guard()

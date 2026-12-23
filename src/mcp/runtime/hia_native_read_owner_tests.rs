@@ -48,6 +48,7 @@ fn rebind(mut owner: NativeReadOwner, subject: &NativeReadSubjectV2) -> NativeRe
 			.unwrap();
 	owner.owner_key = owner.prepared.params.idempotency_key.clone().unwrap();
 	owner.capture = NativeReadCapture {
+		domain_json: None,
 		subject_json: String::from_utf8(subject_raw).unwrap(),
 		subject_sha256: subject_pin,
 		profile_json: String::from_utf8(
@@ -160,6 +161,7 @@ fn bound_receipt(owner: &NativeReadOwner) -> HelperResult {
 	let request = hia_release_ledger::request(owner).unwrap();
 	let helper = owner.ledger.configuration_native_read().unwrap();
 	HelperResult {
+		evidence_domain: None,
 		schema: hia_release_ledger::NATIVE_READ_RESULT_SCHEMA.into(),
 		operation: "bind_first_owner".into(),
 		status: "BOUND".into(),

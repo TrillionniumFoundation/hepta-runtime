@@ -253,7 +253,8 @@ fn current_catalog_has_only_the_reviewed_import_and_arm_owner_extensions() {
 	assert_eq!(RETAINED_6B68_BYTES.len(), 451039);
 	assert_eq!(sha256(RETAINED_6B68_BYTES), RETAINED_6B68_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_6B68_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// Preserve the historical import/ARM transition on its complete original 676 bytes.
+	let mut restored: Value = serde_json::from_slice(RETAINED_676_BYTES).unwrap();
 	let candidate = restored["tools"]
 		.as_array_mut()
 		.unwrap()

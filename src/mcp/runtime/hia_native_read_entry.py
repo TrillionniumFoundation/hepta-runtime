@@ -494,3 +494,219 @@ def _nre_capture_entry(subject, subject_sha256, profile, original_stdin,
                     primary.add_note("native capture cleanup: " + repr(error))
             else:
                 raise failures[0]
+
+
+# Explicit declared-domain entry; legacy entry points remain unchanged.
+def _nre_entry_in_domain(subject, subject_sha256, profile, domain_raw, expected_domain_sha256):
+    _nre_evidence_declared_domain(subject, domain_raw, expected_domain_sha256)
+    _hr_keys(subject, ("schema", "profile", "selection_kind", "implementation", "target",
+        "source", "collection", "installation", "roles", "capsule", "native_identity",
+        "identity", "capsule_authority", "launcher_platform", "evidence", "limits", "evidence_domain"))
+    _nre_require(subject["schema"] == "hepta.hia.worker-release-subject.v2"
+        and subject["profile"] == _NRE_DECLARED_SUBJECT_PROFILE
+        and subject["selection_kind"] == _NRE_DECLARED_SELECTION
+        and subject["implementation"] == "native-hia-read"
+        and subject["target"] == "linux-x86_64-lp64", "closed subject identity differs")
+    _hr_keys(profile, ("schema", "implementation", "host", "state_root", "artifact_roots",
+                       "selection", "identity", "limits"))
+    _nre_require(profile["schema"] == "hepta.hia.native-read-operator-profile.v2"
+        and profile["implementation"] == "native-hia-read"
+        and profile["identity"] == subject["identity"], "original profile identity differs")
+    for limits in (subject["limits"], profile["limits"]):
+        _nre_require(limits == _NRE_LIMITS and all(type(limits[k]) is int
+            for k in _NRE_LIMITS if k != "nofile"), "original resource limits differ")
+    selection = profile["selection"]
+    _hr_keys(selection, ("profile", "subject", "ledger", "evidence_domain"))
+    _nre_require(selection["profile"] == _NRE_DECLARED_SUBJECT_PROFILE, "selection profile differs")
+    for row in (selection["subject"], selection["ledger"], selection["evidence_domain"]):
+        _hr_keys(row, ("path", "sha256")); _hr_absolute(row["path"]); _hr_pin(row["sha256"])
+    _nre_require(selection["evidence_domain"]["sha256"] == expected_domain_sha256,
+                 "independent profile declaration digest differs")
+    _nre_require(selection["subject"]["sha256"] == subject_sha256,
+                 "selected subject digest differs")
+    _hr_absolute(profile["state_root"])
+    roots = profile["artifact_roots"]
+    _nre_require(roots == [], "this native Read capsule has no external artifact-root scope")
+    installed = subject["installation"]
+    _hr_keys(installed, ("root", "inventory", "inventory_sha256", "launcher"))
+    _hr_absolute(installed["root"]); _hr_pin(installed["inventory_sha256"])
+    _nre_require(installed["root"].rsplit("/", 1)[-1] == subject["collection"]["sha256"],
+                 "installation is not its digest-named directory")
+    _nre_pin_row(subject["capsule"], 1 << 20, True)
+    _nre_pin_row(subject["native_identity"], 1 << 16, True)
+    _hr_keys(subject["evidence"], ("installation", "capsule", "ordinary_read"))
+    outside = [subject["capsule"]["path"], subject["native_identity"]["path"],
+               selection["subject"]["path"], selection["ledger"]["path"], installed["root"],
+               selection["evidence_domain"]["path"]]
+    for row in subject["evidence"].values():
+        _hr_keys(row, ("schema", "producer", "report"))
+        _nre_pin_row(row["report"], 16 << 20, True); outside.append(row["report"]["path"])
+    for index, path in enumerate(outside):
+        _nre_require(not _nre_overlap(path, profile["state_root"])
+            and not any(_nre_overlap(path, other) for other in outside[index + 1:]),
+            "immutable inputs overlap each other or mutable state")
+    launcher = installed["launcher"]
+    executable = {key: launcher[key] for key in ("bytes", "mode", "sha256")}
+    executable["path"] = installed["root"] + "/hia-agent-read-launcher"
+    return {
+        "schema": "hepta.hia.native-read-entry-contract.v1", "profile": _NRE_DECLARED_SUBJECT_PROFILE,
+        "subject_sha256": subject_sha256, "collection_sha256": subject["collection"]["sha256"],
+        "inventory_sha256": installed["inventory_sha256"], "state_root": profile["state_root"],
+        "installed_root": installed["root"], "executable": executable,
+        "argv": [executable["path"], profile["state_root"], installed["root"],
+                 subject["capsule"]["path"], subject["capsule"]["sha256"]],
+        "capsule": subject["capsule"], "native_identity": subject["native_identity"],
+        "identity": subject["identity"], "limits": subject["limits"],
+        "stdin": "original-bytes-pipe-v1", "stdout": "pipe-v1", "stderr": "pipe-v1",
+        "close_unrelated_descriptors": True, "reserved_store_descriptors": [3, 36],
+    }
+
+
+def _nre_capture_domain(row, domain_raw, deadline, retained):
+    maximum = 65536
+    path = row["path"]
+    _hr_absolute(path)
+    parent, name = path.rsplit("/", 1)
+    with _hr_root(parent) as root:
+        fd = _hr_open(root, name)
+        primary = None
+        try:
+            before = _hr_os.fstat(fd)
+            _nre_require(before.st_nlink == 1, "captured ordinary input must have one link")
+            pin, raw = _hr_capture(fd, maximum, deadline, True)
+            _nre_require(type(pin["mode"]) is int and pin["mode"] in (0o400, 0o600)
+                         and pin["bytes"] == len(domain_raw) and pin["sha256"] == row["sha256"]
+                         and raw == domain_raw, "captured independent declaration differs")
+            named = _hr_os.stat(name, dir_fd=root, follow_symlinks=False)
+            _nre_require(_hr_stamp(named) == _hr_stamp(before), "input name changed during capture")
+            retained.append({"fd": fd, "path": path, "stamp": _hr_stamp(before), "pin": pin})
+            fd = None
+            return raw
+        except BaseException as error:
+            primary = error
+            raise
+        finally:
+            if fd is not None:
+                try:
+                    _hr_os.close(fd)
+                except BaseException as cleanup:
+                    if primary is None:
+                        raise
+                    primary.add_note("native original capture close: " + repr(cleanup))
+
+
+def prepare_hia_native_read_entry_in_domain(request, environment, stdin_handle=None):
+    selection = request.get("hia_worker_release")
+    if selection is None:
+        return None
+    _nre_require(request.get("hia_native_read_release") is None,
+                 "alternate private selection field is unavailable")
+    started = _hr_time.monotonic()
+    _nre_require(type(request.get("timeout_seconds")) is int and request["timeout_seconds"] == 20,
+                 "original outer capture deadline differs")
+    deadline = started + 20
+    _nre_require(request.get("platform") == "linux" and request.get("execution_mode") == "operator"
+        and _hr_os.uname().machine == "x86_64" and _hr_sys.byteorder == "little"
+        and _hr_struct.calcsize("P") == 8, "native Read requires its Linux x86-64 operator lane")
+    _hr_keys(selection, ("subject_json", "subject_sha256", "profile_json", "entry_json", "domain_json"))
+    raw = selection["subject_json"].encode("utf-8")
+    _hr_pin(selection["subject_sha256"])
+    _nre_require(0 < len(raw) <= 1 << 20 and _hr_sha(raw) == selection["subject_sha256"],
+                 "exact subject bytes differ")
+    subject = _hr_json_value(raw)
+    _nre_require(_hr_encode(subject, True) == raw, "subject is not canonical with one final newline")
+    profile_raw = selection["profile_json"].encode("utf-8")
+    entry_raw = selection["entry_json"].encode("utf-8")
+    _nre_require(0 < len(profile_raw) <= 65536 and 0 < len(entry_raw) <= 65536,
+                 "frozen profile or entry exceeds its bound")
+    profile, entry = _hr_json_value(profile_raw), _hr_json_value(entry_raw)
+    _nre_require(_hr_encode(profile) == profile_raw and _hr_encode(entry) == entry_raw,
+                 "frozen profile or entry is not canonical")
+    _nre_require(type(selection["domain_json"]) is str, "captured declaration must be text")
+    domain_raw = selection["domain_json"].encode("utf-8")
+    _nre_require(0 < len(domain_raw) <= 65536, "captured declaration exceeds its bound")
+    expected_domain_sha256 = profile["selection"]["evidence_domain"]["sha256"]
+    expected = _nre_entry_in_domain(subject, selection["subject_sha256"], profile,
+                                     domain_raw, expected_domain_sha256)
+    _nre_require(entry == expected and request.get("executable") == entry["argv"][0]
+        and request.get("args") == entry["argv"][1:], "original executable or argv differs")
+    native_env = {"PATH": "", "LANG": "C", "LC_ALL": "C", "TZ": "UTC"}
+    _nre_require(request.get("env") == native_env, "original native environment differs")
+    original_stdin = _hr_original_stdin(request, profile, stdin_handle, deadline)
+    worker = _hr_json_value(original_stdin)
+    _hr_keys(worker, ("schema", "tool", "arguments", "profile_sha256", "catalog_sha256", "request_sha256"))
+    _nre_require(worker["schema"] == "hia-agent-worker-request-v1"
+        and worker["tool"] in ("hia_read", "hia_resource_read") and type(worker["arguments"]) is dict
+        and worker["profile_sha256"] == _hr_sha(profile_raw)
+        and worker["catalog_sha256"] == subject["identity"]["catalog_sha256"],
+        "original native worker request differs")
+    body = {name: worker[name] for name in ("schema", "tool", "arguments", "profile_sha256", "catalog_sha256")}
+    _nre_require(worker["request_sha256"] == _hr_sha(_hr_encode(body)), "original worker digest differs")
+    return _nre_capture_entry_in_domain(subject, selection["subject_sha256"], profile,
+                              original_stdin, deadline, environment, native_env,
+                              domain_raw, expected_domain_sha256)
+
+
+def _nre_capture_entry_in_domain(subject, subject_sha256, profile, original_stdin,
+                       deadline, environment, native_env, domain_raw, expected_domain_sha256):
+    installed = subject["installation"]
+    inventory = installed["inventory"]
+    _hr_keys(inventory, ("files", "directories"))
+    _nre_require(type(inventory["files"]) is list and len(inventory["files"]) == 27
+        and tuple(row.get("path") for row in inventory["files"]) == _NRE_NAMES,
+        "bounded complete physical inventory required before capture")
+    _nre_require(type(environment) is dict, "original environment mapping required")
+    retained = []; image = stdin_image = state_fd = None; primary = None
+    try:
+        _nre_capture_domain(profile["selection"]["evidence_domain"], domain_raw, deadline, retained)
+        with _hr_root(profile["state_root"]) as state:
+            state_identity = _nre_state_identity(_hr_os.fstat(state))
+            state_fd = _hr_fcntl.fcntl(state, _hr_fcntl.F_DUPFD_CLOEXEC, 3)
+        with _hr_root(installed["root"]) as root:
+            root_stamp = _hr_stamp(_hr_os.fstat(root))
+            before = _hr_inventory(root, deadline)
+        members = {}
+        for row in inventory["files"]:
+            capture = {key: row[key] for key in ("bytes", "mode", "sha256")}
+            capture["path"] = installed["root"] + "/" + row["path"]
+            members[row["path"]] = _nre_capture(capture, 8 << 20, deadline, retained)
+        identity = _nre_capture(subject["native_identity"], 1 << 16, deadline, retained)
+        capsule = _nre_capture(subject["capsule"], 1 << 20, deadline, retained)
+        expected_inventory = _nre_materials(subject, members, identity, capsule)
+        _nre_require(before == expected_inventory, "actual complete filesystem inventory differs")
+        evidence_bytes = {name: _nre_capture(row["report"], 16 << 20, deadline, retained)
+                          for name, row in subject["evidence"].items()}
+        evidence = check_native_read_component_evidence_in_domain(
+            subject, evidence_bytes, domain_raw, expected_domain_sha256)
+        _nre_recheck(retained, installed["root"], expected_inventory, root_stamp, deadline)
+        _nre_recheck_state(state_fd, profile["state_root"], state_identity, deadline)
+        image = _hr_seal(members["hia-agent-read-launcher"], "hepta-native-read-entry")
+        stdin_image = _hr_seal(original_stdin, "hepta-native-read-stdin", 0o400)
+        _hr_remaining(deadline)
+        environment.clear(); environment.update(native_env)
+        result = HiaCapturedNativeReadEntry(image, stdin_image, subject, subject_sha256,
+            _hr_sha(original_stdin), deadline, retained, expected_inventory, root_stamp, evidence,
+            state_fd, profile["state_root"], state_identity)
+        result.arguments = (profile["state_root"], installed["root"],
+                            subject["capsule"]["path"], subject["capsule"]["sha256"])
+        result.native_environment = dict(native_env)
+        image = stdin_image = state_fd = None; retained = []
+        return result
+    except BaseException as error:
+        primary = error
+        raise
+    finally:
+        failures = []
+        for fd in [image, stdin_image, state_fd, *(row["fd"] for row in retained)]:
+            if fd is not None:
+                try:
+                    _hr_os.close(fd)
+                except BaseException as error:
+                    failures.append(error)
+        if failures:
+            if primary is not None:
+                for error in failures:
+                    primary.add_note("native capture cleanup: " + repr(error))
+            else:
+                raise failures[0]
+

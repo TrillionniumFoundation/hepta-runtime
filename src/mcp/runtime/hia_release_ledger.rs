@@ -29,6 +29,12 @@ pub(crate) const NATIVE_READ_REQUEST_SCHEMA: &str =
 	"hepta.hia.installed-release-ledger-helper-request.v2";
 pub(crate) const NATIVE_READ_RESULT_SCHEMA: &str =
 	"hepta.hia.installed-release-ledger-helper-result.v2";
+pub(crate) const DECLARED_READ_CONFIG_SCHEMA: &str =
+	"hepta.hia.installed-release-ledger-helper-config.v3";
+pub(crate) const DECLARED_READ_REQUEST_SCHEMA: &str =
+	"hepta.hia.installed-release-ledger-helper-request.v3";
+pub(crate) const DECLARED_READ_RESULT_SCHEMA: &str =
+	"hepta.hia.installed-release-ledger-helper-result.v3";
 pub(crate) const NATIVE_READ_MODULES: [&str; 9] = [
 	"hepta.hia_loaded_source",
 	"hepta.hia_native_admission_io",
@@ -69,6 +75,12 @@ pub(crate) struct HelperConfig {
 	pub authority_sha256: String,
 	pub journal_root: String,
 	pub modules: BTreeMap<String, PinnedFile>,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "crate::mcp::hia_native_read_contract::present_option"
+	)]
+	pub evidence_domain: Option<PinnedFile>,
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -118,6 +130,29 @@ impl LedgerCapture {
 		self.configuration_for(NATIVE_READ_CONFIG_SCHEMA, &NATIVE_READ_MODULES)
 	}
 
+	pub(crate) fn configuration_native_read_for_selection(
+		&self,
+		selection: &crate::mcp::hia_native_read_contract::NativeReadSelection,
+	) -> Result<HelperConfig> {
+		use crate::mcp::hia_native_read_contract::NativeReadProfileKind;
+		selection.validate()?;
+		let value = match selection.profile {
+			NativeReadProfileKind::WordOperatorSnapshotV2 => self.configuration_native_read()?,
+			NativeReadProfileKind::WordDeclaredOperatorSnapshotV2 => {
+				self.configuration_for(DECLARED_READ_CONFIG_SCHEMA, &NATIVE_READ_MODULES)?
+			}
+		};
+		match (&value.evidence_domain, &selection.evidence_domain) {
+			(None, None) => {}
+			(Some(configured), Some(selected))
+				if configured.path == selected.path && configured.sha256 == selected.sha256 => {}
+			_ => bail!(
+				"native Read helper declaration differs from its independently selected original"
+			),
+		}
+		Ok(value)
+	}
+
 	fn configuration_for(&self, schema: &str, modules: &[&str]) -> Result<HelperConfig> {
 		absolute(&self.config_path)?;
 		pin(&self.config_sha256)?;
@@ -133,6 +168,9 @@ impl LedgerCapture {
 			|| value.schema != schema
 		{
 			bail!("private release helper configuration is not canonical or has the wrong schema");
+		}
+		if (schema == DECLARED_READ_CONFIG_SCHEMA) != value.evidence_domain.is_some() {
+			bail!("private release helper declaration field differs from its closed schema");
 		}
 		pin(&value.authority_sha256)?;
 		absolute(&value.journal_root)?;
@@ -152,7 +190,8 @@ impl LedgerCapture {
 			&value.helper,
 		]
 		.into_iter()
-		.chain(value.modules.values());
+		.chain(value.modules.values())
+		.chain(value.evidence_domain.iter());
 		let mut paths = BTreeSet::new();
 		for row in rows {
 			absolute(&row.path)?;
@@ -284,6 +323,12 @@ pub(crate) struct HelperRequest {
 	pub lease_sha256: String,
 	pub body_sha256: String,
 	pub job_sha256: String,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "crate::mcp::hia_native_read_contract::present_option"
+	)]
+	pub evidence_domain_sha256: Option<String>,
 }
 
 pub(crate) fn request(owner: &impl OriginalReleaseOwner) -> Result<HelperRequest> {
@@ -302,6 +347,7 @@ pub(crate) fn request(owner: &impl OriginalReleaseOwner) -> Result<HelperRequest
 		lease_sha256: sha256(&canonical(&lease)?),
 		body_sha256: super::jobs::request_digest(owner.params())?,
 		job_sha256: sha256(&job),
+		evidence_domain_sha256: owner.evidence_domain()?.map(|domain| domain.sha256),
 	})
 }
 
@@ -348,6 +394,12 @@ pub(crate) struct HelperResult<Lease = RetainedLease> {
 	pub captured_sources_rechecked: bool,
 	pub native_policy: bool,
 	pub private_helper_deadline_seconds: u64,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "crate::mcp::hia_native_read_contract::present_option"
+	)]
+	pub evidence_domain: Option<crate::mcp::hia_native_read_contract::Digest>,
 }
 
 impl<Lease> HelperResult<Lease> {
@@ -357,6 +409,16 @@ impl<Lease> HelperResult<Lease> {
 		request: &HelperRequest,
 	) -> Result<()> {
 		let config = owner.ledger_configuration()?;
+		let expected_domain = owner.evidence_domain()?;
+		if self.evidence_domain != expected_domain
+			|| request.schema != owner.helper_request_schema()
+			|| request.evidence_domain_sha256.as_deref()
+				!= expected_domain
+					.as_ref()
+					.map(|domain| domain.sha256.as_str())
+		{
+			bail!("private native lease receipt changed its independently pinned declaration");
+		}
 		let expected_modules: BTreeMap<_, _> = config
 			.modules
 			.iter()

@@ -41,6 +41,10 @@ pub(crate) trait OriginalReleaseOwner:
 		terminal: bool,
 	) -> Result<()>;
 
+	fn evidence_domain(&self) -> Result<Option<crate::mcp::hia_native_read_contract::Digest>> {
+		Ok(None)
+	}
+
 	fn ledger_configuration(&self) -> Result<HelperConfig> {
 		match self.version() {
 			ReleaseVersion::LegacyV1 => self.ledger().configuration(),

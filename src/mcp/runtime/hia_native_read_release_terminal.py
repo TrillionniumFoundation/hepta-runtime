@@ -173,6 +173,10 @@ def captured_sources(q,b,deadline):
     config_raw=transport["_capture"](q["config_path"],q["config_sha256"],65536,deadline)
     require(config_raw==q["config_json"].encode(),"original helper configuration locator differs")
     config=decode(config_raw)
+    if type(config) is dict and config.get("schema")=="hepta.hia.installed-release-ledger-helper-config.v3":
+        with captured_sources_in_domain(q,b,deadline) as original:
+            yield original
+        return
     require(type(config) is dict and set(config)=={"schema","subject","policy_image","policy_source","helper",
         "authority_sha256","journal_root","modules"} and config["schema"]==HELPER_CONFIG_SCHEMA
         and wire(config)==config_raw and type(config["modules"]) is dict and set(config["modules"])==set(MODULES)
@@ -256,7 +260,8 @@ def operate(q,deadline):
             policy=modules["hepta.hia_installed_release_ledger_native"].NativeInstalledReleaseLedger(
                 image,config["policy_image"]["sha256"],config["policy_source"]["sha256"])
             Journal=modules[JOURNAL_MODULE].NativeReadReleaseJournal
-            with Journal(config["journal_root"],subject,config["authority_sha256"],policy,create=False) as journal:
+            with Journal(config["journal_root"],subject,config["authority_sha256"],policy,create=False,
+                         **_journal_domain_arguments(config,subject)) as journal:
                 guard();observed=journal.observe()
                 require(observed["intent"] is None,"original journal intent remains pending; no automatic recovery")
                 state=p.snapshot(observed["state"])
@@ -353,6 +358,93 @@ def run_transport(q):
             if left>0:
                 try:child.wait(timeout=left)
                 except subprocess.TimeoutExpired:pass
+
+@contextlib.contextmanager
+def captured_sources_in_domain(q,b,deadline):
+    transport=namespace(CAPTURE_SOURCE,"hia_private_pinned_capture")
+    config_raw=transport["_capture"](q["config_path"],q["config_sha256"],65536,deadline)
+    require(config_raw==q["config_json"].encode(),"original helper configuration locator differs")
+    config=decode(config_raw)
+    require(type(config) is dict and set(config)=={"schema","subject","policy_image","policy_source","helper",
+        "authority_sha256","journal_root","modules","evidence_domain"} and config["schema"]=="hepta.hia.installed-release-ledger-helper-config.v3"
+        and wire(config)==config_raw and type(config["modules"]) is dict and set(config["modules"])==set(MODULES)
+        and config["authority_sha256"]==b["authority_sha256"] and config["subject"]["sha256"]==b["subject_sha256"],
+        "closed original helper authority differs")
+    helper_raw=transport["_capture"](config["helper"]["path"],config["helper"]["sha256"],1<<20,deadline)
+    helper=namespace(helper_raw,"hia_pinned_helper_dependency")
+    require(tuple(helper["MODULES"])==MODULES,"pinned dependency closure differs")
+    with contextlib.ExitStack() as stack:
+        captures=[]
+        def capture(row,bound):
+            obj=stack.enter_context(helper["Capture"](row,bound,deadline));captures.append(obj);return obj
+        cfg=capture({"path":q["config_path"],"sha256":q["config_sha256"]},65536)
+        entry=capture(config["helper"],1<<20)
+        require(cfg.raw==config_raw and entry.raw==helper_raw,"original helper changed before dependency capture")
+        subject=capture(config["subject"],1<<20)
+        locator=config["evidence_domain"]
+        require(type(locator) is dict and set(locator)=={"path","sha256"},
+            "closed independent declaration locator required")
+        domain=capture(locator,65536)
+        image=capture(config["policy_image"],1<<20);capture(config["policy_source"],1<<20)
+        sources={name:capture(config["modules"][name],1<<20) for name in MODULES}
+        require(not any(name=="hepta" or name.startswith("hepta.") for name in sys.modules),
+            "fresh isolated private package required")
+        package=types.ModuleType("hepta");package.__path__=[];package.__package__="hepta"
+        sys.modules["hepta"]=package;loaded={}
+        def guard():
+            remaining(deadline)
+            for obj in captures:obj.check()
+            require(sys.modules.get("hepta") is package and package.__path__==[],"captured package identity changed")
+            for name,module in loaded.items():
+                require(sys.modules.get(name) is module and module.__file__==sources[name].path
+                    and getattr(package,name.rsplit(".",1)[1],None) is module,"captured module identity changed")
+        try:
+            for name in MODULES:
+                guard();row=sources[name]
+                require(row.path.rsplit("/",1)[-1]==name.rsplit(".",1)[1]+".py","captured module filename differs")
+                module=types.ModuleType(name);module.__file__=row.path;module.__package__="hepta"
+                sys.modules[name]=module;setattr(package,name.rsplit(".",1)[1],module);loaded[name]=module
+                exec(compile(row.raw,row.path,"exec",dont_inherit=True,optimize=0),module.__dict__)
+            guard()
+            # Validate after the exact nine-module package has been captured and loaded.
+            loaded["hepta.hia_native_read_release_subject"].validate_subject_in_domain(
+                subject.raw,domain.raw,config["evidence_domain"]["sha256"])
+            sv=decode(subject.raw)
+            require(wire(sv["evidence_domain"]["declaration"])==domain.raw,
+                "retained subject declaration differs from independently captured bytes")
+            require(sv["collection"]["sha256"]==b["collection_sha256"]
+                and sv["installation"]["inventory_sha256"]==b["inventory_sha256"],
+                "complete original native Read collection or inventory differs")
+            guard()
+            yield config,subject.raw,image.raw,loaded,guard
+        finally:
+            for name,module in loaded.items():
+                if sys.modules.get(name) is module:del sys.modules[name]
+            if sys.modules.get("hepta") is package:del sys.modules["hepta"]
+
+
+def _journal_domain_arguments(config,subject_raw):
+    """Reconstruct only previously captured subject bytes under frozen config."""
+    if config["schema"]==HELPER_CONFIG_SCHEMA:
+        require("evidence_domain" not in config, "legacy helper has a declared field")
+        return {}
+    require(config["schema"]=="hepta.hia.installed-release-ledger-helper-config.v3",
+        "unknown native journal configuration")
+    locator=config["evidence_domain"]
+    require(type(locator) is dict and set(locator)=={"path","sha256"},
+        "closed independent journal declaration locator required")
+    expected=locator["sha256"]
+    require(type(expected) is str and re.fullmatch("[0-9a-f]{64}",expected) is not None
+        and expected!="0"*64, "independent journal declaration digest required")
+    subject=decode(subject_raw);embedded=subject["evidence_domain"]
+    require(type(embedded) is dict and set(embedded)=={"bytes","sha256","declaration"},
+        "complete retained declaration required")
+    domain_raw=wire(embedded["declaration"])
+    require(0<len(domain_raw)<=65536 and type(embedded["bytes"]) is int
+        and embedded["bytes"]==len(domain_raw) and embedded["sha256"]==expected
+        and sha(domain_raw)==expected, "retained declaration differs from original operator pin")
+    return {"declared_domain_raw":domain_raw,"expected_domain_sha256":expected}
+
 
 def main():
     raw=sys.stdin.buffer.read(131073)

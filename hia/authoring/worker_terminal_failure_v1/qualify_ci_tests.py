@@ -1201,10 +1201,19 @@ class ManagerQualificationTests(unittest.TestCase):
         self.assertIn("runner: ubuntu-22.04",original)
         self.assertIn("--source-profile current \\",original)
         self.assertIn("--source-profile current-system-manager-owned-parent-sudo-n \\",selected)
-        core = "82624c4070a947982595e49b49d1a428675f6dd0"
+        pair = json.loads((runtime/"config/hia-source-pair.json").read_bytes())
+        release = json.loads((runtime/"deploy/contracts/hia-release-pair.json").read_bytes())
+        core = pair["hepta_source_sha"]
+        self.assertRegex(core,r"^[0-9a-f]{40}$")
+        self.assertEqual(release["core"]["commit"],core)
         self.assertEqual(gate.source_profiles.selected()["core"],core)
-        for profile in (gate.source_profiles.SYSTEM_MANAGER,gate.source_profiles.SYSTEM_MANAGER_SUDO_N):
+        for profile in (gate.source_profiles.SYSTEM_MANAGER,gate.source_profiles.SYSTEM_MANAGER_SUDO_N,
+                        gate.source_profiles.SYSTEM_MANAGER_INSTALLED):
             self.assertEqual(gate.source_profiles.selected(profile)["core"],core)
+        installed = (runtime/".github/workflows/hia-worker-installed-manager.yml").read_text()
+        self.assertIn("ref: "+core,installed)
+        self.assertIn("EXPECTED_CORE: "+core,installed)
+        self.assertIn("runtime/deploy/worker-manager-gateway/qualify_installation.py",installed)
         self.assertIn("ref: "+core,original)
         self.assertIn("ref: "+core,selected)
         self.assertIn("Execute all eight original Worker cases",selected)

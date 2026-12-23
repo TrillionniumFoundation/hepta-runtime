@@ -5,7 +5,7 @@
 The additional `hia-arm64-retained-subjects.yml` workflow connects the existing
 Linux ordinary-MCP exporter to the unchanged macOS retained-subject consumer.
 It selects Runtime's exact event head and Hepta
-`82624c4070a947982595e49b49d1a428675f6dd0`. It runs on a branch named
+`b0a7ad3ff2c01f1f68e4b03461c470bca355343b`. It runs on a branch named
 `qualification/hia-arm64-*`, a matching pull request, or an explicit dispatch.
 It does not cancel or replace existing product, Worker, proof or device gates.
 
@@ -173,3 +173,9 @@ parallel ordering, closed fields, the byte/event bounds and refusal of
 unexpected-length files. They emit no ARM objects and
 establish no device PASS.
 Both real jobs must still reach their own successful original terminals.
+
+The qualifier derives the selected Core from `config/hia-source-pair.json` and
+requires the workflow's explicit `HEPTA_SOURCE_SHA` to agree. The declaration
+and both original source trees are rechecked during the run. The exporter
+retains its reviewed exact-source allowlist; adding a source revision grants
+no cold, producer or device qualification.

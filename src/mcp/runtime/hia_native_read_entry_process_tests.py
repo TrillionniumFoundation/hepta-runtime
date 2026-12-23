@@ -490,6 +490,135 @@ PLATFORM = (
     't@HHfx%%@WeO;!nb^7|0zHZgmKkDmW^|eo5KhxI{eVvjQTjTit3wxNg&;'
 )
 
+
+class NativeReadDeclaredEntryCaptureTests(NativeReadEntryCaptureTests):
+    """FD and entry controls over synthetic material; no HIA image executes."""
+    def setUp(self):
+        super().setUp()
+        self.domain={"schema":runtime._NRE_DECLARED_SCHEMA,"profile":runtime._NRE_DECLARED_PROFILE,
+            "source_prefix":runtime._NRE_DECLARED_PREFIX,"source_files":1234,
+            "source":copy.deepcopy(self.subject["source"]),
+            "evidence":{kind:{"schema":runtime._NRE_DECLARED_REPORTS[kind][0],
+                "profile":runtime._NRE_DECLARED_REPORTS[kind][1],
+                "producer":copy.deepcopy(row["producer"])}for kind,row in self.subject["evidence"].items()}}
+        self.domain_raw=wire(self.domain,True)
+        self.domain_sha256=pin(self.domain_raw)["sha256"]
+        self.domain_path=self.base/"evidence-domain.json"
+        self.subject["profile"]=runtime._NRE_DECLARED_SUBJECT_PROFILE
+        self.subject["selection_kind"]=runtime._NRE_DECLARED_SELECTION
+        self.subject["evidence_domain"]={**pin(self.domain_raw),"declaration":copy.deepcopy(self.domain)}
+        for kind,row in self.subject["evidence"].items():row["schema"]=self.domain["evidence"][kind]["schema"]
+        self.profile={"schema":"hepta.hia.native-read-operator-profile.v2",
+            "implementation":"native-hia-read","host":"desktop","state_root":str(self.base/"state"),
+            "artifact_roots":[],"identity":copy.deepcopy(self.subject["identity"]),"limits":dict(runtime._NRE_LIMITS),
+            "selection":{"profile":runtime._NRE_DECLARED_SUBJECT_PROFILE,
+                "subject":{"path":str(self.base/"subject.json"),"sha256":pin(wire(self.subject,True))["sha256"]},
+                "ledger":{"path":str(self.base/"ledger.json"),"sha256":"a"*64},
+                "evidence_domain":{"path":str(self.domain_path),"sha256":self.domain_sha256}}}
+
+    def entry(self):
+        return runtime._nre_entry_in_domain(self.subject,pin(wire(self.subject,True))["sha256"],
+            self.profile,self.domain_raw,self.domain_sha256)
+
+    def prepared_request(self):
+        entry=self.entry()
+        selection={"subject_json":wire(self.subject,True).decode(),
+            "subject_sha256":pin(wire(self.subject,True))["sha256"],
+            "profile_json":wire(self.profile).decode(),"entry_json":wire(entry).decode(),
+            "domain_json":self.domain_raw.decode()}
+        request={"hia_worker_release":selection,"timeout_seconds":20,"platform":"linux",
+            "execution_mode":"operator","executable":entry["argv"][0],"args":entry["argv"][1:],
+            "env":{"PATH":"","LANG":"C","LC_ALL":"C","TZ":"UTC"}}
+        body={"schema":"hia-agent-worker-request-v1","tool":"hia_read","arguments":{},
+            "profile_sha256":pin(wire(self.profile))["sha256"],
+            "catalog_sha256":self.subject["identity"]["catalog_sha256"]}
+        worker={**body,"request_sha256":pin(wire(body))["sha256"]}
+        return request,wire(worker)
+
+    def capture_fixture(self, original_input=b"unexecuted input"):
+        root = Path(self.subject["installation"]["root"]); root.mkdir(parents=True)
+        for row in self.subject["installation"]["inventory"]["files"]:
+            path = root / row["path"]; path.write_bytes(self.members[row["path"]]); path.chmod(row["mode"])
+        root.chmod(0o500)
+        for key, raw in (("capsule", self.capsule), ("native_identity", self.identity)):
+            path = Path(self.subject[key]["path"]); path.write_bytes(raw); path.chmod(0o400)
+        for row in self.subject["evidence"].values():
+            path = Path(row["report"]["path"]); path.write_bytes(b"{}"); path.chmod(0o400)
+        state = self.base / "state"; state.mkdir(mode=0o700)
+        # Only isolate source-data evidence here. Synthetic capture never grants
+        # component/native qualification; original-report controls are separate.
+        self.domain_path.write_bytes(self.domain_raw);self.domain_path.chmod(0o400)
+        self.entry()
+        with mock.patch.object(runtime, "check_native_read_component_evidence_in_domain", return_value={"fixture_only": True}):
+            result = runtime._nre_capture_entry_in_domain(self.subject, "1" * 64, self.profile,
+                original_input, time.monotonic() + 20, {}, {"PATH": ""},self.domain_raw,self.domain_sha256)
+        self.captures.append(result); return result, state
+
+
+    def test_independent_declared_entry_positive_and_legacy_refusal(self):
+        entry=self.entry()
+        self.assertEqual(entry["profile"],runtime._NRE_DECLARED_SUBJECT_PROFILE)
+        self.assertEqual(entry["limits"],runtime._NRE_LIMITS)
+        with self.assertRaises(ValueError):
+            runtime._nre_entry(self.subject,pin(wire(self.subject,True))["sha256"],self.profile)
+
+    def test_domain_pin_comes_from_original_profile(self):
+        self.profile["selection"]["evidence_domain"]["sha256"]="f"*64
+        with self.assertRaisesRegex(ValueError,"independent profile"):
+            self.entry()
+
+    def test_domain_locator_cannot_overlap_state_or_immutable_inputs(self):
+        for path in (self.profile["state_root"],self.subject["capsule"]["path"],
+                     self.subject["installation"]["root"]+"/inside.json"):
+            with self.subTest(path=path):
+                self.profile["selection"]["evidence_domain"]["path"]=path
+                with self.assertRaisesRegex(ValueError,"overlap"):
+                    self.entry()
+
+    def test_declared_prepare_freezes_domain_and_independent_pin(self):
+        request,worker=self.prepared_request()
+        with mock.patch.object(runtime,"_hr_original_stdin",return_value=worker), \
+                mock.patch.object(runtime,"_nre_capture_entry_in_domain",return_value="captured")as capture:
+            self.assertEqual(runtime.prepare_hia_native_read_entry_in_domain(request,{}),"captured")
+        self.assertEqual(capture.call_args.args[-2:],(self.domain_raw,self.domain_sha256))
+        with self.assertRaises(ValueError):
+            runtime.prepare_hia_native_read_entry(request,{})
+
+    def test_declared_prepare_missing_domain_refuses_before_capture(self):
+        request,worker=self.prepared_request()
+        del request["hia_worker_release"]["domain_json"]
+        with mock.patch.object(runtime,"_nre_capture_entry_in_domain",side_effect=AssertionError("capture forbidden")):
+            with self.assertRaises(ValueError):
+                runtime.prepare_hia_native_read_entry_in_domain(request,{})
+
+    def test_domain_fd_is_retained_and_replacement_refused(self):
+        captured,_=self.capture_fixture()
+        row=next(r for r in captured.retained if r["path"]==str(self.domain_path))
+        held=row["fd"];old=self.base/"previous-domain.json"
+        self.domain_path.rename(old);self.domain_path.write_bytes(self.domain_raw);self.domain_path.chmod(0o400)
+        self.assertNotEqual(os.fstat(held).st_ino,self.domain_path.stat().st_ino)
+        captured.begin_native_launch()
+        with self.assertRaisesRegex(ValueError,"replaced|changed"):
+            captured.capture_child_launch_diagnostic()
+
+    def test_domain_content_change_refused_by_original_guard(self):
+        captured,_=self.capture_fixture()
+        self.domain_path.chmod(0o600);self.domain_path.write_bytes(self.domain_raw+b" ");self.domain_path.chmod(0o400)
+        captured.begin_native_launch()
+        with self.assertRaisesRegex(ValueError,"changed"):
+            captured.capture_child_launch_diagnostic()
+
+    def test_domain_capture_invalid_pin_or_mode_closes_its_descriptor(self):
+        self.domain_path.write_bytes(self.domain_raw);self.domain_path.chmod(0o400)
+        for mode,digest in ((0o444,self.domain_sha256),(0o400,"f"*64)):
+            with self.subTest(mode=mode,digest=digest):
+                self.domain_path.chmod(mode);retained=[];before=fd_snapshot()
+                with self.assertRaises(ValueError):
+                    runtime._nre_capture_domain({"path":str(self.domain_path),"sha256":digest},
+                        self.domain_raw,time.monotonic()+20,retained)
+                self.assertEqual(retained,[]);self.assertEqual(before,fd_snapshot())
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     print(json.dumps({"tests_run": result.testsRun, "failures": len(result.failures), "errors": len(result.errors), "skips": len(result.skipped)}))

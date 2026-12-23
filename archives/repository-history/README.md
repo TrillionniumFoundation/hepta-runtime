@@ -12,7 +12,8 @@ are preserved at their exact Git revisions and indexed here.
 | [x230-20261028-20261115.json](x230-20261028-20261115.json) | `136ff99783d4` | 80 | 54,051,755 |
 | [superseded-harnesses-20261115.json](superseded-harnesses-20261115.json) | `ad7cabe9ccd3` | 11 | 191,032 |
 | [completed-audit-evidence-20261115.json](completed-audit-evidence-20261115.json) | `93d43067bc6e` | 321 | 8,886,048 |
-| Total | | 12,165 | 1,699,290,363 |
+| [rust-merge-audit-20261222.json](rust-merge-audit-20261222.json) | `f3dbd0f15942` | 82 | 2,638,408 |
+| Total | | 12,247 | 1,701,928,771 |
 
 Every row records the original path, Git blob, file mode and byte count. The
 separate [Rust branch index](../rust-branches/README.md) also retains the original
@@ -54,6 +55,12 @@ Its original dependency, framing, Chrome, Python and CI failures are not discard
 or relabelled. Four A27 publisher source copies use the same ancestor. Their public
 data and current recomputation tools remain in the checkout; dated publication
 manifests still describe their original historical packages.
+
+The remaining one-time November Rust merge audit, preparation, publication and
+cleanup records are indexed at the exact `f3dbd0f15942` snapshot. The current audit
+directory keeps the two original branch inventories consumed by the verifier and
+a short historical index. Current runtime code, dependencies, qualifications and
+all earlier retention inventories keep their original bytes.
 
 ## Read or reproduce originals
 

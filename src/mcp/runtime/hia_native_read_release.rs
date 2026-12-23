@@ -17,7 +17,8 @@ use super::hia_release_owner::{Authority, OwnerLock, ReleaseLeaseSubject};
 use super::hia_release_terminal_profile::{Capture as TerminalCapture, ManagerScope};
 use crate::mcp::hia_contract::{sha256, ContractView};
 use crate::mcp::hia_native_read_contract::{
-	NativeReadEntryContract, NativeReadProfile, NativeReadSubjectV2, ReadLimits, PROFILE_SCHEMA,
+	AdmittedEvidenceDomain, Digest, NativeReadEntryContract, NativeReadProfile,
+	NativeReadProfileKind, NativeReadSelection, NativeReadSubjectV2, ReadLimits, PROFILE_SCHEMA,
 };
 use crate::mcp::hia_native_read_request::PreparedNativeRead;
 use crate::mcp::hia_provider::canonical;
@@ -31,6 +32,54 @@ pub(crate) struct NativeReadCapture {
 	pub subject_sha256: String,
 	pub profile_json: String,
 	pub entry_json: String,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "crate::mcp::hia_native_read_contract::present_option"
+	)]
+	pub domain_json: Option<String>,
+}
+
+impl NativeReadCapture {
+	fn declaration(
+		&self,
+		selection: &NativeReadSelection,
+	) -> Result<Option<AdmittedEvidenceDomain>> {
+		selection.validate()?;
+		match (&selection.evidence_domain, &self.domain_json) {
+			(None, None) => Ok(None),
+			(Some(locator), Some(raw)) => {
+				Ok(Some(AdmittedEvidenceDomain::parse(raw, &locator.sha256)?))
+			}
+			_ => bail!("native Read captured declaration differs from the original selection mode"),
+		}
+	}
+
+	fn subject(
+		&self,
+		selection: &NativeReadSelection,
+		contract: ContractView,
+	) -> Result<NativeReadSubjectV2> {
+		self.declaration(selection)?;
+		if self.subject_sha256 != selection.subject.sha256 {
+			bail!("native Read capture differs from the independently selected subject pin");
+		}
+		match (&selection.evidence_domain, &self.domain_json) {
+			(None, None) => NativeReadSubjectV2::parse_retained(
+				&self.subject_json,
+				&self.subject_sha256,
+				contract,
+			),
+			(Some(locator), Some(raw)) => NativeReadSubjectV2::parse_retained_in_domain(
+				&self.subject_json,
+				&self.subject_sha256,
+				raw,
+				&locator.sha256,
+				contract,
+			),
+			_ => bail!("native Read original declaration is unavailable"),
+		}
+	}
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -71,7 +120,7 @@ pub(crate) fn validate_ledger_binding(
 	subject: &NativeReadSubjectV2,
 	lease: &ReleaseLeaseSubject,
 ) -> Result<HelperConfig> {
-	let config = ledger.configuration_native_read()?;
+	let config = ledger.configuration_native_read_for_selection(&profile.selection)?;
 	let external_inputs = [
 		&subject.capsule,
 		&subject.native_identity,
@@ -89,6 +138,10 @@ pub(crate) fn validate_ledger_binding(
 		|| subject.installation.inventory_sha256 != lease.inventory_sha256
 		|| Path::new(&config.journal_root).starts_with(&subject.installation.root)
 		|| Path::new(&subject.installation.root).starts_with(&config.journal_root)
+		|| config
+			.evidence_domain
+			.as_ref()
+			.is_some_and(|row| overlaps(&row.path, &config.journal_root))
 		|| external_inputs
 			.iter()
 			.any(|row| overlaps(&row.path, &config.journal_root))
@@ -125,11 +178,9 @@ impl NativeReadOwner {
 		{
 			bail!("private native Read owner identity differs");
 		}
-		let subject = NativeReadSubjectV2::parse_retained(
-			&self.capture.subject_json,
-			&self.capture.subject_sha256,
-			contract,
-		)?;
+		let subject = self
+			.capture
+			.subject(&self.prepared.profile.selection, contract)?;
 		let entry: NativeReadEntryContract = serde_json::from_str(&self.capture.entry_json)
 			.context("invalid closed retained native Read entry")?;
 		if self.capture.profile_json.as_bytes()
@@ -215,6 +266,36 @@ impl OriginalReleaseOwner for NativeReadOwner {
 	}
 	fn params(&self) -> &super::jobs::ProcessStartParams {
 		&self.prepared.params
+	}
+	fn ledger_configuration(&self) -> Result<HelperConfig> {
+		self.ledger
+			.configuration_native_read_for_selection(&self.prepared.profile.selection)
+	}
+	fn evidence_domain(&self) -> Result<Option<Digest>> {
+		Ok(self
+			.capture
+			.declaration(&self.prepared.profile.selection)?
+			.map(|domain| domain.digest()))
+	}
+	fn helper_request_schema(&self) -> &'static str {
+		match self.prepared.profile.selection.profile {
+			NativeReadProfileKind::WordOperatorSnapshotV2 => {
+				super::hia_release_ledger::NATIVE_READ_REQUEST_SCHEMA
+			}
+			NativeReadProfileKind::WordDeclaredOperatorSnapshotV2 => {
+				super::hia_release_ledger::DECLARED_READ_REQUEST_SCHEMA
+			}
+		}
+	}
+	fn helper_result_schema(&self) -> &'static str {
+		match self.prepared.profile.selection.profile {
+			NativeReadProfileKind::WordOperatorSnapshotV2 => {
+				super::hia_release_ledger::NATIVE_READ_RESULT_SCHEMA
+			}
+			NativeReadProfileKind::WordDeclaredOperatorSnapshotV2 => {
+				super::hia_release_ledger::DECLARED_READ_RESULT_SCHEMA
+			}
+		}
 	}
 	fn helper_timeout_seconds(&self) -> u64 {
 		self.prepared.profile.limits.wall_seconds.min(15)
@@ -317,6 +398,9 @@ pub(crate) fn validate_config(config: &RuntimeConfig) -> Result<()> {
 	writable_root(host, &profile.state_root)?;
 	readable(host, &profile.selection.subject.path, &profile.state_root)?;
 	readable(host, &profile.selection.ledger.path, &profile.state_root)?;
+	if let Some(domain) = &profile.selection.evidence_domain {
+		readable(host, &domain.path, &profile.state_root)?;
+	}
 	Ok(())
 }
 
@@ -326,7 +410,7 @@ pub(crate) fn validate_ledger_policy(
 	ledger: &LedgerCapture,
 ) -> Result<()> {
 	let host = config.host(&profile.host)?;
-	let value = ledger.configuration_native_read()?;
+	let value = ledger.configuration_native_read_for_selection(&profile.selection)?;
 	readable(host, &ledger.config_path, &profile.state_root)?;
 	for row in [
 		&value.subject,
@@ -336,6 +420,7 @@ pub(crate) fn validate_ledger_policy(
 	]
 	.into_iter()
 	.chain(value.modules.values())
+	.chain(value.evidence_domain.iter())
 	{
 		readable(host, &row.path, &profile.state_root)?;
 	}
@@ -368,13 +453,35 @@ pub(crate) async fn select(config: &RuntimeConfig) -> Result<SelectedNativeRead>
 	#[serde(deny_unknown_fields)]
 	struct SubjectCapture {
 		subject_json: String,
+		#[serde(
+			default,
+			deserialize_with = "crate::mcp::hia_native_read_contract::present_option"
+		)]
+		domain_json: Option<String>,
 	}
-	let captured: SubjectCapture = super::ssh::run_isolated_python_json(host,
+	let mut query = serde_json::json!({"path":profile.selection.subject.path,"sha256":profile.selection.subject.sha256});
+	if let Some(domain) = &profile.selection.evidence_domain {
+		query["evidence_domain"] = serde_json::to_value(domain)?;
+	}
+	let captured: SubjectCapture = super::ssh::run_isolated_python_json(
+		host,
 		&super::hia_native_read_sources::capture_subject()?,
-		&serde_json::json!({"path":profile.selection.subject.path,"sha256":profile.selection.subject.sha256}),
-		Duration::from_secs(15)).await?;
-	let subject =
-		NativeReadSubjectV2::parse(&captured.subject_json, &profile.selection.subject.sha256)?;
+		&query,
+		Duration::from_secs(15),
+	)
+	.await?;
+	let subject = match (&profile.selection.evidence_domain, &captured.domain_json) {
+		(None, None) => {
+			NativeReadSubjectV2::parse(&captured.subject_json, &profile.selection.subject.sha256)?
+		}
+		(Some(locator), Some(raw)) => NativeReadSubjectV2::parse_in_domain(
+			&captured.subject_json,
+			&profile.selection.subject.sha256,
+			raw,
+			&locator.sha256,
+		)?,
+		_ => bail!("native Read subject capture changed its explicit declaration mode"),
+	};
 	profile.validate(&subject)?;
 	readable(host, &subject.installation.root, &profile.state_root)?;
 	for row in [
@@ -416,6 +523,7 @@ pub(crate) async fn select(config: &RuntimeConfig) -> Result<SelectedNativeRead>
 		super::hia_release_terminal_profile::capture_native_read(config, profile, &ledger).await?;
 	let entry = subject.entry_contract(profile)?;
 	let capture = NativeReadCapture {
+		domain_json: captured.domain_json,
 		subject_json: captured.subject_json,
 		subject_sha256: profile.selection.subject.sha256.clone(),
 		profile_json: String::from_utf8(canonical(&serde_json::to_value(profile)?)?)?,
@@ -444,8 +552,9 @@ pub(crate) struct NativeReadAdmission {
 
 impl NativeReadAdmission {
 	pub(crate) fn frozen(&self, job_id: &str) -> Result<NativeReadOwner> {
-		let subject =
-			NativeReadSubjectV2::parse(&self.capture.subject_json, &self.capture.subject_sha256)?;
+		let subject = self
+			.capture
+			.subject(&self.prepared.profile.selection, ContractView::current())?;
 		let owner = NativeReadOwner {
 			schema: OWNER_SCHEMA.into(),
 			owner_key: self
@@ -498,3 +607,7 @@ impl NativeReadAdmission {
 #[cfg(test)]
 #[path = "hia_native_read_release_tests.rs"]
 pub(crate) mod tests;
+
+#[cfg(test)]
+#[path = "hia_native_read_declared_owner_tests.rs"]
+mod declared_tests;

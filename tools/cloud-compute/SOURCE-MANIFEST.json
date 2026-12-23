@@ -12,7 +12,7 @@
     "colab": "scoped-profiles-v5",
     "kaggle": "batch-0.1.8"
   },
-  "followup_scope": "Three PR113 review corrections and compatibility dispatch for retained Colab runner releases.",
+  "followup_scope": "Three PR113 review corrections and compatibility dispatch for retained Colab runner releases. First unresolved Colab observation-error retention with offline regression coverage.",
   "hash_semantics": {
     "accepted_release": "Original accepted baseline; null for newly added files.",
     "initial_publication": "Public file at the initial_publication_commit; null for new files.",
@@ -97,14 +97,15 @@
         "sha256": "c6e028532f247bd31cf2918a335d8854d5689d52d4279b38453a0e939eeff8e5"
       },
       "published": {
-        "bytes": 46390,
-        "sha256": "d02a3f726f46375bdbbd48b167dc77c41589fa5cd2e86b3ebe1fba450089af9a"
+        "bytes": 47504,
+        "sha256": "95115d35f414426cd5f99b18bf48c94700496cfbeeea67c33001d26c3acfb047"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
         "Initial portability, example or privacy packaging, retained from the baseline publication.",
-        "Exercise allocation races, uncertain ownership, original-key recovery and external-runtime release refusal."
+        "Exercise allocation races, uncertain ownership, original-key recovery and external-runtime release refusal.",
+        "Refresh the current published digest for the authentication-barrier synchronization already committed in 51fca5b43ad65b8cb9e750559106e7da93f19971; retain the original accepted and initial-publication identities."
       ]
     },
     {
@@ -119,14 +120,15 @@
         "sha256": "a2d9903f3658fec0dfa8c54a75d361f3e291f9a5337cc04de4041245c8723f47"
       },
       "published": {
-        "bytes": 23617,
-        "sha256": "52c6fd6e626f1f918c26a25fee9a9a9ce8c900f3edc8bd33913eab00a86372af"
+        "bytes": 24217,
+        "sha256": "a811a6acb8aa11e35af1ba080c496ca05443fe0e6672a389b3eb630532d22f40"
       },
       "unchanged": false,
       "changed_since_initial_publication": true,
       "changes": [
         "Initial portability, example or privacy packaging, retained from the baseline publication.",
-        "Document final output budgets and preserved-release dispatch for existing immutable runner hashes."
+        "Document final output budgets and preserved-release dispatch for existing immutable runner hashes.",
+        "Document first-error retention, current refresh errors, and the limits of historical recovery."
       ]
     },
     {
@@ -181,12 +183,14 @@
         "sha256": "df65c50a3e34100c4b24225c2687c656a953ff2752da5a1cf4de3508e93d2a2e"
       },
       "published": {
-        "bytes": 48719,
-        "sha256": "df65c50a3e34100c4b24225c2687c656a953ff2752da5a1cf4de3508e93d2a2e"
+        "bytes": 48906,
+        "sha256": "6ccbdc4788a2958b023637d3c2c45528ac368444efd612743cc284710a395794"
       },
-      "unchanged": true,
-      "changed_since_initial_publication": false,
-      "changes": []
+      "unchanged": false,
+      "changed_since_initial_publication": true,
+      "changes": [
+        "Retain the first unresolved observation error while refresh_error reports the current read failure; verified reconciliation still clears the stored error."
+      ]
     },
     {
       "path": "colab/launch_authorization.py",
@@ -670,6 +674,20 @@
       "changed_since_initial_publication": true,
       "changes": [
         "Regression tests for final child-process stdout and stderr byte limits."
+      ]
+    },
+    {
+      "path": "colab/test_observation_errors.py",
+      "accepted_release": null,
+      "initial_publication": null,
+      "published": {
+        "bytes": 7641,
+        "sha256": "dfd62c0555a80c6d7ae5031e558be167e58917f71c4141af5df20bc2e02aca28"
+      },
+      "unchanged": false,
+      "changed_since_initial_publication": true,
+      "changes": [
+        "Exercise first-error retention, no replay, concurrent observations, validated reconciliation, invalid terminal evidence, and retained terminal results without exposing exception messages."
       ]
     }
   ],

@@ -33,7 +33,7 @@ OUTPUT_PINS = {
     RUNTIME+'hia_native_read_success_protocol.py': (18478, '68e4df4917084f8032c6b48c2402f51b18dfdb136ce92b71a206028999827331'),
     RUNTIME+'hia_native_read_success_policy.py': (13031, 'b54c54c03ef1c9a57f9f0ca8d8f12acf3353f47340ce85ef8ee89507b534799b'),
     RUNTIME+'hia_native_read_success_manager.py': (59508, '23261099dcdbfaebfd6b1e7fee2470548fae0b0936ce8c66d7d8e4ee70184dab'),
-    RUNTIME+'hia_native_read_success_custody.py': (51666, '0d44fbe99020feb5d2d6e7197513e8bbdc454593de1ff73eb86e82dfa0f4d7c4'),
+    RUNTIME+'hia_native_read_success_custody.py': (51737, '5df9e447efce8af99b3b1e338da3833e7f714efb16eaa4209885d8156fbba314'),
     RUNTIME+'hia_native_read_success_policy.source.sha256': (64, hashlib.sha256(SOURCE_SHA.encode()).hexdigest()),
     RUNTIME+'hia_native_read_success_policy.image.sha256': (64, hashlib.sha256(IMAGE_SHA.encode()).hexdigest()),
 }

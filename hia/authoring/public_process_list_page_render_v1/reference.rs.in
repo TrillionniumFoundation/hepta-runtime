@@ -1,0 +1,127 @@
+// Copyright 2026 Muvon Un Limited
+// Copyright 2026 TrillionniumFoundation
+// SPDX-License-Identifier: Apache-2.0
+//! The actual original renderer with typed, already-observed snapshot inputs.
+use serde::{Deserialize, Serialize};
+use serde_json::{json, Value};
+use std::io::{self, BufRead, BufWriter, Write};
+
+extern crate self as anyhow;
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+#[macro_export]
+macro_rules! anyhow {
+    ($message:expr) => { Box::<dyn std::error::Error>::from($message) };
+}
+macro_rules! bail {
+    ($message:expr) => { return Err(anyhow!($message)) };
+}
+
+#[derive(Debug, Clone, Copy, Default, Deserialize, Serialize)]
+#[serde(rename_all = "snake_case")]
+__ORIGINAL_EXECUTION_MODE__
+
+#[derive(Serialize)]
+__ORIGINAL_INVENTORY_ROW__
+
+#[derive(Clone, Copy, Serialize)]
+__ORIGINAL_OBSERVATION__
+
+#[derive(Clone, Copy, Serialize)]
+__ORIGINAL_CONTENT__
+
+#[derive(Clone, Copy, Serialize)]
+__ORIGINAL_CAPTURE__
+
+struct SourceProof {
+    capture: Option<CaptureInterval>,
+    content: ContentObservation,
+    count: usize,
+}
+impl SourceProof {
+    fn membership_capture(&self) -> Option<CaptureInterval> { self.capture }
+    fn content_observation(&self) -> ContentObservation { self.content }
+    fn record_count(&self) -> usize { self.count }
+}
+struct Snapshot {
+    rows: Vec<InventoryRow>,
+    source: SourceProof,
+    fingerprint: String,
+    token: String,
+    observation: ObservationInterval,
+}
+struct ProcessListPageParams { limit: Option<u16> }
+
+__ORIGINAL_RENDER_WITH_LEASE__
+
+#[derive(Deserialize)]
+struct InputRow {
+    created_unix_ms: u64,
+    execution_mode: ExecutionMode,
+    host: String,
+    id: String,
+    launch_state: String,
+}
+#[derive(Deserialize)]
+struct Input {
+    rows: Vec<InputRow>,
+    source_records: usize,
+    token: String,
+    fingerprint: String,
+    observation: [u64; 3],
+    content: [u64; 3],
+    capture: Option<[u64; 5]>,
+    validation: Option<[u64; 3]>,
+    lease: [u64; 4],
+    lease_projected: bool,
+    lease_json: Value,
+    limit: Option<u16>,
+    after: Option<String>,
+}
+fn observation(value: [u64; 3]) -> ObservationInterval {
+    ObservationInterval { started_unix_ms: value[0], completed_unix_ms: value[1], elapsed_ms: value[2] }
+}
+fn run(input: Input) -> Value {
+    let captured = input.capture.is_some();
+    let source = SourceProof {
+        count: input.source_records,
+        content: ContentObservation {
+            started_unix_ms: input.content[0], completed_unix_ms: input.content[1], elapsed_ms: input.content[2],
+        },
+        capture: input.capture.map(|v| CaptureInterval {
+            started_unix_ms: v[0], completed_unix_ms: v[1], elapsed_ms: v[2],
+            publication_gate_wait_ms: v[3], publication_gate_held_ms: v[4],
+        }),
+    };
+    let snapshot = Snapshot {
+        rows: input.rows.into_iter().map(|row| InventoryRow {
+            created_unix_ms: u128::from(row.created_unix_ms), execution_mode: row.execution_mode,
+            host: row.host, id: row.id, launch_state: row.launch_state,
+        }).collect(),
+        source, fingerprint: input.fingerprint, token: input.token,
+        observation: observation(input.observation),
+    };
+    let lease = if input.lease_projected { input.lease_json } else { json!({
+        "policy": if captured { "idle_after_consumed_original_validation" } else { "absolute_from_observation" },
+        "anchor_unix_ms": input.lease[0], "remaining_ms": input.lease[1],
+        "renewals": input.lease[2], "ttl_seconds": input.lease[3],
+    }) };
+    let lease_projection: String = serde_json::to_vec(&lease).unwrap().iter().map(|byte| format!("{byte:02x}")).collect();
+    let params = ProcessListPageParams { limit: input.limit };
+    match render_with_lease(&snapshot, &params, input.after.as_deref(), input.validation.map(observation), lease) {
+        Ok((text, more, count)) => {
+            let wire = rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(text.clone())]);
+            let bytes = serde_json::to_vec(&wire).unwrap();
+            let hex: String = bytes.iter().map(|byte| format!("{byte:02x}")).collect();
+            json!({"status":"ok", "text":text, "more":more, "count":count, "wire":hex, "wire_bytes":bytes.len(), "lease_projection":lease_projection})
+        },
+        Err(error) => json!({"status":"error", "error":error.to_string(), "lease_projection":lease_projection}),
+    }
+}
+fn main() {
+    let mut output = BufWriter::new(io::stdout().lock());
+    for line in io::stdin().lock().lines() {
+        let input: Input = serde_json::from_str(&line.unwrap()).unwrap();
+        serde_json::to_writer(&mut output, &run(input)).unwrap();
+        writeln!(output).unwrap();
+    }
+}

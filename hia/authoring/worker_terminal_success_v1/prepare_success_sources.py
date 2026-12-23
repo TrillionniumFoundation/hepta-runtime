@@ -21,7 +21,7 @@ PINS = {
     "custody_failure_v1.py": (33004,"02c9924c3bf0f427d510a5347c7db7d0639e471f094b8f60397bd03a1e157f28"),
     "manager_failure_v1.py": (59434,"0428ed6801560c0baf985de0757a51e4126a2b8765982f84ae18592a7cab1089"),
     "manager_custody_failure_v1.py": (16384,"e7e13fd36424a303b7c4a029b2b732437023dc8f3f0b33da4f322efa6d8c2e2b"),
-    "native_read_journal_extension_v2.py": (2309,"cdea0546f7ac808efb61b7a14e1425f98032038e4c6c741f331d6f74bbfa79a0"),
+    "native_read_journal_extension_v2.py": (2380,"061a052e470ed0334d40fa9911b364f267d1603c616bf3a38620c6e67ce1d3f1"),
 }
 
 

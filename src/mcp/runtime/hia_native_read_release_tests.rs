@@ -22,6 +22,7 @@ pub(crate) fn fixture() -> (RuntimeConfig, NativeReadOwner) {
 		sha256: "7".repeat(64),
 	};
 	let helper = HelperConfig {
+		evidence_domain: None,
 		schema: hia_release_ledger::NATIVE_READ_CONFIG_SCHEMA.into(),
 		subject: PinnedFile {
 			path: profile.selection.subject.path.clone(),
@@ -60,6 +61,7 @@ pub(crate) fn fixture() -> (RuntimeConfig, NativeReadOwner) {
 	let prepared = PreparedNativeRead::prepare(&subject, &profile, "hia_read", &arguments).unwrap();
 	let entry = subject.entry_contract(&profile).unwrap();
 	let capture = NativeReadCapture {
+		domain_json: None,
 		subject_json: String::from_utf8(
 			crate::mcp::hia_worker_release::canonical_lf(&serde_json::to_value(&subject).unwrap())
 				.unwrap(),
@@ -130,6 +132,7 @@ fn retained_owner_fixture() -> (RuntimeConfig, NativeReadOwner) {
 	.unwrap();
 	owner.owner_key = owner.prepared.params.idempotency_key.clone().unwrap();
 	owner.capture = NativeReadCapture {
+		domain_json: None,
 		subject_json: String::from_utf8(
 			crate::mcp::hia_worker_release::canonical_lf(&serde_json::to_value(&subject).unwrap())
 				.unwrap(),

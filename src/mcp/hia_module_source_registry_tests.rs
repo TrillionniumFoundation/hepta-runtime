@@ -172,3 +172,160 @@ fn source_availability_comes_from_the_original_row_not_a_runtime_true_list() {
 		}
 	}
 }
+
+#[test]
+fn native_core_source_count_extensions_are_required_and_selector_specific() {
+	let original: Value = serde_json::from_slice(REGISTRY).unwrap();
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	for field in [
+		"native_core_source_count_contracts",
+		"current_native_core_build_source_count_contract",
+		"current_native_core_build_arguments",
+	] {
+		for missing in [true, false] {
+			let (raw, pair) = changed_registry(|registry| {
+				let row = &mut registry["module_build_profiles"]["profiles"][index];
+				if missing {
+					row.as_object_mut().unwrap().remove(field);
+				} else {
+					row[field] = Value::Null;
+				}
+			});
+			assert!(
+				validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+				"{field}:{missing}"
+			);
+		}
+		for other in 0..SelfhostModuleProfile::ALL.len() {
+			if other == index {
+				continue;
+			}
+			let (raw, pair) = changed_registry(|registry| {
+				registry["module_build_profiles"]["profiles"][other][field] =
+					original["module_build_profiles"]["profiles"][index][field].clone();
+			});
+			assert!(
+				validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+				"{field}:{other}"
+			);
+		}
+	}
+}
+
+#[test]
+fn native_core_source_count_bounds_and_versions_cannot_relabel_a_declaration() {
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	for (version, field, wrong) in [
+		(
+			0,
+			"schema",
+			json!("hepta.audit.native-core-source-count.v2"),
+		),
+		(
+			1,
+			"schema",
+			json!("hepta.audit.native-core-source-count.v1"),
+		),
+		(0, "cold_maximum_files", json!(2049)),
+		(0, "cold_maximum_files", json!(true)),
+		(1, "cold_maximum_files", json!(2048)),
+		(1, "module_maximum_files", json!(2049)),
+		(1, "module_maximum_files", json!(2048.0)),
+		(1, "maximum_source_map_bytes", json!(1048577)),
+		(1, "maximum_manifest_bytes", json!(65537)),
+		(1, "maximum_source_file_bytes", json!(4194305)),
+		(1, "complete_cold_capture_required", json!(false)),
+		(1, "complete_cold_capture_required", json!(1)),
+		(1, "source_declaration_is_qualification", json!(true)),
+		(1, "generated_contract_files", json!(true)),
+		(1, "generated_contract_outside_cold_member_set", Value::Null),
+		(1, "module_and_cold_overlap", json!("unchecked")),
+		(1, "unknown_bound", json!(2048)),
+	] {
+		let (raw, pair) = changed_registry(|registry| {
+			registry["module_build_profiles"]["profiles"][index]
+				["native_core_source_count_contracts"][version][field] = wrong;
+		});
+		assert!(
+			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+			"{version}:{field}"
+		);
+	}
+	for mutation in [
+		"reordered",
+		"missing",
+		"current-v1",
+		"arguments-v1",
+		"extra-argument",
+	] {
+		let (raw, pair) = changed_registry(|registry| {
+			let row = &mut registry["module_build_profiles"]["profiles"][index];
+			match mutation {
+				"reordered" => row["native_core_source_count_contracts"]
+					.as_array_mut()
+					.unwrap()
+					.reverse(),
+				"missing" => {
+					row["native_core_source_count_contracts"]
+						.as_array_mut()
+						.unwrap()
+						.pop();
+				}
+				"current-v1" => {
+					row["current_native_core_build_source_count_contract"] =
+						json!("cold-source-members-v1")
+				}
+				"arguments-v1" => {
+					row["current_native_core_build_arguments"][1] = json!("cold-source-members-v1")
+				}
+				_ => row["current_native_core_build_arguments"]
+					.as_array_mut()
+					.unwrap()
+					.push(json!("--unchecked")),
+			}
+		});
+		assert!(
+			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+			"{mutation}"
+		);
+	}
+}
+
+#[test]
+fn duplicated_native_core_source_count_member_is_refused_even_after_rebinding() {
+	let registry: Value = serde_json::from_slice(REGISTRY).unwrap();
+	let index = SelfhostModuleProfile::ALL
+		.iter()
+		.position(|profile| {
+			*profile == SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
+		})
+		.unwrap();
+	let row = serde_json::to_string(&registry["module_build_profiles"]["profiles"][index]).unwrap();
+	let changed_row = row.replacen(
+		"\"cold_maximum_files\":2048",
+		"\"cold_maximum_files\":2048,\"cold_maximum_files\":2048",
+		1,
+	);
+	assert_ne!(row, changed_row);
+	let original = serde_json::to_string(&registry).unwrap();
+	assert_eq!(original.matches(&row).count(), 1);
+	let raw = original.replacen(&row, &changed_row, 1);
+	let mut pair: Value = serde_json::from_slice(SOURCE_PAIR).unwrap();
+	pair["language_registry_sha256"] = json!(sha256(raw.as_bytes()));
+	assert!(validate_projection(
+		raw.as_bytes(),
+		&serde_json::to_vec(&pair).unwrap(),
+		RELEASE_PAIR
+	)
+	.is_err());
+}

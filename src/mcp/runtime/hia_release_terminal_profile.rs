@@ -390,7 +390,9 @@ impl Capture {
 		self.validate_policy(
 			config.host(&worker.host)?,
 			&worker.state_root,
-			&ledger.configuration_native_read()?.journal_root,
+			&ledger
+				.configuration_native_read_for_selection(&worker.selection)?
+				.journal_root,
 			ReleaseVersion::NativeReadV2,
 		)
 	}

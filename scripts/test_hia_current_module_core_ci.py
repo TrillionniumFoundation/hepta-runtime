@@ -794,7 +794,94 @@ class SelectionControls(unittest.TestCase):
 
 class WorkflowControls(unittest.TestCase):
     def workflow(self):
-        return (ROOT / ".github/workflows/hia-m3-native-core-source-pair.yml").read_text()
+        return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+
+
+    def test_retained_independent_source_pair_keeps_only_its_original_profiles(self):
+        workflow = (ROOT / ".github/workflows/hia-m3-native-core-source-pair.yml").read_text()
+        self.assertIn("M3_RUNTIME_SOURCE_SHA: 'b8a4cf5a86c02bc153b885eefc3faac570ea2b33'", workflow)
+        self.assertIn("M3_CORE_SOURCE_SHA: 'd0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8'", workflow)
+        self.assertIn("scope=independent retained d0be M3 native Core source pair", workflow)
+        self.assertIn("ref: " + "$" + "{{ env.M3_RUNTIME_SOURCE_SHA }}", workflow)
+        self.assertIn("on:\n  workflow_dispatch:\n", workflow)
+        self.assertNotIn("  push:", workflow)
+        self.assertNotIn("generation_core_json", workflow)
+        ids = re.findall(r"^        id: ([a-z_]+)$", workflow, re.MULTILINE)
+        self.assertEqual(ids, list(ci.STAGES + ci.PROFILE_STAGES["generation"]
+                                  + ci.PROFILE_STAGES["generation_core"]))
+        self.assertEqual(len(ids), len(set(ids)))
+        self.assertEqual(workflow.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 4)
+        self.assertEqual(workflow.count("if: always()"), 4)
+        self.assertIn("timeout-minutes: 60", workflow)
+        self.assertIn("python-version: '3.14'", workflow)
+        self.assertIn("rustup toolchain install 1.95.0 --profile minimal", workflow)
+        self.assertNotIn("--timeout", workflow)
+        self.assertNotIn("GITHUB_ACTIONS:", workflow)
+        self.assertNotIn("RUNNER_ENVIRONMENT:", workflow)
+        for kind, profile in ci.PROFILES.items():
+            self.assertIn("--worker-profile " + profile, workflow)
+            self.assertIn("--" + kind.replace("_", "-") + "-mcp-report", workflow)
+            self.assertIn("/" + kind + "-mcp/", workflow)
+
+
+    def test_parallel_lanes_keep_every_original_dependency_and_separate_outcomes(self):
+        workflow = self.workflow()
+        lanes = ("module_core", "generation", "generation_core", "generation_core_json")
+        self.assertIn("    strategy:\n      fail-fast: false\n      matrix:\n"
+                      "        lane: [" + ", ".join(lanes) + "]", workflow)
+        selected = {lane: set() for lane in lanes}
+        guards = {
+            "matrix.lane == 'module_core'": {"module_core"},
+            "matrix.lane != 'module_core'": set(lanes[1:]),
+            "matrix.lane == 'generation'": {"generation"},
+            "(matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json')": set(lanes[2:]),
+            "matrix.lane == 'generation_core'": {"generation_core"},
+            "matrix.lane == 'generation_core_json'": {"generation_core_json"},
+        }
+        outcome_commands = {
+            "module_core": "scripts/hia_current_module_core_ci.py outcomes",
+            "generation": "scripts/hia_current_module_core_ci.py generation-outcomes",
+            "generation_core": "scripts/hia_current_module_core_ci.py generation-core-outcomes",
+            "generation_core_json": "scripts/hia_current_module_json_ci.py outcomes",
+        }
+        observed_outcomes = {}
+        for block in workflow.split("      - name: "):
+            found = re.search(r"^        id: ([a-z_]+)$", block, re.MULTILINE)
+            condition = re.search(r"^        if: (.+)$", block, re.MULTILINE)
+            if found:
+                identity = found[1]
+                if condition is None:
+                    self.assertIn(identity, ci.COMMON_STAGES)
+                    owners = set(lanes)
+                else:
+                    matches = [owners for guard, owners in guards.items()
+                               if condition[1].startswith("${{ " + guard + " && ")]
+                    self.assertEqual(len(matches), 1, identity)
+                    owners = matches[0]
+                    self.assertNotIn(identity, ci.COMMON_STAGES)
+                for lane in owners:
+                    selected[lane].add(identity)
+            elif condition and condition[1].startswith("always() && matrix.lane == "):
+                lane = condition[1].removeprefix("always() && matrix.lane == ").strip("'")
+                self.assertIn(lane, lanes)
+                self.assertNotIn(lane, observed_outcomes)
+                self.assertIn(outcome_commands[lane], block)
+                self.assertIn("HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}", block)
+                observed_outcomes[lane] = True
+        fifth = {"generation_core_json_" + suffix for suffix in
+                 ("source_controls", "interrupt", "build", "manifest", "controls", "worker", "objects", "mcp")}
+        expected = {
+            "module_core": set(ci.STAGES),
+            "generation": set(ci.required_stages("generation")),
+            "generation_core": set(ci.required_stages("generation_core")),
+            "generation_core_json": set(ci.COMMON_STAGES)
+                | set(ci.PROFILE_STAGES["generation"][:-1])
+                | set(ci.PROFILE_STAGES["generation_core"][:-1]) | fifth,
+        }
+        self.assertEqual(selected, expected)
+        self.assertEqual(set(observed_outcomes), set(lanes))
+        self.assertIn("name: hia-current-module-core-${{ matrix.lane }}-${{ github.sha }}-${{ github.run_attempt }}",
+                      workflow)
 
     def test_all_required_stages_exist_without_replacing_original_budgets(self):
         workflow = self.workflow()
@@ -806,7 +893,7 @@ class WorkflowControls(unittest.TestCase):
         self.assertIn("timeout-minutes: 60", workflow)
         self.assertIn("python-version: '3.14'", workflow)
         self.assertIn("rustup toolchain install 1.95.0 --profile minimal", workflow)
-        self.assertIn("ref: " + "$" + "{{ env.M3_RUNTIME_SOURCE_SHA }}", workflow)
+        self.assertIn("ref: " + "$" + "{{ github.sha }}", workflow)
         self.assertIn("--pair config/hia-source-pair.json", workflow)
         self.assertEqual(workflow.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 5)
         self.assertNotIn("GITHUB_ACTIONS:", workflow)

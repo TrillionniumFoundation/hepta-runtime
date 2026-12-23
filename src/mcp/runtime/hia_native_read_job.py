@@ -82,7 +82,10 @@ def run_hia_native_read_job():
         stdin_stream = wrap_owned_fd(fd, "rb")
         cwd_fd = pin_workload_cwd()
         environment = dict(req.get("env", {}))
-        selected = prepare_hia_native_read_entry(req, environment, stdin_stream)
+        captured_selection = req["hia_worker_release"]
+        declared = type(captured_selection) is dict and "domain_json" in captured_selection
+        prepare = prepare_hia_native_read_entry_in_domain if declared else prepare_hia_native_read_entry
+        selected = prepare(req, environment, stdin_stream)
         if selected is None:
             raise RuntimeError("native Read entry capture was absent")
         outer_deadline = selected.capture_deadline

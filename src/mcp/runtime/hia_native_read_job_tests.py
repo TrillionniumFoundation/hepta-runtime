@@ -480,6 +480,24 @@ class NativeReadJobFaultTests(unittest.TestCase):
         self.assertEqual(self.h.spawn_count, 0)
 
 
+
+class NativeReadDeclaredJobFaultTests(NativeReadJobFaultTests):
+    """Run original publication and cleanup controls through declared dispatch."""
+    def setUp(self):
+        super().setUp()
+        self.h.n["req"]["hia_worker_release"]["domain_json"]="explicit-synthetic-declaration"
+        self.h.n["prepare_hia_native_read_entry_in_domain"]=self.h.prepare
+        def old_entry(*args,**kwargs):
+            raise AssertionError("declared owner fell back to legacy entry")
+        self.h.n["prepare_hia_native_read_entry"]=old_entry
+
+    def test_missing_declared_capture_cannot_fall_back_to_legacy(self):
+        del self.h.n["prepare_hia_native_read_entry_in_domain"]
+        self.assertEqual(self.h.run(),125)
+        self.assert_unknown()
+        self.assertEqual(self.h.spawn_count,0)
+        self.assertEqual(self.h.capture_count,0)
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(
         unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))

@@ -325,6 +325,7 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
         "deploy/contracts/hia-release-pair.json",
         "src/mcp/hia_core_language_registry.json",
         "scripts/check_hia_source_pair.py",
+        "deploy/upgrade-operator-user.py",
     }
     for name, expected in sorted(files.items()):
         relative_name(name)
@@ -360,6 +361,21 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
         for node in ast.walk(checker))
     require(not uses_module_sources or module_members == set(MODULE_SOURCE_PAYLOAD),
             "module source projection input set is incomplete")
+    try:
+        upgrade = ast.parse(retained["deploy/upgrade-operator-user.py"],
+                            filename="deploy/upgrade-operator-user.py")
+    except (SyntaxError, UnicodeError) as error:
+        raise ReleaseRefused("upgrade source cannot be parsed") from error
+    uses_recovery = any(
+        isinstance(node, ast.ImportFrom) and node.module == "operator_recovery"
+        or isinstance(node, ast.Import)
+        and any(alias.name == "operator_recovery" for alias in node.names)
+        or isinstance(node, ast.Call)
+        and (isinstance(node.func, ast.Attribute) and node.func.attr == "load_operator_recovery"
+             or isinstance(node.func, ast.Name) and node.func.id == "load_operator_recovery")
+        for node in ast.walk(upgrade))
+    require(not uses_recovery or "deploy/operator_recovery.py" in files,
+            "private release payload lacks its required recovery source")
     pair = json_value(retained["config/hia-source-pair.json"])
     catalog_raw = retained["src/mcp/hia_tool_catalog.json"]
     check_pair(pair, catalog_raw, json_value(retained["config/hia-worker.example.json"]))

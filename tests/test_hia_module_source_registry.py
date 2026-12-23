@@ -201,5 +201,88 @@ class ModuleRegistryControls(unittest.TestCase):
             author.check_projection(runtime, expected_registry=self.raw)
 
 
+    def test_source_count_declarations_are_exactly_scoped_and_required(self):
+        rows = self.registry["module_build_profiles"]["profiles"]
+        index = self.profiles.index(author.COUNT_PROFILE)
+        fields = tuple(sorted(author.COUNT_ROW_KEYS))
+        for field in fields:
+            for mutation in ("missing", "null"):
+                registry = copy.deepcopy(self.registry)
+                row = registry["module_build_profiles"]["profiles"][index]
+                if mutation == "missing":
+                    del row[field]
+                else:
+                    row[field] = None
+                with self.subTest(field=field, mutation=mutation), self.assertRaises(ValueError):
+                    self.validate(registry, rebind=True)
+            for other in range(len(self.profiles)):
+                if other == index:
+                    continue
+                registry = copy.deepcopy(self.registry)
+                registry["module_build_profiles"]["profiles"][other][field] = copy.deepcopy(rows[index][field])
+                with self.subTest(field=field, other=other), self.assertRaises(ValueError):
+                    self.validate(registry, rebind=True)
+
+    def test_source_count_versions_limits_and_authority_cannot_be_rebound(self):
+        index = self.profiles.index(author.COUNT_PROFILE)
+        mutations = (
+            (0, "schema", "hepta.audit.native-core-source-count.v2"),
+            (1, "schema", "hepta.audit.native-core-source-count.v1"),
+            (0, "cold_maximum_files", 2049),
+            (0, "cold_maximum_files", True),
+            (1, "cold_maximum_files", 2048),
+            (1, "module_maximum_files", 2049),
+            (1, "module_maximum_files", 2048.0),
+            (1, "maximum_source_map_bytes", 1048577),
+            (1, "maximum_manifest_bytes", 65537),
+            (1, "maximum_source_file_bytes", 4194305),
+            (1, "complete_cold_capture_required", False),
+            (1, "complete_cold_capture_required", 1),
+            (1, "source_declaration_is_qualification", True),
+            (1, "generated_contract_files", True),
+            (1, "generated_contract_outside_cold_member_set", None),
+            (1, "module_and_cold_overlap", "unchecked"),
+            (1, "unknown_bound", 2048),
+        )
+        for version, field, wrong in mutations:
+            registry = copy.deepcopy(self.registry)
+            contract = registry["module_build_profiles"]["profiles"][index]["native_core_source_count_contracts"][version]
+            self.assertFalse(author.exact_json(contract.get(field), wrong))
+            contract[field] = wrong
+            with self.subTest(version=version, field=field), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+        for mutation in ("reordered", "missing", "current-v1", "arguments-v1", "extra-argument"):
+            registry = copy.deepcopy(self.registry)
+            row = registry["module_build_profiles"]["profiles"][index]
+            if mutation == "reordered":
+                row["native_core_source_count_contracts"].reverse()
+            elif mutation == "missing":
+                row["native_core_source_count_contracts"].pop()
+            elif mutation == "current-v1":
+                row["current_native_core_build_source_count_contract"] = "cold-source-members-v1"
+            elif mutation == "arguments-v1":
+                row["current_native_core_build_arguments"][1] = "cold-source-members-v1"
+            else:
+                row["current_native_core_build_arguments"].append("--unchecked")
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+
+    def test_duplicate_source_count_member_is_refused_inside_the_original_row(self):
+        index = self.profiles.index(author.COUNT_PROFILE)
+        row = self.registry["module_build_profiles"]["profiles"][index]
+        original = json.dumps(row, sort_keys=True, separators=(",", ":")).encode()
+        changed = original.replace(b'"cold_maximum_files":2048',
+                                   b'"cold_maximum_files":2048,"cold_maximum_files":2048', 1)
+        self.assertNotEqual(changed, original)
+        raw = json.dumps(self.registry, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(raw.count(original), 1)
+        raw = raw.replace(original, changed, 1)
+        pair = copy.deepcopy(self.pair)
+        pair["language_registry_sha256"] = hashlib.sha256(raw).hexdigest()
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            author.validate_registry(raw, pair, self.release, self.profiles)
+
+
+
 if __name__ == "__main__":
     unittest.main()

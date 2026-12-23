@@ -245,6 +245,8 @@ $PYTHON $ADAPTER --profile $PROFILE --state-dir $STATE status --job-id JOB_ID --
 
 每份回执必须匹配 job、payload hash、runtime endpoint、kernel ID、client session ID。已保存的终态不能被稍后的旧 running 回执覆盖。`cloud_observation=fresh` 说明本次读取通过；`retained` 说明展示的是之前已验证证据，并带有本次 `refresh_error` 类型。保存下来的历史完成事实不等于云 runtime 目前仍然在线。
 
+`error_code` 保留当前尚未解决的观察周期内最先记录的错误类型。后续刷新或连接失败不会覆盖它；本次观察失败仍通过 `refresh_error` 返回，每次错误仍按顺序保存在 ledger 的 `observation_problem` 事件中。例如发送时报 `RuntimeError`、接着读取回执报 `FileNotFoundError`，两个字段分别保留这两个类型。只有经身份与回执校验的后续云观察才清除 `error_code`；下一次观察失败开始新的周期。这些类型不等于已证明的根因，也不恢复已经遗失的异常内容或云端结果。
+
 CLI 的 Jupyter 协议没有“用同一个 execute_code 自动续传”保证。本适配器通过读同一目录、同一回执和同一输出文件恢复观察。远端还有原子目录 claim，意外重复收到同一包装请求也不会再次启动用户脚本。
 
 ### 原始输出和产物

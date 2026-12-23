@@ -200,3 +200,54 @@ The separate installed gateway must pass actual
 same-source installation, original eight-case execution and owned removal.
 This source successor claims no native, installed, cold or whole-product
 qualification and transfers no historical result.
+
+## Fixed 7ec captured-protocol and process-page source successor
+
+The fixed Runtime main source 7ecbf56d169ca540301dce9fa6e031901cc162c0
+contributes four reviewed captured-protocol replacements and 24 new process-page
+author, cursor, wire and rendering inputs. Their complete current bytes and Git
+blobs are captured before rebinding. All preceding 113 reviewed input records
+remain unchanged.
+
+The unchanged author algorithm uses its existing EXTRA_RETAINED path to preserve
+four complete predecessor originals. Each is checked against both the original
+3321-source binding and the original additions map. BASELINE.json and all
+seventeen original retained bodies remain byte-identical. The new reviewed
+domain contains 141 inputs, 126 additions and 27 author/retained files, for 3474
+bound sources. All complete predecessor binding and map inverses, original
+registration/layout/catalog records and migration qualifications remain exact.
+
+The process-page components are admitted source inputs. Their registration here
+does not execute a compiler, native component, Rust route, installed service or
+recovery path. Native, cold, installed, production, whole-runtime,
+historical-transfer and old-stack-removal flags remain false. A future source
+pair and actual executable must pass their own original qualification gates.
+
+## Explicit declared NativeRead authoring package
+
+The current reviewed domain adds the 61 files under
+`authoring/native_read_declared_v1/`: 58 algorithm and data-template members,
+the two fixed bootstrap modules and their source controls. The complete domain
+contains 202 reviewed inputs, 187 additions and the same 27 author/retained
+files, giving 3535 bound HIA sources. No previous input or physical predecessor
+is removed. The complete 3321-source inverses and all original source-reader
+controls remain required.
+
+The package maps its logical experiment prefix to exact Runtime repository
+paths. Its caller independently supplies the complete Runtime source rows,
+Git identity and package-map pin; both bootstrap modules are authenticated
+before the captured context is compiled. The official Core is a separate
+complete source tree. Nine bounded predecessor metadata slots and all generated
+outputs remain outside both source roots, with independently pinned phase
+inputs. A missing phase or a mixed Core/Runtime/package identity refuses.
+
+The `hepta_source` in this author's reviewed-input manifest still belongs to
+the frozen 03b2 predecessor relation. It is not the current product Core pin.
+The current product pair is selected by `config/hia-source-pair.json`, and the
+Worker's current source profile must agree with it. Historical compiler and
+NativeRead domains remain unchanged.
+
+Adding these inputs does not execute the nine source authors, the 49-component
+preparation chain, a native Worker, a service or a recovery operation. All
+existing qualification and migration flags remain false. The complete original
+source, Rust and actual product gates must run for the published pair.

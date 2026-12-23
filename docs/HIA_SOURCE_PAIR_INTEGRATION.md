@@ -4,8 +4,8 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`cd85c33a962808363a094ab2e7e6b353e2db8b6d`. This exact source contains the default 451,842-byte catalog
-`6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`,
+`b0a7ad3ff2c01f1f68e4b03461c470bca355343b`. This exact source contains the default 451,805-byte catalog
+`12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
@@ -295,8 +295,8 @@ observer. Every original catalog, source, owner, recovery and refusal check
 remains in that chain. Its record identifies both the dispatcher commit and
 the different Runtime commit actually built and invoked.
 
-The current source pair selects Core cd85c33a962808363a094ab2e7e6b353e2db8b6d
-and catalog 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
+The current source pair selects Core b0a7ad3ff2c01f1f68e4b03461c470bca355343b
+and catalog 12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd.
 The complete original Core language registry is retained in
 src/mcp/hia_core_language_registry.json. Its module_build_profiles declaration
 drives the five current module source capabilities reported by effective_config
@@ -314,9 +314,21 @@ Retained owner observation keeps its original catalogue and source bindings;
 a retained view cannot introduce a new module selection.
 
 The independent cc9 and d0be workflows retain their original source pairs and
-receipts. They do not qualify this new b90 pair. The current-module workflow
+receipts. They do not qualify this selected source pair. The current-module workflow
 must produce new matching generation, installation, Worker and MCP evidence.
 Likewise the explicit NativeRead installation and evidence domain for business
-Core826 remains a retained source domain. Pairing this Runtime with b90 does not
-relabel that installation or its helper-author/seed provenance as b90.
+Core826 remains a retained source domain. Pairing this Runtime with the current
+Core does not relabel that installation or its helper-author/seed provenance.
 
+For `classic-v9-native-core`, the original registry also carries the closed
+v1 and v2 source-count declarations. Its current build arguments explicitly
+select `--source-count-contract module-and-cold-source-domains-v2`. The module
+member bound remains 2048. The complete cold source domain and the separate
+generated support contract remain captured under the original source-map,
+manifest and per-file byte limits. Other profile rows do not acquire these
+fields. These are source declarations and grant no execution qualification.
+
+Declared NativeRead uses an independently pinned source-domain declaration and
+an explicit Runtime authoring-package mapping. Its retained c245 and Core826
+domains stay unchanged; the current Core pin does not rename those installations.
+See [the NativeRead source-domain contract](HIA_AGENT_NATIVE_MCP.md#explicit-nativeread-source-domains).

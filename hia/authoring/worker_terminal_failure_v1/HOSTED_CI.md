@@ -57,10 +57,13 @@ independent of the active matrix; an old pass does not qualify a current pair.
 
 ## Exact paired source and compiler profiles
 
-The automatic matrix checks out the exact Runtime event commit and Hepta
-`82624c4070a947982595e49b49d1a428675f6dd0`, using `--source-profile current`.
-This matches the active common, audited, explicit-product and ARM selection.
-`source_profiles.py` keeps the historical and current compiler inputs explicit:
+The automatic matrix checks out the exact Runtime event commit and the Core
+commit recorded in `config/hia-source-pair.json`, using `--source-profile current`.
+The source controls require the same Core in the release-pair contract, the
+current profile and all three explicit manager profiles, and both Worker
+workflows. This binding must be regenerated for each new source pair; no old
+execution result follows the source change. `source_profiles.py` keeps the
+historical and current compiler build inputs explicit:
 
 | Input | Historical e813 profile | Current paired profile |
 | --- | --- | --- |
@@ -70,11 +73,12 @@ This matches the active common, audited, explicit-product and ARM selection.
 | B1/B2/B3 image bytes | 627,843 | 628,108 |
 | Compiler image SHA-256 | `515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a` | `b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96` |
 
-The current compiler source and eight captured Core helper/ledger bridge files
-were checked against this exact commit. The bridge records must match the
-original source-restoration manifest before compilation and after qualification.
-The unchanged API is exercised by the same original keeper and eight real
-Worker cases. The Runtime Rust selector and isolated Python loader both bind
+The qualification driver checks the complete compiler source and all eight
+captured Core helper/ledger bridge files against the selected Core commit. The
+bridge records must match the original source-restoration manifest before
+compilation and after qualification. Source agreement alone is not a fresh
+compiler or Worker result. The same original keeper and all eight real Worker
+cases must execute under the new pair. The Runtime Rust selector and isolated Python loader both bind
 each terminal profile to its one exact compiler image; a v1/v2 crossed compiler
 or compile receipt is refused. Existing v1 owner captures retain their original
 selection and are not upgraded.

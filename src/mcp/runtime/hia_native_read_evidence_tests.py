@@ -1983,9 +1983,754 @@ class NativeRead82624ComponentEvidenceTests(NativeReadComponentEvidenceTests):
                 self.refuse("component profile differs")
 
 
+
+
+# Synthetic declaration controls; no new native evidence.
+_DECLARED_CASES_BYTES = 154210
+_DECLARED_CASES_SHA256 = '379e43ff4a9545849a41c83e9642bfa23d9d4daff598878231d3c90a39f4d7df'
+_DECLARED_CASES_Z85 = (
+    'c-rk<U6Z3YmVNJE;mGH*3w<D9_NjNbH+CX6b~j>np1M06LK2lsIk6jXR^@cmf8WcO4H!FdVvG#%kdgiXUEL$yd+w3IfBv*sJh?nl'
+    '8$VD_e_8wqui+iJec^tv{ztS8;LWE$e|u7|zEpuwzdij0UJ1U7_M800F5Jq!P+|Vj_T|No;s4*BWXt2Xr%%5<#i3H^S-j=(+tZIv'
+    'Y2%*1$<CBYY<Q^TGT^cQs+Qljp<ITF%VlowQmR+A+3sFc5HDX*+HNGC)eBG0e^$GgubzFrdiP4J<m{w<KZs(!*}&Jf!8`5{Esv@@'
+    'oR-Hm?ub;p%niTZCGTG5;2Zd&AMo&PoqYQp=ctxP)j4j<;~M9{e_vJD#V@B<$XrslA#b`kM=lT7injYuz;I2c;l<|5*C^&_e%`7$'
+    'FTGeXaRIIEm+Xc67OM#Ur6#f|PQLlfvB}aF%#KIqaj^~63Dl_NQH2_}JdO>oqW~uB^ER&b7GXloYG+BuBWp8MF?e0cwM(ikGHfHm'
+    't~N<K9$AwawCj9OMOm{vjD3%b_{8z7<xzEfd$<yd+<gQ-h@z9mt(He8)Oi^C4Z+23c~slJ4*d<^2QWcT8*d-L%Z*<*4np<EUPY&f'
+    'x6h^Jwy&GxQQS1i+ehYd%k4+#j~}J+Ukv_aYL{n)^8D{vcKN<jp`S$J=rcskbrv<(S)fkS)4GVg>sRy{F8^Eb^r^yyvbmeEA;Xb2'
+    '7KFJHVaAogESD(6uynacU12iIwhgYZu&{C+N^Rm2&mqV(g=sO&iwj44_a92cWtLUpRfq7*Y?g-Sm#s`b0yC0C!sF+(Z=a*LAbwV{'
+    'FFu!(LD8Sj>U*rhfNwq*)W!9KEH9J-Ad?0XhH|9i+Q>sLVMIZ1FvS8(PdU_<7*UH`o=^%iTezOWO1PMtj$=E;^h+C9^L_lh4gL77'
+    'o@N*_s_hzrx&(71Y-quRC@Gk*7&RPltME(<VT`a+$TMw^Si&`^@(^-8!%+lLDT-jf*?=Pt4D1l;38M%u3}5lK;S0}3=70Y6=fC~('
+    'e@2#GUU=YpFmu+$IhY|_e!pZa!=9%s1KZ5DD1pAarsui@{xg+p3CAXm=}_!)z~7O=h7V2Y*i=9-l<j4c>_xq}Dok6ls=i<zrWUwg'
+    '+1QdCPIet(STJ^yA>?uwDbMAOs|bY&>oCu9C^IM`5>v&Pmj$oa?PmXybw2TouB<&&yKPv@%cjW;^Ek?hO*@V9fBpMk|LfmZ$=s?B'
+    'c5Wj{gheox2w{XQt^_j(#~i~r<ih42HY~&S2=id<1IVUHEgKVngCRR7ljEuzngD^E&K$ctBIT}LfW>m9Evd2~4soGulQXIuixCd7'
+    '#wG+QnDZ1YVuBh5GqB-6RJ9%3G6c*uh1$UKxV1|&K-8c{cYrE=y?_vru0;VJ!;~hqJ%dt*Gif>o^&k-%4uaUFVEQP>BQ|6{h}R66'
+    '0%DVCNbd0K5V}-F6>)8yCFiPJU`i*WHoIhLg3S`fEMd$N#w=mX62>fH%o4^dVT@hEsFm6sRg0V}Ky;3el|2_<RUpenvcnC-u?@$g'
+    'rYl_oVUxPHP|6aF6K)BcahF<_10}qz7!{UlBm<DSLU4;(8H{;|U*9yCe=4%o`dMwjmr?ohP+W6`9EDs@VB5kJc&&>t7fFpRgkwpA'
+    'v&3DN>kw`T8=J($;4N-j9?$t-jz#IRQrUz`MTI0-U?i2o22vDBn^F_I4#%!ET$?aU66x6%Q>H?R#zGy>6PA%X{bjdN3GxL+JLFv$'
+    '2+NF_H1aq<c!jgJVGft{LnYv)pN_O&|2!5B*eDkc(CY7rW|9xdU(0#GbR2@y?DVqR25|NCjC=yY`(OP)rf>c7U;mK_9*s>ThVw58'
+    'F>!e;o|nb6tBzSH>#($hhb@7rv|VCQg&oCBPTZsvN7%I;lY7#D{3IM0Kt#FN@uX{dmSd;0yJWm&Ad|2Y<B#$FBliCTW-1g>C)KRL'
+    'goB~UJcIE<DRHpt!Q{YTuPp_#g|Mh&+KONz4J-t84XikGIJY_DHPaCz%(4109h@JXxSnu?V5kai!eE!!f|$XDnFu9VISv=dgV})%'
+    'lM!JsVwl1<ZOJ@Cnw-Nc>(qYBz&+W2V65I|`>oy)Lm8Gbp#X(3K@C?j>LQ7W12dg6;t}K+j7eolVIl4!*FpdbR|LkI?O2Aab;N`Z'
+    'oYRgRve!rY@gjCmgzWb5vf#(nE;ukYOqUs8l8GIIxSSFwsS_dAQl7G14r5FT)1{{E5EEW<8=?myk~$DdM12~-6ec}%Ayg4uE>dTD'
+    'A*pTI1cD*5xeI>{NJpFyNgRld7R8h@mttWkraYARUpa)?o)or?iHGVyz}FG6PkM3SPao+;ULGH>P>w|i5d^~q38bXp)I$)q9cdVr'
+    '&25HU$e9XxFoA^!9c2d0{6x_;APfL^M)g<(;|`-+Pl&99@;oI@=CgyT;;wKlm$@*?A(;tAnQ2hZ;?iU=J0S8<%VXGuFbmfZO1faW'
+    't88U)<<zGEa;#J59|`1#t*>07JbFwD(Z_HsYDx;kLNEv0U^KT99)XpOIJG_KoM9;2a~$MZ9yTC5D{d%>SUnyQ(<HsPe+U1c7!P9t'
+    '5`qDlOd<FKe8ONbzLP{C7;rIL*?@#YZ3TU#z_>i-K`Jv%1$@cCr(*{>v=8IUF`yhnZ5YWw+#nEP2L5)j=^BzLh%^)%hHJuvR#d?p'
+    '=9a?TGhtxa5UxxZLDIA80SG}7guH!A7I8eaOzI%IVBmF}fS)-g#0Kubc|v;;6F?_0LBQ=G2|%wbVspoZ=n1od0ZpSw)y<~BIq1!;'
+    'hR}b?d<+L#GbPMb6C)VwCPf?>5cYvrdq5E(rU=vKgb5fZ24w>Hg^8GAGD&f&K4K_AsA0Z#8!?&n$+&r|o9{|+Hbi#FxC}{xJg6aD'
+    '54eFcq%CX%-U1rIJmDDz1S69Pa6bTI!d!r$FHX$Iz_)ube;@cT<WHjw5FgusG6iuZpf+K^bg*kmNUFf!ljTa7gSMeufh@=Z5Q!8N'
+    'G^UFocL}c^?5X2e%(`vH%@sNxe%Yr*;mIl&1a?UD$iq-wD2$O}K<EtHrOLGc2@fFzWZI_6#<ndb@wf}I6et{oC63(FfJxHT+iDk%'
+    'Ld}(ZD4$m;A2FmKi1ILREyIK{57u)Nm~%pXpmc><YIqI?zRUp?;UGp0NJf|g20#c-9FNRa)ym(}!H^K)<@?4*e{B3%<v670L<y4V'
+    '(n5_z+Y0zTlgv)|dlG_@iOn3x1qupXgyIrg2up@d%kvzQDGR6^)HOi%EC*Ys;|L1RTaBY)1j&ZV3mCs?dnS~-9x;Kr8^j?FFk&Ma'
+    '?Fb`FNT>>IGg+Pn_G21ES=dfieI)$rl7<ODZ*92b@d?Q!$!w*-4j?1hz<wndmy8xfmE$r31P4gJg@nm$SC~e!hd@Aiz>_+LD_8Y8'
+    'adW#5Wfv6dCxH_q#4O8%x<p7%S<3J@n9Qg}6owDsZDvvf@)_i+qz;3?PKn7WcA&GC(_p`4+}Qqt=htmd>T;9Ngwz;Va>v5}x}8um'
+    '$Mc9Mq*6&y=>hXHP0A5WWZ>|?Z(#HQ!LR2m6R34VwcgG4ScNZsL%A+I?nohFv>Qa4Fldm8faV|@$QTDI1{IU^fQ!MDP>e`R02i=a'
+    'X&HpN9+Tz?!y%U0P_LhjJYaab7<qP=PxghS(X@L<dV&aM85TvBXA0~Y7UU}6#~#ox409G3yyH1QC0wYn92hzrS(fE+S8`7}^2B%`'
+    '_k`Tuc+_M(@*G7Rn4JnD2Uy8C&~+&=hp}SYP+M`^v{2ebNI}?hT}vqiWxQb_7g)xr=WW9@Z*M$qG9Kzxl8S^dTwIuwrhudbJjPZC'
+    '+zosm_$C9c03^*~V6_G1xd)8YgHjlH0y`zf5JU0pjVH~+#*j&g1OWt$AuxL_7jRclo;a?{n9Gvd5W&zQ+=B23<vGR4o+>J#geOU?'
+    '`8``d&Q->W4s61V7d+X$<atnZdIp^8B0wAHpJxJ_HKhl&0foB9HC$o|l*D8yA;B?-7pbw;1&N2QJt1&yw{fd|8M%%N|8?IIR$kUw'
+    '?>0P6Hp11G_K;IsI3*rb6foU@ml&3SFsul$FvcLTcs5+!gGO9nD_oht8#$DCFh98ieT6V@yZK7i#s^-JFQWb1|Nea)DX|S?Hq7B;'
+    'E+r(A=(zC?3La|1=t`m8C?4#0rE^HJB3gXk$QA0t8_YroJIpxh{JU@~k|wHG3687RegJOq<0TK|5<DcnrpRyi@os<I5ePHVX6f2z'
+    'o_Y?Sn3w`}PS=mP_}Xwn6iXF`M+?nNe*OmNmW;y2kE6}C1(rgx%UDRq4WRj_MH9`tumEBM?B`s-NQNnCa1X`;G8K$PEFne{n4(aG'
+    '8bDoPI6^81GDx|Jp_o(1JKd(R@q_*M<#(H{8C{;=FR<OIkV6z%7E9jCSDYFbZcmpX4n#QMFX}v@&312Wk|EbSy-fjXGUtTu9j(H>'
+    'lfP4|E>w?4!$_~S<UvDkFsxAvKN?1RRmKmi6b*)*Uu-y9XZE`Ea9F-NZ(YqE*6W(oL4j|u=R`?A8fEpWs~@$+2CI%d>S&JLt7do*'
+    '-p*N5($9`IIlZcBhoy&exRq8AN)goPbwS~vX`eHyT=$i%Lj5Y$#WKM;s}5>^$t2vX_<xX6nsUuS5-FKOdR0gcx?t5qWqGe;3+-3!'
+    'D`eucldYuomaH;+7k@3|3}6*4rDPK8Ra!Z$0G~;~O)I%2<E&m6b`M(}E+pZ@j)js{cCQ;44r){riWOC<WRi1pk?Hqyn`jT?2`Z-q'
+    'xa{7tRnDO!mERz>K2*jBzP<B<;JAsnQaThAeBORLZ@-<l-_F}_N4Whqh7wrCr$WVM$7psN@K1}ykK~SB7#k5p1PHxB?29P5WB2FX'
+    'Zu7RtZdF()>BrF`-Y$yAseD=p9&7_23V;8fYVpmFpBK5Cm4ug}S|ozbzbv9Rz&(U-!ncy!L#2ez^9a7E-RhJy@UoA2a*6z%eE<_T'
+    'TBz^4jW7K8cxGzQ_Eo`<mTKY0tHuAsFuo37@O-tA5!jSo#`C``xmx`4eFvYx)gdn|{AdCBLhV$LXhzW2ERn#c?%M*cwMcyOX%Q%B'
+    'WD)bP3N90FU(%0?6twt-i)Z-Cmo&kE@lgy-di&%=KM<Qeq{}Z0S9vf9piAF^2*Bhoi{0~El=$xR3v@R0`DT$ybkXYRfJOqsuj$Ry'
+    '*>h{)ZQzNJ6XE?h+^bK;yZJrbsYjA?em{Jo^6svoy9uPBN@V3dyz_MUPLlGI&yr6zDuzK&2yW{g_rv2Ci#xg-+DYJECvc}1D#pcA'
+    '`tgrXXZqmrO?18!`TNHc({F8eSvOt)_=9EXCy8KKIWKcSKE9qxZ~uPy|407c#~hYh{NhIt(!Z<|1$=dA@1ebx=gWIJt!VC{eU|ao'
+    'd$}xc?Xf+UlC!&cENg899?R~gxv$^yHpk$-?5?9byDx84L;rCp+c<9@6rQMfu5#up-|SUk%x!(DzQ-X?J*wvz+-<lxGYFe~^y`fW'
+    '-8S<@{I*jXyXk7$_Nn@QesljFCU0TEs%UbQ{w&{AcTcBQ+8w25E00#Vr)#SXKW@S~=U6Qgk=|wAg=EyCI=*|l8b{6iUdsA(Qevmi'
+    'Ss5UetqyHZ%;9&^G@AVV`1;0`?!KEGa^h`$rIC)A?~JFlN{D*X<?9n;i~3`*d^zsY<h{IE|9ZN#He@zk<tEH%EYbzbL9s{;m`n;d'
+    '2ZNTWL38?fvmDWe@DH9lMqUdv>P!PxV3mgjPulhOuEpw}A8$c+$?^BE$|`;zZE1GN=Xxb!{gwC53Ha=y#&Fqo{OcX9GVS0sTVwtm'
+    'b>a3AT<%@HHKQ`p67C~_=$k^uUd&xxK<JTUMqXPquW=7p*HwRGWZKTZcV&0t`|*}`7hQk<+OF#P(H3_Xy{=bk)_(KP4N~&?omIo-'
+    '-UsmeeRA&L6<%{D9(9TLA!P1d<DJ1}q($C`AkjFLjJ?dezM#+~*NmjrsNI}(SV>JE#&Cx)m9@Vr8XTi9x1qYDBa_xf>czujGw$oo'
+    'W3walYw6J-_w#DG(GmKz_Ux1U`L*8g<I=lk$7;dTbiSRrH63fX1N`p1YCQLapQBH;x6`LC-JMgdvSz2_=ImKk_xE$&?%0Cv882%T'
+    'i}kJ^u8qkpO0j`L_2{d#p)}M|u`vq0w7rY(B!-q9{NTc8d*5mmp|zDIx`yYvx-(d8o`mo-FrzNpGGbnR$>n!v*A<_Sm1AG>xNdP='
+    'b3OD10lish9x}2|MuQ$Uz?Uo;Z+O4p?t2IKvcE?f+Anxpr@*fLl1#_2er}y>sGvTvC9vAZ#SZ}twluanSTH^37e9nBobwMBOwalG'
+    '4?zs)`@(?fxxV-vjNyELuwZ)5&wrp|INuirOwaY{&!7zF_^kP{(fW6Mt`oI?fL%eI>HVcGS3^<!hw%G-X#T(ptLMo7h!<Nwh|GQ0'
+    'W6$C;$~D>#LZWdh(Y%VjaZYKYVQ7+TW_crubW1vgUDHiE=a3mT=^SvGV$wMWiOxw!Z}qU>q|>O~>XLM3Sy#85lbbc&lye4`VKYvF'
+    '$`ljM89;Q-H(IZl^qX#)R;zT$HuFN3ZrP@=Yr5&?95Tb^n*%OWOgQHt(K+Mjy-wV3%4uAs*Cpr73;4R_oZPJGrkpdl44ZKZRHm44'
+    '&H$owzR`MbOuy--X<w2q*=FinmNZK>sZrBSG>w=Hn`SaZrkG?J!O%IyXuAur?*wzY`%;(mG73meAHCk_-lu0Uim#r1z6yBkzp7>O'
+    '49{ipXwPM4-s;tOx-AUf!fg`1QY+WSM4TOmd)1>G(L~%B>^GYp-H0FDjZHsz(LDFdGydB)luN0^hKEWnvyhn2{$)?IKR5K@r+;gQ'
+    '_ci|uN1~}XvabkGI1-P7kU@8p=YMYz2oi^d{)-CY=rd4(bru-b5EH(tFny}`T3~9fU(x4&ctF|S$EO3g_r8r8rgw5bnwa}ntIsMD'
+    'e5dZ=+^I#D&)ki+8*tM-oJ;1wQ4bsiqf27PJs_atfS~2gaz>91O-&d}E^O&fWWa%XcPg5cQ+rb#$}Yvz8mE}hRsWNpOv<TGiC3R`'
+    'cj~k<RBu{Y*`?-4e}fB(f@r@{9e!G{d7v9Dj~h=0>3>mCeEiw2ynFSZBz$<zac?+(Zg~s@Cz|2B3eGPrkAdLCGn`k!$=e+Rp-E;m'
+    'uR-(nwM<)}=nT{~K;52qwgqY?qs<%89*c@5=Fdd*DkycOp(&Iz3B3kNT`6b^<xD`Yfl^cYnIbup&nu7|fO@7N&BXHxkOrWgDM(`_'
+    'oqiC-e6!)PzYWGJgO>X^87;I|U^QW)7lB1Hun#MZUIZ4;z&@%-dJ$JL<Eo)tdJ!@@L#Cl{dJ(dj$Udrs+6?Qcb<`d~)tbVNT2bv0'
+    'RITajsI}D|LDiYMj#_2y57VJ&>!|hC{@@ylvW{AL-G<T+c=(py#xqvwwbIGSXs`W3s|j<x3@w_WeO&qVGPHPx_F)Cs%gB-$Ssf+V'
+    '%b?L2G#y3Q%b?Aq_F-k%Gr*2ohwT$qz3J?zmDoOE)tkzWT8r%yR;_95sMXjWQ5}rJj#`iH5wOAN>nIf2=BF789`nui%gOIfzQqGP'
+    'C`f&eRS*}?FV0OH$+LoP>-Z(Qhv(7k`8#BdX5Zu4_b0wbtGfgoGQ0ki0;8vUxSr0gzXR=Q_Wew7PJM3^+h&Gy5BIYvxj%a5*km`9'
+    'KkqAxR-s#Ey_ptKZH?g19glk=h-L&kh?@5mJDU;2GlC!2FYl{sHUmgz0PiSOHe*0%4DP5tHe)bSHs0=c9(7y_FJL<UDCAfPUl)w@'
+    'V09&o(2S8@i_{Gm;Ta>XR-79kA~Qty=42)B)7ks?W@9DqPlt*<#Gb@5LZjG!cyoO8Az`D~NO*I6^dVrQ*b#Vhe6%57quAPaYk2NL'
+    'yhgD{@7A8b3+Wp3W;^KLItutMdfvubZn-NPIAUJa6@;F*-&IgRGYUg(#jD_eXB-CFmREs+%rFeJMXv$_onaViyIuu{nJ5jpb*};i'
+    'n;sM+*~VAy;>b7i-2_d&xAZlkiDon(bbDVDns`R@F}M0Pfk|dChg3RG@SrmuL+YO=c#M<bhbo4~z*jEOQ3x%WH&Q0p9e{pC&@uvO'
+    'Mqm&Dw2T3sF&IMpEJHwM2!;?o%Mj2Rf<Z*jG6pjt8cgsk!@#Bn!#KpwQU}K^b>0F=t%c48B+-oIBZ{02Na7jE2NXCPfFv`J!-$&='
+    'SkM`ZVT8>FEXK*=vv=3KaO?RSAnmn}c^La17x81?0$uCms_50YZ;S35S}i!`d(fg8+DE<N`aNjz4DEy7r~MwXWJXrM+q>Tbjn1Iy'
+    'cUSm(pv|QA`kO8FrnDoz!MtBs^`^5UzAwFBSoNl|Bfg!zUs$!Ku_L|<zE@NSqp%~sdA?V`2BWVdzUTfOz}$W02P%rjrN|b&nzSO@'
+    '8CoqVY#mxOLpv5lwhk?xp&f}LTSu16$m*}i)<L5)X!<L%b<k!~I}%0q0PJ)X*^aR4O=qX8$aaKPZz?-oMYbcXTGQC+Dze>B9gM<G'
+    'SCQ=o*kJT^x{9peVd$U!MEqk5vU#T_t;co+R!ja`0~XD|jzo;D0gGo~$05bma3wRY+6%EY$mk52_A+b@vYE(^Lxe40ovsGk4OFcu'
+    '>~s~_ZlG#SU#F|Tb^}#s>N;KZwG*a8(bnl|ubto;in2~udEM}RAfCr2y%xQiwD#H=S}mDt9a=O)I~Mu14lSOc9f<&2N0!XU>Mz08'
+    'L8CKh`iro2&}LFQ5*hXY>~wY5j<D)YXQ!*gc7#=LDmz^*wj-=s)7a^%vE5J|jKWS=kL?E7VDxpmifpL<*n@}0CCKKTnzSC<6<96#'
+    'YYkX513MBiwgxPofgOhwTf>#ixN0xN)*z!ZWZKKHHOOWnI}Q=HfOWbWY&TG~rm)jhV7q~;HGQ3~{@M*xovG_|)z?m#4n<q1tG#xD'
+    'YbeS(UF9{3x1k!B?wWRK(yD7WP_-ni6;RO(>L~Qq3aEGnbqrc-1yeF(s=3Zufs4*?X|AzW;F<~R81&T)(&?(JT>#aXs!mr~?E<LA'
+    'G<CYFY8OEDrKr<YR6F1~3_YE$n%V)XVW{aSlvMTVOBI}gCHOAdZ%#23&+3J@2!_wl2fljt`AT4FE(0F>uWI>i8_H#<xLoGfU%jGR'
+    '#lvsmHu$oJu5ZJ5?eQ0X^R~`gS?6X?3aWgxw!rElLQAP$)n>bUQ9-=C4_bxg<Alo(qL^<s;O=d3tLb$_EmH9^Z=sA_&-1L@r*TiV'
+    'OXzi-ac8hw-VwWTPd)IoAMo&Pow)n<a}WOes=_-?yGnn?J?}0;*LC8Z0=K*;a05@ePDDAiC)lnx-u32Zrwwbm`W}b;L)IV89JT|y'
+    'P{r}v_2%d24QssI?=~=gW3`SUQe54K>gl?4C4kDY{O#*|lV4%zNga58;K%AC6T3Kd*e>`11b$zx_pxWMqkR}|zwnRr=gf76?cDZN'
+    'g==@a4?Zx|O6Lw7eqVMU30~Q0{g|HS>r<=!K&qXBKLMCmoKpL)E_wT(D%`g0LG`P;bYQ>RsZj7pwd_U1_jTz?ZG>O!#s_CZ-(3i{'
+    '@j8k_zxA|eI^ltZ>~*GBzgt}(Ow22a1{cQb#t$0C_%V9IkZ_fh@DKPUacge;y6pGldJk1Q6gIy2Q3QizT@-!m?D7{na~anc$ZOXW'
+    'nMHeLWG?`yt^aE4Eq%EyZ|2dxbs{nJJ<J}~V`+)|K{s(J+xTc76o$PYU(>EWg8vRdyBKorTU=W3yjNJO|7>Pz#G{SH6JJUtHax5f'
+    '@B?|YY|6v?HG1aQWJ9|&x8h;Fd54hsjt55>Q42rjgj|Ncci5dFc+5B3FRN}rw&UiO+=%yMZX*uVL^dU30it6h=?961z|y=#q|9!|'
+    ')5F7f+;=}1hFxwIQmEZA4xrK<avH(Za<i<$?T%4^w2lJ4i=Mafz&WaH$_FzQ!i2JMVKQ*Kx&%u5q(!<N4?oR96+;Vf9hVF{$x4QN'
+    'aEdW(Bf}XJAj8hE3y8FzU$oot@bjy_1)hho?{N_iOcdX_r=YO%<6M%pJI0Ieko@w4=(eSxQ>hc`*t+`&;$al&J$DN$KR$P@cE@<}'
+    ')p+inLw7D8FJoK$q^;Id_sow3x1YIoyJNKIYCLhf{RX?5N<I3{5BF&bZs%VoRZhEOy!dK7bvyoKmzrv=TYcKQrr>t{F$;Br$5%Ww'
+    'x*AX1ZqIsFQ(3sY^aL?Yk?r<SMCG<SMvAP)Gq%ffghr`3f}`YKs4&O1c+|taCg=6f&Pc8O_{?m1i~+;@Ov4)?*me$%5x?vK0af(0'
+    '1MVY_VSrd`V}|KRA2X!;OshPiW9X3i&J$4PxOo+t!v@cfU^z$71|0Q-uv0AU`b;U^r(yLOEJH`t_nvRlEv$MikMZC+Y+U^insZ=n'
+    'LQ+!@ZxmXueq@+-$ZgaYF5X%^!|Fz8wSU&v#t-)2m)~u+W{1k4aJpP>cPixZHe42aZ<nw55gi|?4ZOMw1vxae{^|!U?k;;e_!zns'
+    'C|LpFLA-squ`k`cyLPwRjpBEtd#&%~{m3({_49J}u)Li=yoXzF4fZ-7PY(#tE$+d-6;MsKR7LvRJig^37C+_ROrDkFi}Wjhdkf-c'
+    '1+NyneW;e+HhkgnLh_g|w!!9YwfOJtLVZ_apIH70zT~D)e@kCvfpU>8*ne7-YrMraT>P=;8{f;nz3`(2cr#QHum>eqsS}<mUjcJ6'
+    '2#RVEAg+v)r>w#C!JgX3Aw>S<=}N~thSSkku%H9YiIauYa+J@&fzY2}w*(Hf+eazK`SH{L1E4HR+W'
+)
+
+
+def _declared_canonical(value):
+    return (json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False,
+                       allow_nan=False) + "\n").encode("utf-8")
+
+
+def _declared_edited(value, edits):
+    value = copy.deepcopy(value)
+    for change in edits:
+        path = change["path"]
+        if not path:
+            if change["op"] != "replace":
+                raise ValueError("only replacement is defined for a fixture root")
+            value = copy.deepcopy(change["value"])
+            continue
+        parent = value
+        for key in path[:-1]:
+            parent = parent[key]
+        key = path[-1]
+        if change["op"] == "remove":
+            del parent[key]
+        elif change["op"] in ("add", "replace"):
+            if change["op"] == "add" and key in parent:
+                raise ValueError("fixture add would replace an existing key")
+            if change["op"] == "replace" and key not in parent:
+                raise ValueError("fixture replacement has no existing key")
+            parent[key] = copy.deepcopy(change["value"])
+        else:
+            raise ValueError("unknown fixture operation")
+    return value
+
+
+def _declared_materialize(corpus, case):
+    """Return subject bytes, captured domain bytes, independent expected pin."""
+    baseline = corpus["baseline"]
+    domain = _declared_edited(json.loads(baseline["domain_json"]), case["domain_edits"])
+    raw = _declared_canonical(domain)
+    mode = case["wire_mode"]
+    if mode == "no_lf":
+        raw = raw[:-1]
+    elif mode == "extra_lf":
+        raw += b"\n"
+    elif mode == "pretty":
+        raw = (json.dumps(domain, sort_keys=True, indent=2) + "\n").encode()
+    elif mode == "duplicate_top":
+        raw = b'{"schema":' + json.dumps(domain["schema"]).encode() + b"," + raw[1:]
+    elif mode == "duplicate_nested":
+        raw = raw.replace(b'"core":{"commit":', b'"core":{"commit":' +
+                          json.dumps(domain["source"]["core"]["commit"]).encode() + b',"commit":', 1)
+    elif mode == "nonfinite":
+        raw = raw.replace(b'"source_files":1234', b'"source_files":NaN', 1)
+    elif mode == "invalid_utf8_surrogate":
+        raw = b'{"schema":"\xed\xa0\x80"}\n'
+    elif mode == "over_bound":
+        raw += b" " * (65537 - len(raw))
+    elif mode == "empty":
+        raw = b""
+    elif mode != "canonical":
+        raise ValueError("unknown fixture wire mode")
+    digest = hashlib.sha256(raw).hexdigest()
+    expected = {
+        "recomputed": digest, "baseline": baseline["domain_sha256"],
+        "wrong": "f" * 64, "zero": "0" * 64, "uppercase": "A" * 64,
+        "empty": "", "not_string": True,
+    }[case["expected_pin"]]
+    subject = json.loads(baseline["subject_json"])
+    subject["evidence_domain"] = {"bytes": len(raw), "sha256": digest, "declaration": domain}
+    subject = _declared_edited(subject, case["subject_edits"])
+    return _declared_canonical(subject), raw, expected
+
+
+def _declared_corpus():
+    decoder=zlib.decompressobj()
+    raw=decoder.decompress(base64.b85decode(_DECLARED_CASES_Z85),_DECLARED_CASES_BYTES+1)
+    if not decoder.eof or decoder.unused_data or decoder.unconsumed_tail or pin(raw)!={"bytes":_DECLARED_CASES_BYTES,"sha256":_DECLARED_CASES_SHA256}:
+        raise AssertionError("shared declared control bytes differ")
+    return json.loads(raw)
+
+
+class NativeReadDeclaredComponentEvidenceTests(unittest.TestCase):
+    """Synthetic report relations. No native execution or release is claimed."""
+    def setUp(self):
+        corpus=_declared_corpus()
+        self.domain_raw=corpus["baseline"]["domain_json"].encode()
+        self.expected_domain_sha256=corpus["baseline"]["domain_sha256"]
+        self.domain=json.loads(self.domain_raw)
+        self.subject=json.loads(corpus["baseline"]["subject_json"])
+        candidates=[original_bytes(),current_original_bytes()]
+        selected=[raw for raw in candidates if frozen_fixture(raw)["installation"]["inventory"]==self.subject["installation"]["inventory"]]
+        if not selected:
+            raise AssertionError("shared synthetic physical inventory has no original fixture template")
+        self.original=selected[0]
+        self.captured={kind:self.original[kind]for kind in ("installation","capsule","ordinary_read")}
+        self.reports={kind:json.loads(raw)for kind,raw in self.captured.items()}
+        for kind,report in self.reports.items():
+            contract=self.domain["evidence"][kind]
+            report["schema"],report["profile"]=contract["schema"],contract["profile"]
+            report["core"]=copy.deepcopy(self.domain["source"]["core"])
+            report["complete_core_snapshot"]=copy.deepcopy(self.domain["source"]["core_snapshot"])
+            report["complete_core_source_files"]=self.domain["source_files"]
+            report["catalog"]=copy.deepcopy(self.domain["source"]["catalog"])
+            fields=("loaded_sources","driver_sources")if kind=="capsule"else("loaded_repository_sources","author_sources")
+            for field in fields:
+                report[field]={path.replace("experiments/hia_native_worker_read_c245_v1/",self.domain["source_prefix"]).replace("experiments/hia_native_worker_read_82624_v1/",self.domain["source_prefix"]):value for path,value in report[field].items()}
+        capsule=self.reports["capsule"]
+        capsule["identity_bindings"]=copy.deepcopy(self.subject["identity"])
+        capsule["products"]["native-identity.json"]={k:self.subject["native_identity"][k]for k in ("bytes","sha256")}
+        for key in ("core","catalog","complete_core_source_files","profile"):
+            capsule["source_import_preflight"][key]=copy.deepcopy(capsule[key])
+        capsule["source_import_preflight"]["schema"]=capsule["schema"]+".preflight"
+        ordinary=self.reports["ordinary_read"]
+        ordinary["identity_bindings"]=copy.deepcopy(self.subject["identity"])
+        ordinary["native_identity"]={k:self.subject["native_identity"][k]for k in ("bytes","sha256")}
+        for local,kind in (("read_set","installation"),("capsule","capsule")):
+            row=ordinary["original_components"][local]
+            row.update(copy.deepcopy(self.domain["evidence"][kind]["producer"]))
+            row["schema"]=self.domain["evidence"][kind]["schema"]
+            row["profile"]=self.domain["evidence"][kind]["profile"]
+        for index in range(7,14):
+            ordinary["native_calls"][index]["terminal"].update(self.subject["identity"])
+            self.bind_terminal(index)
+        self.bind()
+
+    def check(self,subject,captured):
+        return evidence.check_native_read_component_evidence_in_domain(
+            subject,captured,self.domain_raw,self.expected_domain_sha256)
+
+    def refuse(self,pattern):
+        self.bind()
+        with self.assertRaisesRegex(evidence.NativeReadEvidenceRefused,pattern+"|subject declared"):
+            self.check(self.subject,self.captured)
+
+
+    def bind(self):
+        """Re-pin all modified report bytes and original-component references.
+
+Semantic negatives must get past raw SHA checks. Owner receipt/file pins and
+terminal stream pins are rebound only by the explicit helpers below.
+"""
+        for kind in ("installation", "capsule"):
+            self.captured[kind] = wire(self.reports[kind])
+            self.subject["evidence"][kind]["report"].update(pin(self.captured[kind]))
+            local = "read_set" if kind == "installation" else "capsule"
+            self.reports["ordinary_read"]["original_components"][local]["report"] = pin(self.captured[kind])
+        self.captured["ordinary_read"] = wire(self.reports["ordinary_read"])
+        self.subject["evidence"]["ordinary_read"]["report"].update(pin(self.captured["ordinary_read"]))
+
+
+    def owner(self, kind, index=0):
+        return self.reports[kind]["owner"] if kind == "capsule" else self.reports[kind]["native_calls"][index]["owner"]
+
+
+    def bind_owner(self, kind, index=0):
+        owner = self.owner(kind, index)
+        digest = pin(wire({key: value for key, value in owner.items()
+                           if key not in ("receipt_sha256", "supervisor_returncode")}))
+        owner["receipt_sha256"] = digest["sha256"]
+        if kind != "capsule":
+            row = self.reports[kind]["native_calls"][index]["files"]
+            row["owner.json"] = {"mode": "0600", "pin": digest} if kind == "installation" else digest
+
+
+    def bind_terminal(self, index):
+        call = self.reports["ordinary_read"]["native_calls"][index]
+        call["stdout"] = pin(wire(call["terminal"]))
+        call["files"]["native.stdout.bin"] = dict(call["stdout"])
+
+
+    def test_original_three_reports_and_exact_21_original_owners(self):
+        result = self.check(self.subject, self.captured)
+        self.assertEqual(set(result), set(self.captured))
+        for kind, row in result.items():
+            self.assertEqual(row, {**pin(self.captured[kind]), "schema": self.reports[kind]["schema"],
+                                   "producer": self.domain["evidence"][kind]["producer"]})
+        self.assertNotIn("qualified", json.dumps(result))
+
+
+    def test_original_false_scopes_preserved_and_inputs_not_modified(self):
+        before = copy.deepcopy((self.subject, self.captured))
+        result = self.check(self.subject, self.captured)
+        result["capsule"]["producer"]["commit"] = "f" * 40
+        self.assertEqual(before, (self.subject, self.captured))
+        for report in self.reports.values():
+            for key in evidence._NRE_SCOPE_FALSE:
+                self.assertIs(report[key], False)
+
+
+    def test_pure_function_does_not_read_paths_or_spawn(self):
+        with mock.patch("builtins.open", side_effect=AssertionError("no filesystem")), \
+                mock.patch("subprocess.Popen", side_effect=AssertionError("no process")):
+            result = self.check(self.subject, self.captured)
+        self.assertEqual(len(result), 3)
+
+
+    def test_missing_extra_or_nonbytes_capture_refused(self):
+        for captured in ({}, {**self.captured, "extra": b"{}"},
+                         {**self.captured, "capsule": self.captured["capsule"].decode()}):
+            with self.subTest(keys=list(captured)), self.assertRaises(evidence.NativeReadEvidenceRefused):
+                self.check(self.subject, captured)
+
+
+    def test_original_byte_change_without_repin_refused(self):
+        self.captured["capsule"] += b" "
+        with self.assertRaisesRegex(evidence.NativeReadEvidenceRefused, "captured report bytes"):
+            self.check(self.subject, self.captured)
+
+
+    def test_duplicate_nonfinite_invalid_json_and_oversize_refused(self):
+        for raw in (b'{"passed":true,"passed":false}', b'{"x":NaN}', b'\xff', b'[]',
+                    b'{' + b'"a":' * 70 + b'0' + b'}' * 70, b' ' * ((16 << 20) + 1)):
+            with self.subTest(size=len(raw)):
+                captured = {**self.captured, "capsule": raw}
+                subject = copy.deepcopy(self.subject)
+                subject["evidence"]["capsule"]["report"].update(pin(raw))
+                with self.assertRaises(evidence.NativeReadEvidenceRefused):
+                    self.check(subject, captured)
+
+
+    def test_legacy_target_and_selector_refused(self):
+        for field, value in (("implementation", "python"), ("target", "aarch64-linux-android"),
+                             ("profile", "linux-x86_64-operator-snapshot-v1"),
+                             ("selection_kind", "operator-pinned-python")):
+            with self.subTest(field=field):
+                candidate = copy.deepcopy(self.subject); candidate[field] = value
+                with self.assertRaisesRegex(evidence.NativeReadEvidenceRefused, "frozen native subject"):
+                    self.check(candidate, self.captured)
+
+
+    def test_reencoded_but_fully_rebound_reports_remain_consistent(self):
+        self.bind()
+        result = self.check(self.subject, self.captured)
+        self.assertEqual(result["installation"]["sha256"], pin(self.captured["installation"])["sha256"])
+        self.assertNotEqual(self.captured["installation"], self.original["installation"])
+
+
+    def test_report_schema_profile_and_original_source_after_refused(self):
+        for kind in self.reports:
+            for field, value, pattern in (("schema", "other.v1", "schema differs"),
+                                          ("profile", "other", "profile differs"),
+                                          ("source_after", False, "source_after"),
+                                          ("passed", 1, "passed")):
+                with self.subTest(kind=kind, field=field):
+                    self.setUp(); self.reports[kind][field] = value
+                    self.refuse(pattern)
+
+
+    def test_all_false_scope_flags_cannot_be_promoted(self):
+        for kind in tuple(self.reports):
+            for field in evidence._NRE_SCOPE_FALSE:
+                with self.subTest(kind=kind, field=field):
+                    self.setUp(); self.reports[kind][field] = True
+                    self.refuse(field)
+
+
+    def test_core_catalog_snapshot_and_shared_source_drift_refused(self):
+        cases = (("core", "commit", "a" * 40, "Core differs"),
+                 ("catalog", "sha256", "b" * 64, "catalog differs"),
+                 ("complete_core_snapshot", "sha256", "c" * 64, "Core snapshot differs"))
+        for field, key, value, pattern in cases:
+            with self.subTest(field=field):
+                self.setUp(); self.reports["capsule"][field][key] = value
+                self.refuse(pattern)
+        self.setUp()
+        self.reports["installation"]["loaded_repository_sources"]["hepta/hia_program.py"]["sha256"] = "d" * 64
+        self.refuse("shared component source bytes")
+
+
+    def test_source_inventory_missing_author_path_and_different_count_refused(self):
+        for field in ("author_sources", "loaded_repository_sources"):
+            with self.subTest(field=field):
+                self.setUp()
+                del self.reports["installation"][field][
+                    "experiments/hia_native_worker_read_declared_v1/install_word_read_set.py"]
+                self.refuse("malformed or missing")
+        self.setUp()
+        self.reports["capsule"]["loaded_sources"]["../escape"] = {"bytes": 1, "sha256": "a" * 64}
+        self.refuse("noncanonical source member")
+        self.setUp(); self.reports["capsule"]["complete_core_source_files"] -= 1
+        self.refuse("source file counts differ")
+
+
+    def test_original_component_producer_and_report_relationships_refused(self):
+        for local, field in (("read_set", "commit"), ("capsule", "tree"), ("read_set", "schema")):
+            with self.subTest(local=local, field=field):
+                self.setUp()
+                self.reports["ordinary_read"]["original_components"][local][field] = ("d" if self.reports["ordinary_read"]["original_components"][local][field] == "c" * 40 else "c") * 40
+                self.refuse("component producer/report")
+        self.setUp(); self.bind()
+        self.reports["ordinary_read"]["original_components"]["capsule"]["report"]["sha256"] = "c" * 64
+        self.captured["ordinary_read"] = wire(self.reports["ordinary_read"])
+        self.subject["evidence"]["ordinary_read"]["report"].update(pin(self.captured["ordinary_read"]))
+        with self.assertRaisesRegex(evidence.NativeReadEvidenceRefused, "component producer/report"):
+            self.check(self.subject, self.captured)
+
+
+    def test_original_owner_receipt_change_without_repin_refused(self):
+        self.owner("installation")["parent_pid"] += 100
+        self.refuse("embedded owner differs")
+
+
+    def test_original_owner_20_3_budgets_and_no_false_complete_refused(self):
+        cases = (("qualification_seconds", 150), ("cleanup_seconds", 4),
+                 ("returncode", 1), ("supervisor_returncode", 1),
+                 ("timed_out", True), ("qualification_started", False),
+                 ("exit_observed_before_deadline", False), ("subreaper_enabled", False),
+                 ("historical_descendant_inventory_complete", True), ("event_overflow", True))
+        for field, value in cases:
+            with self.subTest(field=field):
+                self.setUp(); self.owner("capsule")[field] = value
+                self.bind_owner("capsule"); self.refuse(field)
+
+
+    def test_original_owner_cleanup_errors_echild_and_remaining_child_refused(self):
+        cases = (("complete", False, "complete"), ("observed_echild", False, "observed_echild"),
+                 ("deadline_exceeded", True, "deadline_exceeded"),
+                 ("errors", ["reap failed"], "cleanup errors"),
+                 ("remaining_direct_children", [123], "children remain"),
+                 ("elapsed_ns", 3_000_000_001, "bounded integer"))
+        for field, value, pattern in cases:
+            with self.subTest(field=field):
+                self.setUp(); self.owner("ordinary_read")["cleanup"][field] = value
+                self.bind_owner("ordinary_read"); self.refuse(pattern)
+
+
+    def test_original_owner_pid_birth_and_event_order_refused(self):
+        for change, pattern in (("birth", "child birth"), ("event", "event order"),
+                                ("pid", "exit differs"), ("start", "start identity")):
+            with self.subTest(change=change):
+                self.setUp(); owner = self.owner("installation")
+                if change == "birth": owner["direct_and_adopted_children"][0]["ppid"] += 1
+                elif change == "event": owner["events"][1], owner["events"][2] = owner["events"][2], owner["events"][1]
+                elif change == "pid": owner["events"][2]["pid"] += 1
+                else: owner["events"][0]["pid"] += 1
+                self.bind_owner("installation"); self.refuse(pattern)
+
+
+    def test_original_owner_real_exit_deadline_and_cleanup_clock_refused(self):
+        self.setUp(); owner = self.owner("capsule")
+        delta = owner["events"][0]["monotonic_ns"] + 20_000_000_001 - owner["events"][2]["monotonic_ns"]
+        for event in owner["events"][2:]: event["monotonic_ns"] += delta
+        owner["cleanup"]["started_ns"] += delta
+        self.bind_owner("capsule"); self.refuse("original 20-second deadline")
+        self.setUp(); owner = self.owner("capsule")
+        owner["cleanup"]["started_ns"] = owner["events"][3]["monotonic_ns"] + 1
+        self.bind_owner("capsule"); self.refuse("bounded cleanup")
+
+
+    def test_reused_owner_not_accepted_as_independent_operation(self):
+        self.reports["installation"]["native_calls"][3]["owner"] = copy.deepcopy(self.owner("installation", 0))
+        self.bind_owner("installation", 3)
+        self.refuse("owner was reused")
+
+
+    def test_owner_implementation_or_request_receipt_drift_refused(self):
+        self.owner("capsule")["implementation_sha256"] = "a" * 64
+        self.bind_owner("capsule"); self.refuse("implementation differs")
+        self.setUp(); self.owner("ordinary_read")["request_sha256"] = "b" * 64
+        self.bind_owner("ordinary_read"); self.refuse("owner request differs")
+
+
+    def test_installation_operation_count_sequence_and_tool_change_refused(self):
+        self.reports["installation"]["native_calls"].pop()
+        self.refuse("four original")
+        self.setUp(); self.reports["installation"]["native_calls"][0]["phase"] = "installed-pack"
+        self.refuse("operation order")
+        self.setUp(); call = self.reports["installation"]["native_calls"][3]
+        call["program"]["sha256"] = "a" * 64; call["files"]["program"]["pin"] = dict(call["program"])
+        self.refuse("repack tool changed")
+
+
+    def test_installation_native_receipts_published_and_repack_bytes_refused(self):
+        for name in ("install_receipt", "verify_receipt"):
+            with self.subTest(name=name):
+                self.setUp(); self.reports["installation"][name]["published"] = not self.reports["installation"][name]["published"]
+                self.refuse("native installation receipt")
+        self.setUp(); call = self.reports["installation"]["native_calls"][3]
+        call["stdout"]["sha256"] = "a" * 64; call["files"]["stdout.bin"]["pin"] = dict(call["stdout"])
+        self.refuse("exact collection")
+
+
+    def test_installation_physical_27_mode_extent_and_owner_refused(self):
+        name = "hia-agent-store"
+        cases = (("count", "27-file capture"), ("mode", "regular-file mode"),
+                 ("extent", "FD extent"), ("owner", "owner differs"), ("links", "single-linked"))
+        for change, pattern in cases:
+            with self.subTest(change=change):
+                self.setUp(); rows = self.reports["installation"]["installed_members"]
+                if change == "count": del rows[name]
+                else:
+                    leaf = rows[name]["identity"]["file"]
+                    leaf[{"mode": 2, "extent": 6, "owner": 3, "links": 5}[change]] += 1
+                self.refuse(pattern)
+
+
+    def test_installation_subject_inventory_and_ordered_roles_refused(self):
+        self.subject["installation"]["inventory"]["files"][0]["sha256"] = "a" * 64
+        self.refuse("inventory digest differs")
+        self.setUp(); self.subject["roles"][0], self.subject["roles"][1] = self.subject["roles"][1], self.subject["roles"][0]
+        self.refuse("role byte identity differs")
+        self.setUp(); self.subject["collection"]["members"] = 26
+        self.refuse("closed collection shape")
+
+
+    def test_installation_evidence_modes_and_owner_stream_pins_refused(self):
+        call = self.reports["installation"]["native_calls"][0]
+        call["files"]["program"]["mode"] = "0700"
+        self.refuse("evidence mode")
+        self.setUp(); self.reports["installation"]["native_calls"][0]["files"]["owner.json"]["pin"]["sha256"] = "a" * 64
+        self.refuse("original owner pin")
+
+
+    def test_installation_payload_count_and_scope_claims_refused(self):
+        for field, value, pattern in (("payload_bytes", 1, "payload extent"),
+                                     ("physical_files", 26, "installation count"),
+                                     ("ordinary_worker_invoked", True, "ordinary_worker_invoked"),
+                                     ("capsule_issued", True, "capsule_issued")):
+            with self.subTest(field=field):
+                self.setUp(); self.reports["installation"][field] = value; self.refuse(pattern)
+
+
+    def test_frozen_request_and_execution_limits_not_widened(self):
+        for field, value in (("native_process_seconds", 4), ("wall_seconds", 150),
+                             ("request_bytes", 8 << 20), ("file_bytes", 8 << 20)):
+            with self.subTest(limit=field):
+                candidate = copy.deepcopy(self.subject); candidate["limits"][field] = value
+                with self.assertRaisesRegex(evidence.NativeReadEvidenceRefused, "entry limits"):
+                    self.check(candidate, self.captured)
+
+
+    def test_capsule_positive_and_negative_counts_and_guards_refused(self):
+        for field, value, pattern in (("native_positive_calls", 19, "budget/count"),
+                                     ("native_refusal_calls", 10, "budget/count"),
+                                     ("mappings_closed", False, "mappings_closed")):
+            with self.subTest(field=field):
+                self.setUp(); self.reports["capsule"][field] = value; self.refuse(pattern)
+        for index in (0, 19, 20, 30):
+            with self.subTest(index=index):
+                self.setUp(); self.reports["capsule"]["native_calls"][index]["guards_unchanged"] = False
+                self.refuse("guards_unchanged")
+
+
+    def test_capsule_products_four_domains_and_release_set_refused(self):
+        for field in ("backend_sha256", "catalog_sha256", "worker_sha256", "native_helpers_sha256"):
+            with self.subTest(field=field):
+                self.setUp(); self.reports["capsule"]["identity_bindings"][field] = "a" * 64
+                self.refuse("identity domains differ")
+        self.setUp(); self.reports["capsule"]["products"]["capsule.bin"]["sha256"] = "a" * 64
+        self.refuse("capsule/identity product")
+        self.setUp(); self.reports["capsule"]["release_set"]["bytes"] += 1
+        self.refuse("capsule collection differs")
+
+
+    def test_capsule_every_positive_ordinal_and_returncode_bound(self):
+        for index in (0, 1, 19):
+            for field, value in (("ordinal", 99), ("returncode", 0), ("extent", 1), ("digest_written", False)):
+                with self.subTest(index=index, field=field):
+                    self.setUp(); self.reports["capsule"]["native_calls"][index][field] = value
+                    self.refuse("capsule positive " + field)
+
+
+    def test_capsule_refusal_cases_must_be_real_changes_and_exact_operations(self):
+        for index, field, value, pattern in (
+                (20, "returncode", 1, "refusal returncode"),
+                (21, "digest_written", False, "refusal digest_written"),
+                (26, "operation", 2, "refusal operation"),
+                (27, "ordinal", 1, "refusal ordinal"),
+                (30, "extent", 499825, "refusal extent")):
+            with self.subTest(index=index, field=field):
+                self.setUp(); self.reports["capsule"]["native_calls"][index][field] = value
+                self.refuse(pattern)
+        self.setUp(); self.reports["capsule"]["native_calls"][22]["input"] = dict(self.reports["capsule"]["products"]["capsule.bin"])
+        self.refuse("malformed case did not change")
+
+
+    def test_capsule_preflight_cannot_claim_native_or_skip_scope(self):
+        for field, value, pattern in (("native_target_entries", 1, "preflight claims execution"),
+                                     ("physical_files", 26, "physical closure"),
+                                     ("cold_qualified", True, "cold_qualified")):
+            with self.subTest(field=field):
+                self.setUp(); self.reports["capsule"]["source_import_preflight"][field] = value
+                self.refuse(pattern)
+
+
+    def test_ordinary_all_16_processes_and_8_controls_required(self):
+        for field, pattern in (("native_calls", "sixteen original"), ("controls", "eight original")):
+            with self.subTest(field=field):
+                self.setUp(); self.reports["ordinary_read"][field].pop(); self.refuse(pattern)
+        self.setUp(); self.reports["ordinary_read"]["completed_controls"] = 7
+        self.refuse("control count differs")
+
+
+    def test_ordinary_exact_call_order_program_and_original_pipe_refused(self):
+        self.reports["ordinary_read"]["native_calls"][7]["case"] = "read-text-reopen"
+        self.refuse("call order or tool")
+        self.setUp(); self.reports["ordinary_read"]["native_calls"][7]["program"]["sha256"] = "a" * 64
+        self.refuse("executed image differs")
+        self.setUp(); self.reports["ordinary_read"]["native_calls"][7]["pipe_boundary_observed"] = False
+        self.refuse("pipe_boundary_observed")
+
+
+    def test_ordinary_complete_terminal_bytes_bound_to_stdout(self):
+        self.reports["ordinary_read"]["native_calls"][7]["terminal"]["request_sha256"] = "a" * 64
+        self.refuse("terminal differs from complete native stdout")
+
+
+    def test_ordinary_terminal_four_domains_profile_and_shape_refused(self):
+        for field in ("backend_sha256", "catalog_sha256", "native_helpers_sha256", "worker_sha256"):
+            with self.subTest(field=field):
+                self.setUp(); self.reports["ordinary_read"]["native_calls"][9]["terminal"][field] = "a" * 64
+                self.bind_terminal(9); self.refuse("terminal identity differs")
+        self.setUp(); self.reports["ordinary_read"]["native_calls"][9]["terminal"]["profile_sha256"] = "a" * 64
+        self.bind_terminal(9); self.refuse("terminal profile differs")
+        self.setUp(); self.reports["ordinary_read"]["native_calls"][9]["terminal"]["response"]["error"] = None
+        self.bind_terminal(9); self.refuse("response fields differ")
+
+
+    def test_ordinary_store_native_ready_ack_and_queries_refused(self):
+        for index, field, value in ((5, "startup_ready_observed", False),
+                                    (5, "commit_receipts", 0), (6, "query_completions", 1),
+                                    (15, "acknowledgements", [0, 27, 27, 2])):
+            with self.subTest(index=index, field=field):
+                self.setUp(); self.reports["ordinary_read"]["native_calls"][index]["store"][field] = value
+                self.refuse("Store initialization/commit/reopen")
+
+
+    def test_ordinary_native_artifact_put_get_bytes_bound(self):
+        self.reports["ordinary_read"]["native_calls"][1]["input"]["sha256"] = "a" * 64
+        self.refuse("artifact put/get bytes differ")
+
+
+    def test_ordinary_cursor_pages_full_bytes_and_last_cursor_refused(self):
+        self.reports["ordinary_read"]["native_calls"][9]["terminal"]["response"]["result"]["content"] += "changed"
+        self.bind_terminal(9); self.refuse("complete reopened cursor bytes differ")
+        self.setUp(); self.reports["ordinary_read"]["native_calls"][10]["terminal"]["response"]["result"]["next_cursor"] = "page-" + "a" * 64
+        self.bind_terminal(10); self.refuse("traversal did not terminate")
+
+
+    def test_ordinary_fresh_same_request_cannot_reuse_different_output(self):
+        self.reports["ordinary_read"]["native_calls"][8]["input"]["sha256"] = "a" * 64
+        self.refuse("fresh same-request replay differs")
+
+
+    def test_ordinary_binary_resource_and_missing_artifact_refusals(self):
+        for index in (11, 12):
+            with self.subTest(index=index):
+                self.setUp(); self.reports["ordinary_read"]["native_calls"][index]["terminal"]["response"]["result"]["content"] = "AQID"
+                self.bind_terminal(index); self.refuse("binary/resource bytes differ")
+        self.setUp(); self.reports["ordinary_read"]["native_calls"][13]["terminal"]["response"]["error"]["retry_action"] = "retry"
+        self.bind_terminal(13); self.refuse("missing-artifact refusal differs")
+
+
+    def test_ordinary_capsule_mismatch_is_actual_rc4_and_no_output(self):
+        self.reports["ordinary_read"]["native_calls"][14]["native_returncode"] = 0
+        self.refuse("native returncode differs")
+        self.setUp(); call = self.reports["ordinary_read"]["native_calls"][14]
+        call["stdout"] = pin(b"accepted"); call["files"]["native.stdout.bin"] = dict(call["stdout"])
+        self.refuse("capsule mismatch produced output")
+
+
+    def test_ordinary_complete_source_root_and_component_scopes_refused(self):
+        for field, value, pattern in (("installed_root", "/wrong/origin", "another original installation"),
+                                     ("runtime_provider_integrated", True, "runtime_provider_integrated"),
+                                     ("python_worker_used", True, "python_worker_used"),
+                                     ("subject_issued", True, "subject_issued")):
+            with self.subTest(field=field):
+                self.setUp(); self.reports["ordinary_read"][field] = value; self.refuse(pattern)
+
+
+    def test_original_installation_origin_does_not_authorize_deployment_path(self):
+        # A relocation is subject to separate filesystem and native identity
+        # capture. This pure evidence gate does not claim to inspect a path.
+        self.subject["installation"]["root"] = "/test-only/not-yet-captured-deployment"
+        result = self.check(self.subject, self.captured)
+        self.assertEqual(len(result), 3)
+
+
+    def test_shared_335_declaration_and_subject_controls(self):
+        corpus=_declared_corpus()
+        self.assertEqual(len(corpus["cases"]),335)
+        for case in corpus["cases"]:
+            with self.subTest(case=case["name"]):
+                subject_raw,domain_raw,expected=_declared_materialize(corpus,case)
+                try:
+                    result=evidence._nre_evidence_declared_domain(json.loads(subject_raw),domain_raw,expected)
+                except (evidence.NativeReadEvidenceRefused,ValueError,TypeError,KeyError,OverflowError,RecursionError):
+                    accepted=False
+                else:
+                    accepted=True
+                    self.assertEqual(result["source_files"],1234)
+                self.assertIs(accepted,case["accept"])
+
+    def test_legacy_and_declared_entry_points_remain_separate(self):
+        with self.assertRaises(evidence.NativeReadEvidenceRefused):
+            evidence.check_native_read_component_evidence(self.subject,self.captured)
+        for get_original,producers in ((original_bytes,_PRODUCERS),(current_original_bytes,_CURRENT_PRODUCERS)):
+            raw=get_original();subject=frozen_fixture(raw)
+            for kind,producer in producers.items():subject["evidence"][kind]["producer"]=copy.deepcopy(producer)
+            captured={kind:raw[kind]for kind in self.captured}
+            evidence.check_native_read_component_evidence(subject,captured)
+            with self.assertRaises(evidence.NativeReadEvidenceRefused):
+                self.check(subject,captured)
+        self.check(self.subject,self.captured)
+
+    def test_independent_file_count_survives_all_report_rebinding(self):
+        for count in (1235,True,1234.0):
+            with self.subTest(count=count):
+                self.setUp()
+                for report in self.reports.values():report["complete_core_source_files"]=count
+                self.refuse("source file counts differ|bounded integer required")
+
+    def test_all_producer_rebindings_still_need_independent_declaration(self):
+        for kind in self.domain["evidence"]:
+            for key in ("commit","tree"):
+                with self.subTest(kind=kind,key=key):
+                    self.setUp()
+                    old=self.subject["evidence"][kind]["producer"][key]
+                    new=("f"if old!="f"*40 else"e")*40
+                    self.subject["evidence"][kind]["producer"][key]=new
+                    local={"installation":"read_set","capsule":"capsule"}.get(kind)
+                    if local:self.reports["ordinary_read"]["original_components"][local][key]=new
+                    self.refuse("subject declared producer")
+
+    def test_relabelled_old_reports_are_not_new_component_evidence(self):
+        for get_original in (original_bytes,current_original_bytes):
+            self.setUp();raw=get_original()
+            for kind in self.reports:
+                self.reports[kind]=json.loads(raw[kind])
+                self.reports[kind]["schema"]=self.domain["evidence"][kind]["schema"]
+                self.reports[kind]["profile"]=self.domain["evidence"][kind]["profile"]
+            self.refuse("component Core differs")
+
+
 if __name__ == "__main__":
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(case)
-        for case in (NativeReadComponentEvidenceTests, NativeRead82624ComponentEvidenceTests))
+        for case in (NativeReadComponentEvidenceTests, NativeRead82624ComponentEvidenceTests,
+                     NativeReadDeclaredComponentEvidenceTests))
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     print(json.dumps({"expected": expected, "tests_run": result.testsRun,
