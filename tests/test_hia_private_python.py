@@ -1986,6 +1986,191 @@ class AdjacentCopyControls(PrefixFixture, unittest.TestCase):
                 self.assert_no_copy_threads()
 
 
+class CanonicalDirectoryControls(PrefixFixture, unittest.TestCase):
+    def fast_case(self, path):
+        return (sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 14)
+                and type(path) is prepare.PosixPath)
+
+    def test_bound_check_repeats_original_lstat_trace_without_new_descriptors(self):
+        path = self.root / "ordinary" / "nested"
+        path.mkdir(mode=0o700, parents=True)
+        path.parent.chmod(0o700)
+        binding = prepare.DirectoryBinding(path)
+        self.addCleanup(binding.close)
+        original_lstat, original_resolve = os.lstat, Path.resolve
+        baseline, observed, resolve_calls = [], [], []
+        def original_probe(value, *args, **kwargs):
+            baseline.append((os.fspath(value), args, dict(kwargs)))
+            return original_lstat(value, *args, **kwargs)
+        with mock.patch.object(prepare.os, "lstat", side_effect=original_probe):
+            self.assertEqual(original_resolve(path, strict=True), path)
+        self.assertTrue(baseline)
+        self.assertEqual(len(baseline), len(path.parts) - 1)
+        def live_probe(value, *args, **kwargs):
+            observed.append((os.fspath(value), args, dict(kwargs)))
+            return original_lstat(value, *args, **kwargs)
+        def resolve(selected, *, strict=False):
+            resolve_calls.append((selected, strict))
+            if self.fast_case(path):
+                raise AssertionError("ordinary directory used general resolver")
+            return original_resolve(selected, strict=strict)
+        with mock.patch.object(prepare.os, "lstat", side_effect=live_probe), \
+                mock.patch.object(Path, "resolve", resolve), \
+                mock.patch.object(prepare.os, "open", side_effect=AssertionError("check opened a new descriptor")):
+            first = binding.check()
+            second = binding.check()
+        self.assertEqual(observed, baseline + baseline)
+        self.assertEqual(resolve_calls, [] if self.fast_case(path) else [(path, True)] * 2)
+        self.assertEqual(first, second)
+        self.assertEqual(first, prepare.identity(path.stat(follow_symlinks=False)))
+
+    def test_live_ancestor_alias_is_refused_even_when_held_and_named_inode_match(self):
+        parent, moved = self.root / "parent", self.root / "moved-parent"
+        path = parent / "nested"
+        path.mkdir(mode=0o700, parents=True)
+        parent.chmod(0o700)
+        binding = prepare.DirectoryBinding(path)
+        self.addCleanup(binding.close)
+        original_resolve = Path.resolve
+        parent.rename(moved)
+        parent.symlink_to(moved, target_is_directory=True)
+        self.assertEqual(prepare.identity(os.fstat(binding.fd)),
+                         prepare.identity(path.stat(follow_symlinks=False)))
+        calls = []
+        def resolve(selected, *, strict=False):
+            calls.append((selected, strict))
+            return original_resolve(selected, strict=strict)
+        with mock.patch.object(Path, "resolve", resolve), \
+                mock.patch.object(prepare.os, "mkdir", side_effect=AssertionError("aliased parent reached mkdir")) as mkdir, \
+                self.assertRaisesRegex(ValueError, "path or directory object changed"):
+            binding.mkdir("must-not-be-created")
+        mkdir.assert_not_called()
+        self.assertEqual(calls, [(path, True)])
+        self.assertFalse((moved / "nested" / "must-not-be-created").exists())
+
+    def test_symlink_and_regular_leaf_keep_original_resolver_result(self):
+        alias = self.root / "alias"
+        alias.symlink_to(self.source, target_is_directory=True)
+        original_resolve = Path.resolve
+        for path in (alias, alias / "lib", self.source / "bin/python3.14"):
+            with self.subTest(path=str(path)):
+                expected = original_resolve(path, strict=True) == path
+                calls = []
+                def resolve(selected, *, strict=False):
+                    calls.append((selected, strict))
+                    return original_resolve(selected, strict=strict)
+                with mock.patch.object(Path, "resolve", resolve):
+                    self.assertEqual(prepare.canonical_directory_path(path), expected)
+                self.assertEqual(calls, [(path, True)])
+
+    def test_root_relative_parent_and_double_root_use_original_resolver(self):
+        original_resolve = Path.resolve
+        paths = (Path("/"), Path("."), self.source / ".." / "source",
+                 Path("//" + str(self.source).lstrip("/")))
+        for path in paths:
+            with self.subTest(path=str(path)):
+                expected = original_resolve(path, strict=True) == path
+                calls = []
+                def resolve(selected, *, strict=False):
+                    calls.append((selected, strict))
+                    return original_resolve(selected, strict=strict)
+                with mock.patch.object(Path, "resolve", resolve):
+                    self.assertEqual(prepare.canonical_directory_path(path), expected)
+                self.assertEqual(calls, [(path, True)])
+
+    def test_path_subclass_keeps_its_resolver_and_does_not_gain_fast_admission(self):
+        calls = []
+        class SelectedPath(type(self.root)):
+            def resolve(selected, *, strict=False):
+                calls.append((selected, strict))
+                return Path("/distinct-resolved-subclass")
+        path = SelectedPath(self.source)
+        with mock.patch.object(prepare.os, "lstat", side_effect=AssertionError("subclass entered fast path")):
+            self.assertFalse(prepare.canonical_directory_path(path))
+        self.assertEqual(calls, [(path, True)])
+
+    def test_transient_lstat_errors_are_not_retried_or_masked(self):
+        binding = prepare.DirectoryBinding(self.root)
+        self.addCleanup(binding.close)
+        original_lstat, original_resolve = os.lstat, Path.resolve
+        for error in (FileNotFoundError("LIVE_MISSING"), PermissionError("LIVE_DENIED"),
+                      OSError("LIVE_IO_FAILURE")):
+            with self.subTest(error=type(error).__name__):
+                reads, calls = [], []
+                def transient(value, *args, **kwargs):
+                    reads.append(os.fspath(value))
+                    if len(reads) == 1:
+                        raise error
+                    return original_lstat(value, *args, **kwargs)
+                def resolve(selected, *, strict=False):
+                    calls.append((selected, strict))
+                    return original_resolve(selected, strict=strict)
+                with mock.patch.object(prepare.os, "lstat", side_effect=transient), \
+                        mock.patch.object(Path, "resolve", resolve), \
+                        self.assertRaises(type(error)) as caught:
+                    binding.check()
+                self.assertIs(caught.exception, error)
+                self.assertEqual(len(reads), 1)
+                self.assertEqual(calls, [] if self.fast_case(self.root) else [(self.root, True)])
+
+    def test_missing_non_directory_and_loop_errors_keep_original_details(self):
+        loop = self.root / "loop"
+        loop.symlink_to("loop")
+        original_resolve = Path.resolve
+        paths = (self.root / "absent", self.source / "bin/python3.14" / "child", loop)
+        for path in paths:
+            with self.subTest(path=str(path)):
+                with self.assertRaises(OSError) as original:
+                    original_resolve(path, strict=True)
+                calls = []
+                def resolve(selected, *, strict=False):
+                    calls.append((selected, strict))
+                    return original_resolve(selected, strict=strict)
+                with mock.patch.object(Path, "resolve", resolve), \
+                        self.assertRaises(type(original.exception)) as current:
+                    prepare.canonical_directory_path(path)
+                self.assertEqual((current.exception.errno, current.exception.filename),
+                                 (original.exception.errno, original.exception.filename))
+                self.assertEqual(calls, [] if self.fast_case(path) and path != loop else [(path, True)])
+
+    def test_transient_non_directory_observation_matches_original_failure(self):
+        path = self.root / "parent" / "nested"
+        path.mkdir(mode=0o700, parents=True)
+        original_lstat, original_resolve = os.lstat, Path.resolve
+        def observe(action):
+            try:
+                return ("returned", action())
+            except OSError as error:
+                return ("error", type(error), error.errno, error.filename)
+        def probe_for(trace):
+            changed = []
+            def probe(value, *args, **kwargs):
+                trace.append(os.fspath(value))
+                result = original_lstat(value, *args, **kwargs)
+                if os.fspath(value) == str(path.parent) and not changed:
+                    changed.append(True)
+                    fields = list(result)
+                    fields[0] = stat.S_IFREG | 0o600
+                    return os.stat_result(fields)
+                return result
+            return probe
+        baseline, observed, calls = [], [], []
+        with mock.patch.object(prepare.os, "lstat", side_effect=probe_for(baseline)):
+            expected = observe(lambda: original_resolve(path, strict=True) == path)
+        def resolve(selected, *, strict=False):
+            calls.append((selected, strict))
+            return original_resolve(selected, strict=strict)
+        with mock.patch.object(prepare.os, "lstat", side_effect=probe_for(observed)), \
+                mock.patch.object(Path, "resolve", resolve):
+            actual = observe(lambda: prepare.canonical_directory_path(path))
+        self.assertEqual(actual, expected)
+        self.assertEqual(observed, baseline)
+        self.assertEqual(calls, [] if self.fast_case(path) else [(path, True)])
+        if self.fast_case(path):
+            self.assertEqual(actual[0], "error")
+            self.assertEqual(actual[2:], (prepare.errno.ENOTDIR, str(path.parent)))
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)

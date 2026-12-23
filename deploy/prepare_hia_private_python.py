@@ -10,11 +10,12 @@ not an installed MCP qualification or permission to change a host.
 from __future__ import annotations
 
 import argparse
+import errno
 from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PosixPath
 import stat
 import struct
 import subprocess
@@ -383,6 +384,32 @@ def ordinary_name(name):
             and not any(ord(char) < 32 for char in name), "unsupported prefix member name")
 
 
+def canonical_directory_path(path):
+    """Avoid general resolver bookkeeping for ordinary CPython 3.14 directories.
+
+    This case repeats strict realpath's live component lstat calls and propagates
+    its first read error. Other interpreters, path forms, links and final
+    non-directories retain the complete original resolver. Those fallbacks can
+    observe a prefix again; no filesystem observation or descriptor is cached.
+    """
+    if (sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 14)
+            and type(path) is PosixPath):
+        parts = path.parts
+        if len(parts) > 1 and parts[0] == "/" and ".." not in parts:
+            current = ""
+            lstat = os.lstat
+            for index, part in enumerate(parts[1:], 1):
+                current += "/" + part
+                mode = lstat(current).st_mode
+                if not stat.S_ISDIR(mode):
+                    if index < len(parts) - 1 and not stat.S_ISLNK(mode):
+                        raise OSError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), current)
+                    break
+            else:
+                return True
+    return path.resolve(strict=True) == path
+
+
 class DirectoryBinding:
     """Keep a protected, owned directory descriptor bound to its original path."""
     def __init__(self, path, *, fd=None):
@@ -405,7 +432,7 @@ class DirectoryBinding:
                 "private parent must be owned and protected from group/other writes")
         fixed = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid")
         require(all(current[key] == self.before[key] for key in fixed)
-                and self.path.resolve(strict=True) == self.path
+                and canonical_directory_path(self.path)
                 and current == identity(self.path.stat(follow_symlinks=False)),
                 "private parent path or directory object changed")
         return current
