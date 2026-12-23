@@ -6,9 +6,12 @@ matching list of tool names is insufficient: an input enum, result schema,
 description, or metadata change changes the raw catalog identity used by both
 process boundaries.
 
-The `hia-asm.v2` update admits that input format in `hia_candidate`. The exact
-new default catalog SHA-256 is
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+The current default wire contract retains `hia-asm.v2` and adds
+`module-workspace-json.v1` to the closed import-format list in `hia_candidate`.
+The module form requires an explicitly selected Typed workspace producer; the
+other producers still reject workspace imports. The exact default catalog
+SHA-256 is
+`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
 The existing runtime and worker digest checks remain mandatory.
 
 ## Check an exact source pair
@@ -64,13 +67,27 @@ must use the exact commit check after those changes are committed.
 A deliberate catalog transition must also review its existing worker
 configuration pins, installation identity, live MCP integration, and retained
 owner compatibility. The generator does not silently rewrite those independent
-assertions. Rust and Python tests pin the `hia-asm.v2` change to its single
-reviewed input enum addition and compare every other field to the prior
-catalog. A later change must update those controls deliberately.
+assertions. Current examples and the scalar-call integration driver must bind
+the exact new default catalog. Rust tests keep the module format outside the
+C703 contract. Python controls check the complete ordered five-format list and
+the two exact description changes, then undo only those changes to recover all
+451,075 predecessor bytes and their original SHA-256. Removing the earlier
+`hia-asm.v2` addition still recovers the complete older catalog. A later change
+must update these controls deliberately.
 
 ## Preserve earlier owners and the explicit C703 build
 
-The previous default catalog is retained unchanged as
+The 451,075-byte previous default catalog is retained unchanged as
+`src/mcp/hia_tool_catalog_retained_28673_v1.json`, SHA-256
+`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
+Its private validation view is selected only from a complete existing owner
+record with the original catalog identity. It retains the original `hia-asm.v2`
+input and result contracts and rejects `module-workspace-json.v1`. It does not
+become a public build profile, admit a new request under the old catalog, or
+promote an old owner to the current language. The explicit C703 build does not
+accept this default-family observation view.
+
+The earlier default catalog remains unchanged as
 `src/mcp/hia_tool_catalog_retained_6b680_v1.json`, SHA-256
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
 Its private validation view is selected only from an existing complete owner

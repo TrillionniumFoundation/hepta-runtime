@@ -178,12 +178,47 @@ class BuildContractProfileTests(unittest.TestCase):
         return registered_tools_from_catalog(json.loads(raw))
 
     def test_asm_v2_adds_only_its_reviewed_import_format_to_the_complete_catalog(self):
+        import hashlib
         from hia_mcp_catalog import catalog_path
-        prior = json.loads((ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes())
+        prior_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes()
+        self.assertEqual(len(prior_raw), 451039)
+        self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        prior = json.loads(prior_raw)
+        parent_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_28673_v1.json").read_bytes()
+        self.assertEqual(len(parent_raw), 451075)
+        self.assertEqual(hashlib.sha256(parent_raw).hexdigest(),
+                         "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
+        parent = json.loads(parent_raw)
         current = json.loads(catalog_path("default").read_bytes())
         candidate = next(tool for tool in current["tools"] if tool["name"] == "hia_candidate")
+        original = next(tool for tool in parent["tools"] if tool["name"] == "hia_candidate")
         formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"][
             "format"]["enum"]
+        self.assertEqual(formats, [
+            "hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1",
+            "module-workspace-json.v1",
+        ])
+        description = original["description"]
+        changes = [
+            ("accepts only core-workspace-json.v1 imports.",
+             "accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. "
+             "The declared-module form checks exact interfaces through the same native graph "
+             "and retains its original wrapper and deterministic legacy projection separately."),
+            ("Other producers reject that format;", "Other producers reject those formats;"),
+        ]
+        for before, after in changes:
+            self.assertEqual(description.count(before), 1)
+            self.assertNotIn(after, description)
+            description = description.replace(before, after, 1)
+        self.assertEqual(candidate["description"], description)
+        # Restore the old view only after checking both complete declared changes.
+        candidate["description"] = original["description"]
+        formats.remove("module-workspace-json.v1")
+        restored = (json.dumps(current, ensure_ascii=False, indent=2) + "\n").encode()
+        self.assertEqual(restored, parent_raw)
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
         self.assertEqual(formats, ["hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1"])
         formats.remove("hia-asm.v2")
         self.assertEqual(canonical(current), canonical(prior))
@@ -292,7 +327,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f",
+            "default": "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
