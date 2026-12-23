@@ -1,0 +1,44 @@
+{
+  "added_tests": [
+    "test_uninstalled_cost_flat_accepts_actual_private_or_readable_data",
+    "test_uninstalled_cost_flat_refuses_other_modes_and_later_mode_change"
+  ],
+  "all_original_test_methods_ast_unchanged": true,
+  "checks": [
+    "Only uninstalled Store cost flat is allowed mode 0600 or 0644; all installed physical_files still call original exact-mode physical().",
+    "Captured original regular() uses O_RDONLY/O_NOFOLLOW/O_NONBLOCK, full initial extent, extra-byte EOF check and fstat/path stamp comparison including mode; Inputs.recheck recaptures complete raw bytes and custody.",
+    "Existing inventory_inputs still selects exactly one original Store native cost case and requires its image bytes/SHA to equal the independently captured flat; no digest or report selector bypass.",
+    "Original finalization still rechecks every captured input and both complete source trees, and preserves primary failures.",
+    "Production inverse after removing one new helper and reversing the one inventory branch is full-byte identical to original."
+  ],
+  "findings": [],
+  "native_executed": false,
+  "original_test_count": 8,
+  "production_inverse_equals_original": true,
+  "project_executed": false,
+  "qualification_inherited": false,
+  "reviewed_sources": [
+    {
+      "bytes": 24701,
+      "path": "/workspace/scratch/a79e13f2080b/evidence/native-three-slot-author-r1/source/author_component_slots.py",
+      "sha256": "74b650acb39d21fa5d2fbfcb93e00ddb5d9228a506b6bf071c248a590cd863f5"
+    },
+    {
+      "bytes": 11862,
+      "path": "/workspace/scratch/a79e13f2080b/evidence/native-three-slot-author-r1/source/test_component_slot_io.py",
+      "sha256": "1022a3794404803a069caab4ca0a135de4f192b9647aaf07b9ecc3d3defa1027"
+    },
+    {
+      "bytes": 16589,
+      "path": "/workspace/scratch/a79e13f2080b/evidence/native-three-slot-author-r1/source/component_slot_model.py",
+      "sha256": "d564992bc033c7723763cb117684dc0670c279d80d00270f6b5eed6d567f689c"
+    },
+    {
+      "bytes": 29786,
+      "path": "/workspace/scratch/a79e13f2080b/evidence/native-three-slot-author-r1/reference/run_original_source_gate.py",
+      "sha256": "7af23787a19824d5d897e7d1c415d4651e054366aa328d209fa570a7b5084002"
+    }
+  ],
+  "schema": "hepta.audit.cost-flat-mode-independent-static-review.v1",
+  "status": "STATIC_PASS"
+}

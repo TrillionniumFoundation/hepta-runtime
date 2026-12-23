@@ -95,6 +95,27 @@ class SlotIOControls(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"mode differs"):author.physical(h,h.Inputs(),row["path"],pin,0o400)
         path=Path(row["path"]);path.chmod(0o600);path.write_bytes(b"changed")
         with self.assertRaises(ValueError):captured.recheck()
+    def test_uninstalled_cost_flat_accepts_actual_private_or_readable_data(self):
+        for mode in (0o600,0o644):
+            with self.subTest(mode=oct(mode)):
+                row=self.file(b"inert uninstalled compiler output",mode)
+                pin={k:row[k] for k in ("bytes","sha256")};captured=h.Inputs()
+                self.assertEqual(author.uninstalled_cost_flat(captured,row["path"],pin),
+                                 b"inert uninstalled compiler output")
+                captured.recheck()
+                # Accepting this data source does not relax installed-file modes.
+                with self.assertRaisesRegex(ValueError,"mode differs"):
+                    author.physical(h,h.Inputs(),row["path"],pin,0o400)
+    def test_uninstalled_cost_flat_refuses_other_modes_and_later_mode_change(self):
+        for mode in (0o400,0o444,0o620,0o660,0o664,0o666,0o700,0o744,0o755,0o2600,0o4600):
+            with self.subTest(mode=oct(mode)):
+                row=self.file(b"inert uninstalled compiler output",mode)
+                with self.assertRaisesRegex(ValueError,"mode differs"):
+                    author.uninstalled_cost_flat(h.Inputs(),row["path"])
+        row=self.file(b"inert uninstalled compiler output",0o600);captured=h.Inputs()
+        author.uninstalled_cost_flat(captured,row["path"])
+        Path(row["path"]).chmod(0o644)
+        with self.assertRaises(ValueError):captured.recheck()
     def final_fixture(self):
         rows={};roots={}
         for name in ("core","runtime"):

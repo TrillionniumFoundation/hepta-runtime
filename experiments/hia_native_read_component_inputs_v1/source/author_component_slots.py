@@ -116,6 +116,15 @@ def physical(h, inputs, path, expected, mode):
     require(stat.S_IMODE(inputs.captured[str(Path(path))][1][2])==mode, "original physical mode differs")
     return raw
 
+def uninstalled_cost_flat(inputs, path, expected=None):
+    # compile_stage writes a new flat file under the producer's existing umask.
+    # This input is read as data and is never installed or executed here.
+    # Installed physical_files retain their separate, exact mode contracts.
+    raw = inputs.read(path,expected)
+    mode = stat.S_IMODE(inputs.captured[str(Path(path))][1][2])
+    require(mode in (0o600,0o644), "uninstalled cost flat mode differs")
+    return raw
+
 def producer(h,native,late,model,inputs,selected,phase,context,core_rows,runtime_rows,current,generated,source_rows,slot_authors,directory_records):
     require(type(selected) is dict and set(selected)=={"report","terminal","terminal_read"}, "closed original producer required")
     report = h.decode(external(inputs,selected["report"]))
@@ -253,7 +262,10 @@ def main():
             template=templates[name]
             files={n:physical(h,inputs,Path(producers[row["component"]]["products"])/row["relative_path"],None,int(row["mode"],8))
                    for n,row in template["physical_files"].items()}
-            cost=physical(h,inputs,Path(producers["store"]["products"])/template["cost_flat"]["relative_path"],None,0o644)
+            cost_path=Path(producers["store"]["products"])/template["cost_flat"]["relative_path"]
+            cost=uninstalled_cost_flat(inputs,cost_path)
+            report["uninstalled_cost_flat"]={"path":str(cost_path),**h.pin(cost),
+                "mode":format(stat.S_IMODE(inputs.captured[str(cost_path)][1][2]),"04o")}
             value=model.inventory_inputs(template,current,raws,files,cost)
         elif plan["kind"]=="read_set":
             template=templates[name]; inv=producers["inventory"]; launch=producers["launcher"]; collection=producers["collection"]
