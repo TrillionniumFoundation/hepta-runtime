@@ -1033,47 +1033,49 @@ fn effective_config_scalar_call_execution_reports_selection_without_installation
 }
 
 #[test]
-fn effective_config_module_capabilities_refuse_current_m3_without_target_probe() {
+fn effective_config_module_capabilities_follow_selected_source_without_target_probe() {
 	let config = hia_config();
 	let summary = result(&config);
 	let hia = &summary["hia_worker"];
 	assert!(hia["selected_profiles"]["selfhost_module"].is_null());
 	let profiles = hia["module_profiles"].as_array().unwrap();
-	assert_eq!(profiles.len(), 4);
-	for profile in profiles {
+	let registry: Value =
+		serde_json::from_slice(include_bytes!("../hia_core_language_registry.json")).unwrap();
+	let declarations = registry["module_build_profiles"]["profiles"]
+		.as_array()
+		.unwrap();
+	assert_eq!(
+		profiles.len(),
+		crate::mcp::hia_provider::SelfhostModuleProfile::ALL.len()
+	);
+	assert_eq!(profiles.len(), declarations.len());
+	for (profile, declaration) in profiles.iter().zip(declarations) {
+		assert_eq!(profile["profile"], declaration["profile"]);
 		assert_eq!(profile["installed_identity_verified"], false);
 		assert_eq!(profile["target_probe_performed"], false);
+		assert_eq!(
+			profile["available_in_current_source_pair"],
+			declaration["available_in_current_source"]
+				.as_bool()
+				.unwrap() && !crate::mcp::hia_contract::C703_CONTRACT_SELECTED
+		);
+		if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+			assert_eq!(
+				profile["unavailable_reason"],
+				"current_v9_modules_not_in_c703_contract"
+			);
+		} else if declaration["available_in_current_source"]
+			.as_bool()
+			.unwrap()
+		{
+			assert!(profile["unavailable_reason"].is_null());
+		} else {
+			assert_eq!(
+				profile["unavailable_reason"],
+				"not_available_in_current_core_source"
+			);
+		}
 	}
-	assert_eq!(
-		profiles[2]["profile"],
-		"module-built-classic-v9-generational-object-development-v1"
-	);
-	assert_eq!(profiles[2]["available_in_current_source_pair"], false);
-	let reason = if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
-		"current_v9_modules_not_in_c703_contract"
-	} else {
-		"missing_current_core_generational_module_producer"
-	};
-	assert_eq!(profiles[2]["unavailable_reason"], reason);
-	assert_eq!(
-		profiles[3]["profile"],
-		"module-built-classic-v9-generational-native-core-object-development-v1"
-	);
-	assert_eq!(profiles[3]["available_in_current_source_pair"], false);
-	let native_core_reason = if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
-		"current_v9_modules_not_in_c703_contract"
-	} else {
-		"missing_current_core_generational_native_core_producer"
-	};
-	assert_eq!(profiles[3]["unavailable_reason"], native_core_reason);
-	assert_eq!(
-		profiles[0]["available_in_current_source_pair"],
-		!crate::mcp::hia_contract::C703_CONTRACT_SELECTED
-	);
-	assert_eq!(
-		profiles[1]["available_in_current_source_pair"],
-		!crate::mcp::hia_contract::C703_CONTRACT_SELECTED
-	);
 }
 
 #[test]
@@ -1185,10 +1187,10 @@ fn native_read_summary_config(terminal: bool) -> RuntimeConfig {
 				"execution_mode": "operator",
 				"platform": "linux",
 				"allow_execute": true,
+				"allow_job_network": true,
 				"allow_write": true,
 				"allowed_read_path_prefixes": ["/synthetic-fixture"],
-				"allowed_write_path_prefixes": ["/synthetic-fixture"],
-				"allowed_cwd_prefixes": ["/synthetic-fixture/private-state"]
+				"allowed_write_path_prefixes": ["/synthetic-fixture"]
 			}
 		}
 	}))

@@ -1,0 +1,205 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Original-byte and real Git-source controls; no native or service calls."""
+from __future__ import annotations
+import copy
+import hashlib
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+CACHE = tempfile.TemporaryDirectory(prefix="hia-module-registry-test-import-")
+sys.pycache_prefix = CACHE.name
+sys.path.insert(0, str(ROOT / "scripts"))
+import sync_hia_module_sources as author
+
+
+def encoded(value):
+    return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
+
+
+class ModuleRegistryControls(unittest.TestCase):
+    def setUp(self):
+        self.raw = (ROOT / author.RUNTIME_REGISTRY).read_bytes()
+        self.registry = author.value(self.raw)
+        self.pair = author.value((ROOT / author.PAIR).read_bytes())
+        self.release = author.value((ROOT / author.RELEASE_PAIR).read_bytes())
+        self.provider = (ROOT / author.PROVIDER).read_bytes()
+        self.profiles = author.runtime_profiles(self.provider)
+
+    def validate(self, registry=None, pair=None, release=None, rebind=False):
+        raw = self.raw if registry is None else encoded(registry)
+        selected = copy.deepcopy(self.pair if pair is None else pair)
+        if rebind:
+            selected["language_registry_sha256"] = hashlib.sha256(raw).hexdigest()
+        return author.validate_registry(raw, selected, self.release if release is None else release,
+                                        self.profiles)
+
+    def test_original_complete_registry_and_runtime_domain(self):
+        rows = self.validate()
+        actual = self.registry["module_build_profiles"]["profiles"]
+        self.assertEqual([row["profile"] for row in rows], self.profiles)
+        self.assertEqual([row["profile"] for row in actual], self.profiles)
+        for projected, original in zip(rows, actual):
+            self.assertEqual(projected["available_in_current_source_pair"],
+                             original["available_in_current_source"])
+            self.assertIs(projected["installed_identity_verified"], False)
+            self.assertIs(projected["target_probe_performed"], False)
+        self.assertEqual(author.check_projection(ROOT)["registry_sha256"],
+                         self.pair["language_registry_sha256"])
+
+    def test_foreign_pair_and_production_claim_refused(self):
+        for field, value in (("hepta_source_sha", "0" * 40),
+                             ("hepta_repository", "foreign/Core"),
+                             ("language_registry_sha256", "0" * 64),
+                             ("production_activated", True)):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                pair = copy.deepcopy(self.pair); pair[field] = value
+                self.validate(pair=pair)
+        release = copy.deepcopy(self.release); release["core"]["tree"] = "invalid"
+        with self.assertRaises(ValueError):
+            self.validate(release=release)
+
+    def test_missing_duplicate_reordered_unknown_and_extra_profile_refused(self):
+        for mutation in ("missing", "duplicate", "reordered", "unknown", "extra"):
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                registry = copy.deepcopy(self.registry)
+                rows = registry["module_build_profiles"]["profiles"]
+                if mutation == "missing": rows.pop()
+                elif mutation == "duplicate": rows[1] = copy.deepcopy(rows[0])
+                elif mutation == "reordered": rows[0], rows[1] = rows[1], rows[0]
+                elif mutation == "unknown": rows[0]["profile"] = "arbitrary-profile"
+                else: rows.append(copy.deepcopy(rows[0]))
+                self.validate(registry, rebind=True)
+
+    def test_scope_flags_and_integer_substitutes_refused(self):
+        for index in range(len(self.profiles)):
+            for field in author.FALSE_ROWS:
+                for value in (True, 0):
+                    with self.subTest(index=index, field=field, value=value), self.assertRaises(ValueError):
+                        registry = copy.deepcopy(self.registry)
+                        registry["module_build_profiles"]["profiles"][index][field] = value
+                        self.validate(registry, rebind=True)
+        for field in ("ordinary_build_core_profiles", "registry_grants_admission",
+                      "registry_grants_execution", "source_support_implies_installation_or_qualification"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                registry = copy.deepcopy(self.registry)
+                registry["module_build_profiles"][field] = True
+                self.validate(registry, rebind=True)
+
+    def test_dispatch_target_manifest_and_producer_domains_refused(self):
+        mutations = (("worker_dispatch", "shell-command"), ("target", "aarch64-linux-android"),
+                     ("kinds", ["object", "executable"]), ("requires_operator_manifest", False),
+                     ("producer_module", "../foreign"), ("scope_function", "operator.run"))
+        for field, value in mutations:
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                registry = copy.deepcopy(self.registry)
+                registry["module_build_profiles"]["profiles"][0][field] = value
+                self.validate(registry, rebind=True)
+        for field in ("producer_module", "producer_class", "scope_function"):
+            with self.subTest(duplicate=field), self.assertRaises(ValueError):
+                registry = copy.deepcopy(self.registry)
+                rows = registry["module_build_profiles"]["profiles"]
+                rows[1][field] = rows[0][field]
+                self.validate(registry, rebind=True)
+
+    def test_duplicate_json_member_refused_even_when_rebound(self):
+        raw = self.raw.replace(b'"requires_operator_manifest": true',
+            b'"requires_operator_manifest": true, "requires_operator_manifest": true', 1)
+        self.assertNotEqual(raw, self.raw)
+        pair = copy.deepcopy(self.pair)
+        pair["language_registry_sha256"] = hashlib.sha256(raw).hexdigest()
+        with self.assertRaises(ValueError):
+            author.validate_registry(raw, pair, self.release, self.profiles)
+
+    def test_source_availability_is_projected_from_each_row(self):
+        for index in range(len(self.profiles)):
+            registry = copy.deepcopy(self.registry)
+            registry["module_build_profiles"]["profiles"][index]["available_in_current_source"] = False
+            rows = self.validate(registry, rebind=True)
+            self.assertIs(rows[index]["available_in_current_source_pair"], False)
+            for row in rows:
+                self.assertIs(row["installed_identity_verified"], False)
+                self.assertIs(row["target_probe_performed"], False)
+
+    def test_runtime_enum_and_all_must_be_the_same_finite_domain(self):
+        actual = len(self.profiles)
+        changed = self.provider.replace(("const ALL: [Self; " + str(actual) + "]").encode(),
+                                        ("const ALL: [Self; " + str(actual - 1) + "]").encode(), 1)
+        self.assertNotEqual(changed, self.provider)
+        with self.assertRaises(ValueError):
+            author.runtime_profiles(changed)
+
+    def git_fixture(self):
+        temp = tempfile.TemporaryDirectory(prefix="hia-module-source-git-")
+        self.addCleanup(temp.cleanup)
+        base = Path(temp.name); core = base / "Core"; runtime = base / "Runtime"
+        (core / "docs").mkdir(parents=True)
+        (core / author.SOURCE_REGISTRY).write_bytes(self.raw)
+        (core / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").write_bytes(b"{}\n")
+        (core / "DECLARED_SOURCE.txt").write_text("inert source fixture; no Core code executed\n")
+        env = {"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8",
+               "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1"}
+        def git(*args):
+            return subprocess.run(["git", "-c", "user.name=Source Control",
+                "-c", "user.email=source-control@example.invalid", *args], cwd=core,
+                env=env, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=20).stdout.strip().decode()
+        git("init", "-q"); git("add", "."); git("commit", "-qm", "inert exact source fixture")
+        commit, tree = git("rev-parse", "HEAD"), git("rev-parse", "HEAD^{tree}")
+        pair, release = copy.deepcopy(self.pair), copy.deepcopy(self.release)
+        pair["hepta_source_sha"] = commit; release["core"]["commit"] = commit
+        release["core"]["tree"] = tree
+        for name, raw in ((author.PAIR, encoded(pair)), (author.RELEASE_PAIR, encoded(release)),
+                          (author.PROVIDER, self.provider)):
+            path = runtime / name; path.parent.mkdir(parents=True, exist_ok=True); path.write_bytes(raw)
+        return core, runtime, commit
+
+    def test_actual_git_author_copies_full_original_bytes_and_rechecks(self):
+        core, runtime, commit = self.git_fixture()
+        result = author.synchronize(runtime, hepta_root=core, expected_hepta_sha=commit, write=True)
+        self.assertEqual((runtime / author.RUNTIME_REGISTRY).read_bytes(), self.raw)
+        self.assertTrue(result["source_bytes_checked"])
+        self.assertFalse(result["native_or_mcp_qualified"])
+        checked = author.synchronize(runtime, hepta_root=core, expected_hepta_sha=commit)
+        self.assertEqual(checked["changed"], [])
+
+    def test_dirty_core_and_wrong_revision_cannot_materialize_support(self):
+        core, runtime, commit = self.git_fixture()
+        with self.assertRaises(ValueError):
+            author.synchronize(runtime, hepta_root=core, expected_hepta_sha="0" * 40, write=True)
+        self.assertFalse((runtime / author.RUNTIME_REGISTRY).exists())
+        path = core / author.SOURCE_REGISTRY
+        path.write_bytes(self.raw + b" ")
+        with self.assertRaises(ValueError):
+            author.synchronize(runtime, hepta_root=core, expected_hepta_sha=commit, write=True)
+        self.assertFalse((runtime / author.RUNTIME_REGISTRY).exists())
+
+    def test_wrong_release_tree_and_aliased_source_cannot_materialize_support(self):
+        core, runtime, commit = self.git_fixture()
+        path = runtime / author.RELEASE_PAIR
+        release = author.value(path.read_bytes()); release["core"]["tree"] = "0" * 40
+        path.write_bytes(encoded(release))
+        with self.assertRaises(ValueError):
+            author.synchronize(runtime, hepta_root=core, expected_hepta_sha=commit, write=True)
+        self.assertFalse((runtime / author.RUNTIME_REGISTRY).exists())
+        original = core / author.SOURCE_REGISTRY
+        original.unlink(); original.symlink_to(core / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
+        with self.assertRaises(ValueError):
+            author.synchronize(runtime, hepta_root=core, expected_hepta_sha=commit, write=True)
+
+    def test_byte_change_in_runtime_projection_is_refused(self):
+        core, runtime, commit = self.git_fixture()
+        author.synchronize(runtime, hepta_root=core, expected_hepta_sha=commit, write=True)
+        path = runtime / author.RUNTIME_REGISTRY
+        path.write_bytes(self.raw + b" ")
+        with self.assertRaises(ValueError):
+            author.check_projection(runtime, expected_registry=self.raw)
+
+
+if __name__ == "__main__":
+    unittest.main()

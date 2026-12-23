@@ -75,7 +75,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         core_inputs = {
             "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json": (ROOT / "src/mcp/hia_tool_catalog.json").read_bytes(),
             "docs/HIA_SELFHOST_CORE_SUPPORT.json": b'{"scope":"inert support source fixture"}\n',
-            "docs/HIA_LANGUAGE_REGISTRY.json": b'{"scope":"inert language source fixture"}\n',
+            "docs/HIA_LANGUAGE_REGISTRY.json": (ROOT / "src/mcp/hia_core_language_registry.json").read_bytes(),
         }
         for name, raw in core_inputs.items(): put(cls.core / name, raw)
         core_commit = commit(cls.core)
@@ -878,6 +878,19 @@ class PrivateReleasePackageTests(unittest.TestCase):
         self.assertEqual(stat.S_IMODE(new.stat().st_mode),0o400)
         self.assertEqual(new.stat().st_nlink,1)
 
+
+
+
+    def test_runtime_module_projection_is_bound_to_complete_core_registry(self):
+        manifest = json.loads(self.manifest.read_bytes())
+        retained = {name: (self.bundle / name).read_bytes() for name in package.SOURCE_REQUIRED}
+        pair = json.loads(retained["config/hia-source-pair.json"])
+        package.check_pair(self.bundle, pair, retained, manifest["files"], manifest["sources"])
+        name = "src/mcp/hia_core_language_registry.json"
+        retained[name] += b" "
+        manifest["files"][name] = file_record(retained[name], 0o644)
+        with self.assertRaisesRegex(ValueError, "module registry projection differs"):
+            package.check_pair(self.bundle, pair, retained, manifest["files"], manifest["sources"])
 
 
 if __name__ == "__main__":

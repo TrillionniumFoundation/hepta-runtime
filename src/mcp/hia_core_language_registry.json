@@ -1,0 +1,3536 @@
+{
+  "authority": {
+    "core_admission": "hepta.hia_program.verify_program",
+    "opcode_rules": "hepta.hia_opcodes.OPCODES",
+    "proof_acceptance": "the explicitly selected checker and its exact subject",
+    "registry_grants_admission": false,
+    "registry_grants_execution": false,
+    "schema_implies_backend_or_proof_support": false,
+    "target_admission": "the selected build profile's own checks"
+  },
+  "build_profiles": {
+    "aarch64-direct": {
+      "api_entry": "hepta.hia_core_api.build_core",
+      "assembly_core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8"
+      ],
+      "assembly_header": "hia-asm.v1",
+      "backend": "aarch64-direct",
+      "backend_refinement_proved": false,
+      "cli_arguments": [
+        "--backend",
+        "aarch64-direct",
+        "--target",
+        "aarch64-unknown-linux-gnu",
+        "--kind",
+        "object"
+      ],
+      "cli_kinds": [
+        "object"
+      ],
+      "composite_schemas": [],
+      "core_schemas": [
+        "hepta.hia.program.v1",
+        "hepta.hia.program.v2",
+        "hepta.hia.program.v3",
+        "hepta.hia.program.v4",
+        "hepta.hia.program.v5",
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "fallback_used": false,
+      "format": "ELF64",
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "max_artifact_bytes": 67108864,
+      "max_text_bytes": 16777216,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "bit.and",
+        "bit.not",
+        "bit.or",
+        "bit.xor",
+        "bool.and",
+        "bool.not",
+        "bool.or",
+        "borrow.mut",
+        "borrow.read",
+        "buffer.copy",
+        "buffer.copy_range",
+        "buffer.fill",
+        "buffer.fill_range",
+        "buffer.len",
+        "buffer.load",
+        "buffer.move_within",
+        "buffer.new",
+        "buffer.store",
+        "buffer.swap",
+        "buffer.try_new",
+        "call",
+        "chain.empty",
+        "chain.head_mut",
+        "chain.head_read",
+        "chain.is_empty",
+        "chain.pop",
+        "chain.try_push",
+        "compare.eq",
+        "compare.ge",
+        "compare.gt",
+        "compare.le",
+        "compare.lt",
+        "compare.ne",
+        "const",
+        "int.add.checked",
+        "int.add.wrap",
+        "int.cast",
+        "int.div.checked",
+        "int.mul.checked",
+        "int.mul.wrap",
+        "int.neg.checked",
+        "int.rem.checked",
+        "int.shl.checked",
+        "int.shr.checked",
+        "int.sub.checked",
+        "int.sub.wrap",
+        "loan.end",
+        "owner.drop",
+        "owner.move",
+        "select"
+      ],
+      "permitted_imports": [
+        "abort",
+        "calloc",
+        "free",
+        "malloc",
+        "memcpy",
+        "memmove",
+        "memset"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.direct-linux-aarch64-main-reference.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "self_hosted_compiler": false,
+      "target": "aarch64-unknown-linux-gnu",
+      "target_selects_backend": false,
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "android-arm64-scalar-object-hosted": {
+      "api_entry": "hepta.hia_core_api.build_core",
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "assembly_header": "hia-asm.v1",
+      "backend": "android-arm64-scalar-object-hosted",
+      "backend_refinement_proved": false,
+      "blocks": 1,
+      "cli_arguments": [
+        "--backend",
+        "android-arm64-scalar-object-hosted",
+        "--target",
+        "aarch64-linux-android",
+        "--kind",
+        "object"
+      ],
+      "cli_kinds": [
+        "object"
+      ],
+      "composite_schemas": [],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "effects": [],
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "fallback_used": false,
+      "format": "ELF64",
+      "functions": 1,
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "max_operations": 64,
+      "max_parameters": 6,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "const",
+        "int.add.wrap",
+        "int.mul.wrap",
+        "int.sub.wrap"
+      ],
+      "permitted_imports": [],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "results": 1,
+      "scalar_types": [
+        "u32",
+        "u64",
+        "u8"
+      ],
+      "self_hosted_compiler": false,
+      "target": "aarch64-linux-android",
+      "target_selects_backend": false,
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "complete-pipeline-source-object": {
+      "api_entry": "hepta.hia_core_api.build_core",
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "assembly_header": "hia-asm.v1",
+      "backend": "complete-pipeline-source-object",
+      "backend_refinement_proved": false,
+      "cli_arguments": [
+        "--backend",
+        "complete-pipeline-source-object",
+        "--target",
+        "x86_64-unknown-linux-gnu",
+        "--kind",
+        "object"
+      ],
+      "cli_kinds": [
+        "object"
+      ],
+      "compiler_host": "Linux x86-64 LP64",
+      "composite_schemas": [],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "fallback_used": false,
+      "format": "ELF64",
+      "generated_object_executed": false,
+      "hosted_admission_and_publication": true,
+      "input_scope": "primitive Core v8; closed workspace; preserved private functions",
+      "installed_worker_qualified": false,
+      "isa": "x86-64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "max_export_parameters": 16,
+      "max_scalar_exports": 128,
+      "max_timeout_seconds": 20.0,
+      "max_workspace_bytes": 8388608,
+      "mcp_producer_available": false,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "output_contract": "new directory containing core.o and workspace.receipt.json",
+      "permitted_imports": [
+        "calloc",
+        "free"
+      ],
+      "producer": "hia-native-complete-pipeline",
+      "profile": "hepta.hia.core.complete-pipeline-source-object.v1",
+      "receipt_schema": "hepta.hia.core-workspace-pipeline-compilation.v1",
+      "required_api_options": [
+        "manifest",
+        "manifest_sha256"
+      ],
+      "required_cli_options": [
+        "--selfhost-manifest",
+        "--selfhost-manifest-sha256"
+      ],
+      "selection": "explicit operator-pinned complete pipeline manifest",
+      "self_hosted_compiler": true,
+      "source_contract": "docs/HIA_COMPLETE_PIPELINE_SOURCE_OBJECT_V1.md",
+      "source_export_only": true,
+      "source_root": "the exact source export containing the loaded hepta package",
+      "support_contract": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "target": "x86_64-unknown-linux-gnu",
+      "target_selects_backend": false,
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "macos-arm64-scalar-object-hosted": {
+      "api_entry": "hepta.hia_core_api.build_core",
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "assembly_header": "hia-asm.v1",
+      "backend": "macos-arm64-scalar-object-hosted",
+      "backend_refinement_proved": false,
+      "blocks": 1,
+      "cli_arguments": [
+        "--backend",
+        "macos-arm64-scalar-object-hosted",
+        "--target",
+        "arm64-apple-macos13",
+        "--kind",
+        "object"
+      ],
+      "cli_kinds": [
+        "object"
+      ],
+      "composite_schemas": [],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "effects": [],
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "fallback_used": false,
+      "format": "MACHO64",
+      "functions": 1,
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "max_operations": 64,
+      "max_parameters": 6,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "const",
+        "int.add.wrap",
+        "int.mul.wrap",
+        "int.sub.wrap"
+      ],
+      "permitted_imports": [],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "results": 1,
+      "scalar_types": [
+        "u32",
+        "u64",
+        "u8"
+      ],
+      "self_hosted_compiler": false,
+      "target": "arm64-apple-macos13",
+      "target_selects_backend": false,
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "native": {
+      "api_entry": "hepta.hia_core_api.build_core",
+      "assembly_core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "assembly_header": "hia-asm.v1",
+      "backend": "native",
+      "backend_refinement_proved": false,
+      "cli_arguments": [
+        "--backend",
+        "native",
+        "--target",
+        "x86_64-unknown-linux-gnu",
+        "--kind",
+        "object"
+      ],
+      "cli_kinds": [
+        "object"
+      ],
+      "composite_schemas": [
+        "hepta.hia.composite.v1",
+        "hepta.hia.composite.v2",
+        "hepta.hia.composite.v3",
+        "hepta.hia.composite.v4"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v1",
+        "hepta.hia.program.v2",
+        "hepta.hia.program.v3",
+        "hepta.hia.program.v4",
+        "hepta.hia.program.v5",
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_kind": "object",
+      "default_selected": true,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [
+        "shared"
+      ],
+      "fallback_used": false,
+      "format": "ELF64",
+      "hosted_admission_and_publication": true,
+      "isa": "x86-64",
+      "kinds": [
+        "object",
+        "shared"
+      ],
+      "llvm_codegen_used": false,
+      "max_artifact_bytes": 67108864,
+      "max_text_bytes": 16777216,
+      "native_execution_qualified": false,
+      "native_helper_selection": "explicit existing operator selection",
+      "opcodes": [
+        "bit.and",
+        "bit.not",
+        "bit.or",
+        "bit.xor",
+        "bool.and",
+        "bool.not",
+        "bool.or",
+        "borrow.mut",
+        "borrow.read",
+        "buffer.copy",
+        "buffer.copy_range",
+        "buffer.fill",
+        "buffer.fill_range",
+        "buffer.len",
+        "buffer.load",
+        "buffer.load.u64.be",
+        "buffer.load.u64.le",
+        "buffer.move_within",
+        "buffer.new",
+        "buffer.store",
+        "buffer.store.u64.be",
+        "buffer.store.u64.le",
+        "buffer.swap",
+        "buffer.try_new",
+        "call",
+        "chain.empty",
+        "chain.head_mut",
+        "chain.head_read",
+        "chain.is_empty",
+        "chain.pop",
+        "chain.try_push",
+        "compare.eq",
+        "compare.ge",
+        "compare.gt",
+        "compare.le",
+        "compare.lt",
+        "compare.ne",
+        "const",
+        "int.add.checked",
+        "int.add.wrap",
+        "int.cast",
+        "int.div.checked",
+        "int.mul.checked",
+        "int.mul.wrap",
+        "int.neg.checked",
+        "int.rem.checked",
+        "int.shl.checked",
+        "int.shr.checked",
+        "int.sub.checked",
+        "int.sub.wrap",
+        "loan.end",
+        "owner.drop",
+        "owner.move",
+        "select"
+      ],
+      "permitted_imports": [
+        "abort",
+        "calloc",
+        "free",
+        "malloc",
+        "memcpy",
+        "memmove",
+        "memset"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.direct-linux-x86_64.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "self_hosted_compiler": false,
+      "shared_link_host": "Linux x86-64 LP64",
+      "target": "x86_64-unknown-linux-gnu",
+      "target_selects_backend": false,
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "selfhost": {
+      "api_entry": "hepta.hia_core_api.build_core",
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "assembly_header": "hia-asm.v1",
+      "backend": "selfhost",
+      "backend_refinement_proved": false,
+      "cli_arguments": [
+        "--backend",
+        "selfhost",
+        "--target",
+        "x86_64-unknown-linux-gnu",
+        "--kind",
+        "object"
+      ],
+      "cli_kinds": [
+        "object"
+      ],
+      "compiler_families": {
+        "classic-v1": {
+          "manifest_schema": "hepta.hia.program-selfhost-compiler.v1",
+          "selection": "explicit operator-pinned manifest",
+          "source_files": [
+            "examples/hia_bootstrap/selfhost.hepta",
+            "examples/hia_bootstrap/core_json_frontend.hepta",
+            "examples/hia_bootstrap/core_json_cli_packer.hepta",
+            "docs/HIA_SELFHOST_CORE_SUPPORT.json"
+          ]
+        },
+        "keyword-modules-v1": {
+          "builder_admission": "same-source cold predecessor and completed keyword qualification",
+          "classic_fallback": false,
+          "complete_initialized_bundle_required": true,
+          "consumer_replays_qualification": false,
+          "manifest_schema": "hepta.hia.program-selfhost-compiler.v2",
+          "selection": "explicit operator-pinned manifest",
+          "source_files": [
+            "examples/hia_bootstrap/selfhost_keyword_table.hepta",
+            "examples/hia_bootstrap/selfhost_keyword_core.hepta",
+            "examples/hia_bootstrap/selfhost_keyword_bundle_packer.hepta",
+            "examples/hia_bootstrap/core_json_frontend.hepta",
+            "examples/hia_bootstrap/core_json_cli_packer.hepta",
+            "docs/HIA_SELFHOST_CORE_SUPPORT.json"
+          ]
+        }
+      },
+      "compiler_host": "Linux x86-64 LP64",
+      "composite_schemas": [],
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "fallback_used": false,
+      "format": "ELF64",
+      "hosted_admission_and_publication": true,
+      "input_scope": "bounded primitive Core v8/v9 with scalar exports",
+      "isa": "x86-64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "max_artifact_bytes": 1048576,
+      "max_core_wire_bytes": 8388608,
+      "max_source_bytes": 1048576,
+      "native_execution_qualified": false,
+      "permitted_imports": [
+        "calloc",
+        "free"
+      ],
+      "producer": "hia-native",
+      "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+      "required_api_options": [
+        "manifest",
+        "manifest_sha256"
+      ],
+      "required_cli_options": [
+        "--selfhost-manifest",
+        "--selfhost-manifest-sha256"
+      ],
+      "self_hosted_compiler": true,
+      "support_contract": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "target": "x86_64-unknown-linux-gnu",
+      "target_selects_backend": false,
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    }
+  },
+  "core_source_maps": {
+    "canonical_core_changed": false,
+    "cli_refusal_positions": true,
+    "closed_six_owner_intake_map_replay_supported": false,
+    "composite_expansion_origins_supported": false,
+    "core_schemas": [
+      "hepta.hia.program.v1",
+      "hepta.hia.program.v2",
+      "hepta.hia.program.v3",
+      "hepta.hia.program.v4",
+      "hepta.hia.program.v5",
+      "hepta.hia.program.v6",
+      "hepta.hia.program.v7",
+      "hepta.hia.program.v8",
+      "hepta.hia.program.v9"
+    ],
+    "default_position_owner": "existing bounded reference JSON preflight",
+    "index_schema": "hepta.hia.core-source-map-index.v1",
+    "map_schema": "hepta.hia.core-source-map.v1",
+    "mapping_grants_admission": false,
+    "mcp_import_map_artifact": true,
+    "native_position_owner": {
+      "host": "linux-x86_64-lp64",
+      "legacy_decoder_abi_changed": false,
+      "max_depth": 64,
+      "max_nodes": 262144,
+      "max_source_bytes": 8388608,
+      "reference_fallback_after_selection": false,
+      "schema": "hepta.hia.json-source-positions-native.v1",
+      "selector": "HEPTA_HIA_JSON_SOURCE_POSITIONS_MANIFEST",
+      "source": "examples/hia_bootstrap/json_source_positions.hepta"
+    },
+    "node_kinds": [
+      "program",
+      "module",
+      "function",
+      "block",
+      "instruction",
+      "terminator",
+      "value_definition",
+      "value_use"
+    ],
+    "same_call_position_arena_requires_actual_admitted_program": true,
+    "same_call_six_owner_position_profile": "hepta.hia.program.arm64-scalar-hia-lowering-object.v4",
+    "sdk_entry": "hepta.hia_core_api.verify_core_with_map",
+    "source_format": "core-json"
+  },
+  "grammar": {
+    "accepted_headers": [
+      "hia-asm.v1",
+      "hia-asm.v2"
+    ],
+    "canonical_core_authority": "hepta.hia_program.verify_program",
+    "canonical_header": "hia-asm.v1",
+    "canonical_renderer": "hepta.hia_agent_assembly.render_assembly",
+    "convenience_lowering": "deterministic syntax expansion to the same explicit Core",
+    "core_schemas": [
+      "hepta.hia.program.v6",
+      "hepta.hia.program.v7",
+      "hepta.hia.program.v8",
+      "hepta.hia.program.v9"
+    ],
+    "effects": "explicit function declaration and checked call propagation",
+    "integer_overflow": "explicit opcode or cast mode",
+    "max_lines": 16384,
+    "max_source_bytes": 1048576,
+    "normalization_provenance_api": "hepta.hia_agent_assembly.canonicalize_assembly(include_provenance=True)",
+    "normalization_provenance_schema": "hepta.hia.assembly-normalization-provenance.v1",
+    "object_source_map_api": "hepta.hia_program_native.emit_assembly_machine_with_map",
+    "object_source_map_schema": "hepta.hia.assembly-object-source-map.v1",
+    "object_source_map_scope": {
+      "composite_inputs": false,
+      "instruction_ranges_only": true,
+      "loaded_addresses": false,
+      "module_inputs": false,
+      "object_type": "ELF ET_REL",
+      "source_kind": "primitive assembly",
+      "target": "x86_64-unknown-linux-gnu"
+    },
+    "ownership_and_release": "explicit operations",
+    "parameter_types": "explicit",
+    "return_loans": "explicit formal-name/null origins in v8/v9",
+    "schema": "hepta.hia.assembly-language-profile.v1",
+    "selfhost_compiler_text_input": "canonical hia-asm.v1 after public frontend admission",
+    "semantic_context_inference": false,
+    "source_map_api": "hepta.hia_agent_assembly.assemble_program_with_map",
+    "surface_rule_scope": "lexical recognizers; parser state and Core admission remain mandatory",
+    "surface_rules": {
+      "block": "block\\s+([A-Za-z_][A-Za-z_0-9]{0,127})\\(([^()]*)\\)",
+      "branch": "branch\\s+([A-Za-z_][A-Za-z_0-9]{0,127})\\s+([A-Za-z_][A-Za-z_0-9]{0,127})\\(([^()]*)\\)\\s+([A-Za-z_][A-Za-z_0-9]{0,127})\\(([^()]*)\\)",
+      "function": "fn\\s+([A-Za-z_][A-Za-z_0-9]{0,127})\\(([^()]*)\\)\\s*->\\s*\\(([^()]*)\\)\\s+effects\\(([^()]*)\\)\\s+entry\\(([A-Za-z_][A-Za-z_0-9]{0,127})\\)(?:\\s+return_loans\\(([^()]*)\\))?",
+      "header": "(?:hia\\-asm\\.v1|hia\\-asm\\.v2)\\s+(\\S+)\\s+([A-Za-z_][A-Za-z_0-9]{0,127})",
+      "instruction": "([^=]+)\\s*=\\s*([A-Za-z_][A-Za-z_0-9.]{0,127})\\(([^()]*)\\)(?:\\s+(.*))?",
+      "jump": "jump\\s+([A-Za-z_][A-Za-z_0-9]{0,127})\\(([^()]*)\\)",
+      "return": "ret\\(([^()]*)\\)",
+      "trap": "trap\\s+([A-Za-z_][A-Za-z_0-9]{0,127})",
+      "v2_call": "([^=]+)\\s*=\\s*call\\s+([A-Za-z_][A-Za-z_0-9]{0,127})\\(([^()]*)\\)",
+      "v2_const": "([^=]+)\\s*=\\s*const\\s+(-?[0-9]+|true|false|null)"
+    },
+    "syntax_limits": {
+      "attribute_depth": 16,
+      "blocks": 4096,
+      "functions": 256,
+      "line_bytes": 16384,
+      "lines": 16384,
+      "list_items": 256,
+      "operations": 16384,
+      "source_bytes": 1048576
+    },
+    "v1_grammar_preserved": true,
+    "v2_conveniences": [
+      "hash comments outside strings",
+      "entry block (*)",
+      "typed const literal",
+      "typed call callee(arguments)"
+    ]
+  },
+  "language": "HIA",
+  "machine_plans": {
+    "arm_register_plans_supported": false,
+    "core_changes_implied": false,
+    "schemas": [
+      "hepta.hia.agent.block-layout.v1",
+      "hepta.hia.agent.machine-plan.v2",
+      "hepta.hia.agent.machine-plan.v3",
+      "hepta.hia.agent.machine-plan.v4"
+    ],
+    "selector": "explicit machine_plan build option",
+    "separate_from_portable_core": true,
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "machine_proof_profiles": [
+    {
+      "artifact_profile": "hia.safe-core.unsigned-straight-line-acyclic-calls.supplied-elf.x86_64.v1",
+      "assumptions": [
+        "The caller obeys SysV AMD64, provides a live nonwrapping stack with 16 KiB available below RSP, and uses a conforming return address.",
+        "For ABI-admitted nonempty borrowed ranges the caller supplies a live initialized allocation disjoint from the active stack; mutable ranges are exclusive for the synchronous call.",
+        "The loader maps the inspected file bytes with the checked permissions and resolves the immediately bound abort slot to a nonreturning libc abort; hostile interposition is outside the contract.",
+        "The independent Python Core/x86/ELF models, canonical Core verifier and the identified Z3 implementation are trusted; their refinement to the complete hardware ISA is not kernel-proved.",
+        "Native traps are observed as nonreturning abort, with preceding caller-memory effects retained; distinct HIA trap codes are not promised by the existing native ABI.",
+        "No concurrency, signals, hardware faults, stack exhaustion, timing, side-channel or arbitrary native-caller safety claim is made."
+      ],
+      "available_via_hia_verify": false,
+      "available_via_python_api": true,
+      "available_via_source_tree_cli": true,
+      "checker": {
+        "name": "hepta.hia_safe_core.validate_safe_core_artifact",
+        "producer_reemission_used": false,
+        "required_solver": {
+          "name": "Z3",
+          "version": "4.15.4"
+        },
+        "source_identity": {
+          "elf_shared_abi.py": "f9afbaa95a3aa5a9163546da42b601d3ac98648d8da68e6122008e381177ed02",
+          "hia_arm64_encoding_native.py": "bad86486c93a93fc5b6840a1bb289abec74b3ea04adf52fee8da0b3e329d1ec3",
+          "hia_arm64_object_container_native.py": "3a9e63c7e008ee151f445a33f94bbbe2c5361b0da7196e3007545121b8dc46ee",
+          "hia_arm64_scalar_lowering_native.py": "32e335c6bff858d68398ca0a6d3a3ad5eaff9617dba6809012ab96a380b75689",
+          "hia_arm64_scalar_packet_native.py": "bf90ddd16fbc5d6b8d14583123b0ca5d13f5a9a1858b3a59296c6007b9325a42",
+          "hia_capability_flow.py": "305b5f747761f72c57dd5ff726ef6ef1350242cbdd5524931b7548eb5d7a5587",
+          "hia_capability_renaming_native.py": "ada73917685e0076a65e0015d21508677f529bdbac1a0e2375ef110ef70a51cb",
+          "hia_composite_constructor_errors.py": "d19bd1da6a08a4e78994fb97005061279569c2bb865486f8707927b281a583db",
+          "hia_composite_constructor_native.py": "30dfbd3d89466b102512e8d9ef547eddb5982dff3f8a1da6f0b2f56b26db889d",
+          "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
+          "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
+          "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
+          "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
+          "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
+          "hia_core_admission_native.py": "1278a3a506fde3a14a0253817367dd70812989d4facd4be909985d4721b9fc02",
+          "hia_core_admission_sources.py": "e91ff69a0082ce3e7dd49abb0970992a6a872c3333c206d43bfd114730d31f68",
+          "hia_core_diagnostic_protocol.py": "fbd59070cf7fe5742e2833067641b8e1fff4e3467cca6635af270c590dd393c9",
+          "hia_core_json_decode_positions_native.py": "cf4078859a4ce0c91179a67078015f7cc4885af0ed500080555449600512e7fc",
+          "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
+          "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
+          "hia_core_json_source_map.py": "e3b15173683f393c92b7a9ee836acfb0153ed470e657927f685bd568649384ce",
+          "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+          "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
+          "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
+          "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
+          "hia_json_canonical_native.py": "002480a3af657bc6d28668d742a2f94425686db294b724ccbd9fe283b503357d",
+          "hia_json_decode.py": "0f122e34ed779ed7eb1e2ed43e3cba18c0e6ff342c47a2d7c83cab5e8aec2e7e",
+          "hia_json_decode_native.py": "5ed167e86808547e48e0d4cf75b97d678e421dda7f388adb2bdf82b7e7e4dbca",
+          "hia_json_preflight.py": "636369873df4314eabc4247904a915f6d8e30e4d3a4b95c5f39957e0afbc7b77",
+          "hia_json_preflight_native.py": "d5c3cefcaf95d90369bb77f1b96bf0cfde2579831ee9c1224e0d695768e50dff",
+          "hia_json_source_positions.py": "8f2b15846da6a81efa3d5a4d4eeec4668f5702c82f2f0933b037d4aef377f767",
+          "hia_json_source_positions_native.py": "9fcd1f6e68cf14b4c6ea25ec06292807d7663f6a35958cce2d73ef74cc6e767d",
+          "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
+          "hia_module_core_json_intake.py": "faec2e73198d9e2bf58ce77b7e8c617603feb83f058d91a480d19a13981b4666",
+          "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
+          "hia_native_helpers.py": "f7646d2354f845fc8bc0b65812f29e20b5e9aa68a5cd06d5434df7e9c560f0f3",
+          "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
+          "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
+          "hia_program.py": "07ba28101fde31f07b03e0d7e8c0cccc5b3e9dbeea4aa59ee0eee8a50705b041",
+          "hia_program_composite.py": "cc5ab4c8dc68214e8868aab30405820c3662572de63952dec5f1fd1aaf180951",
+          "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
+          "hia_safe_core.py": "fbe0eaafdbfb7a7e17d0460105d8db07f55dbeb7d594a320dcb6b824f9e51b78",
+          "hia_safe_core_elf.py": "f3388eb091a0d8bc15caac3eed450d4aa57dc787c04dae6d0119662124b5f257",
+          "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
+          "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
+          "hia_safe_core_selfhost_elf.py": "77ee378ef0ae40c5e92c9dea59692625683eb34be9e40f23894069262822c0a9",
+          "hia_safe_core_source_calls_elf.py": "fb175d5cdcdbd7c212a3cc7e84543fa8d77887a12093ad22953871eeb25820b5",
+          "hia_safe_core_static_elf.py": "d02a5bb5f7e33b44701b972c13ebfd4711bd8757cefcd64c744e8f069b1c225f",
+          "hia_safe_core_x64.py": "dc28de7fed8e351147e6d976f93faebb14ac105b585b81ee96094a907a0058d9",
+          "hia_scalar_helper_module_frontend_native.py": "3693d597006e122c011aaf7d038b8b7be7255a771dcdd784a8a2102edd2e17f4",
+          "hia_scalar_module_object_native.py": "f99dda3a5b4c0a9f62f5e8ff6a4db254a97a844f6b855c89afcad1a7e395d39a",
+          "hia_schema.py": "5fcd97ac08de8ab618f047a47388e15c543c0ec7ac109cb9666eedae670e067d",
+          "hia_sha256_native.py": "0f7fd574dfcc886e559c594eccb8f2aec163154a3c61080aabe9a93332a02013",
+          "hia_sha256_stream_native.py": "95557ec0f9fb9d027290213d9b7e269a4feef7c2f5c8e90348e83db5b060b2ab",
+          "hia_source_map.py": "2b44c4a124289d7bc8f6bf1c6107b4515680a8361a4f11c5dfdd06f3f4997ddd",
+          "hia_task_helpers_native.py": "9dc0223190e45f08f93eb01c914eed3e73d2c4d2fb2a79f4efde1b19b72f9da7",
+          "hia_worker_artifact_bundle.py": "614108bb085405e266d2df3dbd097b1f92101c48b3966dc1053f383bf4131440",
+          "hia_worker_bundle.py": "a32cee8164ac6b3cd9062fa6e637a37dcb3a34e11b0047015c3d6af3098384dc",
+          "hia_worker_scheduling_bundle.py": "112e10ed38deb987743103e5e6d2807df6a4db6b84009b0406fe9cd97890db3c",
+          "object_structure.py": "4fb0b3d962e4b7f6ba508257bf605f4403d402e4f3d7e05cffa084b91651f5a8"
+        }
+      },
+      "excluded": [
+        "source branches",
+        "loops",
+        "recursive calls",
+        "multiple results",
+        "borrowed or owned memory",
+        "signed integers",
+        "floating point",
+        "SIMD",
+        "concurrency"
+      ],
+      "execution_authority_granted": false,
+      "limits": {
+        "abi_argument_words": 6,
+        "blocks": 4,
+        "borrowed_ranges": 0,
+        "core_paths": 1024,
+        "expanded_calls": 128,
+        "expanded_operations": 256,
+        "foreign_extent": 1048576,
+        "functions": 4,
+        "machine_paths": 4096,
+        "machine_steps_across_paths": 65536,
+        "machine_text_bytes": 65536,
+        "operations": 64,
+        "source_call_sites": 32,
+        "stack_bytes": 16384
+      },
+      "obligations": [
+        {
+          "expected": "sat",
+          "name": "caller_contract_nonvacuous"
+        },
+        {
+          "expected": "unsat",
+          "name": "machine_memory_access_bounds"
+        },
+        {
+          "expected": "unsat",
+          "name": "sysv_stack_alignment_and_preservation"
+        },
+        {
+          "expected": "unsat",
+          "name": "all_inputs_reach_a_terminal_model_outcome"
+        },
+        {
+          "expected": "unsat",
+          "name": "core_to_final_image_return_abort_and_caller_bytes"
+        }
+      ],
+      "proof_receipt_consumable_via_hia_evaluate_or_hia_adopt": false,
+      "property": "all-input Core-to-final-image return/abort/caller-bytes refinement, memory bounds and SysV preservation",
+      "python_api": {
+        "callable": "validate_safe_core_artifact",
+        "inputs": "exact original primitive Core and supplied object/final ELF bytes",
+        "module": "hepta.hia_safe_core",
+        "positional_inputs": [
+          "original_core",
+          "object_bytes",
+          "final_bytes"
+        ],
+        "required_keyword_arguments": {
+          "artifact_layout": "hia.scalar-calls.elf.v1",
+          "profile_version": 2
+        }
+      },
+      "remaining_tool_integration": "A distinct explicit Agent selection, true exported-entry binding and independent receipt consumer are still required. The existing hia_verify single-function profile and its receipt boundary remain unchanged.",
+      "schema": "hepta.hia.safe-core.scalar-calls.discovery.v1",
+      "scope": {
+        "acyclic_call_graph_required": true,
+        "all_functions_reachable": true,
+        "allowed_declared_effects": [
+          "trap"
+        ],
+        "blocks_per_function": 1,
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "explicit_exported_entries": 1,
+        "minimum_functions": 2,
+        "operations": [
+          "bit.and",
+          "bit.not",
+          "bit.or",
+          "bit.xor",
+          "bool.and",
+          "bool.not",
+          "bool.or",
+          "call",
+          "compare.eq",
+          "compare.ge",
+          "compare.gt",
+          "compare.le",
+          "compare.lt",
+          "compare.ne",
+          "const",
+          "int.add.checked",
+          "int.add.wrap",
+          "int.cast",
+          "int.mul.wrap",
+          "int.sub.checked",
+          "int.sub.wrap",
+          "select"
+        ],
+        "primitive_core_required": true,
+        "proved_subject": "complete exported invocation; no reusable external callee contract",
+        "returns_per_function": 1,
+        "terminators": [
+          "ret",
+          "trap"
+        ],
+        "value_types": [
+          "bool",
+          "u16",
+          "u32",
+          "u64",
+          "u8",
+          "usize"
+        ]
+      },
+      "selection": {
+        "artifact_layout": "hia.scalar-calls.elf.v1",
+        "profile_version": 2
+      },
+      "source_tree_cli": {
+        "argv_template": [
+          "python3",
+          "-B",
+          "tools/check_hia_safe_core.py",
+          "--source",
+          "<source.hepta>",
+          "--object",
+          "<candidate.o>",
+          "--image",
+          "<candidate.so>",
+          "--profile-version",
+          "2",
+          "--artifact-layout",
+          "hia.scalar-calls.elf.v1",
+          "--output",
+          "<new-output-directory>"
+        ],
+        "requires_source_checkout": true,
+        "successful_status": "smt_validated_not_executed"
+      },
+      "unproved_obligations": [
+        {
+          "property": "complete_x86_hardware_refinement",
+          "reason": "The independent instruction semantics and ELF/loader model are trusted Python implementations.",
+          "status": "unproved"
+        },
+        {
+          "property": "whole_HIA_language_refinement",
+          "reason": "Only the declared finite Safe Core profile is admitted.",
+          "status": "unproved"
+        },
+        {
+          "property": "foreign_pointer_provenance_and_liveness",
+          "reason": "The synchronous caller supplies the live private allocation and stack.",
+          "status": "assumed"
+        },
+        {
+          "property": "concurrency_signals_faults_and_side_channels",
+          "reason": "These observations lie outside the sequential return/abort/byte model.",
+          "status": "unproved"
+        },
+        {
+          "property": "execution_authorization",
+          "reason": "A mathematical validation receipt does not authorize loading, execution or adoption.",
+          "status": "not_granted"
+        }
+      ],
+      "whole_language_soundness_proved": false
+    }
+  ],
+  "mcp": {
+    "active_profile_selection": "read the issued hia_describe manifest",
+    "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
+    "catalog_sha256": "6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b",
+    "schema_projection": "hepta.hia_language_registry.mcp_schema_projection",
+    "tool_names": [
+      "hia_describe",
+      "hia_artifact",
+      "hia_read",
+      "hia_context",
+      "hia_inspect",
+      "hia_candidate",
+      "hia_verify",
+      "hia_emit",
+      "hia_evaluate",
+      "hia_adopt",
+      "hia_rollback",
+      "hia_slot_status"
+    ],
+    "transport": "MCP, negotiated by existing hepta-runtime rmcp transport"
+  },
+  "module_build_profiles": {
+    "declaration_source": "hepta.hia_current_module_sources",
+    "legacy_worker_profiles": [
+      "module-built-classic-object-development-v1"
+    ],
+    "ordinary_build_core_profiles": false,
+    "profiles": [
+      {
+        "available_in_current_source": true,
+        "codegen_kinds": [
+          "canonical"
+        ],
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "default_selected": false,
+        "execution_authority": false,
+        "general_refinement_proved": false,
+        "installed_identity_verified": false,
+        "key": "classic-v9",
+        "kinds": [
+          "object"
+        ],
+        "native_core_admission": false,
+        "native_json_intake": false,
+        "producer_class": "ModuleV9Producer",
+        "producer_module": "hia_module_compiler_v9_producer",
+        "profile": "module-built-classic-v9-object-development-v1",
+        "release_qualified": false,
+        "requires_operator_manifest": true,
+        "scope_function": "module_compiler_v9_scope",
+        "target": "x86_64-unknown-linux-gnu",
+        "target_probe_performed": false,
+        "whole_worker_self_hosted": false,
+        "worker_dispatch": "ordinary"
+      },
+      {
+        "available_in_current_source": true,
+        "codegen_kinds": [
+          "canonical"
+        ],
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "default_selected": false,
+        "execution_authority": false,
+        "general_refinement_proved": false,
+        "installed_identity_verified": false,
+        "key": "classic-v9-native-core",
+        "kinds": [
+          "object"
+        ],
+        "native_core_admission": true,
+        "native_json_intake": false,
+        "producer_class": "ModuleV9CoreProducer",
+        "producer_module": "hia_module_compiler_v9_core_producer",
+        "profile": "module-built-classic-v9-native-core-object-development-v1",
+        "release_qualified": false,
+        "requires_operator_manifest": true,
+        "scope_function": "module_compiler_v9_core_scope",
+        "target": "x86_64-unknown-linux-gnu",
+        "target_probe_performed": false,
+        "whole_worker_self_hosted": false,
+        "worker_dispatch": "paired-native-core"
+      },
+      {
+        "available_in_current_source": true,
+        "codegen_kinds": [
+          "canonical"
+        ],
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "default_selected": false,
+        "execution_authority": false,
+        "general_refinement_proved": false,
+        "installed_identity_verified": false,
+        "key": "classic-v9-generational",
+        "kinds": [
+          "object"
+        ],
+        "native_core_admission": false,
+        "native_json_intake": false,
+        "producer_class": "ModuleV9GenerationProducer",
+        "producer_module": "hia_module_compiler_v9_generation_producer",
+        "profile": "module-built-classic-v9-generational-object-development-v1",
+        "release_qualified": false,
+        "requires_operator_manifest": true,
+        "scope_function": "module_compiler_v9_generation_scope",
+        "target": "x86_64-unknown-linux-gnu",
+        "target_probe_performed": false,
+        "whole_worker_self_hosted": false,
+        "worker_dispatch": "ordinary"
+      },
+      {
+        "available_in_current_source": true,
+        "codegen_kinds": [
+          "canonical"
+        ],
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "default_selected": false,
+        "execution_authority": false,
+        "general_refinement_proved": false,
+        "installed_identity_verified": false,
+        "key": "classic-v9-generational-native-core",
+        "kinds": [
+          "object"
+        ],
+        "native_core_admission": true,
+        "native_json_intake": false,
+        "producer_class": "ModuleV9GenerationCoreProducer",
+        "producer_module": "hia_module_compiler_v9_generation_core_producer",
+        "profile": "module-built-classic-v9-generational-native-core-object-development-v1",
+        "release_qualified": false,
+        "requires_operator_manifest": true,
+        "scope_function": "module_compiler_v9_generation_core_scope",
+        "target": "x86_64-unknown-linux-gnu",
+        "target_probe_performed": false,
+        "whole_worker_self_hosted": false,
+        "worker_dispatch": "paired-native-core"
+      },
+      {
+        "available_in_current_source": true,
+        "codegen_kinds": [
+          "canonical"
+        ],
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "default_selected": false,
+        "execution_authority": false,
+        "general_refinement_proved": false,
+        "installed_identity_verified": false,
+        "key": "classic-v9-generational-native-json-core",
+        "kinds": [
+          "object"
+        ],
+        "native_core_admission": true,
+        "native_json_intake": true,
+        "producer_class": "ModuleV9GenerationJsonProducer",
+        "producer_module": "hia_module_compiler_v9_generation_json_producer",
+        "profile": "module-built-classic-v9-generational-native-json-core-object-development-v1",
+        "release_qualified": false,
+        "requires_operator_manifest": true,
+        "scope_function": "module_compiler_v9_generation_json_scope",
+        "target": "x86_64-unknown-linux-gnu",
+        "target_probe_performed": false,
+        "whole_worker_self_hosted": false,
+        "worker_dispatch": "paired-native-core"
+      }
+    ],
+    "registry_grants_admission": false,
+    "registry_grants_execution": false,
+    "schema": "hepta.hia.module-build-profiles.v1",
+    "source_support_implies_installation_or_qualification": false,
+    "worker_selector": "--selfhost-module-profile"
+  },
+  "module_interfaces": {
+    "MCP_available": true,
+    "MCP_producer": {
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "generated_program_executed": false,
+      "input_format": "module-workspace-json.v1",
+      "interface_check_owner": "hosted exact contracts over the selected HIA graph observation",
+      "kinds": [
+        "executable"
+      ],
+      "operator_selection_required": true,
+      "profile": "hepta.hia.agent.typed-scalar-workspace-elf.v1",
+      "resource_modules_supported": false,
+      "targets": [
+        "x86_64-unknown-linux-gnu"
+      ]
+    },
+    "adapter": "explicit deterministic wrapper-to-core-workspace.v1; old wire unchanged",
+    "backend_refinement_proved": false,
+    "build_api": "hepta.hia_core_api.build_module_workspace",
+    "build_backend": "native",
+    "compatibility": "exact types, effect set and returned-loan positions",
+    "core_schemas": [
+      "hepta.hia.program.v1",
+      "hepta.hia.program.v2",
+      "hepta.hia.program.v3",
+      "hepta.hia.program.v4",
+      "hepta.hia.program.v5",
+      "hepta.hia.program.v6",
+      "hepta.hia.program.v7",
+      "hepta.hia.program.v8",
+      "hepta.hia.program.v9"
+    ],
+    "existing_typed_producer_format_changed": false,
+    "hosted_contract_comparison": true,
+    "interface_effects": [
+      "alloc",
+      "read",
+      "trap",
+      "write"
+    ],
+    "interface_record_grants_execution_authority": false,
+    "interface_schema": "hepta.hia.module-interface.v1",
+    "kinds": [
+      "object",
+      "shared"
+    ],
+    "legacy_workspace_schema": "hepta.hia.core-workspace.v1",
+    "link_api": "hepta.hia_core_api.link_module_workspace",
+    "namespace": "existing ASCII Core module identifiers; native graph resolves names",
+    "native_graph_required": true,
+    "nominal_type_linking": false,
+    "object_source_map": {
+      "MCP_available": false,
+      "api": "hepta.hia_module_source_map.emit_module_workspace_machine_with_map",
+      "closed_core_intake_supported": false,
+      "default_enabled": false,
+      "generated_assembly_spans": true,
+      "loaded_addresses": false,
+      "location_domain": "ELF64 ET_REL section and object file offsets",
+      "machine_locations": true,
+      "mapping_grants_admission": false,
+      "query_api": "hepta.hia_module_source_map.locate_module_object_instruction",
+      "schema": "hepta.hia.module-object-source-map.v1",
+      "selection": "explicit API call",
+      "source_byte_spans": false,
+      "source_locations": "module structural paths",
+      "targets": [
+        "x86_64-unknown-linux-gnu"
+      ]
+    },
+    "package_filesystem_resolution": false,
+    "primitive_types": [
+      "bool",
+      "buffer",
+      "chain",
+      "i16",
+      "i32",
+      "i64",
+      "i8",
+      "isize",
+      "mutbuf",
+      "readbuf",
+      "u16",
+      "u32",
+      "u64",
+      "u8",
+      "unit",
+      "usize"
+    ],
+    "profile": "hia.module-interface.native-graph.v1",
+    "return_loans": "zero-based parameter index or null per result",
+    "signature_fields": [
+      "effects",
+      "params",
+      "results",
+      "return_loans"
+    ],
+    "source_maps": {
+      "canonical_core_changed": false,
+      "closed_core_intake_supported": false,
+      "function_ids": "linked Core array indexes and actual linked names",
+      "generated_module_name_has_single_source_token": false,
+      "index_schema": "hepta.hia.module-source-map-index.v1",
+      "mapping_grants_admission": false,
+      "max_wrapper_bytes": 8388608,
+      "max_wrapper_depth": 64,
+      "max_wrapper_nodes": 262144,
+      "mcp_additional_native_owner": false,
+      "mcp_position_owner": "existing hosted bounded JSON preflight in the exclusive three-owner profile",
+      "mcp_typed_producer_map_enabled": true,
+      "name_resolution": "the same existing native module graph invocation",
+      "node_kinds": [
+        "program",
+        "module",
+        "function",
+        "block",
+        "instruction",
+        "terminator",
+        "value_definition",
+        "value_use",
+        "call_target"
+      ],
+      "related_loan_positions": true,
+      "schema": "hepta.hia.module-source-map.v1",
+      "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_map",
+      "source_format": "module-workspace-json.v1",
+      "source_paths": "original module wrapper JSON pointers"
+    },
+    "structural_origin": {
+      "api": "hepta.hia_core_api.link_module_workspace",
+      "default_enabled": false,
+      "legacy_api": "hepta.hia_core_module_graph_native.link_workspace",
+      "machine_locations": false,
+      "native_graph_input_and_result_bound": true,
+      "schema": "hepta.hia.core-workspace-origin.v1",
+      "selection": "include_provenance=True",
+      "source_byte_spans": false,
+      "structural_only": true
+    },
+    "targets": [
+      "x86_64-unknown-linux-gnu"
+    ],
+    "whole_language_self_hosted": false,
+    "whole_linked_core_admission_required": true,
+    "workspace_schema": "hepta.hia.module-workspace.v1"
+  },
+  "optimization_profiles": [
+    {
+      "backend_refinement_proved": false,
+      "calls": {
+        "ordered_skeleton_preserved": true,
+        "parameter_returned_loans_supported": false
+      },
+      "cfg": {
+        "loops_supported": true,
+        "shape_preserved": true,
+        "simultaneous_edges_checked": true,
+        "termination_proved": false
+      },
+      "checker": "hepta.hia_optimization.verify_optimization",
+      "core_schemas": [
+        "hepta.hia.program.v1",
+        "hepta.hia.program.v2",
+        "hepta.hia.program.v3",
+        "hepta.hia.program.v4",
+        "hepta.hia.program.v5",
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7"
+      ],
+      "direct_build_machine_validation": {
+        "choices": [
+          "none",
+          "safe-core",
+          "safe-core-scalar-calls"
+        ],
+        "discovery": "hepta.hia_optimization.optimized_direct_build_profile",
+        "option": "machine_validation",
+        "structural_profile_implies_machine_support": false
+      },
+      "effects": [
+        "alloc",
+        "read",
+        "trap",
+        "write"
+      ],
+      "other_outcomes": [
+        "rejected",
+        "unknown",
+        "timeout"
+      ],
+      "performance_proved": false,
+      "profile": "hia.optimization.scalar-effects.v1-v7.v1",
+      "receipt_grants_admission": false,
+      "resource_or_call_rewrites": false,
+      "resource_types": [
+        "buffer",
+        "chain",
+        "mutbuf",
+        "readbuf"
+      ],
+      "return_loans": "not present in primitive v1-v7",
+      "scalar_operations": [
+        "bit.and",
+        "bit.not",
+        "bit.or",
+        "bit.xor",
+        "bool.and",
+        "bool.not",
+        "bool.or",
+        "compare.eq",
+        "compare.ge",
+        "compare.gt",
+        "compare.le",
+        "compare.lt",
+        "compare.ne",
+        "const",
+        "int.add.checked",
+        "int.add.wrap",
+        "int.cast",
+        "int.div.checked",
+        "int.mul.checked",
+        "int.mul.wrap",
+        "int.neg.checked",
+        "int.rem.checked",
+        "int.shl.checked",
+        "int.shr.checked",
+        "int.sub.checked",
+        "int.sub.wrap",
+        "select"
+      ],
+      "scalar_types": [
+        "bool",
+        "i16",
+        "i32",
+        "i64",
+        "i8",
+        "isize",
+        "u16",
+        "u32",
+        "u64",
+        "u8",
+        "unit",
+        "usize"
+      ],
+      "scope": "primitive v1-v7; whole module; unchanged CFG, interfaces and ordered resource/call skeleton",
+      "selection": "explicit hosted API or Agent structural equivalence fallback",
+      "success": "verified",
+      "v8_qualified": false,
+      "v9_qualified": false,
+      "vm_budget_stop_equivalence_proved": false
+    },
+    {
+      "backend_refinement_proved": false,
+      "calls": {
+        "acyclic": true,
+        "all_callee_bodies_checked": true,
+        "ordered_skeleton_preserved": true,
+        "parameter_returned_loans_supported": false,
+        "scalar_only": true
+      },
+      "cfg": {
+        "loops_supported": true,
+        "shape_preserved": true,
+        "simultaneous_edges_checked": true,
+        "termination_proved": false
+      },
+      "checker": "hepta.hia_optimization.verify_optimization",
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "direct_build_machine_validation": {
+        "choices": [
+          "none",
+          "safe-core",
+          "safe-core-scalar-calls"
+        ],
+        "discovery": "hepta.hia_optimization.optimized_direct_build_profile",
+        "option": "machine_validation",
+        "structural_profile_implies_machine_support": false
+      },
+      "effects": [
+        "trap"
+      ],
+      "other_outcomes": [
+        "rejected",
+        "unknown",
+        "timeout"
+      ],
+      "performance_proved": false,
+      "profile": "hia.optimization.scalar-cfg.v8-v9.v1",
+      "receipt_grants_admission": false,
+      "resource_or_call_rewrites": false,
+      "resource_types": [],
+      "return_loans": "all result contracts are null; no resource-bearing interfaces or local values",
+      "scalar_operations": [
+        "bit.and",
+        "bit.not",
+        "bit.or",
+        "bit.xor",
+        "bool.and",
+        "bool.not",
+        "bool.or",
+        "compare.eq",
+        "compare.ge",
+        "compare.gt",
+        "compare.le",
+        "compare.lt",
+        "compare.ne",
+        "const",
+        "int.add.checked",
+        "int.add.wrap",
+        "int.cast",
+        "int.div.checked",
+        "int.mul.checked",
+        "int.mul.wrap",
+        "int.neg.checked",
+        "int.rem.checked",
+        "int.shl.checked",
+        "int.shr.checked",
+        "int.sub.checked",
+        "int.sub.wrap",
+        "select"
+      ],
+      "scalar_types": [
+        "bool",
+        "i16",
+        "i32",
+        "i64",
+        "i8",
+        "isize",
+        "u16",
+        "u32",
+        "u64",
+        "u8",
+        "unit",
+        "usize"
+      ],
+      "scope": "explicit primitive v8/v9; scalar-only functions and CFG; checked/wrapping integer semantics; unchanged acyclic scalar calls",
+      "selection": "explicit hosted API or Agent structural equivalence fallback",
+      "success": "verified",
+      "v8_qualified": true,
+      "v9_qualified": true,
+      "vm_budget_stop_equivalence_proved": false
+    },
+    {
+      "backend_refinement_proved": false,
+      "calls": {
+        "all_callee_bodies_checked": true,
+        "finite_call_prefix_relation": true,
+        "ordered_skeleton_preserved": true,
+        "parameter_returned_loans_supported": true,
+        "recursive": true
+      },
+      "cfg": {
+        "loops_supported": true,
+        "shape_preserved": true,
+        "simultaneous_edges_checked": true,
+        "termination_proved": false
+      },
+      "checker": "hepta.hia_optimization.verify_optimization",
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "direct_build_machine_validation": {
+        "choices": [
+          "none",
+          "safe-core",
+          "safe-core-scalar-calls"
+        ],
+        "discovery": "hepta.hia_optimization.optimized_direct_build_profile",
+        "option": "machine_validation",
+        "structural_profile_implies_machine_support": false
+      },
+      "effects": [
+        "alloc",
+        "read",
+        "trap",
+        "write"
+      ],
+      "model": "hepta.hia_optimization_models",
+      "other_outcomes": [
+        "rejected",
+        "unknown",
+        "timeout"
+      ],
+      "performance_proved": false,
+      "profile": "hia.optimization.scalar-resource-relations.v8-v9.v1",
+      "receipt_grants_admission": false,
+      "resource_or_call_rewrites": false,
+      "resource_types": [
+        "buffer",
+        "chain",
+        "mutbuf",
+        "readbuf"
+      ],
+      "return_loans": "exact formal-origin contracts and corresponding resource graphs preserved",
+      "scalar_operations": [
+        "bit.and",
+        "bit.not",
+        "bit.or",
+        "bit.xor",
+        "bool.and",
+        "bool.not",
+        "bool.or",
+        "compare.eq",
+        "compare.ge",
+        "compare.gt",
+        "compare.le",
+        "compare.lt",
+        "compare.ne",
+        "const",
+        "int.add.checked",
+        "int.add.wrap",
+        "int.cast",
+        "int.div.checked",
+        "int.mul.checked",
+        "int.mul.wrap",
+        "int.neg.checked",
+        "int.rem.checked",
+        "int.shl.checked",
+        "int.shr.checked",
+        "int.sub.checked",
+        "int.sub.wrap",
+        "select"
+      ],
+      "scalar_types": [
+        "bool",
+        "i16",
+        "i32",
+        "i64",
+        "i8",
+        "isize",
+        "u16",
+        "u32",
+        "u64",
+        "u8",
+        "unit",
+        "usize"
+      ],
+      "scope": "explicit primitive v8/v9; unchanged CFG, returned-loan contracts and closed resource/call barriers; scalar rewrites only",
+      "selection": "explicit hosted API or Agent structural equivalence fallback",
+      "success": "verified",
+      "v8_qualified": true,
+      "v9_qualified": true,
+      "vm_budget_stop_equivalence_proved": false,
+      "word_memory": "complete unsigned-u64 bounds, endian byte relation and atomic failed stores replayed"
+    }
+  ],
+  "optimized_direct_build": {
+    "backend_refinement_proved": false,
+    "core_equivalence_required_before_emission": true,
+    "default": "none",
+    "fallback_used": false,
+    "loaded_bytes_bound": false,
+    "native_execution_qualified": false,
+    "performance_proved": false,
+    "python_api": "hepta.hia_optimization.build_optimized_direct",
+    "receipt_grants_admission": false,
+    "receipt_grants_execution": false,
+    "schema": "hepta.hia.optimized-direct-build-profile.v1",
+    "sdk_api": "hepta.hia_core_api.build_optimized_core_direct",
+    "selection_by_program_shape": false,
+    "selections": [
+      {
+        "independent_final_image_check_required": false,
+        "kinds": [
+          "object",
+          "shared"
+        ],
+        "machine_validation": "none",
+        "model": null,
+        "scope": "verified structural Core equivalence and exact direct build bindings; no independent machine model",
+        "unsupported_required_model_prevents_publication": false
+      },
+      {
+        "independent_final_image_check_required": true,
+        "kinds": [
+          "shared"
+        ],
+        "machine_validation": "safe-core",
+        "model": {
+          "allowed_declared_effects": [
+            "read",
+            "trap",
+            "write"
+          ],
+          "artifact_profiles": [
+            "hia.safe-core.unsigned-acyclic-single-borrow.supplied-elf.x86_64.v2",
+            "hia.safe-core.unsigned-acyclic-single-borrow-word64.supplied-elf.x86_64.v3"
+          ],
+          "borrowed_ranges_exposed_by_builder": 0,
+          "checker": "hepta.hia_safe_core.validate_safe_core_artifact",
+          "foreign_buffer_exports": [],
+          "limits": {
+            "abi_argument_words": 6,
+            "blocks": 16,
+            "borrowed_ranges": 1,
+            "core_paths": 1024,
+            "foreign_extent": 1048576,
+            "functions": 1,
+            "machine_paths": 4096,
+            "machine_steps_across_paths": 65536,
+            "machine_text_bytes": 65536,
+            "operations": 64,
+            "stack_bytes": 16384
+          },
+          "loops_supported": false,
+          "recursive_calls_supported": false,
+          "scalar_operations": [
+            "bit.and",
+            "bit.not",
+            "bit.or",
+            "bit.xor",
+            "bool.and",
+            "bool.not",
+            "bool.or",
+            "compare.eq",
+            "compare.ge",
+            "compare.gt",
+            "compare.le",
+            "compare.lt",
+            "compare.ne",
+            "const",
+            "int.add.checked",
+            "int.add.wrap",
+            "int.cast",
+            "int.mul.wrap",
+            "int.sub.checked",
+            "int.sub.wrap",
+            "select"
+          ],
+          "selection_by_core_schema": {
+            "hepta.hia.program.v1": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v2": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v3": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v4": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v5": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v6": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v7": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v8": {
+              "profile_version": 2
+            },
+            "hepta.hia.program.v9": {
+              "profile_version": 3
+            }
+          },
+          "value_types": [
+            "bool",
+            "u16",
+            "u32",
+            "u64",
+            "u8",
+            "usize"
+          ],
+          "whole_language_soundness_proved": false
+        },
+        "scope": "one explicit primitive unsigned/bool scalar function; acyclic CFG; no calls, signed values or borrowed/owned resources",
+        "unsupported_required_model_prevents_publication": true
+      },
+      {
+        "independent_final_image_check_required": true,
+        "kinds": [
+          "shared"
+        ],
+        "machine_validation": "safe-core-scalar-calls",
+        "model": {
+          "artifact_profile": "hia.safe-core.unsigned-straight-line-acyclic-calls.supplied-elf.x86_64.v1",
+          "assumptions": [
+            "The caller obeys SysV AMD64, provides a live nonwrapping stack with 16 KiB available below RSP, and uses a conforming return address.",
+            "For ABI-admitted nonempty borrowed ranges the caller supplies a live initialized allocation disjoint from the active stack; mutable ranges are exclusive for the synchronous call.",
+            "The loader maps the inspected file bytes with the checked permissions and resolves the immediately bound abort slot to a nonreturning libc abort; hostile interposition is outside the contract.",
+            "The independent Python Core/x86/ELF models, canonical Core verifier and the identified Z3 implementation are trusted; their refinement to the complete hardware ISA is not kernel-proved.",
+            "Native traps are observed as nonreturning abort, with preceding caller-memory effects retained; distinct HIA trap codes are not promised by the existing native ABI.",
+            "No concurrency, signals, hardware faults, stack exhaustion, timing, side-channel or arbitrary native-caller safety claim is made."
+          ],
+          "available_via_hia_verify": false,
+          "available_via_python_api": true,
+          "available_via_source_tree_cli": true,
+          "checker": {
+            "name": "hepta.hia_safe_core.validate_safe_core_artifact",
+            "producer_reemission_used": false,
+            "required_solver": {
+              "name": "Z3",
+              "version": "4.15.4"
+            },
+            "source_identity": {
+              "elf_shared_abi.py": "f9afbaa95a3aa5a9163546da42b601d3ac98648d8da68e6122008e381177ed02",
+              "hia_arm64_encoding_native.py": "bad86486c93a93fc5b6840a1bb289abec74b3ea04adf52fee8da0b3e329d1ec3",
+              "hia_arm64_object_container_native.py": "3a9e63c7e008ee151f445a33f94bbbe2c5361b0da7196e3007545121b8dc46ee",
+              "hia_arm64_scalar_lowering_native.py": "32e335c6bff858d68398ca0a6d3a3ad5eaff9617dba6809012ab96a380b75689",
+              "hia_arm64_scalar_packet_native.py": "bf90ddd16fbc5d6b8d14583123b0ca5d13f5a9a1858b3a59296c6007b9325a42",
+              "hia_capability_flow.py": "305b5f747761f72c57dd5ff726ef6ef1350242cbdd5524931b7548eb5d7a5587",
+              "hia_capability_renaming_native.py": "ada73917685e0076a65e0015d21508677f529bdbac1a0e2375ef110ef70a51cb",
+              "hia_composite_constructor_errors.py": "d19bd1da6a08a4e78994fb97005061279569c2bb865486f8707927b281a583db",
+              "hia_composite_constructor_native.py": "30dfbd3d89466b102512e8d9ef547eddb5982dff3f8a1da6f0b2f56b26db889d",
+              "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
+              "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
+              "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
+              "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
+              "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
+              "hia_core_admission_native.py": "1278a3a506fde3a14a0253817367dd70812989d4facd4be909985d4721b9fc02",
+              "hia_core_admission_sources.py": "e91ff69a0082ce3e7dd49abb0970992a6a872c3333c206d43bfd114730d31f68",
+              "hia_core_diagnostic_protocol.py": "fbd59070cf7fe5742e2833067641b8e1fff4e3467cca6635af270c590dd393c9",
+              "hia_core_json_decode_positions_native.py": "cf4078859a4ce0c91179a67078015f7cc4885af0ed500080555449600512e7fc",
+              "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
+              "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
+              "hia_core_json_source_map.py": "e3b15173683f393c92b7a9ee836acfb0153ed470e657927f685bd568649384ce",
+              "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+              "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
+              "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
+              "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
+              "hia_json_canonical_native.py": "002480a3af657bc6d28668d742a2f94425686db294b724ccbd9fe283b503357d",
+              "hia_json_decode.py": "0f122e34ed779ed7eb1e2ed43e3cba18c0e6ff342c47a2d7c83cab5e8aec2e7e",
+              "hia_json_decode_native.py": "5ed167e86808547e48e0d4cf75b97d678e421dda7f388adb2bdf82b7e7e4dbca",
+              "hia_json_preflight.py": "636369873df4314eabc4247904a915f6d8e30e4d3a4b95c5f39957e0afbc7b77",
+              "hia_json_preflight_native.py": "d5c3cefcaf95d90369bb77f1b96bf0cfde2579831ee9c1224e0d695768e50dff",
+              "hia_json_source_positions.py": "8f2b15846da6a81efa3d5a4d4eeec4668f5702c82f2f0933b037d4aef377f767",
+              "hia_json_source_positions_native.py": "9fcd1f6e68cf14b4c6ea25ec06292807d7663f6a35958cce2d73ef74cc6e767d",
+              "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
+              "hia_module_core_json_intake.py": "faec2e73198d9e2bf58ce77b7e8c617603feb83f058d91a480d19a13981b4666",
+              "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
+              "hia_native_helpers.py": "f7646d2354f845fc8bc0b65812f29e20b5e9aa68a5cd06d5434df7e9c560f0f3",
+              "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
+              "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
+              "hia_program.py": "07ba28101fde31f07b03e0d7e8c0cccc5b3e9dbeea4aa59ee0eee8a50705b041",
+              "hia_program_composite.py": "cc5ab4c8dc68214e8868aab30405820c3662572de63952dec5f1fd1aaf180951",
+              "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
+              "hia_safe_core.py": "fbe0eaafdbfb7a7e17d0460105d8db07f55dbeb7d594a320dcb6b824f9e51b78",
+              "hia_safe_core_elf.py": "f3388eb091a0d8bc15caac3eed450d4aa57dc787c04dae6d0119662124b5f257",
+              "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
+              "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
+              "hia_safe_core_selfhost_elf.py": "77ee378ef0ae40c5e92c9dea59692625683eb34be9e40f23894069262822c0a9",
+              "hia_safe_core_source_calls_elf.py": "fb175d5cdcdbd7c212a3cc7e84543fa8d77887a12093ad22953871eeb25820b5",
+              "hia_safe_core_static_elf.py": "d02a5bb5f7e33b44701b972c13ebfd4711bd8757cefcd64c744e8f069b1c225f",
+              "hia_safe_core_x64.py": "dc28de7fed8e351147e6d976f93faebb14ac105b585b81ee96094a907a0058d9",
+              "hia_scalar_helper_module_frontend_native.py": "3693d597006e122c011aaf7d038b8b7be7255a771dcdd784a8a2102edd2e17f4",
+              "hia_scalar_module_object_native.py": "f99dda3a5b4c0a9f62f5e8ff6a4db254a97a844f6b855c89afcad1a7e395d39a",
+              "hia_schema.py": "5fcd97ac08de8ab618f047a47388e15c543c0ec7ac109cb9666eedae670e067d",
+              "hia_sha256_native.py": "0f7fd574dfcc886e559c594eccb8f2aec163154a3c61080aabe9a93332a02013",
+              "hia_sha256_stream_native.py": "95557ec0f9fb9d027290213d9b7e269a4feef7c2f5c8e90348e83db5b060b2ab",
+              "hia_source_map.py": "2b44c4a124289d7bc8f6bf1c6107b4515680a8361a4f11c5dfdd06f3f4997ddd",
+              "hia_task_helpers_native.py": "9dc0223190e45f08f93eb01c914eed3e73d2c4d2fb2a79f4efde1b19b72f9da7",
+              "hia_worker_artifact_bundle.py": "614108bb085405e266d2df3dbd097b1f92101c48b3966dc1053f383bf4131440",
+              "hia_worker_bundle.py": "a32cee8164ac6b3cd9062fa6e637a37dcb3a34e11b0047015c3d6af3098384dc",
+              "hia_worker_scheduling_bundle.py": "112e10ed38deb987743103e5e6d2807df6a4db6b84009b0406fe9cd97890db3c",
+              "object_structure.py": "4fb0b3d962e4b7f6ba508257bf605f4403d402e4f3d7e05cffa084b91651f5a8"
+            }
+          },
+          "excluded": [
+            "source branches",
+            "loops",
+            "recursive calls",
+            "multiple results",
+            "borrowed or owned memory",
+            "signed integers",
+            "floating point",
+            "SIMD",
+            "concurrency"
+          ],
+          "execution_authority_granted": false,
+          "limits": {
+            "abi_argument_words": 6,
+            "blocks": 4,
+            "borrowed_ranges": 0,
+            "core_paths": 1024,
+            "expanded_calls": 128,
+            "expanded_operations": 256,
+            "foreign_extent": 1048576,
+            "functions": 4,
+            "machine_paths": 4096,
+            "machine_steps_across_paths": 65536,
+            "machine_text_bytes": 65536,
+            "operations": 64,
+            "source_call_sites": 32,
+            "stack_bytes": 16384
+          },
+          "obligations": [
+            {
+              "expected": "sat",
+              "name": "caller_contract_nonvacuous"
+            },
+            {
+              "expected": "unsat",
+              "name": "machine_memory_access_bounds"
+            },
+            {
+              "expected": "unsat",
+              "name": "sysv_stack_alignment_and_preservation"
+            },
+            {
+              "expected": "unsat",
+              "name": "all_inputs_reach_a_terminal_model_outcome"
+            },
+            {
+              "expected": "unsat",
+              "name": "core_to_final_image_return_abort_and_caller_bytes"
+            }
+          ],
+          "proof_receipt_consumable_via_hia_evaluate_or_hia_adopt": false,
+          "property": "all-input Core-to-final-image return/abort/caller-bytes refinement, memory bounds and SysV preservation",
+          "python_api": {
+            "callable": "validate_safe_core_artifact",
+            "inputs": "exact original primitive Core and supplied object/final ELF bytes",
+            "module": "hepta.hia_safe_core",
+            "positional_inputs": [
+              "original_core",
+              "object_bytes",
+              "final_bytes"
+            ],
+            "required_keyword_arguments": {
+              "artifact_layout": "hia.scalar-calls.elf.v1",
+              "profile_version": 2
+            }
+          },
+          "remaining_tool_integration": "A distinct explicit Agent selection, true exported-entry binding and independent receipt consumer are still required. The existing hia_verify single-function profile and its receipt boundary remain unchanged.",
+          "schema": "hepta.hia.safe-core.scalar-calls.discovery.v1",
+          "scope": {
+            "acyclic_call_graph_required": true,
+            "all_functions_reachable": true,
+            "allowed_declared_effects": [
+              "trap"
+            ],
+            "blocks_per_function": 1,
+            "core_schemas": [
+              "hepta.hia.program.v8",
+              "hepta.hia.program.v9"
+            ],
+            "explicit_exported_entries": 1,
+            "minimum_functions": 2,
+            "operations": [
+              "bit.and",
+              "bit.not",
+              "bit.or",
+              "bit.xor",
+              "bool.and",
+              "bool.not",
+              "bool.or",
+              "call",
+              "compare.eq",
+              "compare.ge",
+              "compare.gt",
+              "compare.le",
+              "compare.lt",
+              "compare.ne",
+              "const",
+              "int.add.checked",
+              "int.add.wrap",
+              "int.cast",
+              "int.mul.wrap",
+              "int.sub.checked",
+              "int.sub.wrap",
+              "select"
+            ],
+            "primitive_core_required": true,
+            "proved_subject": "complete exported invocation; no reusable external callee contract",
+            "returns_per_function": 1,
+            "terminators": [
+              "ret",
+              "trap"
+            ],
+            "value_types": [
+              "bool",
+              "u16",
+              "u32",
+              "u64",
+              "u8",
+              "usize"
+            ]
+          },
+          "selection": {
+            "artifact_layout": "hia.scalar-calls.elf.v1",
+            "profile_version": 2
+          },
+          "source_tree_cli": {
+            "argv_template": [
+              "python3",
+              "-B",
+              "tools/check_hia_safe_core.py",
+              "--source",
+              "<source.hepta>",
+              "--object",
+              "<candidate.o>",
+              "--image",
+              "<candidate.so>",
+              "--profile-version",
+              "2",
+              "--artifact-layout",
+              "hia.scalar-calls.elf.v1",
+              "--output",
+              "<new-output-directory>"
+            ],
+            "requires_source_checkout": true,
+            "successful_status": "smt_validated_not_executed"
+          },
+          "unproved_obligations": [
+            {
+              "property": "complete_x86_hardware_refinement",
+              "reason": "The independent instruction semantics and ELF/loader model are trusted Python implementations.",
+              "status": "unproved"
+            },
+            {
+              "property": "whole_HIA_language_refinement",
+              "reason": "Only the declared finite Safe Core profile is admitted.",
+              "status": "unproved"
+            },
+            {
+              "property": "foreign_pointer_provenance_and_liveness",
+              "reason": "The synchronous caller supplies the live private allocation and stack.",
+              "status": "assumed"
+            },
+            {
+              "property": "concurrency_signals_faults_and_side_channels",
+              "reason": "These observations lie outside the sequential return/abort/byte model.",
+              "status": "unproved"
+            },
+            {
+              "property": "execution_authorization",
+              "reason": "A mathematical validation receipt does not authorize loading, execution or adoption.",
+              "status": "not_granted"
+            }
+          ],
+          "whole_language_soundness_proved": false
+        },
+        "scope": "two to four reachable explicit primitive v8/v9 unsigned/bool functions; one block/result per function; acyclic call graph; no resources",
+        "unsupported_required_model_prevents_publication": true
+      }
+    ],
+    "selector": "machine_validation",
+    "structural_profile_implies_machine_support": false,
+    "target": "x86_64-unknown-linux-gnu",
+    "whole_language_soundness_proved": false
+  },
+  "registry_sha256": "a061354fabf1d7e825e37bfb3792d934fc79365c2b3441db4e7dc7a416d1cefa",
+  "schema": "hepta.hia.language-registry.v1",
+  "versions": {
+    "canonical_core_schema": "hepta.hia.program.v6",
+    "composite": {
+      "nominal_operations": [
+        "enum.make",
+        "enum.tag",
+        "record.borrow",
+        "record.get",
+        "record.make",
+        "record.unpack",
+        "task.cancel",
+        "task.close",
+        "task.create",
+        "task.join",
+        "task.poll",
+        "task.start",
+        "task.state"
+      ],
+      "normalizes_to": "hepta.hia.program.v6",
+      "profile": "nominal-products-enums-cooperative-tasks-over-closed-ssa-v6",
+      "schema": "hepta.hia.composite.v1"
+    },
+    "composite_versions": [
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.borrow",
+          "record.get",
+          "record.make",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v6",
+        "profile": "nominal-products-enums-cooperative-tasks-over-closed-ssa-v6",
+        "schema": "hepta.hia.composite.v1"
+      },
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.borrow",
+          "record.get",
+          "record.make",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v7",
+        "profile": "nominal-products-enums-cooperative-tasks-over-closed-ssa-v7",
+        "schema": "hepta.hia.composite.v2"
+      },
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.abandon",
+          "record.begin",
+          "record.borrow",
+          "record.finish",
+          "record.get",
+          "record.insert",
+          "record.make",
+          "record.take",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v7",
+        "profile": "nominal-partial-records-enums-cooperative-tasks-over-closed-ssa-v7",
+        "schema": "hepta.hia.composite.v3"
+      },
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.abandon",
+          "record.begin",
+          "record.borrow",
+          "record.finish",
+          "record.get",
+          "record.insert",
+          "record.make",
+          "record.take",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v8",
+        "profile": "nominal-partial-records-parameter-field-loan-returns-over-closed-ssa-v8",
+        "schema": "hepta.hia.composite.v4"
+      }
+    ],
+    "instruction_catalog": {
+      "admission_authority": "hepta.hia_program.verify_program",
+      "authoring": {
+        "assembly_supported": true,
+        "entry_parameters": "entry block params must equal function params in names, types and order",
+        "example_assembly": "hia-asm.v1 hepta.hia.program.v9 sum_core\nfn sum(a:u32,b:u32) -> (u32) effects() entry(entry)\nblock entry(a:u32,b:u32)\n  answer:u32 = int.add.wrap(a,b)\n  ret(answer)\nend\n",
+        "example_core": {
+          "functions": [
+            {
+              "blocks": [
+                {
+                  "id": "entry",
+                  "ops": [
+                    {
+                      "args": [
+                        "a",
+                        "b"
+                      ],
+                      "attrs": {},
+                      "op": "int.add.wrap",
+                      "out": [
+                        {
+                          "name": "answer",
+                          "type": "u32"
+                        }
+                      ]
+                    }
+                  ],
+                  "params": [
+                    {
+                      "name": "a",
+                      "type": "u32"
+                    },
+                    {
+                      "name": "b",
+                      "type": "u32"
+                    }
+                  ],
+                  "term": {
+                    "op": "ret",
+                    "values": [
+                      "answer"
+                    ]
+                  }
+                }
+              ],
+              "effects": [],
+              "entry": "entry",
+              "name": "sum",
+              "params": [
+                {
+                  "name": "a",
+                  "type": "u32"
+                },
+                {
+                  "name": "b",
+                  "type": "u32"
+                }
+              ],
+              "returns": [
+                "u32"
+              ]
+            }
+          ],
+          "module": "sum_core",
+          "schema": "hepta.hia.program.v9"
+        },
+        "object_fields": {
+          "block": {
+            "optional": [],
+            "required": [
+              "id",
+              "params",
+              "ops",
+              "term"
+            ]
+          },
+          "branch_arm": {
+            "optional": [],
+            "required": [
+              "target",
+              "args"
+            ]
+          },
+          "function": {
+            "optional": [
+              "return_loans"
+            ],
+            "required": [
+              "name",
+              "params",
+              "returns",
+              "effects",
+              "entry",
+              "blocks"
+            ]
+          },
+          "instruction": {
+            "optional": [],
+            "required": [
+              "op",
+              "args",
+              "out",
+              "attrs"
+            ]
+          },
+          "program": {
+            "optional": [
+              "exports"
+            ],
+            "required": [
+              "schema",
+              "module",
+              "functions"
+            ]
+          },
+          "typed_value": {
+            "optional": [],
+            "required": [
+              "name",
+              "type"
+            ]
+          }
+        },
+        "value_representations": {
+          "args": "array of value names",
+          "attrs": "object with the exact attributes required by the selected opcode; {} when none",
+          "out": "array of typed_value objects; [] when the instruction has no outputs",
+          "params": "array of typed_value objects",
+          "returns": "array of type names"
+        }
+      },
+      "backend_scope": "VM, direct LLVM and direct x86-64 machine backends have separate supported-target/entry-ABI checks; catalog inclusion grants no native entry ABI",
+      "catalog_sha256": "de65169bc3c88a69dddd4049ea40a7109fd1a450f5bff1fc557bb93a929e9577",
+      "conditional_effects": {
+        "call": "all callee effects",
+        "int.cast": "checked mode requires trap"
+      },
+      "core_schema": "hepta.hia.program.v9",
+      "function_contract": {
+        "return_loans": "explicit formal-name/null per return; parameter origin checked"
+      },
+      "generated_checker_scope": "opcode/version, operand/result signatures, attributes, effects, named resource guards",
+      "instructions": [
+        {
+          "attributes": [
+            "value"
+          ],
+          "effects": [],
+          "guards": [],
+          "name": "const",
+          "operands": [],
+          "resource_transition": "none",
+          "results": [
+            "declared:scalar"
+          ],
+          "semantic_rule": "exact_scalar_literal",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.add.checked",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_add_checked",
+          "since": 1,
+          "traps": [
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "int.add.wrap",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_add_wrap",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.sub.checked",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_sub_checked",
+          "since": 1,
+          "traps": [
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "int.sub.wrap",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_sub_wrap",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.mul.checked",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_mul_checked",
+          "since": 1,
+          "traps": [
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "int.mul.wrap",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_mul_wrap",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.div.checked",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_div_checked",
+          "since": 1,
+          "traps": [
+            "division_by_zero",
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.rem.checked",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_rem_checked",
+          "since": 1,
+          "traps": [
+            "division_by_zero",
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.shl.checked",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_shl_checked",
+          "since": 1,
+          "traps": [
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.shr.checked",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_shr_checked",
+          "since": 1,
+          "traps": [
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "bit.and",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "bit_and",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "bit.or",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "bit_or",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "bit.xor",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "bit_xor",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "bit.not",
+          "operands": [
+            "integer"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "bit_not",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "trap"
+          ],
+          "guards": [],
+          "name": "int.neg.checked",
+          "operands": [
+            "integer"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "integer_neg_checked",
+          "since": 1,
+          "traps": [
+            "overflow"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "compare.eq",
+          "operands": [
+            "equality",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "compare_eq",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "compare.ne",
+          "operands": [
+            "equality",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "compare_ne",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "compare.lt",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "compare_lt",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "compare.le",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "compare_le",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "compare.gt",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "compare_gt",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "compare.ge",
+          "operands": [
+            "integer",
+            "=0"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "compare_ge",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "bool.not",
+          "operands": [
+            "bool"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "bool_not",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "bool.and",
+          "operands": [
+            "bool",
+            "bool"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "bool_and",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "bool.or",
+          "operands": [
+            "bool",
+            "bool"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "bool_or",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [
+            "mode"
+          ],
+          "effects": [],
+          "guards": [],
+          "name": "int.cast",
+          "operands": [
+            "integer"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "declared:integer"
+          ],
+          "semantic_rule": "integer_cast_mode",
+          "since": 1,
+          "traps": [
+            "overflow_when_checked"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "select",
+          "operands": [
+            "bool",
+            "scalar",
+            "=1"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "=1"
+          ],
+          "semantic_rule": "scalar_select",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "alloc",
+            "trap"
+          ],
+          "guards": [],
+          "name": "buffer.new",
+          "operands": [
+            "usize"
+          ],
+          "resource_transition": "allocate",
+          "results": [
+            "buffer"
+          ],
+          "semantic_rule": "zeroed_byte_allocation",
+          "since": 1,
+          "traps": [
+            "allocation"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "alloc"
+          ],
+          "guards": [],
+          "name": "buffer.try_new",
+          "operands": [
+            "usize"
+          ],
+          "resource_transition": "allocate",
+          "results": [
+            "buffer",
+            "bool"
+          ],
+          "semantic_rule": "zeroed_byte_allocation_or_empty_owner_false",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "buffer.len",
+          "operands": [
+            "bytes"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "usize"
+          ],
+          "semantic_rule": "byte_extent",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "chain.empty",
+          "operands": [],
+          "resource_transition": "empty_chain",
+          "results": [
+            "chain"
+          ],
+          "semantic_rule": "empty_chain",
+          "since": 7,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "alloc"
+          ],
+          "guards": [
+            "free:0",
+            "free:1"
+          ],
+          "name": "chain.try_push",
+          "operands": [
+            "chain",
+            "buffer"
+          ],
+          "resource_transition": "chain_transfer",
+          "results": [
+            "chain",
+            "buffer",
+            "bool"
+          ],
+          "semantic_rule": "push_or_return_owned_inputs",
+          "since": 7,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "alloc"
+          ],
+          "guards": [
+            "free:0"
+          ],
+          "name": "chain.pop",
+          "operands": [
+            "chain"
+          ],
+          "resource_transition": "chain_transfer",
+          "results": [
+            "chain",
+            "buffer",
+            "bool"
+          ],
+          "semantic_rule": "pop_or_empty_payload_false",
+          "since": 7,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "chain.is_empty",
+          "operands": [
+            "chain"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "bool"
+          ],
+          "semantic_rule": "chain_empty_test",
+          "since": 7,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "trap"
+          ],
+          "guards": [],
+          "name": "chain.head_read",
+          "operands": [
+            "chain"
+          ],
+          "resource_transition": "chain_borrow",
+          "results": [
+            "readbuf"
+          ],
+          "semantic_rule": "shared_head_loan",
+          "since": 7,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "trap"
+          ],
+          "guards": [],
+          "name": "chain.head_mut",
+          "operands": [
+            "chain"
+          ],
+          "resource_transition": "chain_borrow",
+          "results": [
+            "mutbuf"
+          ],
+          "semantic_rule": "exclusive_head_loan",
+          "since": 7,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "borrow.read",
+          "operands": [
+            "bytes"
+          ],
+          "resource_transition": "borrow",
+          "results": [
+            "readbuf"
+          ],
+          "semantic_rule": "shared_loan",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [],
+          "name": "borrow.mut",
+          "operands": [
+            "mutable_source"
+          ],
+          "resource_transition": "borrow",
+          "results": [
+            "mutbuf"
+          ],
+          "semantic_rule": "exclusive_loan",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [
+            "end_local_loan:0"
+          ],
+          "name": "loan.end",
+          "operands": [
+            "view"
+          ],
+          "resource_transition": "end_loan",
+          "results": [],
+          "semantic_rule": "end_local_childless_loan",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [],
+          "guards": [
+            "free:0"
+          ],
+          "name": "owner.move",
+          "operands": [
+            "owner"
+          ],
+          "resource_transition": "move_owner",
+          "results": [
+            "=0"
+          ],
+          "semantic_rule": "move_unborrowed_owner",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "alloc"
+          ],
+          "guards": [
+            "free:0"
+          ],
+          "name": "owner.drop",
+          "operands": [
+            "owner"
+          ],
+          "resource_transition": "drop_owner",
+          "results": [],
+          "semantic_rule": "release_unborrowed_owner",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "trap"
+          ],
+          "guards": [
+            "read:0"
+          ],
+          "name": "buffer.load",
+          "operands": [
+            "view",
+            "usize"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "u8"
+          ],
+          "semantic_rule": "checked_byte_load",
+          "since": 1,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0"
+          ],
+          "name": "buffer.store",
+          "operands": [
+            "mutbuf",
+            "usize",
+            "u8"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "checked_byte_store",
+          "since": 1,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "write"
+          ],
+          "guards": [
+            "write:0"
+          ],
+          "name": "buffer.fill",
+          "operands": [
+            "mutbuf",
+            "u8"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "fill_entire_view",
+          "since": 2,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0",
+            "read:1",
+            "distinct:0:1"
+          ],
+          "name": "buffer.copy",
+          "operands": [
+            "mutbuf",
+            "readbuf",
+            "usize"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "checked_disjoint_copy",
+          "since": 2,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0"
+          ],
+          "name": "buffer.move_within",
+          "operands": [
+            "mutbuf",
+            "usize",
+            "usize",
+            "usize"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "checked_overlap_memmove",
+          "since": 3,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0"
+          ],
+          "name": "buffer.swap",
+          "operands": [
+            "mutbuf",
+            "usize",
+            "usize"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "check_both_indices_before_swap",
+          "since": 4,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0",
+            "read:1",
+            "distinct:0:1"
+          ],
+          "name": "buffer.copy_range",
+          "operands": [
+            "mutbuf",
+            "readbuf",
+            "usize",
+            "usize",
+            "usize"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "checked_disjoint_offset_copy",
+          "since": 5,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0"
+          ],
+          "name": "buffer.fill_range",
+          "operands": [
+            "mutbuf",
+            "usize",
+            "usize",
+            "u8"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "check_complete_range_before_fill",
+          "since": 6,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [
+            "function"
+          ],
+          "effects": [],
+          "guards": [
+            "callee_interface"
+          ],
+          "name": "call",
+          "operands": null,
+          "resource_transition": "call",
+          "results": null,
+          "semantic_rule": "checked_callee_and_parameter_loan_contract",
+          "since": 1,
+          "traps": []
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "trap"
+          ],
+          "guards": [
+            "read:0"
+          ],
+          "name": "buffer.load.u64.le",
+          "operands": [
+            "view",
+            "usize"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "u64"
+          ],
+          "semantic_rule": "checked_unaligned_u64_little_load",
+          "since": 9,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "read",
+            "trap"
+          ],
+          "guards": [
+            "read:0"
+          ],
+          "name": "buffer.load.u64.be",
+          "operands": [
+            "view",
+            "usize"
+          ],
+          "resource_transition": "none",
+          "results": [
+            "u64"
+          ],
+          "semantic_rule": "checked_unaligned_u64_big_load",
+          "since": 9,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0"
+          ],
+          "name": "buffer.store.u64.le",
+          "operands": [
+            "mutbuf",
+            "usize",
+            "u64"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "check_complete_range_before_u64_little_store",
+          "since": 9,
+          "traps": [
+            "bounds"
+          ]
+        },
+        {
+          "attributes": [],
+          "effects": [
+            "write",
+            "trap"
+          ],
+          "guards": [
+            "write:0"
+          ],
+          "name": "buffer.store.u64.be",
+          "operands": [
+            "mutbuf",
+            "usize",
+            "u64"
+          ],
+          "resource_transition": "none",
+          "results": [],
+          "semantic_rule": "check_complete_range_before_u64_big_store",
+          "since": 9,
+          "traps": [
+            "bounds"
+          ]
+        }
+      ],
+      "not_generated_or_proved": [
+        "CFG ownership algorithm",
+        "interpreter",
+        "LLVM lowering",
+        "machine code"
+      ],
+      "profile": "closed-ssa-fixed-width-byte-memory-64-v9",
+      "resource_checks": "all guards, transitions, exact CFG joins and return cleanup remain mandatory",
+      "safety_certificate": false,
+      "schema": "hepta.hia.opcode-catalog.v1",
+      "signature_rules": {
+        "=N": "same type as zero-based operand N",
+        "declared:T": "explicit result type in group T",
+        "null": "arity/types/effects determined by verified callee interface"
+      },
+      "terminators": [
+        {
+          "fields": [
+            "op",
+            "values"
+          ],
+          "name": "ret"
+        },
+        {
+          "fields": [
+            "op",
+            "target",
+            "args"
+          ],
+          "name": "jump"
+        },
+        {
+          "fields": [
+            "op",
+            "cond",
+            "then",
+            "else"
+          ],
+          "name": "branch"
+        },
+        {
+          "fields": [
+            "op",
+            "code"
+          ],
+          "name": "trap"
+        }
+      ],
+      "type_groups": {
+        "bytes": [
+          "buffer",
+          "mutbuf",
+          "readbuf"
+        ],
+        "equality": [
+          "bool",
+          "i16",
+          "i32",
+          "i64",
+          "i8",
+          "isize",
+          "u16",
+          "u32",
+          "u64",
+          "u8",
+          "usize"
+        ],
+        "integer": [
+          "i16",
+          "i32",
+          "i64",
+          "i8",
+          "isize",
+          "u16",
+          "u32",
+          "u64",
+          "u8",
+          "usize"
+        ],
+        "mutable_source": [
+          "buffer",
+          "mutbuf"
+        ],
+        "owner": [
+          "buffer",
+          "chain"
+        ],
+        "scalar": [
+          "bool",
+          "i16",
+          "i32",
+          "i64",
+          "i8",
+          "isize",
+          "u16",
+          "u32",
+          "u64",
+          "u8",
+          "unit",
+          "usize"
+        ],
+        "view": [
+          "mutbuf",
+          "readbuf"
+        ]
+      },
+      "types": [
+        "bool",
+        "buffer",
+        "chain",
+        "i16",
+        "i32",
+        "i64",
+        "i8",
+        "isize",
+        "mutbuf",
+        "readbuf",
+        "u16",
+        "u32",
+        "u64",
+        "u8",
+        "unit",
+        "usize"
+      ],
+      "word_bits": 64
+    },
+    "latest_core_schema": "hepta.hia.program.v9",
+    "legacy_nominal": {
+      "explicit_adapter": "import_legacy_composite_v2",
+      "implicit_dispatch": false,
+      "profile": "nominal-products-enums-cooperative-tasks-over-closed-ssa-v2",
+      "schema": "hepta.hia.program.v2"
+    },
+    "primitive": [
+      {
+        "features": [],
+        "profile": "closed-ssa-integer-byte-resources-64-v1",
+        "schema": "hepta.hia.program.v1"
+      },
+      {
+        "features": [
+          "bulk_memory"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-bulk-64-v2",
+        "schema": "hepta.hia.program.v2"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "inplace_memory"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-overlap-64-v3",
+        "schema": "hepta.hia.program.v3"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-swap-64-v4",
+        "schema": "hepta.hia.program.v4"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-offset-copy-64-v5",
+        "schema": "hepta.hia.program.v5"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy",
+          "range_fill"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-range-fill-64-v6",
+        "schema": "hepta.hia.program.v6"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy",
+          "range_fill",
+          "recursive_chain"
+        ],
+        "profile": "closed-ssa-integer-recursive-buffer-chain-64-v7",
+        "schema": "hepta.hia.program.v7"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy",
+          "parameter_loan_returns",
+          "range_fill",
+          "recursive_chain"
+        ],
+        "profile": "closed-ssa-parameter-loan-returns-64-v8",
+        "schema": "hepta.hia.program.v8"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "fixed_width_byte_memory",
+          "inplace_memory",
+          "offset_copy",
+          "parameter_loan_returns",
+          "range_fill",
+          "recursive_chain"
+        ],
+        "profile": "closed-ssa-fixed-width-byte-memory-64-v9",
+        "schema": "hepta.hia.program.v9"
+      }
+    ],
+    "schema": "hepta.hia.schema-registry.v1",
+    "schemas_are_not_safety_receipts": true
+  }
+}

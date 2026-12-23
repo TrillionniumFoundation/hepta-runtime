@@ -22,6 +22,9 @@ use super::runtime::jobs::ProcessStartParams;
 mod legacy_observation;
 pub use legacy_observation::LegacyObservationProfile;
 
+#[path = "hia_module_source_registry.rs"]
+mod module_source_registry;
+
 pub(super) fn validate_legacy_observation(config: &RuntimeConfig) -> Result<()> {
 	legacy_observation::validate_selection(config)
 }
@@ -176,6 +179,10 @@ pub enum SelfhostModuleProfile {
 	ClassicV9GenerationalObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-generational-native-core-object-development-v1")]
 	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+	#[serde(
+		rename = "module-built-classic-v9-generational-native-json-core-object-development-v1"
+	)]
+	ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 }
 
 /// Build-source support only. This does not observe an installed Worker or target.
@@ -192,28 +199,19 @@ pub(crate) type ModuleSourceCapabilities =
 	[ModuleSourceCapability; SelfhostModuleProfile::ALL.len()];
 
 impl SelfhostModuleProfile {
-	pub(crate) const ALL: [Self; 4] = [
+	pub(crate) const ALL: [Self; 5] = [
 		Self::ClassicV9ObjectDevelopmentV1,
 		Self::ClassicV9NativeCoreObjectDevelopmentV1,
 		Self::ClassicV9GenerationalObjectDevelopmentV1,
 		Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+		Self::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 	];
 
 	fn current_source_unavailability(self) -> Option<&'static str> {
 		if hia_contract::C703_CONTRACT_SELECTED {
 			return Some("current_v9_modules_not_in_c703_contract");
 		}
-		match self {
-			Self::ClassicV9ObjectDevelopmentV1 | Self::ClassicV9NativeCoreObjectDevelopmentV1 => {
-				None
-			}
-			Self::ClassicV9GenerationalObjectDevelopmentV1 => {
-				Some("missing_current_core_generational_module_producer")
-			}
-			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
-				Some("missing_current_core_generational_native_core_producer")
-			}
-		}
+		module_source_registry::unavailability(self)
 	}
 
 	pub(crate) fn source_capabilities() -> ModuleSourceCapabilities {
@@ -240,6 +238,9 @@ impl SelfhostModuleProfile {
 			}
 			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-generational-native-core-object-development-v1"
+			}
+			Self::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-generational-native-json-core-object-development-v1"
 			}
 		}
 	}
@@ -288,6 +289,8 @@ pub struct HiaWorkerProfile {
 	pub selfhost_module_profile: Option<SelfhostModuleProfile>,
 	/// The Core composition owns this helper internally. This pin authenticates
 	/// its report/proof identity; it never selects a separate helper CLI scope.
+	/// Private M3 JSON owners are bound by the outer compiler manifest and backend
+	/// identity. This field continues to name only the single-Core helper bundle.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_module_native_helpers_sha256: Option<String>,
 	/// Explicit finite shared delivery; absence preserves the canonical object producer.
@@ -793,7 +796,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		(
 			Some(
 				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),

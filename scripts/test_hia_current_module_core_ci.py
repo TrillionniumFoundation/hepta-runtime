@@ -799,18 +799,20 @@ class WorkflowControls(unittest.TestCase):
     def test_all_required_stages_exist_without_replacing_original_budgets(self):
         workflow = self.workflow()
         ids = re.findall(r"^        id: ([a-z_]+)$", workflow, re.MULTILINE)
-        self.assertEqual(ids, list(ci.STAGES + ci.PROFILE_STAGES["generation"] + ci.PROFILE_STAGES["generation_core"]))
+        fifth = tuple("generation_core_json_" + suffix for suffix in (
+            "source_controls", "interrupt", "build", "manifest", "controls", "worker", "objects", "mcp"))
+        self.assertEqual(ids, list(ci.STAGES + ci.PROFILE_STAGES["generation"] + ci.PROFILE_STAGES["generation_core"] + fifth))
         self.assertEqual(len(ids), len(set(ids)))
         self.assertIn("timeout-minutes: 60", workflow)
         self.assertIn("python-version: '3.14'", workflow)
         self.assertIn("rustup toolchain install 1.95.0 --profile minimal", workflow)
         self.assertIn("ref: " + "$" + "{{ env.M3_RUNTIME_SOURCE_SHA }}", workflow)
         self.assertIn("--pair config/hia-source-pair.json", workflow)
-        self.assertEqual(workflow.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 4)
+        self.assertEqual(workflow.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 5)
         self.assertNotIn("GITHUB_ACTIONS:", workflow)
         self.assertNotIn("RUNNER_ENVIRONMENT:", workflow)
         self.assertNotIn("--timeout", workflow)
-        self.assertEqual(workflow.count("if: always()"), 4)
+        self.assertEqual(workflow.count("if: always()"), 5)
         self.assertNotIn(".private/", workflow)
 
     def test_each_profile_uses_its_own_worker_objects_manifest_and_original_observer(self):

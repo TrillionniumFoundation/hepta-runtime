@@ -4,6 +4,8 @@
 //! Hepta Runtime: explicit multi-host execution, durable jobs, PTY sessions,
 //! policy enforcement, and read-only host inspection.
 
+#[cfg(any(target_os = "android", all(test, unix)))]
+mod android_file_backend;
 pub mod binary;
 pub mod caller_scope;
 pub mod checkpoint;
@@ -14,6 +16,7 @@ pub mod documents;
 pub mod effect_owner_fence;
 pub mod effective_config;
 pub mod execution;
+mod file_lock;
 pub mod health;
 pub(crate) mod hia_native_read_release;
 pub(crate) mod hia_native_read_sources;

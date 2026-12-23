@@ -120,7 +120,7 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`82624c4070a947982595e49b49d1a428675f6dd0`](https://github.com/TrillionniumFoundation/Hepta/commit/82624c4070a947982595e49b49d1a428675f6dd0).
+[`cd85c33a962808363a094ab2e7e6b353e2db8b6d`](https://github.com/TrillionniumFoundation/Hepta/commit/cd85c33a962808363a094ab2e7e6b353e2db8b6d).
 Runtime embeds its exact 451,842-byte default catalog:
 `6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b`.
 This is the catalog's source identity, not an installed Worker identity or a
@@ -1258,19 +1258,28 @@ observer. Every original catalog, source, owner, recovery and refusal check
 remains in that chain. Its record identifies both the dispatcher commit and
 the different Runtime commit actually built and invoked.
 
-The current default Core 82624c4070a947982595e49b49d1a428675f6dd0 has no
-generational Worker CLI profile or M3 generation installation tools. Its
-default catalog is 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
-The independent cc9 catalog remains
-28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f.
-Retaining the explicit Runtime M3 selector does not make that route available
-under the current Core. The effective configuration reports the same closed
-module-profile support registry used by request admission: M3 is unavailable
-because the current Core generational producer is missing. Configuration and
-request preparation refuse that selection before target or path observation.
-The registry records source support only, with no installation or target probe.
-A missing or mismatched selection must refuse; an old
-catalog's retained-owner view cannot admit a new M3 request. Integrating M3
-into the current Core/Runtime product pair remains an unqualified separate
-task requiring new matching source, installation and MCP evidence.
+The current source pair selects Core cd85c33a962808363a094ab2e7e6b353e2db8b6d
+and catalog 6762588b7fc910a444726ec6fe83855372ae4983ab1ddc14f53d67791d91af7b.
+The complete original Core language registry is retained in
+src/mcp/hia_core_language_registry.json. Its module_build_profiles declaration
+drives the five current module source capabilities reported by effective_config
+and checked at fresh administrator selection. scripts/sync_hia_module_sources.py
+checks the full immutable Core checkout, both source-pair declarations, the
+original registry bytes, and the complete Runtime selector domain before copying
+that document. A missing, altered or mismatched projection fails closed.
+
+All five selectors remain explicit development profiles. Source availability
+does not verify an installed compiler, probe a target, qualify a release, or
+grant execution authority. Original operator mode, manifest pins, immutable
+paths, internal-helper bindings and object-only effect refusals still apply.
+The C703 build contract continues to refuse these current v9 selections.
+Retained owner observation keeps its original catalogue and source bindings;
+a retained view cannot introduce a new module selection.
+
+The independent cc9 and d0be workflows retain their original source pairs and
+receipts. They do not qualify this new b90 pair. The current-module workflow
+must produce new matching generation, installation, Worker and MCP evidence.
+Likewise the explicit NativeRead installation and evidence domain for business
+Core826 remains a retained source domain. Pairing this Runtime with b90 does not
+relabel that installation or its helper-author/seed provenance as b90.
 

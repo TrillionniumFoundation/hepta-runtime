@@ -1,4 +1,4 @@
-name: HIA current v9 module and native Core
+name: HIA current v9 module, native Core, M3 and private JSON
 
 on:
   push:
@@ -18,6 +18,8 @@ on:
       - 'scripts/test_hia_source_pair.py'
       - 'scripts/hia_current_module_core_ci.py'
       - 'scripts/test_hia_current_module_core_ci.py'
+      - 'scripts/hia_current_module_json_ci.py'
+      - 'scripts/test_hia_current_module_json_ci.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_existing_dev_ssh.py'
@@ -36,7 +38,7 @@ env:
 
 jobs:
   current-module-core:
-    name: Exact source pair and both module compiler MCP profiles
+    name: Exact source pair and five module compiler MCP profiles
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -348,6 +350,435 @@ jobs:
             --output "$RUNNER_TEMP/hia-current-module-core/module-mcp" \
             2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/module-mcp.log"
 
+      - name: Check the original M3 lineage, installation and observer controls
+        id: generation_controls
+        if: ${{ !cancelled() && steps.module_pin.outcome == 'success' }}
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/run_hia_unittest_gate.py \
+            tests.test_hia_module_compiler_v9_generations \
+            tests.test_hia_module_compiler_v9_generation_installation \
+            tests.test_hia_module_mcp_generational \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation-controls.log"
+
+      - name: Execute all original 19 generation stages and 175 native calls
+        id: generation_run
+        if: ${{ !cancelled() && steps.generation_controls.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M0_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/run.py \
+            --baseline-root "$GITHUB_WORKSPACE/hia-source" --expected-baseline-head "$SOURCE_COMMIT" \
+            --module-manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$M0_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-run" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation-run.log"
+
+      - name: Bind the actual complete generation records to this fresh M0
+        id: generation_pin
+        if: ${{ !cancelled() && steps.generation_run.outcome == 'success' }}
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py generation-inputs \
+            --root "$RUNNER_TEMP/hia-current-module-core/generation-run" \
+            --module-manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --hepta-root "$GITHUB_WORKSPACE/hia-source" --expected-head "$SOURCE_COMMIT" \
+            --expected-tree "$(git -C hia-source rev-parse 'HEAD^{tree}')" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-input-selection.json"
+
+      - name: Require actual 16-call interrupted installation and refusal to publish
+        id: generation_interrupt
+        if: ${{ !cancelled() && steps.generation_pin.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M0_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+          GENERATION_INPUTS_SHA256: ${{ steps.generation_pin.outputs.generation_inputs_sha256 }}
+          GENERATION_RESULT_SHA256: ${{ steps.generation_pin.outputs.generation_result_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/build_installation.py \
+            --generation-root "$RUNNER_TEMP/hia-current-module-core/generation-run" \
+            --expected-generation-inputs-sha256 "$GENERATION_INPUTS_SHA256" \
+            --expected-generation-result-sha256 "$GENERATION_RESULT_SHA256" \
+            --module-manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$M0_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-interruption" --interrupt-after-native \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation-interruption.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          test "${statuses[1]}" -eq 0
+          python -I -B "$GITHUB_WORKSPACE/scripts/hia_current_module_core_ci.py" generation-interruption \
+            --root "$RUNNER_TEMP/hia-current-module-core/generation-interruption" \
+            --generation-selection "$RUNNER_TEMP/hia-current-module-core/generation-input-selection.json" \
+            --observed-exit-code "${statuses[0]}" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-interruption-selection.json"
+
+      - name: Recover with 16 new native calls and atomically publish M3 in a fresh directory
+        id: generation_build
+        if: ${{ !cancelled() && steps.generation_interrupt.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M0_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+          GENERATION_INPUTS_SHA256: ${{ steps.generation_pin.outputs.generation_inputs_sha256 }}
+          GENERATION_RESULT_SHA256: ${{ steps.generation_pin.outputs.generation_result_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -e "$RUNNER_TEMP/hia-current-module-core/generation-build"
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/build_installation.py \
+            --generation-root "$RUNNER_TEMP/hia-current-module-core/generation-run" \
+            --expected-generation-inputs-sha256 "$GENERATION_INPUTS_SHA256" \
+            --expected-generation-result-sha256 "$GENERATION_RESULT_SHA256" \
+            --module-manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$M0_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-build" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation-build.log"
+
+      - name: Pin M3 only after the exact interruption and recovery consumers pass
+        id: generation_manifest
+        if: ${{ !cancelled() && steps.generation_build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py manifest --kind generation \
+            --path "$RUNNER_TEMP/hia-current-module-core/generation-build/installation-files/module-generation-manifest.json" \
+            --build-report "$RUNNER_TEMP/hia-current-module-core/generation-build/installation-result.json" \
+            --generation-selection "$RUNNER_TEMP/hia-current-module-core/generation-input-selection.json" \
+            --interruption-selection "$RUNNER_TEMP/hia-current-module-core/generation-interruption-selection.json" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-manifest-selection.json"
+
+      - name: Qualify the installed M3 ordinary Worker on both complete subjects
+        id: generation_worker
+        if: ${{ !cancelled() && steps.generation_manifest.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          M3_SHA256: ${{ steps.generation_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -B experiments/hia_compiler_modules_v9_generations/run_worker_qualification.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation-build/installation-files/module-generation-manifest.json" \
+            --manifest-sha256 "$M3_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/generation-worker" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation-worker.log"
+
+      - name: Derive M3 object pins from its actual ordinary Worker receipts
+        id: generation_objects
+        if: ${{ !cancelled() && steps.generation_worker.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py objects --kind generation \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation-build/installation-files/module-generation-manifest.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-module-core/generation-worker" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-object-selection.json"
+
+      - name: Qualify the actual M3 objects over the original Rust MCP and SSH observer
+        id: generation_mcp
+        if: ${{ !cancelled() && steps.generation_objects.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_SHA256: ${{ steps.generation_manifest.outputs.manifest_sha256 }}
+          WORD_SHA256: ${{ steps.generation_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.generation_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.generation_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.generation_objects.outputs.complete_object_bytes }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+            --worker-profile module-built-classic-v9-generational-object-development-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation-build/installation-files/module-generation-manifest.json" \
+            --expected-manifest-sha256 "$M3_SHA256" \
+            --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
+            --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation-mcp.log"
+
+      - name: Check the independent M3 native Core source contracts
+        id: generation_core_source_controls
+        if: ${{ !cancelled() && steps.generation_worker.outcome == 'success' }}
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/run_hia_unittest_gate.py \
+            tests.test_hia_module_compiler_v9_generation_core \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core-source-controls.log"
+
+      - name: Require a real M3 Core compile interruption without publishing a composition
+        id: generation_core_interrupt
+        if: ${{ !cancelled() && steps.generation_core_source_controls.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_SHA256: ${{ steps.generation_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/build_core_profile.py \
+            --module-manifest "$RUNNER_TEMP/hia-current-module-core/generation-build/installation-files/module-generation-manifest.json" \
+            --module-manifest-sha256 "$M3_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core-interruption" --interrupt-after-native \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core-interruption.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          test "${statuses[1]}" -eq 0
+          python -I -B "$GITHUB_WORKSPACE/scripts/hia_current_module_core_ci.py" generation-core-interruption \
+            --root "$RUNNER_TEMP/hia-current-module-core/generation_core-interruption" \
+            --generation-manifest-selection "$RUNNER_TEMP/hia-current-module-core/generation-manifest-selection.json" \
+            --observed-exit-code "${statuses[0]}" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core-interruption-selection.json"
+
+      - name: Recover with a new M3 Core invocation and atomically publish the fourth composition
+        id: generation_core_build
+        if: ${{ !cancelled() && steps.generation_core_interrupt.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_SHA256: ${{ steps.generation_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -e "$RUNNER_TEMP/hia-current-module-core/generation_core-build"
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/build_core_profile.py \
+            --module-manifest "$RUNNER_TEMP/hia-current-module-core/generation-build/installation-files/module-generation-manifest.json" \
+            --module-manifest-sha256 "$M3_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core-build" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core-build.log"
+
+      - name: Bind the recovered Core composition to this original M3 and interruption
+        id: generation_core_manifest
+        if: ${{ !cancelled() && steps.generation_core_build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py manifest --kind generation_core \
+            --path "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-files/module-generation-core-manifest.json" \
+            --build-report "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-result.json" \
+            --generation-manifest-selection "$RUNNER_TEMP/hia-current-module-core/generation-manifest-selection.json" \
+            --interruption-selection "$RUNNER_TEMP/hia-current-module-core/generation_core-interruption-selection.json" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core-manifest-selection.json"
+
+      - name: Exercise actual M3-produced Core admission and composition refusals
+        id: generation_core_controls
+        if: ${{ !cancelled() && steps.generation_core_manifest.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_CORE_SHA256: ${{ steps.generation_core_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/run_core_controls.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-files/module-generation-core-manifest.json" \
+            --manifest-sha256 "$M3_CORE_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core-controls" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core-controls.log"
+
+      - name: Qualify the M3 native-Core ordinary Worker on both complete subjects
+        id: generation_core_worker
+        if: ${{ !cancelled() && steps.generation_core_controls.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          M3_CORE_SHA256: ${{ steps.generation_core_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -B experiments/hia_compiler_modules_v9_generations/run_core_worker_qualification.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-files/module-generation-core-manifest.json" \
+            --manifest-sha256 "$M3_CORE_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/generation_core-worker" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core-worker.log"
+
+      - name: Derive both fourth-profile objects from its actual Worker receipts
+        id: generation_core_objects
+        if: ${{ !cancelled() && steps.generation_core_worker.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py objects --kind generation_core \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-files/module-generation-core-manifest.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-module-core/generation_core-worker" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core-object-selection.json"
+
+      - name: Qualify the fourth composition through the original Rust MCP and SSH observer
+        id: generation_core_mcp
+        if: ${{ !cancelled() && steps.generation_core_objects.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_CORE_SHA256: ${{ steps.generation_core_manifest.outputs.manifest_sha256 }}
+          WORD_SHA256: ${{ steps.generation_core_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.generation_core_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.generation_core_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.generation_core_objects.outputs.complete_object_bytes }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+            --worker-profile module-built-classic-v9-generational-native-core-object-development-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-files/module-generation-core-manifest.json" \
+            --expected-manifest-sha256 "$M3_CORE_SHA256" \
+            --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
+            --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core-mcp.log"
+
+      - name: Check the independent M3 private JSON and Core source contracts
+        id: generation_core_json_source_controls
+        if: ${{ !cancelled() && steps.generation_core_worker.outcome == 'success' }}
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B "$GITHUB_WORKSPACE/scripts/test_hia_current_module_json_ci.py" -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-ci-controls.log"
+          python -I -B tools/run_hia_unittest_gate.py \
+            tests.test_hia_module_compiler_v9_generation_json \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-source-controls.log"
+
+      - name: Require two real M3 JSON owner calls and interruption before publication
+        id: generation_core_json_interrupt
+        if: ${{ !cancelled() && steps.generation_core_json_source_controls.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_CORE_SHA256: ${{ steps.generation_core_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/build_json_core_profile.py \
+            --core-manifest "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-files/module-generation-core-manifest.json" \
+            --core-manifest-sha256 "$M3_CORE_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-interruption" --interrupt-after-native \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-interruption.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          test "${statuses[1]}" -eq 0
+          python -I -B "$GITHUB_WORKSPACE/scripts/hia_current_module_json_ci.py" interruption \
+            --root "$RUNNER_TEMP/hia-current-module-core/generation_core_json-interruption" \
+            --core-manifest-selection "$RUNNER_TEMP/hia-current-module-core/generation_core-manifest-selection.json" \
+            --observed-exit-code "${statuses[0]}" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-interruption-selection.json"
+
+      - name: Recover with two fresh JSON owner calls and publish the fifth composition
+        id: generation_core_json_build
+        if: ${{ !cancelled() && steps.generation_core_json_interrupt.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_CORE_SHA256: ${{ steps.generation_core_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          test ! -e "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build"
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/build_json_core_profile.py \
+            --core-manifest "$RUNNER_TEMP/hia-current-module-core/generation_core-build/installation-files/module-generation-core-manifest.json" \
+            --core-manifest-sha256 "$M3_CORE_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build.log"
+
+      - name: Bind both JSON owners to the original M3 Core and interrupted construction
+        id: generation_core_json_manifest
+        if: ${{ !cancelled() && steps.generation_core_json_build.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_json_ci.py manifest \
+            --path "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build/installation-files/module-generation-json-core-manifest.json" \
+            --build-report "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build/installation-result.json" \
+            --core-manifest-selection "$RUNNER_TEMP/hia-current-module-core/generation_core-manifest-selection.json" \
+            --interruption-selection "$RUNNER_TEMP/hia-current-module-core/generation_core_json-interruption-selection.json" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-manifest-selection.json"
+
+      - name: Exercise actual private JSON intake and all original owner refusal controls
+        id: generation_core_json_controls
+        if: ${{ !cancelled() && steps.generation_core_json_manifest.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_JSON_SHA256: ${{ steps.generation_core_json_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_modules_v9_generations/run_json_core_controls.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build/installation-files/module-generation-json-core-manifest.json" \
+            --manifest-sha256 "$M3_JSON_SHA256" --expected-head "$SOURCE_COMMIT" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-controls" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-controls.log"
+
+      - name: Qualify the three-owner ordinary Worker on both complete subjects
+        id: generation_core_json_worker
+        if: ${{ !cancelled() && steps.generation_core_json_controls.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          M3_JSON_SHA256: ${{ steps.generation_core_json_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -B experiments/hia_compiler_modules_v9_generations/run_json_core_worker_qualification.py \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build/installation-files/module-generation-json-core-manifest.json" \
+            --manifest-sha256 "$M3_JSON_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-worker" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-worker.log"
+
+      - name: Derive fifth-profile objects and three-owner pins from actual Worker receipts
+        id: generation_core_json_objects
+        if: ${{ !cancelled() && steps.generation_core_json_worker.outcome == 'success' }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_json_ci.py objects \
+            --manifest-selection "$RUNNER_TEMP/hia-current-module-core/generation_core_json-manifest-selection.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-module-core/generation_core_json-worker" \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-object-selection.json"
+
+      - name: Qualify the fifth composition through actual Rust MCP and SSH
+        id: generation_core_json_mcp
+        if: ${{ !cancelled() && steps.generation_core_json_objects.outcome == 'success' }}
+        working-directory: hia-source
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+          M3_JSON_SHA256: ${{ steps.generation_core_json_manifest.outputs.manifest_sha256 }}
+          WORD_SHA256: ${{ steps.generation_core_json_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.generation_core_json_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.generation_core_json_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.generation_core_json_objects.outputs.complete_object_bytes }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+            --worker-profile module-built-classic-v9-generational-native-json-core-object-development-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$HEPTA_SOURCE_SHA" \
+            --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build/installation-files/module-generation-json-core-manifest.json" \
+            --expected-manifest-sha256 "$M3_JSON_SHA256" \
+            --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
+            --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-mcp.log"
+
       - name: Preserve all stage outcomes and require the complete original chain
         if: always()
         env:
@@ -376,6 +807,97 @@ jobs:
           PY
           fi
 
+      - name: Preserve the independent M3 outcome without inheriting M0 or Core qualification
+        if: always()
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-current-module-core"
+          if test -f scripts/hia_current_module_core_ci.py; then
+            python3 -I -B scripts/hia_current_module_core_ci.py generation-outcomes \
+              --generation-mcp-report "$RUNNER_TEMP/hia-current-module-core/generation-mcp/report.json" \
+              --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
+              --output "$RUNNER_TEMP/hia-current-module-core/generation-stage-outcomes.json"
+          else
+            python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          record = {"status": "HOLD", "runtime_mcp_qualified": False, "kind": "generation",
+                    "reason": "Runtime checkout did not provide the generation stage consumer",
+                    "steps": json.loads(os.environ["HIA_CI_STEPS_JSON"])}
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-module-core/generation-stage-outcomes.json"
+          path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+          raise SystemExit(1)
+          PY
+          fi
+
+      - name: Preserve the independent fourth outcome without inheriting another MCP result
+        if: always()
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-current-module-core"
+          if test -f scripts/hia_current_module_core_ci.py; then
+            python3 -I -B scripts/hia_current_module_core_ci.py generation-core-outcomes \
+              --generation-core-mcp-report "$RUNNER_TEMP/hia-current-module-core/generation_core-mcp/report.json" \
+              --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
+              --output "$RUNNER_TEMP/hia-current-module-core/generation_core-stage-outcomes.json"
+          else
+            python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          record = {"status": "HOLD", "runtime_mcp_qualified": False, "kind": "generation_core",
+                    "reason": "Runtime checkout did not provide the fourth stage consumer",
+                    "steps": json.loads(os.environ["HIA_CI_STEPS_JSON"])}
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-module-core/generation_core-stage-outcomes.json"
+          path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+          raise SystemExit(1)
+          PY
+          fi
+
+      - name: Preserve the fifth outcome with its exact objects and three-owner identity
+        if: always()
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-current-module-core"
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-module-core/generation_core_json-steps.json"
+          with path.open("x") as stream:
+              json.dump(json.loads(os.environ["HIA_CI_STEPS_JSON"]), stream, sort_keys=True)
+              stream.write("\n")
+          PY
+          if test -f scripts/hia_current_module_json_ci.py; then
+            python3 -I -B scripts/hia_current_module_json_ci.py outcomes \
+              --steps-json "$RUNNER_TEMP/hia-current-module-core/generation_core_json-steps.json" \
+              --mcp-report "$RUNNER_TEMP/hia-current-module-core/generation_core_json-mcp/report.json" \
+              --object-selection "$RUNNER_TEMP/hia-current-module-core/generation_core_json-object-selection.json" \
+              --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
+              --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-stage-outcomes.json"
+          else
+            python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          record = {"status": "HOLD", "runtime_mcp_qualified": False, "kind": "generation_core_json",
+                    "reason": "Runtime checkout did not provide the fifth stage consumer",
+                    "steps": json.loads(os.environ["HIA_CI_STEPS_JSON"])}
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-module-core/generation_core_json-stage-outcomes.json"
+          path.write_text(json.dumps(record, indent=2, sort_keys=True) + "\n")
+          raise SystemExit(1)
+          PY
+          fi
+
       - name: Retain original reports, owner streams and object artifacts
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -396,6 +918,21 @@ jobs:
             ${{ runner.temp }}/hia-current-module-core/core-worker/
             ${{ runner.temp }}/hia-current-module-core/core-mcp/
             ${{ runner.temp }}/hia-current-module-core/module-mcp/
+            ${{ runner.temp }}/hia-current-module-core/generation-run/
+            ${{ runner.temp }}/hia-current-module-core/generation-interruption/
+            ${{ runner.temp }}/hia-current-module-core/generation-build/
+            ${{ runner.temp }}/hia-current-module-core/generation-worker/
+            ${{ runner.temp }}/hia-current-module-core/generation-mcp/
+            ${{ runner.temp }}/hia-current-module-core/generation_core-interruption/
+            ${{ runner.temp }}/hia-current-module-core/generation_core-build/
+            ${{ runner.temp }}/hia-current-module-core/generation_core-controls/
+            ${{ runner.temp }}/hia-current-module-core/generation_core-worker/
+            ${{ runner.temp }}/hia-current-module-core/generation_core-mcp/
+            ${{ runner.temp }}/hia-current-module-core/generation_core_json-interruption/
+            ${{ runner.temp }}/hia-current-module-core/generation_core_json-build/
+            ${{ runner.temp }}/hia-current-module-core/generation_core_json-controls/
+            ${{ runner.temp }}/hia-current-module-core/generation_core_json-worker/
+            ${{ runner.temp }}/hia-current-module-core/generation_core_json-mcp/
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

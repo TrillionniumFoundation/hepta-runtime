@@ -133,3 +133,9 @@ request identity. Packaging-only manifest edits can therefore change journal
 selection after rebuilding. The repository cleanup preserves `Cargo.toml` and
 `Cargo.lock` byte-for-byte; future packaging changes need their own identity
 compatibility assessment.
+
+## Standalone manifest-v2 compatibility
+
+The independent `scripts/build_private_release.py` entry remains available for a clean, pinned Runtime checkout and already-built default Linux binaries. It uses the closed `deploy/release_package_v2.py` manifest-v2 consumer. Its source, Cargo.lock, version, binary and complete member records are declarations and byte checks; they do not substitute for the six formal profiles, fresh cold replay or actual MCP qualification required by `release.yml`.
+
+The public `deploy/release_package.py` operator intake selects exactly the caller-pinned manifest schema. A malformed v3 package cannot fall back to v2. Both domains retain explicit digest selection, original install/upgrade authority, no-Git package intake and captured Client source loading. The v3 workflow and its complete original limits remain the release qualification route.

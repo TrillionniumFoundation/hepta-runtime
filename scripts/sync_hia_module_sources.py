@@ -1,0 +1,225 @@
+#!/usr/bin/env python3
+# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+"""Copy the selected Core's complete source registry without executing Core.
+
+The original full-source inspector verifies the immutable checkout. Declarations
+never grant installed identity, target observations or execution qualification.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from source_byte_boundary import read_indexed_file
+from sync_hia_catalog import (
+    _git, _git_bytes, _invalid_constant, _replace_if_different,
+    _unique_object, check_source_revision,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_REGISTRY = Path("docs/HIA_LANGUAGE_REGISTRY.json")
+RUNTIME_REGISTRY = Path("src/mcp/hia_core_language_registry.json")
+PAIR = Path("config/hia-source-pair.json")
+RELEASE_PAIR = Path("deploy/contracts/hia-release-pair.json")
+PROVIDER = Path("src/mcp/hia_provider.rs")
+FALSE_ROWS = frozenset((
+    "default_selected", "execution_authority", "general_refinement_proved",
+    "installed_identity_verified", "target_probe_performed", "release_qualified",
+    "whole_worker_self_hosted",
+))
+TABLE_KEYS = frozenset((
+    "schema", "declaration_source", "worker_selector", "legacy_worker_profiles",
+    "ordinary_build_core_profiles", "registry_grants_admission",
+    "registry_grants_execution", "source_support_implies_installation_or_qualification",
+    "profiles",
+))
+ROW_KEYS = FALSE_ROWS | frozenset((
+    "profile", "key", "producer_module", "producer_class", "scope_function",
+    "worker_dispatch", "core_schemas", "target", "kinds", "codegen_kinds",
+    "available_in_current_source", "native_core_admission", "native_json_intake",
+    "requires_operator_manifest",
+))
+
+
+def value(raw):
+    return json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def hex_value(text, length):
+    return type(text) is str and re.fullmatch("[0-9a-f]{" + str(length) + "}", text) is not None
+
+
+def read_source(root, name):
+    return read_indexed_file(Path(root), str(name).encode("utf-8"))[0]
+
+
+def runtime_profiles(provider_raw):
+    text = provider_raw.decode("utf-8")
+    match = re.search(r"pub enum SelfhostModuleProfile \{(.*?)\n\}", text, re.S)
+    require(match is not None, "missing original Runtime module selector enum")
+    declarations = re.findall(
+        r'#\[serde\(\s*rename\s*=\s*"([^"]+)"\s*\)\]\s*([A-Za-z][A-Za-z0-9_]*)',
+        match.group(1))
+    require(declarations and len({wire for wire, _ in declarations}) == len(declarations)
+            and len({variant for _, variant in declarations}) == len(declarations),
+            "Runtime module selector declarations are not unique")
+    all_match = re.search(r"const ALL: \[Self; ([0-9]+)\] = \[(.*?)\];", text, re.S)
+    require(all_match is not None, "missing original Runtime module selector enumeration")
+    members = re.findall(r"Self::([A-Za-z][A-Za-z0-9_]*)", all_match.group(2))
+    require(members == [variant for _, variant in declarations]
+            and int(all_match.group(1)) == len(declarations),
+            "Runtime module selector enum and ALL differ")
+    return [wire for wire, _ in declarations]
+
+def validate_registry(raw, pair, release, profiles):
+    require(type(pair) is dict and pair.get("schema") == "hepta.runtime.source-pair.v1"
+            and pair.get("hepta_repository") == "TrillionniumFoundation/Hepta"
+            and hex_value(pair.get("hepta_source_sha"), 40)
+            and hex_value(pair.get("language_registry_sha256"), 64)
+            and pair.get("production_activated") is False,
+            "invalid module source-pair identity or scope")
+    core = release.get("core") if type(release) is dict else None
+    require(type(release) is dict and release.get("schema") == "hepta.runtime.release-pair.v1"
+            and release.get("profile") == "linux-x86_64-core-runtime.v1"
+            and type(core) is dict and set(core) == {"repository", "commit", "tree"}
+            and core["repository"] == pair["hepta_repository"]
+            and core["commit"] == pair["hepta_source_sha"]
+            and hex_value(core["tree"], 40)
+            and release.get("runtime") == {
+                "repository": "TrillionniumFoundation/hepta-runtime", "revision": "workflow-source"},
+            "module declaration and release select different sources")
+    require(hashlib.sha256(raw).hexdigest() == pair["language_registry_sha256"],
+            "original Core registry bytes differ from the selected source pair")
+    registry = value(raw)
+    require(type(registry) is dict and registry.get("schema") == "hepta.hia.language-registry.v1",
+            "invalid complete Core language registry")
+    table = registry.get("module_build_profiles")
+    require(type(table) is dict and set(table) == TABLE_KEYS
+            and table["schema"] == "hepta.hia.module-build-profiles.v1"
+            and table["declaration_source"] == "hepta.hia_current_module_sources"
+            and table["worker_selector"] == "--selfhost-module-profile"
+            and table["legacy_worker_profiles"] == ["module-built-classic-object-development-v1"]
+            and all(table[name] is False for name in (
+                "ordinary_build_core_profiles", "registry_grants_admission",
+                "registry_grants_execution", "source_support_implies_installation_or_qualification")),
+            "module declaration schema or authority differs")
+    rows = table["profiles"]
+    require(type(rows) is list and len(rows) == len(profiles),
+            "module source and Runtime selector domains differ")
+    producers = [set(), set(), set()]
+    result = []
+    for wire, row in zip(profiles, rows):
+        core = "-native-core-" in wire or "-native-json-core-" in wire
+        native_json = "-native-json-core-" in wire
+        require(type(row) is dict and set(row) == ROW_KEYS
+                and row["profile"] == wire
+                and "module-built-" + str(row["key"]) + "-object-development-v1" == wire
+                and row["native_core_admission"] is core
+                and row["native_json_intake"] is native_json
+                and row["worker_dispatch"] == ("paired-native-core" if core else "ordinary")
+                and row["core_schemas"] == ["hepta.hia.program.v8", "hepta.hia.program.v9"]
+                and row["target"] == "x86_64-unknown-linux-gnu"
+                and row["kinds"] == ["object"] and row["codegen_kinds"] == ["canonical"]
+                and row["requires_operator_manifest"] is True
+                and type(row["available_in_current_source"]) is bool,
+                "module selector does not match its original declaration")
+        require(all(row[name] is False for name in FALSE_ROWS),
+                "source declaration cannot grant installation or execution qualification")
+        for name, seen in zip(("producer_module", "producer_class", "scope_function"), producers):
+            member = row[name]
+            require(type(member) is str
+                    and re.fullmatch(r"[A-Za-z_][A-Za-z_0-9]*", member) is not None
+                    and member not in seen, "invalid or duplicate module producer declaration")
+            seen.add(member)
+        result.append({"profile": wire, "available_in_current_source_pair":
+                       row["available_in_current_source"], "installed_identity_verified": False,
+                       "target_probe_performed": False})
+    return result
+
+def projection_inputs(runtime_root):
+    root = Path(runtime_root)
+    raw = {name: read_source(root, name) for name in (PAIR, RELEASE_PAIR, PROVIDER)}
+    pair, release = value(raw[PAIR]), value(raw[RELEASE_PAIR])
+    return raw, pair, release, runtime_profiles(raw[PROVIDER])
+
+
+def check_projection(runtime_root=ROOT, *, expected_registry=None):
+    root = Path(runtime_root)
+    original, pair, release, profiles = projection_inputs(root)
+    raw = read_source(root, RUNTIME_REGISTRY)
+    if expected_registry is not None:
+        require(raw == expected_registry, "Runtime projection differs from the complete Core registry")
+    available = validate_registry(raw, pair, release, profiles)
+    require(all(read_source(root, name) == data for name, data in original.items())
+            and read_source(root, RUNTIME_REGISTRY) == raw,
+            "module source projection changed during observation")
+    return {"schema": "hepta.runtime.module-source-projection.v1",
+            "registry_sha256": hashlib.sha256(raw).hexdigest(),
+            "registry_bytes": len(raw), "core": release["core"], "profiles": available,
+            "source_support_only": True, "native_or_mcp_qualified": False,
+            "production_activated": False}
+
+
+def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, write=False):
+    root = Path(runtime_root)
+    if hepta_root is None:
+        require(not write and expected_hepta_sha is None,
+                "--hepta-root is required for --write or --expected-hepta-sha")
+        return {**check_projection(root), "mode": "check", "cross_repository_checked": False,
+                "source_bytes_checked": False, "changed": []}
+    core_root = Path(hepta_root)
+    original, pair, release, profiles = projection_inputs(root)
+    selected = pair.get("hepta_source_sha") if type(pair) is dict else None
+    require(expected_hepta_sha is None or expected_hepta_sha == selected,
+            "explicit Core revision differs from the selected source pair")
+    check_source_revision(core_root, selected)
+    raw, mode = read_indexed_file(core_root, SOURCE_REGISTRY.as_posix().encode("utf-8"))
+    require(not mode & 0o111, "Core language registry has an executable mode")
+    require(raw == _git_bytes(core_root, "show", selected + ":" + SOURCE_REGISTRY.as_posix()),
+            "Core registry differs from its immutable Git source")
+    validate_registry(raw, pair, release, profiles)
+    require(_git(core_root, "rev-parse", "HEAD^{tree}") == release["core"]["tree"],
+            "Core source tree differs from release pairing")
+    changed = []
+    if write and _replace_if_different(root / RUNTIME_REGISTRY, raw):
+        changed.append(RUNTIME_REGISTRY.as_posix())
+    result = check_projection(root, expected_registry=raw)
+    require(all(read_source(root, name) == data for name, data in original.items())
+            and read_indexed_file(core_root, SOURCE_REGISTRY.as_posix().encode("utf-8")) == (raw, mode),
+            "source registry or pairing changed during projection")
+    check_source_revision(core_root, selected)
+    return {**result, "mode": "write" if write else "check",
+            "cross_repository_checked": True, "source_bytes_checked": True, "changed": changed}
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    action = parser.add_mutually_exclusive_group(required=True)
+    action.add_argument("--write", action="store_true")
+    action.add_argument("--check", action="store_true")
+    parser.add_argument("--hepta-root", type=Path)
+    parser.add_argument("--expected-hepta-sha")
+    args = parser.parse_args(argv)
+    try:
+        result = synchronize(hepta_root=args.hepta_root, expected_hepta_sha=args.expected_hepta_sha,
+                             write=args.write)
+    except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
+        print("HIA module source projection refused: " + str(error), file=sys.stderr)
+        return 1
+    print(json.dumps(result, sort_keys=True))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -31,12 +31,14 @@ SOURCE_PAYLOAD = (
     "config/hia-source-pair.json",
     "config/hia-worker.example.json",
     "src/mcp/hia_tool_catalog.json",
+    "src/mcp/hia_core_language_registry.json",
     "src/mcp/hia_tool_catalog_c703_native_v1.json",
     "tests/runtime_http_acceptance.py",
     "docs/PRIVATE_RELEASE_INSTALLATION.md",
 )
 SOURCE_REQUIRED = frozenset(SOURCE_PAYLOAD) | {
     "deploy/release_package.py",
+    "deploy/release_package_v2.py",
     "deploy/install-operator-user.py",
     "deploy/upgrade-operator-user.py",
     "deploy/hia_mcp_catalog.py",
@@ -335,6 +337,9 @@ def check_pair(root, pair, retained, files, sources):
                         ("language_registry_sha256", "HIA_LANGUAGE_REGISTRY.json")):
         require(files["core/source/docs/" + name]["sha256"] == pair[field],
                 "selected source-pair document differs: " + name)
+    require(row_pin(files["core/source/docs/HIA_LANGUAGE_REGISTRY.json"])
+            == pin(retained["src/mcp/hia_core_language_registry.json"]),
+            "Runtime module registry projection differs from complete Core source")
     identities = pair["default_worker_installation"]
     require(type(identities) is dict and set(identities) == {
                 "worker_sha256", "backend_sha256", "catalog_sha256"}
@@ -473,7 +478,7 @@ def check_source_binding(root, manifest, retained, observed):
             "unsupported original package scope")
     return pair
 
-def verify_release(root, manifest_path, expected_manifest_sha256, binary):
+def _verify_v3_release(root, manifest_path, expected_manifest_sha256, binary):
     """Admit caller-selected v3 bytes; never infer execution or host authority."""
     require(os.name == "posix" and all(hasattr(os, flag) for flag in
             ("O_NOFOLLOW", "O_DIRECTORY", "O_NONBLOCK", "O_CLOEXEC")),
@@ -509,6 +514,7 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
         "qualification/source-before.json", "qualification/build.json",
         "config/hia-source-pair.json", "config/hia-worker.example.json",
         "src/mcp/hia_tool_catalog.json", "src/mcp/hia_tool_catalog_c703_native_v1.json",
+        "src/mcp/hia_core_language_registry.json",
         "deploy/contracts/hia-release-pair.json",
         "deploy/contracts/hepta-hia-agent-native-v1.json",
         "deploy/contracts/hepta-hia-c703-native-v1.json",
@@ -584,7 +590,7 @@ def recheck_selection(selection):
     require(canonical(current) == canonical(selection), "selected release changed before final use")
 
 
-def load_http_client(root, selection=None):
+def _load_v3_http_client(root, selection=None):
     """Load the actual acceptance Client without accepting cached source."""
     root = Path(root)
     relative = "tests/runtime_http_acceptance.py"
@@ -596,6 +602,81 @@ def load_http_client(root, selection=None):
         require({key: record[key] for key in ("bytes", "sha256", "mode", "identity")}
                 == selection["http_client"], "selected HTTP client object changed")
     module = captured_module(root, "_selected_runtime_http_acceptance", relative, raw)
+    return module.Client
+
+
+
+STANDALONE_SCHEMA = "hepta-runtime-release-manifest-v2"
+
+
+def _standalone_action(action):
+    """Use the reviewed standalone consumer, with its separate closed scope."""
+    source = canonical_root(Path(__file__).absolute().parents[1])
+    snapshots = {}
+    modules = {}
+    for name, relative in (
+        ("mcp_tool_contract", "deploy/mcp_tool_contract.py"),
+        ("hia_mcp_catalog", "deploy/hia_mcp_catalog.py"),
+        ("release_package_v2", "deploy/release_package_v2.py"),
+    ):
+        pin, raw = read_member(source, relative, retain=True, limit=MAX_JSON_BYTES)
+        snapshots[relative] = (pin, raw)
+        modules[name] = captured_module(source, "_standalone_" + name, relative, raw,
+                                       dependencies=modules)
+    try:
+        return action(modules["release_package_v2"])
+    except ValueError as error:
+        raise ReleaseRefused(str(error)) from error
+    finally:
+        for relative, expected in snapshots.items():
+            require(read_member(source, relative, retain=True, limit=MAX_JSON_BYTES) == expected,
+                    "standalone consumer source changed: " + relative)
+
+
+def verify_release(root, manifest_path, expected_manifest_sha256, binary):
+    """Select an exact manifest domain; malformed v3 never falls back to v2."""
+    require(_hex(expected_manifest_sha256, 64), "an explicit manifest SHA-256 is required")
+    root = canonical_root(root)
+    require(Path(manifest_path).absolute() == root / "manifest.json",
+            "manifest must be the selected bundle manifest.json")
+    selected = read_member(root, "manifest.json", retain=True, limit=MAX_JSON_BYTES)
+    require(digest(selected[1]) == expected_manifest_sha256, "selected manifest digest differs")
+    header = json_value(selected[1])
+    require(type(header) is dict, "selected manifest must be an object")
+    if header.get("schema") == SCHEMA:
+        result = _verify_v3_release(root, manifest_path, expected_manifest_sha256, binary)
+    elif header.get("schema") == STANDALONE_SCHEMA:
+        result = _standalone_action(lambda module: module.verify_release(
+            root, manifest_path, expected_manifest_sha256, binary))
+    else:
+        raise ReleaseRefused("unsupported private release manifest domain")
+    require(read_member(root, "manifest.json", retain=True, limit=MAX_JSON_BYTES) == selected,
+            "selected manifest changed during domain admission")
+    return result
+
+
+def load_http_client(root, selection=None):
+    """Compile the selected Client bytes for either explicit package domain."""
+    if selection is None or selection.get("schema") == "hepta.runtime.selected-private-release.v2":
+        return _load_v3_http_client(root, selection)
+    require(selection.get("schema") == "hepta.runtime.selected-private-release.v1",
+            "unsupported selected release domain")
+    recheck_selection(selection)
+    root = canonical_root(root)
+    manifest_pin, manifest_raw = read_member(root, "manifest.json", retain=True, limit=MAX_JSON_BYTES)
+    require(digest(manifest_raw) == selection["manifest_sha256"], "standalone manifest changed")
+    manifest = json_value(manifest_raw)
+    require(manifest["schema"] == STANDALONE_SCHEMA, "standalone Client manifest domain differs")
+    relative = "tests/runtime_http_acceptance.py"
+    pin, raw = read_member(root, relative, retain=True, limit=MAX_JSON_BYTES)
+    require({key: pin[key] for key in ("bytes", "sha256", "mode")} == manifest["files"][relative],
+            "standalone Client bytes differ from the selected manifest")
+    module = captured_module(root, "_selected_standalone_http_acceptance", relative, raw)
+    require(read_member(root, relative, retain=True, limit=MAX_JSON_BYTES) == (pin, raw),
+            "standalone Client changed during source load")
+    require(read_member(root, "manifest.json", retain=True, limit=MAX_JSON_BYTES) == (manifest_pin, manifest_raw),
+            "standalone manifest changed during Client load")
+    recheck_selection(selection)
     return module.Client
 
 

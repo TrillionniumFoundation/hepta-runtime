@@ -87,3 +87,7 @@ service installation remain false for this check.
 The first installer refuses every pre-existing unit/config/token name, including
 a dangling symlink. Its initial files are published atomically with create-only
 semantics; a name introduced after the initial check also causes refusal.
+
+## Standalone manifest-v2 compatibility
+
+The independent `scripts/build_private_release.py` builder retains its closed Linux manifest-v2 format. The same operator entry points accept this format only by its explicit manifest SHA and exact schema. The standalone manifest declares source/build metadata and verifies complete payload bytes; it does not contain or inherit the v3 formal, cold, language or MCP qualification. A v3 admission failure never selects the standalone consumer as a fallback. Newly built standalone packages include the versioned consumer and the original install/upgrade Python import closure, and can be consumed without a Git checkout.
