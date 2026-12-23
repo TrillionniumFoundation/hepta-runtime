@@ -33,6 +33,10 @@ mod inventory_cache;
 #[path = "jobs_inventory_source.rs"]
 mod inventory_source;
 
+#[cfg(unix)]
+#[path = "jobs_request_index.rs"]
+mod request_index;
+
 static JOB_SEQUENCE: AtomicU64 = AtomicU64::new(1);
 type StartIdentity = (String, Option<String>);
 type StartLockRegistry = Mutex<HashMap<StartIdentity, Weak<AsyncMutex<()>>>>;
@@ -377,6 +381,22 @@ fn with_registry_read<T>(gate: &RwLock<()>, read: impl FnOnce() -> Result<T>) ->
 
 fn save_record(record: &JobRecord) -> Result<()> {
 	save_record_with_registry_gate(record, &REGISTRY_ACCESS, || record_path(&record.id))
+}
+
+// Called only by the two original owned pending-publication closures.
+fn save_pending_with_request_index(record: &JobRecord) -> Result<()> {
+	save_record(record)?;
+	#[cfg(unix)]
+	if let Err(error) = request_index::retain_pending(record) {
+		// The original owner is already durable. Failed auxiliary retention must
+		// not turn that identity into a new start, a replacement, or a retry.
+		tracing::warn!(
+			job_id = %record.id,
+			error = %error,
+			"Original owner index unavailable; preserve the original request and job identity"
+		);
+	}
+	Ok(())
 }
 
 fn save_record_with_registry_gate(
@@ -1856,7 +1876,7 @@ async fn publish_pending_record(
 		prepared,
 		(guard.clone(), owner.clone()),
 		append_audit,
-		save_record,
+		save_pending_with_request_index,
 	)
 	.await
 }
@@ -1888,7 +1908,7 @@ async fn publish_pending_selected_record(
 			// fixed helper; its receipt can never authorize process launch.
 			persistence.persist_first_owner(&record.id)?;
 			persistence.bind_and_persist_native_lease(&record.id, &handle, &host)?;
-			save_record(record)
+			save_pending_with_request_index(record)
 		},
 	)
 	.await
@@ -4568,6 +4588,31 @@ pub async fn observe_request(params: ProcessStartParams) -> Result<Option<String
 		"job": existing,
 		"status": status,
 	}))?))
+}
+
+/// Bounded, positive-only lookup of an exactly retained original request.
+/// Missing retention never authorizes start, replay, repair, or retirement.
+pub async fn observe_indexed_request(params: ProcessStartParams) -> Result<String> {
+	#[cfg(unix)]
+	{
+		request_index::observe(params).await
+	}
+	#[cfg(not(unix))]
+	{
+		let _ = params;
+		Ok(serde_json::to_string(&json!({
+			"schema": "hepta.process-request-observation.v1",
+			"lookup_state": "UNKNOWN",
+			"reason": "original_request_index_unavailable_on_this_platform",
+			"observation_only": true,
+			"uniqueness_proven": false,
+			"launch_submitted_by_observer": false,
+			"replay_authorized": false,
+			"automatic_retry": false,
+			"owner": null,
+			"status": null
+		}))?)
+	}
 }
 
 /// Read the native lease for an original owner whose JobRecord is unavailable.
