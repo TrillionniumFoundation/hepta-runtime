@@ -508,6 +508,13 @@ class ColdNestedReportRetentionTests(unittest.TestCase):
         names={'runtime':{'scripts/hia_release_formal.py':formal,
                           'tests/hia_native_helper_mcp_integration.py':inspector},
                'hepta':{'docs/HIA_SELFHOST_LANGUAGE_COVERAGE.json':b'inert inventory'}}
+        # Only staging is exercised here; the original execution admissions stay
+        # explicit inert stubs. Include the actual new source import closure.
+        helper_path=ROOT/'deploy/release_package.py'
+        namespace={'__file__':str(helper_path),'__name__':'_fixture_operator_client'}
+        exec(compile(helper_path.read_bytes(),str(helper_path),'exec'),namespace)
+        for member in namespace['SOURCE_REQUIRED']:
+            names['runtime'][member]=(ROOT/member).read_bytes()
         for kind,root in (('runtime',runtime),('hepta',core)):
             rows=[]
             for name,data in names[kind].items():

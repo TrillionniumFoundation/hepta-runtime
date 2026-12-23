@@ -53,6 +53,7 @@ jobs:
         run: |
           set -euo pipefail
           python3 -I -B tests/test_hia_release_bundle.py -v
+          python3 -I -B tests/test_hia_operator_release_package.py -v
       - name: Install pinned Rust and isolated test runner
         run: |
           set -euo pipefail
@@ -292,6 +293,15 @@ jobs:
             --evidence "$RUNNER_TEMP/release-qualification" \
             --formal-dir "$RUNNER_TEMP/release-formal-evidence" \
             --output "$RUNNER_TEMP/hepta-core-runtime-release"
+      - name: Check actual extracted operator client and source pairing
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B scripts/hia_release_bundle.py smoke \
+            --runtime "$GITHUB_WORKSPACE" --expected-runtime "$GITHUB_SHA" \
+            --core "$GITHUB_WORKSPACE/hia-source" \
+            --release-dir "$RUNNER_TEMP/hepta-core-runtime-release" \
+            --output "$RUNNER_TEMP/release-qualification/operator-package-smoke"
       - name: Retain the source-bound private combined release
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
@@ -319,6 +329,9 @@ jobs:
             ${{ runner.temp }}/release-qualification/language.evidence/
             ${{ runner.temp }}/release-qualification/mcp.log
             ${{ runner.temp }}/release-qualification/mcp/
+            ${{ runner.temp }}/release-qualification/operator-package-smoke/REPORT.json
+            ${{ runner.temp }}/release-qualification/operator-package-smoke/*.stdout
+            ${{ runner.temp }}/release-qualification/operator-package-smoke/*.stderr
           if-no-files-found: warn
           include-hidden-files: true
           retention-days: 7
