@@ -16,7 +16,7 @@ fn connected_transport_refuses_source_outside_its_fixed_extent() {
 fn connected_transport_retains_the_complete_source_length_and_digest() {
 	let source = "value = 'hépta'\n# complete source tail\n";
 	let packed = launch_transport(source).expect("bounded transport");
-	assert!(packed.len() + 1 <= 131072);
+	assert!(packed.len() < 131072);
 	assert!(packed.contains(&format!(", {}, ", source.len())));
 	assert!(packed.contains(&digest(source)));
 	assert!(packed.starts_with(projection_literal("_HC_LAUNCH_DECODER").expect("fixed decoder")));
@@ -41,7 +41,7 @@ def compile(raw, filename, mode, *, dont_inherit, optimize):
     return builtins.compile("pass", filename, "exec", dont_inherit=True, optimize=0)
 "#;
 	let script = format!("{audit}{packed}");
-	assert!(script.len() + 1 <= 131072);
+	assert!(script.len() < 131072);
 	let mut child = Command::new("python3")
 		.args(["-I", "-S", "-B", "-c", &script])
 		.stdin(Stdio::null())
@@ -172,8 +172,8 @@ def compile(raw, filename, mode, *, dont_inherit, optimize):
 			packed
 		);
 		let script = format!("{audit}{wrapped}");
-		assert!(wrapped.len() + 1 <= 131072);
-		assert!(script.len() + 1 <= 131072);
+		assert!(wrapped.len() < 131072);
+		assert!(script.len() < 131072);
 		let expected = directory.path().join(format!("source-{index}.py"));
 		fs::write(&expected, complete.as_bytes()).expect("complete expected source");
 		let mut child = Command::new("python3")
