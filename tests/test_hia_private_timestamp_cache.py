@@ -1076,6 +1076,210 @@ print(json.dumps({"value": module.VALUE, "debug": module.DEBUG, "doc": module.__
         self.assertFalse(value["qualification_granted"])
 
 
+    def test_staging_scope_reuses_live_descriptor_with_all_fresh_read_checks(self):
+        output = self.output()
+        parent = prepare.DirectoryBinding(output)
+        self.addCleanup(parent.close)
+        deadline = prepare.Deadline()
+        raw = b"COMPLETE ORIGINAL CACHE BODY MUST BE RETAINED\n"
+        path = output / "original.pyc"
+        read, writes, synced = os.read, [], []
+        def observed_read(fd, size):
+            value = read(fd, size)
+            writes.append(value)
+            return value
+        real_sync = os.fsync
+        def sync(fd):
+            synced.append(fd)
+            return real_sync(fd)
+        with mock.patch.object(prepare.DirectoryBinding, "__init__", side_effect=AssertionError("unexpected directory reopen")), \
+                mock.patch.object(parent, "check", wraps=parent.check) as checks, \
+                mock.patch.object(prepare.os, "read", side_effect=observed_read), \
+                mock.patch.object(prepare.os, "fsync", side_effect=sync):
+            with prepare.retained_cache_parent(deadline, parent):
+                retained = prepare.retain_original_cache(path, raw, deadline)
+        self.assertEqual(checks.call_count, 4)
+        self.assertEqual(b"".join(writes), raw)
+        self.assertEqual(len(synced), 1)
+        self.assertEqual(path.read_bytes(), raw)
+        self.assertEqual(retained["sha256"], hashlib.sha256(raw).hexdigest())
+        self.assertEqual(retained["identity"], prepare.identity(path.stat()))
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444)
+        self.assertIsNone(deadline._retained_cache_parent)
+        self.assertIsNotNone(parent.fd)
+        self.assertEqual(prepare.identity(os.fstat(parent.fd)), parent.check())
+
+    def test_staging_scope_refuses_foreign_closed_nested_and_wrong_parent(self):
+        first, second = self.output(), self.output()
+        parent = prepare.DirectoryBinding(first)
+        closed = prepare.DirectoryBinding(second)
+        closed.close()
+        self.addCleanup(parent.close)
+        for selected in (closed, object()):
+            with self.subTest(selected=type(selected).__name__):
+                with self.assertRaisesRegex(ValueError, "requires a live directory binding"):
+                    with prepare.retained_cache_parent(prepare.Deadline(), selected):
+                        self.fail("invalid binding entered its scope")
+        with self.assertRaisesRegex(ValueError, "active or foreign"):
+            with prepare.retained_cache_parent(object(), parent):
+                self.fail("foreign deadline entered its scope")
+        deadline = prepare.Deadline()
+        with prepare.retained_cache_parent(deadline, parent):
+            with self.assertRaisesRegex(ValueError, "already active"):
+                with prepare.retained_cache_parent(deadline, parent):
+                    self.fail("nested binding entered its scope")
+            with mock.patch.object(prepare.os, "open") as opened:
+                with self.assertRaisesRegex(ValueError, "retained cache parent binding differs"):
+                    prepare.retain_original_cache(second / "wrong.pyc", b"UNCHANGED ORIGINAL BYTES", deadline)
+                opened.assert_not_called()
+            self.assertIs(deadline._retained_cache_parent, parent)
+        self.assertIsNone(deadline._retained_cache_parent)
+        self.assertIsNotNone(parent.fd)
+
+    def test_staging_scope_rejects_replaced_or_linked_directory_before_create(self):
+        for linked in (False, True):
+            directory = self.output()
+            moved = directory.with_name(directory.name + "-moved")
+            parent = prepare.DirectoryBinding(directory)
+            self.addCleanup(parent.close)
+            directory.rename(moved)
+            if linked:
+                directory.symlink_to(moved, target_is_directory=True)
+            else:
+                directory.mkdir(mode=0o700)
+            deadline = prepare.Deadline()
+            with self.subTest(linked=linked), prepare.retained_cache_parent(deadline, parent), \
+                    mock.patch.object(prepare.os, "open") as opened:
+                with self.assertRaisesRegex(ValueError, "directory object changed"):
+                    prepare.retain_original_cache(directory / "original.pyc", b"EXACT ORIGINAL BODY BYTES", deadline)
+                opened.assert_not_called()
+            self.assertFalse((moved / "original.pyc").exists())
+            self.assertIsNone(deadline._retained_cache_parent)
+            self.assertIsNotNone(parent.fd)
+
+    def test_staging_scope_readback_still_refuses_corrupt_bytes_or_replaced_directory(self):
+        for changed in ("bytes", "directory"):
+            directory = self.output()
+            parent = prepare.DirectoryBinding(directory)
+            self.addCleanup(parent.close)
+            deadline, raw = prepare.Deadline(), b"THE COMPLETE RETAINED ORIGINAL MUST MATCH\n"
+            path, moved = directory / "original.pyc", directory.with_name(directory.name + "-moved")
+            real_read, changes = os.read, []
+            def read(fd, size):
+                value = real_read(fd, size)
+                if value and not changes:
+                    changes.append(changed)
+                    if changed == "bytes":
+                        return b"!" + value[1:]
+                    directory.rename(moved)
+                    directory.mkdir(mode=0o700)
+                return value
+            message = "bytes or file identity changed" if changed == "bytes" else "directory object changed"
+            with self.subTest(changed=changed), mock.patch.object(prepare.os, "read", side_effect=read):
+                with self.assertRaisesRegex(ValueError, message):
+                    with prepare.retained_cache_parent(deadline, parent):
+                        prepare.retain_original_cache(path, raw, deadline)
+            retained = path if changed == "bytes" else moved / path.name
+            self.assertEqual(retained.read_bytes(), raw)
+            self.assertEqual(stat.S_IMODE(retained.stat().st_mode), 0o444)
+            self.assertEqual(changes, [changed])
+            self.assertIsNone(deadline._retained_cache_parent)
+            self.assertIsNotNone(parent.fd)
+
+    def test_staging_scope_later_failure_keeps_original_and_releases_only_the_scope(self):
+        output, raw = self.output(), b"FIRST ORIGINAL BODY MUST SURVIVE A LATER REFUSAL\n"
+        parent = prepare.DirectoryBinding(output)
+        self.addCleanup(parent.close)
+        deadline = prepare.Deadline()
+        path = output / "first.pyc"
+        with self.assertRaises(FileExistsError):
+            with prepare.retained_cache_parent(deadline, parent):
+                first = prepare.retain_original_cache(path, raw, deadline)
+                prepare.retain_original_cache(path, b"OTHER ORIGINAL MUST NOT REPLACE IT", deadline)
+        self.assertIsNone(deadline._retained_cache_parent)
+        self.assertIsNotNone(parent.fd)
+        self.assertEqual(path.read_bytes(), raw)
+        self.assertEqual(prepare.identity(path.stat()), first["identity"])
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444)
+        after = prepare.retain_original_cache(output / "after.pyc", raw, deadline)
+        self.assertEqual(after["sha256"], first["sha256"])
+        self.assertIsNotNone(parent.fd)
+
+    def test_both_backup_loops_use_their_original_outer_bindings_and_no_new_call_arguments(self):
+        self.executable_cache_fixture()
+        original_source = prepare.inventory(self.source, prepare.Deadline())
+        created, retained, staged_reads = [], [], []
+        real_init, real_retain, real_read = prepare.DirectoryBinding.__init__, prepare.retain_original_cache, prepare.cache_bound_bytes
+        def init(parent, *args, **kwargs):
+            real_init(parent, *args, **kwargs)
+            created.append(parent)
+        def retain(path, raw, deadline):
+            parent = deadline._retained_cache_parent
+            self.assertIs(type(parent), prepare.DirectoryBinding)
+            self.assertEqual(parent.path, path.parent)
+            result = real_retain(path, raw, deadline)
+            self.assertIsNotNone(parent.fd)
+            retained.append((path, parent, raw, result))
+            return result
+        def read(path, row, deadline, **kwargs):
+            result = real_read(path, row, deadline, **kwargs)
+            if path.parent.name in ("timestamp-cache-mode-files", "timestamp-cache-files"):
+                self.assertEqual(result, path.read_bytes())
+                self.assertEqual(hashlib.sha256(result).hexdigest(), row["sha256"])
+                staged_reads.append((path, kwargs["parent"]))
+            return result
+        with mock.patch.object(prepare.DirectoryBinding, "__init__", init), \
+                mock.patch.object(prepare, "retain_original_cache", side_effect=retain), \
+                mock.patch.object(prepare, "cache_bound_bytes", side_effect=read):
+            receipt, _ = self.derive()
+        self.assertEqual(receipt["status"], "DERIVED")
+        self.assertEqual(len(retained), 6)
+        staging_bindings = [parent for parent in created if parent.path.name in
+                            ("timestamp-cache-mode-files", "timestamp-cache-files")]
+        self.assertEqual(len(staging_bindings), 2)
+        self.assertEqual([item[1] for item in retained], [staging_bindings[0]] * 3 + [staging_bindings[1]] * 3)
+        self.assertEqual(len(staged_reads), 18)
+        self.assertTrue(all(parent.fd is None for parent in created))
+        self.assertTrue(all(parent.fd is None for _, parent in staged_reads))
+        self.assertEqual(original_source, prepare.inventory(self.source, prepare.Deadline()))
+        self.assertEqual(self.new, prepare.inventory(self.destination, prepare.Deadline(), protected=True))
+
+    def test_staging_scope_keeps_the_original_deadline_before_any_byte_write(self):
+        output = self.output()
+        parent = prepare.DirectoryBinding(output)
+        self.addCleanup(parent.close)
+        deadline = prepare.Deadline()
+        deadline.started -= 121
+        path = output / "expired.pyc"
+        with mock.patch.object(prepare.os, "write") as written:
+            with self.assertRaisesRegex(TimeoutError, "fixed 120 second"):
+                with prepare.retained_cache_parent(deadline, parent):
+                    prepare.retain_original_cache(path, b"ORIGINAL BYTES MUST NOT BE WRITTEN AFTER TIMEOUT", deadline)
+            written.assert_not_called()
+        self.assertEqual(path.read_bytes(), b"")
+        self.assertIsNone(deadline._retained_cache_parent)
+        self.assertIsNotNone(parent.fd)
+        self.assertEqual(prepare.BUDGET_SECONDS, 120)
+
+    def test_staging_scopes_are_per_deadline_and_do_not_close_another_owner(self):
+        first, second = self.output(), self.output()
+        one, two = prepare.DirectoryBinding(first), prepare.DirectoryBinding(second)
+        self.addCleanup(one.close)
+        self.addCleanup(two.close)
+        d1, d2 = prepare.Deadline(), prepare.Deadline()
+        with prepare.retained_cache_parent(d1, one):
+            with prepare.retained_cache_parent(d2, two):
+                prepare.retain_original_cache(first / "one.pyc", b"ONE COMPLETE ORIGINAL BODY", d1)
+                prepare.retain_original_cache(second / "two.pyc", b"TWO COMPLETE ORIGINAL BODY", d2)
+                self.assertIs(d1._retained_cache_parent, one)
+                self.assertIs(d2._retained_cache_parent, two)
+            self.assertIs(d1._retained_cache_parent, one)
+            self.assertIsNone(d2._retained_cache_parent)
+            self.assertIsNotNone(two.fd)
+        self.assertIsNone(d1._retained_cache_parent)
+        self.assertIsNotNone(one.fd)
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)
