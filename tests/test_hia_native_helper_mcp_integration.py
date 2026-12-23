@@ -3406,6 +3406,154 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     integration.validate_typed_workspace_capture(build, receipt, inventory, files, **keywords)
 
+    @staticmethod
+    def module_documents():
+        signature = {"params": ["u32"], "results": ["u32"], "effects": [], "return_loans": [None]}
+        app = {"schema": "hepta.hia.program.v8", "module": "app"}
+        library = {"schema": "hepta.hia.program.v8", "module": "lib"}
+        outer = {"schema": "hepta.hia.module-workspace.v1", "target": "x86_64-unknown-linux-gnu",
+            "entry": "app", "modules": [
+                {"core": app, "interface": {"schema": "hepta.hia.module-interface.v1", "namespace": "app",
+                    "core_schema": "hepta.hia.program.v8", "targets": ["x86_64-unknown-linux-gnu"],
+                    "imports": [{"alias": "use", "namespace": "lib", "symbol": "plus", **signature}],
+                    "exports": [{"symbol": "entry", **{**signature, "params": []}}]}},
+                {"core": library, "interface": {"schema": "hepta.hia.module-interface.v1", "namespace": "lib",
+                    "core_schema": "hepta.hia.program.v8", "targets": ["x86_64-unknown-linux-gnu"],
+                    "imports": [], "exports": [{"symbol": "plus", **signature}]}}]}
+        legacy = {"schema": "hepta.hia.core-workspace.v1", "entry": "app", "modules": [
+            {"core": app, "imports": [{"alias": "use", "module": "lib", "symbol": "plus"}], "exports": ["entry"]},
+            {"core": library, "imports": [], "exports": ["plus"]}]}
+        return copy.deepcopy(outer), copy.deepcopy(legacy)
+
+    def module_interface_receipt(self, canonical, image_sha256):
+        outer, legacy = self.module_documents()
+        projection = integration.encoded(legacy)
+        interfaces = [item["interface"] for item in outer["modules"]]
+        graph = {"schema": "hepta.hia.core-workspace-link.v1", "status": "VERIFIED_UNPUBLISHED",
+            "workspace_sha256": sha256(projection).hexdigest(),
+            "linked_core_sha256": sha256(canonical).hexdigest(), "native_image_sha256": image_sha256}
+        return {"schema": "hepta.hia.module-interface-link.v1", "status": "VERIFIED_UNPUBLISHED",
+            "target": "x86_64-unknown-linux-gnu", "workspace_schema": "hepta.hia.module-workspace.v1",
+            "workspace_input_sha256": sha256(integration.encoded(outer)).hexdigest(),
+            "legacy_workspace_sha256": graph["workspace_sha256"],
+            "linked_core_sha256": graph["linked_core_sha256"], "interfaces": interfaces,
+            "interface_sha256": sha256(integration.encoded(interfaces)).hexdigest(),
+            "graph": graph, "imports": [{"namespace": "app", "alias": "use", "provider_namespace": "lib",
+                "symbol": "plus", "native_function_index": 1, "linked_name": "lib.plus"}],
+            "claims": {"native_graph_resolution_used": True, "whole_core_admission_checked": True,
+                "declared_module_contracts_checked": True, "target_contracts_checked": True,
+                "returned_loan_parameter_positions_checked": True, "old_workspace_wire_changed": False,
+                "fallback_used": False, "backend_refinement_proved": False,
+                "execution_authority_granted": False, "MCP_available": False, "whole_language_self_hosted": False}}
+
+    @staticmethod
+    def rebind_module_capture(data):
+        """Rebind every changed raw member so semantic negatives do not fail on hashes."""
+        _build, receipt, inventory, files, keywords = data
+        graph = keywords["graph"]
+        files["module-interface.json"] = integration.encoded(graph)
+        actual = receipt["producer_receipt"]
+        actual["module_interface_receipt"] = copy.deepcopy(graph)
+        actual["module_interface_receipt_sha256"] = sha256(files["module-interface.json"]).hexdigest()
+        actual["native_graph_receipt"] = copy.deepcopy(graph["graph"])
+        files["build.json"] = integration.encoded(actual)
+        inventory["files"] = {name: {"artifact": {"id": name, "sha256": sha256(raw).hexdigest(),
+            "uri": "hia://artifacts/" + name}, "byte_length": str(len(raw)), "sha256": sha256(raw).hexdigest()}
+            for name, raw in files.items()}
+        receipt["producer_receipt_artifact"] = inventory["files"]["build.json"]["artifact"]
+
+    def module_capture_fixture(self):
+        build, receipt, inventory, files, keywords = self.capture_fixture()
+        outer, legacy = self.module_documents()
+        raw = integration.encoded(outer)
+        projection = integration.encoded(legacy)
+        workspace = {"id": "outer-workspace", "sha256": sha256(raw).hexdigest(),
+                     "uri": "hia://artifacts/outer-workspace"}
+        interface = self.module_interface_receipt(keywords["canonical"],
+            keywords["binding"]["native_images"][0]["image_sha256"])
+        keywords.update(workspace=workspace, workspace_bytes=raw, modules=outer["modules"],
+            graph=interface, input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+        files.update({"workspace.json": projection, "module-workspace.json": raw})
+        receipt.update(schema="hepta.hia.agent.build.typed-workspace-elf.v2", workspace=workspace,
+            input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+        receipt["producer_receipt"].update(schema="hepta.hia.typed-scalar-module-installed-build.v2",
+            input_format=integration.TYPED_MODULE_INPUT_FORMAT, module_workspace_sha256=workspace["sha256"],
+            workspace_sha256=sha256(projection).hexdigest())
+        data = build, receipt, inventory, files, keywords
+        self.rebind_module_capture(data)
+        return data
+
+    def test_module_projection_preserves_outer_and_declarations_without_invoking_owners(self):
+        outer, legacy = self.module_documents()
+        with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            raw = integration.encoded(outer)
+            projection, interfaces = integration.typed_module_workspace_projection(raw)
+        self.assertEqual(projection, integration.encoded(legacy))
+        self.assertNotEqual(projection, raw)
+        self.assertEqual(interfaces, [item["interface"] for item in outer["modules"]])
+        unicode_outer, unicode_legacy = self.module_documents()
+        # Synthetic retained Core metadata exercises the serializer, not Core admission.
+        unicode_outer["modules"][0]["core"]["synthetic_note"] = "模块"
+        unicode_legacy["modules"][0]["core"]["synthetic_note"] = "模块"
+        unicode_projection, _ = integration.typed_module_workspace_projection(integration.encoded(unicode_outer))
+        self.assertEqual(unicode_projection, json.dumps(unicode_legacy, sort_keys=True,
+            separators=(",", ":"), ensure_ascii=True).encode())
+        self.assertNotEqual(unicode_projection, integration.encoded(unicode_legacy))
+        for mutation in ("target", "namespace", "signature", "extra", "boolean_loan"):
+            changed = copy.deepcopy(outer)
+            if mutation == "target":
+                changed["target"] = "linux-x86_64-lp64"
+            elif mutation == "namespace":
+                changed["modules"][0]["interface"]["namespace"] = "other"
+            elif mutation == "signature":
+                changed["modules"][0]["interface"]["imports"][0]["params"] = "u32"
+            elif mutation == "extra":
+                changed["modules"][0]["imports"] = []
+            else:
+                changed["modules"][0]["interface"]["exports"][0]["return_loans"] = [True]
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                integration.typed_module_workspace_projection(integration.encoded(changed))
+
+    def test_module_v2_capture_rejects_self_consistent_projection_contract_owner_and_claim_changes(self):
+        data = self.module_capture_fixture()
+        integration.validate_typed_workspace_capture(*data[:4], **data[4])
+        for mutation in ("projection", "interface", "graph_owner", "graph_count", "boolean_count",
+                         "wrapper_bytes", "v1_receipt", "v1_build", "format", "execution", "proof"):
+            data = self.module_capture_fixture()
+            _build, receipt, inventory, files, keywords = data
+            actual, graph = receipt["producer_receipt"], keywords["graph"]
+            if mutation == "projection":
+                wrong = json.loads(files["workspace.json"])
+                wrong["entry"] = "lib"
+                files["workspace.json"] = integration.encoded(wrong)
+                changed_sha = sha256(files["workspace.json"]).hexdigest()
+                actual["workspace_sha256"] = graph["legacy_workspace_sha256"] = graph["graph"]["workspace_sha256"] = changed_sha
+            elif mutation == "interface":
+                graph["interfaces"][0]["imports"][0]["results"] = ["i32"]
+                graph["interface_sha256"] = sha256(integration.encoded(graph["interfaces"])).hexdigest()
+            elif mutation == "graph_owner":
+                graph["graph"]["native_image_sha256"] = "e" * 64
+            elif mutation in ("graph_count", "boolean_count"):
+                actual["native_entries"]["graph"] = 2 if mutation == "graph_count" else True
+            elif mutation == "wrapper_bytes":
+                files["module-workspace.json"] += b"\n"
+            elif mutation == "v1_receipt":
+                receipt["schema"] = "hepta.hia.agent.build.typed-workspace-elf.v1"
+            elif mutation == "v1_build":
+                actual["schema"] = "hepta.hia.typed-scalar-module-installed-build.v1"
+            elif mutation == "format":
+                actual["input_format"] = receipt["input_format"] = "core-workspace-json.v1"
+            else:
+                graph["claims"]["execution_authority_granted" if mutation == "execution" else "backend_refinement_proved"] = True
+            self.rebind_module_capture(data)
+            # These negatives retain valid member bytes/lengths/digests and original producer linkage.
+            for name, raw in files.items():
+                self.assertEqual(inventory["files"][name]["sha256"], sha256(raw).hexdigest())
+                self.assertEqual(inventory["files"][name]["byte_length"], str(len(raw)))
+            self.assertEqual(json.loads(files["build.json"]), receipt["producer_receipt"])
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                integration.validate_typed_workspace_capture(*data[:4], **keywords)
+
     def test_worker_report_is_bound_to_all_seven_values_original_request_and_response(self):
         profile = {**self.values, **self.pins}
         args = {"catalog_sha256": self.pins["catalog_sha256"], "request_key": "original"}
@@ -3432,7 +3580,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                     arguments=args, response=response, pins=self.pins)
 
     def _typed_refusal_schedule_probe(self, *, rejection_code="E_HIA_TYPED_WORKSPACE_PROFILE",
-                                     rejection_result=False):
+                                     rejection_result=False, module_input=False):
         """Synthetic protocol data only; stop before reading any emitted build body."""
         artifacts, events, frozen_budgets = {}, [], []
 
@@ -3446,19 +3594,35 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
 
         catalog = add("catalog", {"tools": [{} for _ in range(12)]})
         self.pins["catalog_sha256"] = catalog["sha256"]
+        input_format = integration.TYPED_MODULE_INPUT_FORMAT if module_input else "core-workspace-json.v1"
+        if module_input:
+            for body in (self.backend, self.backend["producer"]):
+                body["candidate_import_formats"] = ["core-workspace-json.v1", input_format]
+                body["workspace_schemas"] = ["hepta.hia.core-workspace.v1", "hepta.hia.module-workspace.v1"]
+            self.backend["declared_module_interfaces"] = {"format": input_format,
+                "schema": "hepta.hia.module-workspace.v1", "import_selects_owner": False,
+                "adds_execution_authority": False}
+            self.repin_backend()
         binding = self.discover()
         backend = add("backend", self.backend)
-        guide = add("guide", b"core-workspace-json.v1 synthetic source control")
-        workspace_document = {"schema": "hepta.hia.core-workspace.v1",
-                              "modules": [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]}
+        guide = add("guide", b"core-workspace-json.v1 module-workspace-json.v1 synthetic source control")
+        legacy_document = {"schema": "hepta.hia.core-workspace.v1",
+                           "modules": [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]}
+        workspace_document = legacy_document
+        if module_input:
+            workspace_document, legacy_document = self.module_documents()
         workspace = add("workspace", workspace_document)
         candidate = add("candidate", {"schema": "hepta.hia.program.v8", "synthetic_source_control": True})
         context = {"id": "synthetic-context", "sha256": "e" * 64}
         graph_value = {"schema": "hepta.hia.core-workspace-link.v1", "status": "VERIFIED_UNPUBLISHED",
             "workspace_sha256": workspace["sha256"], "linked_core_sha256": candidate["sha256"],
             "native_image_sha256": binding["native_images"][0]["image_sha256"]}
+        if module_input:
+            graph_value = self.module_interface_receipt(artifacts["candidate"],
+                binding["native_images"][0]["image_sha256"])
         graph = add("graph", graph_value)
-        issued = add("binding", {"schema": "hepta.hia.agent.typed-workspace-binding.v1",
+        issued = add("binding", {"schema": "hepta.hia.agent.typed-workspace-binding." + ("v2" if module_input else "v1"),
+            **({"input_format": input_format} if module_input else {}),
             "context": context, "entry": "entry", "installation": self.pins,
             "producer_profile": integration.TYPED_WORKSPACE_PROFILE, "workspace": workspace,
             "workspace_sha256": workspace["sha256"], "canonical_core_sha256": candidate["sha256"],
@@ -3475,7 +3639,8 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
             "workload": {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "entry"},
             "change_format": "core-workspace-json.v1", "output_kind": "executable",
             "codegen_kind": "canonical", "examples_admitted_or_executed": False,
-            "workspace": workspace_document,
+            "workspace": legacy_document,
+            **({"module_workspace": workspace_document, "module_change_format": input_format} if module_input else {}),
             "objective": {"required_claims": ["core_admission"], "require_net_benefit": False}})
         manifest_value = {"installation": self.pins, "profile_manifests": {"backend": backend},
             "resources": {"tool_catalog": catalog, "typed_workspace_elf_guide": guide, "examples": examples}}
@@ -3524,7 +3689,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
 
         def result(tool, args):
             self.assertEqual(tool, "hia_candidate")
-            self.assertEqual(args["change"], {"kind": "import", "format": "core-workspace-json.v1",
+            self.assertEqual(args["change"], {"kind": "import", "format": input_format,
                                               "source": workspace})
             return {"core_admitted": True, "behavior_equivalence_proved": False, "adopted": False,
                     "candidate": candidate, "diagnostics": diagnostic}
@@ -3592,6 +3757,157 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 self.assertIn('"result_present": ' + str(result_present).lower(), diagnostic)
                 self.assertEqual(events, ["emit-completed", "hia_verify"])
                 self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
+
+
+    def test_module_context_keeps_original_budget_and_refusals_before_original_readback(self):
+        session, events, budgets, reached = self._typed_refusal_schedule_probe(module_input=True)
+        ledger = {"bytes": 0}
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            with self.assertRaises(reached):
+                integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                    pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                    target_slot="synthetic-module-disabled", input_format=integration.TYPED_MODULE_INPUT_FORMAT,
+                    retained_budget=ledger)
+        self.assertEqual(events, ["emit-completed", "hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback",
+                                  "hia_slot_status", "original-build-readback"])
+        self.assertEqual(budgets, [{"max_candidates": 16, "max_model_tokens": 0,
+            "max_total_wall_ms": 60000, "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)}])
+        self.assertGreater(ledger["bytes"], 0)
+
+    def test_module_budget_or_partial_result_cannot_replace_exact_profile_refusal(self):
+        for code, present in (("E_HIA_BUDGET", False), ("E_HIA_TYPED_WORKSPACE_PROFILE", True)):
+            session, events, budgets, _ = self._typed_refusal_schedule_probe(module_input=True,
+                rejection_code=code, rejection_result=present)
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(code=code, present=present):
+                with self.assertRaisesRegex(RuntimeError, "Typed profile refusal differs"):
+                    integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                        pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                        target_slot="synthetic-module-disabled", input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+            self.assertEqual(events, ["emit-completed", "hia_verify"])
+            self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
+
+    def test_two_formats_share_original_retained_ceiling_and_keep_individual_artifact_limit(self):
+        for module_input in (False, True):
+            for overflow in ("shared_total", "individual"):
+                session, _events, budgets, _ = self._typed_refusal_schedule_probe(module_input=module_input)
+                ledger = {"bytes": 64 << 20 if overflow == "shared_total" else 0}
+                if overflow == "individual":
+                    session.read = lambda *_args, **_kw: b"x" * ((8 << 20) + 1)
+                message = "declared bound" if overflow == "shared_total" else "existing read bound"
+                with tempfile.TemporaryDirectory() as temporary, self.subTest(module_input=module_input, overflow=overflow):
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                            pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                            target_slot="synthetic-disabled", retained_budget=ledger,
+                            input_format=integration.TYPED_MODULE_INPUT_FORMAT if module_input else "core-workspace-json.v1")
+                self.assertEqual(budgets, [])
+
+    def typed_original_owner_probe(self, directory, *, mutation=None):
+        """Execute the real two-format driver loop with durable-owner protocol doubles."""
+        tree = ast.parse(Path(integration.__file__).read_text())
+        loops = [node for node in ast.walk(tree) if isinstance(node, ast.For)
+                 and ast.unparse(node.target) == "(input_format, scene_label)"]
+        self.assertEqual(len(loops), 1)
+        program = ast.fix_missing_locations(ast.Module(body=[copy.deepcopy(loops[0])], type_ignores=[]))
+        jobs, responses, reports, formats, replayed, ledgers = {}, {}, {}, [], [], []
+        controller = directory / "controller"
+        (controller / "jobs").mkdir(parents=True)
+        output = directory / "retained"
+        output.mkdir()
+        profile = {**self.values, **self.pins}
+        shared_budget = {"bytes": 0}
+
+        def scene(session, **kwargs):
+            input_format = kwargs["input_format"]
+            formats.append(input_format)
+            ledgers.append(kwargs["retained_budget"])
+            kwargs["retained_budget"]["bytes"] += 128
+            self.assertEqual(kwargs["target_slot"], "slot-typed-disabled" if len(formats) == 1 else "slot-typed-module-disabled")
+            arguments = {"catalog_sha256": self.pins["catalog_sha256"],
+                         "request_key": session.prefix + "/emit", "context": {"id": input_format}}
+            response = {"status": "completed", "result": {"native_execution_observed": False,
+                                                           "original_format": input_format}}
+            identity = "owner-" + str(len(formats))
+            key = "hia-agent-" + sha256(integration.encoded({"tool": "hia_emit", "key": arguments["request_key"]})).hexdigest()
+            owner = {"id": identity, "idempotency_key": key}
+            jobs[identity] = owner
+            (controller / "jobs" / (identity + ".json")).write_bytes(integration.encoded(owner))
+            profile_sha = sha256(integration.encoded(profile)).hexdigest()
+            body = {"schema": "hia-agent-worker-request-v1", "tool": "hia_emit", "arguments": arguments,
+                    "profile_sha256": profile_sha, "catalog_sha256": self.pins["catalog_sha256"]}
+            reports[identity] = {"schema": "hia-agent-worker-report-v1", "complete": True,
+                "tool": "hia_emit", "profile_sha256": profile_sha,
+                "request_sha256": sha256(integration.encoded(body)).hexdigest(), "response": response, **self.pins}
+            if mutation == "foreign_report" and len(formats) == 2:
+                reports[identity]["request_sha256"] = reports["owner-1"]["request_sha256"]
+            responses[arguments["request_key"]] = response
+            return {"emission_arguments": arguments, "emission_response": response}
+
+        def generic(_transport, tool, args, _journal):
+            identity = args["job_id"]
+            self.assertIn(identity, jobs)
+            if tool == "process_status":
+                return {"job_id": identity, "state": "succeeded", "exit_code": 0,
+                    "terminal_publication_confirmed": not (mutation == "terminal" and identity == "owner-2")}
+            self.assertEqual(tool, "process_read")
+            self.assertEqual(args["limit"], 16384)
+            raw = integration.encoded(reports[identity])
+            return {"job_id": identity, **{name: {"bytes_hex": value.hex(), "offset": 0,
+                "eof": not (mutation == "incomplete" and identity == "owner-2"),
+                "size": len(value), "next_offset": len(value)} for name, value in (("stdout", raw), ("stderr", b""))}}
+
+        def replay(tool, arguments):
+            self.assertEqual(tool, "hia_emit")
+            replayed.append(arguments["request_key"])
+            if len(formats) == 2 and mutation == "extra_owner":
+                jobs["unwanted-replay-owner"] = {"id": "unwanted-replay-owner"}
+            response = copy.deepcopy(responses[arguments["request_key"]])
+            if len(formats) == 2 and mutation == "changed_result":
+                response["result"]["native_execution_observed"] = True
+            return response
+
+        namespace = {**vars(integration), "typed": {"status": "STARTED"}, "typed_output": output,
+            "typed_read_budget": shared_budget, "typed_before": self.snapshots,
+            "typed_selection": self.values, "typed_pins": self.pins, "typed_listing": {"tools": []},
+            "typed_controller": controller, "typed_config": {"hia_worker": profile},
+            "typed_config_path": directory / "config.json", "transport": object(), "journal": None,
+            "report": {"cold_source_binding": {"compiler_sha256": "b" * 64}, "checks": {}},
+            "campaign": {"request_prefix": "two-format-probe", "target_slot": "slot"},
+            "Session": lambda _client, *, prefix: SimpleNamespace(prefix=prefix),
+            "typed_workspace_client": SimpleNamespace(call=replay), "typed_workspace_mcp_scene": scene,
+            "generic_call": generic, "job_ids": lambda *_args: sorted(jobs),
+            "close_transport": lambda: None, "open_transport": lambda _path: object(),
+            "typed_workspace_manifest_snapshot": lambda _selection: copy.deepcopy(self.snapshots),
+            "check_import_sources": lambda: None, "save": lambda: None}
+        return lambda: exec(compile(program, "actual-typed-driver-loop", "exec"), namespace), namespace, formats, replayed, ledgers
+
+    def test_both_formats_replay_their_own_original_terminal_report_without_new_jobs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run, namespace, formats, replayed, ledgers = self.typed_original_owner_probe(Path(temporary))
+            with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+                run()
+            self.assertEqual(formats, ["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT])
+            self.assertEqual(len(replayed), 2)
+            self.assertEqual(len(set(replayed)), 2)
+            self.assertIs(ledgers[0], ledgers[1])
+            self.assertEqual(namespace["typed_read_budget"], {"bytes": 256})
+            typed = namespace["typed"]
+            self.assertEqual(typed["original_owner"]["id"], "owner-1")
+            self.assertEqual(typed["module_workspace"]["original_owner"]["id"], "owner-2")
+            self.assertEqual(len(namespace["report"]["checks"]), 8)
+            self.assertTrue(all(namespace["report"]["checks"].values()))
+
+    def test_module_replay_cannot_borrow_legacy_report_or_invent_terminal_or_owner(self):
+        for mutation in ("foreign_report", "terminal", "incomplete", "extra_owner", "changed_result"):
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(mutation=mutation):
+                run, namespace, formats, _replayed, _ledgers = self.typed_original_owner_probe(
+                    Path(temporary), mutation=mutation)
+                with self.assertRaises(RuntimeError):
+                    run()
+                self.assertEqual(formats, ["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT])
+                self.assertTrue(namespace["report"]["checks"]["typed_workspace_restart_replay_keeps_original_owner"])
+                self.assertNotIn("typed_module_workspace_restart_replay_keeps_original_owner", namespace["report"]["checks"])
 
 
 class NativeCoreARM64BudgetOrderControls(unittest.TestCase):

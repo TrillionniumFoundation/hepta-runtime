@@ -1052,6 +1052,14 @@ impl std::fmt::Display for TypedWorkspaceScopeError {
 
 impl std::error::Error for TypedWorkspaceScopeError {}
 
+fn typed_workspace_import(arguments: &Value) -> bool {
+	arguments["change"]["kind"] == "import"
+		&& matches!(
+			arguments["change"]["format"].as_str(),
+			Some("core-workspace-json.v1" | "module-workspace-json.v1")
+		)
+}
+
 /// Reject known out-of-scope Typed operations before constructing a worker
 /// request or durable owner. The other build/profile paths retain their admission.
 fn validate_typed_request_scope(
@@ -1073,10 +1081,7 @@ fn validate_typed_request_scope(
 				"HIA Typed workspace request does not admit execution or activation"
 			));
 		}
-		"hia_candidate"
-			if arguments["change"]["kind"] != "import"
-				|| arguments["change"]["format"] != "core-workspace-json.v1" =>
-		{
+		"hia_candidate" if !typed_workspace_import(arguments) => {
 			bail!(TypedWorkspaceScopeError(
 				"HIA Typed workspace request requires a canonical workspace import"
 			));
@@ -1582,9 +1587,9 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
-	if profile.selfhost_module_profile.is_some()
-		&& (hia_contract::C703_CONTRACT_SELECTED
-			|| contract.sha256() != hia_contract::catalog_sha256())
+	if profile
+		.selfhost_module_profile
+		.is_some_and(|selection| !contract.permits_selfhost_module_profile(selection.as_str()))
 	{
 		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");
 	}
@@ -2157,8 +2162,7 @@ fn validate_result_bindings_with_contract(
 		bail!("HIA resource result changed its exact issued URI");
 	}
 	if tool == "hia_candidate" {
-		let workspace_import = arguments["change"]["kind"] == "import"
-			&& arguments["change"]["format"] == "core-workspace-json.v1";
+		let workspace_import = typed_workspace_import(arguments);
 		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
 			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
 		}

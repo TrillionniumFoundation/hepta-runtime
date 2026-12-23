@@ -616,3 +616,275 @@ fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
 		}
 	}
 }
+
+/// Complete synthetic originals for contract controls; this does not migrate a
+/// real owner or claim that a historical Worker was executed.
+#[cfg(not(hia_c703_native_contract))]
+fn retained_module_fixture(mut original: PreparedRequest, digest: &str) -> PreparedRequest {
+	original.profile.catalog_sha256 = digest.into();
+	original.worker.catalog_sha256 = digest.into();
+	if original.worker.arguments.get("catalog_sha256").is_some() {
+		original.worker.arguments["catalog_sha256"] = json!(digest);
+	}
+	original.worker.profile_sha256 =
+		sha256(&canonical(&serde_json::to_value(&original.profile).unwrap()).unwrap());
+	let body = json!({"schema":original.worker.schema,"tool":original.worker.tool,
+		"arguments":original.worker.arguments,"profile_sha256":original.worker.profile_sha256,
+		"catalog_sha256":digest});
+	original.worker.request_sha256 = sha256(&canonical(&body).unwrap());
+	let identity = match original
+		.worker
+		.arguments
+		.get("request_key")
+		.and_then(Value::as_str)
+	{
+		Some(key) => json!({"tool":original.worker.tool,"key":key}),
+		None => {
+			json!({"tool":original.worker.tool,"readonly_request_sha256":original.worker.request_sha256})
+		}
+	};
+	let key = format!("hia-agent-{}", sha256(&canonical(&identity).unwrap()));
+	original.params = process_params(
+		&original.profile,
+		&original.worker,
+		&sha256(&canonical(&original.worker.arguments).unwrap()),
+		&key,
+	)
+	.unwrap();
+	original
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_28673_module_originals_bind_all_five_complete_requests_and_reports() {
+	let digest = hia_contract::RETAINED_28673_SHA256;
+	let contract = ContractView::for_retained_owner(digest).unwrap();
+	let codegen =
+		json!({"kind":"canonical", "lowering_profile":{"id":"lowering", "sha256":"e".repeat(64)}});
+	for selection in MODULE_PROFILES {
+		let (current, emitted) =
+			emission_report(&module_config(selection), "object", codegen.clone());
+		let original = retained_module_fixture(current, digest);
+		let original_bytes = serde_json::to_vec(&original).unwrap();
+		let arguments = original.worker.arguments.clone();
+		original
+			.validate_frozen_with_contract("hia_emit", &arguments, contract)
+			.unwrap();
+		let mut report = module_report(&original);
+		report["response"] = emitted["response"].clone();
+		let report_bytes = serde_json::to_vec(&report).unwrap();
+		validate_report_with_contract(contract, &original, &report_bytes, 0).unwrap();
+		assert!(validate_report(&original, &report_bytes, 0).is_err());
+		assert!(validate_report_with_contract(contract, &original, &report_bytes, 1).is_err());
+		for field in [
+			"request_sha256",
+			"profile_sha256",
+			"catalog_sha256",
+			"worker_sha256",
+			"backend_sha256",
+			"native_helpers_sha256",
+		] {
+			let mut changed = report.clone();
+			changed[field] = json!("9".repeat(64));
+			assert!(
+				validate_report_with_contract(
+					contract,
+					&original,
+					&serde_json::to_vec(&changed).unwrap(),
+					0
+				)
+				.is_err(),
+				"{selection:?} {field}"
+			);
+		}
+		let mut incomplete = report.clone();
+		incomplete["complete"] = json!(false);
+		assert!(validate_report_with_contract(
+			contract,
+			&original,
+			&serde_json::to_vec(&incomplete).unwrap(),
+			0
+		)
+		.is_err());
+		for field in [
+			"linker_used",
+			"native_execution_observed",
+			"adopted",
+			"llvm_codegen_used",
+			"external_assembler_used",
+		] {
+			let mut changed = report.clone();
+			changed["response"]["result"][field] = json!(true);
+			assert!(
+				validate_report_with_contract(
+					contract,
+					&original,
+					&serde_json::to_vec(&changed).unwrap(),
+					0
+				)
+				.is_err(),
+				"{selection:?} {field}"
+			);
+		}
+		let mut changed_profile = original.clone();
+		changed_profile.profile.selfhost_compiler_sha256 = Some("9".repeat(64));
+		let mut changed_process = original.clone();
+		changed_process.params.stdin = Some("{}".into());
+		let mut changed_body = original.clone();
+		changed_body.worker.arguments["candidate"]["sha256"] = json!("9".repeat(64));
+		for changed in [changed_profile, changed_process, changed_body] {
+			assert!(changed
+				.validate_frozen_with_contract("hia_emit", &arguments, contract)
+				.is_err());
+		}
+		let mut changed_arguments = arguments.clone();
+		changed_arguments["request_key"] = json!("new-key");
+		assert!(original
+			.validate_frozen_with_contract("hia_emit", &changed_arguments, contract)
+			.is_err());
+		let mut historical_config = module_config(selection);
+		historical_config
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.catalog_sha256 = digest.into();
+		assert!(prepare_request(
+			&historical_config,
+			"hia_emit",
+			arguments,
+			Path::new("/controller")
+		)
+		.is_err());
+		assert_eq!(serde_json::to_vec(&original).unwrap(), original_bytes);
+		assert_eq!(serde_json::to_vec(&report).unwrap(), report_bytes);
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn older_retained_catalogues_cannot_acquire_self_consistent_module_originals() {
+	for selection in MODULE_PROFILES {
+		for digest in [
+			hia_contract::RETAINED_61325_SHA256,
+			hia_contract::RETAINED_EF881_SHA256,
+			hia_contract::RETAINED_ECBA_SHA256,
+			hia_contract::RETAINED_967184_SHA256,
+			hia_contract::RETAINED_4A5_SHA256,
+			hia_contract::RETAINED_EBE_SHA256,
+			hia_contract::RETAINED_6B680_SHA256,
+		] {
+			let current = prepare_request(
+				&module_config(selection),
+				"hia_describe",
+				json!({"section":"manifest"}),
+				Path::new("/controller"),
+			)
+			.unwrap();
+			let original = retained_module_fixture(current, digest);
+			let contract = ContractView::for_retained_owner(digest).unwrap();
+			let error = original
+				.validate_frozen_with_contract("hia_describe", &original.worker.arguments, contract)
+				.unwrap_err();
+			assert!(
+				error.to_string().contains("v9 module selection absent"),
+				"{selection:?} {digest}: {error}"
+			);
+			let error = validate_report_with_contract(
+				contract,
+				&original,
+				&serde_json::to_vec(&module_report(&original)).unwrap(),
+				0,
+			)
+			.unwrap_err();
+			assert!(
+				error.to_string().contains("v9 module selection absent"),
+				"{selection:?} {digest}: {error}"
+			);
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_module_proof_and_effect_boundaries_keep_original_installation_scope() {
+	let digest = hia_contract::RETAINED_28673_SHA256;
+	let contract = ContractView::for_retained_owner(digest).unwrap();
+	let (scoped_request, scoped_report) = scoped_verification_report();
+	for selection in MODULE_PROFILES {
+		let current = prepare_request(
+			&module_config(selection),
+			"hia_verify",
+			scoped_request.worker.arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let original = retained_module_fixture(current, digest);
+		original
+			.validate_frozen_with_contract("hia_verify", &original.worker.arguments, contract)
+			.unwrap();
+		let mut report = module_report(&original);
+		report["response"] = scoped_report["response"].clone();
+		let helper = selected_native_helpers_sha256(&original.profile).unwrap();
+		let mut installation = json!({"worker_sha256":original.profile.worker_sha256,
+			"backend_sha256":original.profile.backend_sha256, "catalog_sha256":digest});
+		if let Some(pin) = helper {
+			installation["native_helpers_sha256"] = json!(pin);
+		}
+		let checker = &mut report["response"]["result"]["checks"][0]["checker"];
+		checker["installation"] = installation;
+		checker["native_selection_sha256"] = json!(sha256(
+			&canonical(
+				&json!({"schema":"hepta.hia.agent.proof-native-selection.v1", "native_helpers_sha256":helper})
+			)
+			.unwrap()
+		));
+		let original_bytes = serde_json::to_vec(&report).unwrap();
+		validate_report_with_contract(contract, &original, &original_bytes, 0).unwrap();
+		for path in [
+			"/response/result/checks/0/checker/installation/catalog_sha256",
+			"/response/result/checks/0/checker/installation/worker_sha256",
+			"/response/result/checks/0/checker/installation/backend_sha256",
+			"/response/result/checks/0/checker/native_selection_sha256",
+		] {
+			let mut changed = report.clone();
+			*changed.pointer_mut(path).unwrap() = json!("9".repeat(64));
+			assert!(
+				validate_report_with_contract(
+					contract,
+					&original,
+					&serde_json::to_vec(&changed).unwrap(),
+					0
+				)
+				.is_err(),
+				"{selection:?} {path}"
+			);
+		}
+		for tool in [
+			"hia_evaluate",
+			"hia_adopt",
+			"hia_rollback",
+			"hia_slot_status",
+		] {
+			let completed = json!({"status":"completed", "result":{}});
+			let error = validate_result_bindings_with_contract(
+				contract,
+				tool,
+				&json!({}),
+				&completed,
+				&original.profile,
+			)
+			.unwrap_err();
+			assert!(error.to_string().contains("module object delivery"));
+			let rejected = json!({"status":"rejected", "error":{"code":"E_HIA_MODULE_V9_PROFILE"}});
+			validate_result_bindings_with_contract(
+				contract,
+				tool,
+				&json!({}),
+				&rejected,
+				&original.profile,
+			)
+			.unwrap();
+		}
+		assert_eq!(serde_json::to_vec(&report).unwrap(), original_bytes);
+	}
+}
