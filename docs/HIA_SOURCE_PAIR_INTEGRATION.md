@@ -2,8 +2,8 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`1e72dae6b52f52ff2fe67fdc3dbd02d76e54fcfa`. This exact source contains the default 451,075-byte catalog
-`28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
+`ec05ce94f8072265d8d35a07312165f7521d6d3a`. This exact source contains the default 451,319-byte catalog
+`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
@@ -193,3 +193,21 @@ not change authentication, system services or linger. The default GitHub
 profile still requires its original disposable-runner authorization and
 environment. The independent [private local profile](HIA_PRIVATE_LOCAL_SSH.md)
 remains available with its own explicit selection and execution evidence.
+
+## Explicit declared-module workspace input
+
+The selected Typed producer accepts `core-workspace-json.v1` and
+`module-workspace-json.v1`. The latter retains its original wrapper,
+deterministic legacy projection and normalized interface receipt separately.
+Exact interfaces, Core, native graph, module objects and ELF are bound to
+the same request under the existing compile-only verification scope.
+
+The integration observer runs both forms with separate original 60-second
+contexts. Each retains the five refusal classes, complete original owner
+streams and request binding, followed by controller restart and same-key
+replay without a new job. Both scenes share the original 64 MiB retained-read
+ceiling and 8 MiB per-artifact limit. Native call counts and unexecuted output
+claims remain required. Source controls do not qualify actual MCP execution.
+
+The previous `28673` catalog remains a closed original-owner observation view.
+New admission and lease or release publication still require the current catalog.

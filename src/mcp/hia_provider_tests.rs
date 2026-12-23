@@ -5976,8 +5976,10 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 			"change":{"kind":"import","format":"core-json","source":artifact}});
 		assert_typed_workspace_c703_denied("hia_candidate", arguments.clone());
 		let mut workspace = arguments;
-		workspace["change"]["format"] = json!("core-workspace-json.v1");
-		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		for format in ["core-workspace-json.v1", "module-workspace-json.v1"] {
+			workspace["change"]["format"] = json!(format);
+			assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		}
 		return;
 	}
 	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
@@ -6011,6 +6013,34 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
 	let (unselected, transferred) = candidate_report(&config(), workspace);
 	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
+	let declared_module =
+		json!({"kind":"import","format":"module-workspace-json.v1","source":artifact});
+	let (module_selected, module_report) =
+		candidate_report(&typed_workspace_config(), declared_module.clone());
+	hia_contract::validate_output("hia_candidate", &module_report["response"]).unwrap();
+	validate_report(
+		&module_selected,
+		&serde_json::to_vec(&module_report).unwrap(),
+		0,
+	)
+	.unwrap();
+	let (module_unselected, transferred) = candidate_report(&config(), declared_module);
+	assert!(validate_report(
+		&module_unselected,
+		&serde_json::to_vec(&transferred).unwrap(),
+		0
+	)
+	.is_err());
+	let mut unknown = module_selected.worker.arguments.clone();
+	unknown["change"]["format"] = json!("module-workspace-json.v2");
+	assert!(prepare_request(
+		&typed_workspace_config(),
+		"hia_candidate",
+		unknown,
+		Path::new("/controller")
+	)
+	.is_err());
+
 	for format in ["core-json", "hia-asm.v1", "hia-asm.v2"] {
 		let change = json!({"kind":"import","format":format,"source":artifact});
 		let (legacy, original) = candidate_report(&config(), change.clone());
