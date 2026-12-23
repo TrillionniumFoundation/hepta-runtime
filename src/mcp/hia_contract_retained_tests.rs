@@ -884,6 +884,7 @@ fn retained_e2f_adds_only_the_reviewed_describe_observation_key() {
 fn retained_82f8_keeps_original_profiles_and_legacy_describe_observations() {
 	let later = ContractView::for_retained_owner(RETAINED_E2F_SHA256).unwrap();
 	assert!(!later.is_current());
+	assert!(later.permits_module_profiles());
 	let retained = ContractView::for_retained_owner(RETAINED_82F8_SHA256).unwrap();
 	assert!(!retained.is_current());
 	assert_eq!(retained.sha256(), RETAINED_82F8_SHA256);
@@ -891,6 +892,7 @@ fn retained_82f8_keeps_original_profiles_and_legacy_describe_observations() {
 	assert!(retained.permits_typed_workspace_profiles());
 	assert!(retained.permits_complete_pipeline_profiles());
 	assert!(retained.permits_scalar_call_profiles());
+	assert!(retained.permits_module_profiles());
 	assert!(retained.requires_native_selection_binding());
 	for format in [
 		"hia-asm.v1",

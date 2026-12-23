@@ -761,9 +761,9 @@ fn audit_root(root: &Path) -> Result<File> {
 		bail!("invalid request audit root");
 	}
 	let components: Vec<_> = raw.split('/').filter(|part| !part.is_empty()).collect();
-	#[cfg(target_os = "linux")]
+	#[cfg(any(target_os = "linux", target_os = "android"))]
 	let ancestor_access = libc::O_PATH;
-	#[cfg(not(target_os = "linux"))]
+	#[cfg(not(any(target_os = "linux", target_os = "android")))]
 	let ancestor_access = libc::O_RDONLY;
 	let slash = name("/")?;
 	let descriptor = unsafe {
@@ -777,7 +777,7 @@ fn audit_root(root: &Path) -> Result<File> {
 	}
 	let mut base = unsafe { File::from_raw_fd(descriptor) };
 	for (index, component) in components.iter().enumerate() {
-		// Linux O_PATH needs search permission, not directory-listing permission.
+		// Linux/Android O_PATH needs search permission, not directory-listing permission.
 		// Keep explicit denial of non-searchable ancestors even for privileged
 		// callers, and open the private final directory as a normal fsync-able FD.
 		if base.metadata()?.mode() & 0o111 == 0 {
@@ -841,6 +841,34 @@ fn read_archive_anchor(root: &File) -> Result<ArchiveAnchor> {
 	Ok(serde_json::from_slice(&bytes)?)
 }
 
+// Android may deny hard-link creation in a private shell-owned directory.
+// The caller has already written and synced the complete private temporary.
+// Keep create-only publication on the same held directory; never fall back to
+// replacement, copying, or another syscall after an error.
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+fn publish_create_only_android(
+	directory: &File,
+	source: &std::ffi::CStr,
+	target: &std::ffi::CStr,
+) -> std::io::Result<()> {
+	use std::os::fd::AsRawFd;
+	let result = unsafe {
+		libc::syscall(
+			libc::SYS_renameat2,
+			directory.as_raw_fd(),
+			source.as_ptr(),
+			directory.as_raw_fd(),
+			target.as_ptr(),
+			libc::RENAME_NOREPLACE,
+		)
+	};
+	if result == 0 {
+		Ok(())
+	} else {
+		Err(std::io::Error::last_os_error())
+	}
+}
+
 #[cfg(unix)]
 fn publish_archive_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
 	use std::os::fd::AsRawFd;
@@ -856,20 +884,25 @@ fn publish_archive_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
 		file.sync_all()?;
 		let source = name(&temporary)?;
 		let target = name(ARCHIVE_ANCHOR)?;
-		if unsafe {
-			libc::linkat(
-				root.as_raw_fd(),
-				source.as_ptr(),
-				root.as_raw_fd(),
-				target.as_ptr(),
-				0,
-			)
-		} < 0
+		#[cfg(target_os = "android")]
+		publish_create_only_android(root, &source, &target)?;
+		#[cfg(not(target_os = "android"))]
 		{
-			return Err(std::io::Error::last_os_error().into());
-		}
-		if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
-			return Err(std::io::Error::last_os_error().into());
+			if unsafe {
+				libc::linkat(
+					root.as_raw_fd(),
+					source.as_ptr(),
+					root.as_raw_fd(),
+					target.as_ptr(),
+					0,
+				)
+			} < 0
+			{
+				return Err(std::io::Error::last_os_error().into());
+			}
+			if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
+				return Err(std::io::Error::last_os_error().into());
+			}
 		}
 		root.sync_all()?;
 		Ok(())
@@ -1379,20 +1412,25 @@ fn save_raw_with_sync(
 				return Err(std::io::Error::last_os_error().into());
 			}
 		} else {
-			if unsafe {
-				libc::linkat(
-					directory.as_raw_fd(),
-					temp.as_ptr(),
-					directory.as_raw_fd(),
-					target.as_ptr(),
-					0,
-				)
-			} < 0
+			#[cfg(target_os = "android")]
+			publish_create_only_android(directory, &temp, &target)?;
+			#[cfg(not(target_os = "android"))]
 			{
-				return Err(std::io::Error::last_os_error().into());
-			}
-			if unsafe { libc::unlinkat(directory.as_raw_fd(), temp.as_ptr(), 0) } < 0 {
-				return Err(std::io::Error::last_os_error().into());
+				if unsafe {
+					libc::linkat(
+						directory.as_raw_fd(),
+						temp.as_ptr(),
+						directory.as_raw_fd(),
+						target.as_ptr(),
+						0,
+					)
+				} < 0
+				{
+					return Err(std::io::Error::last_os_error().into());
+				}
+				if unsafe { libc::unlinkat(directory.as_raw_fd(), temp.as_ptr(), 0) } < 0 {
+					return Err(std::io::Error::last_os_error().into());
+				}
 			}
 		}
 		if sync_directory {

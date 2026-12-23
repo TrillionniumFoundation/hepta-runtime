@@ -30,6 +30,22 @@ contract description; Runtime embeds those exact bytes and checks all Worker
 example profile selectors against this source before either explicit product
 route proceeds.
 
+## Retained discovery observations
+
+The retained E2f catalogue
+`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`
+keeps its original keyed `hia_describe` records. Restoring one of these records
+requires the complete frozen Worker profile, request and transport identity.
+The response catalogue and `observation_key` must match those original inputs.
+The reviewed 82f8 and E2f predecessors also retain their original five module
+profiles for these frozen observations.
+
+The current b0a7 source pair and its 12d7 catalogue reject `observation_key` in
+new requests. The keyed discovery logic from Runtime main c6eaadc is preserved
+for retained records; enabling it for a new current source pair remains a P1
+follow-up with a matching Core catalogue and its own original qualification.
+Restoring a predecessor does not create a new Worker admission.
+
 ## Current Worker custody qualification
 
 The automatic Worker matrix selects this same Core commit and the exact Runtime

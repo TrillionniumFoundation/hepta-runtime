@@ -200,5 +200,164 @@ class InventorySourceControls(unittest.TestCase):
                 with self.assertRaises(build.admission.SourceRefused):
                     build.build(wrong, root / 'new')
                 capture.assert_not_called()
+class CostFlatModeControls(unittest.TestCase):
+
+    def test_uninstalled_cost_flat_accepts_only_two_original_creation_modes(self):
+        for mode in (0o600, 0o644):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix='hia-cost-mode-') as temporary:
+                root = Path(temporary)
+                path = root / 'cost.bin'
+                raw = b'bounded uninstalled cost image'
+                path.write_bytes(raw)
+                path.chmod(mode)
+                before = path.stat()
+                captured, identity, observed = build.capture_cost_flat(root, path.name, build.admission.pin(raw))
+                self.assertEqual((captured, observed), (raw, mode))
+                self.assertEqual(build.capture_file(root, path.name, build.admission.pin(raw), mode), (raw, identity))
+                self.assertEqual(build.admission.identity(path.stat()), build.admission.identity(before))
+
+    def test_uninstalled_cost_flat_refuses_unknown_write_execute_and_special_modes(self):
+        for mode in (0o400, 0o444, 0o620, 0o640, 0o660, 0o664, 0o666, 0o700, 0o744, 0o755, 0o1600, 0o2600, 0o4600):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix='hia-cost-reject-') as temporary:
+                root = Path(temporary)
+                path = root / 'cost.bin'
+                path.write_bytes(b'cost')
+                path.chmod(mode)
+                with self.assertRaises(build.admission.SourceRefused):
+                    build.capture_cost_flat(root, path.name, build.admission.pin(b'cost'))
+
+    def test_installed_capture_keeps_exact_single_mode_api(self):
+        with tempfile.TemporaryDirectory(prefix='hia-cost-strict-') as temporary:
+            root = Path(temporary)
+            path = root / 'member'
+            path.write_bytes(b'original member')
+            path.chmod(0o600)
+            pin = build.admission.pin(b'original member')
+            for mode in (0o400, 0o500, 0o644, (0o600, 0o644), [0o600, 0o644], True, None):
+                with self.subTest(mode=mode), self.assertRaises(build.admission.SourceRefused):
+                    build.capture_file(root, path.name, pin, mode)
+            self.assertEqual(build.capture_file(root, path.name, pin, 0o600)[0], b'original member')
+
+    def test_uninstalled_cost_flat_keeps_bytes_links_and_special_file_refusals(self):
+        with tempfile.TemporaryDirectory(prefix='hia-cost-files-') as temporary:
+            root = Path(temporary)
+            path = root / 'cost.bin'
+            raw = b'original cost'
+            path.write_bytes(raw)
+            path.chmod(0o600)
+            pin = build.admission.pin(raw)
+            for changed in ({'bytes': len(raw), 'sha256': '0' * 64}, {'bytes': len(raw) - 1, 'sha256': pin['sha256']}):
+                with self.subTest(pin=changed), self.assertRaises(build.admission.SourceRefused):
+                    build.capture_cost_flat(root, path.name, changed)
+            os.link(path, root / 'hardlink')
+            with self.assertRaises(build.admission.SourceRefused):
+                build.capture_cost_flat(root, path.name, pin)
+            (root / 'hardlink').unlink()
+            path.unlink()
+            path.symlink_to(root / 'missing')
+            with self.assertRaises(build.admission.SourceRefused):
+                build.capture_cost_flat(root, path.name, pin)
+            path.unlink()
+            os.mkfifo(path, 0o600)
+            with self.assertRaises(build.admission.SourceRefused):
+                build.capture_cost_flat(root, path.name, pin)
+
+    def test_cost_mode_change_during_same_fd_capture_is_refused(self):
+        for initial, changed in ((0o600, 0o644), (0o644, 0o600)):
+            with self.subTest(initial=initial), tempfile.TemporaryDirectory(prefix='hia-cost-drift-') as temporary:
+                root = Path(temporary)
+                path = root / 'cost.bin'
+                raw = b'cost changed during read'
+                path.write_bytes(raw)
+                path.chmod(initial)
+                reading = build.os.read
+                touched = []
+
+                def read(fd, count):
+                    value = reading(fd, count)
+                    if not touched:
+                        path.chmod(changed)
+                        touched.append(fd)
+                    return value
+                with mock.patch.object(build.os, 'read', side_effect=read):
+                    with self.assertRaises(build.admission.SourceRefused):
+                        build.capture_cost_flat(root, path.name, build.admission.pin(raw))
+                self.assertEqual(len(touched), 1)
+
+    def test_cost_recheck_requires_original_observed_mode(self):
+        for initial, changed in ((0o600, 0o644), (0o644, 0o600)):
+            with self.subTest(initial=initial), tempfile.TemporaryDirectory(prefix='hia-cost-recheck-') as temporary:
+                root = Path(temporary)
+                path = root / 'cost.bin'
+                raw = b'retained original cost'
+                path.write_bytes(raw)
+                path.chmod(initial)
+                pin = build.admission.pin(raw)
+                captured, identity, mode = build.capture_cost_flat(root, path.name, pin)
+                retained = {('store', path.name): (captured, identity, pin, mode)}
+                build.recheck_components({'store': root}, retained)
+                path.chmod(changed)
+                with self.assertRaises(build.admission.SourceRefused):
+                    build.recheck_components({'store': root}, retained)
+
+    def test_component_capture_records_cost_mode_without_widening_physical_members(self):
+        for mode in (0o600, 0o644):
+            with self.subTest(mode=mode), tempfile.TemporaryDirectory(prefix='hia-cost-components-') as temporary:
+                root = Path(temporary)
+                roots = {name: root / name for name in build.COMPONENTS}
+                report_raw = build.canonical({})
+                for path in roots.values():
+                    path.mkdir()
+                    (path / 'BUILD.json').write_bytes(report_raw)
+                    (path / 'BUILD.json').chmod(0o600)
+                flat = roots['store'] / 'cost.bin'
+                flat.write_bytes(b'cost')
+                flat.chmod(mode)
+                manifest = {'components': {name: {'report': build.admission.pin(report_raw)} for name in build.COMPONENTS},
+                            'cost_flat': {'relative_path': flat.name, 'image': build.admission.pin(b'cost')},
+                            'physical_files': {}}
+                for index in range(26):
+                    name = 'module-' + str(index) + '.bin'
+                    raw = ('member-' + str(index)).encode()
+                    path = roots['store'] / name
+                    path.write_bytes(raw)
+                    path.chmod(0o400)
+                    manifest['physical_files'][name] = {'component': 'store', 'relative_path': name,
+                        'mode': '0400', 'kind': 'Store-module', **build.admission.pin(raw)}
+                with mock.patch.object(build, 'validate_report'), mock.patch.object(build, 'validate_members'), \
+                        mock.patch.object(build, 'entry_modules', return_value=(None, None)):
+                    _, products, retained = build.capture_components(roots, manifest)
+                    self.assertEqual(len(products), 26)
+                    self.assertEqual(retained['store', flat.name][3], mode)
+                    self.assertTrue(all(retained['store', name][3] == 0o400 for name in manifest['physical_files']))
+                    build.recheck_components(roots, retained)
+                    (roots['store'] / 'module-0.bin').chmod(0o600)
+                    with self.assertRaises(build.admission.SourceRefused):
+                        build.capture_components(roots, manifest)
+
+    def test_cost_capture_refuses_same_bytes_replacement_while_fd_is_held(self):
+        with tempfile.TemporaryDirectory(prefix='hia-cost-inode-') as temporary:
+            root = Path(temporary)
+            path = root / 'cost.bin'
+            raw = b'same bytes different inode'
+            path.write_bytes(raw)
+            path.chmod(0o600)
+            replacement = root / 'replacement'
+            replacement.write_bytes(raw)
+            replacement.chmod(0o600)
+            reading = build.os.read
+            replaced = []
+
+            def read(fd, count):
+                value = reading(fd, count)
+                if not replaced:
+                    os.replace(replacement, path)
+                    replaced.append(fd)
+                return value
+            with mock.patch.object(build.os, 'read', side_effect=read):
+                with self.assertRaises(build.admission.SourceRefused):
+                    build.capture_cost_flat(root, path.name, build.admission.pin(raw))
+            self.assertEqual(len(replaced), 1)
+
 if __name__ == '__main__':
     unittest.main()
