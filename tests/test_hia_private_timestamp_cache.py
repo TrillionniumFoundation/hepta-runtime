@@ -925,6 +925,157 @@ print(json.dumps({"value": module.VALUE, "debug": module.DEBUG, "doc": module.__
         self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444)
 
 
+    def test_observation_uses_the_existing_deadline_origin_without_global_state(self):
+        with mock.patch.object(prepare.time, "monotonic", side_effect=[100.0, 100.25, 101.5, 102.0, 103.0]):
+            first = prepare.Deadline()
+            first.observation.phase("one")
+            first.observation.phase("two")
+            first.observation.fail(ValueError("OBSERVED_FAILURE"))
+            second = prepare.Deadline()
+        value = first.observation.snapshot()
+        self.assertEqual(value["deadline_started_monotonic"], first.started)
+        self.assertEqual(value["origin"], "Deadline.started")
+        self.assertEqual(value["phases"], [
+            {"name": "one", "status": "completed", "started_seconds": 0.25,
+             "ended_seconds": 1.5, "elapsed_seconds": 1.25},
+            {"name": "two", "status": "failed", "started_seconds": 1.5,
+             "ended_seconds": 2.0, "elapsed_seconds": 0.5},
+        ])
+        self.assertEqual(value["failure"], {"phase": "two", "at_seconds": 2.0,
+                         "type": "ValueError", "message": "OBSERVED_FAILURE"})
+        self.assertTrue(all(item is None for item in value["counts"].values()))
+        self.assertEqual(second.observation.snapshot()["phases"], [])
+        first.observation.counts["attempted_replacements"] = 2
+        self.assertIsNone(second.observation.counts["attempted_replacements"])
+        with mock.patch.object(prepare.time, "monotonic", return_value=220.0):
+            with self.assertRaisesRegex(TimeoutError, "fixed 120 second"):
+                first.remaining()
+
+    def test_observation_retains_first_completed_and_second_failed_apply_in_final_report(self):
+        # Reuse the original real-write/second-refusal fixture and all its assertions.
+        self.test_later_apply_refusal_keeps_all_originals_and_outer_preparation_hold()
+        report = json.loads((self.root / "partial-preparation/preparation.json").read_bytes())
+        value = report["observation"]
+        self.assertEqual(report["status"], "HOLD")
+        self.assertEqual(value["failure"]["phase"], "cache_apply")
+        self.assertEqual(value["failure"]["message"], "SECOND_CACHE_APPLY_REFUSED")
+        self.assertEqual(value["counts"], {
+            "copied_items_completed": None,
+            "mode_restriction_items_completed": 0,
+            "planned_timestamp_items": 3,
+            "compiler_reported_items": 3,
+            "validated_and_backed_up_items": 3,
+            "attempted_replacements": 2,
+            "completed_apply_items": 1,
+            "current_apply_index": 1,
+        })
+        self.assertTrue(value["incomplete_item_effect_is_not_inferred"])
+        self.assertTrue(value["completed_apply_includes_original_equality_and_mapping_update"])
+        self.assertFalse(value["qualification_granted"])
+        self.assertEqual(value["phases"][-1]["name"], "cache_apply")
+        self.assertEqual(value["phases"][-1]["status"], "failed")
+        previous = 0.0
+        for phase in value["phases"]:
+            self.assertGreaterEqual(phase["started_seconds"], previous)
+            self.assertGreaterEqual(phase["ended_seconds"], phase["started_seconds"])
+            self.assertLessEqual(phase["ended_seconds"], report["elapsed_seconds"])
+            self.assertAlmostEqual(phase["elapsed_seconds"],
+                                   phase["ended_seconds"] - phase["started_seconds"])
+            previous = phase["ended_seconds"]
+
+    def test_observation_does_not_count_changed_cache_before_original_equality_guard(self):
+        self.fixture()
+        output, deadline = self.output(), prepare.Deadline()
+        real_replace = prepare.replace_timestamp_cache
+        changed = []
+        def wrong_original(path, before, derived, bound_deadline):
+            original, after = real_replace(path, before, derived, bound_deadline)
+            changed.append((path, original, derived, before, after))
+            return original + b"WRONG_ORIGINAL_RECEIPT", after
+        with mock.patch.object(prepare.subprocess, "run", side_effect=self.simulate_compiler), \
+                mock.patch.object(prepare, "replace_timestamp_cache", side_effect=wrong_original):
+            with self.assertRaisesRegex(ValueError, "applied cache original differs"):
+                prepare.derive_timestamp_caches(self.selected, self.destination, self.old,
+                                                self.new, output, deadline)
+        value = deadline.observation.snapshot()
+        self.assertEqual(value["failure"]["phase"], "cache_apply")
+        self.assertEqual(value["counts"]["attempted_replacements"], 1)
+        self.assertEqual(value["counts"]["completed_apply_items"], 0)
+        self.assertEqual(value["counts"]["current_apply_index"], 0)
+        self.assertEqual(len(changed), 1)
+        path, original, derived, before, after = changed[0]
+        self.assertNotEqual(original, derived)
+        self.assertEqual(path.read_bytes(), derived)
+        self.assertEqual(self.new[path.relative_to(self.destination).as_posix()], before)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444)
+        self.assertFalse((output / "timestamp-cache-derivation.json").exists())
+        self.assertTrue(value["incomplete_item_effect_is_not_inferred"])
+
+    def test_observation_pre_replace_failure_does_not_invent_an_attempt(self):
+        self.fixture()
+        output, deadline = self.output(), prepare.Deadline()
+        real_read = prepare.cache_bound_bytes
+        before = self.unchanged_caches()
+        def fail_in_apply(path, row, bound_deadline, **kwargs):
+            if (deadline.observation.active is not None
+                    and deadline.observation.active["name"] == "cache_apply"):
+                raise TimeoutError("FIXTURE_DEADLINE_AT_APPLY_READ")
+            return real_read(path, row, bound_deadline, **kwargs)
+        with mock.patch.object(prepare.subprocess, "run", side_effect=self.simulate_compiler), \
+                mock.patch.object(prepare, "cache_bound_bytes", side_effect=fail_in_apply), \
+                mock.patch.object(prepare, "replace_timestamp_cache") as replace:
+            with self.assertRaisesRegex(TimeoutError, "FIXTURE_DEADLINE_AT_APPLY_READ"):
+                prepare.derive_timestamp_caches(self.selected, self.destination, self.old,
+                                                self.new, output, deadline)
+        replace.assert_not_called()
+        value = deadline.observation.snapshot()
+        self.assertEqual(value["failure"]["phase"], "cache_apply")
+        self.assertEqual(value["counts"]["validated_and_backed_up_items"], 3)
+        self.assertEqual(value["counts"]["attempted_replacements"], 0)
+        self.assertEqual(value["counts"]["completed_apply_items"], 0)
+        self.assertEqual(value["counts"]["current_apply_index"], 0)
+        self.assertEqual(before, self.unchanged_caches())
+        self.assertTrue(value["incomplete_item_effect_is_not_inferred"])
+
+    def test_observation_success_counts_only_fully_guarded_mapping_updates(self):
+        self.fixture()
+        output, deadline = self.output(), prepare.Deadline()
+        with mock.patch.object(prepare.subprocess, "run", side_effect=self.simulate_compiler):
+            receipt = prepare.derive_timestamp_caches(self.selected, self.destination, self.old,
+                                                      self.new, output, deadline)
+        value = deadline.observation.snapshot()
+        self.assertIsNone(value["failure"])
+        self.assertEqual(value["counts"]["validated_and_backed_up_items"], 3)
+        self.assertEqual(value["counts"]["attempted_replacements"], 3)
+        self.assertEqual(value["counts"]["completed_apply_items"], len(receipt["files"]))
+        self.assertIsNone(value["counts"]["current_apply_index"])
+        self.assertIsNone(value["counts"]["copied_items_completed"])
+        self.assertTrue(all(row["status"] == "completed" for row in value["phases"]))
+        self.assertEqual(value["phases"][-1]["name"], "cache_final_guards_and_receipt")
+        self.assertFalse(value["qualification_granted"])
+        for row in receipt["files"]:
+            self.assertEqual(self.new[row["cache_path"]], row["derived"])
+        value["counts"]["completed_apply_items"] = 99
+        value["phases"][-1]["name"] = "CALLER_MUTATION"
+        actual = deadline.observation.snapshot()
+        self.assertEqual(actual["counts"]["completed_apply_items"], 3)
+        self.assertEqual(actual["phases"][-1]["name"], "cache_final_guards_and_receipt")
+
+    def test_observation_partial_mode_count_remains_unknown_in_outer_finally(self):
+        # The existing independent mode report records one completed restriction.
+        # This observer does not reread it or substitute zero for an unknown count.
+        self.test_later_mode_failure_keeps_all_bodies_and_outer_preparation_hold()
+        report = json.loads((self.root / "partial-mode-preparation/preparation.json").read_bytes())
+        value = report["observation"]
+        self.assertEqual(report["status"], "HOLD")
+        self.assertEqual(value["failure"]["phase"], "cache_mode_restriction")
+        self.assertEqual(value["failure"]["message"], "SECOND_CACHE_MODE_REFUSED")
+        self.assertTrue(all(item is None for item in value["counts"].values()))
+        self.assertEqual(value["phases"][-1]["status"], "failed")
+        self.assertTrue(value["unknown_counts_are_null"])
+        self.assertFalse(value["qualification_granted"])
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)
