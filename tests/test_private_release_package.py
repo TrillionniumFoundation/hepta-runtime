@@ -16,6 +16,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import shlex
 import stat
 import subprocess
 import sys
@@ -139,6 +140,8 @@ class PrivateReleasePackageTests(unittest.TestCase):
                 completed = subprocess.run([sys.executable, str(self.bundle / "deploy" / name),
                                             "--help"], cwd=self.work, capture_output=True, timeout=30)
                 self.assertEqual(completed.returncode, 0, completed.stderr.decode())
+                if name == "install-operator-user.py":
+                    self.assertIn("--remote-state-namespace", completed.stdout.decode())
                 if name == "upgrade-operator-user.py":
                     for flag in ("--recovery-profile", "--recovery-system-unit",
                                  "--recovery-peer-ssh-alias", "--recovery-return-ssh-alias"):
@@ -443,13 +446,66 @@ class PrivateReleasePackageTests(unittest.TestCase):
             args += ["--host", "main=existing"]
         return args
 
+    def remote_home(self, name="remote-home"):
+        home = self.work / name
+        (home / ".local/state").mkdir(parents=True)
+        return home
+
+    def inspect_ssh_payload(self, module, args, home, *, expected_uid=None):
+        self.assertEqual(args[:2], ["ssh", "-T"])
+        for option in ("BatchMode=yes", "StrictHostKeyChecking=yes",
+                       "ForwardAgent=no", "ConnectTimeout=8"):
+            self.assertIn(option, args)
+        command = shlex.split(args[-1])
+        self.assertEqual(command[:4], ["/usr/bin/python3", "-I", "-B", "-c"])
+        self.assertEqual(len(command), 6)
+        self.assertEqual(command[4], module.REMOTE_STATE_INSPECTION)
+        output = io.StringIO()
+        # Execute the exact shipped SSH payload against real fixture inodes.
+        # Only the selected login home/UID are supplied by this local adapter;
+        # no SSH, remote mutation, service, or environment HOME change occurs.
+        with patch.object(Path, "home", return_value=home), \
+             patch.object(sys, "argv", ["remote-state-inspection", command[5]]), \
+             patch.object(os, "geteuid", return_value=os.getuid() if expected_uid is None else expected_uid), \
+             contextlib.redirect_stdout(output):
+            exec(compile(command[4], "<shipped-remote-state-inspection>", "exec"),
+                 {"__name__": "__main__"})
+        return types.SimpleNamespace(stdout=output.getvalue())
+
+    def remote_fixture_identity(self, *paths):
+        return {str(path): tuple(getattr(path.lstat(), field) for field in
+                ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
+                 "st_size", "st_mtime_ns", "st_ctime_ns")) for path in paths}
+
+    def run_readonly_install_probe(self, remote_home, *, namespace=None, extra_hosts=(),
+                                   expected_uid=None):
+        module = load_script(self.bundle / "deploy/install-operator-user.py",
+                             "release_remote_state_probe")
+        home = self.work / "controller-home"
+        calls = []
+        argv = self.operator_arguments("install-operator-user.py") + ["--check-only"]
+        if namespace is not None:
+            argv += ["--remote-state-namespace", namespace]
+        for host in extra_hosts:
+            argv += ["--host", host]
+        def run(args, **_kwargs):
+            calls.append(args)
+            self.assertEqual(args[0], "ssh")
+            selected = remote_home[args[-2]] if isinstance(remote_home, dict) else remote_home
+            return self.inspect_ssh_payload(module, args, selected, expected_uid=expected_uid)
+        with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
+             patch.object(module, "run", run), contextlib.redirect_stdout(io.StringIO()):
+            module.main()
+        self.assertFalse(home.exists())
+        return json.loads((self.work / "operator-report.json").read_bytes()), calls
+
     def test_selected_install_check_only_uses_original_ssh_preflight_without_writes(self):
         module = load_script(self.bundle / "deploy/install-operator-user.py", "release_install_check")
+        remote_home = self.remote_home()
         calls = []
         def run(args, **_kwargs):
             calls.append(args)
-            return types.SimpleNamespace(stdout=json.dumps(
-                {"hostname": "fixture", "uid": os.getuid(), "home": "/fixture", "platform": "linux"}))
+            return self.inspect_ssh_payload(module, args, remote_home)
         args = self.operator_arguments("install-operator-user.py") + ["--check-only"]
         with patch.object(sys, "argv", args), patch.object(module, "run", run), contextlib.redirect_stdout(io.StringIO()):
             module.main()
@@ -660,9 +716,10 @@ class PrivateReleasePackageTests(unittest.TestCase):
         with self.assertRaises(package.ReleaseRefused):
             self.verify()
 
-    def run_install_adapter(self, *, tamper_after_start=False):
+    def run_install_adapter(self, *, tamper_after_start=False, namespace=None, remote_home=None):
         home = self.work / "install-home"
         home.mkdir()
+        remote_home = self.remote_home() if remote_home is None else remote_home
         module = load_script(self.bundle / "deploy/install-operator-user.py", "release_install_original_path")
         runtime_http_acceptance = load_script(self.bundle / "tests/runtime_http_acceptance.py",
                                               "release_http_acceptance_adapter")
@@ -672,8 +729,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         def run(args, **_kwargs):
             calls.append(args)
             if args[0] == "ssh":
-                return types.SimpleNamespace(stdout=json.dumps(
-                    {"hostname": "fixture", "uid": os.getuid(), "home": "/fixture", "platform": "linux"}))
+                return self.inspect_ssh_payload(module, args, remote_home)
             self.assertNotEqual(args[0], "git")
             if args[:3] == ["systemctl", "--user", "is-active"] and tamper_after_start:
                 path = self.bundle / "config/hia-worker.example.json"
@@ -706,6 +762,8 @@ class PrivateReleasePackageTests(unittest.TestCase):
             cleanup_calls.append(args)
             return types.SimpleNamespace(returncode=0)
         argv = self.operator_arguments("install-operator-user.py")
+        if namespace is not None:
+            argv += ["--remote-state-namespace", namespace]
         with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run", run), patch.object(module.socket, "socket", return_value=Socket()), \
@@ -729,6 +787,179 @@ class PrivateReleasePackageTests(unittest.TestCase):
         self.assertEqual(final["probe_attempt"], saved["probe_attempt"])
         self.assertEqual(final["uid_probe_keys"], saved["uid_probe_keys"])
         return home, calls, cleanup_calls
+
+    def test_explicit_namespace_preserves_old_shared_jobs_and_is_recorded(self):
+        remote_home = self.remote_home()
+        shared = remote_home / ".local/state/hepta-runtime-operator-host"
+        jobs = shared / "jobs"
+        jobs.mkdir(parents=True)
+        shared.chmod(0o775)
+        jobs.chmod(0o775)
+        retained = jobs / "unrelated-history"
+        retained.write_bytes(b"existing tasks must remain untouched")
+        before = self.remote_fixture_identity(shared, jobs, retained)
+        home, calls, cleanup = self.run_install_adapter(namespace="isolated-7b17",
+                                                         remote_home=remote_home)
+        expected = str(shared.with_name(shared.name + "-isolated-7b17"))
+        manifest = json.loads((home / ".config/hepta-runtime-operator/manifest.json").read_bytes())
+        cfg = json.loads((home / ".config/hepta-runtime-operator/runtime.json").read_bytes())
+        self.assertEqual(manifest["remote_state_namespace"], "isolated-7b17")
+        self.assertEqual(manifest["hosts"]["main"]["remote_state_dir"], expected)
+        self.assertEqual(cfg["hosts"]["main"]["remote_state_dir"], expected)
+        self.assertEqual(manifest["hosts"]["main"]["remote_state_check"]["root"], {"exists": False})
+        self.assertEqual(manifest["hosts"]["main"]["remote_state_check"]["jobs"], {"exists": False})
+        self.assertEqual(before, self.remote_fixture_identity(shared, jobs, retained))
+        self.assertEqual(retained.read_bytes(), b"existing tasks must remain untouched")
+        self.assertFalse(Path(expected).exists())
+        # The original adapter attempts the create-only install twice and
+        # verifies that the second invocation cannot replace its token.
+        ssh_calls = [call for call in calls if call[0] == "ssh"]
+        self.assertEqual(len(ssh_calls), 2)
+        self.assertTrue(all(json.loads(shlex.split(call[-1])[-1]) == "isolated-7b17"
+                            for call in ssh_calls))
+        self.assertEqual(cleanup, [])
+
+    def test_namespace_selector_rejects_path_and_unbounded_inputs_before_transport(self):
+        module = load_script(self.bundle / "deploy/install-operator-user.py", "release_namespace_refusal")
+        for namespace in ("", ".", "..", "/outside", "a/b", "-leading", "a b", "a\nb",
+                          "x" * 65, "a;touch-file"):
+            with self.subTest(namespace=namespace):
+                argv = self.operator_arguments("install-operator-user.py") + [
+                    "--remote-state-namespace=" + namespace, "--check-only"]
+                with patch.object(sys, "argv", argv), patch.object(module, "run") as run, \
+                     contextlib.redirect_stderr(io.StringIO()):
+                    with self.assertRaises(SystemExit):
+                        module.main()
+                run.assert_not_called()
+                self.assertFalse((self.work / "operator-report.json").exists())
+
+    def test_unsafe_existing_remote_root_or_jobs_is_refused_without_repairs(self):
+        for role in ("root", "jobs"):
+            for mode in (0o755, 0o775, 0o2700):
+                with self.subTest(role=role, mode=oct(mode)):
+                    remote_home = self.remote_home(role + "-" + str(mode))
+                    root = remote_home / ".local/state/hepta-runtime-operator-host"
+                    jobs = root / "jobs"
+                    jobs.mkdir(parents=True)
+                    root.chmod(0o700)
+                    jobs.chmod(0o700)
+                    (root if role == "root" else jobs).chmod(mode)
+                    before = self.remote_fixture_identity(root, jobs)
+                    with self.assertRaisesRegex(RuntimeError, "existing permissions are never repaired"):
+                        self.run_readonly_install_probe(remote_home)
+                    self.assertEqual(before, self.remote_fixture_identity(root, jobs))
+                    self.assertFalse((self.work / "operator-report.json").exists())
+                    self.assertFalse((self.work / "controller-home").exists())
+
+    def test_symlinked_remote_ancestors_root_or_jobs_are_refused_without_writes(self):
+        for relative in (".local", ".local/state",
+                         ".local/state/hepta-runtime-operator-host",
+                         ".local/state/hepta-runtime-operator-host/jobs"):
+            with self.subTest(relative=relative):
+                remote_home = self.remote_home("symlink-" + relative.replace("/", "-"))
+                root = remote_home / ".local/state/hepta-runtime-operator-host"
+                jobs = root / "jobs"
+                jobs.mkdir(parents=True)
+                root.chmod(0o700)
+                jobs.chmod(0o700)
+                path = remote_home / relative
+                target = self.work / ("target-" + relative.replace("/", "-"))
+                path.rename(target)
+                path.symlink_to(target, target_is_directory=True)
+                before = self.remote_fixture_identity(path, target)
+                with self.assertRaises(OSError):
+                    self.run_readonly_install_probe(remote_home)
+                self.assertEqual(before, self.remote_fixture_identity(path, target))
+                self.assertFalse((self.work / "operator-report.json").exists())
+                self.assertFalse((self.work / "controller-home").exists())
+
+    def test_foreign_remote_directory_owner_is_refused(self):
+        remote_home = self.remote_home()
+        root = remote_home / ".local/state/hepta-runtime-operator-host"
+        root.mkdir(mode=0o700)
+        root.chmod(0o700)
+        before = self.remote_fixture_identity(root)
+        # Use an explicit different expected login UID against the real inode.
+        # No privileged chown or relaxed permission check is involved.
+        with self.assertRaisesRegex(RuntimeError, "existing permissions are never repaired"):
+            self.run_readonly_install_probe(remote_home, expected_uid=os.getuid() + 1)
+        self.assertEqual(before, self.remote_fixture_identity(root))
+        self.assertFalse((root / "jobs").exists())
+        self.assertFalse((self.work / "operator-report.json").exists())
+
+    def test_second_host_refusal_precedes_all_controller_installation_writes(self):
+        first, second = self.remote_home("first"), self.remote_home("second")
+        root = second / ".local/state/hepta-runtime-operator-host"
+        root.mkdir()
+        root.chmod(0o755)
+        module = load_script(self.bundle / "deploy/install-operator-user.py", "release_two_host_refusal")
+        controller = self.work / "controller-home"
+        calls = []
+        before = self.remote_fixture_identity(first / ".local/state", root)
+        argv = self.operator_arguments("install-operator-user.py") + ["--host", "other=second"]
+        def run(args, **_kwargs):
+            calls.append(args)
+            self.assertEqual(args[0], "ssh")
+            return self.inspect_ssh_payload(module, args, first if args[-2] == "existing" else second)
+        with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=controller), \
+             patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
+             patch.object(module, "run", run):
+            with self.assertRaisesRegex(RuntimeError, "existing permissions are never repaired"):
+                module.main()
+        self.assertEqual([call[-2] for call in calls], ["existing", "second"])
+        self.assertEqual(before, self.remote_fixture_identity(first / ".local/state", root))
+        self.assertFalse(controller.exists())
+        self.assertFalse((self.work / "operator-report.json").exists())
+        self.assertFalse((first / ".local/state/hepta-runtime-operator-host").exists())
+        self.assertFalse((root / "jobs").exists())
+
+    def test_missing_namespace_check_only_is_readonly_and_reports_both_absent(self):
+        remote_home = self.remote_home()
+        parent = remote_home / ".local/state"
+        before = self.remote_fixture_identity(parent)
+        report, calls = self.run_readonly_install_probe(remote_home, namespace="fresh.v1")
+        self.assertFalse(report["installed"])
+        self.assertEqual(report["remote_state_namespace"], "fresh.v1")
+        check = report["hosts"]["main"]["remote_state_check"]
+        self.assertEqual(check["status"], "READY")
+        self.assertTrue(check["read_only"])
+        self.assertEqual(check["root"], {"exists": False})
+        self.assertEqual(check["jobs"], {"exists": False})
+        self.assertEqual(before, self.remote_fixture_identity(parent))
+        self.assertEqual(list(parent.iterdir()), [])
+        self.assertEqual(len(calls), 1)
+
+    def test_existing_owned_private_state_is_observed_without_mutation(self):
+        remote_home = self.remote_home()
+        root = remote_home / ".local/state/hepta-runtime-operator-host"
+        jobs = root / "jobs"
+        jobs.mkdir(parents=True)
+        root.chmod(0o700)
+        jobs.chmod(0o700)
+        held = jobs / "previous-job"
+        held.write_bytes(b"retained")
+        before = self.remote_fixture_identity(root, jobs, held)
+        report, calls = self.run_readonly_install_probe(remote_home)
+        self.assertIsNone(report["remote_state_namespace"])
+        self.assertEqual(report["hosts"]["main"]["remote_state_dir"], str(root))
+        check = report["hosts"]["main"]["remote_state_check"]
+        for role in ("root", "jobs"):
+            self.assertTrue(check[role]["exists"])
+            self.assertEqual(check[role]["mode"], "0700")
+            self.assertEqual(check[role]["uid"], os.getuid())
+        self.assertEqual(before, self.remote_fixture_identity(root, jobs, held))
+        self.assertEqual(held.read_bytes(), b"retained")
+        self.assertEqual(len(calls), 1)
+
+    def test_missing_shared_parent_is_refused_without_creation(self):
+        remote_home = self.work / "missing-shared-parent"
+        remote_home.mkdir()
+        before = self.remote_fixture_identity(remote_home)
+        with self.assertRaisesRegex(RuntimeError, "shared parent is missing"):
+            self.run_readonly_install_probe(remote_home, namespace="fresh")
+        self.assertEqual(before, self.remote_fixture_identity(remote_home))
+        self.assertEqual(list(remote_home.iterdir()), [])
+        self.assertFalse((self.work / "operator-report.json").exists())
 
     def test_selected_package_uses_original_create_only_installation_path(self):
         home, calls, cleanup = self.run_install_adapter()

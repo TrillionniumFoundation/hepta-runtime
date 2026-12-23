@@ -30,6 +30,78 @@ sys.path.insert(0, str(ROOT / 'deploy'))
 from release_package import add_selection_arguments, select_for_installer, recheck_selection
 SERVICE = 'hepta-runtime-operator.service'
 
+# Read-only remote intake. The runtime still owns all directory creation and
+# repeats its strict no-follow, account-owned 0700 admission at actual use.
+REMOTE_STATE_INSPECTION = r"""
+import json, os, pathlib, platform, re, stat, sys
+
+def inspect_remote_state(raw):
+    if not isinstance(raw, str) or not raw.startswith("/") or any(
+            part in (".", "..") for part in raw.split("/")):
+        raise RuntimeError("unsafe remote state path")
+    parts = [part for part in (raw + "/jobs").split("/") if part]
+    if len(parts) < 3:
+        raise RuntimeError("remote state must name a dedicated directory")
+    shared = getattr(os, "O_PATH", os.O_RDONLY) if sys.platform == "linux" else os.O_RDONLY
+    flags = os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC
+    handles = []
+    result = {}
+    try:
+        descriptor = os.open("/", shared | flags)
+        handles.append(descriptor)
+        for offset, part in enumerate(parts):
+            private = offset >= len(parts) - 2
+            role = "root" if offset == len(parts) - 2 else "jobs"
+            try:
+                child = os.open(part, (os.O_RDONLY if private else shared) | flags,
+                                dir_fd=descriptor)
+            except FileNotFoundError:
+                if not private:
+                    raise RuntimeError("remote state shared parent is missing; nothing created") from None
+                # The original creator needs a readable parent for its fsync
+                # barrier. Inspect the same parent without creating any member.
+                readable = os.open(".", os.O_RDONLY | flags, dir_fd=descriptor)
+                handles.append(readable)
+                before, after = os.fstat(descriptor), os.fstat(readable)
+                if (before.st_dev, before.st_ino) != (after.st_dev, after.st_ino):
+                    raise RuntimeError("remote state parent identity changed")
+                result[role] = {"exists": False}
+                if role == "root":
+                    result["jobs"] = {"exists": False}
+                break
+            handles.append(child)
+            info = os.fstat(child)
+            if private:
+                if info.st_uid != os.geteuid() or stat.S_IMODE(info.st_mode) != 0o700:
+                    raise RuntimeError("unsafe remote state/" + role +
+                                       " directory; existing permissions are never repaired")
+                result[role] = {"exists": True, "uid": info.st_uid,
+                                "mode": format(stat.S_IMODE(info.st_mode), "04o"),
+                                "device": info.st_dev, "inode": info.st_ino}
+            descriptor = child
+        return {"schema": "hepta.operator.remote-state-readiness.v1", "status": "READY",
+                "path": raw, "read_only": True, **result}
+    finally:
+        for descriptor in reversed(handles):
+            os.close(descriptor)
+
+def observe(namespace):
+    if namespace is not None and (not isinstance(namespace, str) or
+            re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}", namespace) is None):
+        raise RuntimeError("remote state namespace must be one bounded simple component")
+    home = str(pathlib.Path.home())
+    if not home.startswith("/"):
+        raise RuntimeError("unresolved target home")
+    name = "hepta-runtime-operator-host" + ("-" + namespace if namespace is not None else "")
+    state = str(pathlib.Path(home) / ".local" / "state" / name)
+    return {"hostname": platform.node(), "uid": os.getuid(), "home": home,
+            "platform": "linux" if sys.platform == "linux" else "macos" if sys.platform == "darwin" else sys.platform,
+            "remote_state_dir": state, "remote_state_check": inspect_remote_state(state)}
+
+if __name__ == "__main__":
+    print(json.dumps(observe(json.loads(sys.argv[1]))))
+"""
+
 
 def run(args, **kwargs):
     try:
@@ -63,10 +135,13 @@ def main():
     ap.add_argument('--binary')
     ap.add_argument('--host', action='append', required=True, help='runtime-name=existing-SSH-alias; repeat for each explicitly trusted host')
     ap.add_argument('--port', type=int, default=8790)
+    ap.add_argument('--remote-state-namespace', help='Optional stable suffix for a dedicated remote state directory; existing permissions are never repaired')
     ap.add_argument('--check-only', action='store_true')
     ap.add_argument('--out', required=True, help='Non-secret installation/inspection report')
     add_selection_arguments(ap)
     a = ap.parse_args()
+    if a.remote_state_namespace is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}', a.remote_state_namespace):
+        ap.error('remote state namespace must be one simple component of 1..64 characters')
     release_selection = select_for_installer(a, ROOT)
     if not a.check_only and os.geteuid() == 0:
         raise RuntimeError("install this controller as the normal desktop login, not root")
@@ -81,19 +156,25 @@ def main():
             ap.error('host must be a simple name=existing-SSH-alias, not a raw user/port override')
         if name in hosts:
             ap.error('duplicate host name')
-        code = "import json,os,pathlib,platform,sys;print(json.dumps({'hostname':platform.node(),'uid':os.getuid(),'home':str(pathlib.Path.home()),'platform':'linux' if sys.platform=='linux' else 'macos' if sys.platform=='darwin' else sys.platform}))"
-        p = run(['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ForwardAgent=no', '-o', 'ConnectTimeout=8', alias, '/usr/bin/python3 -c ' + shlex.quote(code)])
+        command = '/usr/bin/python3 -I -B -c ' + shlex.quote(REMOTE_STATE_INSPECTION) + ' ' + shlex.quote(json.dumps(a.remote_state_namespace))
+        p = run(['ssh', '-T', '-o', 'BatchMode=yes', '-o', 'StrictHostKeyChecking=yes', '-o', 'ForwardAgent=no', '-o', 'ConnectTimeout=8', alias, command])
         m = json.loads(p.stdout)
         if m['platform'] not in ('linux', 'macos') or not m['home'].startswith('/'):
             raise RuntimeError('unsupported or unresolved target platform/home: ' + name)
+        state_name = 'hepta-runtime-operator-host' + ('-' + a.remote_state_namespace if a.remote_state_namespace is not None else '')
+        expected_state = str(pathlib.Path(m['home']) / '.local' / 'state' / state_name)
+        check = m.get('remote_state_check', {})
+        if m.get('remote_state_dir') != expected_state or check.get('schema') != 'hepta.operator.remote-state-readiness.v1' or check.get('status') != 'READY' or check.get('path') != expected_state or check.get('read_only') is not True:
+            raise RuntimeError('remote state inspection differs from the explicit selection: ' + name)
         meta[name] = m
         hosts[name] = {'ssh_target': alias, 'platform': m['platform'], 'execution_mode': 'operator',
-                       'remote_state_dir': m['home'] + '/.local/state/hepta-runtime-operator-host',
+                       'remote_state_dir': expected_state,
                        'allow_execute': True, 'allow_pty': True, 'allow_write': True,
                        'allow_job_network': True, 'allow_detached_fallback': True,
                        'allowed_read_path_prefixes': ['/'], 'allowed_write_path_prefixes': ['/']}
     probe_attempt = secrets.token_hex(16)
     report = {'hosts': meta, 'operator_authority': 'configured SSH login and its existing OS/sudo permissions', 'installed': False,
+              'remote_state_namespace': a.remote_state_namespace,
               'probe_attempt': probe_attempt,
               'uid_probe_keys': {name: 'operator-install-uid-' + probe_attempt + '-' + name for name in hosts}}
     if release_selection is not None:

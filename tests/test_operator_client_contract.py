@@ -72,7 +72,7 @@ class Entry:
                 'stamp':'test-attempt','backup':output.with_suffix('.service'),
                 'recovery_before':{'selection':{'profile':'desktop-commander-user-v1'},
                                    'service':{'pid':123}},
-                'checks':[],'a':SimpleNamespace(out=str(output))}
+                'checks':[],'a':SimpleNamespace(out=str(output),remote_state_namespace=None)}
         if 'configured_probe_targets' in self.scope:
             values['targets']=self.scope['configured_probe_targets'](hosts,config)
         values={**self.scope,**values}
