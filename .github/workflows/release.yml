@@ -10,6 +10,10 @@ on:
       - 'deploy/package_hia_release_pair.py'
       - 'deploy/hia_installed_worker_entry.py'
       - 'deploy/qualify_hia_installed_mcp.py'
+      - 'deploy/prepare_hia_installed_object_compiler.py'
+      - 'deploy/qualify_hia_installed_object_mcp.py'
+      - 'tests/test_hia_installed_object_compiler.py'
+      - 'docs/PRIVATE_HIA_INSTALLED_OBJECT_COMPILER.md'
       - 'deploy/prepare_hia_private_python.py'
       - 'deploy/install_hia_pair.py'
       - 'tests/test_private_release_pair.py'
@@ -96,6 +100,7 @@ jobs:
           python -I -B tests/test_hia_installed_mcp.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-entry-observation/installed-mcp-source-controls.log"
           python -I -B tests/test_hia_installed_operator.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-entry-observation/operator-source-controls.log"
           python -I -B tests/test_hia_pair_installer.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-entry-observation/installer-source-controls.log"
+          python -I -B tests/test_hia_installed_object_compiler.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-entry-observation/installed-object-source-controls.log"
       - name: Preserve original observation and failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -283,6 +288,7 @@ jobs:
           python -I -B tests/test_hia_installed_mcp.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/installed-mcp-source-controls.log"
           python -I -B tests/test_hia_installed_operator.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/operator-source-controls.log"
           python -I -B tests/test_hia_pair_installer.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/installer-source-controls.log"
+          python -I -B tests/test_hia_installed_object_compiler.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/installed-object-source-controls.log"
 
       - name: Original source-only cold with unchanged 180 plus 3 second budgets
         id: cold
@@ -347,6 +353,23 @@ jobs:
           retention-days: 7
           compression-level: 0
 
+      - name: Independently qualify the explicit installed primitive v8 object profile
+        id: installed_object
+        run: |
+          set -euo pipefail
+          python -I -B deploy/qualify_hia_installed_object_mcp.py \
+            --profile installed-primitive-v8-object-v1 \
+            --runtime "$RUNNER_TEMP/hia-pair-runtime/bin/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --installed-root "$RUNNER_TEMP/hia-pair-output/wheel-installation/installed" \
+            --native-root "$RUNNER_TEMP/hia-pair-output/bundle/native" \
+            --common "$RUNNER_TEMP/hia-pair-common" --cold-report "$RUNNER_TEMP/hia-pair-cold.json" \
+            --installation-report "$RUNNER_TEMP/hia-pair-output/wheel-installation/wheel-installation.json" \
+            --installed-mcp-report "$RUNNER_TEMP/hia-pair-output/installed-mcp/report.json" \
+            --output "$RUNNER_TEMP/hia-pair-installed-object" --allow-disposable-sshd \
+            2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/installed-object-mcp.log"
+
       - name: Preserve original outcomes and raw evidence even on failure
         if: always()
         env:
@@ -390,6 +413,7 @@ jobs:
           name: hepta-hia-private-pair-evidence-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/hia-pair-stage/
+            ${{ runner.temp }}/hia-pair-installed-object/
             ${{ runner.temp }}/hia-pair-private-python/*.json
             ${{ runner.temp }}/hia-pair-private-python/*.elf
             ${{ runner.temp }}/hia-pair-private-python/*-probe.stdout

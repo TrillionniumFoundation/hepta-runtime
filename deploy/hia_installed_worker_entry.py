@@ -262,12 +262,92 @@ def consumer_loop(config):
     return 0
 
 
+
+def check_object_compiler_selection(config, arguments):
+    """Admit only the explicitly installed primitive object producer selection."""
+    selected = config.get("object_compiler")
+    if selected is None:
+        return
+    require(config["mode"] == "worker" and type(selected) is dict
+            and set(selected) == {"profile", "manifest_path", "manifest_identity",
+                "executable_path", "executable_identity", "source_commit", "source_tree",
+                "source_sha256", "cold_report_sha256"}
+            and selected["profile"] == "installed-primitive-v8-object-v1",
+            "unknown installed object compiler selection")
+    native = Path(config["native_root"])
+    for name in ("manifest", "executable"):
+        path = Path(selected[name + "_path"])
+        require(path.is_absolute() and path.resolve(strict=True) == path
+                and path.is_relative_to(native),
+                "object compiler must use its new installed native directory")
+        relative_name = path.relative_to(native).as_posix()
+        require(config["native_files"].get(relative_name) == selected[name + "_identity"]
+                and ordinary(path)[1] == selected[name + "_identity"],
+                "installed object compiler bytes differ from the full native inventory")
+    require(type(selected["source_sha256"]) is dict and bool(selected["source_sha256"]),
+            "object compiler requires original source bindings")
+    for name, digest in selected["source_sha256"].items():
+        relative(name)
+        require(config["installed_files"].get("hepta/_data/" + name, {}).get("sha256") == digest,
+                "object compiler source differs from installed resources")
+    value_options = {
+        "--state-root", "--artifact-root", "--expected-worker-sha256",
+        "--expected-backend-sha256", "--expected-catalog-sha256",
+        "--native-helpers-manifest", "--expected-native-helpers-sha256",
+        "--selfhost-compiler-manifest", "--selfhost-compiler-sha256"}
+    switches = {"--installation-manifest", "--request-json-stdin"}
+    values, found_switches, position = {}, [], 0
+    while position < len(arguments):
+        option = arguments[position]
+        position += 1
+        if option in switches:
+            require(option not in found_switches, "duplicate installed Worker switch")
+            found_switches.append(option)
+            continue
+        require(option in value_options and position < len(arguments),
+                "installed object profile refuses another producer or argument")
+        value = arguments[position]
+        position += 1
+        require(option == "--artifact-root" or option not in values,
+                "duplicate installed object profile argument")
+        values.setdefault(option, []).append(value)
+    require(len(found_switches) == 1, "exactly one original Worker operation is required")
+    bundle = Path(config["bundle"])
+    _, bundle_identity = ordinary(bundle)
+    common = {
+        "--native-helpers-manifest": [str(bundle)],
+        "--expected-native-helpers-sha256": [bundle_identity["sha256"]],
+        "--selfhost-compiler-manifest": [selected["manifest_path"]]}
+    require(all(values.get(name) == value for name, value in common.items()),
+            "object compiler and three helpers must remain explicitly selected")
+    pins = values.get("--selfhost-compiler-sha256", [])
+    require(len(pins) == 1 and type(pins[0]) is str and len(pins[0]) == 64
+            and all(c in "0123456789abcdef" for c in pins[0]),
+            "original compiler pin is missing or malformed")
+    # A different well-formed compiler pin must reach the public Worker's own
+    # refusal. It never changes the independently bound executable or manifest.
+    allowed = set(common) | {"--selfhost-compiler-sha256"}
+    if found_switches == ["--request-json-stdin"]:
+        expected = {"--state-root": [config["state_root"]],
+                    "--artifact-root": [config["artifact_root"]]}
+        require(all(values.get(name) == value for name, value in expected.items()),
+                "object compiler request changed its original state or artifact roots")
+        for name in ("--expected-worker-sha256", "--expected-backend-sha256",
+                     "--expected-catalog-sha256"):
+            require(len(values.get(name, [])) == 1, "original Worker identity pin is absent")
+        allowed |= set(expected) | {"--expected-worker-sha256", "--expected-backend-sha256",
+                                    "--expected-catalog-sha256"}
+    require(set(values) == allowed, "installed object profile has an unreviewed argument")
+
+
 def bound_entry(config):
     started = time.monotonic_ns()
     require(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode is True,
             "installed entry requires its actual Python -I -S -B interpreter")
     require(config.get("schema") == SCHEMA and config.get("mode") in {"worker", "consumer"},
             "explicit installed entry configuration required")
+    require(config.get("object_compiler") is None or config["mode"] == "worker",
+            "installed object compiler does not authorize a consumer entry")
     require(not any(name == "hepta" or name.startswith("hepta.") for name in sys.modules),
             "Hepta was imported before installed admission")
     root, native, cwd = map(Path, (config["installed_root"], config["native_root"], config["cwd"]))
@@ -291,6 +371,7 @@ def bound_entry(config):
     try:
         if config["mode"] == "worker":
             require(tuple(sys.argv[1:6]) == WORKER_PREFIX, "only the original Runtime Worker argv prefix is admitted")
+            check_object_compiler_selection(config, sys.argv[6:])
             from hepta.hia_agent_worker import main
             code = main(sys.argv[6:])
             stdin_product_bytes = sys.stdin.buffer.length

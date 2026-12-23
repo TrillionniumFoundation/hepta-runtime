@@ -200,6 +200,20 @@ The release workflow also executes its archive/identity/cleanup refusal controls
 and the distinct private-operator admission suite; no source test grants an
 installed-MCP qualification.
 
+The separate explicit profile `installed-primitive-v8-object-v1` is qualified
+only after the original complete pair artifact has been retained. Its new gate
+readmits the exact source pair, same Runtime binary, original cold, installed
+wheel and completed twenty-control helper qualification. It then combines the
+three installed helpers with the existing public primitive-v8 native compiler,
+using unchanged executable/manifest bytes in a new local native directory.
+The actual issued capability projection bounds source formats, Core, target,
+plans, proofs and execution. Complete original Worker stdin/stdout, all owners,
+module origins, wrong-pin UNKNOWN and controller restart are retained.
+The original twenty controls and all component/job limits remain unchanged.
+New build and MCP elapsed time is recorded separately. The candidate remains
+inactive; it grants no host, lease, object execution, M3 or complete-pipeline
+authority. See `docs/PRIVATE_HIA_INSTALLED_OBJECT_COMPILER.md`.
+
 ## Documentation and version metadata
 
 Use the Hepta build and deployment instructions at the beginning of README and

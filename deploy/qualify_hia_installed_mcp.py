@@ -307,12 +307,13 @@ def bind_support_processes(observations, launchers, output, helper):
     return {"discovery_processes": 1, "consumer_processes": 1, "consumer_protocol_messages": len(intents)}
 
 
-def bind_all_worker_origins(helper, transport, config, output, journal, launchers, calls):
+def bind_all_worker_origins(helper, transport, config, output, journal, launchers, calls,
+                            *, worker_arguments=None, support_validator=None):
     observations = []
     for path in sorted((output / "entry-observations").glob("*.json")):
         row, streams = verify_entry_observation(path, launchers)
         observations.append((path, row, streams))
-    support = bind_support_processes(observations, launchers, output, helper)
+    support = (support_validator or bind_support_processes)(observations, launchers, output, helper)
     owners = {}
     for path in (Path(config["state_dir"]) / "jobs").glob("*.json"):
         row = base.document(base.capture(path)[0])
@@ -341,7 +342,7 @@ def bind_all_worker_origins(helper, transport, config, output, journal, launcher
             and call["profile_sha256"] == request["profile_sha256"]
             and base.sha256(helper.encoded(call["arguments"])) == row["transport_arguments_sha256"]]
         base.require(bool(matching), "installed raw request is not bound to an original MCP call")
-        base.require(all(row["argv"] == worker_argv(call["profile"]) for call in matching),
+        base.require(all(row["argv"] == (worker_arguments or worker_argv)(call["profile"]) for call in matching),
                      "installed Worker argv differs from its original selected profile")
         owner = owners[owner_key]
         status = helper.generic_call(transport, "process_status", {"host": "loopback", "job_id": owner["id"]}, journal)
