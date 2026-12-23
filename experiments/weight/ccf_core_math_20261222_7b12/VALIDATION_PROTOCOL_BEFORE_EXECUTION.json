@@ -1,0 +1,22 @@
+{
+  "schema": "hepta.ccf.synthetic-validation-protocol.v1",
+  "upstream_commit": "ee379b9b6b6df4d8bc97606008e8b8ae14998131",
+  "validation_source_sha256": "6320179078d9dca1578d3e00ce07ff3d0818934d6338df6229244cf2200dfe88",
+  "scope": "Independent NumPy core-operator validation and pinned official source audit; not official Torch execution.",
+  "seed": 20261222,
+  "largest_feature_dimension": 7,
+  "production_model_calls": 0,
+  "gradient_updates": 0,
+  "cloud_science_submissions": 0,
+  "execution_host": "rog",
+  "blas_threads": 1,
+  "output": "NUMPY_CORE_VALIDATION_RESULT.json",
+  "source_binding": "UPSTREAM_SOURCE_IDENTITY.json",
+  "admissible_math": "finite A; symmetric PSD Sc,Sg; mu>=0; eps_rel>0; covariance trace fallback matches low-level source",
+  "predeclared_boundaries": [
+    "Official PyTorch path and pytest unavailable in inspected existing Python environments.",
+    "No model weights, real activations, paper benchmark adapters, or confirmation data are loaded.",
+    "Numerical residual tolerances only qualify the independent implementation, not exact F64 proofs.",
+    "PRICE parent-relative difference requires combined factors; no fixed-rank parent safety is asserted."
+  ]
+}
