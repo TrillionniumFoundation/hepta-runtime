@@ -1,0 +1,237 @@
+name: HIA macOS 26 ARM64 Runtime Rust qualification
+
+on:
+  push:
+    branches:
+      - main
+      - 'audit/hia-macos-runtime-*'
+    paths:
+      - 'src/**'
+      - 'hia/**'
+      - 'vendor/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - '.cargo/**'
+      - '.config/**'
+      - '.github/workflows/hia-macos-runtime-ci.yml'
+  pull_request:
+    paths:
+      - 'src/**'
+      - 'hia/**'
+      - 'vendor/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'build.rs'
+      - '.cargo/**'
+      - '.config/**'
+      - '.github/workflows/hia-macos-runtime-ci.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  HEPTA_HIA_BUILD_CONTRACT_PROFILE: default
+  HEPTA_HIA_PENDING_VIEW_PROFILE: reference
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  rust:
+    name: macOS ARM64 Rust ${{ matrix.features }}
+    runs-on: macos-26
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        features: [all-features, no-default-features]
+    steps:
+      - name: Checkout exact Runtime source
+        id: checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          persist-credentials: false
+
+      - name: Install qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+          architecture: arm64
+
+      - name: Capture the actual ARM64 host and complete tracked source
+        id: source_before
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          umask 022
+          test "$(uname -m)" = arm64
+          test "$(sw_vers -productVersion | cut -d. -f1)" = 26
+          mkdir "$RUNNER_TEMP/hia-macos-rust"
+          sw_vers > "$RUNNER_TEMP/hia-macos-rust/platform.txt"
+          uname -a >> "$RUNNER_TEMP/hia-macos-rust/platform.txt"
+          python -c 'import platform; assert platform.machine() == "arm64"; print(platform.platform())' >> "$RUNNER_TEMP/hia-macos-rust/platform.txt"
+          cat > "$RUNNER_TEMP/hia-macos-rust/source-capture.py" <<'PY'
+          #!/usr/bin/env python3
+          import hashlib,json,os,stat,subprocess,sys
+          from pathlib import Path
+          root=Path.cwd().resolve(strict=True)
+          expected=sys.argv[1]
+          def git(*args):
+           return subprocess.check_output(["git",*args],cwd=root)
+          commit=git("rev-parse","HEAD").decode().strip()
+          assert commit==expected and len(expected)==40
+          tree=git("rev-parse","HEAD^{tree}").decode().strip()
+          entries=git("ls-tree","-r","-z","HEAD")
+          rows=[]
+          for item in entries.split(b"\0"):
+           if not item:continue
+           meta,name=item.split(b"\t",1)
+           mode,kind,blob=meta.decode().split()
+           assert kind=="blob" and mode in ("100644","100755")
+           relative=name.decode("utf-8")
+           path=root/relative
+           assert path.resolve(strict=True)==path and not path.is_symlink()
+           fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
+           try:
+            before=os.fstat(fd)
+            assert stat.S_ISREG(before.st_mode) and before.st_nlink==1
+            assert bool(before.st_mode&stat.S_IXUSR)==(mode=="100755")
+            sha=hashlib.sha256()
+            object_hash=hashlib.sha1(b"blob "+str(before.st_size).encode()+b"\0")
+            count=0
+            while chunk:=os.read(fd,1<<20):
+             count+=len(chunk);sha.update(chunk);object_hash.update(chunk)
+            after=os.fstat(fd);named=path.lstat()
+            fields=("st_dev","st_ino","st_mode","st_nlink","st_size","st_mtime_ns","st_ctime_ns")
+            assert all(getattr(before,k)==getattr(after,k)==getattr(named,k) for k in fields)
+            assert count==before.st_size and object_hash.hexdigest()==blob
+            rows.append({"path":relative,"mode":mode,"git_blob":blob,"bytes":count,"sha256":sha.hexdigest()})
+           finally:os.close(fd)
+          assert git("rev-parse","HEAD").decode().strip()==commit
+          assert git("ls-tree","-r","-z","HEAD")==entries
+          value={"schema":"hepta.runtime.macos-rust-source.v1","commit":commit,"tree":tree,"files":rows}
+          raw=(json.dumps(value,sort_keys=True,indent=2)+"\n").encode()
+          with Path(sys.argv[2]).open("xb") as stream:
+           assert stream.write(raw)==len(raw)
+           stream.flush();os.fsync(stream.fileno())
+          print(json.dumps({"status":"PASS","files":len(rows),"bytes":len(raw),"sha256":hashlib.sha256(raw).hexdigest()},sort_keys=True))
+          PY
+          python -I -B "$RUNNER_TEMP/hia-macos-rust/source-capture.py" "$SOURCE_SHA" "$RUNNER_TEMP/hia-macos-rust/source-before.json"
+
+      - name: Install the original pinned Rust and nextest toolchains
+        id: toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal --component rustfmt --component clippy
+          rustup default 1.95.0
+          rustc --version --verbose > "$RUNNER_TEMP/hia-macos-rust/rustc.txt"
+          cargo --version > "$RUNNER_TEMP/hia-macos-rust/cargo.txt"
+          cargo install --locked --version '=0.9.137' cargo-nextest
+          cargo nextest --version > "$RUNNER_TEMP/hia-macos-rust/nextest.txt"
+          command -v rg >/dev/null || brew install ripgrep
+          rg --version > "$RUNNER_TEMP/hia-macos-rust/ripgrep.txt"
+          python -m pip install jsonschema==4.26.0
+
+      - name: Check original Rust formatting
+        id: fmt
+        run: |
+          set -euo pipefail
+          cargo fmt --all -- --check 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/fmt.log"
+
+      - name: Check all targets in the selected feature configuration
+        id: check
+        run: |
+          set -euo pipefail
+          cargo check --locked --all-targets --${{ matrix.features }} 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/check.log"
+
+      - name: Require strict Clippy in the selected feature configuration
+        id: clippy
+        run: |
+          set -euo pipefail
+          cargo clippy --locked --all-targets --${{ matrix.features }} -- -D warnings 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/clippy.log"
+
+      - name: Execute the complete original isolated nextest command
+        id: nextest
+        timeout-minutes: 60
+        run: |
+          set -euo pipefail
+          umask 022
+          cargo nextest run --locked --all-targets --${{ matrix.features }} \
+            --test-threads 1 --retries 0 --no-fail-fast 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/nextest.log"
+
+      - name: Build release binaries and examples with all features
+        id: release
+        if: ${{ matrix.features == 'all-features' }}
+        run: |
+          set -euo pipefail
+          cargo build --locked --all-features --release --bins --examples 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/release.log"
+
+      - name: Recheck every tracked source byte and original stage outcome
+        if: always()
+        env:
+          SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          FEATURES: ${{ matrix.features }}
+          SOURCE_BEFORE: ${{ steps.source_before.outcome }}
+          TOOLCHAIN: ${{ steps.toolchain.outcome }}
+          FMT: ${{ steps.fmt.outcome }}
+          CHECK: ${{ steps.check.outcome }}
+          CLIPPY: ${{ steps.clippy.outcome }}
+          NEXTEST: ${{ steps.nextest.outcome }}
+          RELEASE: ${{ steps.release.outcome }}
+        run: |
+          set -euo pipefail
+          python -I -B "$RUNNER_TEMP/hia-macos-rust/source-capture.py" "$SOURCE_SHA" "$RUNNER_TEMP/hia-macos-rust/source-after.json"
+          python -I -B - <<'PY'
+          import hashlib, json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP']) / 'hia-macos-rust'
+          before = (root / 'source-before.json').read_bytes()
+          after = (root / 'source-after.json').read_bytes()
+          outcomes = {name.lower(): os.environ[name] for name in ('SOURCE_BEFORE', 'TOOLCHAIN', 'FMT', 'CHECK', 'CLIPPY', 'NEXTEST', 'RELEASE')}
+          features = os.environ['FEATURES']
+          assert features in ('all-features', 'no-default-features')
+          required = {name: 'success' for name in outcomes}
+          if features == 'no-default-features':
+              required['release'] = 'skipped'
+          passed = before == after and outcomes == required
+          report = {'schema': 'hepta.runtime.macos-rust-gates.v1', 'status': 'PASS' if passed else 'HOLD',
+                    'source_sha': os.environ['SOURCE_SHA'], 'run_id': os.environ['GITHUB_RUN_ID'],
+                    'run_attempt': os.environ['GITHUB_RUN_ATTEMPT'], 'feature_configuration': features,
+                    'source_inventory_sha256': hashlib.sha256(before).hexdigest(),
+                    'source_inventory_bytes': len(before), 'source_unchanged': before == after,
+                    'original_stage_outcomes': outcomes, 'nextest_wall_minutes': 60, 'job_wall_minutes': 150,
+                    'nextest_retries': 0, 'nextest_test_threads': 1,
+                    'qualification_scope': 'macOS ARM64 Rust source gates in one feature configuration',
+                    'whole_worker_native': False, 'production_activated': False, 'cross_boot_recovery_qualified': False}
+          (root / 'report.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\n')
+          print(json.dumps(report, sort_keys=True))
+          raise SystemExit(0 if passed else 1)
+          PY
+
+      - name: Retain complete original logs and source inventories
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-macos-rust-${{ matrix.features }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-macos-rust/
+          if-no-files-found: error
+          retention-days: 14
+
+  both-features:
+    name: Require both original macOS Rust feature configurations
+    if: always()
+    needs: rust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every exact-source job and its evidence upload
+        env:
+          RUST_RESULT: ${{ needs.rust.result }}
+        run: |
+          set -euo pipefail
+          test "$RUST_RESULT" = success
