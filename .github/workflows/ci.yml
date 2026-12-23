@@ -83,6 +83,8 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v
           /usr/bin/python3 -B scripts/test_hia_source_pair.py -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v
+          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py
           env -u CARGO_INCREMENTAL -u CARGO_BUILD_JOBS /usr/bin/python3 -I -B tests/test_private_release_package.py -v
           /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v
           /usr/bin/python3 -B scripts/sync_hia_catalog.py --check
@@ -382,6 +384,8 @@ jobs:
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
           /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v
           /usr/bin/python3 -B scripts/test_hia_source_pair.py -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v
+          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py
           env -u CARGO_INCREMENTAL -u CARGO_BUILD_JOBS /usr/bin/python3 -I -B tests/test_private_release_package.py -v
           /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v
           /usr/bin/python3 -B scripts/sync_hia_catalog.py --check

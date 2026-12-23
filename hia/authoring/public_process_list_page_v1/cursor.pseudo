@@ -1,0 +1,121 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<80:
+        return SMALL
+    if length(s)<48:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,8)>1 or load(s,16)>65535 or load(s,24)>1 or load(s,40)!=0:
+        return INVALID
+    if load(s,32)!=length(s)-48:
+        return INVALID
+    if load(s,24)==0 and load(s,32)!=0:
+        return INVALID
+    limit=128
+    if load(s,8)==1:
+        limit=load(s,16)
+    if limit<1 or limit>128:
+        return failure(o,1,limit)
+    if load(s,24)==0:
+        return result(o,0,0,0,0,0,0,limit,0)
+    if load(s,32)>256:
+        return failure(o,1,limit)
+    return parse_cursor(s,o,limit)
+
+def parse_cursor(s:readbuf,o:mutbuf,limit:u64) -> u32:
+    size=load(s,32)
+    if size>=8 and load(s,48)==PENDING:
+        return parse_pending(s,o,limit,size)
+    start=48
+    kind=1
+    if size>=11 and load(s,48)==CAPTURE and byte(s,56)==118 and byte(s,57)==49 and byte(s,58)==58:
+        start=59
+        kind=2
+    end=48+size
+    split=start
+    while split<end and byte(s,split)!=58:
+        split=split+1
+    if split==end:
+        return failure(o,2,limit)
+    if valid_token(s,start,split-start)==0:
+        return failure(o,2,limit)
+    if valid_name(s,split+1,end-split-1)==0:
+        return failure(o,2,limit)
+    return result(o,0,kind,start,split+1,end-split-1,0,limit,0)
+
+def parse_pending(s:readbuf,o:mutbuf,limit:u64,size:u64) -> u32:
+    end=48+size
+    split=56
+    while split<end and byte(s,split)!=58:
+        split=split+1
+    if split==end:
+        return failure(o,2,limit)
+    if valid_token(s,56,split-56)==0 or split+1==end:
+        return failure(o,1,limit)
+    at=split+1
+    while at<end:
+        value=byte(s,at)
+        if value<48 or value>57:
+            return failure(o,1,limit)
+        at=at+1
+    step=0
+    at=split+1
+    while at<end:
+        digit=byte(s,at)-48
+        if step>1844674407370955161:
+            return failure(o,3,limit)
+        if step==1844674407370955161 and digit>5:
+            return failure(o,3,limit)
+        step=step*10+digit
+        at=at+1
+    return result(o,0,3,56,0,0,step,limit,0)
+
+def valid_token(s:readbuf,start:u64,size:u64) -> u64:
+    if size!=64:
+        return 0
+    at=0
+    while at<size:
+        value=byte(s,start+at)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return 0
+        at=at+1
+    return 1
+
+def valid_name(s:readbuf,start:u64,size:u64) -> u64:
+    if size==0 or size>128:
+        return 0
+    at=0
+    while at<size:
+        value=byte(s,start+at)
+        if (value<48 or value>57) and (value<65 or value>90) and (value<97 or value>122) and value!=46 and value!=95 and value!=45 and value!=64:
+            return 0
+        at=at+1
+    return 1
+
+def failure(o:mutbuf,error:u64,limit:u64) -> u32:
+    return result(o,1,0,0,0,0,0,limit,error)
+
+def result(o:mutbuf,status:u64,kind:u64,token:u64,after:u64,after_size:u64,step:u64,limit:u64,error:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,kind)
+    put(o,24,token)
+    put(o,32,choose(kind==0,0,64))
+    put(o,40,after)
+    put(o,48,after_size)
+    put(o,56,step)
+    put(o,64,limit)
+    put(o,72,error)
+    return 80
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def put(o:mutbuf,at:u64,value:u64) -> u64:
+    store(o,at,value&255)
+    store(o,at+1,(value>>8)&255)
+    store(o,at+2,(value>>16)&255)
+    store(o,at+3,(value>>24)&255)
+    store(o,at+4,(value>>32)&255)
+    store(o,at+5,(value>>40)&255)
+    store(o,at+6,(value>>48)&255)
+    store(o,at+7,(value>>56)&255)
+    return 0

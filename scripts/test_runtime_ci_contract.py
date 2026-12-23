@@ -8,7 +8,7 @@ from pathlib import Path
 import re
 import unittest
 
-from local_qualification import CHECKS, NEXTEST_VERSION, RUST_VERSION
+from local_qualification import CHECKS, NEXTEST_VERSION, REQUIRED_QUALIFICATION_FILES, RUST_VERSION
 
 
 WORKFLOW = Path(__file__).resolve().parents[1] / ".github/workflows/ci.yml"
@@ -18,6 +18,7 @@ GUARD_SUITES = (
     "test_qualification_path_fence.py",
     "test_local_qualification.py",
     "test_sync_hia_catalog.py",
+    "test_hia_rewrite_coverage.py",
 )
 
 
@@ -93,6 +94,8 @@ class RuntimeCiContractTests(unittest.TestCase):
         for lane, source in self.lanes.items():
             with self.subTest(lane=lane, gate="generated HIA catalog"):
                 self.assertEqual(source.count("/usr/bin/python3 -B scripts/sync_hia_catalog.py --check"), 1)
+            with self.subTest(lane=lane, gate="current HIA rewrite coverage"):
+                self.assertEqual(source.count("/usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py"), 1)
             for name in GUARD_SUITES:
                 with self.subTest(lane=lane, suite=name):
                     command = f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v"
@@ -109,6 +112,13 @@ class RuntimeCiContractTests(unittest.TestCase):
                 commands,
             )
         self.assertFalse(any(command[:2] == ("cargo", "test") for command in commands))
+
+    def test_current_coverage_inputs_cannot_be_omitted(self):
+        root = WORKFLOW.parents[2]
+        for name in ("scripts/check_hia_rewrite_coverage.py", "scripts/test_hia_rewrite_coverage.py"):
+            with self.subTest(source=name):
+                self.assertIn(name, REQUIRED_QUALIFICATION_FILES)
+                self.assertTrue((root / name).is_file())
 
 
 if __name__ == "__main__":

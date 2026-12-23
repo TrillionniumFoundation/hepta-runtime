@@ -30,6 +30,8 @@ from qualification_path_fence import UnsafeCommandPath, check_command_search_pat
 RUST_VERSION = "1.95.0"
 NEXTEST_VERSION = "0.9.137"
 REQUIRED_QUALIFICATION_FILES = (
+    "scripts/check_hia_rewrite_coverage.py",
+    "scripts/test_hia_rewrite_coverage.py",
     "scripts/test_runtime_ci_contract.py",
     "scripts/test_source_byte_boundary.py",
     "scripts/test_qualification_path_fence.py",
@@ -41,6 +43,8 @@ CHECKS = (
     ("source_byte_boundary", (sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-p", "test_source_byte_boundary.py", "-v")),
     ("path_fence", (sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-p", "test_qualification_path_fence.py", "-v")),
     ("local_receipt_regressions", (sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-p", "test_local_qualification.py", "-v")),
+    ("hia_rewrite_coverage_controls", (sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_hia_rewrite_coverage.py", "-v")),
+    ("hia_rewrite_coverage", (sys.executable, "-B", "scripts/check_hia_rewrite_coverage.py")),
     ("format", ("cargo", "fmt", "--all", "--", "--check")),
     ("check_all_features", ("cargo", "check", "--locked", "--all-targets", "--all-features")),
     ("check_no_default_features", ("cargo", "check", "--locked", "--all-targets", "--no-default-features")),
