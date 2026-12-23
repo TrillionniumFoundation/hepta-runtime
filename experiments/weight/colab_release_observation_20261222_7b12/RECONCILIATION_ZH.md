@@ -1,0 +1,13 @@
+# 正式 Colab 作业完成与资源状态
+
+原请求的科学执行成功，提交次数为1，云端执行已停止。全部32个声明产物及完整日志已由官方collect回收；缺失列表为空，stderr为0。完整归档留在ROG，没有重跑科学实验或重新抽样。
+
+2026-12-22 20:59:39 America/New_York，原配置账户的官方manage inventory返回runtime assignments为0、当时消耗速率为0。这是该时刻的资源观察，不是原release效果的成功回执。
+
+Router仍为RELEASE_PENDING，错误FIXED_RUNTIME_NOT_FOUND。已读源码显示：管理器_release先要求原endpoint仍存在，之后才登记release_submit_attempts；endpoint已缺席，因此在登记之前拒绝。_reconcile仅对release_unknown/released阶段，将原endpoint缺席归并为released；当前bound记录再次进入_assignment并返回原错误。官方原request inspect已完成，没有重复释放或科学执行。
+
+现有unstarted缺席恢复路线明确要求没有云端dispatch，不能用于这个已完成并收集的作业。本轮没有修改数据库、锁、账户绑定或dispatcher allowlist，也未把缺席观察写成成功释放。
+
+正确的维护方向是为已完成作业增加独立恢复合同：原账户/endpoint身份、原job已终止、产物逐字节回收、无活动或未知作业、持续缺席观察，全部核对后保留历史unknown并单独记账。当前没有部署这一合同，因此资源记账尚未闭合；科学结果与已回收产物不依赖账本被改写。
+
+精简回执见RECONCILIATION_SUMMARY.json。原始账户字段不纳入公开报告。
