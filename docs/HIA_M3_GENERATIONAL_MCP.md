@@ -83,3 +83,60 @@ qualification are distinct observations. Publish the exact source pair and
 actual runtime binary digest with each result. The emitted complete compiler
 object remains unexecuted (`generated_object_invocations=0`); invoking the M3
 compiler to emit it does not qualify the emitted compiler's external ABI.
+
+## Private JSON and Core composition
+
+The fifth explicit development profile is
+`module-built-classic-v9-generational-native-json-core-object-development-v1`.
+Select its freshly published
+`installation-files/module-generation-json-core-manifest.json` and exact SHA
+through the same `selfhost_compiler_manifest` and
+`selfhost_compiler_sha256` fields. Its outer identity binds the original M3/Core
+installation, two additional M3-produced JSON owners, and the current source
+closure. `selfhost_module_native_helpers_sha256` remains the original internal
+Core helper bundle digest. The JSON descriptor and its two owner identities
+are private members of the selected composition; they add no external helper
+configuration or public tool argument.
+
+This profile sends raw `agent_program` and `agent_candidate_import` artifacts
+through the selected JSON decode, canonicalization and Core admission owners.
+Successful raw intake records three decode calls, one canonicalization call
+and one Core admission call. Input bounds are 8 MiB of raw bytes, 262144 nodes,
+128 edit levels and 64 Core levels. Owner, borrow, effects and returned-loan
+semantics continue to use the existing Core contract. The selected profile
+emits canonical v8/v9 objects; generated-object invocation stays at zero.
+
+### Fifth qualification chain
+
+The `generation_core_json` stages in
+`.github/workflows/hia-current-module-core.yml` begin after the original M3/Core
+ordinary Worker succeeds. They retain the original cold, M0, 175-call
+generation, 16-call interrupted installation, 16-call fresh installation, and
+one-call Core interruption and recovery. JSON construction then performs two
+real M3 calls before a controlled interruption and two new calls in a separate
+recovery directory. Each JSON construction keeps its original 20-second wall,
+10-second CPU, 256-MiB address-space, 8-MiB stack and 3-second cleanup limits.
+The entire CI job retains its 60-minute limit.
+
+The new `scripts/hia_current_module_json_ci.py` consumer rechecks original
+source and process records, both complete 1-MiB guarded output/workspace
+regions, exact Core lineage, all seventeen published members, and the
+three-owner binding. The interrupted attempt must finish cleanup with ECHILD
+and leave no published installation. Recovery publishes into a fresh
+directory and keeps the interrupted and recovered records separately.
+
+The ordinary Worker emits the word-memory object and the complete compiler
+object. Its actual output bytes and build receipts supply the observer's
+existing object SHA and byte arguments. The Rust MCP/SSH observer selects the
+fifth profile through `--worker-profile`, checks both subjects, and retains the
+actual `native_json_selection` in its report. The independent fifth outcome
+compares that full identity with the selected ordinary-Worker report and both
+original objects. A changed descriptor, swapped owner, another profile's MCP
+report, failed or skipped prerequisite, or changed source keeps the outcome
+at `HOLD`.
+
+Source controls and selected Rust tests establish their own recorded scope.
+The fifth path becomes MCP-qualified only when its actual observer and every
+required stage pass on the same recorded source pair. The existing four
+profile outcomes remain independently required by the job, and the three
+earlier outcome consumers retain their original stage definitions.

@@ -5,11 +5,12 @@
 
 use super::*;
 
-const MODULE_PROFILES: [SelfhostModuleProfile; 4] = [
+const MODULE_PROFILES: [SelfhostModuleProfile; 5] = [
 	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 ];
 
 fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
@@ -17,7 +18,8 @@ fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
 		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
 		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 => false,
 		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => true,
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => true,
 	}
 }
 
@@ -38,6 +40,11 @@ fn module_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 	if selection == SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 {
 		profile.selfhost_compiler_manifest =
 			Some("/srv/hia-install/installation-files/module-generation-core-manifest.json".into());
+	}
+	if selection == SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 {
+		profile.selfhost_compiler_manifest = Some(
+			"/srv/hia-install/installation-files/module-generation-json-core-manifest.json".into(),
+		);
 	}
 	config
 }
@@ -81,6 +88,7 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 		json!("module-built-classic-object-development-v1"),
 		json!("module-built-classic-v10-object-development-v1"),
 		json!("module-built-classic-v9-generational-native-core-object-development-v2"),
+		json!("module-built-classic-v9-generational-native-json-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-object-development-v2"),
 		json!(""),
 		json!(true),
@@ -113,6 +121,10 @@ fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
 		),
 		(
 			"module-built-classic-v9-generational-native-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
+		(
+			"module-built-classic-v9-generational-native-json-core-object-development-v1",
 			Some("e".repeat(64)),
 		),
 	];
@@ -442,6 +454,53 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 				.remove("native_helpers_sha256");
 			assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
 		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn private_json_owner_changes_cannot_reuse_a_core_only_identity() {
+	let selection = SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1;
+	let config = module_config(selection);
+	let original = prepare_request(
+		&config,
+		"hia_describe",
+		json!({"section":"manifest"}),
+		Path::new("/controller"),
+	)
+	.unwrap();
+	for field in ["selfhost_compiler_sha256", "backend_sha256"] {
+		let mut wire = serde_json::to_value(&config).unwrap();
+		wire["hia_worker"][field] = json!("9".repeat(64));
+		let changed_config: RuntimeConfig = serde_json::from_value(wire).unwrap();
+		let changed = prepare_request(
+			&changed_config,
+			"hia_describe",
+			json!({"section":"manifest"}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(
+			selected_native_helpers_sha256(&original.profile).unwrap(),
+			selected_native_helpers_sha256(&changed.profile).unwrap()
+		);
+		assert_ne!(
+			original.worker.profile_sha256,
+			changed.worker.profile_sha256
+		);
+		assert_ne!(original.params.stdin, changed.params.stdin);
+		assert!(validate_report(
+			&changed,
+			&serde_json::to_vec(&module_report(&original)).unwrap(),
+			0
+		)
+		.is_err());
+		validate_report(
+			&changed,
+			&serde_json::to_vec(&module_report(&changed)).unwrap(),
+			0,
+		)
+		.unwrap();
 	}
 }
 

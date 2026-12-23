@@ -168,6 +168,10 @@ pub enum SelfhostModuleProfile {
 	ClassicV9GenerationalObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-generational-native-core-object-development-v1")]
 	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+	#[serde(
+		rename = "module-built-classic-v9-generational-native-json-core-object-development-v1"
+	)]
+	ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -182,6 +186,9 @@ impl SelfhostModuleProfile {
 			}
 			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-generational-native-core-object-development-v1"
+			}
+			Self::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-generational-native-json-core-object-development-v1"
 			}
 		}
 	}
@@ -230,6 +237,8 @@ pub struct HiaWorkerProfile {
 	pub selfhost_module_profile: Option<SelfhostModuleProfile>,
 	/// The Core composition owns this helper internally. This pin authenticates
 	/// its report/proof identity; it never selects a separate helper CLI scope.
+	/// Private M3 JSON owners are bound by the outer compiler manifest and backend
+	/// identity. This field continues to name only the single-Core helper bundle.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub selfhost_module_native_helpers_sha256: Option<String>,
 	/// Explicit finite shared delivery; absence preserves the canonical object producer.
@@ -735,7 +744,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		(
 			Some(
 				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
