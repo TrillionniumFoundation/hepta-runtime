@@ -169,7 +169,59 @@ class Retained61325Tests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
-    def test_declared_module_format_preserves_the_previous_complete_catalog(self):
+    def _before_observation_key(self):
+        import hashlib
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_82f8_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451319)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957")
+        return json.loads(raw)
+
+    def test_keyed_discovery_changes_only_three_declared_fields_and_recovers_82f8_bytes(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        prior = self._before_observation_key()
+        current_raw = catalog_path("default").read_bytes()
+        self.assertEqual(len(current_raw), 451950)
+        self.assertEqual(hashlib.sha256(current_raw).hexdigest(),
+                         "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9")
+        current = json.loads(current_raw)
+        old = next(tool for tool in prior["tools"] if tool["name"] == "hia_describe")
+        describe = next(tool for tool in current["tools"] if tool["name"] == "hia_describe")
+        suffix = (" Use a new observation_key for an explicit current observation; "
+                  "retry the same key with identical arguments to observe its original result. "
+                  "Omitting the key preserves legacy discovery replay.")
+        self.assertEqual(describe["description"], old["description"] + suffix)
+        pattern = "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+        self.assertEqual(describe["inputSchema"]["properties"].pop("observation_key"), {
+            "description": ("One explicit read-only observation. ASCII identifier, 1-192 characters; "
+                            "no whitespace. Reuse only for an identical retry."),
+            "pattern": pattern, "type": "string",
+        })
+        self.assertEqual(describe["outputSchema"]["properties"]["result"]["properties"].pop(
+            "observation_key"), {"pattern": pattern, "type": "string"})
+        self.assertNotIn("observation_key", describe["inputSchema"].get("required", []))
+        self.assertNotIn("observation_key", describe["outputSchema"]["properties"]["result"]["required"])
+        self.assertIs(describe["inputSchema"]["additionalProperties"], False)
+        self.assertIs(describe["outputSchema"]["properties"]["result"]["additionalProperties"], False)
+        describe["description"] = old["description"]
+        restored = (json.dumps(current, ensure_ascii=False, indent=2) + "\n").encode()
+        self.assertEqual(restored, (ROOT / "src/mcp/hia_tool_catalog_retained_82f8_v1.json").read_bytes())
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957")
+
+    def test_retained_82f8_does_not_become_a_current_registration_or_public_build_profile(self):
+        from hia_mcp_catalog import catalog_path
+        original = registered_tools_from_catalog(self._before_observation_key())
+        self.assertEqual(len(original), 12)
+        for build in ("default", "c703-native-v1"):
+            with self.subTest(build=build), self.assertRaises(ValueError):
+                verify_native(original, build)
+        for build in ("retained-82f8", "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957"):
+            with self.subTest(build=build), self.assertRaisesRegex(ValueError, "Unknown reviewed"):
+                catalog_path(build)
+
+    def test_retained_82f8_declared_module_format_preserves_28673_catalog(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
         raw = (ROOT / "src/mcp/hia_tool_catalog_retained_28673_v1.json").read_bytes()
@@ -177,7 +229,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
         prior = json.loads(raw)
-        current = json.loads(catalog_path("default").read_bytes())
+        current = self._before_observation_key()
         old = next(tool for tool in prior["tools"] if tool["name"] == "hia_candidate")
         candidate = next(tool for tool in current["tools"] if tool["name"] == "hia_candidate")
         formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]["enum"]
@@ -199,7 +251,7 @@ class BuildContractProfileTests(unittest.TestCase):
                          "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
         return registered_tools_from_catalog(json.loads(raw))
 
-    def test_asm_v2_adds_only_its_reviewed_import_format_to_the_complete_catalog(self):
+    def test_retained_82f8_preserves_the_exact_asm_v2_predecessor(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
         prior_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes()
@@ -212,7 +264,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(parent_raw).hexdigest(),
                          "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
         parent = json.loads(parent_raw)
-        current = json.loads(catalog_path("default").read_bytes())
+        current = self._before_observation_key()
         candidate = next(tool for tool in current["tools"] if tool["name"] == "hia_candidate")
         original = next(tool for tool in parent["tools"] if tool["name"] == "hia_candidate")
         formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"][
@@ -349,7 +401,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # scoped scalar-call checker method to its reviewed output schema.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957",
+            "default": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

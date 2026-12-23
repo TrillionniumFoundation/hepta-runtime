@@ -22,6 +22,8 @@ on:
       - 'scripts/test_hia_current_object_compiler_ci.py'
       - 'scripts/hia_current_object_json_core_ci.py'
       - 'scripts/test_hia_current_object_json_core_ci.py'
+      - 'scripts/hia_ci_evidence.py'
+      - 'scripts/test_hia_ci_evidence.py'
       - '.github/workflows/hia-current-object-compiler.yml'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
@@ -50,6 +52,8 @@ on:
       - 'scripts/test_hia_current_object_compiler_ci.py'
       - 'scripts/hia_current_object_json_core_ci.py'
       - 'scripts/test_hia_current_object_json_core_ci.py'
+      - 'scripts/hia_ci_evidence.py'
+      - 'scripts/test_hia_ci_evidence.py'
       - '.github/workflows/hia-current-object-compiler.yml'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
@@ -74,7 +78,20 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Initialize new evidence directory
-        run: mkdir -m 700 "$RUNNER_TEMP/hia-current-object-json-core"
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/hia-current-object-json-core" "$RUNNER_TEMP/hia-current-object-json-core-frozen"
+          mkdir -m 700 "$RUNNER_TEMP/hia-current-object-json-core-frozen/published"
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-object-json-core-frozen/published/workflow-start.json"
+          with path.open("x") as stream:
+              json.dump({"status": "STARTED", "qualification_pass_claimed": False,
+                         "runtime_source": os.environ["GITHUB_SHA"]}, stream, sort_keys=True)
+              stream.write("\n")
+          path.chmod(0o400)
+          PY
 
       # On pull_request, github.sha is the actual GitHub PR merge commit.
       - name: Checkout exact Runtime source
@@ -165,6 +182,7 @@ jobs:
           set -euo pipefail
           python -I -B scripts/test_hia_current_object_compiler_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-ci-controls.log"
           python -I -B scripts/test_hia_current_object_json_core_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-json-ci-controls.log"
+          python -I -B scripts/test_hia_ci_evidence.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/closed-evidence-controls.log"
           python -I -B -c 'import pathlib,re,sys; text=pathlib.Path(sys.argv[1]).read_text(); assert re.search(r"(?:^|\n)Ran [1-9][0-9]* tests? in [0-9.]+s\n\nOK\n?$", text), "complete zero-skip consumer controls required"' "$RUNNER_TEMP/hia-current-object-json-core/object-json-ci-controls.log"
           python -I -B scripts/test_hia_current_module_core_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/ci-controls.log"
           python -I -B scripts/test_hia_source_pair.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/source-pair-controls.log"
@@ -569,6 +587,15 @@ jobs:
             --worker-root "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-worker" \
             --output "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-object-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-object-selection.log"
 
+      - name: Preserve closed original stages before starting MCP writers
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_ci_evidence.py checkpoint \
+            --root "$RUNNER_TEMP/hia-current-object-json-core" \
+            --frozen "$RUNNER_TEMP/hia-current-object-json-core-frozen"
+
       - name: Qualify the seventh compiler and three owners through original Rust MCP SSH and restart replay
         id: json_core_mcp
         working-directory: hia-source
@@ -582,7 +609,10 @@ jobs:
           COMPLETE_BYTES: ${{ steps.json_core_objects.outputs.complete_object_bytes }}
         run: |
           set -euo pipefail
-          python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+          exec python -I -B "$GITHUB_WORKSPACE/scripts/hia_ci_evidence.py" run \
+            --root "$RUNNER_TEMP/hia-current-object-json-core" \
+            --frozen "$RUNNER_TEMP/hia-current-object-json-core-frozen" -- \
+            python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
             --worker-profile complete-object-regenerated-v9-native-json-core-object-development-v1 \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
@@ -592,7 +622,7 @@ jobs:
             --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
             --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
             --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
-            --output "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-mcp" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-mcp.log"
+            --output "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-mcp"
 
       - name: Preserve every original outcome and reject any missing stage
         if: always()
@@ -603,6 +633,20 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/hia-current-object-json-core"
+          finalize_closed_evidence() {
+            outcome_status=$?
+            trap - EXIT
+            set +e
+            python3 -I -B scripts/hia_ci_evidence.py finalize \
+              --root "$RUNNER_TEMP/hia-current-object-json-core" \
+              --frozen "$RUNNER_TEMP/hia-current-object-json-core-frozen"
+            evidence_status=$?
+            if test "$outcome_status" -ne 0; then
+              exit "$outcome_status"
+            fi
+            exit "$evidence_status"
+          }
+          trap finalize_closed_evidence EXIT
           python3 -I -B - <<'PY'
           import json, os
           from pathlib import Path
@@ -638,7 +682,8 @@ jobs:
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hia-current-object-json-core-${{ github.sha }}-${{ github.run_attempt }}
-          path: ${{ runner.temp }}/hia-current-object-json-core/
+          path: ${{ runner.temp }}/hia-current-object-json-core-frozen/published/
+          compression-level: 0
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

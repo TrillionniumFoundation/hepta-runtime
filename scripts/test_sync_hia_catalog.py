@@ -35,6 +35,7 @@ class CatalogSynchronizationTests(unittest.TestCase):
             self.runtime / "src/mcp/hia_tool_catalog_c703_native_v1.json": b"frozen-c703\n",
             self.runtime / "src/mcp/hia_tool_catalog_retained_6b680_v1.json": b"retained-owner\n",
             self.runtime / "src/mcp/hia_tool_catalog_retained_28673_v1.json": b"retained-28673-owner\n",
+            self.runtime / "src/mcp/hia_tool_catalog_retained_82f8_v1.json": b"retained-82f8-owner\n",
             self.runtime / "deploy/contracts/hepta-hia-c703-native-v1.json": b"frozen-deploy\n",
         }
         for path, raw in self.protected.items():

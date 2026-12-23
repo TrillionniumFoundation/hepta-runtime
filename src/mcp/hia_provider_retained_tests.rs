@@ -177,6 +177,7 @@ fn hia_retained_owner_cannot_admit_a_new_request_or_current_subject() {
 		hia_contract::RETAINED_EF881_SHA256,
 		hia_contract::RETAINED_6B680_SHA256,
 		hia_contract::RETAINED_28673_SHA256,
+		hia_contract::RETAINED_82F8_SHA256,
 	] {
 		let mut stale_configuration = config.clone();
 		stale_configuration
@@ -269,6 +270,7 @@ fn hia_retained_terminal_report_keeps_all_original_identity_checks() {
 		hia_contract::RETAINED_61325_SHA256,
 		hia_contract::RETAINED_EF881_SHA256,
 		hia_contract::RETAINED_28673_SHA256,
+		hia_contract::RETAINED_82F8_SHA256,
 	] {
 		let (_, owner) =
 			fixture_with_catalog(Path::new("/synthetic/controller"), "payload", catalog);
@@ -596,17 +598,30 @@ fn retained_61325_original_proof_preserves_scope_and_installation_without_new_fi
 
 #[test]
 fn retained_28673_complete_owner_observation_cannot_admit_or_publish_again() {
+	assert_complete_owner_observation_cannot_admit_or_publish_again(
+		hia_contract::RETAINED_28673_SHA256,
+	);
+}
+
+#[test]
+fn retained_82f8_complete_owner_observation_cannot_admit_or_publish_again() {
+	assert_complete_owner_observation_cannot_admit_or_publish_again(
+		hia_contract::RETAINED_82F8_SHA256,
+	);
+}
+
+fn assert_complete_owner_observation_cannot_admit_or_publish_again(catalog: &str) {
 	let (mut config, owner) = fixture_with_catalog(
 		Path::new("/synthetic/controller"),
 		"original bytes",
-		hia_contract::RETAINED_28673_SHA256,
+		catalog,
 	);
 	let before = canonical(&serde_json::to_value(&owner).unwrap()).unwrap();
 	let contract = owner
 		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
 		.unwrap();
 	assert!(!contract.is_current());
-	assert_eq!(contract.sha256(), hia_contract::RETAINED_28673_SHA256);
+	assert_eq!(contract.sha256(), catalog);
 	assert_original_report_bindings(owner.clone());
 	assert!(prepare_request(
 		&config,

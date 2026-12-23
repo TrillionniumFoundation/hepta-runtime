@@ -6519,3 +6519,92 @@ mod scalar_equivalence;
 
 #[path = "hia_module_provider_tests.rs"]
 mod module;
+
+#[test]
+fn explicit_discovery_observation_key_binds_the_complete_response_to_its_request() {
+	let configured = config();
+	let keyed = json!({"section":"manifest","observation_key":"original-observation"});
+	if hia_contract::C703_CONTRACT_SELECTED {
+		assert!(
+			prepare_request(&configured, "hia_describe", keyed, Path::new("/controller")).is_err()
+		);
+		return;
+	}
+	for key in [None, Some("original-observation")] {
+		let mut arguments = json!({"section":"manifest"});
+		if let Some(key) = key {
+			arguments["observation_key"] = json!(key);
+		}
+		let selected = prepare_request(
+			&configured,
+			"hia_describe",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		let repeated = prepare_request(
+			&configured,
+			"hia_describe",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_eq!(
+			selected.worker.request_sha256,
+			repeated.worker.request_sha256
+		);
+		assert_eq!(selected.params.stdin, repeated.params.stdin);
+		assert_eq!(
+			selected.params.idempotency_key,
+			repeated.params.idempotency_key
+		);
+		let mut report = rejected_report(&selected);
+		let reference =
+			json!({"id":"manifest","sha256":"a".repeat(64),"uri":"hia://artifacts/manifest"});
+		report["response"] = json!({"contract_version":hia_contract::CONTRACT_VERSION,
+			"request_id":"exact-discovery","status":"completed",
+			"result":{"catalog_sha256":hia_contract::catalog_sha256(),"manifest":reference,
+				"language_catalogs":[],"backend_profiles":[],"artifact_profiles":[],
+				"resources":[reference],"next_cursor":null}});
+		if let Some(key) = key {
+			report["response"]["result"]["observation_key"] = json!(key);
+		}
+		validate_report(&selected, &serde_json::to_vec(&report).unwrap(), 0).unwrap();
+		for changed_key in [None, Some("another-observation")] {
+			if changed_key == key {
+				continue;
+			}
+			let mut changed = report.clone();
+			let result = changed["response"]["result"].as_object_mut().unwrap();
+			result.remove("observation_key");
+			if let Some(changed_key) = changed_key {
+				result.insert("observation_key".into(), json!(changed_key));
+			}
+			hia_contract::validate_output("hia_describe", &changed["response"]).unwrap();
+			assert!(
+				validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0)
+					.unwrap_err()
+					.to_string()
+					.contains("observation key")
+			);
+		}
+		let mut another_arguments = arguments;
+		another_arguments["observation_key"] = json!("another-observation");
+		let another = prepare_request(
+			&configured,
+			"hia_describe",
+			another_arguments,
+			Path::new("/controller"),
+		)
+		.unwrap();
+		assert_ne!(
+			selected.worker.request_sha256,
+			another.worker.request_sha256
+		);
+		assert_ne!(
+			selected.params.idempotency_key,
+			another.params.idempotency_key
+		);
+		assert!(validate_report(&another, &serde_json::to_vec(&report).unwrap(), 0).is_err());
+	}
+}

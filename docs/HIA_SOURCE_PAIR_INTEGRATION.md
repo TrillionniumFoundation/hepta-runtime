@@ -2,8 +2,8 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`29392daefa5f2d95afc403a82910771b778d4604`. This exact source contains the default 451,319-byte catalog
-`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`,
+`0ec7ba19b8edb4fa73a63ab4729646efdf9bb942`. This exact source contains the default 451,950-byte catalog
+`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
@@ -219,5 +219,8 @@ Resolution remains unadmitted until the existing Core and native graph route
 checks it. The third scene uses the original refusal, owner, restart and replay
 checks under the same shared read budget; it creates no additional tool.
 
-The previous `28673` catalog remains a closed original-owner observation view.
-New admission and lease or release publication still require the current catalog.
+The previous `82f8` catalog remains a closed original-owner observation view for
+its original seven module compiler profiles and both Typed formats. Its original
+unkeyed discovery results cannot acquire `observation_key`. The earlier `28673`
+view keeps its narrower five-profile and single-Typed-format scope. New admission
+and lease or release publication still require the current catalog.

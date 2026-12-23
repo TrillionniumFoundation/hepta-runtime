@@ -2170,6 +2170,9 @@ fn validate_result_bindings_with_contract(
 	if tool == "hia_describe" && result["catalog_sha256"] != profile.catalog_sha256 {
 		bail!("HIA discovery changed the admitted catalog identity");
 	}
+	if tool == "hia_describe" && result.get("observation_key") != arguments.get("observation_key") {
+		bail!("HIA discovery observation key differs from the original request");
+	}
 	if tool == "hia_resource_read" && result["artifact"]["uri"] != arguments["uri"] {
 		bail!("HIA resource result changed its exact issued URI");
 	}
