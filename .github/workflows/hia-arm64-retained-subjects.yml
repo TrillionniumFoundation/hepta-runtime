@@ -219,6 +219,7 @@ jobs:
             required+=(--require-complete)
           fi
           "$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_producer_retention.py \
+            --business-originals \
             --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
             --export-output "$RUNNER_TEMP/hia-arm-export" \
             --output "$RUNNER_TEMP/hia-arm-original-captures" "${required[@]}"

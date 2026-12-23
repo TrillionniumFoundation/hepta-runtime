@@ -318,6 +318,208 @@ def partial_business_rows(raw, lane):
     return rows, detail
 
 
+BUSINESS_BYTES = 512 << 10
+BUSINESS_BINDING_FIELDS = frozenset({"owner_id", "idempotency_key", "request_sha256",
+    "profile_sha256", "stdin_bytes", "stdin_sha256", "process_request_sha256", "worker_report_sha256"})
+PROCESS_FIELDS = frozenset({"allow_detached_fallback", "allow_job_network", "allowed_cwd_prefixes",
+    "args", "cpu_quota_percent", "cwd", "default_cwd", "env", "executable", "execution_mode",
+    "job_dir", "job_id", "launch_nonce", "memory_max_bytes", "nice", "platform", "request_digest",
+    "request_fingerprint", "stdin_path", "terminal_publication_protocol", "timeout_seconds", "unit"})
+
+
+def same_json(left, right):
+    """Preserve JSON scalar types when joining two original observations."""
+    return route.wire(left) == route.wire(right)
+
+
+def original_request(raw, selected, call, request, profile):
+    value = route.document(raw)
+    require(type(value) is dict and set(value) == {"schema", "tool", "arguments", "profile_sha256",
+                "catalog_sha256", "request_sha256"}
+            and raw == route.wire(value) and len(raw) == selected["stdin_bytes"]
+            and route.digest(raw) == selected["stdin_sha256"]
+            and value["schema"] == "hia-agent-worker-request-v1" and value["tool"] == call["tool"]
+            and same_json(value["arguments"], call["arguments"])
+            and value["profile_sha256"] == selected["profile_sha256"] == profile
+            and value["catalog_sha256"] == request["installation"]["catalog_sha256"]
+            and value["request_sha256"] == selected["request_sha256"]
+                == route.digest(route.wire({k: v for k, v in value.items() if k != "request_sha256"})[:-1]),
+            "original selected stdin differs from its actual call and binding")
+
+
+def original_process(raw, selected, owner, stdin, status):
+    value = route.document(raw)
+    worker = route.document(stdin)
+    expected_env = {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256":
+                    route.digest(route.wire(worker["arguments"])[:-1])}
+    require(type(value) is dict and set(value) == PROCESS_FIELDS
+            and route.digest(raw) == selected["process_request_sha256"]
+            and same_json(value["env"], expected_env),
+            "closed original business process request with only public transport environment required")
+    remote = owner["remote_job_dir"]
+    require(value["job_id"] == owner["id"] and value["job_dir"] == remote
+            and value["unit"] == owner["unit"] and value["stdin_path"] == remote + "/stdin.bin"
+            and value["executable"] == owner["executable"] and value["cwd"] == owner["cwd"]
+            and same_json(value["args"], owner["args"])
+            and value["execution_mode"] == "operator" and value["platform"] == "linux"
+            and value["launch_nonce"] == status["launch_nonce"]
+            and type(value["launch_nonce"]) is str and re.fullmatch(r"[0-9a-f]{32}", value["launch_nonce"])
+            and value["allow_detached_fallback"] is False and value["allow_job_network"] is True
+            and value["allowed_cwd_prefixes"] == []
+            and type(value["default_cwd"]) is str and str(public_path(value["default_cwd"])) == value["default_cwd"]
+            and all(type(value[k]) is int and value[k] == v for k, v in {
+                "cpu_quota_percent": 100, "memory_max_bytes": 1 << 30, "nice": 0,
+                "terminal_publication_protocol": 1, "timeout_seconds": 120}.items()),
+            "original business command, nonce or fixed Worker limits differ")
+    binding = {k: value[k] for k in ("args", "cpu_quota_percent", "cwd", "env", "executable",
+                                    "memory_max_bytes", "nice", "timeout_seconds")}
+    binding.update(host="loopback", stdin=stdin.decode("utf-8"))
+    digest = route.digest(route.wire(binding)[:-1])
+    require(value["request_digest"] == value["request_fingerprint"] == owner["request_digest"] == digest
+            and type(owner["request_fingerprint"]) is int
+            and owner["request_fingerprint"] == int(digest[:16], 16),
+            "original process request does not bind the retained stdin")
+
+
+def original_stream_capture(raw, ident, status):
+    value = route.document(raw)
+    require(type(value) is dict and set(value) == {
+                "host", "job_id", "limit_per_stream", "read_calls", "status", "streams"}
+            and value["host"] == "loopback" and value["job_id"] == ident and value["status"] == "COMPLETE"
+            and type(value["limit_per_stream"]) is int and value["limit_per_stream"] == BUSINESS_BYTES
+            and type(value["read_calls"]) is int and 1 <= value["read_calls"] <= BUSINESS_BYTES // 16384
+            and type(value["streams"]) is dict and set(value["streams"]) == {"stdout", "stderr"},
+            "closed complete original selected stream capture required")
+    for stream, pin in value["streams"].items():
+        require(type(pin) is dict and set(pin) == {"path", "retained_bytes", "sha256", "observation"}
+                and pin["path"] == ident + "." + stream and type(pin["retained_bytes"]) is int
+                and 0 <= pin["retained_bytes"] <= BUSINESS_BYTES
+                and type(pin["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])
+                and same_json(pin["observation"], {"eof": True, "next_offset": pin["retained_bytes"], "size": pin["retained_bytes"]})
+                and same_json(status["log_bytes"][stream], {"seen": pin["retained_bytes"], "stored": pin["retained_bytes"]})
+                and status["log_synced"][stream] is True and status["log_truncated"][stream] is False
+                and status["log_errors"][stream] is None,
+                "original stream path, EOF, size or durable status differs")
+
+
+def original_worker_stdout(raw, selected, call, request):
+    worker = route.document(raw)
+    require(type(worker) is dict and set(worker) == {"schema", "tool", "request_sha256", "profile_sha256",
+                "catalog_sha256", "complete", "response", "worker_sha256", "backend_sha256"}
+            and raw == route.wire(worker) and route.digest(raw) == selected["worker_report_sha256"]
+            and worker["schema"] == "hia-agent-worker-report-v1" and worker["complete"] is True
+            and worker["tool"] == call["tool"] and worker["request_sha256"] == selected["request_sha256"]
+            and worker["profile_sha256"] == selected["profile_sha256"]
+            and same_json(worker["response"], call["response"])
+            and all(worker[k] == v for k, v in request["installation"].items()),
+            "original selected stdout lost its closed Worker/call/source binding")
+
+
+def retain_business_originals(prefix, capture, request, terminals, keep, retained_raw, retained_json):
+    """Copy indexed existing public business snapshots; never read owner-state or an outer env."""
+    rows, subjects = capture.get("original_business_workers"), capture.get("subjects")
+    require(type(rows) is list and len(rows) == 11 and type(subjects) is list and len(subjects) == 11
+            and all(type(row) is dict for row in rows + subjects),
+            "complete original eleven-fixture business index required")
+    names = [row.get("name") for row in rows]
+    require(all(type(name) is str and re.fullmatch(r"[A-Za-z][A-Za-z0-9_]{0,127}", name) for name in names)
+            and len(set(names)) == 11 and set(names) == {row["name"] for row in subjects}
+            and all(row["target"] == request["selection"]["target"] for row in subjects),
+            "closed same-target original fixture names required")
+    terminal_index = {row["owner_id"]: row for row in terminals}
+    lane_calls = {lane: retained_json(prefix + "lane-%d/capture.json" % lane).get("calls") for lane in range(3)}
+    require(all(type(calls) is list and 1 <= len(calls) <= MAX_WORKERS_PER_TARGET for calls in lane_calls.values()),
+            "bounded original lane calls required")
+    selected_owners = set()
+    result = {"status": "INCOMPLETE", "fixtures": 11, "workers": [],
+        "outer_supervisor_request_read": False, "all_workers_raw_custody_proved": False,
+        "independent_terminal_review_required": True}
+
+    def copy(name, validator, *, empty=False):
+        value = keep(name, validator, empty=empty, file_limit=BUSINESS_BYTES)
+        require(value is not None, "selected original business file was not retained: " + name)
+        require(retained_raw(name, empty=empty) == value, "selected retained bytes changed")
+        return value
+
+    def admit_calls(raw, row):
+        calls = route.document(raw)
+        require(type(calls) is list and len(calls) == 3, "three actual original business calls required")
+        for role, tool, call in zip(("import", "core_admission", "emit"),
+                                   ("hia_candidate", "hia_verify", "hia_emit"), calls):
+            selected = row[role]
+            require(type(selected) is dict and set(selected) == BUSINESS_BINDING_FIELDS
+                    and type(selected["owner_id"]) is str and selected["owner_id"] in terminal_index
+                    and type(selected["stdin_bytes"]) is int and 0 < selected["stdin_bytes"] <= BUSINESS_BYTES
+                    and all(type(selected[k]) is str and re.fullmatch(r"[0-9a-f]{64}", selected[k])
+                            for k in ("request_sha256", "profile_sha256", "stdin_sha256", "process_request_sha256", "worker_report_sha256")),
+                    "closed indexed original business binding required")
+            terminal = terminal_index[selected["owner_id"]]
+            require(type(call) is dict and set(call) == {"arguments", "elapsed_ns", "response", "tool"}
+                    and call["tool"] == tool and type(call["response"]) is dict
+                    and call["response"].get("status") == "completed"
+                    and any(same_json(call, other) for other in lane_calls[terminal["controller_lane"]]),
+                    "business file call is not the actual original lane call")
+
+    for row in rows:
+        require(type(row) is dict and set(row) == {"name", "context", "source", "candidate", "import",
+                "core_admission", "emit", "verification_receipt_sha256", "target_native_calls"}
+                and type(row["target_native_calls"]) is int and row["target_native_calls"] == 0,
+                "closed original business fixture binding required")
+        fixture = prefix + row["name"] + "/"
+        calls_raw = copy(fixture + "original-business-calls.json", lambda raw: admit_calls(raw, row))
+        calls = route.document(calls_raw)
+        for role, directory, tool, call in zip(("import", "core_admission", "emit"),
+                ("import-worker", "admission-worker", "emit-worker"), ("hia_candidate", "hia_verify", "hia_emit"), calls):
+            selected = row[role]
+            require(type(selected) is dict and set(selected) == BUSINESS_BINDING_FIELDS
+                    and type(selected["owner_id"]) is str and selected["owner_id"] in terminal_index
+                    and selected["owner_id"] not in selected_owners and type(selected["stdin_bytes"]) is int
+                    and 0 < selected["stdin_bytes"] <= BUSINESS_BYTES,
+                    "unique indexed original business owner required")
+            ident = selected["owner_id"]
+            selected_owners.add(ident)
+            terminal = terminal_index[ident]
+            require(type(call) is dict and set(call) == {"arguments", "elapsed_ns", "response", "tool"}
+                    and call["tool"] == tool and call["response"].get("status") == "completed"
+                    and any(same_json(call, other) for other in lane_calls[terminal["controller_lane"]]),
+                    "business file call is not the actual original lane call")
+            owner_raw = retained_raw(prefix + "original-owner-inventory/" + ident + ".json")
+            owner = route.document(owner_raw)
+            require(owner["idempotency_key"] == selected["idempotency_key"] == "hia-agent-" +
+                    route.digest(route.wire({"tool": tool, "key": call["arguments"]["request_key"]})[:-1]),
+                    "actual request key does not bind original business owner")
+            selected_dir = fixture + directory + "/"
+            copy(selected_dir + "owner-record.json", lambda raw: require(raw == owner_raw, "original owner copy differs"))
+            copy(selected_dir + "binding.json", lambda raw: require(same_json(route.document(raw), selected),
+                                                                     "original business binding copy differs"))
+            status = terminal["status"]
+            require(status.get("job_id") == ident and status.get("state") == "succeeded"
+                    and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                    and all(status.get(k) is True for k in ("terminal_publication_confirmed", "output_complete", "output_durable"))
+                    and status.get("timed_out") is False and status.get("cancelled") is False,
+                    "original selected terminal must be confirmed, complete and durable")
+            copy(selected_dir + "terminal-observation.json", lambda raw: require(same_json(route.document(raw), status),
+                                                                                 "original selected terminal copy differs"))
+            stdin = copy(selected_dir + "request.stdin.bin", lambda raw: original_request(raw, selected, call,
+                                                                                          request, capture["profile_sha256"]))
+            copy(selected_dir + "process-request.json", lambda raw: original_process(raw, selected, owner, stdin, status))
+            observed = route.document(copy(selected_dir + ident + ".json",
+                                            lambda raw: original_stream_capture(raw, ident, status)))
+            for stream in ("stdout", "stderr"):
+                pin = observed["streams"][stream]
+                def admit_stream(raw):
+                    require(len(raw) == pin["retained_bytes"] and route.digest(raw) == pin["sha256"], "original stream digest differs")
+                    if stream == "stderr":
+                        require(raw == b"", "selected successful Worker has nonempty stderr")
+                    else:
+                        original_worker_stdout(raw, selected, call, request)
+                copy(selected_dir + pin["path"], admit_stream, empty=stream == "stderr")
+            result["workers"].append({"fixture": row["name"], "role": role, "owner_id": ident, "path": selected_dir})
+    require(len(selected_owners) == 33, "all thirty-three original selected workers required")
+    result.update(status="ORIGINAL_BUSINESS_SNAPSHOTS_RETAINED", original_workers=33)
+    return result
+
+
 def original_index_absent(path):
     """Require an absent final directory entry, not a failed path resolution."""
     try:
@@ -333,7 +535,8 @@ def original_index_absent(path):
     return False
 
 
-def retain(export_output, output, identity, pair):
+def retain(export_output, output, identity, pair, *, business_originals=False):
+    require(type(business_originals) is bool, "explicit business-original selection required")
     require(pair.get("schema") == "hepta.runtime.arm64-github-source-pair.v1"
             and all(pair.get("sources", {}).get(name, {}).get("commit") == identity[name + "_commit"]
                     for name in ("runtime", "hepta")), "original run/source pair required")
@@ -354,13 +557,19 @@ def retain(export_output, output, identity, pair):
         "producer_qualification_accepted": False, "target_execution_qualified": False,
         "processes_started_observed_or_signalled": False,
         "private_configs_or_supervisor_environments_read": False,
+        "business_originals_requested": business_originals,
+        "business_originals_complete": False,
+        "outer_supervisor_request_originals_retained": False,
+        "outer_supervisor_request_exclusion": "inherited private environment; not read or copied",
         "original_qualification_or_cleanup_limits_changed": False}
 
-    def keep(name, validator=None):
+    def keep(name, validator=None, *, empty=False, file_limit=None):
         try:
             limit = CAPTURE_BYTES if name.endswith(("/capture.json", "/calls.jsonl")) else route.MAX_FILE
+            if file_limit is not None:
+                limit = min(limit, file_limit)
             raw = route.ordinary(export_output / name, limit=min(limit, TOTAL_BYTES - report["retained_bytes"]),
-                                 empty=name.endswith(".jsonl"))
+                                 empty=empty or name.endswith(".jsonl"))
             if validator is not None:
                 validator(raw)
             route.create(output / name, raw)
@@ -377,9 +586,9 @@ def retain(export_output, output, identity, pair):
         # Public producer requests contain paths and digests, never an env map.
         keep(name, admit_public_request if name.startswith("requests/") else None)
 
-    def retained_raw(name):
+    def retained_raw(name, *, empty=False):
         require(report["files"].get(name, {}).get("state") == "retained", "original bytes unavailable")
-        raw = route.ordinary(output / name, limit=CAPTURE_BYTES, empty=name.endswith(".jsonl"))
+        raw = route.ordinary(output / name, limit=CAPTURE_BYTES, empty=empty or name.endswith(".jsonl"))
         expected = report["files"][name]
         require(len(raw) == expected["bytes"] and route.digest(raw) == expected["sha256"],
                 "retained original bytes changed")
@@ -498,8 +707,14 @@ def retain(export_output, output, identity, pair):
                         "original complete lane capture required")
             state.update(state="originals_retained", indexed_workers=len(terminals),
                          independent_terminal_review_required=True)
+            if business_originals:
+                state["business_originals"] = {"status": "INCOMPLETE"}
+                state["business_originals"] = retain_business_originals(prefix, capture, request, terminals,
+                                                                         keep, retained_raw, retained_json)
         except (OSError, RuntimeError, ValueError, TypeError, KeyError, RecursionError) as error:
             state["error_type"] = type(error).__name__
+            if business_originals and "business_originals" in state:
+                state["state"] = "business_originals_incomplete"
             index = prefix + "original-owner-inventory/terminals.json"
             # An available final index keeps all its original digest checks.
             # A malformed or changed index must never select this fallback.
@@ -510,8 +725,12 @@ def retain(export_output, output, identity, pair):
                     report["files"][index] = {"state": "unavailable",
                                              "error_type": "OriginalIndexAbsenceUnconfirmed"}
     report["retained_files"] = sum(row["state"] == "retained" for row in report["files"].values())
+    report["business_originals_complete"] = business_originals and all(
+        row.get("business_originals", {}).get("status") == "ORIGINAL_BUSINESS_SNAPSHOTS_RETAINED"
+        for row in report["targets"].values())
     if (all(row["state"] == "retained" for row in report["files"].values())
-            and all(row["state"] == "originals_retained" for row in report["targets"].values())):
+            and all(row["state"] == "originals_retained" for row in report["targets"].values())
+            and (not business_originals or report["business_originals_complete"])):
         report["status"] = "ORIGINALS_RETAINED"
     route.create(output / "retention.json", route.wire(report))
     return report
@@ -522,11 +741,13 @@ def main(argv=None):
     for name in ("source-before", "export-output", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument("--business-originals", action="store_true",
+                        help="Retain only indexed existing import/admission/emission snapshots; never outer environments")
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "Python -I -B required")
     os.umask(0o077)
     report = retain(args.export_output, args.output, route.run_identity(os.environ),
-                    route.document(route.ordinary(args.source_before)))
+                    route.document(route.ordinary(args.source_before)), business_originals=args.business_originals)
     print(route.wire({key: report[key] for key in ("status", "retained_files", "retained_bytes")}).decode(), end="")
     return 1 if args.require_complete and report["status"] != "ORIGINALS_RETAINED" else 0
 

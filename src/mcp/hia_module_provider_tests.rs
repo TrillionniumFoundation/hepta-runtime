@@ -43,6 +43,7 @@ fn module_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 	config
 }
 
+#[cfg(not(hia_c703_native_contract))]
 fn module_report(prepared: &PreparedRequest) -> Value {
 	let mut report = rejected_report(prepared);
 	if let Some(pin) = selected_native_helpers_sha256(&prepared.profile).unwrap() {

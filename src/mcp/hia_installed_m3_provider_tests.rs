@@ -21,6 +21,7 @@ fn installed_config() -> RuntimeConfig {
 	config
 }
 
+#[cfg(not(hia_c703_native_contract))]
 fn installed_report(prepared: &PreparedRequest) -> Value {
 	let mut report = rejected_report(prepared);
 	report["native_helpers_sha256"] = json!("e".repeat(64));

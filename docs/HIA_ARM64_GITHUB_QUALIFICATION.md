@@ -74,6 +74,50 @@ all 22 subjects, complete Worker custody and the original native consumer. The
 three-lane schedule, 60,000 ms fixture context, 120-second/1 GiB Worker limits,
 60-minute Linux job and every existing source/refusal control are unchanged.
 
+### Indexed original business snapshots
+
+The public-capture collector has a separate explicit `--business-originals`
+selection, enabled by this workflow after the original target owners finish.
+It copies the original import, Core-admission and emission directories for all
+eleven fixtures per target. The existing target capture, three original lane
+captures and complete owner index select exactly 33 business owners per target.
+The copied files include each original Worker stdin, process request, owner
+record, terminal observation, binding, stream-capture record and both complete
+streams. The original three-call fixture record is retained as well. These are
+existing producer snapshots; the collector neither rebuilds an input from Core
+nor dispatches another Worker.
+
+Every copied process request must have the original command, owner nonce,
+request digest and 120-second/1-GiB Worker limits. Its environment is closed to
+`LC_ALL=C.UTF-8` and the original `HIA_TRANSPORT_ARGUMENTS_SHA256`. Unknown
+fields, additional environment values, missing originals, path substitutions,
+links, changed bytes, incomplete streams and excess sizes fail closed. All
+copies use the existing owned ordinary-file descriptor checks and exclusive
+destination creation. The selected files share the original 512-MiB archive
+limit; each business file keeps the producer's 512-KiB capture bound. A
+successful export requires both the original public-capture checks and this
+additional snapshot retention. Partial source controls cannot grant product
+or target-execution qualification.
+
+The collector's default remains the earlier public-capture mode, with every
+original control unchanged. The original 180+3 target owners, 22 object outputs,
+868 fixture cases per target, three lanes, 60,000-ms contexts, Hepta `78dc7aff`
+selection, private-Python preparation and native-consumer gates are unchanged.
+The existing always-upload path already includes the selected new files under
+`hia-arm-original-captures`.
+
+The two outer `owner-receipt.json.request.json` files contain the full inherited
+supervisor environment. They remain private exclusions: this public collector
+does not read, redact, reconstruct or upload them. Their existing digest in the
+original owner receipt remains a reference, not retained original bytes. No
+cross-run private custody route is established for those files. Non-business
+Worker logs and physical exit-witness files are also outside this selected
+snapshot claim. Historical Runtime `87be980b` archives are unchanged: their
+selected stdout/stderr already survive in original protocol captures, while
+66 process-request snapshots and 22 Core-admission stdin files were absent
+from the uploaded whitelist. This successor needs its own original run before
+those 88 missing public originals can be claimed retained.
+
 ### Explicit disposable observation profile
 
 The ARM producer and audited ordinary-native workflow now explicitly pass

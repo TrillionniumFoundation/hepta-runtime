@@ -7,6 +7,9 @@ on:
     paths:
       - '.github/workflows/release.yml'
       - 'deploy/package_private_release.py'
+      - 'deploy/observe_private_release_catalog.py'
+      - 'tests/test_private_release_catalog_observation.py'
+      - 'docs/PRIVATE_RELEASE_CATALOG_OBSERVATION.md'
       - 'deploy/process_request_observation_pair.py'
       - 'deploy/chatgpt_computer_operator.py'
       - 'tests/test_process_request_observation_pair.py'
@@ -153,6 +156,7 @@ jobs:
 
       - name: Private release source and refusal controls
         run: |
+          python3 -I -B tests/test_private_release_catalog_observation.py -v
           python3 -I -B tests/test_process_request_observation_pair.py -v
           python3 -I -B tests/test_private_release_pair.py -v
           python3 -I -B tests/test_hia_installed_mcp.py -v
@@ -193,12 +197,38 @@ jobs:
           retention-days: 7
           compression-level: 0
 
+      - name: Observe same release binary complete catalog without tool calls
+        id: catalog_observation
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          RUNTIME_SOURCE_TREE=$(git --no-replace-objects rev-parse "$RUNTIME_SOURCE_SHA^{tree}")
+          python3 -I -B deploy/observe_private_release_catalog.py \
+            --source "$GITHUB_WORKSPACE" --expected-source "$RUNTIME_SOURCE_SHA" \
+            --expected-tree "$RUNTIME_SOURCE_TREE" \
+            --build-output "$RUNNER_TEMP/hepta-runtime-build" \
+            --output "$RUNNER_TEMP/runtime-catalog-observation"
+
       - name: Retain original build receipt and output on failure
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hepta-runtime-release-build-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/hepta-runtime-build/
+          if-no-files-found: warn
+          retention-days: 7
+
+      - name: Retain original same-binary catalog observation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hepta-runtime-release-catalog-${{ github.event.pull_request.head.sha || github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/runtime-catalog-observation/*.json
+            ${{ runner.temp }}/runtime-catalog-observation/protocol.stdin
+            ${{ runner.temp }}/runtime-catalog-observation/protocol.stdout
+            ${{ runner.temp }}/runtime-catalog-observation/protocol.stderr
           if-no-files-found: warn
           retention-days: 7
 
