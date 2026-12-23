@@ -1280,6 +1280,303 @@ print(json.dumps({"value": module.VALUE, "debug": module.DEBUG, "doc": module.__
         self.assertIsNotNone(one.fd)
 
 
+
+    def prefix_scope_files(self, count=3):
+        prefix = self.output() / "prefix"
+        prefix.mkdir(mode=0o700)
+        files = []
+        for index in range(count):
+            directory = prefix / ("p" + str(index))
+            directory.mkdir(mode=0o700)
+            path = directory / "subject.bin"
+            raw = ("original-" + str(index)).encode()
+            path.write_bytes(raw)
+            path.chmod(0o444)
+            row = {"kind": "file", "identity": prepare.identity(path.stat()),
+                   "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()}
+            files.append((path, row, raw))
+        return prefix, files
+
+    def test_prefix_scope_evicts_only_idle_bindings_and_never_opens_a_third_live_parent(self):
+        prefix, files = self.prefix_scope_files()
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline) as scope:
+            first = scope.acquire(files[0][0].parent)
+            second = scope.acquire(files[1][0].parent)
+            with self.assertRaisesRegex(ValueError, "still borrowed"):
+                scope.acquire(files[2][0].parent)
+            self.assertEqual(len(scope.entries), 2)
+            scope.release(first)
+            third = scope.acquire(files[2][0].parent)
+            self.assertIsNone(first.fd)
+            self.assertIsNotNone(second.fd)
+            self.assertEqual(len(scope.entries), 2)
+            scope.release(second)
+            scope.release(third)
+        self.assertTrue(scope.closed)
+        self.assertFalse(scope.entries)
+        self.assertIsNone(second.fd)
+        self.assertIsNone(third.fd)
+        self.assertIsNone(deadline._prefix_parent_bindings)
+
+    def test_prefix_scope_rejects_replaced_parent_before_a_repeated_read(self):
+        prefix, files = self.prefix_scope_files(1)
+        path, row, raw = files[0]
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            self.assertEqual(prepare.cache_bound_bytes(path, row, deadline), raw)
+            original = path.parent
+            renamed = prefix / "retained-original"
+            original.rename(renamed)
+            original.mkdir(mode=0o700)
+            replacement = original / path.name
+            replacement.write_bytes(raw)
+            replacement.chmod(0o444)
+            with self.assertRaisesRegex(ValueError, "directory object changed"):
+                prepare.cache_bound_bytes(path, row, deadline)
+        self.assertEqual((renamed / path.name).read_bytes(), raw)
+
+    def test_prefix_scope_rejects_symlinked_parent_before_a_repeated_read(self):
+        prefix, files = self.prefix_scope_files(1)
+        path, row, raw = files[0]
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            self.assertEqual(prepare.cache_bound_bytes(path, row, deadline), raw)
+            original = path.parent
+            retained = prefix / "retained-original"
+            original.rename(retained)
+            original.symlink_to(retained, target_is_directory=True)
+            with self.assertRaisesRegex(ValueError, "directory object changed"):
+                prepare.cache_bound_bytes(path, row, deadline)
+
+    def test_prefix_scope_detects_parent_replacement_during_the_actual_read(self):
+        prefix, files = self.prefix_scope_files(1)
+        path, row, raw = files[0]
+        deadline = prepare.Deadline()
+        original_read = os.read
+        changed = []
+        def read(fd, size):
+            data = original_read(fd, size)
+            if data and not changed:
+                changed.append(True)
+                path.parent.rename(prefix / "retained-original")
+                path.parent.mkdir(mode=0o700)
+            return data
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            with mock.patch.object(os, "read", read):
+                with self.assertRaisesRegex(ValueError, "directory object changed"):
+                    prepare.cache_bound_bytes(path, row, deadline)
+        self.assertEqual((prefix / "retained-original" / path.name).read_bytes(), raw)
+
+    def test_prefix_scope_never_reuses_file_bytes_or_file_identity(self):
+        prefix, files = self.prefix_scope_files(1)
+        path, row, raw = files[0]
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            self.assertEqual(prepare.cache_bound_bytes(path, row, deadline), raw)
+            path.chmod(0o644)
+            path.write_bytes(b"changed bytes")
+            path.chmod(0o444)
+            with self.assertRaisesRegex(ValueError, "changed before open"):
+                prepare.cache_bound_bytes(path, row, deadline)
+            current = {"kind": "file", "identity": prepare.identity(path.stat()),
+                       "bytes": 13, "sha256": hashlib.sha256(b"changed bytes").hexdigest()}
+            self.assertEqual(prepare.cache_bound_bytes(path, current, deadline), b"changed bytes")
+            wrong = copy.deepcopy(current)
+            wrong["sha256"] = "0" * 64
+            with self.assertRaisesRegex(ValueError, "bytes or file identity changed"):
+                prepare.cache_bound_bytes(path, wrong, deadline)
+
+    def test_prefix_scope_rejects_foreign_nested_closed_and_outside_scope_without_fallback(self):
+        prefix, files = self.prefix_scope_files()
+        path, row, _ = files[0]
+        deadline, foreign = prepare.Deadline(), prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline) as scope:
+            with self.assertRaisesRegex(ValueError, "already active"):
+                with prepare.prefix_parent_bindings(prefix, deadline):
+                    pass
+            foreign._prefix_parent_bindings = scope
+            with self.assertRaisesRegex(ValueError, "different scope or deadline"):
+                prepare.cache_bound_bytes(path, row, foreign)
+            del foreign._prefix_parent_bindings
+            with self.assertRaisesRegex(ValueError, "outside"):
+                scope.acquire(prefix.parent)
+        deadline._prefix_parent_bindings = scope
+        try:
+            with self.assertRaisesRegex(ValueError, "outside its active scope"):
+                prepare.cache_bound_bytes(path, row, deadline)
+        finally:
+            deadline._prefix_parent_bindings = None
+
+    def test_prefix_scope_keeps_original_deadline_and_closes_only_owned_descriptors_on_failure(self):
+        prefix, files = self.prefix_scope_files(2)
+        path, row, raw = files[0]
+        deadline = prepare.Deadline()
+        external = prepare.DirectoryBinding(files[1][0].parent)
+        held = []
+        try:
+            with self.assertRaisesRegex(TimeoutError, "120 second"):
+                with prepare.prefix_parent_bindings(prefix, deadline) as scope:
+                    self.assertEqual(prepare.cache_bound_bytes(path, row, deadline), raw)
+                    held.extend(parent for parent, _ in scope.entries.values())
+                    deadline.started -= prepare.BUDGET_SECONDS + 1
+                    prepare.cache_bound_bytes(path, row, deadline)
+            self.assertIsNone(deadline._prefix_parent_bindings)
+            self.assertTrue(all(parent.fd is None for parent in held))
+            self.assertIsNotNone(external.fd)
+            external.check()
+            self.assertEqual(path.read_bytes(), raw)
+        finally:
+            external.close()
+
+    def test_prefix_scope_rejects_parent_permission_drift_without_closing_external_owner(self):
+        prefix, files = self.prefix_scope_files(1)
+        path, row, raw = files[0]
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline):
+            self.assertEqual(prepare.cache_bound_bytes(path, row, deadline), raw)
+            path.parent.chmod(0o722)
+            try:
+                with self.assertRaisesRegex(ValueError, "protected"):
+                    prepare.cache_bound_bytes(path, row, deadline)
+            finally:
+                path.parent.chmod(0o700)
+
+    def test_prefix_scope_releases_file_lease_when_leaf_open_fails(self):
+        prefix, files = self.prefix_scope_files(1)
+        path, row, _ = files[0]
+        deadline = prepare.Deadline()
+        original_open = os.open
+        def fail(selected, flags, *args, **kwargs):
+            if selected == path.name and kwargs.get("dir_fd") is not None:
+                raise OSError("fixture leaf open refusal")
+            return original_open(selected, flags, *args, **kwargs)
+        with prepare.prefix_parent_bindings(prefix, deadline) as scope:
+            with mock.patch.object(os, "open", fail):
+                with self.assertRaisesRegex(OSError, "leaf open refusal"):
+                    prepare.cache_bound_bytes(path, row, deadline)
+            self.assertTrue(all(leases == 0 for _, leases in scope.entries.values()))
+            parents = [parent for parent, _ in scope.entries.values()]
+        self.assertTrue(all(parent.fd is None for parent in parents))
+
+    def test_all_six_cache_loops_bind_only_two_parents_and_keep_original_staging_calls(self):
+        self.executable_cache_fixture()
+        created, peaks, retained = [], [], []
+        original_init, original_acquire = prepare.PrefixParentBindings.__init__, prepare.PrefixParentBindings.acquire
+        original_retain = prepare.retain_original_cache
+        def init(scope, prefix, deadline):
+            original_init(scope, prefix, deadline)
+            created.append(scope)
+        def acquire(scope, path):
+            result = original_acquire(scope, path)
+            peaks.append(len(scope.entries))
+            self.assertLessEqual(len(scope.entries), 2)
+            return result
+        def retain(path, raw, deadline):
+            value = original_retain(path, raw, deadline)
+            retained.append((path, raw, value))
+            return value
+        with mock.patch.object(prepare.PrefixParentBindings, "__init__", init), \
+                mock.patch.object(prepare.PrefixParentBindings, "acquire", acquire), \
+                mock.patch.object(prepare, "retain_original_cache", side_effect=retain):
+            receipt, output = self.derive()
+        self.assertEqual(receipt["status"], "DERIVED")
+        self.assertEqual(len(created), 6)
+        self.assertEqual(len(retained), 6)
+        self.assertEqual(max(peaks), 2)
+        self.assertTrue(all(scope.closed and not scope.entries for scope in created))
+        self.assertEqual({scope.prefix for scope in created}, {self.destination})
+        for path, raw, saved in retained:
+            self.assertEqual(path.read_bytes(), raw)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), saved["sha256"])
+        self.assertEqual(len(list((output / "timestamp-cache-files").glob("*.original.pyc"))), 3)
+        self.assertEqual(self.new, prepare.inventory(self.destination, prepare.Deadline(), protected=True))
+
+    def test_new_phase_uses_new_binding_and_scope_close_refuses_an_unreturned_lease(self):
+        prefix, files = self.prefix_scope_files(1)
+        path, row, raw = files[0]
+        deadline = prepare.Deadline()
+        with prepare.prefix_parent_bindings(prefix, deadline) as first:
+            self.assertEqual(prepare.cache_bound_bytes(path, row, deadline), raw)
+            original = next(iter(first.entries.values()))[0]
+        with prepare.prefix_parent_bindings(prefix, deadline) as second:
+            self.assertEqual(prepare.cache_bound_bytes(path, row, deadline), raw)
+            current = next(iter(second.entries.values()))[0]
+            self.assertIsNot(original, current)
+        with self.assertRaisesRegex(ValueError, "active lease"):
+            with prepare.prefix_parent_bindings(prefix, deadline) as third:
+                unreturned = third.acquire(path.parent)
+        self.assertIsNone(unreturned.fd)
+        self.assertIsNone(deadline._prefix_parent_bindings)
+        self.assertTrue(third.closed)
+        self.assertFalse(third.entries)
+
+    def test_prefix_scope_reuses_two_parents_without_skipping_any_file_guard(self):
+        prefix, files = self.prefix_scope_files(2)
+        def measure(scoped):
+            counts = dict(constructors=0, checks=0, file_opens=0, reads=0,
+                          read_bytes=0, hashes=0, file_fstats=0, file_named_stats=0)
+            flags = {}
+            original_init, original_check = prepare.DirectoryBinding.__init__, prepare.DirectoryBinding.check
+            original_open, original_read, original_fstat = os.open, os.read, os.fstat
+            original_stat, original_close, original_hash = os.stat, os.close, hashlib.sha256
+            def init(parent, *args, **kwargs):
+                counts["constructors"] += 1
+                original_init(parent, *args, **kwargs)
+            def check(parent):
+                counts["checks"] += 1
+                return original_check(parent)
+            def opened(path, mode, *args, **kwargs):
+                fd = original_open(path, mode, *args, **kwargs)
+                flags[fd] = not bool(mode & os.O_DIRECTORY)
+                counts["file_opens"] += int(flags[fd])
+                return fd
+            def read(fd, size):
+                raw = original_read(fd, size)
+                counts["reads"] += 1
+                counts["read_bytes"] += len(raw)
+                return raw
+            def fstat(fd):
+                counts["file_fstats"] += int(flags.get(fd, False))
+                return original_fstat(fd)
+            def named(path, *args, **kwargs):
+                counts["file_named_stats"] += int(kwargs.get("dir_fd") is not None)
+                return original_stat(path, *args, **kwargs)
+            def close(fd):
+                flags.pop(fd, None)
+                return original_close(fd)
+            def digest(raw=b"", *args, **kwargs):
+                counts["hashes"] += 1
+                return original_hash(raw, *args, **kwargs)
+            deadline = prepare.Deadline()
+            with mock.patch.object(prepare.DirectoryBinding, "__init__", init), \
+                    mock.patch.object(prepare.DirectoryBinding, "check", check), \
+                    mock.patch.object(os, "open", opened), mock.patch.object(os, "read", read), \
+                    mock.patch.object(os, "fstat", fstat), mock.patch.object(os, "stat", named), \
+                    mock.patch.object(os, "close", close), mock.patch.object(hashlib, "sha256", digest):
+                if scoped:
+                    with prepare.prefix_parent_bindings(prefix, deadline) as scope:
+                        values = [prepare.cache_bound_bytes(path, row, deadline)
+                                  for _ in range(3) for path, row, _ in files]
+                        self.assertEqual(len(scope.entries), 2)
+                        self.assertTrue(all(parent.fd is not None and leases == 0
+                                            for parent, leases in scope.entries.values()))
+                else:
+                    values = [prepare.cache_bound_bytes(path, row, deadline)
+                              for _ in range(3) for path, row, _ in files]
+            self.assertFalse(flags)
+            return counts, values
+        plain, before = measure(False)
+        scoped, after = measure(True)
+        self.assertEqual(before, after)
+        self.assertEqual(after, [raw for _ in range(3) for _, _, raw in files])
+        self.assertEqual((plain.pop("constructors"), scoped.pop("constructors")), (6, 2))
+        self.assertEqual(plain, scoped)
+        self.assertEqual(scoped, dict(checks=12, file_opens=6, reads=12,
+            read_bytes=sum(len(raw) for _, _, raw in files) * 3, hashes=6,
+            file_fstats=12, file_named_stats=6))
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)

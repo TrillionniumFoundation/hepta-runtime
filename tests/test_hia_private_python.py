@@ -687,15 +687,27 @@ class PrivateDerivationControls(PrefixFixture, unittest.TestCase):
         self.assertEqual(old, prepare.inventory(self.source, prepare.Deadline()))
 
     def test_replaced_private_inode_is_refused_before_writing(self):
-        _, old, new, output = self.prepared_copy()
+        raw, old, new, output = self.prepared_copy()
         selected = self.destination / "bin/python3.14"
         selected.parent.chmod(0o700)
-        selected.unlink()
-        selected.write_bytes((self.source / "bin/python3.14").read_bytes())
-        selected.chmod(0o555)
+        # Allocate while the original inode is still linked; unlink/recreate
+        # alone may reuse the same inode and coarse filesystem timestamps.
+        replacement = selected.with_name("replacement-inode-control")
+        replacement.write_bytes(raw)
+        replacement.chmod(0o555)
+        replaced = replacement.stat()
+        original = new["bin/python3.14"]["identity"]
+        self.assertNotEqual((replaced.st_dev, replaced.st_ino),
+                            (original["st_dev"], original["st_ino"]))
+        replacement.replace(selected)
         selected.parent.chmod(0o500)
-        with self.assertRaisesRegex(ValueError, "changed before derivation"):
-            self.derive(old, new, output)
+        with mock.patch.object(prepare.os, "pwrite", wraps=os.pwrite) as writes:
+            with self.assertRaisesRegex(ValueError, "changed before derivation"):
+                self.derive(old, new, output)
+        writes.assert_not_called()
+        self.assertEqual(selected.read_bytes(), raw)
+        self.assertFalse((output / "loader-derivation.json").exists())
+        self.assertEqual(old, prepare.inventory(self.source, prepare.Deadline()))
 
     def test_writable_private_interpreter_is_not_admitted_as_original_copy(self):
         _, old, new, output = self.prepared_copy()

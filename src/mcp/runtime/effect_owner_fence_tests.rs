@@ -540,7 +540,9 @@ fn assert_original_indexed_pending_publication(source: &str) {
 		"the indexed publisher must preserve one original durable publication"
 	);
 	assert_eq!(
-		pending.matches("request_index::retain_pending(record)").count(),
+		pending
+			.matches("request_index::retain_pending(record)")
+			.count(),
 		1,
 		"the original auxiliary retention boundary must remain explicit"
 	);
