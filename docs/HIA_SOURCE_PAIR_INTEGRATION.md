@@ -2,12 +2,12 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`657b1798961a4c93f95afeef5ae3056b403f8340`. This exact source contains the default 451,319-byte catalog
+`29392daefa5f2d95afc403a82910771b778d4604`. This exact source contains the default 451,319-byte catalog
 `82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
-The pair supports six explicit [compiler selections](HIA_M3_GENERATIONAL_MCP.md), including the complete-object compiler installation. Each selection retains its own compiler lineage, installation pins, original Worker reports and actual MCP result.
+The pair supports seven explicit compiler selections, including the [module and complete-object routes](HIA_M3_GENERATIONAL_MCP.md) and the [complete-object native JSON/Core route](../.github/workflows/hia-current-object-json-core.yml). Each selection retains its own compiler lineage, installation pins, original Worker reports and actual MCP result.
 
 Earlier Runtime revisions selected Hepta
 `21328c9acefd6edc105cf92106026b15758ca11c` by default. That source and its
