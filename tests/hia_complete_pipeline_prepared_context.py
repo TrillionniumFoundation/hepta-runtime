@@ -9,6 +9,7 @@ new ordinary MCP session. This reader never launches or repairs an old owner.
 """
 from __future__ import annotations
 
+from contextlib import ExitStack
 from hashlib import sha256
 import json
 import os
@@ -442,6 +443,352 @@ def retain_module_worker(config, original, pins, captured, directory, *, termina
         create(directory / "terminal-after-restart.json", encoded(terminal_after_restart) + b"\n")
     require(all(read_original(path) == raw for path, raw in (*originals.values(), *streams.values())),
             "actual original module files changed during retention")
+
+
+INSTALLED_OWNER_SCHEMA = "hepta.runtime.installed-original-owner-custody.v1"
+INSTALLED_OWNER_BYTE_BUDGET = 64 << 20
+INSTALLED_OWNER_FILES = (
+    ("owner-record.json", "controller", None, 32 << 10),
+    ("process-request.json", "remote", "request.json", 512 << 10),
+    ("request.stdin.bin", "remote", "stdin.bin", 512 << 10),
+    ("started.json", "remote", "started.json", 16 << 10),
+    ("owner-intent.json", "remote", "owner-intent.json", 16 << 10),
+    ("child.json", "remote", "child.json", 4096),
+    ("launch.json", "remote", "launch.json", 4096),
+    ("exit.json", "remote", "exit.json", 1 << 20),
+    ("exit.witness.json", "remote", "exit.witness.json", 4096),
+)
+
+
+def _installed_charge(budget, count):
+    require(type(budget) is dict and set(budget) == {"remaining_bytes"}
+            and type(budget["remaining_bytes"]) is int
+            and 0 <= budget["remaining_bytes"] <= INSTALLED_OWNER_BYTE_BUDGET
+            and type(count) is int and 0 <= count <= budget["remaining_bytes"],
+            "installed original custody exhausted its shared byte budget")
+    budget["remaining_bytes"] -= count
+
+
+def _installed_directory(stack, path):
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "installed custody directory is not canonical")
+    before = path.lstat()
+    require(stat.S_ISDIR(before.st_mode) and before.st_uid == os.geteuid()
+            and stat.S_IMODE(before.st_mode) == 0o700,
+            "installed custody directory is not private and owned")
+    descriptor = os.open(path, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    stack.callback(os.close, descriptor)
+    binding = {"path": path, "fd": descriptor, "identity": stamp(before)[:5]}
+    _installed_directory_check(binding)
+    return binding
+
+
+def _installed_directory_check(binding):
+    path, descriptor = binding["path"], binding["fd"]
+    require(path.resolve(strict=True) == path
+            and stamp(path.lstat())[:5] == binding["identity"]
+            and stamp(os.fstat(descriptor))[:5] == binding["identity"],
+            "installed original custody directory changed")
+
+
+def _installed_read_fd(binding, name, descriptor, original, budget):
+    _installed_directory_check(binding)
+    _installed_charge(budget, 0)
+    require(original[5] + 1 <= budget["remaining_bytes"],
+            "installed original read exceeds the shared byte budget")
+    require(stamp(os.fstat(descriptor)) == original
+            and stamp(os.stat(name, dir_fd=binding["fd"], follow_symlinks=False)) == original,
+            "installed original leaf changed before read")
+    os.lseek(descriptor, 0, os.SEEK_SET)
+    chunks, size = [], 0
+    while size <= original[5]:
+        raw = os.read(descriptor, min(65536, original[5] + 1 - size))
+        if not raw:
+            break
+        _installed_charge(budget, len(raw))
+        chunks.append(raw)
+        size += len(raw)
+    require(size == original[5] and stamp(os.fstat(descriptor)) == original
+            and stamp(os.stat(name, dir_fd=binding["fd"], follow_symlinks=False)) == original,
+            "installed original leaf changed during read")
+    _installed_directory_check(binding)
+    return b"".join(chunks)
+
+
+def _installed_leaf(stack, binding, name, limit, budget):
+    require(type(name) is str and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", name),
+            "installed original leaf is not a fixed basename")
+    _installed_directory_check(binding)
+    descriptor = os.open(name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                         dir_fd=binding["fd"])
+    stack.callback(os.close, descriptor)
+    before = os.fstat(descriptor)
+    require(stat.S_ISREG(before.st_mode) and before.st_uid == os.geteuid()
+            and before.st_nlink == 1 and stat.S_IMODE(before.st_mode) == 0o600
+            and 0 <= before.st_size <= limit,
+            "installed original leaf is not an owned bounded private regular file")
+    identity = stamp(before)
+    raw = _installed_read_fd(binding, name, descriptor, identity, budget)
+    return {"directory": binding, "name": name, "fd": descriptor, "identity": identity, "raw": raw}
+
+
+def _installed_copy(stack, directory, name, raw, budget):
+    _installed_directory_check(directory)
+    _installed_charge(budget, len(raw))
+    descriptor = os.open(name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+                         0o600, dir_fd=directory["fd"])
+    stack.callback(os.close, descriptor)
+    before = os.fstat(descriptor)
+    require(stat.S_ISREG(before.st_mode) and stat.S_IMODE(before.st_mode) == 0o600
+            and before.st_uid == os.geteuid() and before.st_nlink == 1 and before.st_size == 0,
+            "new installed original copy lacks exclusive private custody")
+    offset = 0
+    while offset < len(raw):
+        count = os.write(descriptor, raw[offset:offset + 65536])
+        require(count > 0, "new installed original copy made no progress")
+        offset += count
+    os.fsync(descriptor)
+    identity = stamp(os.fstat(descriptor))
+    require(identity[:5] == stamp(before)[:5]
+            and _installed_read_fd(directory, name, descriptor, identity, budget) == raw,
+            "new installed original copy differs after fsync and readback")
+    return ({"path": name, "bytes": len(raw), "sha256": digest(raw)},
+            {"directory": directory, "name": name, "fd": descriptor, "identity": identity, "raw": raw})
+
+
+def _installed_normal_arguments(config, original, profile):
+    arguments = _module_document(encoded(original["arguments"]))
+    source = arguments.get("source")
+    if original["tool"] == "hia_artifact" and type(source) is dict and source.get("kind") == "path":
+        location = source.get("path")
+        require(type(location) is str, "installed original artifact path is not a string")
+        if location.startswith("ssh://loopback/"):
+            location = location[len("ssh://loopback"):]
+        path = Path(location)
+        require(path.is_absolute() and str(path) == location and ".." not in path.parts
+                and all(character not in location for character in ("%", "?", "#", "\x00"))
+                and any(path.is_relative_to(Path(root)) for root in profile["artifact_roots"])
+                and any(path.is_relative_to(Path(root)) for root in
+                        config["hosts"]["loopback"]["allowed_read_path_prefixes"])
+                and not any(path.is_relative_to(Path(root)) for root in
+                            config["hosts"]["loopback"].get("protected_path_prefixes", [])),
+                "installed original artifact path escaped its fixed loopback policy")
+        source["path"] = location
+    return arguments
+
+
+def _installed_request(config, original, observation, owner, process, request_raw, directory):
+    require(type(original) is dict and set(original) == {
+                "tool", "arguments", "response", "profile", "profile_sha256"}
+            and type(original["arguments"]) is dict and type(original["response"]) is dict,
+            "installed original call is incomplete or contains an unknown field")
+    profile = original["profile"]
+    fields = {"host", "python_executable", "working_directory", "state_root", "artifact_roots",
+        "worker_sha256", "backend_sha256", "catalog_sha256", "native_helpers_manifest",
+        "native_helpers_sha256", "timeout_seconds", "memory_max_bytes"}
+    private = directory.parent.with_name(directory.parent.name + ".private")
+    require(type(profile) is dict and set(profile) == fields
+            and profile["python_executable"] == str(private / "installed-worker")
+            and profile["working_directory"] == str(private / "empty-cwd")
+            and profile["state_root"] == str(private / "worker-state")
+            and profile["artifact_roots"] == [str(directory.parent / "inputs")]
+            and config["state_dir"] == str(private / "controller-state")
+            and config["hosts"]["loopback"]["remote_state_dir"] == str(private / "owner-state")
+            and type(observation.get("returncode")) is int and observation["returncode"] in {0, 2}
+            and type(observation.get("pid")) is int and 1 < observation["pid"] <= 2147483647,
+            "installed original profile or entry escaped the selected qualification")
+    argv = [profile["python_executable"], *_module_worker_argv(profile)]
+    require(observation.get("argv") == argv and observation.get("cwd") == profile["working_directory"],
+            "installed original process changed the actual entry argv or cwd")
+    request = _module_document(request_raw)
+    require(set(request) == {"schema", "tool", "arguments", "profile_sha256", "catalog_sha256", "request_sha256"}
+            and request_raw == encoded(request) + b"\n"
+            and request["schema"] == "hia-agent-worker-request-v1"
+            and request["tool"] == original["tool"]
+            and encoded(request["arguments"]) == encoded(_installed_normal_arguments(config, original, profile))
+            and request["profile_sha256"] == original["profile_sha256"] == digest(encoded(profile))
+            and request["catalog_sha256"] == profile["catalog_sha256"]
+            and request["request_sha256"] == digest(encoded({key: value for key, value in request.items()
+                                                             if key != "request_sha256"})),
+            "installed original stdin changed its exact request, transport arguments or profile")
+    arguments_sha256 = digest(encoded(original["arguments"]))
+    require(observation.get("transport_arguments_sha256") == arguments_sha256,
+            "installed entry changed the original transport argument digest")
+    key = request["arguments"].get("request_key")
+    require(key is None or type(key) is str and bool(key), "installed original request key differs")
+    identity = {"tool": request["tool"], "key": key} if key is not None else {
+        "tool": request["tool"], "readonly_request_sha256": request["request_sha256"]}
+    arguments = {"host": "loopback", "executable": argv[0], "args": argv[1:],
+        "cwd": profile["working_directory"], "stdin": request_raw.decode("utf-8"),
+        "env": {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": arguments_sha256},
+        "timeout_seconds": profile["timeout_seconds"], "memory_max_bytes": profile["memory_max_bytes"],
+        "cpu_quota_percent": 100, "nice": 0,
+        "idempotency_key": "hia-agent-" + digest(encoded(identity))}
+    _validate_original_process(config, owner, process, request_raw, arguments)
+    require(owner["request_fingerprint"] == int(owner["request_digest"][:16], 16)
+            and encoded(process["env"]) == encoded(arguments["env"]),
+            "installed original process environment or legacy fingerprint differs")
+    return request
+
+
+def _installed_publication(original, observation, owner, process, request, raw, streams, terminal):
+    started, child, launch, exit_data, witness = map(_module_document,
+        (raw[name] for name in ("started.json", "child.json", "launch.json", "exit.json", "exit.witness.json")))
+    nonce, job, code = process["launch_nonce"], owner["id"], observation["returncode"]
+    identity_pattern = r"[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}:[0-9]+"
+    def identity(value):
+        return (type(value) is dict and set(value) == {"kind", "value"}
+            and value["kind"] == "proc_start_ticks" and type(value["value"]) is str
+            and re.fullmatch(identity_pattern, value["value"]) is not None)
+    require(raw["started.json"] == raw["owner-intent.json"]
+            and set(started) == {"at_unix_ms", "job_id", "launch_nonce", "supervisor_pid",
+                                  "supervisor_uid", "supervisor_identity", "invocation_id"}
+            and started["job_id"] == job and started["launch_nonce"] == nonce
+            and type(started["at_unix_ms"]) is int and started["at_unix_ms"] >= 0
+            and type(started["supervisor_pid"]) is int and 1 < started["supervisor_pid"] <= 2147483647
+            and type(started["supervisor_uid"]) is int and started["supervisor_uid"] == os.geteuid()
+            and identity(started["supervisor_identity"])
+            and type(started["invocation_id"]) is str and re.fullmatch("[0-9a-f]{32}", started["invocation_id"]),
+            "installed original supervisor intent and actual start binding differ")
+    require(set(child) == {"pid", "identity"} and type(child["pid"]) is int
+            and child["pid"] == observation["pid"] and child["pid"] != started["supervisor_pid"]
+            and identity(child["identity"])
+            and child["identity"]["value"].split(":")[0] == started["supervisor_identity"]["value"].split(":")[0]
+            and encoded(launch) == encoded({"backend": "systemd", "unit": owner["unit"], "launcher_pid": None}),
+            "installed original child PID, boot identity or original systemd launch differs")
+    exit_fields = {"at_unix_ms", "exit_code", "cancelled", "timed_out", "log_truncated", "log_errors",
+        "log_bytes", "output_complete", "output_durable", "log_synced", "terminal_publication_protocol",
+        "job_id", "launch_nonce"}
+    require(set(exit_data) == exit_fields and exit_data["job_id"] == job and exit_data["launch_nonce"] == nonce
+            and type(exit_data["terminal_publication_protocol"]) is int and exit_data["terminal_publication_protocol"] == 1
+            and type(exit_data["exit_code"]) is int and exit_data["exit_code"] == code
+            and type(exit_data["at_unix_ms"]) is int and exit_data["at_unix_ms"] >= started["at_unix_ms"]
+            and exit_data["output_complete"] is exit_data["output_durable"] is True
+            and exit_data["cancelled"] is exit_data["timed_out"] is False
+            and encoded(exit_data["log_synced"]) == encoded({"stdout": True, "stderr": True})
+            and encoded(exit_data["log_truncated"]) == encoded({"stdout": False, "stderr": False})
+            and encoded(exit_data["log_errors"]) == encoded({"stdout": None, "stderr": None})
+            and encoded(exit_data["log_bytes"]) == encoded({name: {"seen": len(value), "stored": len(value)}
+                                                           for name, value in streams.items()}),
+            "installed original exit lacks its exact entry result and complete durable streams")
+    require(encoded(witness) == encoded({"terminal_publication_protocol": 1, "job_id": job,
+                "launch_nonce": nonce, "exit_sha256": digest(raw["exit.json"])}),
+            "installed original exit witness does not bind the original exit bytes")
+    expected = {**exit_data, "state": "succeeded" if code == 0 else "failed",
+        "terminal_publication_confirmed": True, "automatic_retry": False, "audit_recorded": True}
+    require(encoded(terminal) == encoded(expected),
+            "installed observed terminal differs from original exit and publication witness")
+    if code == 0:
+        worker = _module_document(streams["stdout"])
+        require(streams["stderr"] == b"" and streams["stdout"] == encoded(worker) + b"\n"
+                and worker.get("schema") == "hia-agent-worker-report-v1" and worker.get("complete") is True
+                and all(worker.get(name) == request[name] for name in
+                        ("tool", "request_sha256", "profile_sha256", "catalog_sha256"))
+                and all(worker.get(name) == original["profile"][name] for name in
+                        ("worker_sha256", "backend_sha256", "catalog_sha256", "native_helpers_sha256"))
+                and encoded(worker.get("response")) == encoded(original["response"]),
+                "installed original successful Worker envelope differs from the original call")
+    else:
+        response = original["response"]
+        require(request["tool"] == "hia_describe" and streams["stdout"] == b"" and bool(streams["stderr"])
+                and response.get("status") == "unknown"
+                and response.get("error", {}).get("retry_action") == "observe_original"
+                and response.get("operation", {}).get("job_id") == job,
+                "installed original exit 2 is not its witnessed admission refusal")
+
+
+def retain_installed_worker(config, original, observation, owner, terminal, capture, directory,
+                            *, request_raw, stdout_raw, budget):
+    """Retain only one selected installed owner; no RPC, scan, repair or replay.
+
+    The closed two-key process environment is checked before any private bytes
+    are copied. The shared budget charges every read, write and readback. The
+    original status determines success or refusal; this reader grants neither.
+    """
+    directory = Path(directory)
+    require(re.fullmatch("installed-owner-[0-9]+", directory.name),
+            "installed original capture must be a selected ordinary owner directory")
+    _installed_charge(budget, 0)
+    remaining_before = budget["remaining_bytes"]
+    require(type(owner) is dict and type(owner.get("id")) is str
+            and re.fullmatch("[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", owner["id"]),
+            "installed original owner id is not a bounded basename")
+    job = owner["id"]
+    private = directory.parent.with_name(directory.parent.name + ".private")
+    require(config["state_dir"] == str(private / "controller-state")
+            and config["hosts"]["loopback"]["remote_state_dir"] == str(private / "owner-state"),
+            "installed original source directories escaped the selected private qualification")
+    with ExitStack() as stack:
+        roots = {"output": _installed_directory(stack, directory),
+            "controller": _installed_directory(stack, private / "controller-state" / "jobs"),
+            "remote": _installed_directory(stack, private / "owner-state" / "jobs" / job)}
+        leaves = {}
+        for name, parent, selected, limit in INSTALLED_OWNER_FILES:
+            leaves[name] = _installed_leaf(stack, roots[parent], selected or job + ".json", limit, budget)
+        raw = {name: leaf["raw"] for name, leaf in leaves.items()}
+        require(encoded(_module_document(raw["owner-record.json"])) == encoded(owner)
+                and raw["request.stdin.bin"] == request_raw,
+                "installed original owner or stdin differs from the actual entry observation")
+        process = _module_document(raw["process-request.json"])
+        request = _installed_request(config, original, observation, owner, process, request_raw, directory)
+        require(type(capture) is dict and set(capture) == {
+                    "host", "job_id", "status", "limit_per_stream", "read_calls", "streams"}
+                and capture["host"] == "loopback" and capture["job_id"] == job and capture["status"] == "COMPLETE"
+                and type(capture["limit_per_stream"]) is int and capture["limit_per_stream"] == 512 << 10
+                and type(capture["read_calls"]) is int and 1 <= capture["read_calls"] <= 32
+                and type(capture["streams"]) is dict and set(capture["streams"]) == {"stdout", "stderr"},
+                "installed original stream capture is incomplete or from another owner")
+        index = _installed_leaf(stack, roots["output"], job + ".json", 64 << 10, budget)
+        require(encoded(_module_document(index["raw"])) == encoded(capture),
+                "installed original stream capture index changed")
+        checked = [*leaves.values(), index]
+        streams = {}
+        for label in ("stdout", "stderr"):
+            record = capture["streams"][label]
+            require(type(record) is dict and set(record) == {"path", "retained_bytes", "sha256", "observation"}
+                    and record["path"] == job + "." + label,
+                    "installed original captured stream has an unbound path or field")
+            kept = _installed_leaf(stack, roots["output"], record["path"], 512 << 10, budget)
+            actual = _installed_leaf(stack, roots["remote"], label + ".log", 512 << 10, budget)
+            checked.extend((kept, actual))
+            streams[label] = kept["raw"]
+            require(kept["raw"] == actual["raw"] and type(record["retained_bytes"]) is int
+                    and record["retained_bytes"] == len(kept["raw"]) and record["sha256"] == digest(kept["raw"])
+                    and encoded(record["observation"]) == encoded({"next_offset": len(kept["raw"]),
+                                                                   "size": len(kept["raw"]), "eof": True}),
+                    "installed original process stream differs from its complete captured bytes")
+        require(streams["stdout"] == stdout_raw, "installed original stdout changed after the entry witness")
+        _installed_publication(original, observation, owner, process, request, raw, streams, terminal)
+        # Reject a previous or partial publication before creating any new copy.
+        for name in raw:
+            try:
+                os.stat(name, dir_fd=roots["output"]["fd"], follow_symlinks=False)
+            except FileNotFoundError:
+                continue
+            raise RuntimeError("installed original destination already exists; no overwrite or replay")
+        retained = {}
+        for name, value in raw.items():
+            pin, leaf = _installed_copy(stack, roots["output"], name, value, budget)
+            retained[name] = pin
+            checked.append(leaf)
+        os.fsync(roots["output"]["fd"])
+        for leaf in checked:
+            require(_installed_read_fd(leaf["directory"], leaf["name"], leaf["fd"], leaf["identity"], budget)
+                    == leaf["raw"], "installed original source changed during retention")
+        for binding in roots.values():
+            _installed_directory_check(binding)
+        return {"schema": INSTALLED_OWNER_SCHEMA, "job_id": job, "launch_nonce": process["launch_nonce"],
+            "originals": retained, "original_process_request_sha256": digest(raw["process-request.json"]),
+            "original_stdin_sha256": digest(request_raw), "request_digest": process["request_digest"],
+            "actual_entry_pid": observation["pid"], "original_exit_code": observation["returncode"],
+            "original_environment_keys": ["HIA_TRANSPORT_ARGUMENTS_SHA256", "LC_ALL"],
+            "accounted_read_write_bytes": remaining_before - budget["remaining_bytes"],
+            "original_exit_and_witness_verified": True, "original_private_streams_equal_capture": True,
+            "source_bytes_preserved": True, "unselected_private_files_read": False,
+            "ambient_environment_exported": False, "retained_environment_is_original_request_only": True,
+            "new_process_or_rpc": False,
+            "child_reap_independently_proved": False, "automatic_replay_authorized": False}
 
 
 SCALAR_PROFILE = "scalar-call-loaded-execution-v1"

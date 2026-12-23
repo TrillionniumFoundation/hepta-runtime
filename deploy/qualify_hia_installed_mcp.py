@@ -308,7 +308,8 @@ def bind_support_processes(observations, launchers, output, helper):
 
 
 def bind_all_worker_origins(helper, transport, config, output, journal, launchers, calls,
-                            *, worker_arguments=None, support_validator=None):
+                            *, worker_arguments=None, support_validator=None, custody=None):
+    custody_budget = None if custody is None else {"remaining_bytes": custody.INSTALLED_OWNER_BYTE_BUDGET}
     observations = []
     for path in sorted((output / "entry-observations").glob("*.json")):
         row, streams = verify_entry_observation(path, launchers)
@@ -365,6 +366,14 @@ def bind_all_worker_origins(helper, transport, config, output, journal, launcher
         joined.append({"entry_observation": path.name, "owner": owner, "terminal": status,
             "request_sha256": request["request_sha256"], "profile_sha256": request["profile_sha256"],
             "stdin_sha256": base.sha256(streams["stdin"]), "capture": captured})
+        if custody is not None:
+            originals = [call for call in matching if
+                (base.canonical(call["response"]) == base.canonical(worker["response"]) if row["returncode"] == 0
+                 else call["response"].get("operation", {}).get("job_id") == owner["id"])]
+            base.require(bool(originals), "installed raw owner lacks its original response or refusal")
+            joined[-1]["raw_owner_custody"] = custody.retain_installed_worker(
+                config, originals[0], row, owner, status, captured, output / directory,
+                request_raw=streams["stdin"], stdout_raw=streams["stdout"], budget=custody_budget)
     base.require(seen == set(owners) and bool(joined), "not every original Worker has installed execution provenance")
     return {"workers": joined, "worker_count": len(joined), **support,
         "original_stdin_preserved_without_reencoding": True,
@@ -714,7 +723,8 @@ def qualify(args):
         close_transport()
         transport = open_transport(config_path)
         report["installed_execution_origins"] = bind_all_worker_origins(
-            helper, transport, config, output, journal, launchers, calls)
+            helper, transport, config, output, journal, launchers, calls,
+            custody=helper.load_reviewed_worker_custody(runtime_source))
         report["checks"]["actual_isolated_installed_worker_and_consumer_origins"] = True
         report["checks"]["all_original_worker_stdin_stdout_and_owners_bound"] = True
         base.require(entry.check_inventory(installed_root, installed_files) == report["installed_inventory_sha256"],
