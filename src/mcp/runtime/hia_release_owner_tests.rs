@@ -45,6 +45,7 @@ fn admission(root: &Path, text: &str) -> (RuntimeConfig, Admission) {
 		.unwrap(),
 	};
 	let value = Admission {
+		execution_protocol: None,
 		terminal: None,
 		lock,
 		prepared,
@@ -583,3 +584,95 @@ fn hia_retained_old_and_current_observers_share_the_original_physical_lock() {
 #[cfg(unix)]
 #[path = "hia_release_owner_pin_tests.rs"]
 mod pin_tests;
+
+#[cfg(unix)]
+#[test]
+fn hia_legacy_owner_absent_execution_protocol_preserves_original_wire_and_rejects_null() {
+	let root = directory();
+	let (_, admission) = admission(root.path(), "original legacy wire");
+	let original = admission.frozen("sealed-original").unwrap();
+	assert!(original.execution_protocol.is_none());
+	let raw = serde_json::to_vec(&original).unwrap();
+	assert!(!std::str::from_utf8(&raw)
+		.unwrap()
+		.contains("execution_protocol"));
+	let restored: FrozenOwner = serde_json::from_slice(&raw).unwrap();
+	assert_eq!(serde_json::to_vec(&restored).unwrap(), raw);
+	restored.validate().unwrap();
+	let mut explicit_null = serde_json::to_value(&original).unwrap();
+	explicit_null["execution_protocol"] = Value::Null;
+	assert!(serde_json::from_value::<FrozenOwner>(explicit_null).is_err());
+}
+
+#[cfg(unix)]
+#[test]
+fn hia_connected_owner_freezes_the_original_execution_selection_across_recovery() {
+	let root = directory();
+	let (mut config, mut admission) = admission(root.path(), "connected original");
+	admission.execution_protocol = connected::first_admission(None).unwrap();
+	assert!(admission.execution_protocol.is_some());
+	let expected = admission.frozen("connected-original").unwrap();
+	admission.persist_first_owner("connected-original").unwrap();
+	let original = admission.lock.read_inner().unwrap().unwrap();
+	assert_eq!(original.execution_protocol, expected.execution_protocol);
+	let raw = serde_json::to_vec(&original).unwrap();
+	assert!(std::str::from_utf8(&raw)
+		.unwrap()
+		.contains("execution_protocol"));
+	let selected = config.hia_worker.as_mut().unwrap();
+	selected.worker_release_manifest = Some("/removed/new-subject.json".into());
+	selected.worker_release_sha256 = Some("9".repeat(64));
+	selected.python_executable = "/removed/new-entry".into();
+	config.hosts.get_mut("worker").unwrap().allow_execute = false;
+	original
+		.observe("hia_artifact", &request("connected original"), &config)
+		.unwrap();
+	assert_eq!(serde_json::to_vec(&original).unwrap(), raw);
+	let mut downgraded = expected.clone();
+	downgraded.execution_protocol = None;
+	assert!(admission.lock.publish(&downgraded).is_err());
+	assert_eq!(
+		serde_json::to_vec(&admission.lock.read_inner().unwrap().unwrap()).unwrap(),
+		raw
+	);
+}
+
+#[cfg(unix)]
+#[test]
+fn hia_connected_owner_rejects_each_changed_compiled_binding_and_unknown_field() {
+	let root = directory();
+	let (_, mut admission) = admission(root.path(), "closed execution source");
+	admission.execution_protocol = connected::first_admission(None).unwrap();
+	let owner = admission.frozen("closed-connected").unwrap();
+	let original = serde_json::to_value(&owner).unwrap();
+	for name in [
+		"schema",
+		"source_sha256",
+		"projected_start_sha256",
+		"original_start_sha256",
+		"reference_capture_sha256",
+	] {
+		let mut changed = original.clone();
+		changed["execution_protocol"][name] = json!("f".repeat(64));
+		let parsed: FrozenOwner = serde_json::from_value(changed).unwrap();
+		assert!(parsed.validate().is_err(), "{name}");
+		assert!(admission.lock.publish(&parsed).is_err(), "{name}");
+	}
+	for value in [json!(0), json!(1), json!(3)] {
+		let mut changed = original.clone();
+		changed["execution_protocol"]["protocol"] = value;
+		assert!(serde_json::from_value::<FrozenOwner>(changed)
+			.unwrap()
+			.validate()
+			.is_err());
+	}
+	for value in [Value::Null, json!(true), json!("2")] {
+		let mut changed = original.clone();
+		changed["execution_protocol"]["protocol"] = value;
+		assert!(serde_json::from_value::<FrozenOwner>(changed).is_err());
+	}
+	let mut extra = original;
+	extra["execution_protocol"]["fallback"] = json!("sealed-v1");
+	assert!(serde_json::from_value::<FrozenOwner>(extra).is_err());
+	assert!(admission.lock.read_inner().unwrap().is_none());
+}

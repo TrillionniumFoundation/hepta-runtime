@@ -425,6 +425,105 @@ def assess_formal(report):
             "full_hia_business_worker_qualified": False}
 
 
+def assess_connected_formal(report, expected_selection):
+    import qualify_worker as worker
+    require(report.get("execution_protocol")=="connected-exec-v2"
+        and report.get("execution_selection")==expected_selection,
+        "explicit compiled connected execution selection differs")
+    require(type(report) is dict and report.get("status") == "PASS",
+            "formal Worker controls did not pass")
+    rows = report.get("cases")
+    require(type(rows) is list and len(rows) == len(CASES)
+            and all(type(row) is dict for row in rows)
+            and [row.get("case") for row in rows] == list(CASES),
+            "complete original ordered controls are required")
+    require(report.get("expected_exec_refusal_cases") == [],
+            "exec refusal controls cannot substitute for actual Worker execution")
+    for row in rows:
+        require(row.get("status") == "PASS"
+                and row.get("actual_production_start_source") is True
+                and row.get("actual_sealed_entry_capture") is True
+                and row.get("actual_connected_worker_exec") is True
+                and worker.assess_connected_capture(row,expected_selection) is True
+                and row.get("fixture_worker_business_program") is True,
+                "original connected Worker exec is missing: " + row["case"])
+        entry = row["entry"]
+        require(type(entry["image_seals"]) is int and entry["image_seals"] == 15
+                and type(entry["stdin_seals"]) is int and entry["stdin_seals"] == 15,
+                "original complete image or stdin seals differ")
+        required_properties = (
+            ("NoNewPrivileges", "yes"), ("ProtectControlGroups", "yes"),
+            ("Delegate", "no"), ("KillMode", "control-group"),
+            ("Restart", "no"), ("RemainAfterExit", "yes"),
+        )
+        loaded = row["unit_loaded"]
+        origin = row["origin"]
+        require(loaded.get("schema") == "hepta.runtime.original-loaded-worker-unit.v1"
+                and loaded.get("original_binding_rechecked") is True
+                and loaded.get("lease_release_authorized") is False
+                and loaded.get("origin") == origin
+                and origin["unit"] == row["unit"]
+                and all(origin[field] == entry[field] for field in (
+                    "job_id", "request_digest", "subject_sha256")),
+                "original loaded unit source binding differs")
+        unit = loaded["properties"]
+        require(unit.get("LoadState") == "loaded"
+                and type(origin["invocation_id"]) is str
+                and re.fullmatch("[0-9a-f]{32}", origin["invocation_id"]) is not None
+                and unit.get("InvocationID") == origin["invocation_id"]
+                and unit.get("Description") == "Hepta Runtime job " + origin["job_id"]
+                    + " " + origin["launch_nonce"],
+                "original loaded unit invocation differs")
+        for key, value in required_properties:
+            require(unit.get(key) == value, "original loaded unit constraint differs: " + key)
+        after = row["unit_after"]
+        if after.get("LoadState") == "not-found":
+            terminal = row["terminal"]
+            require(row["case"] == "incomplete_cleanup"
+                    and after.get("MainPID") == "0" and after.get("InvocationID") == ""
+                    and after.get("ActiveState") == "inactive"
+                    and terminal.get("child_spawned") is True
+                    and terminal.get("output_complete") is False
+                    and terminal.get("status_authoritative") is False
+                    and row["cleanup"].get("unit_absent") is True
+                    and row["cleanup"].get("no_replacement_cleanup") is True,
+                    "missing unit is not the original incomplete-cleanup control")
+        else:
+            require(after.get("LoadState") == "loaded"
+                    and after.get("InvocationID") == origin["invocation_id"],
+                    "terminal observation lost the original loaded unit")
+            for key, value in required_properties:
+                require(after.get(key) == value, "original unit constraint differs: " + key)
+        if row["case"] in CASES[:3]:
+            released, repeated = row["release"], row["same_owner_readback"]
+            proof = released["proof_sha256"]
+            require(released["changed"] is True and repeated["changed"] is False
+                    and type(proof) is str and re.fullmatch("[0-9a-f]{64}", proof) is not None
+                    and proof == repeated["proof_sha256"]
+                    and type(released["retained_lease"]["state"]) is int
+                    and released["retained_lease"]["state"] == 3
+                    and type(row["recovery_transport"]["exit"]) is int
+                    and row["recovery_transport"]["exit"] == 0
+                    and row["recovery_transport"]["fresh_process"] is True,
+                    "same-original-keeper recovery or exact replay differs")
+            outcome = released["terminal_decision"]["outcome"]
+            require(type(outcome) is int and outcome == CASES.index(row["case"]) + 1,
+                    "original terminal policy outcome differs")
+        else:
+            require(row.get("original_bound_state_unchanged") is True
+                    and row["recovery_transport"]["fresh_process"] is True
+                    and type(row["recovery_transport"]["exit"]) is int
+                    and row["recovery_transport"]["exit"] != 0,
+                    "negative control did not retain its original bound lease")
+    require(report.get("full_hia_business_worker_qualified") is False
+            and report.get("cold_qualified") is False
+            and report.get("default_route_enabled") is False,
+            "development qualification scope was broadened")
+    return {"actual_connected_fixture_worker_exec_cases": len(rows),
+            "same_original_keeper_terminal_releases": 3, "retained_negative_leases": 5,
+            "full_hia_business_worker_qualified": False}
+
+
 def assess_manager_formal(report, scope):
     value = assess_formal(report)
     require(scope in ("system-manager-owned-parent-v1", "system-manager-owned-parent-sudo-n-v1", "system-manager-installed-gateway-v1")
@@ -539,6 +638,8 @@ def main():
     parser.add_argument("--expected-runtime", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--probe-only", action="store_true")
+    parser.add_argument("--worker-execution-protocol", choices=("sealed-v1", "connected-exec-v2"),
+                        default="sealed-v1")
     parser.add_argument("--source-profile", choices=tuple(source_profiles.SOURCE_PROFILES),
                         default=source_profiles.CURRENT)
     parser.add_argument("--manager-installation", type=Path)
@@ -572,6 +673,13 @@ def main():
     try:
         report["runtime"] = checkout(runtime, args.expected_runtime)
         scope = source_profiles.manager_scope(args.source_profile)
+        require(args.worker_execution_protocol=="sealed-v1" or scope is None,
+                "connected execution requires the original default manager profile")
+        if args.worker_execution_protocol=="connected-exec-v2":
+            import qualify_worker as worker
+            execution_selection=worker.connected_execution(runtime)["selection"]
+            report["worker_execution_protocol"]=args.worker_execution_protocol
+            report["execution_selection"]=execution_selection
         probe = environment_probe() if scope is None else (
             manager_environment_probe(runtime,args.source_profile,installation) if installed
             else manager_environment_probe(runtime,args.source_profile))
@@ -618,13 +726,18 @@ def main():
               str(authoring / "qualify_worker.py"), "--runtime", str(runtime),
               "--hepta", str(hepta), "--terminal-candidate", str(terminal),
               "--ledger-image", str(ledger_image), "--output", str(output / "formal")]
+        if args.worker_execution_protocol=="connected-exec-v2":
+            formal_command += ["--execution-protocol","connected-exec-v2"]
         if scope is not None:formal_command += ["--source-profile",args.source_profile]
         if installed:formal_command += ["--manager-installation",installation["path"],
             "--manager-installation-sha256",installation["sha256"]]
         stage("formal-worker", formal_command)
         formal_raw = (output / "formal/REPORT.json").read_bytes()
         report["formal_report_sha256"] = digest(formal_raw)
-        report["qualification"] = assess_formal(json.loads(formal_raw)) if scope is None else assess_manager_formal(json.loads(formal_raw),scope)
+        if args.worker_execution_protocol=="connected-exec-v2":
+            report["qualification"]=assess_connected_formal(json.loads(formal_raw),execution_selection)
+        else:
+            report["qualification"] = assess_formal(json.loads(formal_raw)) if scope is None else assess_manager_formal(json.loads(formal_raw),scope)
         if scope is not None:
             formal = json.loads(formal_raw)
             require(formal["source_sha256"] == probe["source_sha256"]

@@ -50,7 +50,98 @@ def manager_namespace(source):
     return value
 
 
-def source_closure(runtime, source_profile=source_profiles.CURRENT):
+
+def connected_execution(runtime):
+    raw=(runtime/"src/mcp/runtime/hia_worker_connected_exec_v2.py").read_bytes()
+    entry=(runtime/"src/mcp/runtime/hia_worker_entry.py").read_text()
+    jobs=(runtime/"src/mcp/runtime/jobs.rs").read_text()
+    original,=re.findall(r'const START_CODE: &str = r#"(.*?)"#;',jobs,re.S)
+    module=types.ModuleType("captured_connected_worker_v2")
+    exec(compile(raw,"<actual-runtime:connected-worker-v2>","exec",dont_inherit=True,optimize=0),module.__dict__)
+    require(sha(entry.encode())==module._HC_ORIGINAL_ENTRY_SHA256,
+        "complete retained entry source differs")
+    projected=module.project_hia_connected_start(original)
+    selection={"schema":module._HC_PROTOCOL,"protocol":2,"source_sha256":sha(raw),
+        "projected_start_sha256":sha(projected.encode()),
+        "original_start_sha256":module._HC_ORIGINAL_START_SHA256,
+        "reference_capture_sha256":module._HC_ORIGINAL_ENTRY_SHA256}
+    bundle=entry+"\n"+raw.decode()+"\nbind_hia_connected_exec("+json.dumps(sha(raw))+", "+json.dumps(sha(projected.encode()))+")\n"
+    return {"selection":selection,"projected":projected,"entry":bundle}
+
+def assess_connected_capture(row,selection):
+    import math
+    require(row.get("actual_sealed_worker_exec") is False,
+        "connected execution cannot be described as sealed-inode execution")
+    evidence=row.get("connected_exec_custody")
+    require(type(evidence) is dict and set(evidence)=={"prepared","released"},
+        "complete connected custody pair absent")
+    prepared,released=evidence["prepared"],evidence["released"]
+    keys={"schema","selection","job_id","request_digest","subject_sha256",
+        "reference_entry_sha256","stdin_sha256","original_deadline_monotonic",
+        "protocol","gate_opened","ptrace_seized","first_business_instruction_released",
+        "parent_security_context","sealed_reference","connected_image","entry_capture_schema",
+        "child_birth","pidfd_opened","ptrace_options","initial_wait_status","child",
+        "mapped_image","kernel_write_open_errno","kernel_exec_stop","capture_complete_monotonic"}
+    extra={"release_submitted_monotonic","ptrace_detach_returned",
+        "release_returned_monotonic","released_after_deadline"}
+    require(type(prepared) is dict and set(prepared)==keys
+        and type(released) is dict and set(released)==keys|extra,
+        "connected custody fields differ")
+    comparison={key:value for key,value in released.items() if key not in extra}
+    comparison["first_business_instruction_released"]=False
+    require(comparison==prepared and prepared["selection"]==selection
+        and prepared["schema"]=="hepta.hia.worker-connected-exec-custody.v2"
+        and prepared["protocol"]==2 and type(prepared["protocol"]) is int
+        and prepared["entry_capture_schema"]=="hepta.hia.worker-release-entry-capture.v1",
+        "connected capture/release/source binding differs")
+    require(prepared["first_business_instruction_released"] is False
+        and released["first_business_instruction_released"] is True
+        and released["ptrace_detach_returned"] is True
+        and released["released_after_deadline"] is False,
+        "kernel release was not verified under the original deadline")
+    for field in ("gate_opened","ptrace_seized","pidfd_opened"):
+        require(prepared[field] is True,"connected original custody incomplete")
+    require(type(prepared["ptrace_options"]) is int and prepared["ptrace_options"]==0x100010
+        and type(prepared["kernel_exec_stop"]) is int and prepared["kernel_exec_stop"]==4
+        and type(prepared["kernel_write_open_errno"]) is int and prepared["kernel_write_open_errno"]==26,
+        "kernel EXEC-stop or write-exclusion witness differs")
+    status=prepared["initial_wait_status"]
+    require(type(status) is int and os.WIFSTOPPED(status)
+        and os.WSTOPSIG(status)==signal.SIGTRAP and status>>16==4,
+        "original kernel wait is not the EXEC stop")
+    times=[prepared["capture_complete_monotonic"],released["release_submitted_monotonic"],
+        released["release_returned_monotonic"],prepared["original_deadline_monotonic"]]
+    require(all(type(value) in (int,float) and math.isfinite(value) and value>0 for value in times)
+        and times[0]<=times[1]<=times[2]<times[3],"connected original execution deadline differs")
+    entry=row["entry"];identity=row["original_child"]
+    require(prepared["child"]==prepared["child_birth"]
+        and prepared["child"]["pid"]==identity["pid"]
+        and prepared["child"]["process_group"]==identity["pid"]
+        and prepared["child"]["session"]==identity["pid"]
+        and prepared["child"]["parent_pid"]==row["origin"]["supervisor_pid"],
+        "connected child birth differs from the original supervisor")
+    for field in ("status","profile","namespaces","cgroup"):
+        require(prepared["child"][field]==prepared["parent_security_context"][field],
+            "original security context changed at execution")
+    require(prepared["child"]["status"]["NoNewPrivs"]=="1"
+        and bool(prepared["child"]["profile"]),"original protection unavailable")
+    require(prepared["mapped_image"]==prepared["connected_image"]
+        and prepared["mapped_image"]["mode"]==0o500
+        and prepared["mapped_image"]["links"]==1,
+        "mapped complete connected inode differs")
+    require(prepared["sealed_reference"]["seals"]==15
+        and prepared["sealed_reference"]["sha256"]==prepared["mapped_image"]["sha256"]==entry["entry_sha256"]
+        and prepared["sealed_reference"]["bytes"]==prepared["mapped_image"]["bytes"]==entry["image_bytes"]
+        and prepared["reference_entry_sha256"]==entry["entry_sha256"]
+        and prepared["stdin_sha256"]==entry["stdin_sha256"]
+        and prepared["subject_sha256"]==entry["subject_sha256"]
+        and prepared["job_id"]==entry["job_id"]
+        and prepared["request_digest"]==entry["request_digest"]
+        and prepared["original_deadline_monotonic"]==entry["original_deadline_monotonic"],
+        "original sealed reference, stdin or full request binding differs")
+    return True
+
+def source_closure(runtime, source_profile=source_profiles.CURRENT, execution_protocol="sealed-v1"):
     scope=source_profiles.manager_scope(source_profile)
     jobs=(runtime/"src/mcp/runtime/jobs.rs").read_text()
     capture=lambda name:re.findall(r'const '+name+r': &str = r#"(.*?)"#;',jobs,re.S)
@@ -63,7 +154,13 @@ def source_closure(runtime, source_profile=source_profiles.CURRENT):
         "capture":(runtime/"src/mcp/runtime/hia_release_ledger_transport.py").read_text(),
         "directory":directory}
     launcher="REMOTE_DIRECTORY_SOURCE="+repr(directory)+"\n"
-    launcher+="HIA_WORKER_ENTRY_SOURCE="+repr((runtime/"src/mcp/runtime/hia_worker_entry.py").read_text())+"\n"
+    entry=(runtime/"src/mcp/runtime/hia_worker_entry.py").read_text()
+    if execution_protocol=="connected-exec-v2":
+        require(scope is None,"connected protocol does not select a manager authority")
+        connected=connected_execution(runtime)
+        entry,start=connected["entry"],connected["projected"]
+    else:require(execution_protocol=="sealed-v1","unknown execution protocol")
+    launcher+="HIA_WORKER_ENTRY_SOURCE="+repr(entry)+"\n"
     launcher+="HIA_WORKER_TERMINAL_SOURCE="+repr((runtime/"src/mcp/runtime/hia_worker_terminal.py").read_text())+"\n"
     if scope is None:
         launcher+=directory+"\n"+start
@@ -415,6 +512,8 @@ def run_case(case,args,sources,launcher,closure):
     fixture_owner={"schema":"hepta.runtime.a205.fixture-controller-owner.v1","profile":profile,
         "subject_sha256":sha(subject),"terminal":terminal,"params":params,"owner_key":key,"job_id":job_id}
     if scope is not None:fixture_owner["manager_scope"]=scope
+    if args.execution_protocol=="connected-exec-v2":
+        fixture_owner["execution_protocol"]=connected_execution(args.runtime)["selection"]
     p.publish(root/"controller-owner.json",p.canonical(fixture_owner))
     bindings={"owner_key":key,"owner_sha256":sha(p.canonical(fixture_owner)),"job_id":job_id,
         "job_dir":str(directory),"unit":"hepta-runtime-job-"+job_id,"request_digest":digest,
@@ -430,6 +529,8 @@ def run_case(case,args,sources,launcher,closure):
             "profile_json":p.canonical(profile)[:-1].decode()},"hia_worker_cgroup_protocol":1,
         "hia_worker_terminal":q,"hia_worker_terminal_sources":sources}
     if scope is not None:request["manager_scope"]=scope
+    if args.execution_protocol=="connected-exec-v2":
+        request["hia_worker_exec_protocol"]=fixture_owner["execution_protocol"]
     initialized=lease.helper(selected,config)
     bound=lease.helper(selected,config,bindings)
     require(initialized["status"]=="INITIALIZED" and bound["status"]=="BOUND","original native ledger binding failed")
@@ -522,7 +623,13 @@ def run_case(case,args,sources,launcher,closure):
             require((directory/"child.json").exists(),
                 "formal sealed Worker never crossed exec: "+str(report["terminal"].get("launch_error")))
             report["original_child"]=p.decode(p.capture(directory/"child.json"))
-            report["actual_sealed_worker_exec"]=True
+            if args.execution_protocol=="connected-exec-v2":
+                report["connected_exec_custody"]={
+                    "prepared":p.decode(p.capture(directory/"worker-connected-exec.json",65536)),
+                    "released":p.decode(p.capture(directory/"worker-connected-exec-release.json",65536))}
+                assess_connected_capture(report,request["hia_worker_exec_protocol"])
+                report["actual_connected_worker_exec"]=True
+            else:report["actual_sealed_worker_exec"]=True
         if case=="lost_keeper":
             signal.pidfd_send_signal(keeper_fd,signal.SIGKILL)
             ready,_,_=select.select([keeper_fd],[],[],3)
@@ -645,6 +752,7 @@ def main():
     for name in ("runtime","hepta","terminal-candidate","ledger-image","output"):
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument("--case",action="append")
+    parser.add_argument("--execution-protocol",choices=("sealed-v1","connected-exec-v2"),default="sealed-v1")
     parser.add_argument("--source-profile",choices=tuple(source_profiles.SOURCE_PROFILES),
         default=source_profiles.CURRENT)
     parser.add_argument("--manager-installation",type=Path)
@@ -668,7 +776,11 @@ def main():
         "isolated fixed qualification lane required")
     os.umask(0o077)
     args.output.mkdir(mode=0o700,parents=True,exist_ok=False)
-    sources,launcher=source_closure(args.runtime,args.source_profile)
+    require(args.execution_protocol=="sealed-v1" or source_profiles.manager_scope(args.source_profile) is None,
+        "connected execution only selects the original default manager profile")
+    require(args.execution_protocol=="sealed-v1" or not args.case or "exec_refused" not in args.case,
+        "old sealed EACCES is not connected execution qualification")
+    sources,launcher=source_closure(args.runtime,args.source_profile,args.execution_protocol)
     closure=json.loads((args.hepta/"docs/HIA_INSTALLED_RELEASE_SOURCE_RESTORATION_A205.json").read_text())
     report={"schema":"hepta.runtime.worker-terminal-formal-development.v1","status":"RUNNING",
         "kernel":os.uname().release,"cases":[],"source_sha256":{k:sha(v.encode()) for k,v in sources.items()},
@@ -683,6 +795,9 @@ def main():
         report["source_profile"]=args.source_profile
         report["manager_scope"]=source_profiles.manager_scope(args.source_profile)
         report["source_closure_sha256"]=sha(p.canonical(sources))
+    if args.execution_protocol=="connected-exec-v2":
+        report["execution_protocol"]=args.execution_protocol
+        report["execution_selection"]=connected_execution(args.runtime)["selection"]
     if installed:
         report["manager_installation"]={"path":str(args.manager_installation),"sha256":args.manager_installation_sha256}
     try:

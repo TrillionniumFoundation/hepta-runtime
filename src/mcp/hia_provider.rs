@@ -2676,7 +2676,11 @@ async fn execute_selected(
 	if let Some(owner) = lock.read().await? {
 		return observe_frozen(owner, lock.clone(), tool, &arguments, config).await;
 	}
+	let execution_protocol = super::runtime::hia_release_selection::connected::first_admission(
+		selected.terminal.as_ref(),
+	)?;
 	let admission = std::sync::Arc::new(Admission {
+		execution_protocol,
 		lock: lock.clone(),
 		prepared: prepared.clone(),
 		capture: selected.capture,

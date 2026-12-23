@@ -13,6 +13,9 @@ use anyhow::{bail, Context, Result};
 use serde_json::{json, Value};
 use std::sync::Arc;
 
+#[path = "hia_worker_connected_sources.rs"]
+pub(crate) mod connected;
+
 #[derive(Debug)]
 pub(crate) enum SelectedAdmission {
 	Legacy(Arc<Admission>),
@@ -45,6 +48,13 @@ fn add_terminal<O: OriginalReleaseOwner>(
 }
 
 impl SelectedAdmission {
+	pub(crate) fn execution_protocol(&self) -> Option<&connected::Selection> {
+		match self {
+			Self::Legacy(owner) => owner.execution_protocol.as_ref(),
+			Self::NativeRead(_) => None,
+		}
+	}
+
 	pub(crate) fn version(&self) -> ReleaseVersion {
 		match self {
 			Self::Legacy(_) => ReleaseVersion::LegacyV1,
@@ -115,6 +125,10 @@ impl SelectedAdmission {
 			Self::Legacy(admission) => {
 				request["hia_worker_release"] = serde_json::to_value(&admission.capture)?;
 				let owner = admission.frozen(job_id)?;
+				if let Some(protocol) = &owner.execution_protocol {
+					protocol.validate()?;
+					request["hia_worker_exec_protocol"] = serde_json::to_value(protocol)?;
+				}
 				add_terminal(&owner, &admission.lock, request, job_dir, unit)
 			}
 			Self::NativeRead(admission) => {
@@ -125,7 +139,17 @@ impl SelectedAdmission {
 		}
 	}
 	pub(crate) fn launch_code(&self, original_start: &str) -> Result<String> {
+		let connected_selection = match self {
+			Self::Legacy(owner) => owner.execution_protocol.as_ref(),
+			Self::NativeRead(_) => None,
+		};
+		if let Some(protocol) = connected_selection {
+			protocol.validate()?;
+		}
 		let (entry, start) = match self.version() {
+			ReleaseVersion::LegacyV1 if connected_selection.is_some() => {
+				connected::launch_sources(original_start)?
+			}
 			ReleaseVersion::LegacyV1 => (
 				include_str!("hia_worker_entry.py").to_owned(),
 				original_start.to_owned(),

@@ -18,6 +18,8 @@ use crate::mcp::hia_contract::{sha256, ContractView};
 use crate::mcp::hia_provider::{canonical, PreparedRequest};
 use crate::mcp::hia_worker_release::{WorkerEntryCapture, WorkerReleaseSubject};
 
+use super::hia_release_selection::connected;
+
 const OWNER_SCHEMA: &str = "hepta.hia.worker-release-request-owner.v1";
 const OWNER_DIRECTORY: &str = "hia-worker-release-owners";
 const MAX_OWNER_BYTES: u64 = 4 << 20;
@@ -94,6 +96,12 @@ pub(crate) struct FrozenOwner {
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub manager_scope: Option<super::hia_release_terminal_profile::ManagerScope>,
 	pub ledger: super::hia_release_ledger::LedgerCapture,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "connected::optional_non_null"
+	)]
+	pub execution_protocol: Option<connected::Selection>,
 }
 
 impl FrozenOwner {
@@ -161,6 +169,12 @@ impl FrozenOwner {
 				.and_then(|terminal| terminal.selection.profile.manager_scope())
 		{
 			bail!("original manager scope differs from its frozen terminal profile");
+		}
+		if let Some(protocol) = &self.execution_protocol {
+			if self.manager_scope.is_some() {
+				bail!("connected Worker protocol does not select an installed manager");
+			}
+			protocol.validate()?;
 		}
 		Ok(())
 	}
@@ -620,6 +634,7 @@ pub(crate) struct Admission {
 	pub authority: Authority,
 	pub tool: String,
 	pub transport_arguments: Value,
+	pub execution_protocol: Option<connected::Selection>,
 }
 
 impl Admission {
@@ -638,6 +653,7 @@ impl Admission {
 			authority: self.authority.clone(),
 			tool: self.tool.clone(),
 			transport_arguments: self.transport_arguments.clone(),
+			execution_protocol: self.execution_protocol.clone(),
 			prepared: self.prepared.clone(),
 			capture: self.capture.clone(),
 			ledger: self.ledger.clone(),

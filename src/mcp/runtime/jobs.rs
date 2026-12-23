@@ -270,6 +270,8 @@ macro_rules! job_record_schema {
 			launch_state: String,
 			#[serde(default)]
 			launch_error: Option<$text>,
+			#[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "super::hia_release_selection::connected::optional_non_null")]
+			hia_worker_execution_protocol: Option<super::hia_release_selection::connected::Selection>,
 		}
 
 	};
@@ -311,6 +313,7 @@ impl JobRecordData<BorrowedJobString<'_>> {
 			request_digest: self.request_digest.map(BorrowedJobString::into_owned),
 			launch_state: self.launch_state,
 			launch_error: self.launch_error.map(BorrowedJobString::into_owned),
+			hia_worker_execution_protocol: self.hia_worker_execution_protocol,
 		}
 	}
 }
@@ -4521,6 +4524,11 @@ where
 		"allow_detached_fallback": host.allow_detached_fallback,
 	});
 	bind_manager_query(record, &mut request)?;
+	if record.hia_worker_execution_protocol.as_ref()
+		!= selected.and_then(|owner| owner.execution_protocol())
+	{
+		bail!("original job execution protocol differs from its frozen selected owner");
+	}
 	if let Some(selected) = selected {
 		if record.system_jobctl || record.execution_mode != ExecutionMode::Operator {
 			bail!("selected Worker image capture is unavailable for this original job lane");
@@ -5017,6 +5025,10 @@ where
 		request_digest: Some(digest),
 		launch_state: "pending".to_string(),
 		launch_error: None,
+		hia_worker_execution_protocol: selected
+			.as_ref()
+			.and_then(|owner| owner.execution_protocol())
+			.cloned(),
 	};
 	// Persist identity before remote launch. Later calls reconcile this same
 	// host, job ID and request binding; never invent a second remote job.
@@ -5270,6 +5282,11 @@ fn retirement_digest_hex(bytes: &[u8]) -> String {
 	hex
 }
 
+// This is the retained complete literal, also used by the closed Legacy v2 projection.
+pub(super) fn connected_worker_original_start() -> &'static str {
+	START_CODE
+}
+
 fn retirement_compiled_sources() -> Value {
 	let mut sources = super::hia_release_terminal_profile::source_bundle();
 	sources["start"] = json!(START_CODE);
@@ -5342,6 +5359,8 @@ fn validate_retirement_authorization(
 		|| record.launch_state != "launch_unknown"
 		|| record.system_jobctl
 		|| record.manager_scope.is_some()
+		// The original nine-source fence is not a connected-exec qualification.
+		|| record.hia_worker_execution_protocol.is_some()
 		|| record.execution_mode != ExecutionMode::Operator
 	{
 		bail!("explicit original operator launch_unknown retirement binding required");
