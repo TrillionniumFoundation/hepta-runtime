@@ -255,5 +255,117 @@ class ConnectedExecutionSourceTests(unittest.TestCase):
             ptrace.assert_not_called()
             self.assertTrue(child._exec_stop_owned)
 
+
+class ConnectedLaunchTransportTests(unittest.TestCase):
+    def setUp(self):
+        import zlib
+        self.zlib=zlib
+        self.m,self.original,self.projected,self.selection=load_sources()
+        self.decoder={}
+        exec(compile(self.m._HC_LAUNCH_DECODER[1:-1],"<fixed-decoder>","exec",
+            dont_inherit=True,optimize=0),self.decoder)
+    def decode(self,raw,size=None,digest=None,suffix=b""):
+        return self.decoder["_hc_decode_launch_payload"](
+            (self.zlib.compress(raw,9)+suffix).hex(),
+            len(raw) if size is None else size,
+            hashlib.sha256(raw).hexdigest() if digest is None else digest)
+    def unpack(self,bootstrap):
+        node=ast.parse(bootstrap).body[-1]
+        self.assertIsInstance(node,ast.Expr)
+        call=node.value.args[0].args[0]
+        self.assertEqual(call.func.id,"_hc_decode_launch_payload")
+        values=[ast.literal_eval(a) for a in call.args]
+        return self.decoder["_hc_decode_launch_payload"](*values)
+    def closure(self):
+        import re
+        selected=[n for n in ast.parse(QUALIFIER.read_bytes()).body
+            if isinstance(n,ast.FunctionDef) and n.name in
+            ("require","sha","connected_execution","source_closure")]
+        self.assertEqual(len(selected),4)
+        ns={"types":types,"hashlib":hashlib,"json":json,"re":re,"ast":ast,"zlib":self.zlib,
+            "source_profiles":types.SimpleNamespace(CURRENT="inert-source",manager_scope=lambda _:None)}
+        exec(compile(ast.Module(body=selected,type_ignores=[]),"<captured-source-closure>","exec",
+            dont_inherit=True,optimize=0),ns)
+        return ns
+    def test_actual_complete_launch_is_encoded_without_discarding_any_source(self):
+        ns=self.closure();captured=[];original=ns["connected_execution"]
+        def capture(runtime):
+            value=original(runtime);pack=value["pack_launch"]
+            value["pack_launch"]=lambda source:(captured.append(source),pack(source))[1]
+            return value
+        ns["connected_execution"]=capture
+        sources,bootstrap=ns["source_closure"](ROOT,execution_protocol="connected-exec-v2")
+        self.assertEqual(len(captured),1)
+        self.assertEqual(self.unpack(bootstrap),captured[0].encode())
+        self.assertEqual(set(sources),{"protocol","native","custody","terminal","capture","directory"})
+        self.assertIn(self.projected,captured[0])
+        self.assertLessEqual(len(bootstrap.encode())+1,131072)
+        self.assertGreater(len(captured[0].encode()),131072)
+    def test_original_sealed_source_transport_remains_byte_exact(self):
+        import re
+        ns=self.closure();sources,actual=ns["source_closure"](ROOT,execution_protocol="sealed-v1")
+        directory,=re.findall(r'const PRIVATE_DIRECTORY_CODE: &str = r#"(.*?)"#;',JOBS.read_text(),re.S)
+        expected=("REMOTE_DIRECTORY_SOURCE="+repr(directory)+"\n"
+            +"HIA_WORKER_ENTRY_SOURCE="+repr(ENTRY.read_text())+"\n"
+            +"HIA_WORKER_TERMINAL_SOURCE="+repr((ROOT/"src/mcp/runtime/hia_worker_terminal.py").read_text())+"\n"
+            +directory+"\n"+self.original)
+        self.assertEqual(actual,expected)
+        self.assertEqual(sources["directory"],directory)
+    def test_utf8_and_every_payload_byte_round_trip(self):
+        source="value = 'hépta \\u2603'\n# retained complete tail\n"
+        self.assertEqual(self.unpack(self.m.pack_hia_connected_launch_source(source)),source.encode())
+    def test_wrong_exact_size_or_digest_is_rejected(self):
+        raw=b"inert_effect = True\n"
+        for size in (len(raw)-1,len(raw)+1):
+            with self.subTest(size=size),self.assertRaises(ValueError):self.decode(raw,size=size)
+        with self.assertRaises(ValueError):self.decode(raw,digest="f"*64)
+    def test_invalid_scalar_types_and_noncanonical_hex_are_rejected(self):
+        fn=self.decoder["_hc_decode_launch_payload"];raw=b"pass\n";encoded=self.zlib.compress(raw).hex()
+        digest=hashlib.sha256(raw).hexdigest()
+        for size in (True,False,0,-1,262145,5.0,"5",None):
+            with self.subTest(size=size),self.assertRaises(ValueError):fn(encoded,size,digest)
+        for value in ("",encoded.upper()," "+encoded,encoded+"0","gg",None,{},b"00"):
+            with self.subTest(value=value),self.assertRaises(ValueError):fn(value,len(raw),digest)
+        for value in ("f"*63,"F"*64,True,None):
+            with self.subTest(value=value),self.assertRaises(ValueError):fn(encoded,len(raw),value)
+    def test_truncated_corrupt_and_multiple_streams_are_rejected(self):
+        raw=b"pass\n";compressed=self.zlib.compress(raw)
+        values=(compressed[:-1],b"not-zlib",compressed+compressed,compressed+b"trailing")
+        for value in values:
+            with self.subTest(value=value),self.assertRaises((ValueError,self.zlib.error)):
+                self.decoder["_hc_decode_launch_payload"](value.hex(),len(raw),hashlib.sha256(raw).hexdigest())
+    def test_expansion_is_bounded_by_the_declared_complete_extent(self):
+        with self.assertRaises(ValueError):self.decode(b"A"*262144,size=16)
+        fn=self.decoder["_hc_decode_launch_payload"]
+        with mock.patch.object(self.zlib,"decompressobj",side_effect=AssertionError("extent must reject")):
+            with self.assertRaises(ValueError):fn("aa"*65537,1,"a"*64)
+    def test_non_utf8_complete_source_is_rejected_before_compilation(self):
+        with self.assertRaises(UnicodeDecodeError):self.decode(b"\xff")
+    def test_bad_digest_cannot_execute_even_an_inert_source(self):
+        source="inert_effect = True\n";bootstrap=self.m.pack_hia_connected_launch_source(source)
+        digest=hashlib.sha256(source.encode()).hexdigest()
+        self.assertEqual(bootstrap.count(json.dumps(digest)),1)
+        bad=bootstrap.replace(json.dumps(digest),json.dumps("f"*64),1)
+        ns={"inert_effect":False}
+        with self.assertRaises(ValueError):exec(compile(bad,"<inert-bad-pin>","exec"),ns)
+        self.assertFalse(ns["inert_effect"])
+    def test_builder_rejects_empty_oversize_and_invalid_source(self):
+        for value in ("","x"*262145,None,b"pass\n"):
+            with self.subTest(value=type(value)),self.assertRaises(ValueError):
+                self.m.pack_hia_connected_launch_source(value)
+        with self.assertRaises(SyntaxError):self.m.pack_hia_connected_launch_source("def:\n")
+    def test_incompressible_source_cannot_exceed_the_original_argv_bound(self):
+        source="\n".join("#"+hashlib.sha256(str(i).encode()).hexdigest() for i in range(2500))+"\n"
+        self.assertLess(len(source.encode()),262144)
+        with self.assertRaisesRegex(ValueError,"single-argument bound"):
+            self.m.pack_hia_connected_launch_source(source)
+    def test_every_existing_custody_function_is_separate_from_transport(self):
+        tree=ast.parse(SOURCE.read_bytes())
+        pack=next(n for n in tree.body if isinstance(n,ast.FunctionDef)
+            and n.name=="pack_hia_connected_launch_source")
+        forbidden={"fork","ptrace","Popen","prepare_hia_connected_worker","release_hia_connected_worker"}
+        calls={n.func.id for n in ast.walk(pack) if isinstance(n,ast.Call) and isinstance(n.func,ast.Name)}
+        self.assertTrue(calls.isdisjoint(forbidden))
+
 if __name__=="__main__":
     unittest.main()

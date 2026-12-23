@@ -164,11 +164,16 @@ impl SelectedAdmission {
 		} else {
 			start
 		};
-		Ok(format!(
+		let complete = format!(
 			"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
 			serde_json::to_string(&entry)?,
 			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
 			start
-		))
+		);
+		if connected_selection.is_some() {
+			connected::launch_transport(&complete)
+		} else {
+			Ok(complete)
+		}
 	}
 }

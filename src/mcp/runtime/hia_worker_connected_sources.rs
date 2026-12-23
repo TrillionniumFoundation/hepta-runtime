@@ -3,8 +3,10 @@
 // SPDX-License-Identifier: Apache-2.0
 //! Closed Legacy-only EXEC-stop projection. NativeRead is unchanged.
 use anyhow::{bail, Context, Result};
+use flate2::{write::ZlibEncoder, Compression};
 use serde::{Deserialize, Deserializer, Serialize};
 use sha2::{Digest, Sha256};
+use std::io::Write;
 const SOURCE: &str = include_str!("hia_worker_connected_exec_v2.py");
 const ENTRY: &str = include_str!("hia_worker_entry.py");
 const START_SHA256: &str = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
@@ -103,3 +105,33 @@ pub(super) fn launch_sources(original: &str) -> Result<(String, String)> {
 	);
 	Ok((entry, projected))
 }
+
+pub(super) fn launch_transport(complete: &str) -> Result<String> {
+	if complete.is_empty() || complete.len() > 262144 {
+		bail!("complete connected launch source exceeds its fixed bound");
+	}
+	let mut compressor = ZlibEncoder::new(Vec::new(), Compression::best());
+	compressor.write_all(complete.as_bytes())?;
+	let compressed = compressor.finish()?;
+	let mut encoded = String::with_capacity(compressed.len() * 2);
+	const HEX: &[u8; 16] = b"0123456789abcdef";
+	for byte in compressed {
+		encoded.push(HEX[(byte >> 4) as usize] as char);
+		encoded.push(HEX[(byte & 15) as usize] as char);
+	}
+	let bootstrap = format!(
+        "{}\nexec(compile(_hc_decode_launch_payload({}, {}, {}), '<compiled-runtime:connected-launch-v2>', 'exec', dont_inherit=True, optimize=0), globals())\n",
+        projection_literal("_HC_LAUNCH_DECODER")?,
+        serde_json::to_string(&encoded)?,
+        complete.len(),
+        serde_json::to_string(&digest(complete))?
+    );
+	if bootstrap.len() + 1 > 131072 {
+		bail!("complete connected launch exceeds the original single-argument bound");
+	}
+	Ok(bootstrap)
+}
+
+#[cfg(test)]
+#[path = "hia_worker_connected_sources_tests.rs"]
+mod tests;

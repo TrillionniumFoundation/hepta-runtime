@@ -66,7 +66,8 @@ def connected_execution(runtime):
         "original_start_sha256":module._HC_ORIGINAL_START_SHA256,
         "reference_capture_sha256":module._HC_ORIGINAL_ENTRY_SHA256}
     bundle=entry+"\n"+raw.decode()+"\nbind_hia_connected_exec("+json.dumps(sha(raw))+", "+json.dumps(sha(projected.encode()))+")\n"
-    return {"selection":selection,"projected":projected,"entry":bundle}
+    return {"selection":selection,"projected":projected,"entry":bundle,
+        "pack_launch":module.pack_hia_connected_launch_source}
 
 def assess_connected_capture(row,selection):
     import math
@@ -177,6 +178,8 @@ def source_closure(runtime, source_profile=source_profiles.CURRENT, execution_pr
         ast.parse(launcher)
         launcher="import zlib\nexec(compile(zlib.decompress(bytes.fromhex("+repr(zlib.compress(launcher.encode(),9).hex())+")),'<actual-runtime:complete-manager-start>','exec',dont_inherit=True,optimize=0),globals())\n"
         require(len(launcher.encode())+1<=128*1024,"actual manager launch exceeds the original argv bound")
+    if execution_protocol=="connected-exec-v2":
+        launcher=connected["pack_launch"](launcher)
     ast.parse(launcher)
     return sources,launcher
 

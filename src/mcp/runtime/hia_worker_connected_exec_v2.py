@@ -679,3 +679,46 @@ def project_hia_connected_start(original):
     _hc_require(projected.count(new) == 1 and projected.replace(new, old, 1) == original,
                 "strict Legacy projection inverse differs")
     return projected
+
+
+_HC_LAUNCH_DECODER = r'''
+def _hc_decode_launch_payload(encoded, expected_bytes, expected_sha256):
+    import hashlib
+    import zlib
+    if (type(encoded) is not str or not encoded or len(encoded) > 131072
+            or len(encoded) % 2 or any(c not in "0123456789abcdef" for c in encoded)):
+        raise ValueError("connected launch transport: encoded source extent or format differs")
+    if type(expected_bytes) is not int or not 0 < expected_bytes <= 262144:
+        raise ValueError("connected launch transport: complete source extent differs")
+    if (type(expected_sha256) is not str or len(expected_sha256) != 64
+            or any(c not in "0123456789abcdef" for c in expected_sha256)):
+        raise ValueError("connected launch transport: complete source digest differs")
+    decoder = zlib.decompressobj()
+    raw = decoder.decompress(bytes.fromhex(encoded), expected_bytes + 1)
+    if (len(raw) != expected_bytes or not decoder.eof
+            or decoder.unconsumed_tail or decoder.unused_data):
+        raise ValueError("connected launch transport: complete source stream differs")
+    if hashlib.sha256(raw).hexdigest() != expected_sha256:
+        raise ValueError("connected launch transport: complete source bytes differ")
+    raw.decode("utf-8", errors="strict")
+    return raw
+'''
+
+
+def pack_hia_connected_launch_source(complete):
+    """Encode every original launch byte; never execute an unchecked prefix."""
+    import ast
+    import zlib
+    _hc_require(type(complete) is str, "complete launch source must be text")
+    raw = complete.encode("utf-8")
+    _hc_require(0 < len(raw) <= 262144, "complete launch source exceeds its fixed bound")
+    ast.parse(complete)
+    encoded = zlib.compress(raw, 9).hex()
+    bootstrap = (_HC_LAUNCH_DECODER[1:-1] + "\nexec(compile(_hc_decode_launch_payload("
+                 + _hc_json.dumps(encoded) + ", " + str(len(raw)) + ", "
+                 + _hc_json.dumps(_hc_hashlib.sha256(raw).hexdigest())
+                 + "), '<compiled-runtime:connected-launch-v2>', 'exec', "
+                   "dont_inherit=True, optimize=0), globals())\n")
+    _hc_require(len(bootstrap.encode("utf-8")) + 1 <= 131072,
+                "complete connected launch exceeds the original single-argument bound")
+    return bootstrap
