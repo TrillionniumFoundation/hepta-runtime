@@ -761,5 +761,137 @@ class SourceAndBuildControls(unittest.TestCase):
         self.assertEqual(sys.modules.get("mcp_tool_contract"), originals.get("mcp_tool_contract"))
 
 
+    def test_original_4a_captured_catalog_still_refuses_historical_default(self):
+        raw = (ROOT / 'tests/fixtures/private-release-catalog-4a.json').read_bytes()
+        self.assertEqual(M.digest(raw),
+            'd0ec6e380bd6666e0bd7128a8903753fcb82d8fbc65e4817ee95055c7c4258ef')
+        (self.responses / 'list-wire').write_bytes(raw)
+        result = self.run_observer()
+        self.assertEqual(result['status'], 'HOLD')
+        self.assertEqual(result['contract_profile'], M.HISTORICAL_PROFILE)
+        self.assertEqual(result['phase'], 'retained_contract_admission')
+        self.assertIn('complete pinned upstream catalog', result['error']['message'])
+        self.assertEqual(result['protocol']['tools_call_count'], 0)
+        self.assertEqual(result['catalog']['tool_count'], 115)
+        self.assertEqual((self.base / 'output/catalog.response.json').read_bytes(), raw)
+
+
+class CurrentCatalogControls(unittest.TestCase):
+    """Captured definitions over an inert Python child; no release execution."""
+    set_reply = SourceAndBuildControls.set_reply
+    tearDown = SourceAndBuildControls.tearDown
+
+    def setUp(self):
+        with mock.patch.object(M, 'CONTRACTS', M.CURRENT_CONTRACTS):
+            SourceAndBuildControls.setUp(self)
+        self.captured = (ROOT / 'tests/fixtures/private-release-catalog-4a.json').read_bytes()
+        self.assertEqual(M.digest(self.captured),
+            'd0ec6e380bd6666e0bd7128a8903753fcb82d8fbc65e4817ee95055c7c4258ef')
+        self.tools = json.loads(self.captured)['result']['tools']
+        (self.responses / 'list-wire').write_bytes(self.captured)
+
+    def run_observer(self, **kwargs):
+        observe = M.observe
+
+        def explicit_current(*args, **options):
+            return observe(*args, **options, contract_profile=M.CURRENT_PROFILE)
+
+        with mock.patch.object(M, 'observe', side_effect=explicit_current):
+            return SourceAndBuildControls.run_observer(self, **kwargs)
+
+    def test_explicit_current_profile_keeps_actual_complete_wire_and_three_message_boundary(self):
+        result = self.run_observer()
+        self.assertEqual(result['status'], 'OBSERVED', result)
+        self.assertEqual(result['contract_profile'], M.CURRENT_PROFILE)
+        self.assertEqual(result['catalog']['tool_count'], 115)
+        self.assertEqual(result['catalog']['catalog_sha256'],
+            '4e5fe38bfb73f5bcc55c419b88a5b5c733525b917b8a6eebf582e1fed6f460cd')
+        self.assertTrue(result['source_before_after_equal'])
+        self.assertTrue(result['legacy_views_compatible'])
+        self.assertEqual(result['protocol']['requested_methods'],
+            ['initialize', 'notifications/initialized', 'tools/list'])
+        self.assertEqual(result['protocol']['tools_call_count'], 0)
+        self.assertEqual(result['observation_budget_seconds'], 60.0)
+        self.assertEqual(result['cleanup_budget_seconds'], 3.0)
+        self.assertEqual((self.base / 'output/catalog.response.json').read_bytes(), self.captured)
+        for name, count in (('route-contract', 50), ('legacy-contract', 69),
+                ('retained-contract', 110), ('observation-contract', 1)):
+            value = json.loads((self.base / 'output' / (name + '.json')).read_bytes())
+            self.assertEqual(value['tool_count'], count)
+        self.assertEqual(result['cleanup']['returncode'], 0)
+        self.assertFalse(result['scope']['operator_pair_prepared'])
+        self.assertFalse(result['scope']['installed_service_qualified'])
+        self.assertEqual(len(self.runtime_launches), 1)
+
+    def test_current_unselected_actual_tool_drift_is_not_accepted(self):
+        legacy = json.loads((ROOT / M.CURRENT_CONTRACTS['legacy_contract']).read_bytes())
+        names = {tool['name'] for tool in legacy['tools']} | {'process_observe_request'}
+        changed = copy.deepcopy(self.tools)
+        next(tool for tool in changed if tool['name'] not in names)['description'] += ' drift'
+        self.set_reply(changed)
+        result = self.run_observer()
+        self.assertEqual(result['status'], 'HOLD')
+        self.assertIn('current complete upstream catalog', result['error']['message'])
+        self.assertEqual(result['protocol']['tools_call_count'], 0)
+        self.assertFalse(result['legacy_views_compatible'])
+
+    def test_removed_actual_idempotency_requirement_cannot_match_current_profile(self):
+        changed = copy.deepcopy(self.tools)
+        next(tool for tool in changed if tool['name'] == 'process_start')['inputSchema']['required'].remove('idempotency_key')
+        self.set_reply(changed)
+        result = self.run_observer()
+        self.assertEqual(result['status'], 'HOLD')
+        self.assertIn('current complete upstream catalog', result['error']['message'])
+        self.assertTrue((self.base / 'output/catalog.response.json').is_file())
+        self.assertFalse(result['source_before_after_equal'])
+
+    def test_missing_current_route_source_refuses_before_any_inert_child(self):
+        (self.root / M.CURRENT_CONTRACTS['route_contract']).unlink()
+        result = self.run_observer()
+        self.assertEqual(result['status'], 'HOLD')
+        self.assertEqual(self.runtime_launches, [])
+        self.assertFalse(result['catalog_observed'])
+
+    def test_current_cleanup_unknown_keeps_hold_even_for_exact_wire(self):
+        row = {'budget_seconds': 3.0, 'signals': [], 'reaped': False, 'returncode': None,
+            'process_group_present': None, 'errors': [], 'elapsed_seconds': 0.0}
+        result = self.run_observer(cleanup_row=row)
+        self.assertEqual(result['status'], 'HOLD')
+        self.assertIsNone(result['cleanup']['returncode'])
+        self.assertTrue(result['legacy_views_compatible'])
+        self.assertFalse(result['scope']['operator_pair_prepared'])
+
+    def test_current_deadline_exit_failure_never_publishes_observed(self):
+        SourceAndBuildControls.test_deadline_exit_failure_after_successful_exchange_is_retained_hold(self)
+
+    def test_unknown_profile_is_rejected_before_output_or_child(self):
+        with self.assertRaisesRegex(ValueError, 'unsupported observation contract profile'):
+            M.observe(self.root, self.build, self.base / 'output', self.commit, self.tree,
+                contract_profile='auto-current')
+        self.assertFalse((self.base / 'output').exists())
+        self.assertEqual(self.runtime_launches, [])
+
+    def test_cli_default_is_historical_and_release_selects_current_explicitly(self):
+        import contextlib
+        import io
+        args = ['--source', str(self.root), '--build-output', str(self.build),
+            '--output', str(self.base / 'output'), '--expected-source', self.commit,
+            '--expected-tree', self.tree]
+        report = {'schema': M.SCHEMA, 'status': 'HOLD', 'source_commit': self.commit,
+            'source_tree': self.tree, 'elapsed_seconds': 0.0, 'scope': M.SCOPE}
+        with mock.patch.object(M, 'observe', return_value=report) as observe, \
+                contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(M.main(args), 1)
+            self.assertEqual(observe.call_args.kwargs['contract_profile'], M.HISTORICAL_PROFILE)
+            self.assertEqual(M.main(args + ['--contract-profile', M.CURRENT_PROFILE]), 1)
+            self.assertEqual(observe.call_args.kwargs['contract_profile'], M.CURRENT_PROFILE)
+        workflow = (ROOT / '.github/workflows/release.yml').read_text()
+        command = '--contract-profile ' + M.CURRENT_PROFILE
+        self.assertEqual(workflow.count(command), 1)
+        self.assertIn('timeout-minutes: 90', workflow)
+        self.assertIn('python3 -I -B tests/test_private_release_catalog_observation.py -v', workflow)
+        self.assertIn('python3 -I -B tests/test_process_request_observation_pair.py -v', workflow)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

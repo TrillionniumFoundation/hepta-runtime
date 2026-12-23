@@ -316,3 +316,16 @@ original legacy process owner. Its preparation joins original build/source and
 configured owner files; actual catalog and installed-owner qualification remain
 required. The existing release source stage runs its refusal controls. See
 `docs/PROCESS_REQUEST_OBSERVATION_PAIR.md` for its explicit admission inputs.
+
+The release catalog stage now explicitly selects
+`private-full-operator-observe-original-current-v1`. Its v2 pair pins the complete
+115-tool catalog observed from the original 4a release and projects the exact
+current 50-tool original-owner route, 69-tool native views and 110-tool retained
+composition, preserving all 41 computer/DC definitions. The separate observation
+tool makes the optional public view 111; none of these counts is interchangeable.
+The two new required idempotency keys and all seven complete definition changes
+are retained. The old v1/v11/v12 profiles and cloud allowlists remain unchanged,
+including the default historical SDK selection. New source, binary and installed
+owner qualification are not inherited from that captured catalog. See the
+versioned inputs, full hashes and explicit current selection in
+`docs/PROCESS_REQUEST_OBSERVATION_PAIR.md`.

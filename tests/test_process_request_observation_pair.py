@@ -516,5 +516,228 @@ class EntryControls(PairFixture, unittest.TestCase):
             self.assertIsNone(actions[name].default)
 
 
+class CurrentPairFixture(PairFixture):
+    def setUp(self):
+        super().setUp()
+        for name, filename in (
+                ('legacy_contract', 'hepta-runtime-current-native-v1.json'),
+                ('retained_contract', 'hepta-runtime-current-full-operator-v1.json')):
+            self.put(name, (ROOT / 'deploy/contracts' / filename).read_bytes())
+        raw = (ROOT / 'tests/fixtures/private-release-catalog-4a.json').read_bytes()
+        self.assertEqual(sha(raw), 'd0ec6e380bd6666e0bd7128a8903753fcb82d8fbc65e4817ee95055c7c4258ef')
+        self.put('catalog_response', raw)
+        self.full = make_contract(json.loads(raw)['result']['tools'])
+
+    def generate(self):
+        return generate_pair(inputs=self.inputs, legacy_upstream=self.upstream,
+            legacy_state=str(self.state), expected_commit=self.commit, expected_tree=self.tree,
+            profile=pair_module.CURRENT_PROFILE)
+
+
+class CurrentProjectionControls(CurrentPairFixture, unittest.TestCase):
+    def load_contract(self, name):
+        return ToolContract(json.loads((ROOT / 'deploy/contracts' / name).read_bytes()))
+
+    def original_inputs(self):
+        return [self.load_contract('hepta-runtime-full-operator-' + name + '.json')
+            for name in ('v4', 'v11', 'v12')]
+
+    def test_captured_115_deterministically_projects_exact_50_69_and_110(self):
+        original_route, original_native, retained = self.original_inputs()
+        projected = pair_module.project_current_contracts(ToolContract(self.full),
+            original_route, original_native, retained)
+        for name, filename, count in (
+                ('route', 'hepta-runtime-current-route-v1.json', 50),
+                ('native', 'hepta-runtime-current-native-v1.json', 69),
+                ('retained', 'hepta-runtime-current-full-operator-v1.json', 110)):
+            expected = (ROOT / 'deploy/contracts' / filename).read_bytes()
+            derived = json.dumps(make_contract(projected[name].tools), indent=2,
+                sort_keys=True, ensure_ascii=False, allow_nan=False).encode() + b'\n'
+            self.assertEqual(derived, expected)
+            self.assertEqual(len(projected[name].tools), count)
+        self.assertEqual(len(self.full['tools']), 115)
+        self.assertEqual(set(projected['route'].by_name), set(original_route.by_name))
+        self.assertEqual(set(projected['native'].by_name), set(original_native.by_name))
+        extras = set(retained.by_name) - set(original_native.by_name)
+        self.assertEqual(len(extras), 41)
+        for name in extras:
+            self.assertEqual(canonical(retained.by_name[name]),
+                canonical(projected['retained'].by_name[name]))
+        for name in original_native.by_name:
+            self.assertEqual(canonical(original_native.by_name[name]['annotations']),
+                canonical(projected['native'].by_name[name]['annotations']))
+        self.assertEqual(len(self.generate().public.tools), 111)
+
+    def test_original_required_key_migration_is_not_description_only(self):
+        old = self.original_inputs()[1]
+        current = ToolContract(json.loads(self.read('legacy_contract')))
+        actual = ToolContract(self.full)
+        for name in ('process_start', 'privileged_action'):
+            self.assertNotIn('idempotency_key', old.by_name[name]['inputSchema'].get('required', []))
+            self.assertIn('idempotency_key', current.by_name[name]['inputSchema']['required'])
+            self.assertEqual(canonical(current.by_name[name]), canonical(actual.by_name[name]))
+        changed = copy.deepcopy(current.tools)
+        next(t for t in changed if t['name'] == 'process_start')['inputSchema']['required'].remove('idempotency_key')
+        self.put('legacy_contract', canonical(make_contract(changed)))
+        with self.assertRaisesRegex(ValueError, 'unknown retained legacy'):
+            self.generate()
+
+    def test_projection_refuses_unknown_full_catalog_and_changed_owner_set(self):
+        originals = self.original_inputs()
+        changed = copy.deepcopy(self.full['tools'])
+        unselected = next(t for t in changed if t['name'] not in originals[1].by_name
+            and t['name'] != OBSERVATION)
+        unselected['description'] += ' unreviewed drift'
+        with self.assertRaisesRegex(ValueError, 'exact current projection inputs'):
+            pair_module.project_current_contracts(ToolContract(make_contract(changed)), *originals)
+        wrong_route = ToolContract(make_contract(originals[0].tools[:-1]))
+        with self.assertRaisesRegex(ValueError, 'exact current projection inputs'):
+            pair_module.project_current_contracts(ToolContract(self.full), wrong_route, *originals[1:])
+
+    def test_current_pair_rejects_unselected_upstream_drift_not_just_selected_definitions(self):
+        selected = ToolContract(json.loads(self.read('legacy_contract')))
+        def mutate(value):
+            next(t for t in value['result']['tools'] if t['name'] not in selected.by_name
+                and t['name'] != OBSERVATION)['description'] += ' changed'
+        self.change('catalog_response', mutate)
+        with self.assertRaisesRegex(ValueError, 'current complete upstream catalog'):
+            self.generate()
+
+    def test_default_pair_profile_still_refuses_current_views(self):
+        with self.assertRaisesRegex(ValueError, 'reviewed retained/observation'):
+            generate_pair(inputs=self.inputs, legacy_upstream=self.upstream,
+                legacy_state=str(self.state), expected_commit=self.commit, expected_tree=self.tree)
+
+    def test_schema_profile_and_legacy_current_views_cannot_be_mixed(self):
+        pair = self.generate()
+        self.assertEqual(pair.value['schema'], pair_module.CURRENT_SCHEMA)
+        self.assertEqual(pair.value['profile'], pair_module.CURRENT_PROFILE)
+        self.assertIs(pair.value['default_selected'], False)
+        self.assertEqual(pair.retained_catalog_sha256, pair_module.CURRENT_RETAINED)
+        for key, value in (('schema', pair_module.SCHEMA),
+                ('profile', pair_module.PROFILE), ('profile', 'auto-current')):
+            altered = copy.deepcopy(pair.value)
+            altered[key] = value
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                ObservationPair(altered)
+
+    def test_current_pair_roundtrip_and_original_owner_admission_still_bind_bytes(self):
+        pair = self.generate()
+        receipt = write_pair(self.root / 'current-pair.json', pair)
+        loaded = ObservationPair.load(receipt['path'], receipt['sha256'])
+        self.assertEqual(canonical(pair.value), canonical(loaded.value))
+        self.assertEqual(loaded.value['scope'], SCOPE)
+        self.inputs['runtime_config'][0].write_bytes(b'{"state_dir":"/wrong"}')
+        with self.assertRaisesRegex(ValueError, 'digest mismatch'):
+            loaded.admit_local(upstream=self.upstream, state_dir=str(self.state),
+                runtime_binary=self.inputs['runtime_binary'][0], runtime_config=self.inputs['runtime_config'][0])
+
+
+class CurrentRoutingControls(CurrentPairFixture, unittest.TestCase):
+    configured = Routes.configured
+    request = Routes.request
+
+    def test_current_unknown_response_remains_with_original_owner_and_is_not_replayed(self):
+        Routes.test_unknown_reply_and_complete_request_stay_with_original_owner(self)
+
+    def test_current_observer_unavailable_does_not_fallback_or_start(self):
+        Routes.test_transport_unavailable_never_falls_back_or_starts(self)
+
+    def test_current_old_effect_keeps_original_retained_owner(self):
+        Routes.test_old_tool_calls_still_select_unchanged_retained_composition(self)
+
+    def test_unselected_actual_native_definitions_are_not_new_public_authority(self):
+        pair, proxy, retained, observer = self.configured()
+        unselected = next(name for name in pair.upstream.by_name if name not in pair.public.by_name)
+        reply = proxy.dispatch(self.request(unselected))
+        self.assertEqual(reply['error']['code'], -32601)
+        self.assertEqual(retained.calls, [])
+        self.assertEqual(observer.calls, [])
+
+    def test_current_original_token_or_state_substitution_is_refused(self):
+        Routes.test_current_owner_token_or_unrelated_view_cannot_be_substituted(self)
+        Routes.test_endpoint_with_a_different_retained_state_is_refused(self)
+
+
+class CurrentEntryControls(CurrentPairFixture, unittest.TestCase):
+    def args(self):
+        args = EntryControls.args(self, False)
+        native = ROOT / 'deploy/contracts/hepta-runtime-current-native-v1.json'
+        for prefix in ('', 'legacy_', 'predecessor_'):
+            setattr(args, prefix + 'contract', str(native))
+            setattr(args, prefix + 'contract_sha256', sha(native.read_bytes()))
+        route = ROOT / 'deploy/contracts/hepta-runtime-current-route-v1.json'
+        full = ROOT / 'deploy/contracts/hepta-runtime-current-full-operator-v1.json'
+        args.retained_backends_current = True
+        args.legacy_route_contract, args.legacy_route_contract_sha256 = str(route), sha(route.read_bytes())
+        args.combined_contract, args.combined_contract_sha256 = str(full), sha(full.read_bytes())
+        for name in ('native_state', 'predecessor_state'):
+            Path(getattr(args, name)).mkdir(mode=0o700)
+        for directory in (self.state, Path(args.native_state), Path(args.predecessor_state)):
+            for name in ('jobs', 'terminals'):
+                (directory / name).mkdir(mode=0o700)
+        receipt = write_pair(self.root / 'current-selected-pair.json', self.generate())
+        args.process_request_observation_pair = receipt['path']
+        args.process_request_observation_pair_sha256 = receipt['sha256']
+        args.legacy_runtime_binary = str(self.inputs['runtime_binary'][0])
+        args.legacy_runtime_config = str(self.inputs['runtime_config'][0])
+        return args
+
+    def test_real_sdk_factory_attests_whole_115_for_each_selected_69_without_transport(self):
+        args = self.args()
+        with patch('socket.create_connection', side_effect=AssertionError('no real network allowed')):
+            proxy = facade.build_proxy(args)
+        self.addCleanup(proxy.close, timeout=0)
+        self.assertEqual(proxy.contract.tools.__len__(), 111)
+        retained = proxy.native
+        layered = retained.native
+        self.assertEqual(retained.contract.catalog_sha256, pair_module.CURRENT_RETAINED)
+        for owner in (layered, layered.legacy, layered.predecessor):
+            self.assertIsInstance(owner.contract, PinnedCatalogView)
+            self.assertEqual(owner.contract.catalog_sha256, pair_module.CURRENT_NATIVE)
+            self.assertEqual(owner.contract.upstream_contract.catalog_sha256, pair_module.CURRENT_UPSTREAM)
+            full_reply = {'jsonrpc': '2.0', 'id': 'inert', 'result': {'tools': self.full['tools']}}
+            with patch.object(owner, 'internal', return_value=full_reply), \
+                    patch.object(owner, 'exchange', return_value=full_reply):
+                owner._verify_catalog()
+                owner._verify_bound_catalog(('inert-current', '2025-11-25'))
+                full_reply['result']['tools'] = copy.deepcopy(self.full['tools'][:-1])
+                with self.assertRaises(ValueError):
+                    owner._verify_catalog()
+                with self.assertRaises(ValueError):
+                    owner._verify_bound_catalog(('inert-current', '2025-11-25'))
+        self.assertEqual(set(proxy.compatibility.contract.by_name), {OBSERVATION})
+        self.assertEqual(proxy.compatibility.upstream, layered.legacy.upstream)
+        self.assertEqual(proxy.compatibility.token, layered.legacy.token)
+        self.assertEqual(layered.provenance.original_root, self.state)
+
+    def test_current_pair_requires_exact_current_route_and_all_three_native_views(self):
+        args = self.args()
+        original = copy.copy(args)
+        for attribute, filename in (
+                ('legacy_route_contract', 'hepta-runtime-full-operator-v4.json'),
+                ('contract', 'hepta-runtime-full-operator-v11.json'),
+                ('predecessor_contract', 'hepta-runtime-full-operator-v11.json')):
+            args = copy.copy(original)
+            path = ROOT / 'deploy/contracts' / filename
+            setattr(args, attribute, str(path))
+            setattr(args, attribute + '_sha256', sha(path.read_bytes()))
+            with self.subTest(attribute=attribute), patch.object(facade, 'LayeredReadNativeProxy') as factory:
+                with self.assertRaisesRegex(ValueError, 'exact 50/69'):
+                    facade.build_proxy(args)
+                factory.assert_not_called()
+
+    def test_mixed_current_and_historical_route_pair_refuses_in_actual_dual_constructor(self):
+        import chatgpt_v10_dual_read as dual
+        args = self.args()
+        current = ToolContract(json.loads(self.read('legacy_contract')))
+        old_route = ToolContract(json.loads((ROOT / 'deploy/contracts/hepta-runtime-full-operator-v4.json').read_bytes()))
+        with self.assertRaisesRegex(dual.UnsafeProvenance, 'reviewed_catalog_mismatch'):
+            dual.DualReadNativeProxy(args.upstream, 'inert', current,
+                args.legacy_upstream, 'inert', current, args.legacy_state, args.native_state,
+                route_original_effects=True, route_v10_read_workflows=True,
+                retained_backends_current=True, original_route_contract=old_route)
+
+
 if __name__ == '__main__':
     unittest.main()

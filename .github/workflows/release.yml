@@ -205,6 +205,7 @@ jobs:
           set -euo pipefail
           RUNTIME_SOURCE_TREE=$(git --no-replace-objects rev-parse "$RUNTIME_SOURCE_SHA^{tree}")
           python3 -I -B deploy/observe_private_release_catalog.py \
+            --contract-profile private-full-operator-observe-original-current-v1 \
             --source "$GITHUB_WORKSPACE" --expected-source "$RUNTIME_SOURCE_SHA" \
             --expected-tree "$RUNTIME_SOURCE_TREE" \
             --build-output "$RUNNER_TEMP/hepta-runtime-build" \

@@ -24,6 +24,14 @@ from mcp_tool_contract import ToolContract, canonical, make_contract
 
 SCHEMA = "hepta.process-request-observation.operator-pair.v1"
 PROFILE = "private-full-operator-observe-original-v1"
+CURRENT_SCHEMA = "hepta.process-request-observation.operator-pair.v2"
+CURRENT_PROFILE = "private-full-operator-observe-original-current-v1"
+# Versioned definitions captured from the complete original 4a release catalog.
+# These are catalog hashes, independently of the selected files' byte hashes.
+CURRENT_UPSTREAM = "4e5fe38bfb73f5bcc55c419b88a5b5c733525b917b8a6eebf582e1fed6f460cd"
+CURRENT_ROUTE = "8b0f380cb6840aed6c05de94a3bccb09eea3f2c5fc437d9a6c0162c808efadbc"
+CURRENT_NATIVE = "f19950972cdec1f8ebea3083031cbf195787cbc44e433fe1fb238748f4b3aaec"
+CURRENT_RETAINED = "4419b4aaaa5734b492da792da7b02ea1fa810a1f39284076559afb7790f45ceb"
 OBSERVATION = "process_observe_request"
 V12 = "f2da99030729db5b2e32b5d47f490363292c0cfa30841ba021b74fe311208fdf"
 EXTENSION = "662857e5039a347ca639b7a49732a5759c38852a3b1babf403d3419775bac7bc"
@@ -139,6 +147,47 @@ def selected_subset(selected, full):
         "selected tool differs from the complete pinned upstream catalog")
 
 
+def profile_pins(profile):
+    if profile == PROFILE:
+        return SCHEMA, LEGACY_CATALOGS, V12, None
+    if profile == CURRENT_PROFILE:
+        return CURRENT_SCHEMA, frozenset((CURRENT_NATIVE,)), CURRENT_RETAINED, CURRENT_UPSTREAM
+    raise ValueError("unsupported observation pair profile")
+
+
+def project_current_contracts(upstream, original_route, original_native, retained):
+    """Deterministically project one reviewed catalog without extending owners.
+
+    All 115 upstream definitions are pinned. The 50 and 69 name/annotation sets
+    come from the original reviewed contracts; the other 41 full-operator
+    definitions are retained verbatim. This function performs no observation.
+    """
+    for value in (upstream, original_route, original_native, retained):
+        value.verify_integrity()
+    require(upstream.catalog_sha256 == CURRENT_UPSTREAM
+        and original_route.catalog_sha256 ==
+            "63742708c287e8468d73f27ba85ecc6585afd4adcd76d06b618456730cfaf8ad"
+        and original_native.catalog_sha256 ==
+            "61ffd5277dd653cab0f22674b6f3860f7f596291463cf6d761b2b0fef0ac3616"
+        and retained.catalog_sha256 == V12, "exact current projection inputs required")
+    for old in (original_route, original_native):
+        require(all(name in upstream.by_name and canonical(tool["annotations"])
+            == canonical(upstream.by_name[name]["annotations"])
+            for name, tool in old.by_name.items()), "original owner annotations changed")
+    selected_subset(original_route, original_native)
+    selected_subset(original_native, retained)
+    route = ToolContract(make_contract([copy.deepcopy(upstream.by_name[name])
+        for name in original_route.by_name]))
+    native = ToolContract(make_contract([copy.deepcopy(upstream.by_name[name])
+        for name in original_native.by_name]))
+    full = ToolContract(make_contract([copy.deepcopy(upstream.by_name[tool["name"]]
+        if tool["name"] in original_native.by_name else tool) for tool in retained.tools]))
+    require((route.catalog_sha256, native.catalog_sha256, full.catalog_sha256)
+        == (CURRENT_ROUTE, CURRENT_NATIVE, CURRENT_RETAINED),
+        "current projection differs from the reviewed version")
+    return {"route": route, "native": native, "retained": full}
+
+
 class PinnedCatalogView(ToolContract):
     """Keep a reviewed request surface while attesting every upstream tool.
 
@@ -161,10 +210,11 @@ class PinnedCatalogView(ToolContract):
         self.upstream_contract.verify(tools)
 
 
-def prepared_contract(retained, observation):
+def prepared_contract(retained, observation, *, profile=PROFILE):
     retained.verify_integrity()
     observation.verify_integrity()
-    require(retained.catalog_sha256 == V12 and observation.catalog_sha256 == EXTENSION
+    _, _, retained_pin, _ = profile_pins(profile)
+    require(retained.catalog_sha256 == retained_pin and observation.catalog_sha256 == EXTENSION
         and set(observation.by_name) == {OBSERVATION}
         and not retained.allows(OBSERVATION), "reviewed retained/observation contract required")
     return ToolContract(make_contract(copy.deepcopy(retained.tools + observation.tools)))
@@ -175,7 +225,8 @@ class ObservationPair:
         require(type(value) is dict and set(value) == {"schema", "profile", "status",
             "default_selected", "scope", "source", "legacy_owner", "contracts", "evidence"},
             "closed observation pair envelope required")
-        require(value["schema"] == SCHEMA and value["profile"] == PROFILE
+        schema, legacy_pins, retained_pin, upstream_pin = profile_pins(value["profile"])
+        require(value["schema"] == schema
             and value["status"] == "PREPARED" and value["default_selected"] is False
             and canonical(value["scope"]) == canonical(SCOPE), "unsupported observation pair scope")
         source = value["source"]
@@ -211,12 +262,14 @@ class ObservationPair:
         self.upstream = ToolContract(contracts["upstream"])
         self.legacy = ToolContract(contracts["legacy"])
         self.public = ToolContract(contracts["public"])
-        require(self.legacy.catalog_sha256 in LEGACY_CATALOGS, "unknown retained legacy view")
+        require(self.legacy.catalog_sha256 in legacy_pins, "unknown retained legacy view")
+        require(upstream_pin is None or self.upstream.catalog_sha256 == upstream_pin,
+            "current complete upstream catalog differs from the reviewed version")
         require(self.public.allows(OBSERVATION), "observation definition missing")
         self.observation = ToolContract(make_contract([self.public.by_name[OBSERVATION]]))
         retained = ToolContract(make_contract([tool for tool in self.public.tools
             if tool["name"] != OBSERVATION]))
-        expected = prepared_contract(retained, self.observation)
+        expected = prepared_contract(retained, self.observation, profile=value["profile"])
         require(expected.catalog_sha256 == self.public.catalog_sha256, "public projection drift")
         selected_subset(self.legacy, self.upstream)
         selected_subset(self.observation, self.upstream)
@@ -238,6 +291,11 @@ class ObservationPair:
                 self.value["contracts"][name]["tools"]), "in-memory contract projection drift")
         self.observation.verify_integrity()
         require(self.observation.catalog_sha256 == EXTENSION, "observation projection drift")
+
+    @property
+    def retained_catalog_sha256(self):
+        self.verify_integrity()
+        return profile_pins(self.value["profile"])[2]
 
     def admit_local(self, *, upstream, state_dir, runtime_binary, runtime_config):
         self.verify_integrity()
@@ -267,8 +325,10 @@ class ObservationPair:
             os.close(fd)
 
 
-def generate_pair(*, inputs, legacy_upstream, legacy_state, expected_commit, expected_tree):
+def generate_pair(*, inputs, legacy_upstream, legacy_state, expected_commit, expected_tree,
+        profile=PROFILE):
     """Join independently pinned original files, without opening any transport."""
+    schema, _, _, _ = profile_pins(profile)
     require(type(inputs) is dict and set(inputs) == EVIDENCE_NAMES,
         "all original input paths and digests are mandatory")
     raw, records = {}, {}
@@ -308,8 +368,8 @@ def generate_pair(*, inputs, legacy_upstream, legacy_state, expected_commit, exp
     legacy = ToolContract(document(raw["legacy_contract"]))
     retained = ToolContract(document(raw["retained_contract"]))
     observation = ToolContract(document(raw["observation_contract"]))
-    public = prepared_contract(retained, observation)
-    value = {"schema": SCHEMA, "profile": PROFILE, "status": "PREPARED",
+    public = prepared_contract(retained, observation, profile=profile)
+    value = {"schema": schema, "profile": profile, "status": "PREPARED",
         "default_selected": False, "scope": copy.deepcopy(SCOPE),
         "source": {"commit": expected_commit, "tree": expected_tree,
             "snapshot_sha256": source_hash},
@@ -358,6 +418,7 @@ def write_pair(path, pair):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--profile", choices=(PROFILE, CURRENT_PROFILE), default=PROFILE)
     for name in sorted(EVIDENCE_NAMES):
         parser.add_argument("--" + name.replace("_", "-"), required=True)
         parser.add_argument("--" + name.replace("_", "-") + "-sha256", required=True)
@@ -367,7 +428,7 @@ def main(argv=None):
     pair = generate_pair(inputs={name: (getattr(args, name), getattr(args, name + "_sha256"))
         for name in EVIDENCE_NAMES}, legacy_upstream=args.legacy_upstream,
         legacy_state=args.legacy_state, expected_commit=args.source_commit,
-        expected_tree=args.source_tree)
+        expected_tree=args.source_tree, profile=args.profile)
     print(json.dumps(write_pair(args.output, pair), sort_keys=True))
     return 0
 

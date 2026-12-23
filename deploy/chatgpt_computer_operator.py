@@ -18,7 +18,7 @@ from chatgpt_full_operator import (ActiveRequest, MODERN_VERSION,
 from chatgpt_v11_layered_read import LayeredReadNativeProxy
 from mcp_tool_contract import ToolContract, make_contract
 from process_request_observation_pair import (ObservationPair, PinnedCatalogView,
-    OBSERVATION, V12, canonical, require)
+    OBSERVATION, V12, CURRENT_PROFILE, CURRENT_NATIVE, CURRENT_ROUTE, canonical, require)
 
 
 COMPUTER_READS = frozenset(('computer_capabilities', 'computer_screenshot',
@@ -173,8 +173,8 @@ class ProcessObservationOperatorProxy(ComputerOperatorProxy):
     """Add one explicit original-owner read without changing retained routes."""
     def __init__(self, retained, observer, pair):
         pair.verify_integrity()
-        require(retained.contract.catalog_sha256 == V12,
-            'observation requires the unchanged retained full-operator view')
+        require(retained.contract.catalog_sha256 == pair.retained_catalog_sha256,
+            'observation requires its exact versioned retained full-operator view')
         original = retained.native.legacy
         require(isinstance(original.contract, PinnedCatalogView)
             and isinstance(observer.contract, PinnedCatalogView)
@@ -233,6 +233,8 @@ def build_proxy(args):
     if requested and not all(type(value) is str and value for value in selected):
         raise ValueError('observation pair, digest and both original owner files are required together')
     legacy_contract = load('legacy_')
+    native_contract = load('')
+    predecessor_contract = load('predecessor_')
     legacy_token = private_token(args.legacy_token_file)
     pair = None
     if requested:
@@ -242,9 +244,16 @@ def build_proxy(args):
         require(canonical(legacy_contract.tools) == canonical(pair.legacy.tools),
             'observation pair differs from the selected retained legacy view')
         legacy_contract = PinnedCatalogView(legacy_contract, pair.upstream)
-    native = LayeredReadNativeProxy(args.upstream, private_token(args.token_file), load(''),
+        if pair.value['profile'] == CURRENT_PROFILE:
+            require(current and original_route.catalog_sha256 == CURRENT_ROUTE
+                and native_contract.catalog_sha256 == CURRENT_NATIVE
+                and predecessor_contract.catalog_sha256 == CURRENT_NATIVE,
+                'current observation requires its exact 50/69 retained owner views')
+            native_contract = PinnedCatalogView(native_contract, pair.upstream)
+            predecessor_contract = PinnedCatalogView(predecessor_contract, pair.upstream)
+    native = LayeredReadNativeProxy(args.upstream, private_token(args.token_file), native_contract,
         args.legacy_upstream, legacy_token, legacy_contract, args.legacy_state,
-        args.predecessor_upstream, private_token(args.predecessor_token_file), load('predecessor_'),
+        args.predecessor_upstream, private_token(args.predecessor_token_file), predecessor_contract,
         args.predecessor_state, args.native_state, retained_backends_current=current,
         original_route_contract=original_route)
     compatibility = NativeProxy(args.computer_upstream, private_token(args.computer_token_file),

@@ -55,6 +55,11 @@ V10_READ_WORKFLOWS = frozenset(("operation_start", "operation_cancel", "request_
 # catalog. Upgrading its binary never grants it another owner's new workflows.
 ORIGINAL_EFFECT_CATALOG_SHA256 = "63742708c287e8468d73f27ba85ecc6585afd4adcd76d06b618456730cfaf8ad"
 CURRENT_RETAINED_CATALOG_SHA256 = "61ffd5277dd653cab0f22674b6f3860f7f596291463cf6d761b2b0fef0ac3616"
+REVIEWED_CURRENT_ROUTE_PAIRS = frozenset((
+    (CURRENT_RETAINED_CATALOG_SHA256, ORIGINAL_EFFECT_CATALOG_SHA256),
+    ("f19950972cdec1f8ebea3083031cbf195787cbc44e433fe1fb238748f4b3aaec",
+     "8b0f380cb6840aed6c05de94a3bccb09eea3f2c5fc437d9a6c0162c808efadbc"),
+))
 OPERATION_READ_TOOLS = frozenset(("read_multiple_files", "file_info", "binary_read", "process_status",
                                 "process_read", "process_wait", "process_list", "hardware_snapshot",
                                 "service_status", "network_inspect"))
@@ -348,9 +353,9 @@ class DualReadNativeProxy(NativeProxy):
                 raise UnsafeProvenance("current_backends_require_explicit_original_routing_contract")
             for reviewed in (contract, original_contract, original_route_contract):
                 reviewed.verify_integrity()
-            if (contract.catalog_sha256 != CURRENT_RETAINED_CATALOG_SHA256
-                    or original_contract.catalog_sha256 != contract.catalog_sha256
-                    or original_route_contract.catalog_sha256 != ORIGINAL_EFFECT_CATALOG_SHA256):
+            if ((contract.catalog_sha256, original_route_contract.catalog_sha256)
+                    not in REVIEWED_CURRENT_ROUTE_PAIRS
+                    or original_contract.catalog_sha256 != contract.catalog_sha256):
                 raise UnsafeProvenance("current_backends_reviewed_catalog_mismatch")
             route_contract = original_route_contract
         else:
