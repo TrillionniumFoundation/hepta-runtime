@@ -1,0 +1,689 @@
+name: HIA current complete object Core and JSON compiler
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'config/hia-source-pair.json'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'scripts/sync_hia_catalog.py'
+      - 'scripts/test_sync_hia_catalog.py'
+      - 'scripts/check_hia_source_pair.py'
+      - 'scripts/test_hia_source_pair.py'
+      - 'scripts/hia_current_module_core_ci.py'
+      - 'scripts/test_hia_current_module_core_ci.py'
+      - 'scripts/hia_current_object_compiler_ci.py'
+      - 'scripts/test_hia_current_object_compiler_ci.py'
+      - 'scripts/hia_current_object_json_core_ci.py'
+      - 'scripts/test_hia_current_object_json_core_ci.py'
+      - 'scripts/hia_ci_evidence.py'
+      - 'scripts/test_hia_ci_evidence.py'
+      - '.github/workflows/hia-current-object-compiler.yml'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
+      - 'tests/hia_private_local_ssh.py'
+      - 'tests/test_hia_private_local_ssh.py'
+      - '.github/workflows/hia-current-object-json-core.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'config/hia-source-pair.json'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+      - 'deploy/hia_mcp_catalog.py'
+      - 'deploy/mcp_tool_contract.py'
+      - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'scripts/sync_hia_catalog.py'
+      - 'scripts/test_sync_hia_catalog.py'
+      - 'scripts/check_hia_source_pair.py'
+      - 'scripts/test_hia_source_pair.py'
+      - 'scripts/hia_current_module_core_ci.py'
+      - 'scripts/test_hia_current_module_core_ci.py'
+      - 'scripts/hia_current_object_compiler_ci.py'
+      - 'scripts/test_hia_current_object_compiler_ci.py'
+      - 'scripts/hia_current_object_json_core_ci.py'
+      - 'scripts/test_hia_current_object_json_core_ci.py'
+      - 'scripts/hia_ci_evidence.py'
+      - 'scripts/test_hia_ci_evidence.py'
+      - '.github/workflows/hia-current-object-compiler.yml'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'tests/test_hia_existing_dev_ssh.py'
+      - 'tests/hia_private_local_ssh.py'
+      - 'tests/test_hia_private_local_ssh.py'
+      - '.github/workflows/hia-current-object-json-core.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  PYTHONDONTWRITEBYTECODE: '1'
+
+jobs:
+  current-object-json-core:
+    name: Exact source pair / complete object compiler with private Core and JSON
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - name: Initialize new evidence directory
+        run: |
+          set -euo pipefail
+          mkdir -m 700 "$RUNNER_TEMP/hia-current-object-json-core" "$RUNNER_TEMP/hia-current-object-json-core-frozen"
+          mkdir -m 700 "$RUNNER_TEMP/hia-current-object-json-core-frozen/published"
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-object-json-core-frozen/published/workflow-start.json"
+          with path.open("x") as stream:
+              json.dump({"status": "STARTED", "qualification_pass_claimed": False,
+                         "runtime_source": os.environ["GITHUB_SHA"]}, stream, sort_keys=True)
+              stream.write("\n")
+          path.chmod(0o400)
+          PY
+
+      # On pull_request, github.sha is the actual GitHub PR merge commit.
+      - name: Checkout exact Runtime source
+        id: runtime_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+
+      - name: Select exact Hepta source from the tracked pair
+        id: pair
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_current_module_core_ci.py source \
+            --pair config/hia-source-pair.json \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/source-pair-selection.json"
+
+      - name: Checkout exact paired Hepta source
+        id: hepta_checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ steps.pair.outputs.hepta_source_sha }}
+          path: hia-source
+          persist-credentials: false
+
+      - name: Install qualification Python
+        id: python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Retain exact clean source identities
+        id: identities
+        env:
+          EXPECTED_RUNTIME: ${{ github.sha }}
+          EXPECTED_HEPTA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_RUNTIME"
+          test "$(git -C hia-source rev-parse HEAD)" = "$EXPECTED_HEPTA"
+          test -z "$(git status --porcelain --untracked-files=no)"
+          test -z "$(git -C hia-source status --porcelain --untracked-files=no)"
+          git rev-parse HEAD 'HEAD^{tree}' > "$RUNNER_TEMP/hia-current-object-json-core/runtime-source.txt"
+          git -C hia-source rev-parse HEAD 'HEAD^{tree}' > "$RUNNER_TEMP/hia-current-object-json-core/hepta-source.txt"
+
+      - name: Install original native and SSH prerequisites
+        id: dependencies
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          sudo apt-get update
+          sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-current-object-json-core/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-current-object-json-core/clang.txt"
+          /usr/bin/ld --version > "$RUNNER_TEMP/hia-current-object-json-core/ld.txt"
+
+      - name: Require exact catalog agreement
+        id: catalog
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/sync_hia_catalog.py --check \
+            --hepta-root "$GITHUB_WORKSPACE/hia-source" --expected-hepta-sha "$HEPTA_SOURCE_SHA" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/catalog.log"
+          python -I -B scripts/check_hia_source_pair.py \
+            --hepta-root "$GITHUB_WORKSPACE/hia-source" --observe-default-worker \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/source-pair-check.log"
+
+      - name: Require generated language registry and selfhost source closure
+        id: contracts
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/generate_hia_language_registry.py --check 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/registry.log"
+          python -I -B tools/generate_hia_selfhost_contract.py --check 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/support.log"
+
+      - name: Check CI evidence and source selection controls
+        id: ci_controls
+        run: |
+          set -euo pipefail
+          python -I -B scripts/test_hia_current_object_compiler_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-ci-controls.log"
+          python -I -B scripts/test_hia_current_object_json_core_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-json-ci-controls.log"
+          python -I -B scripts/test_hia_ci_evidence.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/closed-evidence-controls.log"
+          python -I -B -c 'import pathlib,re,sys; text=pathlib.Path(sys.argv[1]).read_text(); assert re.search(r"(?:^|\n)Ran [1-9][0-9]* tests? in [0-9.]+s\n\nOK\n?$", text), "complete zero-skip consumer controls required"' "$RUNNER_TEMP/hia-current-object-json-core/object-json-ci-controls.log"
+          python -I -B scripts/test_hia_current_module_core_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/ci-controls.log"
+          python -I -B scripts/test_hia_source_pair.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/source-pair-controls.log"
+          python -I -B tests/test_hia_private_local_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/private-ssh-controls.log"
+          python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/existing-ssh-controls.log"
+
+      - name: Check existing module and native Core source contracts
+        id: source_controls
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/run_hia_unittest_gate.py \
+            tests.test_hia_module_compiler_v9_producer tests.test_hia_module_compiler_v9_core_producer \
+            tests.test_hia_complete_compiler_object_closure tests.test_hia_complete_object_worker \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/source-controls.log"
+
+      - name: Check the exact three-owner source and refusal contract
+        id: json_core_source_controls
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/run_hia_unittest_gate.py tests.test_hia_complete_object_core_json \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/json-core-source-controls.log"
+
+      - name: Install pinned Rust toolchain
+        id: rust
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup default 1.95.0
+          rustc --version > "$RUNNER_TEMP/hia-current-object-json-core/rustc.txt"
+          cargo --version > "$RUNNER_TEMP/hia-current-object-json-core/cargo.txt"
+
+      - name: Build the exact Runtime binary
+        id: build
+        run: |
+          set -euo pipefail
+          cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/runtime-build.log"
+          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-current-object-json-core/runtime-binary.sha256"
+
+      - name: Run original cold replay with 180-second owner and 3-second cleanup
+        id: cold
+        working-directory: hia-source
+        run: |
+          set -euo pipefail
+          python -I -B tools/replay_hia_selfhost_cold.py \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/cold.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/cold.log"
+
+      - name: Build current v9 module compiler from this cold
+        id: module_build
+        working-directory: hia-source
+        env:
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          umask 077
+          python -I -B experiments/hia_compiler_modules_v9_worker/build.py \
+            --root "$GITHUB_WORKSPACE/hia-source" --expected-head "$HEPTA_SOURCE_SHA" \
+            --cold "$RUNNER_TEMP/hia-current-object-json-core/cold.json" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/module-build" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/module-build.log"
+
+      - name: Pin the newly published module manifest
+        id: module_pin
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_module_core_ci.py manifest --kind module \
+            --path "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --build-report "$RUNNER_TEMP/hia-current-object-json-core/module-build/report.json" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/module-manifest-selection.json"
+
+      - name: Run actual bridge and HIA packer controls
+        id: bridge
+        working-directory: hia-source
+        env:
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_bridge_controls.py \
+            --manifest "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --manifest-sha256 "$MODULE_SHA256" --output "$RUNNER_TEMP/hia-current-object-json-core/bridge-controls" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/bridge-controls.log"
+
+      - name: Run actual module installation admission controls
+        id: admission
+        working-directory: hia-source
+        env:
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_admission_controls.py \
+            --manifest "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --manifest-sha256 "$MODULE_SHA256" --output "$RUNNER_TEMP/hia-current-object-json-core/admission-controls" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/admission-controls.log"
+
+      - name: Qualify the module-only installed worker
+        id: module_worker
+        working-directory: hia-source
+        env:
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B experiments/hia_compiler_modules_v9_worker/run_worker_qualification.py \
+            --manifest "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --manifest-sha256 "$MODULE_SHA256" --output "$RUNNER_TEMP/hia-current-object-json-core/module-worker" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/module-worker.log"
+
+      - name: Execute the complete original 34-call compiler object closure
+        id: closure
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          WORKER_REPORT_SHA256=$(python -I -B -c 'from hashlib import sha256; from pathlib import Path; import sys; print(sha256(Path(sys.argv[1]).read_bytes()).hexdigest())' "$RUNNER_TEMP/hia-current-object-json-core/module-worker/report.json")
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/run.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --module-manifest "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$MODULE_SHA256" \
+            --worker-report "$RUNNER_TEMP/hia-current-object-json-core/module-worker/report.json" --worker-report-sha256 "$WORKER_REPORT_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/object-closure" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-closure.log"
+
+      - name: Bind all original M0 owners and all seven closure stages
+        id: closure_selection
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_compiler_ci.py closure \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/object-closure" --module-selection "$RUNNER_TEMP/hia-current-object-json-core/module-manifest-selection.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-object-json-core/module-worker" --hepta-root "$GITHUB_WORKSPACE/hia-source" \
+            --hepta-sha "$SOURCE_COMMIT" --output "$RUNNER_TEMP/hia-current-object-json-core/closure-selection.json" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/closure-selection.log"
+
+      - name: Retain the original native interruption without installation
+        id: native_interrupt
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+          CLOSURE_SHA256: ${{ steps.closure_selection.outputs.closure_result_sha256 }}
+          WORKER_REPORT_SHA256: ${{ steps.closure_selection.outputs.worker_report_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/build_worker_installation.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --module-manifest "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$MODULE_SHA256" \
+            --closure-root "$RUNNER_TEMP/hia-current-object-json-core/object-closure" --closure-result-sha256 "$CLOSURE_SHA256" \
+            --worker-report "$RUNNER_TEMP/hia-current-object-json-core/module-worker/report.json" --worker-report-sha256 "$WORKER_REPORT_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/native-interruption" --interrupt-after-native 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/native-interruption.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/hia-current-object-json-core/native-interruption.exit"
+          test "${#statuses[@]}" -eq 2
+          test "${statuses[1]}" -eq 0
+          test "${statuses[0]}" -eq 0
+
+      - name: Require the exact native termination and no selectable marker
+        id: native_interrupt_selection
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_compiler_ci.py interruption --kind native \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/native-interruption" --closure-selection "$RUNNER_TEMP/hia-current-object-json-core/closure-selection.json" \
+            --observed-exit-code "$(cat "$RUNNER_TEMP/hia-current-object-json-core/native-interruption.exit")" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/native-interruption-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/native-interruption-selection.log"
+
+      - name: Retain the original controller interruption without installation
+        id: controller_interrupt
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+          CLOSURE_SHA256: ${{ steps.closure_selection.outputs.closure_result_sha256 }}
+          WORKER_REPORT_SHA256: ${{ steps.closure_selection.outputs.worker_report_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/build_worker_installation.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --module-manifest "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$MODULE_SHA256" \
+            --closure-root "$RUNNER_TEMP/hia-current-object-json-core/object-closure" --closure-result-sha256 "$CLOSURE_SHA256" \
+            --worker-report "$RUNNER_TEMP/hia-current-object-json-core/module-worker/report.json" --worker-report-sha256 "$WORKER_REPORT_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption" --interrupt-controller-after-prepare 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption.exit"
+          test "${#statuses[@]}" -eq 2
+          test "${statuses[1]}" -eq 0
+          test "${statuses[0]}" -eq 1
+
+      - name: Require the exact controller termination and no selectable marker
+        id: controller_interrupt_selection
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_compiler_ci.py interruption --kind controller \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption" --closure-selection "$RUNNER_TEMP/hia-current-object-json-core/closure-selection.json" \
+            --observed-exit-code "$(cat "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption.exit")" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption-selection.log"
+
+      - name: Recover with three fresh native calls and publish only after cleanup
+        id: installation
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          MODULE_SHA256: ${{ steps.module_pin.outputs.manifest_sha256 }}
+          CLOSURE_SHA256: ${{ steps.closure_selection.outputs.closure_result_sha256 }}
+          WORKER_REPORT_SHA256: ${{ steps.closure_selection.outputs.worker_report_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/build_worker_installation.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --module-manifest "$RUNNER_TEMP/hia-current-object-json-core/module-build/installation-files/module-manifest.json" \
+            --module-manifest-sha256 "$MODULE_SHA256" \
+            --closure-root "$RUNNER_TEMP/hia-current-object-json-core/object-closure" --closure-result-sha256 "$CLOSURE_SHA256" \
+            --worker-report "$RUNNER_TEMP/hia-current-object-json-core/module-worker/report.json" --worker-report-sha256 "$WORKER_REPORT_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/object-installation" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-installation.log"
+
+      - name: Bind publication to both original interruptions and the complete compiler
+        id: installation_selection
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_compiler_ci.py manifest \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/object-installation" --closure-selection "$RUNNER_TEMP/hia-current-object-json-core/closure-selection.json" \
+            --native-interruption-selection "$RUNNER_TEMP/hia-current-object-json-core/native-interruption-selection.json" \
+            --controller-interruption-selection "$RUNNER_TEMP/hia-current-object-json-core/controller-interruption-selection.json" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/object-manifest-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-manifest-selection.log"
+
+      - name: Run the original ordinary Worker with both complete subjects and refusals
+        id: object_worker
+        working-directory: hia-source
+        env:
+          MANIFEST_SHA256: ${{ steps.installation_selection.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -B experiments/hia_compiler_object_closure/run_object_worker_qualification.py \
+            --manifest "$RUNNER_TEMP/hia-current-object-json-core/object-installation/installation-files/object-compiler-manifest.json" \
+            --manifest-sha256 "$MANIFEST_SHA256" --output "$RUNNER_TEMP/hia-current-object-json-core/object-worker" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-worker.log"
+
+      - name: Derive object pins from the actual sixth Worker and complete requests
+        id: objects
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_compiler_ci.py objects \
+            --manifest-selection "$RUNNER_TEMP/hia-current-object-json-core/object-manifest-selection.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-object-json-core/object-worker" --output "$RUNNER_TEMP/hia-current-object-json-core/object-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-selection.log"
+
+      - name: Retain original Core-owner interruption before JSON entry
+        id: core_interrupt
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          OBJECT_MANIFEST_SHA256: ${{ steps.installation_selection.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/build_json_core_installation.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --object-manifest "$RUNNER_TEMP/hia-current-object-json-core/object-installation/installation-files/object-compiler-manifest.json" \
+            --object-manifest-sha256 "$OBJECT_MANIFEST_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt" --interrupt-stage core 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt.exit"
+          test "${#statuses[@]}" -eq 2
+          test "${statuses[1]}" -eq 0
+          test "${statuses[0]}" -eq 0
+
+      - name: Consume the original core interruption and prohibit publication
+        id: core_interrupt_selection
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_json_core_ci.py interruption --kind core \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt" --child-object-selection "$RUNNER_TEMP/hia-current-object-json-core/object-selection.json" \
+            --observed-exit-code "$(cat "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt.exit")" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt-selection.log"
+
+      - name: Retain original JSON-owner interruption after completed Core
+        id: json_interrupt
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          OBJECT_MANIFEST_SHA256: ${{ steps.installation_selection.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/build_json_core_installation.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --object-manifest "$RUNNER_TEMP/hia-current-object-json-core/object-installation/installation-files/object-compiler-manifest.json" \
+            --object-manifest-sha256 "$OBJECT_MANIFEST_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt" --interrupt-stage json 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt.exit"
+          test "${#statuses[@]}" -eq 2
+          test "${statuses[1]}" -eq 0
+          test "${statuses[0]}" -eq 0
+
+      - name: Consume the original json interruption and prohibit publication
+        id: json_interrupt_selection
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_json_core_ci.py interruption --kind json \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt" --child-object-selection "$RUNNER_TEMP/hia-current-object-json-core/object-selection.json" \
+            --observed-exit-code "$(cat "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt.exit")" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt-selection.log"
+
+      - name: Retain prepared outer-controller interruption without a marker
+        id: prepared_interrupt
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          OBJECT_MANIFEST_SHA256: ${{ steps.installation_selection.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          set +e
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/build_json_core_installation.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --object-manifest "$RUNNER_TEMP/hia-current-object-json-core/object-installation/installation-files/object-compiler-manifest.json" \
+            --object-manifest-sha256 "$OBJECT_MANIFEST_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt" --interrupt-controller-after-prepare 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt.log"
+          statuses=("${PIPESTATUS[@]}")
+          set -e
+          printf '%s\n' "${statuses[0]}" > "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt.exit"
+          test "${#statuses[@]}" -eq 2
+          test "${statuses[1]}" -eq 0
+          test "${statuses[0]}" -eq 1
+
+      - name: Consume the original controller interruption and prohibit publication
+        id: prepared_interrupt_selection
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_json_core_ci.py interruption --kind controller \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt" --child-object-selection "$RUNNER_TEMP/hia-current-object-json-core/object-selection.json" \
+            --observed-exit-code "$(cat "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt.exit")" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt-selection.log"
+
+      - name: Recover through fresh Core and JSON native owners
+        id: json_core_installation
+        working-directory: hia-source
+        env:
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          OBJECT_MANIFEST_SHA256: ${{ steps.installation_selection.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          umask 077
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -S -B experiments/hia_compiler_object_closure/build_json_core_installation.py \
+            --expected-head "$SOURCE_COMMIT" \
+            --object-manifest "$RUNNER_TEMP/hia-current-object-json-core/object-installation/installation-files/object-compiler-manifest.json" \
+            --object-manifest-sha256 "$OBJECT_MANIFEST_SHA256" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/json-core-installation" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/json-core-installation.log"
+
+      - name: Require all three original interruptions and exact recovered owner bytes
+        id: json_core_selection
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_json_core_ci.py manifest \
+            --root "$RUNNER_TEMP/hia-current-object-json-core/json-core-installation" --child-object-selection "$RUNNER_TEMP/hia-current-object-json-core/object-selection.json" \
+            --core-interruption-selection "$RUNNER_TEMP/hia-current-object-json-core/core_interrupt-selection.json" \
+            --json-interruption-selection "$RUNNER_TEMP/hia-current-object-json-core/json_interrupt-selection.json" \
+            --controller-interruption-selection "$RUNNER_TEMP/hia-current-object-json-core/prepared_interrupt-selection.json" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-manifest-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-manifest-selection.log"
+
+      - name: Exercise both complete subjects through the three-owner ordinary Worker
+        id: json_core_worker
+        working-directory: hia-source
+        env:
+          MANIFEST_SHA256: ${{ steps.json_core_selection.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
+            python -I -B experiments/hia_compiler_object_closure/run_json_core_worker_qualification.py \
+            --manifest "$RUNNER_TEMP/hia-current-object-json-core/json-core-installation/installation-files/object-json-core-manifest.json" \
+            --manifest-sha256 "$MANIFEST_SHA256" --output "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-worker" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-worker.log"
+
+      - name: Bind complete actual Worker reads, five-stage raw intake and both objects
+        id: json_core_objects
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_current_object_json_core_ci.py objects \
+            --manifest-selection "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-manifest-selection.json" \
+            --worker-root "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-worker" \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-object-selection.json" 2>&1 | tee "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-object-selection.log"
+
+      - name: Preserve closed original stages before starting MCP writers
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_ci_evidence.py checkpoint \
+            --root "$RUNNER_TEMP/hia-current-object-json-core" \
+            --frozen "$RUNNER_TEMP/hia-current-object-json-core-frozen"
+
+      - name: Qualify the seventh compiler and three owners through original Rust MCP SSH and restart replay
+        id: json_core_mcp
+        working-directory: hia-source
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+          MANIFEST_SHA256: ${{ steps.json_core_selection.outputs.manifest_sha256 }}
+          WORD_SHA256: ${{ steps.json_core_objects.outputs.word_object_sha256 }}
+          WORD_BYTES: ${{ steps.json_core_objects.outputs.word_object_bytes }}
+          COMPLETE_SHA256: ${{ steps.json_core_objects.outputs.complete_object_sha256 }}
+          COMPLETE_BYTES: ${{ steps.json_core_objects.outputs.complete_object_bytes }}
+        run: |
+          set -euo pipefail
+          exec python -I -B "$GITHUB_WORKSPACE/scripts/hia_ci_evidence.py" run \
+            --root "$RUNNER_TEMP/hia-current-object-json-core" \
+            --frozen "$RUNNER_TEMP/hia-current-object-json-core-frozen" -- \
+            python -I -B experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
+            --worker-profile complete-object-regenerated-v9-native-json-core-object-development-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" --expected-hepta-source "$SOURCE_COMMIT" \
+            --manifest "$RUNNER_TEMP/hia-current-object-json-core/json-core-installation/installation-files/object-json-core-manifest.json" \
+            --expected-manifest-sha256 "$MANIFEST_SHA256" \
+            --expected-word-object-sha256 "$WORD_SHA256" --expected-word-object-bytes "$WORD_BYTES" \
+            --expected-complete-object-sha256 "$COMPLETE_SHA256" --expected-complete-object-bytes "$COMPLETE_BYTES" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-mcp"
+
+      - name: Preserve every original outcome and reject any missing stage
+        if: always()
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+          RUNTIME_SOURCE_SHA: ${{ github.sha }}
+          SOURCE_COMMIT: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-current-object-json-core"
+          finalize_closed_evidence() {
+            outcome_status=$?
+            trap - EXIT
+            set +e
+            python3 -I -B scripts/hia_ci_evidence.py finalize \
+              --root "$RUNNER_TEMP/hia-current-object-json-core" \
+              --frozen "$RUNNER_TEMP/hia-current-object-json-core-frozen"
+            evidence_status=$?
+            if test "$outcome_status" -ne 0; then
+              exit "$outcome_status"
+            fi
+            exit "$evidence_status"
+          }
+          trap finalize_closed_evidence EXIT
+          python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-object-json-core/steps.json"
+          with path.open("x") as stream:
+              json.dump(json.loads(os.environ["HIA_CI_STEPS_JSON"]), stream, sort_keys=True)
+              stream.write("\n")
+          PY
+          if test -f scripts/hia_current_object_json_core_ci.py; then
+            python3 -I -B scripts/hia_current_object_json_core_ci.py outcomes \
+              --steps-json "$RUNNER_TEMP/hia-current-object-json-core/steps.json" \
+              --mcp-report "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-mcp/report.json" \
+              --object-selection "$RUNNER_TEMP/hia-current-object-json-core/object-json-core-object-selection.json" \
+              --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$SOURCE_COMMIT" \
+              --output "$RUNNER_TEMP/hia-current-object-json-core/stage-outcomes.json"
+          else
+            python3 -I -B - <<'PY'
+          import json, os
+          from pathlib import Path
+          result = {"status": "HOLD", "runtime_mcp_qualified": False,
+                    "reason": "Runtime checkout did not provide the seventh stage consumer",
+                    "steps": json.loads(os.environ["HIA_CI_STEPS_JSON"])}
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-current-object-json-core/stage-outcomes.json"
+          with path.open("x") as stream:
+              json.dump(result, stream, indent=2, sort_keys=True)
+              stream.write("\n")
+          raise SystemExit(1)
+          PY
+          fi
+
+      - name: Retain every original lineage, private owner, interruption and both objects
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-current-object-json-core-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-current-object-json-core-frozen/published/
+          compression-level: 0
+          if-no-files-found: error
+          include-hidden-files: true
+          retention-days: 14

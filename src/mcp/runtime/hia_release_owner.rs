@@ -140,6 +140,9 @@ impl FrozenOwner {
 		}
 		self.ledger
 			.validate_binding(&self.prepared.profile, &subject, &self.lease_subject)?;
+		if let Some(encoder) = &self.prepared.profile.exit_witness_encoder {
+			encoder.outside_journal(&self.ledger.configuration()?.journal_root)?;
+		}
 		if let Some(terminal) = &self.terminal {
 			terminal.configuration()?;
 		}

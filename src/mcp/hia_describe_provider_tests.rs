@@ -288,10 +288,63 @@ fn retained_82f8_module_observations_preserve_all_five_original_profiles_without
 		let older = captured_predecessor(request, hia_contract::RETAINED_28673_SHA256);
 		let older_contract =
 			ContractView::for_retained_owner(hia_contract::RETAINED_28673_SHA256).unwrap();
-		assert!(older
+		// These five module profiles were already admitted by the 28673
+		// predecessor. Observation retains those original bindings without
+		// admitting a current request or extending its closed profile set.
+		older
 			.validate_frozen_with_contract("hia_describe", &older.worker.arguments, older_contract)
-			.unwrap_err()
-			.to_string()
-			.contains("historical HIA owner"));
+			.unwrap();
+		assert!(older
+			.validate_frozen("hia_describe", &older.worker.arguments)
+			.is_err());
+		let older_bytes = canonical(&report(&older)).unwrap();
+		validate_report_with_contract(older_contract, &older, &older_bytes, 0).unwrap();
+		assert!(validate_report(&older, &older_bytes, 0).is_err());
+		selected_config.hia_worker = Some(older.profile.clone());
+		assert!(prepare_request(
+			&selected_config,
+			"hia_describe",
+			older.worker.arguments.clone(),
+			Path::new("/controller")
+		)
+		.is_err());
 	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn pre_fix_keyed_discovery_record_cannot_be_promoted_to_the_corrected_owner_identity() {
+	let args = json!({"section":"manifest","observation_key":"original-observation"});
+	let current = prepare(args.clone());
+	let mut pre_fix = current.clone();
+	// The earlier candidate keyed this request by its whole payload.
+	// Durable job observation is a separate path. This record cannot be
+	// reinterpreted as an owner admitted under the corrected tool/key rule.
+	let old_identity = json!({
+		"tool":"hia_describe","readonly_request_sha256":pre_fix.worker.request_sha256
+	});
+	let old_key = format!("hia-agent-{}", sha256(&canonical(&old_identity).unwrap()));
+	pre_fix.params = process_params(
+		&pre_fix.profile,
+		&pre_fix.worker,
+		&sha256(&canonical(&args).unwrap()),
+		&old_key,
+	)
+	.unwrap();
+	assert_ne!(
+		pre_fix.params.idempotency_key,
+		current.params.idempotency_key
+	);
+	assert_eq!(pre_fix.params.stdin, current.params.stdin);
+	assert_eq!(pre_fix.worker.request_sha256, current.worker.request_sha256);
+	assert!(pre_fix
+		.validate_frozen("hia_describe", &args)
+		.unwrap_err()
+		.to_string()
+		.contains("complete original request"));
+	current.validate_frozen("hia_describe", &args).unwrap();
+	assert_eq!(
+		current.params.idempotency_key,
+		mutation_owner_key("hia_describe", &args).unwrap()
+	);
 }

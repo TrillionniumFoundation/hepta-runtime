@@ -3406,6 +3406,154 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 with self.assertRaises(RuntimeError):
                     integration.validate_typed_workspace_capture(build, receipt, inventory, files, **keywords)
 
+    @staticmethod
+    def module_documents():
+        signature = {"params": ["u32"], "results": ["u32"], "effects": [], "return_loans": [None]}
+        app = {"schema": "hepta.hia.program.v8", "module": "app"}
+        library = {"schema": "hepta.hia.program.v8", "module": "lib"}
+        outer = {"schema": "hepta.hia.module-workspace.v1", "target": "x86_64-unknown-linux-gnu",
+            "entry": "app", "modules": [
+                {"core": app, "interface": {"schema": "hepta.hia.module-interface.v1", "namespace": "app",
+                    "core_schema": "hepta.hia.program.v8", "targets": ["x86_64-unknown-linux-gnu"],
+                    "imports": [{"alias": "use", "namespace": "lib", "symbol": "plus", **signature}],
+                    "exports": [{"symbol": "entry", **{**signature, "params": []}}]}},
+                {"core": library, "interface": {"schema": "hepta.hia.module-interface.v1", "namespace": "lib",
+                    "core_schema": "hepta.hia.program.v8", "targets": ["x86_64-unknown-linux-gnu"],
+                    "imports": [], "exports": [{"symbol": "plus", **signature}]}}]}
+        legacy = {"schema": "hepta.hia.core-workspace.v1", "entry": "app", "modules": [
+            {"core": app, "imports": [{"alias": "use", "module": "lib", "symbol": "plus"}], "exports": ["entry"]},
+            {"core": library, "imports": [], "exports": ["plus"]}]}
+        return copy.deepcopy(outer), copy.deepcopy(legacy)
+
+    def module_interface_receipt(self, canonical, image_sha256):
+        outer, legacy = self.module_documents()
+        projection = integration.encoded(legacy)
+        interfaces = [item["interface"] for item in outer["modules"]]
+        graph = {"schema": "hepta.hia.core-workspace-link.v1", "status": "VERIFIED_UNPUBLISHED",
+            "workspace_sha256": sha256(projection).hexdigest(),
+            "linked_core_sha256": sha256(canonical).hexdigest(), "native_image_sha256": image_sha256}
+        return {"schema": "hepta.hia.module-interface-link.v1", "status": "VERIFIED_UNPUBLISHED",
+            "target": "x86_64-unknown-linux-gnu", "workspace_schema": "hepta.hia.module-workspace.v1",
+            "workspace_input_sha256": sha256(integration.encoded(outer)).hexdigest(),
+            "legacy_workspace_sha256": graph["workspace_sha256"],
+            "linked_core_sha256": graph["linked_core_sha256"], "interfaces": interfaces,
+            "interface_sha256": sha256(integration.encoded(interfaces)).hexdigest(),
+            "graph": graph, "imports": [{"namespace": "app", "alias": "use", "provider_namespace": "lib",
+                "symbol": "plus", "native_function_index": 1, "linked_name": "lib.plus"}],
+            "claims": {"native_graph_resolution_used": True, "whole_core_admission_checked": True,
+                "declared_module_contracts_checked": True, "target_contracts_checked": True,
+                "returned_loan_parameter_positions_checked": True, "old_workspace_wire_changed": False,
+                "fallback_used": False, "backend_refinement_proved": False,
+                "execution_authority_granted": False, "MCP_available": False, "whole_language_self_hosted": False}}
+
+    @staticmethod
+    def rebind_module_capture(data):
+        """Rebind every changed raw member so semantic negatives do not fail on hashes."""
+        _build, receipt, inventory, files, keywords = data
+        graph = keywords["graph"]
+        files["module-interface.json"] = integration.encoded(graph)
+        actual = receipt["producer_receipt"]
+        actual["module_interface_receipt"] = copy.deepcopy(graph)
+        actual["module_interface_receipt_sha256"] = sha256(files["module-interface.json"]).hexdigest()
+        actual["native_graph_receipt"] = copy.deepcopy(graph["graph"])
+        files["build.json"] = integration.encoded(actual)
+        inventory["files"] = {name: {"artifact": {"id": name, "sha256": sha256(raw).hexdigest(),
+            "uri": "hia://artifacts/" + name}, "byte_length": str(len(raw)), "sha256": sha256(raw).hexdigest()}
+            for name, raw in files.items()}
+        receipt["producer_receipt_artifact"] = inventory["files"]["build.json"]["artifact"]
+
+    def module_capture_fixture(self):
+        build, receipt, inventory, files, keywords = self.capture_fixture()
+        outer, legacy = self.module_documents()
+        raw = integration.encoded(outer)
+        projection = integration.encoded(legacy)
+        workspace = {"id": "outer-workspace", "sha256": sha256(raw).hexdigest(),
+                     "uri": "hia://artifacts/outer-workspace"}
+        interface = self.module_interface_receipt(keywords["canonical"],
+            keywords["binding"]["native_images"][0]["image_sha256"])
+        keywords.update(workspace=workspace, workspace_bytes=raw, modules=outer["modules"],
+            graph=interface, input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+        files.update({"workspace.json": projection, "module-workspace.json": raw})
+        receipt.update(schema="hepta.hia.agent.build.typed-workspace-elf.v2", workspace=workspace,
+            input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+        receipt["producer_receipt"].update(schema="hepta.hia.typed-scalar-module-installed-build.v2",
+            input_format=integration.TYPED_MODULE_INPUT_FORMAT, module_workspace_sha256=workspace["sha256"],
+            workspace_sha256=sha256(projection).hexdigest())
+        data = build, receipt, inventory, files, keywords
+        self.rebind_module_capture(data)
+        return data
+
+    def test_module_projection_preserves_outer_and_declarations_without_invoking_owners(self):
+        outer, legacy = self.module_documents()
+        with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            raw = integration.encoded(outer)
+            projection, interfaces = integration.typed_module_workspace_projection(raw)
+        self.assertEqual(projection, integration.encoded(legacy))
+        self.assertNotEqual(projection, raw)
+        self.assertEqual(interfaces, [item["interface"] for item in outer["modules"]])
+        unicode_outer, unicode_legacy = self.module_documents()
+        # Synthetic retained Core metadata exercises the serializer, not Core admission.
+        unicode_outer["modules"][0]["core"]["synthetic_note"] = "模块"
+        unicode_legacy["modules"][0]["core"]["synthetic_note"] = "模块"
+        unicode_projection, _ = integration.typed_module_workspace_projection(integration.encoded(unicode_outer))
+        self.assertEqual(unicode_projection, json.dumps(unicode_legacy, sort_keys=True,
+            separators=(",", ":"), ensure_ascii=True).encode())
+        self.assertNotEqual(unicode_projection, integration.encoded(unicode_legacy))
+        for mutation in ("target", "namespace", "signature", "extra", "boolean_loan"):
+            changed = copy.deepcopy(outer)
+            if mutation == "target":
+                changed["target"] = "linux-x86_64-lp64"
+            elif mutation == "namespace":
+                changed["modules"][0]["interface"]["namespace"] = "other"
+            elif mutation == "signature":
+                changed["modules"][0]["interface"]["imports"][0]["params"] = "u32"
+            elif mutation == "extra":
+                changed["modules"][0]["imports"] = []
+            else:
+                changed["modules"][0]["interface"]["exports"][0]["return_loans"] = [True]
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                integration.typed_module_workspace_projection(integration.encoded(changed))
+
+    def test_module_v2_capture_rejects_self_consistent_projection_contract_owner_and_claim_changes(self):
+        data = self.module_capture_fixture()
+        integration.validate_typed_workspace_capture(*data[:4], **data[4])
+        for mutation in ("projection", "interface", "graph_owner", "graph_count", "boolean_count",
+                         "wrapper_bytes", "v1_receipt", "v1_build", "format", "execution", "proof"):
+            data = self.module_capture_fixture()
+            _build, receipt, inventory, files, keywords = data
+            actual, graph = receipt["producer_receipt"], keywords["graph"]
+            if mutation == "projection":
+                wrong = json.loads(files["workspace.json"])
+                wrong["entry"] = "lib"
+                files["workspace.json"] = integration.encoded(wrong)
+                changed_sha = sha256(files["workspace.json"]).hexdigest()
+                actual["workspace_sha256"] = graph["legacy_workspace_sha256"] = graph["graph"]["workspace_sha256"] = changed_sha
+            elif mutation == "interface":
+                graph["interfaces"][0]["imports"][0]["results"] = ["i32"]
+                graph["interface_sha256"] = sha256(integration.encoded(graph["interfaces"])).hexdigest()
+            elif mutation == "graph_owner":
+                graph["graph"]["native_image_sha256"] = "e" * 64
+            elif mutation in ("graph_count", "boolean_count"):
+                actual["native_entries"]["graph"] = 2 if mutation == "graph_count" else True
+            elif mutation == "wrapper_bytes":
+                files["module-workspace.json"] += b"\n"
+            elif mutation == "v1_receipt":
+                receipt["schema"] = "hepta.hia.agent.build.typed-workspace-elf.v1"
+            elif mutation == "v1_build":
+                actual["schema"] = "hepta.hia.typed-scalar-module-installed-build.v1"
+            elif mutation == "format":
+                actual["input_format"] = receipt["input_format"] = "core-workspace-json.v1"
+            else:
+                graph["claims"]["execution_authority_granted" if mutation == "execution" else "backend_refinement_proved"] = True
+            self.rebind_module_capture(data)
+            # These negatives retain valid member bytes/lengths/digests and original producer linkage.
+            for name, raw in files.items():
+                self.assertEqual(inventory["files"][name]["sha256"], sha256(raw).hexdigest())
+                self.assertEqual(inventory["files"][name]["byte_length"], str(len(raw)))
+            self.assertEqual(json.loads(files["build.json"]), receipt["producer_receipt"])
+            with self.subTest(mutation=mutation), self.assertRaises(RuntimeError):
+                integration.validate_typed_workspace_capture(*data[:4], **keywords)
+
     def test_worker_report_is_bound_to_all_seven_values_original_request_and_response(self):
         profile = {**self.values, **self.pins}
         args = {"catalog_sha256": self.pins["catalog_sha256"], "request_key": "original"}
@@ -3432,7 +3580,8 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                     arguments=args, response=response, pins=self.pins)
 
     def _typed_refusal_schedule_probe(self, *, rejection_code="E_HIA_TYPED_WORKSPACE_PROFILE",
-                                     rejection_result=False):
+                                     rejection_result=False, module_input=False,
+                                     selected_formats=None, selected_wrapper=True):
         """Synthetic protocol data only; stop before reading any emitted build body."""
         artifacts, events, frozen_budgets = {}, [], []
 
@@ -3446,19 +3595,38 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
 
         catalog = add("catalog", {"tools": [{} for _ in range(12)]})
         self.pins["catalog_sha256"] = catalog["sha256"]
+        input_format = integration.TYPED_MODULE_INPUT_FORMAT if module_input else "core-workspace-json.v1"
+        for body in (self.backend, self.backend["producer"]):
+            body["candidate_import_formats"] = ["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT]
+        self.repin_backend()
+        if module_input:
+            for body in (self.backend, self.backend["producer"]):
+                body["candidate_import_formats"] = ["core-workspace-json.v1", input_format]
+                body["workspace_schemas"] = ["hepta.hia.core-workspace.v1", "hepta.hia.module-workspace.v1"]
+            self.backend["declared_module_interfaces"] = {"format": input_format,
+                "schema": "hepta.hia.module-workspace.v1", "import_selects_owner": False,
+                "adds_execution_authority": False}
+            self.repin_backend()
         binding = self.discover()
         backend = add("backend", self.backend)
-        guide = add("guide", b"core-workspace-json.v1 synthetic source control")
-        workspace_document = {"schema": "hepta.hia.core-workspace.v1",
-                              "modules": [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]}
+        guide = add("guide", b"core-workspace-json.v1 module-workspace-json.v1 synthetic source control")
+        legacy_document = {"schema": "hepta.hia.core-workspace.v1",
+                           "modules": [{"core": {"module": "app"}}, {"core": {"module": "lib"}}]}
+        workspace_document = legacy_document
+        if module_input:
+            workspace_document, legacy_document = self.module_documents()
         workspace = add("workspace", workspace_document)
         candidate = add("candidate", {"schema": "hepta.hia.program.v8", "synthetic_source_control": True})
         context = {"id": "synthetic-context", "sha256": "e" * 64}
         graph_value = {"schema": "hepta.hia.core-workspace-link.v1", "status": "VERIFIED_UNPUBLISHED",
             "workspace_sha256": workspace["sha256"], "linked_core_sha256": candidate["sha256"],
             "native_image_sha256": binding["native_images"][0]["image_sha256"]}
+        if module_input:
+            graph_value = self.module_interface_receipt(artifacts["candidate"],
+                binding["native_images"][0]["image_sha256"])
         graph = add("graph", graph_value)
-        issued = add("binding", {"schema": "hepta.hia.agent.typed-workspace-binding.v1",
+        issued = add("binding", {"schema": "hepta.hia.agent.typed-workspace-binding." + ("v2" if module_input else "v1"),
+            **({"input_format": input_format} if module_input else {}),
             "context": context, "entry": "entry", "installation": self.pins,
             "producer_profile": integration.TYPED_WORKSPACE_PROFILE, "workspace": workspace,
             "workspace_sha256": workspace["sha256"], "canonical_core_sha256": candidate["sha256"],
@@ -3475,9 +3643,14 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
             "workload": {"schema": "hepta.hia.agent.compile-only-workload.v1", "entry": "entry"},
             "change_format": "core-workspace-json.v1", "output_kind": "executable",
             "codegen_kind": "canonical", "examples_admitted_or_executed": False,
-            "workspace": workspace_document,
+            "workspace": legacy_document,
+            **({"module_workspace": workspace_document, "module_change_format": input_format} if module_input else {}),
             "objective": {"required_claims": ["core_admission"], "require_net_benefit": False}})
+        if selected_formats is None:
+            selected_formats = ["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT]
         manifest_value = {"installation": self.pins, "profile_manifests": {"backend": backend},
+            "selected_capabilities": {"frontend": {"source_formats": selected_formats,
+                "module_interface_wrapper_available": selected_wrapper}},
             "resources": {"tool_catalog": catalog, "typed_workspace_elf_guide": guide, "examples": examples}}
         manifest = add("manifest", manifest_value)
         evidence = add("evidence", {"typed_workspace_admission": {"workspace": workspace,
@@ -3524,7 +3697,7 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
 
         def result(tool, args):
             self.assertEqual(tool, "hia_candidate")
-            self.assertEqual(args["change"], {"kind": "import", "format": "core-workspace-json.v1",
+            self.assertEqual(args["change"], {"kind": "import", "format": input_format,
                                               "source": workspace})
             return {"core_admitted": True, "behavior_equivalence_proved": False, "adopted": False,
                     "candidate": candidate, "diagnostics": diagnostic}
@@ -3592,6 +3765,229 @@ class TypedWorkspaceMcpSourceControls(unittest.TestCase):
                 self.assertIn('"result_present": ' + str(result_present).lower(), diagnostic)
                 self.assertEqual(events, ["emit-completed", "hia_verify"])
                 self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
+
+
+    def test_module_context_keeps_original_budget_and_refusals_before_original_readback(self):
+        session, events, budgets, reached = self._typed_refusal_schedule_probe(module_input=True)
+        ledger = {"bytes": 0}
+        with tempfile.TemporaryDirectory() as temporary, \
+                mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            with self.assertRaises(reached):
+                integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                    pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                    target_slot="synthetic-module-disabled", input_format=integration.TYPED_MODULE_INPUT_FORMAT,
+                    retained_budget=ledger)
+        self.assertEqual(events, ["emit-completed", "hia_verify", "hia_evaluate", "hia_adopt", "hia_rollback",
+                                  "hia_slot_status", "original-build-readback"])
+        self.assertEqual(budgets, [{"max_candidates": 16, "max_model_tokens": 0,
+            "max_total_wall_ms": 60000, "max_native_wall_ms": 10000, "max_memory_bytes": str(256 << 20)}])
+        self.assertGreater(ledger["bytes"], 0)
+
+    def test_module_budget_or_partial_result_cannot_replace_exact_profile_refusal(self):
+        for code, present in (("E_HIA_BUDGET", False), ("E_HIA_TYPED_WORKSPACE_PROFILE", True)):
+            session, events, budgets, _ = self._typed_refusal_schedule_probe(module_input=True,
+                rejection_code=code, rejection_result=present)
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(code=code, present=present):
+                with self.assertRaisesRegex(RuntimeError, "Typed profile refusal differs"):
+                    integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                        pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                        target_slot="synthetic-module-disabled", input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+            self.assertEqual(events, ["emit-completed", "hia_verify"])
+            self.assertEqual(budgets[0]["max_total_wall_ms"], 60000)
+
+    def test_two_formats_share_original_retained_ceiling_and_keep_individual_artifact_limit(self):
+        for module_input in (False, True):
+            for overflow in ("shared_total", "individual"):
+                session, _events, budgets, _ = self._typed_refusal_schedule_probe(module_input=module_input)
+                ledger = {"bytes": 64 << 20 if overflow == "shared_total" else 0}
+                if overflow == "individual":
+                    session.read = lambda *_args, **_kw: b"x" * ((8 << 20) + 1)
+                message = "declared bound" if overflow == "shared_total" else "existing read bound"
+                with tempfile.TemporaryDirectory() as temporary, self.subTest(module_input=module_input, overflow=overflow):
+                    with self.assertRaisesRegex(RuntimeError, message):
+                        integration.typed_workspace_mcp_scene(session, selection=self.values, snapshots=self.snapshots,
+                            pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                            target_slot="synthetic-disabled", retained_budget=ledger,
+                            input_format=integration.TYPED_MODULE_INPUT_FORMAT if module_input else "core-workspace-json.v1")
+                self.assertEqual(budgets, [])
+
+    def typed_original_owner_probe(self, directory, *, mutation=None, package_roundtrip=False):
+        """Execute the real driver loop with original durable-owner protocol doubles."""
+        failure_index = 3 if package_roundtrip else 2
+        tree = ast.parse(Path(integration.__file__).read_text())
+        loops = [node for node in ast.walk(tree) if isinstance(node, ast.For)
+                 and ast.unparse(node.target) == "(input_format, scene_label)"]
+        self.assertEqual(len(loops), 1)
+        program = ast.fix_missing_locations(ast.Module(body=[copy.deepcopy(loops[0])], type_ignores=[]))
+        jobs, responses, reports, formats, replayed, ledgers = {}, {}, {}, [], [], []
+        controller = directory / "controller"
+        (controller / "jobs").mkdir(parents=True)
+        output = directory / "retained"
+        output.mkdir()
+        profile = {**self.values, **self.pins}
+        shared_budget = {"bytes": 0}
+
+        def scene(session, **kwargs):
+            input_format = kwargs["input_format"]
+            formats.append(input_format)
+            ledgers.append(kwargs["retained_budget"])
+            kwargs["retained_budget"]["bytes"] += 128
+            self.assertEqual(kwargs["target_slot"], "slot-typed-disabled" if len(formats) == 1 else
+                "slot-typed-package-disabled" if len(formats) == 3 else "slot-typed-module-disabled")
+            self.assertEqual(kwargs["package_options"], {} if len(formats) == 3 else None)
+            arguments = {"catalog_sha256": self.pins["catalog_sha256"],
+                         "request_key": session.prefix + "/emit", "context": {"id": input_format}}
+            response = {"status": "completed", "result": {"native_execution_observed": False,
+                                                           "original_format": input_format}}
+            identity = "owner-" + str(len(formats))
+            key = "hia-agent-" + sha256(integration.encoded({"tool": "hia_emit", "key": arguments["request_key"]})).hexdigest()
+            owner = {"id": identity, "idempotency_key": key}
+            jobs[identity] = owner
+            (controller / "jobs" / (identity + ".json")).write_bytes(integration.encoded(owner))
+            profile_sha = sha256(integration.encoded(profile)).hexdigest()
+            body = {"schema": "hia-agent-worker-request-v1", "tool": "hia_emit", "arguments": arguments,
+                    "profile_sha256": profile_sha, "catalog_sha256": self.pins["catalog_sha256"]}
+            reports[identity] = {"schema": "hia-agent-worker-report-v1", "complete": True,
+                "tool": "hia_emit", "profile_sha256": profile_sha,
+                "request_sha256": sha256(integration.encoded(body)).hexdigest(), "response": response, **self.pins}
+            if mutation == "foreign_report" and len(formats) == failure_index:
+                reports[identity]["request_sha256"] = reports["owner-1"]["request_sha256"]
+            responses[arguments["request_key"]] = response
+            return {"emission_arguments": arguments, "emission_response": response}
+
+        def generic(_transport, tool, args, _journal):
+            identity = args["job_id"]
+            self.assertIn(identity, jobs)
+            if tool == "process_status":
+                return {"job_id": identity, "state": "succeeded", "exit_code": 0,
+                    "terminal_publication_confirmed": not (mutation == "terminal" and identity == "owner-" + str(failure_index))}
+            self.assertEqual(tool, "process_read")
+            self.assertEqual(args["limit"], 16384)
+            raw = integration.encoded(reports[identity])
+            return {"job_id": identity, **{name: {"bytes_hex": value.hex(), "offset": 0,
+                "eof": not (mutation == "incomplete" and identity == "owner-" + str(failure_index)),
+                "size": len(value), "next_offset": len(value)} for name, value in (("stdout", raw), ("stderr", b""))}}
+
+        def replay(tool, arguments):
+            self.assertEqual(tool, "hia_emit")
+            replayed.append(arguments["request_key"])
+            if len(formats) == failure_index and mutation == "extra_owner":
+                jobs["unwanted-replay-owner"] = {"id": "unwanted-replay-owner"}
+            response = copy.deepcopy(responses[arguments["request_key"]])
+            if len(formats) == failure_index and mutation == "changed_result":
+                response["result"]["native_execution_observed"] = True
+            return response
+
+        namespace = {**vars(integration), "typed": {"status": "STARTED"}, "typed_output": output,
+            "typed_package_options": {} if package_roundtrip else None,
+            "typed_read_budget": shared_budget, "typed_before": self.snapshots,
+            "typed_selection": self.values, "typed_pins": self.pins, "typed_listing": {"tools": []},
+            "typed_controller": controller, "typed_config": {"hia_worker": profile},
+            "typed_config_path": directory / "config.json", "transport": object(), "journal": None,
+            "report": {"cold_source_binding": {"compiler_sha256": "b" * 64}, "checks": {}},
+            "campaign": {"request_prefix": "two-format-probe", "target_slot": "slot"},
+            "Session": lambda _client, *, prefix: SimpleNamespace(prefix=prefix),
+            "typed_workspace_client": SimpleNamespace(call=replay), "typed_workspace_mcp_scene": scene,
+            "generic_call": generic, "job_ids": lambda *_args: sorted(jobs),
+            "close_transport": lambda: None, "open_transport": lambda _path: object(),
+            "typed_workspace_manifest_snapshot": lambda _selection: copy.deepcopy(self.snapshots),
+            "check_import_sources": lambda: None, "save": lambda: None}
+        return lambda: exec(compile(program, "actual-typed-driver-loop", "exec"), namespace), namespace, formats, replayed, ledgers
+
+
+    def test_package_keeps_both_original_scenes_and_replays_its_third_owner(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run, namespace, formats, replayed, ledgers = self.typed_original_owner_probe(
+                Path(temporary), package_roundtrip=True)
+            with mock.patch.object(integration.subprocess, "Popen",
+                    side_effect=AssertionError("process started")):
+                run()
+            self.assertEqual(formats, ["core-workspace-json.v1",
+                integration.TYPED_MODULE_INPUT_FORMAT, integration.TYPED_MODULE_INPUT_FORMAT])
+            self.assertEqual(len(set(replayed)), 3)
+            self.assertEqual(len(replayed), 3)
+            self.assertTrue(all(item is ledgers[0] for item in ledgers))
+            self.assertEqual(namespace["typed_read_budget"], {"bytes": 384})
+            typed = namespace["typed"]
+            self.assertEqual(typed["original_owner"]["id"], "owner-1")
+            self.assertEqual(typed["module_workspace"]["original_owner"]["id"], "owner-2")
+            self.assertEqual(typed["module_package"]["original_owner"]["id"], "owner-3")
+            self.assertEqual(len(namespace["report"]["checks"]), 12)
+            self.assertTrue(all(namespace["report"]["checks"].values()))
+
+    def test_package_replay_cannot_borrow_an_earlier_owner_or_hide_its_failure(self):
+        for mutation in ("foreign_report", "terminal", "incomplete", "extra_owner", "changed_result"):
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(mutation=mutation):
+                run, namespace, formats, _replayed, _ledgers = self.typed_original_owner_probe(
+                    Path(temporary), mutation=mutation, package_roundtrip=True)
+                with self.assertRaises(RuntimeError):
+                    run()
+                self.assertEqual(len(formats), 3)
+                for prefix in ("typed_workspace", "typed_module_workspace"):
+                    self.assertTrue(namespace["report"]["checks"][
+                        prefix + "_restart_replay_keeps_original_owner"])
+                self.assertNotIn("typed_module_package_restart_replay_keeps_original_owner",
+                                 namespace["report"]["checks"])
+
+    def test_both_formats_replay_their_own_original_terminal_report_without_new_jobs(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            run, namespace, formats, replayed, ledgers = self.typed_original_owner_probe(Path(temporary))
+            with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+                run()
+            self.assertEqual(formats, ["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT])
+            self.assertEqual(len(replayed), 2)
+            self.assertEqual(len(set(replayed)), 2)
+            self.assertIs(ledgers[0], ledgers[1])
+            self.assertEqual(namespace["typed_read_budget"], {"bytes": 256})
+            typed = namespace["typed"]
+            self.assertEqual(typed["original_owner"]["id"], "owner-1")
+            self.assertEqual(typed["module_workspace"]["original_owner"]["id"], "owner-2")
+            self.assertEqual(len(namespace["report"]["checks"]), 8)
+            self.assertTrue(all(namespace["report"]["checks"].values()))
+
+    def test_module_replay_cannot_borrow_legacy_report_or_invent_terminal_or_owner(self):
+        for mutation in ("foreign_report", "terminal", "incomplete", "extra_owner", "changed_result"):
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(mutation=mutation):
+                run, namespace, formats, _replayed, _ledgers = self.typed_original_owner_probe(
+                    Path(temporary), mutation=mutation)
+                with self.assertRaises(RuntimeError):
+                    run()
+                self.assertEqual(formats, ["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT])
+                self.assertTrue(namespace["report"]["checks"]["typed_workspace_restart_replay_keeps_original_owner"])
+                self.assertNotIn("typed_module_workspace_restart_replay_keeps_original_owner", namespace["report"]["checks"])
+
+    def test_selected_frontend_rejects_observed_module_format_omission(self):
+        session, events, _budgets, _readback = self._typed_refusal_schedule_probe(
+            module_input=True, selected_formats=["core-workspace-json.v1"])
+        with tempfile.TemporaryDirectory() as temporary:
+            with self.assertRaisesRegex(RuntimeError, "selected frontend"):
+                integration.typed_workspace_mcp_scene(
+                    session, selection=self.values, snapshots=self.snapshots,
+                    pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                    target_slot="typed-disabled", input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+        self.assertEqual(events, [])
+
+    def test_selected_frontend_rejects_format_or_module_scope_drift(self):
+        cases = [
+            ([], True),
+            ("core-workspace-json.v1", True),
+            (["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT,
+              integration.TYPED_MODULE_INPUT_FORMAT], True),
+            (["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT, "unreviewed"], True),
+            (["core-workspace-json.v1", integration.TYPED_MODULE_INPUT_FORMAT], False),
+        ]
+        for formats, wrapper in cases:
+            with self.subTest(formats=formats, wrapper=wrapper), tempfile.TemporaryDirectory() as temporary:
+                self.setUp()
+                session, events, _budgets, _readback = self._typed_refusal_schedule_probe(
+                    module_input=True, selected_formats=formats, selected_wrapper=wrapper)
+                with self.assertRaisesRegex(RuntimeError, "selected frontend"):
+                    integration.typed_workspace_mcp_scene(
+                        session, selection=self.values, snapshots=self.snapshots,
+                        pins=self.pins, compiler_sha256="b" * 64, directory=Path(temporary),
+                        target_slot="typed-disabled", input_format=integration.TYPED_MODULE_INPUT_FORMAT)
+                self.assertEqual(events, [])
+
 
 
 class NativeCoreARM64BudgetOrderControls(unittest.TestCase):
@@ -3819,6 +4215,555 @@ class NativeCoreARM64BudgetOrderControls(unittest.TestCase):
         self.assertEqual(retained["owner"], {"started": False})
         self.assertEqual(values["scene"]["fresh_refinement_response"]["result"]["checks"][0]["status"], "unknown")
 
+
+
+class TypedModulePackageExportControls(unittest.TestCase):
+    """Original public CLI bytes and protocol failures; no native qualification."""
+
+    def setUp(self):
+        path = Path(__file__).parent / "fixtures/hia_package_graph_68198_exports.json"
+        raw = path.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "fa81ba6d6cff2ba387f91466c0d01f85e1fa71bb66386cd214093ed9d2a8f4bd")
+        fixture = json.loads(raw)
+        self.assertEqual(fixture["source_head"], "68198e84c8dfec5bec15123ad6aee27749758799")
+        self.assertEqual(fixture["cli_sha256"],
+                         "dbf234042a20902c7dbfcec52a49f449ffea8fcadaf5ddc316ab5524fbeec4e1")
+        self.issued = bytes.fromhex(fixture["issued_workspace_hex"])
+        self.workspace = json.loads(self.issued)
+        self.inputs = {name: bytes.fromhex(value) for name, value in fixture["inputs"].items()}
+        self.exports = {command: {name: bytes.fromhex(value) for name, value in files.items()}
+                        for command, files in fixture["exports"].items()}
+        self.workspace_bytes = self.exports["resolve"]["module-workspace.json"]
+
+    def validate(self, files, *, locked=True, inputs=None):
+        return integration.validate_typed_package_exports(files,
+            inputs=self.inputs if inputs is None else inputs, workspace_bytes=self.workspace_bytes,
+            locked=locked, original_lock=self.exports["lock"]["package-lock.json"] if locked else None)
+
+    def test_actual_public_cli_exports_retain_the_issued_modules_and_exact_lock(self):
+        before = copy.deepcopy(self.workspace)
+        sources, workspace = integration.typed_package_sources(self.workspace)
+        self.assertEqual(sources, self.inputs)
+        self.assertEqual(workspace, self.workspace_bytes)
+        self.assertEqual(self.workspace, before)
+        for command in ("lock", "resolve"):
+            record = self.validate(self.exports[command], locked=command == "resolve")
+            self.assertEqual(record["status"], "RESOLVED_UNADMITTED")
+            self.assertIs(record["execution_authority_granted"], False)
+            self.assertEqual(record["native_graph_invocations"], 0)
+
+    def test_historical_package_exports_cannot_stand_in_for_the_current_graph_profile(self):
+        path = Path(__file__).parent / "fixtures/hia_module_package_eef_exports.json"
+        raw = path.read_bytes()
+        self.assertEqual(sha256(raw).hexdigest(),
+                         "533d1f6eb1d1da9309b0f69b3a7f2d691e9bbbebba72f1f5ccfc08e35e6d628d")
+        historical = json.loads(raw)
+        old_inputs = {name: bytes.fromhex(value) for name, value in historical["inputs"].items()}
+        old_exports = {name: bytes.fromhex(value)
+                       for name, value in historical["exports"]["resolve"].items()}
+        self.assertEqual(historical["issued_workspace_hex"], self.issued.hex())
+        self.assertEqual(old_exports["module-workspace.json"], self.workspace_bytes)
+        with self.assertRaisesRegex(RuntimeError, "original input bytes differ"):
+            integration.validate_typed_package_exports(old_exports, inputs=old_inputs,
+                workspace_bytes=self.workspace_bytes, locked=True,
+                original_lock=bytes.fromhex(historical["exports"]["lock"]["package-lock.json"]))
+
+    def test_each_obsolete_export_schema_is_refused_independently(self):
+        schemas = {"package-inputs.json": "hepta.hia.module-package-inputs.v1",
+                   "package-lock.json": "hepta.hia.module-package-lock.v1",
+                   "package-resolution.json": "hepta.hia.module-package-resolution.v1"}
+        for name, obsolete in schemas.items():
+            with self.subTest(name=name):
+                files = dict(self.exports["resolve"])
+                value = json.loads(files[name])
+                value["schema"] = obsolete
+                files[name] = integration.encoded(value) + (b"\n" if name == "package-inputs.json" else b"")
+                original_lock = self.exports["lock"]["package-lock.json"]
+                messages = {"package-inputs.json": "original input bytes differ",
+                            "package-lock.json": "lock lost its exact source",
+                            "package-resolution.json": "resolution changed its original source"}
+                if name == "package-lock.json":
+                    # Keep the lock and every dependent digest self-consistent.
+                    # Only the obsolete schema must trigger this refusal.
+                    original_lock = files[name]
+                    files["supplied-lock.json"] = original_lock
+                    resolution = json.loads(files["package-resolution.json"])
+                    resolution["lock_sha256"] = sha256(original_lock).hexdigest()
+                    resolution["supplied_lock_sha256"] = sha256(original_lock).hexdigest()
+                    files["package-resolution.json"] = integration.encoded(resolution)
+                with self.assertRaisesRegex(RuntimeError, messages[name]):
+                    integration.validate_typed_package_exports(files, inputs=self.inputs,
+                        workspace_bytes=self.workspace_bytes, locked=True, original_lock=original_lock)
+
+    def test_captured_cli_bytes_cannot_gain_admission_or_replace_source_and_lock(self):
+        for mutation in ("missing_inventory", "original_input", "workspace_bytes", "supplied_lock",
+                         "boolean_calls", "core_claim", "missing_recheck", "wrong_version"):
+            with self.subTest(mutation=mutation):
+                files, inputs = dict(self.exports["resolve"]), dict(self.inputs)
+                if mutation == "missing_inventory":
+                    del files["package-inputs.json"]
+                elif mutation == "original_input":
+                    inputs["src/app.core.json"] += b" "
+                elif mutation == "workspace_bytes":
+                    files["module-workspace.json"] += b" "
+                elif mutation == "supplied_lock":
+                    files["supplied-lock.json"] += b" "
+                elif mutation == "wrong_version":
+                    lock = json.loads(files["package-lock.json"])
+                    lock["packages"][0]["version"] = "2.0.0"
+                    files["package-lock.json"] = integration.encoded(lock)
+                else:
+                    record = json.loads(files["package-resolution.json"])
+                    if mutation == "boolean_calls":
+                        record["native_graph_invocations"] = False
+                    elif mutation == "core_claim":
+                        record["whole_core_admission_checked"] = True
+                    else:
+                        del record["source_files_rechecked"]
+                    files["package-resolution.json"] = integration.encoded(record)
+                with self.assertRaises(RuntimeError):
+                    self.validate(files, inputs=inputs)
+
+    def test_export_capture_keeps_bytes_and_refuses_symlinks_and_hardlinks(self):
+        for mutation in (None, "symlink", "hardlink"):
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(mutation=mutation):
+                root = Path(temporary)
+                directory = root / "export"
+                directory.mkdir()
+                files = self.exports["lock"]
+                for name, raw in files.items():
+                    (directory / name).write_bytes(raw)
+                if mutation is not None:
+                    victim = directory / "package-lock.json"
+                    original = root / "original-lock.json"
+                    victim.rename(original)
+                    if mutation == "symlink":
+                        victim.symlink_to(original)
+                    else:
+                        integration.os.link(original, victim)
+                    with self.assertRaises((OSError, RuntimeError)):
+                        integration.read_typed_package_exports(directory, set(files))
+                else:
+                    captured, records = integration.read_typed_package_exports(directory, set(files))
+                    self.assertEqual(captured, files)
+                    self.assertEqual({name: row["sha256"] for name, row in records.items()},
+                                     {name: sha256(raw).hexdigest() for name, raw in files.items()})
+
+    def test_export_name_replacement_after_fd_read_is_refused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            directory = root / "export"
+            directory.mkdir()
+            files = self.exports["lock"]
+            for name, raw in files.items():
+                (directory / name).write_bytes(raw)
+            victim = directory / "package-lock.json"
+            original_identity = (victim.stat().st_dev, victim.stat().st_ino)
+            replacement = root / "replacement"
+            replacement.write_bytes(files["package-lock.json"])
+            original_fstat = integration.os.fstat
+            seen = [0]
+
+            def changed_name(fd):
+                observed = original_fstat(fd)
+                if (observed.st_dev, observed.st_ino) == original_identity:
+                    seen[0] += 1
+                    if seen[0] == 2:
+                        victim.rename(root / "original")
+                        replacement.replace(victim)
+                return observed
+
+            with mock.patch.object(integration.os, "fstat", side_effect=changed_name):
+                with self.assertRaisesRegex(RuntimeError, "changed"):
+                    integration.read_typed_package_exports(directory, set(files))
+            self.assertEqual(seen[0], 2)
+
+    def test_failed_or_timed_out_original_cli_is_retained_and_never_resolved(self):
+        for timed_out in (False, True):
+            with tempfile.TemporaryDirectory() as temporary, self.subTest(timed_out=timed_out):
+                root = Path(temporary)
+                hepta = root / "hepta"
+                hepta.mkdir()
+                stdout, stderr = b"original partial CLI stdout\n", b"original CLI failure\n"
+                failure = subprocess.TimeoutExpired("original-cli", 30, output=stdout, stderr=stderr)
+                completed = SimpleNamespace(returncode=1, stdout=stdout, stderr=stderr)
+                with mock.patch.object(integration, "source_identity", return_value={"head": "a" * 40}), \
+                        mock.patch.object(integration, "digest", return_value="b" * 64), \
+                        mock.patch.object(integration.subprocess, "run",
+                            side_effect=failure if timed_out else None,
+                            return_value=completed) as run, \
+                        mock.patch.object(integration.subprocess, "Popen",
+                            side_effect=AssertionError("MCP or child started")) as started:
+                    with self.assertRaisesRegex(RuntimeError, "original invocation"):
+                        integration.prepare_typed_package_export(self.workspace,
+                            options={"hepta": hepta, "environment": {},
+                                     "expected_hepta_source": "a" * 40},
+                            directory=root, retained_budget={"bytes": 0})
+                self.assertEqual(run.call_count, 1)
+                self.assertEqual(run.call_args.args[0][4], "lock")
+                self.assertEqual(run.call_args.kwargs["timeout"], 30)
+                started.assert_not_called()
+                output = root / "package-export"
+                report = json.loads((output / "preparation.json").read_bytes())
+                self.assertEqual(report["status"], "HOLD")
+                self.assertEqual(len(report["steps"]), 1)
+                self.assertIs(report["steps"][0]["timed_out"], timed_out)
+                self.assertEqual((output / "lock.stdout").read_bytes(), stdout)
+                self.assertEqual((output / "lock.stderr").read_bytes(), stderr)
+                self.assertFalse((output / "resolve-export").exists())
+                self.assertIs(report["target_executed"], False)
+                self.assertIs(report["core_admitted"], False)
+
+    def test_package_input_cannot_reset_the_shared_retained_byte_ceiling(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            with mock.patch.object(integration, "source_identity", return_value={"head": "a" * 40}), \
+                    mock.patch.object(integration, "digest", return_value="b" * 64), \
+                    mock.patch.object(integration.subprocess, "run") as run:
+                with self.assertRaisesRegex(RuntimeError, "shared retained-byte ceiling"):
+                    integration.prepare_typed_package_export(self.workspace,
+                        options={"hepta": root, "environment": {}, "expected_hepta_source": "a" * 40},
+                        directory=root, retained_budget={"bytes": 64 << 20})
+                run.assert_not_called()
+            report = json.loads((root / "package-export/preparation.json").read_bytes())
+            self.assertEqual(report["status"], "HOLD")
+            self.assertEqual(report["steps"], [])
+
+    def test_package_flag_requires_the_original_complete_typed_selection(self):
+        argv = ["--runtime", "unused", "--runtime-source", "unused", "--hepta", "unused",
+                "--expected-runtime-source", "a" * 40, "--expected-hepta-source", "b" * 40,
+                "--cold-report", "unused", "--output", "unused", "--typed-module-package-roundtrip"]
+        with mock.patch.object(integration, "environment_workspace",
+                side_effect=AssertionError("host selection reached")) as environment, \
+                mock.patch.object(integration.subprocess, "Popen",
+                    side_effect=AssertionError("process started")) as started:
+            with self.assertRaisesRegex(RuntimeError, "complete seven-field Typed selection"):
+                integration.main(argv)
+            environment.assert_not_called()
+            started.assert_not_called()
+
+
+
+
+class NativeScalarLeafImmediatesEvidenceControls(NativeScalarLeafEvidenceControls):
+    """Versioned synthetic binding controls; never executable native evidence."""
+
+    def _bind_fixture(self):
+        self.manifest_sha = sha256(integration.encoded(self.manifest)).hexdigest()
+        self.producer["producer_manifest_sha256"] = self.manifest_sha
+        self.pins["backend_sha256"] = sha256(integration.encoded({
+            "producer": self.producer,
+            "worker_source_sha256": self.pins["worker_sha256"]})).hexdigest()
+        self.receipt["installation"] = copy.deepcopy(self.pins)
+        self.receipt["producer"] = copy.deepcopy(self.producer)
+        native = self.receipt["native_build"]
+        native["producer"] = copy.deepcopy(self.producer)
+        native["implementation_sha256"] = self.pins["backend_sha256"]
+        raw = native["producer_receipt"]
+        raw["producer_manifest_sha256"] = self.manifest_sha
+        raw["profile"] = self.producer["profile"]
+        plan_sha = sha256(integration.encoded(self.plan)).hexdigest()
+        self.receipt["machine_plan"] = copy.deepcopy(self.plan)
+        self.receipt["codegen"]["plan"]["sha256"] = plan_sha
+        native["machine_plan_sha256"] = raw["machine_plan_sha256"] = plan_sha
+        self.linked["machine_plan_sha256"] = plan_sha
+        self.linked["producer"] = copy.deepcopy(self.producer)
+        self.linked["producer_receipt"] = copy.deepcopy(raw)
+        self.proof["checks"][0]["checker"]["installation"] = copy.deepcopy(self.pins)
+        self.evidence["artifact_binding"]["machine_plan_sha256"] = plan_sha
+
+    def setUp(self):
+        super().setUp()
+        protocol = integration.scalar_leaf_protocol(integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+        self.plan.update(schema=protocol["plan_schema"], profile=protocol["plan_profile"],
+                         constant_forms={}, operation_forms={})
+        self.manifest["schema"] = protocol["manifest_schema"]
+        self.producer.update(schema=protocol["producer_schema"],
+            profile=protocol["producer_profile"], manifest_schema=protocol["manifest_schema"],
+            delivery_profile=protocol["delivery"],
+            scalar_instruction_profile=protocol["instruction_profile"])
+        self.build["selfhost_delivery_profile"] = protocol["delivery"]
+        self.receipt["delivery_profile"] = protocol["delivery"]
+        native = self.receipt["native_build"]
+        native.update(schema=protocol["native_build_schema"], delivery_profile=protocol["delivery"],
+                      scalar_instruction_profile=protocol["instruction_profile"])
+        native["producer_receipt"].update(schema=protocol["emission_schema"],
+            scalar_instruction_profile=protocol["instruction_profile"])
+        self.linked.update(schema=protocol["linked_schema"],
+                           scalar_instruction_profile=protocol["instruction_profile"])
+        self.proof["checks"][0]["checker"]["method"] = protocol["method"]
+        self.evidence.update(method=protocol["method"], delivery_profile=protocol["delivery"])
+        self.evidence["artifact_binding"]["scalar_instruction_profile"] = protocol["instruction_profile"]
+        for validation in (self.linked["validation"], self.evidence["validation"]):
+            validation["subject"]["scalar_instruction_profile"] = protocol["instruction_profile"]
+        self._bind_fixture()
+
+    def validate(self):
+        integration.validate_selfhost_scalar_leaf_capture(
+            self.build, self.receipt, self.linked, self.proof, self.evidence,
+            self.data, self.final, self.query_data, pins=self.pins, producer=self.producer,
+            manifest=self.manifest, manifest_sha256=self.manifest_sha,
+            cold_report_sha256=self.cold_sha, plan=self.plan,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+
+    def test_old_v1_schemas_remain_refused_after_consistent_digest_rebinding(self):
+        old = integration.scalar_leaf_protocol(integration.SELFHOST_SCALAR_LEAF_DELIVERY)
+        for field in ("manifest", "producer", "producer_profile", "native_build", "emission",
+                      "linked", "plan_schema", "plan_profile", "proof_method"):
+            with self.subTest(field=field):
+                self.setUp()
+                native = self.receipt["native_build"]
+                if field == "manifest":
+                    self.manifest["schema"] = self.producer["manifest_schema"] = old["manifest_schema"]
+                elif field == "producer":
+                    self.producer["schema"] = old["producer_schema"]
+                elif field == "producer_profile":
+                    self.producer["profile"] = old["producer_profile"]
+                elif field == "native_build":
+                    native["schema"] = old["native_build_schema"]
+                elif field == "emission":
+                    native["producer_receipt"]["schema"] = old["emission_schema"]
+                elif field == "linked":
+                    self.linked["schema"] = old["linked_schema"]
+                elif field == "plan_schema":
+                    self.plan["schema"] = old["plan_schema"]
+                elif field == "plan_profile":
+                    self.plan["profile"] = old["plan_profile"]
+                else:
+                    self.proof["checks"][0]["checker"]["method"] = old["method"]
+                    self.evidence["method"] = old["method"]
+                self._bind_fixture()
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_instruction_bindings_and_complete_plan_form_inventory_are_required(self):
+        for field in ("producer", "native", "raw", "linked", "evidence",
+                      "linked_validation", "proof_validation", "constant_forms", "operation_forms"):
+            with self.subTest(field=field):
+                self.setUp()
+                native = self.receipt["native_build"]
+                targets = {"producer": self.producer, "native": native,
+                    "raw": native["producer_receipt"], "linked": self.linked,
+                    "evidence": self.evidence["artifact_binding"],
+                    "linked_validation": self.linked["validation"]["subject"],
+                    "proof_validation": self.evidence["validation"]["subject"]}
+                if field in targets:
+                    targets[field].pop("scalar_instruction_profile")
+                else:
+                    self.plan.pop(field)
+                self._bind_fixture()
+                with self.assertRaisesRegex(RuntimeError, "instruction profile|form inventory"):
+                    self.validate()
+
+    def test_v2_capture_cannot_be_consumed_under_original_v1_selection(self):
+        with self.assertRaises(RuntimeError):
+            integration.validate_selfhost_scalar_leaf_capture(
+                self.build, self.receipt, self.linked, self.proof, self.evidence,
+                self.data, self.final, self.query_data, pins=self.pins, producer=self.producer,
+                manifest=self.manifest, manifest_sha256=self.manifest_sha,
+                cold_report_sha256=self.cold_sha, plan=self.plan)
+
+
+
+class NativeScalarLeafImmediatesExecutionEvidenceControls(NativeScalarLeafExecutionEvidenceControls):
+    """The new pair still consumes complete RX, RAX and five original queries."""
+
+    def setUp(self):
+        super().setUp()
+        self.evaluation["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
+        for side in ("baseline", "candidate"):
+            run = self.measured["native_runs"][side]["normal"]
+            run["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
+            report = run["report"]
+            report.update(
+                schema="hepta.hia.agent.selfhost-scalar-leaf-immediates-execution-observation.v1",
+                selfhost_execution_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+            report["validation"]["subject"]["scalar_instruction_profile"] = (
+                integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_INSTRUCTIONS)
+
+    def validate(self):
+        return integration.validate_selfhost_scalar_execution_capture(
+            self.evaluation, self.measured, self.costs, baseline=self.baseline,
+            candidate=self.candidate, cases=self.cases, query_data=self.query_data,
+            execution_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+
+    def test_original_leaf_observation_and_missing_instruction_domain_are_rejected(self):
+        for field in ("schema", "instruction", "profile", "queries", "loaded_bytes"):
+            with self.subTest(field=field):
+                self.setUp()
+                run = self.measured["native_runs"]["candidate"]["normal"]
+                if field == "schema":
+                    run["report"]["schema"] = "hepta.hia.agent.selfhost-scalar-leaf-execution-observation.v1"
+                elif field == "instruction":
+                    run["report"]["validation"]["subject"].pop("scalar_instruction_profile")
+                elif field == "profile":
+                    run["selfhost_execution_profile"] = integration.SELFHOST_SCALAR_LEAF_EXECUTION
+                elif field == "queries":
+                    run["execution_queries"].pop()
+                else:
+                    run["report"]["loaded_after"]["exact_live_executable_bytes_observed"] = False
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_immediate_execution_does_not_grant_original_leaf_execution_authority(self):
+        with self.assertRaises(RuntimeError):
+            integration.validate_selfhost_scalar_execution_capture(
+                self.evaluation, self.measured, self.costs, baseline=self.baseline,
+                candidate=self.candidate, cases=self.cases, query_data=self.query_data,
+                execution_profile=integration.SELFHOST_SCALAR_LEAF_EXECUTION)
+
+
+class ScalarLeafVersionSelectionControls(unittest.TestCase):
+    def test_original_control_runs_before_explicit_new_version(self):
+        old, new = integration.SELFHOST_SCALAR_LEAF_DELIVERY, integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY
+        self.assertEqual(integration.scalar_leaf_qualification_sequence(), ())
+        self.assertEqual(integration.scalar_leaf_qualification_sequence(leaf=True), (old,))
+        self.assertEqual(integration.scalar_leaf_qualification_sequence(leaf=True, immediates=True), (old, new))
+        for arguments in ({"immediates": True}, {"leaf": 1}, {"leaf": True, "immediates": "true"}):
+            with self.subTest(arguments=arguments):
+                with self.assertRaises(RuntimeError):
+                    integration.scalar_leaf_qualification_sequence(**arguments)
+
+    def test_each_consumer_selects_one_complete_version_pair(self):
+        expected = {
+            (False, False, False): None,
+            (True, False, False): (integration.SELFHOST_SCALAR_SHARED_DELIVERY,
+                                   integration.SELFHOST_SCALAR_SHARED_EXECUTION),
+            (False, True, False): (integration.SELFHOST_SCALAR_LEAF_DELIVERY,
+                                   integration.SELFHOST_SCALAR_LEAF_EXECUTION),
+            (False, False, True): (integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY,
+                                   integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)}
+        for shared in (False, True):
+            for leaf in (False, True):
+                for immediates in (False, True):
+                    key = shared, leaf, immediates
+                    if key in expected:
+                        self.assertEqual(integration.scalar_execution_consumer_selection(
+                            shared=shared, leaf=leaf, immediates=immediates), expected[key])
+                    else:
+                        with self.assertRaises(RuntimeError):
+                            integration.scalar_execution_consumer_selection(
+                                shared=shared, leaf=leaf, immediates=immediates)
+        with self.assertRaises(RuntimeError):
+            integration.scalar_execution_consumer_selection(immediates=1)
+        for unknown in ("selfhost-scalar-leaf-v2", "", None):
+            with self.assertRaises(RuntimeError):
+                integration.scalar_leaf_protocol(unknown)
+
+    def test_explicit_fixture_forms_and_original_register_only_plan(self):
+        operations = [
+            {"op": "const", "out": [{"name": "increment"}], "attrs": {"value": 7}},
+            {"op": "add", "args": ["x", "increment"], "out": [{"name": "answer"}]}]
+        program = {"functions": [{"blocks": [{"ops": operations}]}]}
+        registers = {"x": "r8", "increment": "r9", "answer": "rdx"}
+        old = integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_DELIVERY)
+        self.assertEqual(old, {"schema": "hepta.hia.scalar-leaf-plan.v1",
+            "profile": "hepta.hia.pure-u8-sysv-leaf.x86_64.v1",
+            "core_sha256": "c" * 64, "value_registers": registers})
+        new = integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+        self.assertEqual(new["constant_forms"], {"increment": "embedded_only"})
+        self.assertEqual(new["operation_forms"], {"answer": "rhs_simm8"})
+        program["functions"][0]["blocks"][0]["ops"][0]["attrs"]["value"] = 128
+        new = integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+            delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+        self.assertEqual(new["operation_forms"], {"answer": "rhs_simm32"})
+        for wrong in (True, -1, 256):
+            program["functions"][0]["blocks"][0]["ops"][0]["attrs"]["value"] = wrong
+            with self.assertRaises(RuntimeError):
+                integration.scalar_leaf_fixture_plan(program, registers, "c" * 64,
+                    delivery_profile=integration.SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+
+    def test_new_cli_retains_object_shared_execution_and_v1_before_any_process(self):
+        base = ["--runtime", "/fixture/runtime", "--runtime-source", "/fixture/runtime-source",
+            "--hepta", "/fixture/hepta", "--expected-runtime-source", "a" * 40,
+            "--expected-hepta-source", "b" * 40, "--cold-report", "/fixture/cold.json",
+            "--output", "/fixture/output"]
+        chain = ["--selfhost-object-producer", "--selfhost-scalar-shared-producer",
+            "--selfhost-scalar-shared-execution", "--selfhost-scalar-leaf-execution",
+            "--selfhost-scalar-leaf-immediates-execution"]
+        with mock.patch.object(integration.subprocess, "Popen", side_effect=AssertionError("process started")):
+            for missing in chain[:-1]:
+                with self.subTest(missing=missing):
+                    with self.assertRaisesRegex(RuntimeError, "retains"):
+                        integration.main(base + [flag for flag in chain if flag != missing])
+            class EnvironmentReached(Exception):
+                pass
+            with mock.patch.object(integration, "environment_workspace", side_effect=EnvironmentReached):
+                with self.assertRaises(EnvironmentReached):
+                    integration.main(base + chain)
+
+
+
+class ScalarLeafSlotObservationControls(unittest.TestCase):
+    def setUp(self):
+        self.arguments = {"catalog_sha256": "c" * 64, "request_key": "immediates-slot-held",
+                          "target_slot": "qualified-immediate-leaf"}
+        self.snapshot = {"target_slot": self.arguments["target_slot"],
+            "current": {"generation": "1", "epoch": "1"},
+            "active_artifact": {"id": "leaf", "sha256": "a" * 64, "uri": "hia://artifacts/leaf"},
+            "context": {"id": "context", "sha256": "b" * 64},
+            "in_flight_leases": 1,
+            "snapshot_is_adoption_authority": False}
+        self.response = {"status": "completed", "result": {
+            **copy.deepcopy(self.snapshot), **self.arguments, "present": True,
+            "native_observation": {"observation_scope": "original_request",
+                "execution_authority_granted": False, "is_formal_proof": False}}}
+
+    def validate(self):
+        integration.validate_scalar_leaf_slot_observation(self.response, arguments=self.arguments,
+                                                         expected_snapshot=self.snapshot)
+
+    def test_snapshot_tracks_held_rollback_and_released_state_without_authorizing_it(self):
+        self.validate()
+        for current, leases in (({"generation": "0", "epoch": "2"}, self.snapshot["in_flight_leases"]),
+                                ({"generation": "0", "epoch": "2"}, 0)):
+            self.snapshot.update(current=current, in_flight_leases=leases)
+            self.response["result"].update(copy.deepcopy(self.snapshot))
+            self.validate()
+
+    def test_key_generation_artifact_context_lease_or_authority_cannot_drift(self):
+        for field in ("key", "catalog", "target", "generation", "artifact", "context",
+                      "lease", "present", "adoption_authority", "scope", "execution", "proof", "incomplete"):
+            with self.subTest(field=field):
+                self.setUp()
+                result = self.response["result"]
+                if field in {"key", "catalog", "target"}:
+                    result[{"key": "request_key", "catalog": "catalog_sha256",
+                            "target": "target_slot"}[field]] = "different"
+                elif field == "generation":
+                    result["current"]["generation"] = "2"
+                elif field == "artifact":
+                    result["active_artifact"]["sha256"] = "d" * 64
+                elif field == "context":
+                    result["context"]["sha256"] = "e" * 64
+                elif field == "lease":
+                    result["in_flight_leases"] = 0
+                elif field == "present":
+                    result["present"] = False
+                elif field == "adoption_authority":
+                    result["snapshot_is_adoption_authority"] = True
+                elif field == "scope":
+                    result["native_observation"]["observation_scope"] = "future_authority"
+                elif field == "execution":
+                    result["native_observation"]["execution_authority_granted"] = True
+                elif field == "proof":
+                    result["native_observation"]["is_formal_proof"] = True
+                else:
+                    self.response["status"] = "unknown"
+                with self.assertRaises(RuntimeError):
+                    self.validate()
+
+    def test_self_consistent_invalid_lease_count_is_not_a_valid_snapshot(self):
+        for count in (True, -1, 1 << 64, [], "1"):
+            with self.subTest(count=count):
+                self.setUp()
+                self.snapshot["in_flight_leases"] = copy.deepcopy(count)
+                self.response["result"]["in_flight_leases"] = copy.deepcopy(count)
+                with self.assertRaisesRegex(RuntimeError, "lease count"):
+                    self.validate()
 
 if __name__ == "__main__":
     unittest.main()

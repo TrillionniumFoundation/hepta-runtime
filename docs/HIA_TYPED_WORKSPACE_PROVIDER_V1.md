@@ -1,18 +1,23 @@
-# Typed workspace compile-only delivery through Runtime
+# Typed workspace delivery through Runtime
 
-Status: authored candidate, disabled pending the combined Hepta source and its official generated catalog. This document does not identify a qualified installation. The producer commit, worker digest, backend digest and catalog digest for this composition are not yet bound to this Runtime candidate. A separately generated Hepta artifact does not qualify this integration.
+Runtime exposes an optional compile-only Typed profile through the current
+twelve-tool catalog, including `hia_slot_status`. Its two explicit import
+formats are `core-workspace-json.v1` and `module-workspace-json.v1`.
+An administrator selects the installed HIA graph, module object and ELF linker
+owners; callers then discover their actual formats and use the ordinary tools.
 
-## Exact Runtime basis
-
-This review source is based on Runtime commit `388d6685cab454080ddbe18b1998600a28bb0060` and tree `ec4119c4fe1e2890d67b642d302bcba87c85f170`. It preserves that main snapshot's sixteen administrator fields, finite shared-scalar and native-leaf execution selections, and bounded harness lifecycle, then adds the seven Typed fields below. The older Typed authoring on `23aa91f83e29c2da9f7cf70516b797fdf91fac92` also inherited fifteen ARM fields from a divergent audit stack; those fields are not restored here. The profile keeps `deny_unknown_fields`, so an ARM field is rejected even when its supplied value is null.
-
-The original `selfhost-scalar-shared-execution-v1` and `selfhost-scalar-leaf-execution-v1` selections, exact paired delivery/compiler requirements, original process identity, proof scope, artifact binding and version epoch checks remain. The native-leaf harness keeps its original context clock, business deadline, post-business observation and cleanup stages. That scalar capability does not authorize Typed ELF execution. The main catalog and workflow Hepta pins remain their original bytes in this source preview. The new Typed positive schema controls intentionally require a later official catalog and matching source/installation pair; they have not run.
+The exact source pairing and default installation pins are recorded in
+[the source-pair contract](HIA_SOURCE_PAIR_INTEGRATION.md). A source contract,
+unit test or separately generated ELF does not qualify an installed
+composition. Each qualified result must retain its exact Hepta and Runtime
+commits, runtime binary, three owner manifests and complete original report.
 
 ## Administrator selection
 
-The profile is `hepta.hia.agent.typed-scalar-workspace-elf.v1`. It names the fixed HIA graph, scalar-module object and ELF-linker composition. Runtime passes the following seven administrator fields to the existing one-request worker:
+The profile is `hepta.hia.agent.typed-scalar-workspace-elf.v1`.
+Runtime forwards these seven administrator fields to the existing Worker:
 
-| Runtime configuration field | Fixed worker argument |
+| Runtime configuration field | Fixed Worker argument |
 | --- | --- |
 | `typed_scalar_workspace_profile` | `--typed-scalar-workspace-profile` |
 | `typed_scalar_workspace_graph_manifest` | `--typed-scalar-workspace-graph-manifest` |
@@ -22,26 +27,114 @@ The profile is `hepta.hia.agent.typed-scalar-workspace-elf.v1`. It names the fix
 | `typed_scalar_workspace_linker_manifest` | `--typed-scalar-workspace-linker-manifest` |
 | `typed_scalar_workspace_linker_manifest_sha256` | `--typed-scalar-workspace-linker-manifest-sha256` |
 
-All seven fields must be present together or omitted together. The three manifest paths must be distinct, absolute, normal paths permitted by the existing host read policy, outside protected roots and the mutable HIA state directory. Each digest must be a lowercase SHA-256 value. The installed worker also validates the actual fixed owner selection and common compiler identity; a syntactically valid path or digest does not establish that identity.
+All seven must be present together or omitted together. The three manifest
+paths must be distinct, absolute, normal paths permitted by the existing host
+read policy, outside protected roots and the mutable HIA state directory.
+Digests are exact lowercase SHA-256 values. The Worker validates the actual
+owner composition, current source and common compiler identity.
 
-This selection excludes the existing native-helper bundle and selfhost compiler/delivery/execution profiles. ARM selection fields are unavailable in this main-based configuration. A future broader catalog cannot introduce an unselected ARM result or grant a target selection by itself. It does not change host execution or write permission, permitted roots, the worker executable, resource limits or process ownership. No caller can supply these seven fields through a tool request. Omitted or explicitly null fields serialize away, preserving the previous request shape for an otherwise unchanged configuration. A new source or catalog version must still use its actual newly generated installation identity.
+This selection remains exclusive with the independent helper bundle,
+selfhost compiler, delivery, execution and Worker-release profiles. It does
+not change permitted roots, process limits or host write/execute policy.
+Public tool arguments cannot supply administrator fields. Omitted or null
+fields serialize away; `deny_unknown_fields` continues to reject unsupported
+configuration. The Typed target is explicitly
+`x86_64-unknown-linux-gnu`, with `elf` executable output.
 
-## Caller route and result binding
+## Discovery and caller route
 
-The eleven tool names and their annotations remain unchanged. There are two explicit input-schema additions: `hia_candidate` accepts the data format `core-workspace-json.v1`, and `hia_emit` accepts the output kind `executable`. Their availability in a schema does not activate this producer.
+The selected backend and producer both advertise the complete
+`candidate_import_formats` list. The selected frontend must advertise the
+same list and the declared module wrapper. The integration client checks this
+before freezing a context: a frontend that omits the selected module import
+is a discovery failure even if a later direct request could succeed.
 
-With the profile selected, a caller retains the original workspace as an artifact, creates the discovered compile-only context with its declared entry, and imports that workspace. Hepta retains the canonical Core candidate separately from the original workspace and its current installed three-owner binding. Admission invokes the graph path; it does not produce module objects or link an ELF. A patch or another import format cannot replace this binding. Other producers must reject the workspace import format.
+A caller retains the original workspace with `hia_artifact`, creates the
+discovered compile-only context with its declared entry, and imports the
+artifact through `hia_candidate`. The declared module format checks its
+interfaces and deterministically projects the legacy graph input. Hepta
+retains the original module workspace, projected graph input, canonical Core
+and installed three-owner binding separately. The ordinary Core workspace
+route remains available under the same explicit selection.
 
-The selected verification route accepts only `subject.kind=core`, a null base program and one `core_admission` claim. The result carries the exact configured Typed profile, `x86_64-unknown-linux-gnu` target and `elf` format. Its scoped checker retains the installation identity and evidence. This does not extend the existing v1-v7 translation proof profile to v8, prove cross-module machine behavior or authorize execution.
+Admission invokes the selected graph. It does not generate module objects or
+link an ELF. A patch, another producer or a different import format cannot
+replace the retained workspace binding.
 
-Emission requires canonical lowering, executable output and a retained verification receipt. The service validates the receipt against the same candidate and current binding. The builder rechecks a fresh graph against the retained canonical Core before producing the actual module objects and unexecuted linked ELF. Raw workspace/Core, module sources, packets, objects, graph/build receipts and linked bytes remain part of the Hepta artifact lineage. Runtime binds a successful result to `hia-native-typed-modules`, the exact Typed marker/target/format, `linker_used=true` and false execution, adoption, LLVM-codegen and external-assembler claims.
+Verification accepts `subject.kind=core`, a null base program and one
+`core_admission` claim. Its evidence binds the current installation,
+candidate and original graph receipt. It does not extend the bounded machine
+refinement checker to arbitrary module programs.
 
-A successful response cannot switch a configured producer, introduce Typed metadata when unselected, or grant executable delivery to another producer. Typed execution, evaluation, adoption, rollback and machine-refinement claims are refused. Completed replay validates the original retained artifact chain; it does not repeat byte production. Service receipt consumption can invoke a fresh graph before the builder's own fresh graph, so a build-internal graph count is not the entire MCP request count.
+Emission requires canonical lowering, executable output and the corresponding
+verification receipt. The service rechecks the candidate binding; the builder
+checks a fresh graph against that canonical Core before generating actual
+module objects and the linked ELF. Original inputs, module sources, packets,
+objects and graph/build receipts remain in the artifact lineage. Runtime
+requires the selected Typed marker, target and format, the
+`hia-native-typed-modules` backend and an unexecuted result.
 
-## Pending implementation gates
+The profile refuses evaluation, adoption, rollback, slot invocation and
+machine-refinement claims. A compiled ELF is not execution permission.
+Completed replay consumes the original result and artifact chain; it cannot
+start another byte-production owner. Service receipt consumption may invoke
+an additional graph before the builder's graph, so a build-local graph count
+is not the complete MCP request count.
 
-The source draft adds configuration, fixed argv mapping and response binding, together with pure transport/schema controls and an actual Router metadata control. Those controls do not run HIA images or generated ELF. Their positive Typed fixtures require the official combined Hepta catalog accepted for this Runtime pair. No such catalog is bound in this source preview.
+## Original two-format qualification
 
-Before enabling a product pairing or claiming qualification, the combined Hepta source must preserve the independent helper/frontend and pure-state changes, run its official generator and installation checks, and supply actual source/worker/backend/catalog identities. The three route descriptions in this draft preserve the full current-main wording, including native-leaf delivery, and append only the Typed clauses. Their literal equality with a future official catalog is a separate unresolved gate. The frozen Hepta 33bc/4ff0 composition lacks the newer Hepta main leaf implementation, so its catalog cannot replace this Runtime main catalog as a complete paired product. The combined Hepta source must first retain both implementations and generate their real joint contract. Earlier ARM capabilities also remain unavailable to this Runtime configuration. Runtime must copy the exact generated catalog bytes, resolve that description pairing without hand-editing the catalog or dropping positive controls, run its official family/REA generators, scan every tracked configuration literal and call site, and pass formatting and the relevant source and Rust controls. The existing REA ledger's 229 OPEN / 0 qualified boundary remains unchanged.
+`tests/hia_native_helper_mcp_integration.py` accepts the same seven explicit
+Typed fields in addition to its existing exact-source, binary, cold report
+and authorized environment arguments. The default Typed qualification keeps
+two separate scenes:
 
-Actual source-tree, installed-package, one-request worker and ordinary MCP controls must independently exercise candidate admission, Core verification, executable emission, original artifact readback, replay and refusal paths. They must measure every actual graph call, distinguish graph admission from object/linker production, and retain failure and partial-publication evidence. Current authoring and static review do not satisfy those gates. The original Runtime and Hepta qualification histories remain attached to their original source pairs.
+| Scene | Imported input | Original result retained |
+| --- | --- | --- |
+| Typed workspace | `core-workspace-json.v1` | Original workspace, Core, objects and unexecuted ELF |
+| Declared module workspace | `module-workspace-json.v1` | Original interfaces, graph projection, Core, objects and unexecuted ELF |
+
+Each scene has a distinct request prefix and original durable owner. The
+observer checks its terminal report, original request hash and installed
+profile, then restarts transport and replays that exact request without
+creating a new owner. Both scenes retain their original context deadline,
+candidate limits, refusal checks and shared retained-byte ceiling.
+
+## Optional package and lockfile scene
+
+Add `--typed-module-package-roundtrip` to the same fully configured
+qualification invocation to append a third scene. This flag requires all
+seven Typed fields and preserves both original scenes.
+
+The observer materializes the issued two-module example as an application
+package and one exact-version local dependency. It invokes the admitted
+Hepta `tools/hia_module_package.py` first with `lock`, then with `resolve`
+using the first command's exact lock bytes. The project has six explicit
+input files, no registry lookup or implicit network resolution.
+
+Both original CLI invocations have their own 30-second preparation limit.
+They complete before the third MCP context is frozen. Their stdout, stderr,
+input bytes and exported records are retained. Missing files, a changed
+source or lock, a failed or timed-out invocation, shared file links and
+replacement of an export's original filename keep preparation at `HOLD`.
+There is no retry with a new hidden invocation.
+
+The exported workspace must preserve the issued modules, interfaces, entry
+and target, with the dependency before its consumer. The observer checks
+canonical records, every original input byte, the supplied lock and the
+resolver's exact `RESOLVED_UNADMITTED` scope. Package resolution performs
+zero native graph calls and grants neither Core admission nor execution.
+The third scene then imports those workspace bytes through the ordinary
+selected module MCP route and obtains its own Core admission and ELF result.
+
+Package preparation and all three scenes share the original 64-MiB retained
+byte ceiling. The existing 60-second context, 10-second native execution
+limit, 256-MiB native memory budget and 16-candidate limit are unchanged.
+The third scene has its own original owner, request prefix, disabled slot
+name, transport restart and replay checks; it cannot borrow either earlier
+scene's report or turn a preparation failure into a pass.
+
+The test fixture `tests/fixtures/hia_module_package_eef_exports.json`
+contains the original source-only CLI export bytes from Hepta
+`eefde695d20e4364993928524f3b67dd3801ba25`. It supplies reproducible
+parser and refusal controls. It is not a native image, an installed
+composition or a substitute for a fresh actual three-scene MCP run.

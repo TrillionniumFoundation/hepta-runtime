@@ -22,6 +22,11 @@ const SELFHOST_SCALAR_SHARED_DELIVERY: &str = "selfhost-scalar-shared-v1";
 const SELFHOST_SCALAR_SHARED_EXECUTION: &str = "selfhost-scalar-shared-execution-v1";
 const SELFHOST_SCALAR_LEAF_DELIVERY: &str = "selfhost-scalar-leaf-v1";
 const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1";
+const SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY: &str = "selfhost-scalar-leaf-immediates-v2";
+const SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION: &str =
+	"selfhost-scalar-leaf-immediates-execution-v2";
+const SELFHOST_SCALAR_LEAF_IMMEDIATES_METHOD: &str =
+	"independent_selfhost_scalar_leaf_immediates_validation";
 
 // This reviewed catalogue already admitted complete source owners. Retaining it
 // must not erase their original capability or grant it to older catalogues.
@@ -172,6 +177,10 @@ pub enum SelfhostModuleProfile {
 		rename = "module-built-classic-v9-generational-native-json-core-object-development-v1"
 	)]
 	ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+	#[serde(rename = "complete-object-regenerated-v9-object-development-v1")]
+	CompleteObjectRegeneratedV9ObjectDevelopmentV1,
+	#[serde(rename = "complete-object-regenerated-v9-native-json-core-object-development-v1")]
+	CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -190,6 +199,12 @@ impl SelfhostModuleProfile {
 			Self::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-generational-native-json-core-object-development-v1"
 			}
+			Self::CompleteObjectRegeneratedV9ObjectDevelopmentV1 => {
+				"complete-object-regenerated-v9-object-development-v1"
+			}
+			Self::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1 => {
+				"complete-object-regenerated-v9-native-json-core-object-development-v1"
+			}
 		}
 	}
 }
@@ -198,6 +213,9 @@ impl SelfhostModuleProfile {
 #[serde(deny_unknown_fields)]
 pub struct HiaWorkerProfile {
 	pub host: String,
+	/// Optional original-supervisor witness author, frozen with this complete profile.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub exit_witness_encoder: Option<super::runtime::hia_exit_witness::Selection>,
 	/// Operator-only immutable native Worker subject. Never a public tool input.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub worker_release_manifest: Option<String>,
@@ -343,6 +361,7 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		bail!("invalid HIA worker host alias");
 	}
 	let host = config.host(&profile.host)?;
+	super::runtime::hia_exit_witness::validate_profile(config, profile)?;
 	let release_selected =
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some();
 	// Old-owner observation does not require permission for a new execution.
@@ -422,10 +441,13 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&& (profile.hosted_scalar_object_profile.is_some()
 			|| profile.hosted_scalar_object_owner_profile.is_some()
 			|| profile.hosted_scalar_object_proof_profile.is_some()
-			|| profile.selfhost_delivery_profile.as_deref() == Some(SELFHOST_SCALAR_LEAF_DELIVERY)
-			|| profile.selfhost_execution_profile.as_deref()
-				== Some(SELFHOST_SCALAR_LEAF_EXECUTION))
-	{
+			|| matches!(
+				profile.selfhost_delivery_profile.as_deref(),
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+			) || matches!(
+			profile.selfhost_execution_profile.as_deref(),
+			Some(SELFHOST_SCALAR_LEAF_EXECUTION | SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+		)) {
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
 	validate_module_selection(config, profile)?;
@@ -536,7 +558,9 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	if let Some(delivery) = &profile.selfhost_delivery_profile {
 		if !matches!(
 			delivery.as_str(),
-			SELFHOST_SCALAR_SHARED_DELIVERY | SELFHOST_SCALAR_LEAF_DELIVERY
+			SELFHOST_SCALAR_SHARED_DELIVERY
+				| SELFHOST_SCALAR_LEAF_DELIVERY
+				| SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY
 		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
 		{
@@ -557,6 +581,9 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 			) | (
 				Some(SELFHOST_SCALAR_LEAF_DELIVERY),
 				SELFHOST_SCALAR_LEAF_EXECUTION
+			) | (
+				Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY),
+				SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
 			)
 		) || profile.selfhost_compiler_manifest.is_none()
 			|| profile.selfhost_compiler_sha256.is_none()
@@ -737,7 +764,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		(
 			Some(
 				SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1
+				| SelfhostModuleProfile::CompleteObjectRegeneratedV9ObjectDevelopmentV1,
 			),
 			None,
 		) if !external => Ok(None),
@@ -745,7 +773,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 			Some(
 				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
 				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::CompleteObjectRegeneratedV9NativeJsonCoreObjectDevelopmentV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
@@ -1052,6 +1081,14 @@ impl std::fmt::Display for TypedWorkspaceScopeError {
 
 impl std::error::Error for TypedWorkspaceScopeError {}
 
+fn typed_workspace_import(arguments: &Value) -> bool {
+	arguments["change"]["kind"] == "import"
+		&& matches!(
+			arguments["change"]["format"].as_str(),
+			Some("core-workspace-json.v1" | "module-workspace-json.v1")
+		)
+}
+
 /// Reject known out-of-scope Typed operations before constructing a worker
 /// request or durable owner. The other build/profile paths retain their admission.
 fn validate_typed_request_scope(
@@ -1073,10 +1110,7 @@ fn validate_typed_request_scope(
 				"HIA Typed workspace request does not admit execution or activation"
 			));
 		}
-		"hia_candidate"
-			if arguments["change"]["kind"] != "import"
-				|| arguments["change"]["format"] != "core-workspace-json.v1" =>
-		{
+		"hia_candidate" if !typed_workspace_import(arguments) => {
 			bail!(TypedWorkspaceScopeError(
 				"HIA Typed workspace request requires a canonical workspace import"
 			));
@@ -1586,7 +1620,32 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
-	if profile.selfhost_module_profile.is_some() && !contract.permits_module_profiles() {
+	// Observation validates only the captured selection. It does not ask the
+	// current host for fresh execution authority or upgrade an old catalogue.
+	let immediates = profile.selfhost_delivery_profile.as_deref()
+		== Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+		|| profile.selfhost_execution_profile.as_deref()
+			== Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION);
+	if immediates {
+		if !contract.is_current() || hia_contract::C703_CONTRACT_SELECTED {
+			bail!("historical or C703 HIA owner cannot acquire scalar leaf immediates v2");
+		}
+		if profile.selfhost_delivery_profile.as_deref()
+			!= Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+			|| profile
+				.selfhost_execution_profile
+				.as_deref()
+				.is_some_and(|selection| selection != SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
+			|| profile.selfhost_compiler_manifest.is_none()
+			|| profile.selfhost_compiler_sha256.is_none()
+		{
+			bail!("HIA scalar leaf immediates v2 requires its matching delivery, execution and compiler pins");
+		}
+	}
+	if profile
+		.selfhost_module_profile
+		.is_some_and(|selection| !contract.permits_selfhost_module_profile(selection.as_str()))
+	{
 		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");
 	}
 	if !contract.requires_native_selection_binding()
@@ -1893,7 +1952,10 @@ fn validate_result_bindings_with_contract(
 			} else {
 				"object"
 			};
-			let codegen = if delivery == Some(SELFHOST_SCALAR_LEAF_DELIVERY) {
+			let codegen = if matches!(
+				delivery,
+				Some(SELFHOST_SCALAR_LEAF_DELIVERY | SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY)
+			) {
 				"explicit_scalar_leaf"
 			} else {
 				"canonical"
@@ -2024,6 +2086,9 @@ fn validate_result_bindings_with_contract(
 				Some(SELFHOST_SCALAR_LEAF_DELIVERY) => {
 					Some("independent_selfhost_scalar_leaf_validation")
 				}
+				Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY) => {
+					Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_METHOD)
+				}
 				_ => None,
 			};
 			let method = check["checker"]["method"].as_str();
@@ -2038,11 +2103,14 @@ fn validate_result_bindings_with_contract(
 				method,
 				Some("independent_selfhost_scalar_shared_validation")
 					| Some("independent_selfhost_scalar_leaf_validation")
+					| Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_METHOD)
 			);
 			if selfhost_method && method != selected_method
 				|| selected_method.is_some()
 					&& check["claim"] == "lowering_refinement"
-					&& check["status"] == "proved"
+					&& (check["status"] == "proved"
+						|| profile.selfhost_delivery_profile.as_deref()
+							== Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_DELIVERY))
 					&& subject.get("kind") == Some(&json!("native_artifact"))
 					&& method != selected_method
 			{
@@ -2138,7 +2206,9 @@ fn validate_result_bindings_with_contract(
 			Some(selected)
 				if matches!(
 					selected,
-					SELFHOST_SCALAR_SHARED_EXECUTION | SELFHOST_SCALAR_LEAF_EXECUTION
+					SELFHOST_SCALAR_SHARED_EXECUTION
+						| SELFHOST_SCALAR_LEAF_EXECUTION
+						| SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION
 				) && result["selfhost_execution_profile"] == selected => {}
 			None if result.get("selfhost_execution_profile").is_none() => {}
 			_ => bail!("HIA result differs from the administrator-selected execution profile"),
@@ -2146,7 +2216,9 @@ fn validate_result_bindings_with_contract(
 		if profile.selfhost_delivery_profile.is_some()
 			&& !matches!(
 				profile.selfhost_execution_profile.as_deref(),
-				Some(SELFHOST_SCALAR_SHARED_EXECUTION) | Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+				Some(SELFHOST_SCALAR_SHARED_EXECUTION)
+					| Some(SELFHOST_SCALAR_LEAF_EXECUTION)
+					| Some(SELFHOST_SCALAR_LEAF_IMMEDIATES_EXECUTION)
 			) {
 			bail!("HIA scalar shared delivery does not support evaluation or adoption");
 		}
@@ -2156,15 +2228,14 @@ fn validate_result_bindings_with_contract(
 			bail!("HIA discovery changed the admitted catalog identity");
 		}
 		if result.get("observation_key") != arguments.get("observation_key") {
-			bail!("HIA discovery result is bound to a different observation_key");
+			bail!("HIA discovery result is bound to a different observation key (observation_key)");
 		}
 	}
 	if tool == "hia_resource_read" && result["artifact"]["uri"] != arguments["uri"] {
 		bail!("HIA resource result changed its exact issued URI");
 	}
 	if tool == "hia_candidate" {
-		let workspace_import = arguments["change"]["kind"] == "import"
-			&& arguments["change"]["format"] == "core-workspace-json.v1";
+		let workspace_import = typed_workspace_import(arguments);
 		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
 			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
 		}

@@ -6,16 +6,23 @@ matching list of tool names is insufficient: an input enum, result schema,
 description, or metadata change changes the raw catalog identity used by both
 process boundaries.
 
-The current default wire contract retains the closed five-format import list,
-including `hia-asm.v2` and `module-workspace-json.v1`. The module form requires
-an explicitly selected Typed workspace producer; other producers still reject
-workspace imports. `hia_describe` now accepts an optional `observation_key` for
-an explicit current observation and returns that same optional field. Keys are
-ASCII identifiers of 1–192 characters. An identical retry uses the same key;
-omitting it preserves the original discovery replay. The exact default catalog
-SHA-256 is
-`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
-The existing runtime and worker digest checks remain mandatory.
+The current default wire contract adds the explicit scalar-leaf immediates-v2
+delivery, execution and proof-method values to eight reviewed output enum
+positions. All tool names, input schemas and other output fields retain their
+preceding meaning. The active raw catalog identity is recorded in
+[`config/hia-source-pair.json`](../config/hia-source-pair.json).
+
+The optional `hia_describe.observation_key` continues to identify one explicit
+current observation; an identical keyed retry observes its original result.
+Omitting the key retains the original discovery replay. Runtime binds a returned
+key to the complete original request and rejects a missing, changed or introduced
+key. This behavior is also preserved in the exact e2f7 historical view.
+
+The same contract retains `hia-asm.v2` and `module-workspace-json.v1` in the closed
+import-format list in `hia_candidate`. The module form requires an explicitly
+selected Typed workspace producer; the other producers still reject workspace
+imports. Existing Runtime, Worker, backend, source and catalog bindings remain
+mandatory.
 
 ## Check an exact source pair
 
@@ -71,40 +78,79 @@ A deliberate catalog transition must also review its existing worker
 configuration pins, installation identity, live MCP integration, and retained
 owner compatibility. The generator does not silently rewrite those independent
 assertions. Current examples and the scalar-call integration driver must bind
-the exact new default catalog. Rust tests keep the module format and the
-observation key outside the C703 contract and reject malformed keys at both
-boundaries. Python controls check the exact observation description and both
-optional field schemas, then undo only those three changes to recover all
-451,319 predecessor bytes and their original SHA-256. The complete ordered
-five-format list and the two earlier description changes are still checked
-before restoring the 451,075-byte predecessor. Removing the earlier `hia-asm.v2`
-addition still recovers the complete older catalog. A later change must update
-these controls deliberately.
+the exact new default catalog. Rust tests keep leaf-immediates-v2, keyed discovery
+and the module format outside C703. Python and Rust controls remove only the
+eight explicitly added leaf-immediates enum values and recover the exact
+451,950-byte e2f7 catalog. Separate historical controls undo only its two optional
+observation-key fields and exact discovery-description suffix, recovering all
+451,319 predecessor bytes and their original SHA-256. Historical controls retain
+the complete ordered five-format list and the declared-module description
+changes in that predecessor, recovering all 451,075 bytes of `28673`. Removing
+the earlier `hia-asm.v2` addition still recovers its complete older catalog.
+A later change must update these controls deliberately.
 
 ## Preserve earlier owners and the explicit C703 build
 
-The 451,319-byte previous default catalog is retained unchanged as
+The preceding 451,950-byte catalog is retained unchanged as
+`src/mcp/hia_tool_catalog_retained_e2f7_v1.json`, SHA-256
+`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
+These are the original bytes embedded by Runtime
+`427bb9613abbc7efd16eceb8913810b46357ead5`, paired with Hepta
+`5fa22e8f0a61dd8f21c5676a35589ad383490e72`.
+
+This private observation view preserves the original seven module profiles,
+both Typed workspace formats, scalar-v1 routes and keyed discovery requests
+and responses. It checks the complete original request, report, process and
+installation bindings. It does not promote older payload-hash discovery
+records to correctly keyed owners, create replacement owners, admit new
+requests, publish releases or grant leases. New leaf-immediates-v2 selections
+and proof methods remain outside this historical contract.
+
+The preceding 451,319-byte catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_82f8_v1.json`, SHA-256
-`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`.
-Its private validation view is selected only from an existing complete owner
-record. It retains all five import formats, the original result contracts and
-legacy discovery requests; it rejects the new `observation_key` in both input
-and output. It cannot select a public profile, admit a new owner, grant a lease,
-or promote a retained operation into current execution. The C703 build rejects
-this default-family observation view. Complete-owner controls preserve original
-request, profile, subject and authority bindings while denying new admission.
+`82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957`. Its exact provenance is
+[Runtime `46f189be4924a35e783d878195f05c68e3d08aba`](https://github.com/TrillionniumFoundation/hepta-runtime/blob/46f189be4924a35e783d878195f05c68e3d08aba/src/mcp/hia_tool_catalog.json),
+paired with Hepta `29392daefa5f2d95afc403a82910771b778d4604`.
+
+This closed view observes complete original owners for exactly the original
+seven module compiler profiles: the five M0/M3 module profiles listed below,
+the regenerated complete-object compiler, and the regenerated complete-object
+native JSON/Core compiler. It retains both Typed import formats,
+`core-workspace-json.v1` and `module-workspace-json.v1`, and their original
+result, proof and resource-read schemas. It rejects `observation_key`, future
+profile names, changed request/report identities and mixed current/retained
+catalogs. The old report remains byte-bound to its original process and request.
+Resource wrappers still bind the original URI, artifact digest and complete
+`hia_read` result; they grant no additional result scope.
+
+The view is selected only while validating an already complete owner record.
+It cannot select a new configured Worker, admit or start a new request, publish
+a release, consume a new lease, or replace an unavailable original owner.
+Synthetic complete-owner/report controls establish these rejection boundaries;
+they do not claim that a historical live owner has been replayed.
 
 The earlier 451,075-byte default catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_28673_v1.json`, SHA-256
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`.
-Its private validation view is selected only from a complete existing owner
-record with the original catalog identity. It retains the original `hia-asm.v2`
-input and result contracts and rejects `module-workspace-json.v1`. It does not
-become a public build profile, admit a new request under the old catalog, or
-promote an old owner to the current language. The explicit C703 build does not
-accept this default-family observation view.
+Its exact source is Runtime `f3dbd0f15942fbe8339c1b140447ad57e48377ec`,
+also used by `783936d`. It preserves the original four import formats and
+proof/result capabilities; it rejects `module-workspace-json.v1`.
 
-The earlier default catalog remains unchanged as
+The private validation view is selected only from a complete existing owner
+record with its original catalog identity. It preserves exactly the original
+five v9 profile names: M0 module, M0 native Core, M3 generation, M3 native Core
+and M3 private JSON/Core. Earlier catalogs and C703 cannot acquire these
+profiles. The incompatibility between module profiles and Worker release
+selection remains. This view does not become a public build profile, admit a
+new request under the old catalog, or promote an old owner to the current
+language.
+
+Synthetic complete-request and report controls do not constitute historical
+MCP replay evidence. Original module jobs retain their process status/read
+route. New admission, release publication and lease consumption require the
+current catalog; observation never rewrites an old owner.
+
+The preceding default catalog is retained unchanged as
 `src/mcp/hia_tool_catalog_retained_6b680_v1.json`, SHA-256
 `6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18`.
 Its private validation view is selected only from an existing complete owner
@@ -144,7 +190,7 @@ The explicit `c703-native-v1` catalog remains the unchanged eleven-tool build
 contract. The synchronization command never reads it as a replacement source
 and never rewrites it or its deployment contract. Its SHA-256 remains
 `5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68`.
-That build does not accept the distinct `61325` observation view.
+That build does not accept the distinct `61325`, `28673`, `82f8` or `e2f7` observation views.
 
 ## Gates and evidence
 

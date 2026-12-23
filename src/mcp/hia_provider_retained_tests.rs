@@ -176,6 +176,8 @@ fn hia_retained_owner_cannot_admit_a_new_request_or_current_subject() {
 		hia_contract::RETAINED_61325_SHA256,
 		hia_contract::RETAINED_EF881_SHA256,
 		hia_contract::RETAINED_6B680_SHA256,
+		hia_contract::RETAINED_28673_SHA256,
+		hia_contract::RETAINED_82F8_SHA256,
 	] {
 		let mut stale_configuration = config.clone();
 		stale_configuration
@@ -267,6 +269,8 @@ fn hia_retained_terminal_report_keeps_all_original_identity_checks() {
 	for catalog in [
 		hia_contract::RETAINED_61325_SHA256,
 		hia_contract::RETAINED_EF881_SHA256,
+		hia_contract::RETAINED_28673_SHA256,
+		hia_contract::RETAINED_82F8_SHA256,
 	] {
 		let (_, owner) =
 			fixture_with_catalog(Path::new("/synthetic/controller"), "payload", catalog);
@@ -589,5 +593,70 @@ fn retained_61325_original_proof_preserves_scope_and_installation_without_new_fi
 	assert_eq!(
 		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
 		original_owner
+	);
+}
+
+#[test]
+fn retained_28673_complete_owner_observation_cannot_admit_or_publish_again() {
+	assert_complete_owner_observation_cannot_admit_or_publish_again(
+		hia_contract::RETAINED_28673_SHA256,
+	);
+}
+
+#[test]
+fn retained_82f8_complete_owner_observation_cannot_admit_or_publish_again() {
+	assert_complete_owner_observation_cannot_admit_or_publish_again(
+		hia_contract::RETAINED_82F8_SHA256,
+	);
+}
+
+fn assert_complete_owner_observation_cannot_admit_or_publish_again(catalog: &str) {
+	let (mut config, owner) = fixture_with_catalog(
+		Path::new("/synthetic/controller"),
+		"original bytes",
+		catalog,
+	);
+	let before = canonical(&serde_json::to_value(&owner).unwrap()).unwrap();
+	let contract = owner
+		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
+		.unwrap();
+	assert!(!contract.is_current());
+	assert_eq!(contract.sha256(), catalog);
+	assert_original_report_bindings(owner.clone());
+	assert!(prepare_request(
+		&config,
+		"hia_artifact",
+		owner.transport_arguments.clone(),
+		Path::new("/controller")
+	)
+	.is_err());
+	assert!(owner.validate().is_err());
+	assert!(owner
+		.observe("hia_artifact", &owner.transport_arguments, &config)
+		.is_err());
+	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+	let operation = retained_operation(&owner);
+	let unavailable = observation_unavailable_with_contract(
+		contract,
+		&owner.prepared,
+		operation.clone(),
+		&anyhow::anyhow!("original job unavailable"),
+	)
+	.unwrap();
+	assert_eq!(unavailable["status"], "unknown");
+	assert_eq!(unavailable["operation"], operation);
+	assert_eq!(unavailable["error"]["retry_action"], "observe_original");
+	let mut changed = owner.transport_arguments.clone();
+	changed["source"]["text"] = json!("new body");
+	assert!(owner
+		.observe_retained("hia_artifact", &changed, &config)
+		.is_err());
+	config.state_dir = "/different-namespace".into();
+	assert!(owner
+		.observe_retained("hia_artifact", &owner.transport_arguments, &config)
+		.is_err());
+	assert_eq!(
+		canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+		before
 	);
 }

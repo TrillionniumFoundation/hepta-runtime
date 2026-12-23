@@ -22,6 +22,12 @@ use super::config::{ExecutionMode, Platform};
 use super::ssh::{run_jobctl, run_python_json};
 use super::ssh::{run_jobctl_with_entry, run_python_json_with_entry};
 
+#[path = "jobs_launch_diagnostic.rs"]
+mod launch_diagnostic;
+#[cfg(test)]
+#[path = "jobs_launch_diagnostic_tests.rs"]
+mod launch_diagnostic_tests;
+
 #[path = "jobs_record_projection.rs"]
 mod record_projection;
 use record_projection::BorrowedJobString;
@@ -2704,11 +2710,12 @@ req = private_read_json("request.json")
 if (req.get("job_id"), req.get("launch_nonce"), req.get("request_fingerprint")) != (binding["job_id"], binding["launch_nonce"], binding["request_fingerprint"]):
     raise SystemExit("remote launch identity changed; no workload submitted")
 
-def atomic(name, value):
+def atomic(name, value, encoded=None):
     target = job / name
     tmp = job / (name + ".tmp")
     fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
-    encoded = (json.dumps(value, sort_keys=True) + "\n").encode("utf-8")
+    if encoded is None:
+        encoded = (json.dumps(value, sort_keys=True) + "\n").encode("utf-8")
     with os.fdopen(fd, "wb") as stream:
         stream.write(encoded)
         stream.flush(); os.fsync(stream.fileno())
@@ -2718,6 +2725,15 @@ def atomic(name, value):
 
 # Embedded only in the existing original-job supervisor, before any workload.
 engine_scratch = None
+native_exit_witness = None
+if req.get("hia_exit_witness_encoder") is not None:
+    capture = req.get("hia_worker_release")
+    if not isinstance(capture, dict):
+        raise SystemExit("native witness requires the frozen original Worker; no workload submitted")
+    frozen_profile = json.loads(capture["profile_json"])
+    if frozen_profile.get("exit_witness_encoder") != req["hia_exit_witness_encoder"]:
+        raise SystemExit("native witness selection differs from the frozen Worker; no workload submitted")
+    native_exit_witness = _hia_exit_witness.Encoder(req["hia_exit_witness_encoder"])
 
 def prepare_engine_scratch():
     if req.get("engine_scratch_protocol") != 1:
@@ -2873,6 +2889,13 @@ def publish_terminal(value):
     # A visible witness proves that the preceding exit file and directory
     # barriers returned. Losing the witness only makes status unconfirmed;
     # its presence does not claim its own final directory fsync survived loss.
+    if native_exit_witness is not None:
+        try:
+            witness_bytes = native_exit_witness.encode(req["job_id"], req["launch_nonce"], encoded)
+            atomic("exit.witness.json", None, encoded=witness_bytes)
+        finally:
+            native_exit_witness.close()
+        return
     atomic("exit.witness.json", {
         "terminal_publication_protocol": 1,
         "job_id": req["job_id"],
@@ -3563,6 +3586,14 @@ if req.get("hia_worker_terminal") is not None and "hia_terminal" in terminal and
 raise SystemExit(int(supervisor_rc) if 0 <= int(supervisor_rc) <= 255 else 1)
 '''
 runner_path = job / "runner.py"
+if req.get("hia_exit_witness_encoder") is not None:
+    witness_source = globals().get("HIA_EXIT_WITNESS_SOURCE")
+    if not isinstance(witness_source, str):
+        raise SystemExit("compiled native witness adapter is unavailable")
+    witness_prefix = ("import types\n_hia_exit_witness=types.ModuleType('_hia_exit_witness')\n"
+        "exec(compile(" + repr(witness_source) + ",'<compiled-runtime:exit-witness>',"
+        "'exec',dont_inherit=True,optimize=0),_hia_exit_witness.__dict__)\n")
+    runner = witness_prefix + runner
 if hia_original_terminal is not None:
     import base64, zlib
     encoded = base64.b64encode(zlib.compress(json.dumps(HIA_TERMINAL_SOURCES,
@@ -4240,6 +4271,7 @@ fn retain_result_after_audit(mut result: Value, outcome: Result<()>) -> Value {
 struct LaunchOutcome {
 	value: Value,
 	local_record_pending: bool,
+	private_diagnostic_recorded: Option<bool>,
 }
 
 fn trusted_launch_ack(record: &JobRecord, value: &Value) -> bool {
@@ -4313,26 +4345,53 @@ where
 	LaunchOutcome {
 		value,
 		local_record_pending: persist(record).is_err(),
+		private_diagnostic_recorded: None,
 	}
 }
 
 async fn preserve_launch_outcome_async(
 	record: &mut JobRecord,
 	outcome: Result<Value>,
+	diagnostic: Option<Result<PreparedAudit>>,
 	ownership: impl Send + 'static,
 	persist: impl FnOnce(&JobRecord) -> Result<()> + Send + 'static,
 ) -> LaunchOutcome {
-	// From receiving the ACK to handing its original outcome and ownership to
-	// the blocking worker there is no cancellable await, even when writers are busy.
+	// Both original observations enter the physical writer before the first
+	// cancellable suspension. Audit failure must not discard the UNKNOWN record.
+	let diagnostic_required = diagnostic.is_some();
 	let mut retained = preserve_launch_outcome(record, outcome, |_| Ok(()));
 	let publication = record.clone();
-	retained.local_record_pending = run_start_io(ownership, move || persist(&publication))
-		.await
-		.is_err();
+	let saved = run_start_io(ownership, move || {
+		// Publish the private reason first: a crash before the record update can
+		// leave pending metadata, but must not create a new execution identity.
+		let diagnostic_recorded =
+			diagnostic.map(|prepared| prepared.and_then(append_audit).is_ok());
+		let record_saved = persist(&publication).is_ok();
+		Ok((record_saved, diagnostic_recorded))
+	})
+	.await;
+	match saved {
+		Ok((record_saved, diagnostic_recorded)) => {
+			retained.local_record_pending = !record_saved;
+			retained.private_diagnostic_recorded = diagnostic_recorded;
+		}
+		Err(_) => {
+			retained.local_record_pending = true;
+			retained.private_diagnostic_recorded = diagnostic_required.then_some(false);
+		}
+	}
 	retained
 }
 
 fn attach_launch_record_warning(result: &mut Value, outcome: &LaunchOutcome) {
+	if let Some(recorded) = outcome.private_diagnostic_recorded {
+		result["launch_diagnostic_recorded"] = json!(recorded);
+		if !recorded {
+			result["launch_diagnostic_warning"] = json!(
+				"Private launch diagnostic could not be confirmed durable. Keep the original job_id and unknown outcome; do not create a replacement."
+			);
+		}
+	}
 	result["local_record_pending"] = json!(outcome.local_record_pending);
 	if outcome.local_record_pending {
 		result["reconcile_warning"] = json!(
@@ -4453,6 +4512,10 @@ where
 		}
 		request["hia_worker_release"] = serde_json::to_value(&selected.capture)?;
 		request["hia_worker_cgroup_protocol"] = json!(1);
+		if let Some(encoder) = &selected.prepared.profile.exit_witness_encoder {
+			encoder.outside_journal(&selected.ledger.configuration()?.journal_root)?;
+			request["hia_exit_witness_encoder"] = serde_json::to_value(encoder)?;
+		}
 		if selected.terminal.is_some() {
 			let original = selected.frozen(&record.id)?;
 			let bindings = super::hia_release_terminal::bindings(
@@ -4477,6 +4540,15 @@ where
 	} else {
 		START_CODE.to_owned()
 	};
+	let launch_code = if request.get("hia_exit_witness_encoder").is_some() {
+		format!(
+			"HIA_EXIT_WITNESS_SOURCE = {}\n{}",
+			serde_json::to_string(super::hia_exit_witness::SOURCE)?,
+			launch_code
+		)
+	} else {
+		launch_code
+	};
 	let launch_result = if record.system_jobctl {
 		run_jobctl_with_entry(
 			host,
@@ -4499,9 +4571,11 @@ where
 		)
 		.await
 	};
+	let diagnostic = launch_diagnostic::prepare(record, &launch_result);
 	Ok(preserve_launch_outcome_async(
 		record,
 		launch_result,
+		diagnostic,
 		(guard.clone(), owner.clone(), selected.cloned()),
 		save_record,
 	)

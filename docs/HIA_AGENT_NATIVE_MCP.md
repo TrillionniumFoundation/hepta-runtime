@@ -18,6 +18,22 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+
+## Explicit declared-module workspace input
+
+The selected Typed producer accepts `core-workspace-json.v1` and
+`module-workspace-json.v1`. The latter retains its original wrapper,
+deterministic legacy projection and normalized interface receipt separately.
+Exact interfaces, Core, native graph, module objects and ELF are bound to
+the same request under the existing compile-only verification scope.
+
+The integration observer runs both forms with separate original 60-second
+contexts. Each retains the five refusal classes, complete original owner
+streams and request binding, followed by controller restart and same-key
+replay without a new job. Both scenes share the original 64 MiB retained-read
+ceiling and 8 MiB per-artifact limit. Native call counts and unexecuted output
+claims remain required. Source controls do not qualify actual MCP execution.
+
 ## Configured HIA discovery before worker access
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`
@@ -118,9 +134,9 @@ execution/terminal-consumer authority.
 ## Complete source producer and current catalog
 
 The selected Hepta source is
-[`17a779bd834e64f50acdef296e2813e9d23daea1`](https://github.com/TrillionniumFoundation/Hepta/commit/17a779bd834e64f50acdef296e2813e9d23daea1).
-Runtime embeds its exact 451,950-byte default catalog:
-`e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
+[`d359610cef134c4ab9445c636c5e6e6267746193`](https://github.com/TrillionniumFoundation/Hepta/commit/d359610cef134c4ab9445c636c5e6e6267746193).
+Runtime embeds its exact 452,544-byte default catalog:
+`3e20dcf031f6ea9b3cd77b4843a285ea5b827938d0e53e89e6179e19ee706ecd`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -570,6 +586,47 @@ SMT query bytes, exact installation identities and all original outcomes.
 Its GitHub-hosted disposable-runner restriction is unchanged. Source/schema
 registration and synthetic evidence controls are not actual joint execution
 qualification; that evidence belongs to the exact frozen source pair.
+
+## Explicit native scalar leaf immediates v2
+
+The separate delivery selector `selfhost-scalar-leaf-immediates-v2` uses
+the installed v2 leaf producer. Its optional execution selector is exactly
+`selfhost-scalar-leaf-immediates-execution-v2`. Configure the producer's actual
+manifest path and digest through the existing `selfhost_compiler_manifest`
+and `selfhost_compiler_sha256` fields. Obtain worker and backend identities
+from that same explicit installation selection; a default, v1 or delivery-only
+backend identity cannot substitute for its execution identity.
+
+The public emission request still uses `codegen.kind = explicit_scalar_leaf`
+with the issued plan-profile reference and complete plan artifact. Runtime
+binds the completed emission to the selected v2 delivery value, actual producer
+identity and existing linking/observation fields. The v2 proof method is
+`independent_selfhost_scalar_leaf_immediates_validation`. An unselected
+producer, v1 selection or older shared selection cannot acquire this method,
+and a v2 selection cannot relabel a v1 proof as its own.
+
+Evaluation and adoption require the exact v2 delivery/execution pair.
+Delivery-only selection grants neither operation. Their original artifact,
+evaluation and generation/epoch bindings remain in force; selecting v2 does
+not execute adoption, grant new host permissions, replace lease checks or
+change rollback identity. Plan admission and supplied-byte proof remain
+responsibilities of the selected Hepta producer and verifier.
+
+Use the explicit examples
+`config/hia-worker-selfhost-leaf-immediates-v2.example.json` and
+`config/hia-worker-selfhost-leaf-immediates-execution-v2.example.json`.
+They require actual installation pins and do not activate an installation.
+The existing v1 examples and profiles retain their original meaning. The
+similar strings `selfhost-scalar-leaf-v2` and
+`selfhost-scalar-leaf-execution-v2` are not valid aliases.
+
+The current twelve-tool contract alone admits these new response values.
+The fixed e2f7 retained catalog continues to observe complete original v1,
+seven module and two Typed-format owners, including their original keyed
+discovery records. It cannot admit new requests or v2 selections. Older
+retained catalogs and the separate C703 build remain closed to v2. Source
+registration and synthetic controls do not establish native or actual MCP
+qualification; each published source pair requires its own original gates.
 
 ## Explicit ARM64 object delivery and native component owners
 
