@@ -340,7 +340,27 @@ fn keys(value: &Value, expected: &[&str]) -> bool {
 		m.len() == expected.len() && expected.iter().all(|key| m.contains_key(*key))
 	})
 }
+fn safe_configured_module_capabilities(value: &Value) -> bool {
+	use crate::mcp::hia_provider::SelfhostModuleProfile;
+	value.as_array().is_some_and(|profiles| {
+		profiles.iter().all(|profile| {
+			keys(
+				profile,
+				&[
+					"profile",
+					"available_in_current_source_pair",
+					"unavailable_reason",
+					"installed_identity_verified",
+					"target_probe_performed",
+				],
+			)
+		}) && serde_json::to_value(SelfhostModuleProfile::source_capabilities())
+			.is_ok_and(|expected| value == &expected)
+	})
+}
+
 fn safe_configured_hia_shape(hia: &Value) -> bool {
+	use crate::mcp::hia_provider::SelfhostModuleProfile;
 	let terminal = hia.get("terminal_deployment");
 	let mut allowed = vec![
 		"scope",
@@ -349,11 +369,17 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 		"worker_probe_performed",
 		"installed_identity_verified",
 		"selected_profiles",
+		"module_profiles",
 	];
 	if terminal.is_some() {
 		allowed.push("terminal_deployment");
 	}
 	keys(hia, &allowed)
+		&& safe_configured_module_capabilities(&hia["module_profiles"])
+		&& serde_json::from_value::<Option<SelfhostModuleProfile>>(
+			hia["selected_profiles"]["selfhost_module"].clone(),
+		)
+		.is_ok()
 		&& terminal.is_none_or(|selection| {
 			hia["selected_profiles"]["worker_release"] == true
 				&& safe_configured_terminal_shape(selection)
@@ -369,6 +395,7 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 			"worker_release",
 			"native_helpers",
 			"selfhost_compiler",
+			"selfhost_module",
 			"selfhost_delivery",
 			"selfhost_execution",
 			"scalar_call_execution",
@@ -379,6 +406,41 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 			"hosted_scalar_object_proof",
 		],
 	)
+}
+
+fn safe_configured_native_read_shape(value: &Value) -> bool {
+	use crate::mcp::hia_native_read_contract::ReadLimits;
+	let terminal = value.get("terminal_deployment");
+	let limits = ReadLimits::original();
+	let mut allowed = vec![
+		"scope",
+		"host",
+		"implementation",
+		"subject_schema",
+		"tools",
+		"artifact_resource_read",
+		"request_bytes",
+		"native_process_seconds",
+		"worker_probe_performed",
+		"installed_identity_verified",
+	];
+	if terminal.is_some() {
+		allowed.push("terminal_deployment");
+	}
+	keys(value, &allowed)
+		&& value["scope"] == "configured_profile_only"
+		&& value["host"]
+			.as_str()
+			.is_some_and(super::config::valid_name)
+		&& value["implementation"] == "native-hia-read"
+		&& value["subject_schema"] == "hepta.hia.worker-release-subject.v2"
+		&& value["tools"] == json!(["hia_read"])
+		&& value["artifact_resource_read"] == true
+		&& value["request_bytes"] == limits.request_bytes
+		&& value["native_process_seconds"] == limits.native_process_seconds
+		&& value["worker_probe_performed"] == false
+		&& value["installed_identity_verified"] == false
+		&& terminal.is_none_or(safe_configured_terminal_shape)
 }
 
 fn safe_configured_terminal_shape(value: &Value) -> bool {
@@ -427,6 +489,7 @@ fn safe_configured_terminal_shape(value: &Value) -> bool {
 // A configured profile never proves a worker probe, deployment, or installed identity.
 pub(super) fn safe_effective_config_summary(parsed: &Value, expected: &Value) -> bool {
 	let hia = parsed.get("hia_worker");
+	let native_read = parsed.get("hia_native_read");
 	let mut summary_keys = vec![
 		"schema",
 		"scope",
@@ -441,8 +504,13 @@ pub(super) fn safe_effective_config_summary(parsed: &Value, expected: &Value) ->
 	if hia.is_some() {
 		summary_keys.push("hia_worker");
 	}
+	if native_read.is_some() {
+		summary_keys.push("hia_native_read");
+	}
 	if parsed != expected
+		|| (hia.is_some() && native_read.is_some())
 		|| !hia.is_none_or(safe_configured_hia_shape)
+		|| !native_read.is_none_or(safe_configured_native_read_shape)
 		|| !keys(parsed, &summary_keys)
 		|| !keys(
 			&parsed["controller"],

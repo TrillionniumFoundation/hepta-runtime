@@ -175,9 +175,11 @@ fn fingerprint(directory: &File) -> Result<Version> {
 		let errno = unsafe { libc::__errno_location() };
 		#[cfg(target_os = "macos")]
 		let errno = unsafe { libc::__error() };
-		#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+		#[cfg(target_os = "android")]
+		let errno = unsafe { libc::__errno() };
+		#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "android")))]
 		anyhow::bail!("namespace cache validation unavailable on this platform");
-		#[cfg(any(target_os = "linux", target_os = "macos"))]
+		#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
 		{
 			unsafe { *errno = 0 };
 			let entry = unsafe { libc::readdir(stream.0) };

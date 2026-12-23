@@ -1075,3 +1075,235 @@ fn effective_config_module_capabilities_refuse_current_m3_without_target_probe()
 		!crate::mcp::hia_contract::C703_CONTRACT_SELECTED
 	);
 }
+
+#[test]
+fn effective_config_module_retention_rejects_self_consistent_registry_drift() {
+	use super::super::request_results::safe_effective_config_summary;
+	let expected = result(&hia_config());
+	assert!(safe_effective_config_summary(&expected, &expected));
+	let availability = expected["hia_worker"]["module_profiles"][0]
+		["available_in_current_source_pair"]
+		.as_bool()
+		.unwrap();
+	for (pointer, value) in [
+		("/hia_worker/module_profiles", Value::Null),
+		("/hia_worker/module_profiles", json!([])),
+		(
+			"/hia_worker/module_profiles/0/profile",
+			json!("private-profile"),
+		),
+		(
+			"/hia_worker/module_profiles/0/available_in_current_source_pair",
+			json!(!availability),
+		),
+		(
+			"/hia_worker/module_profiles/0/unavailable_reason",
+			json!("/SECRET_MODULE_REASON"),
+		),
+		(
+			"/hia_worker/module_profiles/0/installed_identity_verified",
+			json!(true),
+		),
+		(
+			"/hia_worker/module_profiles/0/target_probe_performed",
+			json!(true),
+		),
+		(
+			"/hia_worker/selected_profiles/selfhost_module",
+			json!("private-profile"),
+		),
+		("/hia_worker/selected_profiles/selfhost_module", json!(true)),
+	] {
+		let mut changed = expected.clone();
+		*changed.pointer_mut(pointer).unwrap() = value;
+		assert!(
+			!safe_effective_config_summary(&changed, &expected),
+			"{pointer}"
+		);
+		assert!(
+			!safe_effective_config_summary(&changed, &changed),
+			"{pointer}"
+		);
+	}
+	for change in 0..3 {
+		let mut changed = expected.clone();
+		let rows = changed["hia_worker"]["module_profiles"]
+			.as_array_mut()
+			.unwrap();
+		match change {
+			0 => {
+				rows.pop();
+			}
+			1 => {
+				let duplicate = rows[0].clone();
+				rows.push(duplicate);
+			}
+			_ => rows.swap(0, 1),
+		}
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+	for index in [
+		0,
+		expected["hia_worker"]["module_profiles"]
+			.as_array()
+			.unwrap()
+			.len() - 1,
+	] {
+		let mut changed = expected.clone();
+		changed["hia_worker"]["module_profiles"][index]
+			.as_object_mut()
+			.unwrap()
+			.insert("private_path".into(), json!("/SECRET_MODULE_PATH"));
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+	for field in ["module_profiles", "selected_profiles"] {
+		let mut changed = expected.clone();
+		changed["hia_worker"].as_object_mut().unwrap().remove(field);
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+	let mut missing_selection = expected.clone();
+	missing_selection["hia_worker"]["selected_profiles"]
+		.as_object_mut()
+		.unwrap()
+		.remove("selfhost_module");
+	assert!(!safe_effective_config_summary(
+		&missing_selection,
+		&missing_selection
+	));
+}
+
+fn native_read_summary_config(terminal: bool) -> RuntimeConfig {
+	// This existing wire fixture is synthetic; rendering performs no native call.
+	let (_, profile) = crate::mcp::hia_native_read_contract::request_test_fixture();
+	let mut selection: RuntimeConfig = serde_json::from_value(json!({
+		"state_dir": "/controller-native-read-control",
+		"hia_native_read": profile,
+		"hosts": {
+			"worker": {
+				"ssh_target": "worker-control",
+				"remote_state_dir": "/remote-native-jobs",
+				"execution_mode": "operator",
+				"platform": "linux",
+				"allow_execute": true,
+				"allow_write": true,
+				"allowed_read_path_prefixes": ["/synthetic-fixture"],
+				"allowed_write_path_prefixes": ["/synthetic-fixture"],
+				"allowed_cwd_prefixes": ["/synthetic-fixture/private-state"]
+			}
+		}
+	}))
+	.unwrap();
+	if terminal {
+		selection.hia_worker_terminal = Some(
+			super::super::hia_release_terminal_profile::OperatorProfile {
+				profile: TerminalProfile::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1,
+				manifest: "/synthetic-fixture/terminal/manifest.json".into(),
+				manifest_sha256: "e".repeat(64),
+			},
+		);
+	}
+	selection
+}
+
+#[test]
+fn effective_config_native_read_retention_keeps_original_public_projection() {
+	use super::super::request_results::safe_effective_config_summary;
+	for terminal in [false, true] {
+		let selection = native_read_summary_config(terminal);
+		selection.validate().unwrap();
+		let encoded = render_effective_config(Ok(&selection)).unwrap();
+		let summary: Value = serde_json::from_str(&encoded).unwrap();
+		let native = &summary["hia_native_read"];
+		assert!(summary.get("hia_worker").is_none());
+		assert_eq!(native["implementation"], "native-hia-read");
+		assert_eq!(native["tools"], json!(["hia_read"]));
+		assert_eq!(native["artifact_resource_read"], true);
+		assert_eq!(native["worker_probe_performed"], false);
+		assert_eq!(native["installed_identity_verified"], false);
+		assert_eq!(native.get("terminal_deployment").is_some(), terminal);
+		assert!(safe_effective_config_summary(&summary, &summary));
+		for hidden in [
+			"/synthetic-fixture",
+			"/controller-native-read-control",
+			"/remote-native-jobs",
+			"worker-control",
+			"state_root",
+			"sha256",
+			"manifest",
+			"selection",
+		] {
+			assert!(!encoded.contains(hidden), "{hidden}");
+		}
+		let legacy = result(&hia_config());
+		assert!(!safe_effective_config_summary(&summary, &legacy));
+		assert!(!safe_effective_config_summary(&legacy, &summary));
+		let ordinary = result(&config());
+		assert!(!safe_effective_config_summary(&summary, &ordinary));
+		assert!(!safe_effective_config_summary(&ordinary, &summary));
+	}
+}
+
+#[test]
+fn effective_config_native_read_retention_refuses_private_fields_and_claim_drift() {
+	use super::super::request_results::safe_effective_config_summary;
+	let expected = result(&native_read_summary_config(true));
+	assert!(safe_effective_config_summary(&expected, &expected));
+	for (pointer, value) in [
+		("/hia_native_read", Value::Null),
+		("/hia_native_read/scope", json!("installed_worker")),
+		("/hia_native_read/host", json!("/SECRET_NATIVE_READ_HOST")),
+		("/hia_native_read/implementation", json!("other-worker")),
+		("/hia_native_read/subject_schema", json!("other-schema")),
+		("/hia_native_read/tools", json!(["hia_read", "hia_compile"])),
+		("/hia_native_read/artifact_resource_read", json!(false)),
+		("/hia_native_read/request_bytes", json!(0)),
+		("/hia_native_read/native_process_seconds", json!(4)),
+		("/hia_native_read/worker_probe_performed", json!(true)),
+		("/hia_native_read/installed_identity_verified", json!(true)),
+		(
+			"/hia_native_read/terminal_deployment/target_prerequisites_observed",
+			json!(true),
+		),
+		(
+			"/hia_native_read/terminal_deployment/sealed_execution_qualified",
+			json!(true),
+		),
+		(
+			"/hia_native_read/terminal_deployment/whole_business_worker_qualified",
+			json!(true),
+		),
+	] {
+		let mut changed = expected.clone();
+		*changed.pointer_mut(pointer).unwrap() = value;
+		assert!(
+			!safe_effective_config_summary(&changed, &expected),
+			"{pointer}"
+		);
+		assert!(
+			!safe_effective_config_summary(&changed, &changed),
+			"{pointer}"
+		);
+	}
+	for pointer in ["/hia_native_read", "/hia_native_read/terminal_deployment"] {
+		let mut changed = expected.clone();
+		changed
+			.pointer_mut(pointer)
+			.unwrap()
+			.as_object_mut()
+			.unwrap()
+			.insert("private_path".into(), json!("/SECRET_NATIVE_READ_PATH"));
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+	let mut missing_limit = expected.clone();
+	missing_limit["hia_native_read"]
+		.as_object_mut()
+		.unwrap()
+		.remove("request_bytes");
+	assert!(!safe_effective_config_summary(
+		&missing_limit,
+		&missing_limit
+	));
+	let mut conflicting = expected.clone();
+	conflicting["hia_worker"] = result(&hia_config())["hia_worker"].clone();
+	assert!(!safe_effective_config_summary(&conflicting, &conflicting));
+}
