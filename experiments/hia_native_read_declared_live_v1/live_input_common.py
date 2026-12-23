@@ -195,7 +195,9 @@ def source_snapshot(root, rows, expected_tree, deadline):
     expected = {row["path"] for row in rows}
     require(len(expected) == len(rows), "duplicate source file")
     actual = set()
-    for folder, dirs, files in os.walk(root, followlinks=False):
+    def walk_error(error):
+        raise error
+    for folder, dirs, files in os.walk(root, followlinks=False, onerror=walk_error):
         for name in dirs:
             require(not (Path(folder)/name).is_symlink(), "source directory symlink")
         for name in files:
