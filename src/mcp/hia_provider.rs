@@ -2176,7 +2176,7 @@ fn validate_result_bindings_with_contract(
 			bail!("HIA discovery changed the admitted catalog identity");
 		}
 		if result.get("observation_key") != arguments.get("observation_key") {
-			bail!("HIA discovery result is bound to a different observation_key");
+			bail!("HIA discovery result is bound to a different observation key (observation_key)");
 		}
 	}
 	if tool == "hia_resource_read" && result["artifact"]["uri"] != arguments["uri"] {
