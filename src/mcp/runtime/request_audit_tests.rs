@@ -1442,3 +1442,16 @@ fn shared_hot_preflight_never_creates_recovers_or_hides_unsafe_storage() {
 		b"PRESERVE_STAGING"
 	);
 }
+
+#[test]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
+fn directory_errno_reads_and_resets_the_native_thread_error() {
+	assert_eq!(scan_errno(true).unwrap(), 0);
+	assert_eq!(unsafe { libc::close(-1) }, -1);
+	assert_eq!(scan_errno(false).unwrap(), libc::EBADF);
+	assert_eq!(scan_errno(false).unwrap(), libc::EBADF);
+	assert!(directory_scan_result(false, scan_errno(false).unwrap()).is_err());
+	assert_eq!(scan_errno(true).unwrap(), 0);
+	assert_eq!(scan_errno(false).unwrap(), 0);
+	assert!(!directory_scan_result(false, scan_errno(false).unwrap()).unwrap());
+}

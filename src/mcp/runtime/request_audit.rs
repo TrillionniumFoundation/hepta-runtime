@@ -1026,7 +1026,15 @@ fn scan_errno(reset: bool) -> Result<i32> {
 		}
 		Ok(unsafe { *pointer })
 	}
-	#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+	#[cfg(target_os = "android")]
+	{
+		let pointer = unsafe { libc::__errno() };
+		if reset {
+			unsafe { *pointer = 0 };
+		}
+		Ok(unsafe { *pointer })
+	}
+	#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "android")))]
 	{
 		let _ = reset;
 		bail!("private audit directory scan is unavailable on this platform")
