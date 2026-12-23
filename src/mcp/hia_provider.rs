@@ -1236,9 +1236,9 @@ pub(super) fn prepare_request(
 		catalog_sha256: profile.catalog_sha256.clone(),
 	};
 	// Payload and profile are deliberately absent for keyed requests: an altered
-	// request with the same tool/key must collide in the durable owner. A slot
-	// observation also needs an explicit key so new keys obtain fresh snapshots.
-	let identity = match worker.arguments.get("request_key").and_then(Value::as_str) {
+	// request with the same tool/key must collide in the durable owner. Explicit
+	// discovery and slot observation keys select fresh observations, not new authority.
+	let identity = match explicit_request_key(tool, &worker.arguments) {
 		Some(key) => json!({"tool":tool,"key":key}),
 		None => json!({"tool":tool,"readonly_request_sha256":request_sha256}),
 	};
@@ -1483,10 +1483,19 @@ fn process_params(
 	})
 }
 
+// The observation key shares the existing durable owner protocol. Payload and
+// profile remain outside the owner key so an altered retry cannot select a new job.
+fn explicit_request_key<'a>(tool: &str, arguments: &'a Value) -> Option<&'a str> {
+	let field = if tool == "hia_describe" && !hia_contract::C703_CONTRACT_SELECTED {
+		"observation_key"
+	} else {
+		"request_key"
+	};
+	arguments.get(field).and_then(Value::as_str)
+}
+
 pub(crate) fn mutation_owner_key(tool: &str, arguments: &Value) -> Result<Option<String>> {
-	arguments
-		.get("request_key")
-		.and_then(Value::as_str)
+	explicit_request_key(tool, arguments)
 		.map(|key| {
 			Ok(format!(
 				"hia-agent-{}",
@@ -1561,12 +1570,7 @@ impl PreparedRequest {
 		if canonical(&caller)? != canonical(&worker_arguments)? {
 			bail!("frozen HIA worker body differs from original transport arguments");
 		}
-		let identity = match self
-			.worker
-			.arguments
-			.get("request_key")
-			.and_then(Value::as_str)
-		{
+		let identity = match explicit_request_key(tool, &self.worker.arguments) {
 			Some(key) => json!({"tool":tool,"key":key}),
 			None => json!({"tool":tool,"readonly_request_sha256":self.worker.request_sha256}),
 		};
@@ -2167,11 +2171,13 @@ fn validate_result_bindings_with_contract(
 			bail!("HIA scalar shared delivery does not support evaluation or adoption");
 		}
 	}
-	if tool == "hia_describe" && result["catalog_sha256"] != profile.catalog_sha256 {
-		bail!("HIA discovery changed the admitted catalog identity");
-	}
-	if tool == "hia_describe" && result.get("observation_key") != arguments.get("observation_key") {
-		bail!("HIA discovery observation key differs from the original request");
+	if tool == "hia_describe" {
+		if result["catalog_sha256"] != profile.catalog_sha256 {
+			bail!("HIA discovery changed the admitted catalog identity");
+		}
+		if result.get("observation_key") != arguments.get("observation_key") {
+			bail!("HIA discovery result is bound to a different observation_key");
+		}
 	}
 	if tool == "hia_resource_read" && result["artifact"]["uri"] != arguments["uri"] {
 		bail!("HIA resource result changed its exact issued URI");
@@ -2665,3 +2671,7 @@ pub(crate) mod retained_tests;
 #[cfg(test)]
 #[path = "hia_slot_status_provider_tests.rs"]
 mod slot_status_tests;
+
+#[cfg(test)]
+#[path = "hia_describe_provider_tests.rs"]
+mod describe_tests;
