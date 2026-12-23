@@ -2246,6 +2246,386 @@ class ModeLeafScopeControls(PrefixFixture, unittest.TestCase):
         self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o555)
 
 
+class CacheReadAccumulationControls(PrefixFixture, unittest.TestCase):
+    """Real file bytes and read faults; no compiler or copied Python entry."""
+    def fixture(self, name, body):
+        directory = self.root / name
+        directory.mkdir(mode=0o700)
+        path = directory / "cache.pyc"
+        path.write_bytes(body)
+        path.chmod(0o444)
+        row = {"kind": "file", "identity": prepare.identity(path.stat()),
+               "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}
+        return path, row
+
+    def test_complete_single_fragmented_and_multichunk_reads_keep_eof_and_timestamp(self):
+        for name, body, fragment in (
+                ("empty", b"", None),
+                ("single", b"ONE COMPLETE CACHE BODY\n", None),
+                ("fragmented", b"WHOLE ORIGINAL BYTES\n" * 19, 7),
+                ("multichunk", b"A" * (1 << 20) + b"FINAL ORIGINAL TAIL", None)):
+            with self.subTest(name=name):
+                path, row = self.fixture(name, body)
+                parent = prepare.DirectoryBinding(path.parent)
+                self.addCleanup(parent.close)
+                original_read, reads = os.read, []
+                deadline = prepare.Deadline()
+                def read(fd, size):
+                    total = sum(len(part) for _, part in reads)
+                    self.assertEqual(size, min(1 << 20, len(body) + 1 - total))
+                    part = original_read(fd, size if fragment is None else min(size, fragment))
+                    reads.append((size, part))
+                    return part
+                with mock.patch.object(prepare.os, "read", side_effect=read), \
+                        mock.patch.object(parent, "check", wraps=parent.check) as checks, \
+                        mock.patch.object(deadline, "remaining", wraps=deadline.remaining) as remaining:
+                    result, seconds = prepare.cache_bound_bytes(
+                        path, row, deadline, parent=parent, with_timestamp=True)
+                self.assertIs(type(result), bytes)
+                self.assertEqual(result, body)
+                self.assertEqual(b"".join(part for _, part in reads), body)
+                self.assertEqual(reads[-1][1], b"")
+                self.assertEqual(remaining.call_count, len(reads))
+                self.assertEqual(checks.call_count, 2)
+                self.assertEqual(seconds, int(path.stat().st_mtime))
+                self.assertEqual(prepare.identity(os.fstat(parent.fd)), parent.check())
+
+    def test_declared_length_shorter_or_longer_than_original_never_admits_partial_bytes(self):
+        for difference in (-1, 1):
+            with self.subTest(difference=difference):
+                body = b"EXACT FULL CACHE CONTENT MUST MATCH\n"
+                path, row = self.fixture("length-" + str(difference), body)
+                row["bytes"] += difference
+                with self.assertRaisesRegex(ValueError, "cache input bytes or file identity changed"):
+                    prepare.cache_bound_bytes(path, row, prepare.Deadline())
+                self.assertEqual(path.read_bytes(), body)
+                self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444)
+
+    def test_late_chunk_corruption_is_hashed_after_all_original_reads(self):
+        body = b"A" * (1 << 20) + b"TAIL THAT MUST ALSO BE HASHED"
+        path, row = self.fixture("corrupt-tail", body)
+        original_read, chunks = os.read, []
+        def read(fd, size):
+            part = original_read(fd, size)
+            chunks.append(part)
+            if len(chunks) == 2 and part:
+                return b"!" + part[1:]
+            return part
+        with mock.patch.object(prepare.os, "read", side_effect=read):
+            with self.assertRaisesRegex(ValueError, "cache input bytes or file identity changed"):
+                prepare.cache_bound_bytes(path, row, prepare.Deadline())
+        self.assertEqual(b"".join(chunks), body)
+        self.assertEqual(chunks[-1], b"")
+        self.assertEqual(path.read_bytes(), body)
+
+    def test_second_read_error_is_not_retried_and_only_owned_leaf_is_closed(self):
+        for borrowed in (False, True):
+            with self.subTest(borrowed=borrowed):
+                path, row = self.fixture("read-error-" + str(borrowed), b"COMPLETE ORIGINAL READ\n")
+                parent = prepare.DirectoryBinding(path.parent)
+                self.addCleanup(parent.close)
+                fd = (os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC)
+                      if borrowed else None)
+                if fd is not None:
+                    self.addCleanup(os.close, fd)
+                original_read, seen = os.read, []
+                failure = OSError("ORIGINAL_SECOND_READ_FAILURE")
+                def read(selected, size):
+                    seen.append(selected)
+                    if len(seen) == 2:
+                        raise failure
+                    return original_read(selected, size)
+                with mock.patch.object(prepare.os, "read", side_effect=read):
+                    with self.assertRaises(OSError) as refused:
+                        prepare.cache_bound_bytes(path, row, prepare.Deadline(),
+                                                  parent=parent, file_fd=fd)
+                self.assertIs(refused.exception, failure)
+                self.assertEqual(len(seen), 2)
+                if borrowed:
+                    self.assertEqual(os.fstat(fd).st_ino, row["identity"]["st_ino"])
+                else:
+                    with self.assertRaises(OSError):
+                        os.fstat(seen[0])
+                self.assertEqual(prepare.identity(os.fstat(parent.fd)), parent.check())
+
+    def test_repeated_reads_recheck_changed_original_instead_of_reusing_body(self):
+        body = b"FIRST ORIGINAL CACHE BODY\n"
+        changed = b"OTHER ORIGINAL CACHE BODY\n"
+        self.assertEqual(len(body), len(changed))
+        path, row = self.fixture("fresh-body", body)
+        parent = prepare.DirectoryBinding(path.parent)
+        self.addCleanup(parent.close)
+        self.assertEqual(prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent), body)
+        path.chmod(0o644)
+        path.write_bytes(changed)
+        later = row["identity"]["st_mtime_ns"] + 1_000_000_000
+        os.utime(path, ns=(later, later))
+        path.chmod(0o444)
+        with self.assertRaisesRegex(ValueError, "cache input changed before open"):
+            prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent)
+        row["identity"] = prepare.identity(path.stat())
+        with self.assertRaisesRegex(ValueError, "cache input bytes or file identity changed"):
+            prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent)
+        row["sha256"] = hashlib.sha256(changed).hexdigest()
+        self.assertEqual(prepare.cache_bound_bytes(path, row, prepare.Deadline(), parent=parent), changed)
+
+    def test_retained_original_tail_refusal_keeps_full_synced_readonly_evidence(self):
+        directory = self.root / "retention-tail"
+        directory.mkdir(mode=0o700)
+        path = directory / "original.pyc"
+        body = b"A" * (1 << 20) + b"ORIGINAL RETAINED TAIL"
+        original_read, reads = os.read, []
+        original_sync, syncs = os.fsync, []
+        def read(fd, size):
+            part = original_read(fd, size)
+            reads.append((fd, part))
+            return b"!" + part[1:] if len(reads) == 2 and part else part
+        def sync(fd):
+            syncs.append(fd)
+            return original_sync(fd)
+        with mock.patch.object(prepare.os, "read", side_effect=read), \
+                mock.patch.object(prepare.os, "fsync", side_effect=sync):
+            with self.assertRaisesRegex(ValueError, "cache input bytes or file identity changed"):
+                prepare.retain_original_cache(path, body, prepare.Deadline())
+        self.assertEqual(len(syncs), 1)
+        self.assertTrue(all(fd == syncs[0] for fd, _ in reads))
+        self.assertEqual(b"".join(part for _, part in reads), body)
+        self.assertEqual(reads[-1][1], b"")
+        self.assertEqual(path.read_bytes(), body)
+        self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444)
+        with self.assertRaises(OSError):
+            os.fstat(syncs[0])
+
+
+
+class CacheCompilerReadControls(PrefixFixture, unittest.TestCase):
+    """Inert read controls for the exact embedded compiler; never call its run()."""
+
+    def setUp(self):
+        super().setUp()
+        self.compiler = {"__name__": "hia_cache_compiler_read_control"}
+        exec(compile(prepare.CACHE_COMPILER, "<original-cache-compiler-read-control>", "exec"), self.compiler)
+
+    def readable(self, name, body=b"INERT ORIGINAL INPUT\n"):
+        path = self.root / name
+        path.write_bytes(body)
+        path.chmod(0o444)
+        return path, {"kind": "file", "identity": prepare.identity(path.stat(follow_symlinks=False)),
+                      "bytes": len(body), "sha256": hashlib.sha256(body).hexdigest()}, body
+
+    def fast_interpreter(self):
+        # Use the real interpreter. Other versions exercise the real fallback.
+        return sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 14)
+
+    def test_live_component_trace_equals_original_resolver_for_ordinary_input(self):
+        path, row, body = self.readable("ordinary-compiler-input")
+        original_lstat, original_resolve = os.lstat, Path.resolve
+        expected, observed, resolutions = [], [], []
+        def record(target):
+            def lstat(name, *args, **kwargs):
+                target.append((os.fspath(name), args, dict(kwargs)))
+                return original_lstat(name, *args, **kwargs)
+            return lstat
+        with mock.patch.object(os, "lstat", side_effect=record(expected)):
+            self.assertEqual(original_resolve(path, strict=True), path)
+        def resolve(selected, *args, **kwargs):
+            resolutions.append((selected, args, kwargs))
+            return original_resolve(selected, *args, **kwargs)
+        with mock.patch.object(os, "lstat", side_effect=record(observed)), \
+                mock.patch.object(Path, "resolve", resolve):
+            self.assertEqual(self.compiler["read_bound"](path, row), body)
+        self.assertEqual(observed, expected)
+        self.assertEqual(len(resolutions), 0 if self.fast_interpreter() else 1)
+        self.assertTrue(expected, "the control must observe live path components")
+
+    def test_first_lstat_error_is_not_retried_or_replaced_by_a_later_success(self):
+        path, row, _ = self.readable("transient-compiler-input")
+        original_lstat, original_resolve = os.lstat, Path.resolve
+        sentinel = PermissionError(13, "FIRST_COMPILER_COMPONENT_REFUSED", str(path))
+        attempts, resolutions = [], []
+        def lstat(name, *args, **kwargs):
+            if os.fspath(name) == str(path):
+                attempts.append(name)
+                if len(attempts) == 1:
+                    raise sentinel
+            return original_lstat(name, *args, **kwargs)
+        def resolve(selected, *args, **kwargs):
+            resolutions.append(selected)
+            return original_resolve(selected, *args, **kwargs)
+        with mock.patch.object(os, "lstat", side_effect=lstat), \
+                mock.patch.object(Path, "resolve", resolve), \
+                mock.patch.object(os, "open", wraps=os.open) as opened, \
+                self.assertRaises(PermissionError) as caught:
+            self.compiler["read_bound"](path, row)
+        self.assertIs(caught.exception, sentinel)
+        self.assertEqual(len(attempts), 1)
+        self.assertEqual(len(resolutions), 0 if self.fast_interpreter() else 1)
+        opened.assert_not_called()
+
+    def test_missing_non_directory_and_loop_keep_original_strict_failures(self):
+        file_path, _, _ = self.readable("non-directory-compiler-ancestor")
+        loop = self.root / "compiler-loop"
+        loop.symlink_to(loop.name)
+        cases = (self.root / "missing-compiler-input", file_path / "child", loop)
+        original_resolve = Path.resolve
+        for path in cases:
+            with self.subTest(path=path.name):
+                with self.assertRaises((OSError, RuntimeError)) as original:
+                    original_resolve(path, strict=True)
+                resolutions = []
+                def resolve(selected, *args, **kwargs):
+                    resolutions.append(selected)
+                    return original_resolve(selected, *args, **kwargs)
+                with mock.patch.object(Path, "resolve", resolve), \
+                        self.assertRaises(type(original.exception)) as observed:
+                    self.compiler["canonical_input_path"](path)
+                self.assertEqual(getattr(observed.exception, "errno", None),
+                                 getattr(original.exception, "errno", None))
+                self.assertEqual(getattr(observed.exception, "filename", None),
+                                 getattr(original.exception, "filename", None))
+                self.assertEqual(len(resolutions),
+                    1 if path == loop or not self.fast_interpreter() else 0)
+        fifo = self.root / "compiler-special-final"
+        os.mkfifo(fifo)
+        fifo.chmod(0o444)
+        row = {"identity": prepare.identity(fifo.stat(follow_symlinks=False)), "bytes": 0,
+               "sha256": hashlib.sha256(b"").hexdigest()}
+        with mock.patch.object(os, "read", wraps=os.read) as read, \
+                self.assertRaisesRegex(ValueError, "protected bound file"):
+            self.compiler["read_bound"](fifo, row)
+        read.assert_not_called()
+
+    def test_links_root_double_root_parent_relative_and_subclass_use_full_resolver(self):
+        path, _, _ = self.readable("compiler-fallback-input")
+        link = self.root / "compiler-input-alias"
+        link.symlink_to(path.name)
+        extra = self.root / "compiler-extra"
+        extra.mkdir()
+        class DifferentPath(type(path)):
+            pass
+        cases = (link, Path("/"), Path("//" + str(path).lstrip("/")),
+                 extra / ".." / path.name, Path(os.path.relpath(path)), DifferentPath(path))
+        original_resolve = Path.resolve
+        for selected in cases:
+            with self.subTest(path=selected, path_type=type(selected).__name__):
+                expected = original_resolve(selected, strict=True) == selected
+                resolutions = []
+                def resolve(item, *args, **kwargs):
+                    resolutions.append((item, args, kwargs))
+                    return original_resolve(item, *args, **kwargs)
+                with mock.patch.object(Path, "resolve", resolve):
+                    self.assertIs(self.compiler["canonical_input_path"](selected), expected)
+                self.assertEqual(resolutions, [(selected, (), {"strict": True})])
+
+    def test_complete_single_fragmented_and_multichunk_reads_keep_eof_and_timestamp(self):
+        cases = (("single", b"UNCHANGED SINGLE CHUNK\n", None),
+                 ("fragmented", b"FULL FRAGMENTED ORIGINAL\n" * 19, 13),
+                 ("multiple", b"A" * (1 << 20) + b"FULL TAIL\n", None))
+        for name, body, fragment in cases:
+            with self.subTest(name=name):
+                path, row, _ = self.readable("compiler-read-" + name, body)
+                original_read, calls, chunks = os.read, [], []
+                def read(descriptor, count):
+                    part = original_read(descriptor, count if fragment is None else min(count, fragment))
+                    calls.append((count, len(part)))
+                    chunks.append(part)
+                    return part
+                with mock.patch.object(os, "read", side_effect=read):
+                    raw, seconds = self.compiler["read_bound"](path, row, with_timestamp=True)
+                self.assertEqual(raw, body)
+                self.assertIs(type(raw), bytes)
+                self.assertEqual(seconds, int(path.stat(follow_symlinks=False).st_mtime))
+                position = 0
+                for requested, returned in calls:
+                    self.assertEqual(requested, min(1 << 20, len(body) + 1 - position))
+                    position += returned
+                self.assertEqual(position, len(body))
+                self.assertEqual(calls[-1][1], 0, "complete EOF must still be observed")
+                self.assertEqual(sum(bool(chunk) for chunk in chunks),
+                    1 if name == "single" else 2 if name == "multiple" else (len(body) + 12) // 13)
+                if name == "single":
+                    self.assertIs(raw, chunks[0], "the immutable original chunk should be reused")
+
+    def test_wrong_lengths_and_corrupted_late_chunk_never_admit_partial_input(self):
+        path, row, body = self.readable("compiler-wrong-length", b"WHOLE ORIGINAL INPUT\n")
+        for difference in (-1, 1):
+            with self.subTest(difference=difference), \
+                    self.assertRaisesRegex(ValueError, "compiler input changed while read"):
+                self.compiler["read_bound"](path, {**row, "bytes": len(body) + difference})
+        path, row, body = self.readable("compiler-corrupt-late", b"A" * (1 << 20) + b"ORIGINAL TAIL")
+        original_read, chunks, altered = os.read, [], []
+        def read(descriptor, count):
+            part = original_read(descriptor, count)
+            chunks.append(len(part))
+            if part and len(chunks) == 2:
+                altered.append(True)
+                return bytes([part[0] ^ 1]) + part[1:]
+            return part
+        with mock.patch.object(os, "read", side_effect=read), \
+                self.assertRaisesRegex(ValueError, "compiler input changed while read"):
+            self.compiler["read_bound"](path, row)
+        self.assertEqual(altered, [True])
+        self.assertEqual(chunks, [1 << 20, len(body) - (1 << 20), 0])
+        self.assertEqual(path.read_bytes(), body, "the actual original file remains unchanged")
+
+    def test_second_read_error_propagates_once_and_closes_its_original_descriptor(self):
+        path, row, _ = self.readable("compiler-read-error", b"A" * (1 << 20) + b"UNREAD ORIGINAL TAIL")
+        original_read, original_open, original_close = os.read, os.open, os.close
+        sentinel = OSError(5, "SECOND_COMPILER_READ_REFUSED")
+        opened, closed, attempts = [], [], []
+        def open_file(name, *args, **kwargs):
+            descriptor = original_open(name, *args, **kwargs)
+            opened.append(descriptor)
+            return descriptor
+        def read(descriptor, count):
+            attempts.append((descriptor, count))
+            if len(attempts) == 2:
+                raise sentinel
+            return original_read(descriptor, count)
+        def close(descriptor):
+            closed.append(descriptor)
+            return original_close(descriptor)
+        with mock.patch.object(os, "open", side_effect=open_file), \
+                mock.patch.object(os, "read", side_effect=read), \
+                mock.patch.object(os, "close", side_effect=close), \
+                self.assertRaises(OSError) as caught:
+            self.compiler["read_bound"](path, row)
+        self.assertIs(caught.exception, sentinel)
+        self.assertEqual(len(opened), 1)
+        self.assertEqual(closed, opened)
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual({descriptor for descriptor, _ in attempts}, set(opened))
+        with self.assertRaises(OSError):
+            os.fstat(opened[0])
+
+    def test_next_read_rechecks_changed_bytes_and_a_live_ancestor_alias(self):
+        path, row, body = self.readable("compiler-next-read")
+        self.assertEqual(self.compiler["read_bound"](path, row), body)
+        path.chmod(0o600)
+        path.write_bytes(b"X" * len(body))
+        path.chmod(0o444)
+        with self.assertRaisesRegex(ValueError, "protected bound file"):
+            self.compiler["read_bound"](path, row)
+        parent = self.root / "compiler-live-parent"
+        parent.mkdir()
+        child = parent / "input"
+        child.write_bytes(b"INERT LIVE ANCESTOR\n")
+        child.chmod(0o444)
+        child_row = {"kind": "file", "identity": prepare.identity(child.stat(follow_symlinks=False)),
+                     "bytes": child.stat().st_size, "sha256": hashlib.sha256(child.read_bytes()).hexdigest()}
+        self.assertEqual(self.compiler["read_bound"](child, child_row), b"INERT LIVE ANCESTOR\n")
+        moved = self.root / "compiler-moved-parent"
+        parent.rename(moved)
+        parent.symlink_to(moved, target_is_directory=True)
+        with mock.patch.object(os, "open", wraps=os.open) as opened, \
+                self.assertRaisesRegex(ValueError, "compiler input path is not canonical"):
+            self.compiler["read_bound"](child, child_row)
+        opened.assert_not_called()
+        self.assertEqual((moved / "input").read_bytes(), b"INERT LIVE ANCESTOR\n")
+
+
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)

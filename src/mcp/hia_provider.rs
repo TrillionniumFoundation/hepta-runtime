@@ -171,6 +171,8 @@ pub enum SelfhostModuleProfile {
 	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 	#[serde(rename = "installed-module-m3-native-core-object-v1")]
 	InstalledM3NativeCoreObjectV1,
+	#[serde(rename = "installed-module-m3-word64-workspace-elf-v1")]
+	InstalledM3Word64WorkspaceElfV1,
 }
 
 impl SelfhostModuleProfile {
@@ -187,6 +189,7 @@ impl SelfhostModuleProfile {
 				"module-built-classic-v9-generational-native-core-object-development-v1"
 			}
 			Self::InstalledM3NativeCoreObjectV1 => "installed-module-m3-native-core-object-v1",
+			Self::InstalledM3Word64WorkspaceElfV1 => "installed-module-m3-word64-workspace-elf-v1",
 		}
 	}
 }
@@ -732,7 +735,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		(
 			Some(
 				SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1
+				| SelfhostModuleProfile::InstalledM3Word64WorkspaceElfV1,
 			),
 			None,
 		) if !external => Ok(None),
@@ -1716,6 +1720,15 @@ fn validate_result_bindings_with_contract(
 	} else if result.get("hosted_scalar_object_owner_profile").is_some() {
 		bail!("HIA result introduced a native ARM owner marker outside emission or verification");
 	}
+	let word64_verification = tool == "hia_verify"
+		&& profile.selfhost_module_profile
+			== Some(SelfhostModuleProfile::InstalledM3Word64WorkspaceElfV1);
+	if word64_verification
+		&& (result["target_triple"] != "x86_64-unknown-linux-gnu"
+			|| result["object_format"] != "elf")
+	{
+		bail!("HIA word64 Core verification changed its explicit borrowed-entry target");
+	}
 	if matches!(tool, "hia_emit" | "hia_verify") {
 		if let Some(proof) = profile.hosted_scalar_object_proof_profile {
 			let target = profile
@@ -1732,6 +1745,7 @@ fn validate_result_bindings_with_contract(
 				&& profile.hosted_scalar_object_owner_profile.is_none()
 				&& profile.typed_scalar_workspace_profile.is_none()
 				&& profile.complete_pipeline_source_profile.is_none()
+				&& !word64_verification
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -1808,7 +1822,11 @@ fn validate_result_bindings_with_contract(
 	}
 	if tool == "hia_emit" {
 		let selfhost = profile.selfhost_compiler_manifest.is_some();
-		let expected = if profile.complete_pipeline_source_profile.is_some() {
+		let word64 = profile.selfhost_module_profile
+			== Some(SelfhostModuleProfile::InstalledM3Word64WorkspaceElfV1);
+		let expected = if word64 {
+			"hia-native-installed-m3-word64-workspace"
+		} else if profile.complete_pipeline_source_profile.is_some() {
 			"hia-native-complete-pipeline-source"
 		} else if profile.typed_scalar_workspace_profile.is_some() {
 			"hia-native-typed-modules"
@@ -1823,6 +1841,7 @@ fn validate_result_bindings_with_contract(
 			bail!("HIA emission changed the administrator-selected producer");
 		}
 		if profile.selfhost_module_profile.is_some()
+			&& !word64
 			&& [
 				"linker_used",
 				"native_execution_observed",
@@ -1875,13 +1894,28 @@ fn validate_result_bindings_with_contract(
 		{
 			bail!("HIA Typed workspace emission differs from its canonical unexecuted ELF scope");
 		}
+		if word64
+			&& (arguments["output_kind"] != "executable"
+				|| arguments["codegen"]["kind"] != "canonical"
+				|| arguments["verification_receipts"]
+					.as_array()
+					.is_none_or(|items| items.is_empty())
+				|| result["linker_used"] != true
+				|| result["native_execution_observed"] != false
+				|| result["adopted"] != false
+				|| result["llvm_codegen_used"] != false
+				|| result["external_assembler_used"] != false)
+		{
+			bail!("HIA installed word64 emission differs from its canonical unexecuted ELF scope");
+		}
 		if profile.typed_scalar_workspace_profile.is_none()
+			&& !word64
 			&& arguments["output_kind"] == "executable"
 		{
 			bail!("HIA executable delivery requires the explicit Typed workspace producer");
 		}
 		let delivery = profile.selfhost_delivery_profile.as_deref();
-		if selfhost {
+		if selfhost && !word64 {
 			let kind = if delivery.is_some() {
 				"shared"
 			} else {
@@ -1944,7 +1978,9 @@ fn validate_result_bindings_with_contract(
 		if profile.hosted_scalar_object_profile.is_some() && !hosted_core && !hosted_native_proof {
 			bail!("HIA hosted scalar verification differs from its explicit Core or supplied-object proof scope");
 		}
-		if profile.typed_scalar_workspace_profile.is_some()
+		if (profile.typed_scalar_workspace_profile.is_some()
+			|| profile.selfhost_module_profile
+				== Some(SelfhostModuleProfile::InstalledM3Word64WorkspaceElfV1))
 			&& (arguments["subject"] != json!({"kind":"core"})
 				|| claims.len() != 1
 				|| claims[0] != "core_admission"
@@ -2005,7 +2041,9 @@ fn validate_result_bindings_with_contract(
 					"HIA complete pipeline source admission changed its Core-only checker method"
 				);
 			}
-			if profile.typed_scalar_workspace_profile.is_some()
+			if (profile.typed_scalar_workspace_profile.is_some()
+				|| profile.selfhost_module_profile
+					== Some(SelfhostModuleProfile::InstalledM3Word64WorkspaceElfV1))
 				&& (check["claim"] != "core_admission"
 					|| check["checker"]["method"] != "core_admission")
 			{
@@ -2154,8 +2192,11 @@ fn validate_result_bindings_with_contract(
 	if tool == "hia_candidate" {
 		let workspace_import = arguments["change"]["kind"] == "import"
 			&& arguments["change"]["format"] == "core-workspace-json.v1";
-		if profile.typed_scalar_workspace_profile.is_some() != workspace_import {
-			bail!("HIA candidate changed the administrator-selected Typed workspace import scope");
+		let workspace_selected = profile.typed_scalar_workspace_profile.is_some()
+			|| profile.selfhost_module_profile
+				== Some(SelfhostModuleProfile::InstalledM3Word64WorkspaceElfV1);
+		if workspace_selected != workspace_import {
+			bail!("HIA candidate changed the administrator-selected workspace import scope");
 		}
 		let base = if arguments["change"]["kind"] == "patch" {
 			&arguments["change"]["base_program"]

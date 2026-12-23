@@ -632,6 +632,17 @@ class _AdjacentPrefixCopy:
             "unobserved_submissions": 0, "all_threads_joined": None, "join_interrupted": False, "last_pair": [],
             "error": None, "worker_startup_complete": False, "serial_partial_effect_order_preserved": False,
             "hard_deadline_join_guaranteed": False, "qualification_granted": False}
+        self.state["operation_timing"] = {
+            "schema": "hepta.runtime.adjacent-copy-operation-observation.v1",
+            "wall_clock": "time.monotonic_ns", "worker_cpu_clock": "time.thread_time_ns",
+            "completed_intervals_only": True, "overlapping_worker_wall_sums": True,
+            "incomplete_intervals_are_not_inferred": True, "qualification_granted": False,
+            "queue_delay": {"samples": 0, "wall_ns": 0},
+            "complete_read_result_leaves": 0, "complete_read_result_bytes": 0,
+            "completed_copy_bytes": 0, "missing_complete_read_results": 0,
+            "partial_leaf_io_bytes_are_not_inferred": True,
+            "operations": {name: {"samples": 0, "wall_ns": 0, "worker_cpu_ns": 0}
+                for name in ("open", "read_copy", "chmod", "utime", "mtime_fstat", "close")}}
         deadline._adjacent_prefix_copy_state = self.state
         self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="hia-prefix-adjacent-copy")
         try:
@@ -711,7 +722,8 @@ class _AdjacentPrefixCopy:
                    "output_opened": False, "output_close_observed": None,
                    "mode_applied": False, "timestamp_applied": False,
                    "timestamp_verified": False, "complete": False, "row": None,
-                   "errors": [], "settled": self.threading.Event()}
+                   "errors": [], "settled": self.threading.Event(),
+                   "timing": {"queued_wall_ns": time.monotonic_ns(), "points": []}}
             self.pending.append(job)
             self.state["submission_attempts"] += 1
             self.state["maximum_pending_observed"] = max(
@@ -724,6 +736,43 @@ class _AdjacentPrefixCopy:
                 job["submit_error"] = exc
                 self.remember(exc)
                 raise
+
+    def mark_operation(self, job, name):
+        # Called only after the real effect/observation flag has been recorded.
+        # Both clocks are diagnostics, never deadline or admission inputs.
+        job["timing"]["points"].append({"name": name, "wall_ns": time.monotonic_ns(),
+                                       "worker_cpu_ns": time.thread_time_ns()})
+
+    def retained_timing(self, job):
+        # drain() reaches this only after the original Future/settled protocol.
+        # Keep at most the current pair plus fixed aggregates, not one row/file.
+        original = job["timing"]
+        points = [dict(point) for point in original["points"]]
+        aggregate = self.state["operation_timing"]
+        row = job["row"]
+        if type(row) is dict and type(row.get("bytes")) is int and row["bytes"] >= 0:
+            aggregate["complete_read_result_leaves"] += 1
+            aggregate["complete_read_result_bytes"] += row["bytes"]
+            if job["complete"] is True:
+                aggregate["completed_copy_bytes"] += row["bytes"]
+        else:
+            aggregate["missing_complete_read_results"] += 1
+        if points and points[0]["name"] == "start":
+            queue = aggregate["queue_delay"]
+            queue["samples"] += 1
+            queue["wall_ns"] += points[0]["wall_ns"] - original["queued_wall_ns"]
+        predecessors = {"open": "start", "read_copy": "open", "chmod": "read_copy",
+                        "utime": "chmod", "mtime_fstat": "utime", "close": "mtime_fstat"}
+        for first, last in zip(points, points[1:]):
+            if predecessors.get(last["name"]) != first["name"]:
+                # A failed operation can jump to cleanup. Its unresolved time
+                # must not be assigned to the close or a completed effect.
+                continue
+            row = aggregate["operations"][last["name"]]
+            row["samples"] += 1
+            row["wall_ns"] += last["wall_ns"] - first["wall_ns"]
+            row["worker_cpu_ns"] += last["worker_cpu_ns"] - first["worker_cpu_ns"]
+        return {"queued_wall_ns": original["queued_wall_ns"], "points": points}
 
     def run_leaf(self, job):
         try:
@@ -743,18 +792,24 @@ class _AdjacentPrefixCopy:
         try:
             require(not self.threading.current_thread().daemon,
                     "adjacent copy cannot use a daemon worker")
+            self.mark_operation(job, "start")
             output = os.open(job["name"], os.O_WRONLY | os.O_CREAT | os.O_EXCL
                              | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=job["target"])
             job["output_opened"] = True
+            self.mark_operation(job, "open")
             row = read_regular(job["parent"], job["name"], job["observed"], self.deadline, output)
             job["row"] = row
+            self.mark_operation(job, "read_copy")
             os.fchmod(output, 0o555 if job["observed"].st_mode & 0o111 else 0o444)
             job["mode_applied"] = True
+            self.mark_operation(job, "chmod")
             os.utime(output, ns=(job["observed"].st_atime_ns, job["observed"].st_mtime_ns))
             job["timestamp_applied"] = True
+            self.mark_operation(job, "utime")
             require(os.fstat(output).st_mtime_ns == job["observed"].st_mtime_ns,
                     "private prefix modification time differs")
             job["timestamp_verified"] = True
+            self.mark_operation(job, "mtime_fstat")
         except BaseException as exc:
             job["errors"].append(exc)
             self.remember(exc)
@@ -764,6 +819,8 @@ class _AdjacentPrefixCopy:
                 if output is not None:
                     os.close(output)
                     job["output_close_observed"] = True
+                    if not job["errors"]:
+                        self.mark_operation(job, "close")
             except BaseException as exc:
                 job["errors"].append(exc)
                 self.remember(exc)
@@ -843,7 +900,7 @@ class _AdjacentPrefixCopy:
                     "output_opened": job["output_opened"], "output_close_observed": job["output_close_observed"],
                     "mode_applied": job["mode_applied"], "timestamp_applied": job["timestamp_applied"],
                     "timestamp_verified": job["timestamp_verified"], "completed": complete,
-                    "read_result": job["row"],
+                    "read_result": job["row"], "operation_timing": self.retained_timing(job),
                     "submit_error": None if job["submit_error"] is None else {
                         "type": type(job["submit_error"]).__name__, "message": str(job["submit_error"])},
                     "errors": [{"type": type(exc).__name__, "message": str(exc)} for exc in job["errors"]]})
@@ -1404,13 +1461,22 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None,
                     and identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)) == row["identity"],
                     "borrowed cache file path or descriptor changed")
             os.lseek(fd, 0, os.SEEK_SET)
-        raw = bytearray()
+        # Keep the first immutable read result without copying it into a
+        # bytearray. A later chunk uses the original growable buffer; mutable
+        # read substitutes are copied immediately. Every read, EOF/extra-byte
+        # probe, deadline and complete-body/identity check remains in place.
+        raw = b""
         while len(raw) <= row["bytes"]:
             deadline.remaining()
             part = os.read(fd, min(1 << 20, row["bytes"] + 1 - len(raw)))
             if not part:
                 break
-            raw.extend(part)
+            if not raw and type(part) is bytes:
+                raw = part
+            else:
+                if type(raw) is bytes:
+                    raw = bytearray(raw)
+                raw.extend(part)
         require(len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"]
                 and identity(os.fstat(fd)) == row["identity"]
                 == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
@@ -1497,8 +1563,8 @@ def timestamp_cache_plan(prefix, old, new, deadline):
 # source buffers. It never imports or executes a selected source module. Outputs
 # are create-only evidence files; no private cache is writable in this child.
 CACHE_COMPILER = r'''
-import hashlib, importlib._bootstrap_external, importlib.util, json, os, stat, sys
-from pathlib import Path
+import errno, hashlib, importlib._bootstrap_external, importlib.util, json, os, stat, sys
+from pathlib import Path, PosixPath
 FIELDS = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
           "st_size", "st_mtime_ns", "st_ctime_ns")
 def require(ok, message):
@@ -1508,8 +1574,31 @@ def identity(value):
     return {key: getattr(value, key) for key in FIELDS}
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+def canonical_input_path(path):
+    """Repeat live strict lstat observations for ordinary CPython 3.14 paths.
+
+    No result is cached. A first OSError propagates without a second attempt.
+    Links and unsupported path forms use the original complete resolver; those
+    fallbacks may observe their prefix again.
+    """
+    if (sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 14)
+            and type(path) is PosixPath):
+        parts = path.parts
+        if len(parts) > 1 and parts[0] == "/" and ".." not in parts:
+            current = ""
+            lstat = os.lstat
+            for index, part in enumerate(parts[1:], 1):
+                current += "/" + part
+                mode = lstat(current).st_mode
+                if stat.S_ISLNK(mode):
+                    break
+                if index < len(parts) - 1 and not stat.S_ISDIR(mode):
+                    raise OSError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), current)
+            else:
+                return True
+    return path.resolve(strict=True) == path
 def read_bound(path, expected, *, with_timestamp=False):
-    require(path.is_absolute() and path.resolve(strict=True) == path,
+    require(path.is_absolute() and canonical_input_path(path),
             "compiler input path is not canonical")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     try:
@@ -1519,12 +1608,17 @@ def read_bound(path, expected, *, with_timestamp=False):
                 and stat.S_IMODE(before.st_mode) in (0o444, 0o555)
                 and type(expected["bytes"]) is int and 0 <= expected["bytes"] <= 16 << 20,
                 "compiler input is not its protected bound file")
-        raw = bytearray()
+        raw = b""
         while len(raw) <= expected["bytes"]:
             part = os.read(fd, min(1 << 20, expected["bytes"] + 1 - len(raw)))
             if not part:
                 break
-            raw.extend(part)
+            if not raw and type(part) is bytes:
+                raw = part
+            else:
+                if type(raw) is bytes:
+                    raw = bytearray(raw)
+                raw.extend(part)
         require(len(raw) == expected["bytes"] and hashlib.sha256(raw).hexdigest() == expected["sha256"]
                 and identity(os.fstat(fd)) == expected["identity"] == identity(path.stat(follow_symlinks=False)),
                 "compiler input changed while read")

@@ -170,6 +170,7 @@ jobs:
           python -I -B tests/test_hia_installed_object_compiler.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-m3/old-object-controls.log"
           python -I -B tests/test_hia_installed_m3_compiler.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-m3/new-installed-controls.log"
           python -I -B tests/test_hia_installed_m3_qualification.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-m3/new-qualification-controls.log"
+          python -I -B tests/test_hia_installed_word64_qualification.py -v 2>&1 | tee "$RUNNER_TEMP/hia-installed-m3/word64-source-controls.log"
           (
             cd hia-source
             python -I -B tools/run_hia_unittest_gate.py \
@@ -588,6 +589,30 @@ jobs:
             --output "$RUNNER_TEMP/hia-installed-m3/installed-m3-mcp" \
             2>&1 | tee "$RUNNER_TEMP/hia-installed-m3/installed-m3-mcp.log"
 
+      - name: Qualify the independent installed word64 workspace ELF profile through original MCP
+        id: installed_word64_mcp
+        if: ${{ !cancelled() && steps.installed_environment.outcome == 'success' }}
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          CORE_SHA256: ${{ steps.generation_core_manifest.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B deploy/qualify_hia_installed_word64_mcp.py qualify \
+            --profile installed-module-m3-word64-workspace-elf-v1 \
+            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime-source "$GITHUB_WORKSPACE" --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
+            --hepta "$GITHUB_WORKSPACE/hia-source" \
+            --cold-report "$RUNNER_TEMP/hia-installed-m3/cold.json" \
+            --module-manifest "$RUNNER_TEMP/hia-installed-m3/generation-core-build/installation-files/module-generation-core-manifest.json" \
+            --module-manifest-sha256 "$CORE_SHA256" \
+            --module-worker-root "$RUNNER_TEMP/hia-installed-m3/generation-core-worker" \
+            --helper-manifests "$RUNNER_TEMP/hia-installed-m3/installed-environment/helper-manifests.json" \
+            --installed-root "$RUNNER_TEMP/hia-installed-m3/installed-environment/wheel-installation/installed" \
+            --installation-report "$RUNNER_TEMP/hia-installed-m3/installed-environment/wheel-installation/wheel-installation.json" \
+            --environment-profile github-disposable-ssh-v1 --allow-disposable-sshd \
+            --output "$RUNNER_TEMP/hia-installed-m3/installed-word64-mcp" \
+            2>&1 | tee "$RUNNER_TEMP/hia-installed-m3/installed-word64-mcp.log"
+
       - name: Preserve this profile outcome without extending the old four-profile union
         if: always()
         env:
@@ -612,6 +637,35 @@ jobs:
                    "qualification_inherited": False, "original_four_profiles_replaced": False,
                    "steps": json.loads(os.environ["HIA_CI_STEPS_JSON"])}
           path = Path(os.environ["RUNNER_TEMP"]) / "hia-installed-m3/stage-outcomes.json"
+          path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
+          raise SystemExit(1)
+          CODE
+          fi
+
+      - name: Preserve independent word64 outcome without transferring earlier qualifications
+        if: always()
+        env:
+          HIA_CI_STEPS_JSON: ${{ toJSON(steps) }}
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEPTA_SOURCE_SHA: ${{ steps.pair.outputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-installed-m3"
+          if test -f deploy/qualify_hia_installed_word64_mcp.py; then
+            python3 -I -B deploy/qualify_hia_installed_word64_mcp.py outcomes \
+              --mcp-report "$RUNNER_TEMP/hia-installed-m3/installed-word64-mcp/report.json" \
+              --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
+              --output "$RUNNER_TEMP/hia-installed-m3/stage-outcomes-word64.json"
+          else
+            python3 -I -B - <<'CODE'
+          import json, os
+          from pathlib import Path
+          value = {"status": "HOLD", "installed_word64_MCP_qualified": False,
+                   "profile": "installed-module-m3-word64-workspace-elf-v1",
+                   "reason": "Runtime checkout did not provide the separate installed word64 consumer",
+                   "qualification_inherited": False, "original_four_profiles_replaced": False,
+                   "steps": json.loads(os.environ["HIA_CI_STEPS_JSON"])}
+          path = Path(os.environ["RUNNER_TEMP"]) / "hia-installed-m3/stage-outcomes-word64.json"
           path.write_text(json.dumps(value, indent=2, sort_keys=True) + "\n")
           raise SystemExit(1)
           CODE

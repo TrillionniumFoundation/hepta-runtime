@@ -561,7 +561,8 @@ class InstalledWorkflowSourceControls(unittest.TestCase):
         self.assertEqual(adapter.STAGES[-1], "generation_core_mcp")
         _, current = self.workflow("hia-installed-m3.yml")
         self.assertEqual(set(current), set(adapter.STAGES[:-1]) | {
-            "python_prefix", "installed_source_controls", "installed_environment", "installed_m3_mcp"})
+            "python_prefix", "installed_source_controls", "installed_environment", "installed_m3_mcp",
+            "installed_word64_mcp"})
 
     def workflow(self, name):
         raw = (ROOT / ".github/workflows" / name).read_text()

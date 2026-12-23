@@ -639,6 +639,63 @@ class ExplicitCurrentSourceControls(unittest.TestCase):
             with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "explicit reviewed"):
                 route.selected_source_profile(name)
 
+    def actual_runtime_authority_rows(self):
+        rows = {}
+        for path, expected in route.PINS["runtime"].items():
+            raw = route.ordinary(route.ROOT / path)
+            observed = route.digest(raw)
+            self.assertEqual(observed, expected, path)
+            rows[path] = {"sha256": observed, "size": len(raw),
+                          "actual_complete_source_bytes": True}
+        self.assertEqual(len(rows), 4)
+        return rows
+
+    def test_both_profiles_bind_all_actual_complete_runtime_authorities(self):
+        rows = self.actual_runtime_authority_rows()
+        for profile in route.SOURCE_PROFILES:
+            selection = route.selected_source_profile(profile)
+            snapshots = self.snapshots(profile)
+            snapshots[0][1].update(deepcopy(rows))
+            with self.subTest(profile=profile), \
+                    patch.object(route, "source_snapshot", side_effect=snapshots) as snapshot:
+                result, observed = route.source_pair(self.runtime, self.hepta, "a" * 40,
+                                                     source_profile=profile)
+            self.assertEqual(snapshot.call_args_list[0].args, (self.runtime, "a" * 40))
+            self.assertEqual(snapshot.call_args_list[1].args, (self.hepta, selection["hepta_source"]))
+            self.assertEqual(result["sources"]["hepta"]["commit"], selection["hepta_source"])
+            for path, actual in rows.items():
+                self.assertEqual(observed["runtime"][path], actual)
+                self.assertEqual(observed["runtime"][path]["sha256"], route.PINS["runtime"][path])
+
+    def test_old_runtime_exporter_digest_refuses_for_both_profiles(self):
+        rows = self.actual_runtime_authority_rows()
+        old = "b1318b1fb0f26c16d7c88b38715b9f27ef6bc0680f88f8e073c4e4aa860712e9"
+        self.assertNotEqual(old, rows[route.EXPORTER]["sha256"])
+        for profile in route.SOURCE_PROFILES:
+            snapshots = self.snapshots(profile)
+            snapshots[0][1].update(deepcopy(rows))
+            snapshots[0][1][route.EXPORTER]["sha256"] = old
+            with self.subTest(profile=profile), \
+                    patch.object(route, "source_snapshot", side_effect=snapshots), \
+                    patch.object(route, "ordinary") as reader:
+                with self.assertRaisesRegex(RuntimeError, "contract source changed: runtime"):
+                    route.source_pair(self.runtime, self.hepta, "a" * 40, source_profile=profile)
+                reader.assert_not_called()
+
+    def test_changed_runtime_authority_refuses_for_both_profiles(self):
+        rows = self.actual_runtime_authority_rows()
+        for profile in route.SOURCE_PROFILES:
+            for path in rows:
+                snapshots = self.snapshots(profile)
+                snapshots[0][1].update(deepcopy(rows))
+                snapshots[0][1][path]["sha256"] = "0" * 64
+                with self.subTest(profile=profile, path=path), \
+                        patch.object(route, "source_snapshot", side_effect=snapshots), \
+                        patch.object(route, "ordinary") as reader:
+                    with self.assertRaisesRegex(RuntimeError, "contract source changed: runtime"):
+                        route.source_pair(self.runtime, self.hepta, "a" * 40, source_profile=profile)
+                    reader.assert_not_called()
+
     def test_actual_tracked_pair_bytes_are_joined_to_git_blob_and_catalog(self):
         result = self.admit()
         self.assertEqual(result["path"], route.CURRENT_SOURCE_PAIR)

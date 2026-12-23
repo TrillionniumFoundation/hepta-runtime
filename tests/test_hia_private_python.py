@@ -2171,6 +2171,210 @@ class CanonicalDirectoryControls(PrefixFixture, unittest.TestCase):
             self.assertEqual(actual[2:], (prepare.errno.ENOTDIR, str(path.parent)))
 
 
+class AdjacentCopyTimingControls(PrefixFixture, unittest.TestCase):
+    """Real tiny copies and bounded failure controls; timings grant no admission."""
+
+    def flat_timing(self, label, names=("a", "b")):
+        source, target = self.root / (label + "-source"), self.root / (label + "-private")
+        source.mkdir()
+        bodies = {}
+        for name in names:
+            bodies[name] = ("INERT TIMING ORIGINAL " + name + "\n").encode()
+            (source / name).write_bytes(bodies[name])
+        return source, target, bodies
+
+    def no_timing_workers(self):
+        import threading
+        self.assertEqual([thread.name for thread in threading.enumerate()
+                          if thread.name.startswith("hia-prefix-adjacent-copy")], [])
+
+    def test_completed_copy_keeps_bounded_points_exact_bytes_and_separate_overlap_sums(self):
+        source, target, bodies = self.flat_timing("timed", ("a", "b", "c", "d"))
+        deadline, jobs = prepare.Deadline(), []
+        original_submit = prepare._AdjacentPrefixCopy.submit
+        def submit(scope, *args, **kwargs):
+            result = original_submit(scope, *args, **kwargs)
+            jobs.append(scope.pending[-1])
+            return result
+        with mock.patch.object(prepare._AdjacentPrefixCopy, "submit", submit):
+            old, new = prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        prepare.compare_copy(old, new)
+        state = deadline._adjacent_prefix_copy_state
+        timing = state["operation_timing"]
+        self.assertEqual(state["maximum_pending_observed"], 2)
+        self.assertEqual(state["completed_leaves"], 4)
+        self.assertEqual(len(state["last_pair"]), 2)
+        self.assertEqual(timing["queue_delay"]["samples"], 4)
+        self.assertEqual(timing["complete_read_result_leaves"], 4)
+        self.assertEqual(timing["complete_read_result_bytes"], sum(map(len, bodies.values())))
+        self.assertEqual(timing["completed_copy_bytes"], sum(map(len, bodies.values())))
+        self.assertEqual(timing["missing_complete_read_results"], 0)
+        self.assertTrue(timing["overlapping_worker_wall_sums"])
+        self.assertTrue(timing["incomplete_intervals_are_not_inferred"])
+        self.assertTrue(timing["partial_leaf_io_bytes_are_not_inferred"])
+        self.assertFalse(timing["qualification_granted"])
+        names = ["start", "open", "read_copy", "chmod", "utime", "mtime_fstat", "close"]
+        self.assertEqual(set(timing["operations"]), set(names[1:]))
+        for value in timing["operations"].values():
+            self.assertEqual(value["samples"], 4)
+            self.assertIs(type(value["wall_ns"]), int)
+            self.assertIs(type(value["worker_cpu_ns"]), int)
+            self.assertGreaterEqual(value["wall_ns"], 0)
+            self.assertGreaterEqual(value["worker_cpu_ns"], 0)
+        for leaf in state["last_pair"]:
+            points = leaf["operation_timing"]["points"]
+            self.assertEqual([point["name"] for point in points], names)
+            self.assertTrue(all(later["wall_ns"] >= earlier["wall_ns"]
+                                for earlier, later in zip(points, points[1:])))
+            self.assertTrue(leaf["completed"])
+        jobs[-1]["timing"]["points"][0]["name"] = "MUTATED TEST JOB"
+        self.assertEqual(state["last_pair"][-1]["operation_timing"]["points"][0]["name"], "start")
+        self.assertTrue(state["all_threads_joined"])
+        self.no_timing_workers()
+
+    def test_diagnostics_add_no_filesystem_observation_io_or_deadline_calls(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        operations = ("open", "read", "write", "fchmod", "utime", "fstat", "stat",
+                      "lstat", "fsync", "close", "listdir", "mkdir", "symlink", "readlink")
+        results = []
+        original_mark = prepare._AdjacentPrefixCopy.mark_operation
+        for enabled in (False, True):
+            source, target, _ = self.flat_timing("effects-" + str(enabled))
+            deadline, lock = prepare.Deadline(), threading.Lock()
+            counts = {name: 0 for name in operations}
+            originals = {name: getattr(os, name) for name in operations}
+            def wrapped(name):
+                def call(*args, **kwargs):
+                    with lock:
+                        counts[name] += 1
+                    return originals[name](*args, **kwargs)
+                return call
+            from contextlib import ExitStack
+            with ExitStack() as stack:
+                for name in operations:
+                    stack.enter_context(mock.patch.object(os, name, side_effect=wrapped(name)))
+                stack.enter_context(mock.patch.object(prepare._AdjacentPrefixCopy, "mark_operation",
+                    original_mark if enabled else lambda *args: None))
+                remaining = stack.enter_context(mock.patch.object(deadline, "remaining", wraps=deadline.remaining))
+                prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+                results.append((dict(counts), remaining.call_count))
+            self.assertTrue(deadline._adjacent_prefix_copy_state["all_threads_joined"])
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(results[1][0]["read"], 12)
+        self.assertEqual(results[1][0]["write"], 2)
+        self.assertEqual(results[1][0]["fsync"], 0)
+        self.no_timing_workers()
+
+    def test_original_mode_failure_keeps_complete_read_bytes_but_unknown_failed_intervals(self):
+        source, target, bodies = self.flat_timing("failed-mode", ("a",))
+        deadline = prepare.Deadline()
+        original_chmod = os.fchmod
+        original_mark = prepare._AdjacentPrefixCopy.mark_operation
+        sentinel = PermissionError("ORIGINAL_TIMED_CHMOD_REFUSED")
+        def mark(scope, job, name):
+            if name == "close":
+                raise AssertionError("CLEANUP_CLOCK_MUST_NOT_MASK_ORIGINAL_FAILURE")
+            return original_mark(scope, job, name)
+        def chmod(descriptor, mode):
+            if stat.S_ISREG(os.fstat(descriptor).st_mode):
+                raise sentinel
+            return original_chmod(descriptor, mode)
+        with mock.patch.object(os, "fchmod", side_effect=chmod), \
+                mock.patch.object(prepare._AdjacentPrefixCopy, "mark_operation", mark), \
+                self.assertRaises(PermissionError) as caught:
+            prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        self.assertIs(caught.exception, sentinel)
+        state = deadline._adjacent_prefix_copy_state
+        timing = state["operation_timing"]
+        self.assertEqual(timing["complete_read_result_bytes"], len(bodies["a"]))
+        self.assertEqual(timing["completed_copy_bytes"], 0)
+        self.assertEqual(timing["operations"]["open"]["samples"], 1)
+        self.assertEqual(timing["operations"]["read_copy"]["samples"], 1)
+        for name in ("chmod", "utime", "mtime_fstat", "close"):
+            self.assertEqual(timing["operations"][name]["samples"], 0)
+        leaf = state["last_pair"][0]
+        self.assertEqual([row["name"] for row in leaf["operation_timing"]["points"]],
+                         ["start", "open", "read_copy"])
+        self.assertTrue(leaf["output_close_observed"])
+        self.assertFalse(leaf["completed"])
+        self.assertEqual((target / "a").read_bytes(), bodies["a"])
+        self.assertTrue(state["all_threads_joined"])
+        self.no_timing_workers()
+
+    def test_clock_observation_failures_still_close_effects_and_drain_original_tasks(self):
+        original_mark, original_open = prepare._AdjacentPrefixCopy.mark_operation, os.open
+        for failed_stage in ("open", "close"):
+            with self.subTest(stage=failed_stage):
+                source, target, bodies = self.flat_timing("clock-" + failed_stage, ("a",))
+                deadline, leaves = prepare.Deadline(), []
+                sentinel = OSError("TIMING_CLOCK_OBSERVATION_REFUSED_" + failed_stage)
+                def opened(name, *args, **kwargs):
+                    descriptor = original_open(name, *args, **kwargs)
+                    if name == "a":
+                        leaves.append(descriptor)
+                    return descriptor
+                def mark(scope, job, name):
+                    if name == failed_stage:
+                        raise sentinel
+                    return original_mark(scope, job, name)
+                with mock.patch.object(prepare._AdjacentPrefixCopy, "mark_operation", mark), \
+                        mock.patch.object(os, "open", side_effect=opened), \
+                        self.assertRaises(OSError) as caught:
+                    prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+                self.assertIs(caught.exception, sentinel)
+                state = deadline._adjacent_prefix_copy_state
+                leaf = state["last_pair"][0]
+                self.assertEqual(state["status"], "HOLD")
+                self.assertTrue(state["all_threads_joined"])
+                self.assertTrue(leaf["output_opened"])
+                self.assertTrue(leaf["output_close_observed"])
+                self.assertTrue(leaf["finish_observed"])
+                self.assertFalse(leaf["completed"])
+                self.assertEqual(leaf["errors"][0]["message"], str(sentinel))
+                self.assertEqual(state["operation_timing"]["completed_copy_bytes"], 0)
+                self.assertTrue(leaves)
+                for descriptor in leaves:
+                    with self.assertRaises(OSError):
+                        os.fstat(descriptor)
+                self.assertEqual((target / "a").read_bytes(), b"" if failed_stage == "open" else bodies["a"])
+                self.no_timing_workers()
+
+    def test_lost_submission_result_does_not_infer_a_worker_start_or_bytes(self):
+        from concurrent.futures import ThreadPoolExecutor
+        source, target, _ = self.flat_timing("timing-lost-submit", ("a",))
+        deadline = prepare.Deadline()
+        original_submit = ThreadPoolExecutor.submit
+        sentinel = RuntimeError("TIMED_SUBMIT_RETURN_LOST")
+        def submit(pool, function, *args, **kwargs):
+            future = original_submit(pool, function, *args, **kwargs)
+            if getattr(function, "__name__", None) == "run_leaf":
+                raise sentinel
+            return future
+        with mock.patch.object(ThreadPoolExecutor, "submit", submit), \
+                mock.patch.object(prepare, "read_regular", wraps=prepare.read_regular) as read, \
+                self.assertRaises(RuntimeError) as caught:
+            prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        self.assertIs(caught.exception, sentinel)
+        read.assert_not_called()
+        state = deadline._adjacent_prefix_copy_state
+        timing = state["operation_timing"]
+        self.assertTrue(state["all_threads_joined"])
+        self.assertEqual(timing["queue_delay"]["samples"], 0)
+        self.assertEqual(timing["complete_read_result_leaves"], 0)
+        self.assertEqual(timing["completed_copy_bytes"], 0)
+        self.assertEqual(timing["missing_complete_read_results"], 1)
+        self.assertTrue(all(row["samples"] == 0 for row in timing["operations"].values()))
+        leaf = state["last_pair"][0]
+        self.assertFalse(leaf["submission_returned"])
+        self.assertTrue(leaf["not_started_due_to_prior_failure"])
+        self.assertEqual(leaf["operation_timing"]["points"], [])
+        self.assertFalse((target / "a").exists())
+        self.no_timing_workers()
+
+
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)
