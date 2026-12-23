@@ -27,8 +27,8 @@ import prepare_hia_installed_m3_compiler as preparation
 
 PROFILE = "installed-module-m3-native-core-object-v1"
 SCHEMA = "hepta.runtime.installed-m3-native-core-mcp.v1"
-HEPTA_SOURCE = "2627fc7363d2bb2da1a1307b8bf2af4e25e4f192"
-HEPTA_TREE = "34f877e35868ea79160bf119c8e2a403e9de731e"
+HEPTA_SOURCE = "6529f1f8b326b28324d5dc81c07f7dd7f2641c60"
+HEPTA_TREE = "a688c83054eb266145a92c6f8e1bbd947703dd0d"
 WORKER_SECONDS = 120
 TRANSPORT_SECONDS = 180
 RESPONSE_SECONDS = 30

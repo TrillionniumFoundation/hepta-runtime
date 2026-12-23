@@ -432,7 +432,6 @@ fn installed_effect_refusals_remain_observable_without_authorizing_completed_eff
 	}
 }
 
-
 const INSTALLED_WORD64: &str = "installed-module-m3-word64-workspace-elf-v1";
 
 fn word64_config() -> RuntimeConfig {
@@ -449,12 +448,18 @@ fn word64_config() -> RuntimeConfig {
 fn installed_word64_profile_is_distinct_and_keeps_empty_worker_helper_scope() {
 	let profile = SelfhostModuleProfile::InstalledM3Word64WorkspaceElfV1;
 	assert_eq!(profile.as_str(), INSTALLED_WORD64);
-	assert_eq!(serde_json::to_value(profile).unwrap(), json!(INSTALLED_WORD64));
+	assert_eq!(
+		serde_json::to_value(profile).unwrap(),
+		json!(INSTALLED_WORD64)
+	);
 	assert_eq!(
 		serde_json::from_value::<SelfhostModuleProfile>(json!(INSTALLED_WORD64)).unwrap(),
 		profile
 	);
-	assert_ne!(profile, SelfhostModuleProfile::InstalledM3NativeCoreObjectV1);
+	assert_ne!(
+		profile,
+		SelfhostModuleProfile::InstalledM3NativeCoreObjectV1
+	);
 	let config = word64_config();
 	assert_eq!(
 		selected_native_helpers_sha256(config.hia_worker.as_ref().unwrap()).unwrap(),
@@ -489,7 +494,13 @@ fn installed_word64_cannot_promote_an_internal_or_external_helper_to_worker_auth
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn installed_word64_keeps_original_operator_and_wrapper_pin_admission() {
-	for field in ["isolated", "missing_pin", "bad_pin", "mutable_manifest", "execution"] {
+	for field in [
+		"isolated",
+		"missing_pin",
+		"bad_pin",
+		"mutable_manifest",
+		"execution",
+	] {
 		let mut config = word64_config();
 		let profile = config.hia_worker.as_mut().unwrap();
 		match field {
@@ -517,16 +528,28 @@ fn installed_word64_keeps_original_operator_and_wrapper_pin_admission() {
 fn installed_word64_original_worker_request_keeps_its_explicit_profile_and_no_helper_switch() {
 	let config = word64_config();
 	let arguments = artifact_request("word64 original request");
-	let selected =
-		prepare_request(&config, "hia_artifact", arguments.clone(), Path::new("/controller"))
-			.unwrap();
+	let selected = prepare_request(
+		&config,
+		"hia_artifact",
+		arguments.clone(),
+		Path::new("/controller"),
+	)
+	.unwrap();
 	assert!(selected
 		.params
 		.args
 		.windows(2)
 		.any(|pair| pair == ["--selfhost-module-profile", INSTALLED_WORD64]));
-	assert!(!selected.params.args.iter().any(|arg| arg.contains("native-helpers")));
-	assert!(!selected.params.env.keys().any(|name| name.starts_with("HEPTA_HIA_")));
+	assert!(!selected
+		.params
+		.args
+		.iter()
+		.any(|arg| arg.contains("native-helpers")));
+	assert!(!selected
+		.params
+		.env
+		.keys()
+		.any(|name| name.starts_with("HEPTA_HIA_")));
 	let old = prepare_request(
 		&installed_config(),
 		"hia_artifact",
@@ -550,8 +573,7 @@ fn word64_emission() -> (PreparedRequest, Value) {
 		json!({"kind":"canonical","lowering_profile":{"id":"lowering","sha256":"e".repeat(64)}});
 	let (initial, body) = emission_report(&config, "executable", canonical);
 	let mut arguments = initial.worker.arguments;
-	arguments["verification_receipts"] =
-		json!([{"id":"verified-core","sha256":"f".repeat(64)}]);
+	arguments["verification_receipts"] = json!([{"id":"verified-core","sha256":"f".repeat(64)}]);
 	let prepared =
 		prepare_request(&config, "hia_emit", arguments, Path::new("/controller")).unwrap();
 	let mut report = rejected_report(&prepared);
@@ -649,7 +671,10 @@ fn installed_word64_verification_is_hosted_core_only_and_has_no_helper_identity(
 	assert!(report.get("native_helpers_sha256").is_none());
 	for field in ["target_triple", "object_format"] {
 		let mut changed = report.clone();
-		changed["response"]["result"].as_object_mut().unwrap().remove(field);
+		changed["response"]["result"]
+			.as_object_mut()
+			.unwrap()
+			.remove(field);
 		assert!(validate_report(&prepared, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
 	}
 	for (field, value) in [
@@ -669,7 +694,11 @@ fn installed_word64_verification_is_hosted_core_only_and_has_no_helper_identity(
 		installed_config().hia_worker.as_ref().unwrap()
 	)
 	.is_err());
-	for claim in ["encoding_check", "lowering_refinement", "behavior_equivalence"] {
+	for claim in [
+		"encoding_check",
+		"lowering_refinement",
+		"behavior_equivalence",
+	] {
 		let mut arguments = prepared.worker.arguments.clone();
 		arguments["claims"] = json!([claim]);
 		assert!(validate_result_bindings(
@@ -694,7 +723,12 @@ fn installed_word64_verification_is_hosted_core_only_and_has_no_helper_identity(
 fn installed_word64_cannot_complete_effects_or_accept_public_selection() {
 	let config = word64_config();
 	let profile = config.hia_worker.as_ref().unwrap();
-	for tool in ["hia_evaluate", "hia_adopt", "hia_rollback", "hia_slot_status"] {
+	for tool in [
+		"hia_evaluate",
+		"hia_adopt",
+		"hia_rollback",
+		"hia_slot_status",
+	] {
 		assert!(validate_result_bindings(
 			tool,
 			&json!({}),

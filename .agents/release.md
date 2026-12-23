@@ -297,10 +297,11 @@ compatibility assessment.
 
 ## Explicit installed M3 successor and process observation
 
-The current source pair selects Hepta `c3332170cb8f40cb0a3199445de7fe3434d33c5a`
-and tree `cd25b60e9b46e7ab84f2499475dc68b89d70d5cc`. The source pair and unselected default Worker identities
-are recorded in `config/hia-source-pair.json`; the public HIA
-catalog remains twelve tools.
+The current Hepta source and unselected default Worker identities are read from
+`config/hia-source-pair.json`. The packager binds that exact source commit and
+its Git tree, and each qualification retains the Runtime commit containing the
+manifest. Read the public tool count and catalog identity from the same manifest;
+this guide does not carry a second source or tool-count authority.
 
 The separate `hia-installed-m3.yml` job builds the original cold, M0, M3 and
 Core lineage in the same job, prepares a fresh package, and admits only the

@@ -1610,7 +1610,240 @@ def _owned_wait_one(state):
     return True
 
 
-def _owned_cleanup(parent, running, *, cancel):
+def _owned_reap_adopted(parent, running, ledger, *, phase, deadline=None, cancel=None):
+    # A live child, including a foreign-UID child, remains subject to the
+    # original descendant/cleanup gates. Generic discovery never reaps.
+    require(phase in {"running", "cleanup"} and type(ledger) is dict,
+            "explicit adopted-child ledger required")
+    try:
+        require(_owned_equal(_owned_proc(os.getpid()), parent), "adopted owner birth changed")
+        for _ in range(OWNED_MAX_CHILDREN - 1):
+            if phase == "running" and cancel is not None and cancel["signal"] is not None:
+                return  # The original finally block still owns cancellation cleanup.
+            if deadline is not None:
+                require(time.monotonic_ns() < deadline,
+                        "adopted observation reached the original cleanup bound")
+            try:
+                observed = os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+            except ChildProcessError:
+                require(all(state.get("direct_wait_done") is True for state in running),
+                        "kernel ECHILD before all original direct waits")
+                return
+            if observed is None:
+                return  # No waitable child is not an empty-descendant claim.
+            terminal = {name: getattr(observed, name)
+                        for name in ("si_pid", "si_uid", "si_signo", "si_code", "si_status")}
+            pid = terminal["si_pid"]
+            _owned_kernel_returncode(terminal, pid)
+            direct = [state for state in running
+                      if state["popen"].pid == pid and state.get("direct_wait_done") is not True]
+            require(len(direct) <= 1, "ambiguous direct-child owner")
+            if direct:
+                require(_owned_wait_one(direct[0]) and direct[0].get("direct_wait_done") is True,
+                        "original Popen terminal could not be retained and waited")
+                continue
+            require(len(ledger["records"]) < OWNED_MAX_CHILDREN - 1,
+                    "adopted original inventory exceeds the existing observation bound")
+            row = {"sequence": len(ledger["records"]), "phase": phase, "process": None,
+                "proc_owner_uid": None, "kernel_real_uid": terminal["si_uid"],
+                "discovery_terminal": terminal, "pidfd_terminal": None, "reaped_terminal": None,
+                "returncode": None, "pidfd_bound": False, "direct_popen_child": False,
+                "observed_monotonic_ns": time.monotonic_ns(), "reaped_monotonic_ns": None,
+                "error": None}
+            ledger["records"].append(row)
+            descriptor = None
+            try:
+                descriptor = os.pidfd_open(pid)
+                process = _owned_proc(pid)
+                row["process"] = process
+                row["proc_owner_uid"] = process["uid"]
+                require(process["ppid"] == parent["pid"],
+                        "terminal is not an adopted direct child")
+                require(not any(state.get("process") is not None
+                    and state["process"]["pid"] == pid
+                    and state["process"]["start_ticks"] == process["start_ticks"]
+                    for state in running), "adopted reaper cannot consume a Popen child's status")
+                bound = os.waitid(os.P_PIDFD, descriptor, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+                require(bound is not None, "pidfd lacks its original kernel terminal")
+                row["pidfd_terminal"] = {name: getattr(bound, name) for name in terminal}
+                require(_owned_equal(row["pidfd_terminal"], terminal),
+                        "pidfd terminal PID, real UID or status differs")
+                require(_owned_equal(_owned_proc(pid), process)
+                        and _owned_equal(_owned_proc(os.getpid()), parent),
+                        "adopted child or owner birth changed before wait")
+                row["pidfd_bound"] = True
+                # si_uid is the kernel real UID, not the owner of /proc/PID.
+                # Preserve both; neither observation expands signal authority.
+                preview = {**row, "reaped_terminal": terminal,
+                    "returncode": _owned_kernel_returncode(terminal, pid),
+                    "reaped_monotonic_ns": (1 << 63) - 1}
+                require(len(wire(preview)) <= (64 << 20) // OWNED_MAX_CHILDREN // 2,
+                        "adopted original exceeds its share of the existing owner-record bound")
+                waited = os.waitid(os.P_PIDFD, descriptor, os.WEXITED | os.WNOHANG)
+                row["reaped_monotonic_ns"] = time.monotonic_ns()
+                require(waited is not None, "pidfd wait lost its original terminal")
+                row["reaped_terminal"] = {name: getattr(waited, name) for name in terminal}
+                row["returncode"] = _owned_kernel_returncode(row["reaped_terminal"], pid)
+                require(_owned_equal(row["reaped_terminal"], terminal),
+                        "consuming pidfd wait differs from the retained kernel terminal")
+            except Exception as exc:
+                row["error"] = type(exc).__name__
+                raise
+            finally:
+                if descriptor is not None:
+                    os.close(descriptor)
+        raise ValueError("adopted observation exceeds the existing observation bound")
+    except Exception as exc:
+        if not ledger["errors"]:
+            ledger["errors"].append({"phase": phase, "type": type(exc).__name__,
+                                     "observed_monotonic_ns": time.monotonic_ns()})
+        raise
+
+
+def _owned_check_adopted(value, request, request_pin, role_terminals, cleanup, finished_ns):
+    _owned_fields(value, ("schema", "pair", "pair_request_sha256", "source_commits",
+        "parent_process", "boot_id", "records", "errors", "observation_bound",
+        "file_byte_bound", "started_monotonic_ns", "finished_monotonic_ns"), "adopted original ledger")
+    require(value["schema"] == OWNED_SCHEMA + "-adopted-reaps.v1"
+            and value["pair"] == request["pair"]
+            and value["pair_request_sha256"] == request_pin["sha256"]
+            and _owned_equal(value["source_commits"], request["source_commits"])
+            and _owned_equal(value["parent_process"], request["parent_process"])
+            and value["boot_id"] == request["boot_id"],
+            "adopted ledger belongs to another original owner")
+    require(type(value["observation_bound"]) is int and value["observation_bound"] == OWNED_MAX_CHILDREN
+            and type(value["file_byte_bound"]) is int and value["file_byte_bound"] == (64 << 20)
+            and len(wire(value)) <= (64 << 20), "adopted ledger changed an existing owner-record bound")
+    require(type(value["records"]) is list and len(value["records"]) < OWNED_MAX_CHILDREN
+            and value["errors"] == [], "adopted ledger is incomplete or exceeds its bound")
+    _owned_int(value["started_monotonic_ns"], request["created_monotonic_ns"], request["created_monotonic_ns"])
+    _owned_int(value["finished_monotonic_ns"], value["started_monotonic_ns"], finished_ns)
+    direct = [row["process"] for row in role_terminals.values() if row.get("process") is not None]
+    require(not value["records"] or direct, "adopted records have no original launched role")
+    seen, previous = set(), value["started_monotonic_ns"]
+    for index, row in enumerate(value["records"]):
+        _owned_fields(row, ("sequence", "phase", "process", "proc_owner_uid", "kernel_real_uid", "discovery_terminal", "pidfd_terminal",
+            "reaped_terminal", "returncode", "pidfd_bound", "direct_popen_child",
+            "observed_monotonic_ns", "reaped_monotonic_ns", "error"), "adopted kernel wait")
+        require(type(row["sequence"]) is int and row["sequence"] == index
+                and row["phase"] in {"running", "cleanup"} and row["pidfd_bound"] is True
+                and row["direct_popen_child"] is False and row["error"] is None,
+                "adopted kernel wait is incomplete")
+        process = row["process"]
+        _owned_fields(process, ("pid", "start_ticks", "uid", "ppid", "process_group", "session"),
+                      "adopted process birth")
+        for key, number in process.items():
+            _owned_int(number, 0 if key == "uid" else 1)
+        require(process["pid"] != request["parent_process"]["pid"]
+                and process["ppid"] == request["parent_process"]["pid"],
+                "adopted process was not an original direct child of this owner")
+        birth = (process["pid"], process["start_ticks"])
+        require(birth not in seen and not any(
+            (item["pid"], item["start_ticks"]) == birth for item in direct),
+            "adopted ledger duplicates or steals a direct Popen terminal")
+        seen.add(birth)
+        expected = _owned_kernel_returncode(row["discovery_terminal"], process["pid"])
+        require(type(row["proc_owner_uid"]) is int and row["proc_owner_uid"] == process["uid"]
+                and type(row["kernel_real_uid"]) is int
+                and row["kernel_real_uid"] == row["discovery_terminal"]["si_uid"],
+                "adopted proc owner or kernel real UID changed")
+        require(_owned_equal(row["pidfd_terminal"], row["discovery_terminal"])
+                and _owned_equal(row["reaped_terminal"], row["discovery_terminal"])
+                and type(row["returncode"]) is int and row["returncode"] == expected,
+                "adopted original non-consuming and consuming kernel terminals differ")
+        _owned_int(row["observed_monotonic_ns"], previous, value["finished_monotonic_ns"])
+        _owned_int(row["reaped_monotonic_ns"], row["observed_monotonic_ns"], value["finished_monotonic_ns"])
+        if row["phase"] == "running":
+            require(row["reaped_monotonic_ns"] <= cleanup["started_monotonic_ns"],
+                    "running adopted wait crosses the cleanup boundary")
+        else:
+            require(cleanup["started_monotonic_ns"] <= row["observed_monotonic_ns"]
+                    and row["reaped_monotonic_ns"] <= cleanup["finished_monotonic_ns"],
+                    "cleanup adopted wait leaves the original cleanup interval")
+        previous = row["reaped_monotonic_ns"]
+        require(len(wire(row)) <= (64 << 20) // OWNED_MAX_CHILDREN // 2,
+                "adopted original record exceeds its bounded share")
+
+
+def _owned_read_adopted(directory, request, request_pin, terminal, cleanup):
+    # The predecessor fast path has not yet loaded business-role originals.
+    # Derive this metadata inventory from the caller's closed directory pair,
+    # never from an unchecked role-order or caller-supplied role path.
+    pair = directory.name
+    require(pair in OWNED_PAIRS and type(request) is dict and type(terminal) is dict,
+            "closed adopted-custody pair required")
+    expected_roles = OWNED_PAIRS[pair]
+    require(request.get("schema") == OWNED_SCHEMA + "-pair-request.v1"
+            and request.get("pair") == pair
+            and request.get("role_order") == list(expected_roles)
+            and terminal.get("schema") == OWNED_SCHEMA + "-pair-terminal.v2"
+            and terminal.get("pair") == pair and terminal.get("request_sha256") == request_pin["sha256"]
+            and type(terminal.get("roles")) is dict and set(terminal["roles"]) == set(expected_roles),
+            "adopted custody request or role inventory differs from its closed pair")
+    _owned_int(request["created_monotonic_ns"], 1)
+    _owned_int(terminal["finished_monotonic_ns"], request["created_monotonic_ns"])
+    require("adopted_error" in terminal and terminal["adopted_error"] is None,
+            "original adopted-child retention failed")
+    # Admit both declared role pins before any new custody payload read.
+    # Actual lengths and canonical JSON use the original 64MiB metadata reader.
+    # Generic product/log pin readers retain their original separate limits.
+    role_pins = {}
+    for role in expected_roles:
+        pin = terminal["roles"][role]
+        path = directory / role / "terminal.json"
+        _owned_fields(pin, ("path", "bytes", "sha256", "identity"), "adopted role terminal pin")
+        _owned_int(pin["bytes"], 1, 64 << 20)
+        _owned_hex(pin["sha256"], 64)
+        require(pin["path"] == str(path.absolute()), "adopted role terminal path was redirected")
+        role_pins[role] = (pin, path)
+    pin = terminal["adopted"]
+    _owned_fields(pin, ("path", "bytes", "sha256", "identity"), "adopted original pin")
+    _owned_int(pin["bytes"], 1, 64 << 20)
+    _owned_hex(pin["sha256"], 64)
+    path = directory / "adopted-reaps.json"
+    require(pin["path"] == str(path.absolute()), "adopted original path was redirected")
+    raw, actual = _owned_file(path, 64 << 20)
+    require(_owned_equal(actual, pin), "adopted original bytes or inode changed")
+    value = document(raw)
+    require(raw == wire(value), "adopted original ledger is not canonical")
+    roles, direct_births = {}, set()
+    for role in expected_roles:
+        pin, path = role_pins[role]
+        result, actual = _owned_record(path)
+        require(_owned_equal(actual, pin), "adopted role terminal bytes or inode changed")
+        _owned_fields(result, ("schema", "pair", "role", "request", "eligible", "started", "spawn", "process", "wait",
+            "returncode", "cancel_signal", "spawn_error", "launch_log", "inputs_unchanged", "readback_error", "cleanup",
+            "finished_originals", "originals_errors", "finished_monotonic_ns"), "adopted original role terminal")
+        require(result["schema"] == OWNED_SCHEMA + "-role-terminal.v1" and result["pair"] == pair
+                and result["role"] == role and type(result["eligible"]) is bool and type(result["started"]) is bool
+                and (not result["started"] or result["eligible"])
+                and _owned_equal(result["cleanup"], terminal["cleanup"]),
+                "adopted original role terminal lineage or state differs")
+        _owned_int(result["finished_monotonic_ns"],
+                   max(request["created_monotonic_ns"], cleanup["finished_monotonic_ns"]), terminal["finished_monotonic_ns"])
+        if result["started"]:
+            process = result["process"]
+            _owned_fields(process, ("pid", "start_ticks", "uid", "ppid", "process_group", "session"),
+                          "original Popen birth in adopted custody")
+            for key, number in process.items():
+                _owned_int(number, 0 if key == "uid" else 1, (1 << 63) - 1)
+            _owned_int(process["pid"], 2, (1 << 31) - 1)
+            birth = (process["pid"], process["start_ticks"])
+            require(birth not in direct_births and process["pid"] != request["parent_process"]["pid"]
+                    and process["start_ticks"] >= request["parent_process"]["start_ticks"]
+                    and process["ppid"] == request["parent_process"]["pid"]
+                    and process["uid"] == request["parent_process"]["uid"]
+                    and process["process_group"] == process["session"] == process["pid"],
+                    "adopted custody original Popen birth, parent, owner or session differs")
+            direct_births.add(birth)
+        else:
+            require(result["process"] is None, "unstarted role supplied an original Popen birth")
+        roles[role] = result
+    _owned_check_adopted(value, request, request_pin, roles, cleanup, terminal["finished_monotonic_ns"])
+    return value
+
+
+def _owned_cleanup(parent, running, *, cancel, adopted=None):
     import signal
     started = time.monotonic_ns()
     deadline = started + OWNED_CLEANUP_SECONDS * 1_000_000_000
@@ -1624,6 +1857,13 @@ def _owned_cleanup(parent, running, *, cancel):
                     _owned_wait_one(state)
                 except Exception as exc:
                     reason = "direct-wait:" + state["role"] + ":" + type(exc).__name__
+                    if reason not in errors:
+                        errors.append(reason)
+            if adopted is not None:
+                try:
+                    _owned_reap_adopted(parent, running, adopted, phase="cleanup", deadline=deadline)
+                except Exception as exc:
+                    reason = "adopted-wait:" + type(exc).__name__
                     if reason not in errors:
                         errors.append(reason)
             descendants = _owned_children(parent)
@@ -1781,7 +2021,7 @@ def _owned_previous(root, pair, sources, steps):
         directory = root / "pair" / previous
         value, pin = _owned_record(directory / "terminal.json")
         request, request_pin = _owned_record(directory / "request.json")
-        require(value.get("schema") == OWNED_SCHEMA + "-pair-terminal.v1" and value.get("pair") == previous
+        require(value.get("schema") == OWNED_SCHEMA + "-pair-terminal.v2" and value.get("pair") == previous
                 and value.get("request_sha256") == request_pin["sha256"]
                 and _owned_equal(request.get("source_commits"), sources)
                 and value.get("safe_to_start_next_pair") is True
@@ -1790,6 +2030,7 @@ def _owned_previous(root, pair, sources, steps):
                 "previous pair is missing, cancelled, unsafe or still running")
         cleanup = document(_owned_check_pin(value["cleanup"], directory / "cleanup.json"))
         _owned_clean(cleanup)
+        _owned_read_adopted(directory, request, request_pin, value, cleanup)
         result[previous] = pin
     return result
 
@@ -1882,7 +2123,7 @@ def owned_pair_run(pair, root, hepta, runtime_source, runtime_sha, hepta_sha, py
     directory = root / "pair" / pair
     running, role_rows, saved_handlers, cancel = [], {}, {}, {"signal": None, "observed_monotonic_ns": None}
     closing_mask = None
-    subreaper, parent_error, request_pin = False, None, None
+    subreaper, parent_error, request_pin, adopted = False, None, None, None
     def on_cancel(signum, frame):
         if cancel["signal"] is None:
             cancel["signal"] = int(signum)
@@ -1910,6 +2151,11 @@ def owned_pair_run(pair, root, hepta, runtime_source, runtime_sha, hepta_sha, py
             "budget_scope": "original per-tool limits unchanged; no 45-second scene deadline",
             "environment_scope": "actual role mapping digest; no full environment values retained"}
         request_pin = _owned_create(directory / "request.json", request)
+        adopted = {"schema": OWNED_SCHEMA + "-adopted-reaps.v1", "pair": pair,
+            "pair_request_sha256": request_pin["sha256"], "source_commits": sources,
+            "parent_process": parent, "boot_id": boot, "records": [], "errors": [],
+            "observation_bound": OWNED_MAX_CHILDREN, "file_byte_bound": 64 << 20,
+            "started_monotonic_ns": request["created_monotonic_ns"], "finished_monotonic_ns": None}
         # Prepare and durably retain BOTH requests before the first Popen.
         for role in OWNED_PAIRS[pair]:
             row = {"schema": OWNED_SCHEMA + "-role-request.v1", "pair": pair, "role": role,
@@ -1978,6 +2224,7 @@ def owned_pair_run(pair, root, hepta, runtime_source, runtime_sha, hepta_sha, py
         while any(state.get("wait") is None for state in running) and cancel["signal"] is None:
             for state in running:
                 _owned_wait_one(state)
+            _owned_reap_adopted(parent, running, adopted, phase="running", cancel=cancel)
             time.sleep(0.02)
     except BaseException as exc:
         parent_error = type(exc).__name__
@@ -1987,7 +2234,7 @@ def owned_pair_run(pair, root, hepta, runtime_source, runtime_sha, hepta_sha, py
         try:
             # Normal completion also requires ECHILD; cancellation cannot skip
             # direct wait statuses or leave adopted descendants unaccounted.
-            cleanup = _owned_cleanup(parent, running, cancel=cancel["signal"] is not None)
+            cleanup = _owned_cleanup(parent, running, cancel=cancel["signal"] is not None, adopted=adopted)
             if request_pin is not None:
                 cleanup_pin = _owned_create(directory / "cleanup.json", cleanup)
                 terminals, terminal_values = {}, {}
@@ -2038,8 +2285,18 @@ def owned_pair_run(pair, root, hepta, runtime_source, runtime_sha, hepta_sha, py
                     _owned_check_pin(config_pin)
                 except Exception as exc:
                     parent_error = type(exc).__name__
+                require(type(adopted) is dict, "original adopted ledger was not initialized")
+                adopted["finished_monotonic_ns"] = time.monotonic_ns()
+                adopted_error = None
+                try:
+                    _owned_check_adopted(adopted, request, request_pin, terminal_values,
+                                         cleanup, adopted["finished_monotonic_ns"])
+                except Exception as exc:
+                    adopted_error = type(exc).__name__
+                require(len(wire(adopted)) <= 64 << 20, "original adopted ledger exceeds its owner-record bound")
+                adopted_pin = _owned_create(directory / "adopted-reaps.json", adopted)
                 closing_mask = _owned_begin_closing(cancel)
-                valid = (parent_error is None and cancel["signal"] is None and cleanup["complete"] is True
+                valid = (adopted_error is None and parent_error is None and cancel["signal"] is None and cleanup["complete"] is True
                          and cleanup["bound_exceeded"] is False and len(terminals) == 2
                          and all(v["inputs_unchanged"] is True for v in terminal_values.values()))
                 selected_rows = [s for s in role_rows.values() if s["request"]["eligibility"]["eligible"]]
@@ -2055,8 +2312,9 @@ def owned_pair_run(pair, root, hepta, runtime_source, runtime_sha, hepta_sha, py
                 # Launcher exit is ownership completion only. Business exits
                 # are admitted by six separate real GHA stages and final joins.
                 intended = 0 if valid else 1
-                value = {"schema": OWNED_SCHEMA + "-pair-terminal.v1", "pair": pair,
+                value = {"schema": OWNED_SCHEMA + "-pair-terminal.v2", "pair": pair,
                     "request_sha256": request_pin["sha256"], "roles": terminals, "cleanup": cleanup_pin,
+                    "adopted": adopted_pin, "adopted_error": adopted_error,
                     "cancel_signal": cancel["signal"], "parent_error": parent_error, "status": status,
                     "safe_to_start_next_pair": safe_next, "exit_code_intended": intended,
                     "parent_exit_observed_here": False, "finished_monotonic_ns": time.monotonic_ns()}
@@ -2128,7 +2386,8 @@ def _owned_validate_environment(value, role, plan, sources):
 def _owned_load_pair(root, pair, runtime_sha, hepta_sha):
     directory = root / "pair" / pair
     require(directory.resolve(strict=True) == directory, "owned pair path was redirected")
-    require(set(p.name for p in directory.iterdir()) == {"request.json", "terminal.json", "cleanup.json", *OWNED_PAIRS[pair]},
+    require(set(p.name for p in directory.iterdir()) == {"request.json", "terminal.json", "cleanup.json",
+            "adopted-reaps.json", *OWNED_PAIRS[pair]},
             "owned pair directory contains an unbound record")
     request, request_pin = _owned_record(directory / "request.json")
     terminal, terminal_pin = _owned_record(directory / "terminal.json")
@@ -2137,7 +2396,7 @@ def _owned_load_pair(root, pair, runtime_sha, hepta_sha):
         "parent_process", "boot_id", "created_monotonic_ns", "github_run", "previous_pairs", "role_order",
         "eligibility", "selected_steps", "scene_deadline_added", "job_timeout_minutes", "budget_scope", "environment_scope"),
         "owned pair request")
-    _owned_fields(terminal, ("schema", "pair", "request_sha256", "roles", "cleanup", "cancel_signal",
+    _owned_fields(terminal, ("schema", "pair", "request_sha256", "roles", "cleanup", "adopted", "adopted_error", "cancel_signal",
         "parent_error", "status", "safe_to_start_next_pair", "exit_code_intended", "parent_exit_observed_here",
         "finished_monotonic_ns"), "owned pair terminal")
     require(request["schema"] == OWNED_SCHEMA + "-pair-request.v1" and request["pair"] == pair
@@ -2146,7 +2405,7 @@ def _owned_load_pair(root, pair, runtime_sha, hepta_sha):
             and request["role_order"] == list(OWNED_PAIRS[pair]) and set(request["eligibility"]) == set(OWNED_PAIRS[pair])
             and request["scene_deadline_added"] is False and type(request["job_timeout_minutes"]) is int
             and request["job_timeout_minutes"] == 60, "owned request source, role or budget binding differs")
-    require(terminal["schema"] == OWNED_SCHEMA + "-pair-terminal.v1" and terminal["pair"] == pair
+    require(terminal["schema"] == OWNED_SCHEMA + "-pair-terminal.v2" and terminal["pair"] == pair
             and terminal["request_sha256"] == request_pin["sha256"]
             and set(terminal["roles"]) == set(OWNED_PAIRS[pair]) and terminal["cancel_signal"] is None
             and terminal["parent_error"] is None and terminal["safe_to_start_next_pair"] is True
@@ -2175,6 +2434,7 @@ def _owned_load_pair(root, pair, runtime_sha, hepta_sha):
     prefix_alias(Path(private["prefix"]), selected["invoked_executable"], Path(private["selected_executable"]), rows)
     cleanup = document(_owned_check_pin(terminal["cleanup"], directory / "cleanup.json"))
     _owned_clean(cleanup)
+    _owned_read_adopted(directory, request, request_pin, terminal, cleanup)
     return request, request_pin, terminal, terminal_pin
 
 

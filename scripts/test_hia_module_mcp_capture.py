@@ -2,6 +2,7 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Inert process/retention controls; no HIA, SSH, Runtime or native execution."""
 from copy import deepcopy
+from contextlib import contextmanager
 import ast
 import importlib.util
 import json
@@ -1388,7 +1389,7 @@ class OwnedSourceControls(unittest.TestCase):
                 if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute) and node.func.attr in operations:
                     actual.setdefault(node.func.attr, set()).add(name)
         self.assertEqual(actual, {"Popen": {"_owned_launch"}, "pidfd_send_signal": {"_owned_signal"},
-                                  "waitid": {"_owned_wait_one"},
+                                  "waitid": {"_owned_wait_one", "_owned_reap_adopted"},
                                   "waitpid": {"_owned_cleanup"}, "CDLL": {"_owned_subreaper"}})
         for node in tree.body:
             if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom)):
@@ -1854,6 +1855,501 @@ class OwnedBlockedHistoryControls(unittest.TestCase):
             cap._owned_clean({**result, "complete": True, "blocked_observations": []})
 
 
+def adopted_test_fixture(parent=None, *, started=1):
+    parent = parent or {"pid": 7000, "start_ticks": 1, "uid": 1001, "ppid": 6999,
+                        "process_group": 7000, "session": 7000}
+    request = {"pair": "module_core", "source_commits": {"runtime": "a" * 40, "hepta": "b" * 40},
+        "parent_process": parent, "boot_id": "fixed-inert-boot", "created_monotonic_ns": started,
+        "role_order": ["module_mcp", "core_worker"]}
+    request_pin = {"sha256": "c" * 64}
+    ledger = {"schema": cap.OWNED_SCHEMA + "-adopted-reaps.v1", "pair": request["pair"],
+        "pair_request_sha256": request_pin["sha256"], "source_commits": request["source_commits"],
+        "parent_process": parent, "boot_id": request["boot_id"], "records": [], "errors": [],
+        "observation_bound": cap.OWNED_MAX_CHILDREN, "file_byte_bound": 64 << 20,
+        "started_monotonic_ns": started, "finished_monotonic_ns": None}
+    roles = {"module_mcp": {"process": {**parent, "pid": 7100, "ppid": parent["pid"], "start_ticks": 9}},
+             "core_worker": {"process": None}}
+    cleanup = {"started_monotonic_ns": 500, "finished_monotonic_ns": 600}
+    return SimpleNamespace(parent=parent, request=request, request_pin=request_pin, ledger=ledger,
+                           roles=roles, cleanup=cleanup, running=[])
+
+
+class OwnedAdoptedKernelControls(unittest.TestCase):
+    def terminal(self, pid=7001, uid=1001, status=255, code=None):
+        import signal
+        return SimpleNamespace(si_pid=pid, si_uid=uid, si_signo=int(signal.SIGCHLD),
+                               si_code=int(os.CLD_EXITED if code is None else code), si_status=status)
+
+    @contextmanager
+    def observation(self, frames=None, *, child=None, process=None, fixture=None):
+        value = fixture or adopted_test_fixture()
+        child = child or {**value.parent, "pid": 7001, "ppid": value.parent["pid"], "start_ticks": 2}
+        terminal = self.terminal()
+        frames = [terminal, terminal, terminal, None] if frames is None else frames
+        def observed(pid):
+            if pid == value.parent["pid"]:
+                return value.parent
+            if process is not None:
+                return process(pid)
+            self.assertEqual(pid, child["pid"])
+            return child
+        with patch.object(cap.os, "getpid", return_value=value.parent["pid"]), \
+                patch.object(cap, "_owned_proc", side_effect=observed), \
+                patch.object(cap.os, "waitid", side_effect=frames) as waitid, \
+                patch.object(cap.os, "pidfd_open", return_value=90) as pidfd, \
+                patch.object(cap.os, "close") as close, \
+                patch.object(cap.os, "waitpid") as waitpid, \
+                patch.object(cap, "_owned_signal") as signal_child, \
+                patch.object(cap.time, "monotonic_ns", return_value=100):
+            value.waitid, value.pidfd, value.close = waitid, pidfd, close
+            value.waitpid, value.signal_child = waitpid, signal_child
+            yield value
+
+    def check(self, value):
+        value.ledger["finished_monotonic_ns"] = 900
+        cap._owned_check_adopted(value.ledger, value.request, value.request_pin,
+                                value.roles, value.cleanup, 1000)
+
+    def test_terminal_reap_keeps_proc_owner_and_kernel_real_uids_distinct(self):
+        for real_uid in (1001, 0):
+            with self.subTest(real_uid=real_uid):
+                terminal = self.terminal(uid=real_uid)
+                child = {"pid": 7001, "start_ticks": 2, "uid": 0, "ppid": 7000,
+                         "process_group": 7001, "session": 7001}
+                with self.observation([terminal, terminal, terminal, None], child=child) as value:
+                    cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+                    self.assertEqual(value.waitid.call_args_list, [
+                        unittest.mock.call(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT),
+                        unittest.mock.call(os.P_PIDFD, 90, os.WEXITED | os.WNOHANG | os.WNOWAIT),
+                        unittest.mock.call(os.P_PIDFD, 90, os.WEXITED | os.WNOHANG),
+                        unittest.mock.call(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)])
+                    value.signal_child.assert_not_called()
+                    value.waitpid.assert_not_called()
+                    value.close.assert_called_once_with(90)
+                    row = value.ledger["records"][0]
+                    self.assertEqual(row["proc_owner_uid"], 0)
+                    self.assertEqual(row["kernel_real_uid"], real_uid)
+                    self.assertEqual(row["returncode"], 255)
+                    self.assertEqual(row["discovery_terminal"], row["pidfd_terminal"])
+                    self.assertEqual(row["discovery_terminal"], row["reaped_terminal"])
+                    self.check(value)
+
+    def test_direct_popen_terminal_keeps_its_original_wait_and_must_make_progress(self):
+        for progress in (True, False):
+            state = {"popen": SimpleNamespace(pid=7001), "process": {"pid": 7001, "start_ticks": 2}}
+            terminal = self.terminal()
+            def direct_wait(actual):
+                self.assertIs(actual, state)
+                if progress:
+                    actual["direct_wait_done"] = True
+                return True
+            with self.subTest(progress=progress), self.observation([terminal, None]) as value, \
+                    patch.object(cap, "_owned_wait_one", side_effect=direct_wait) as waited:
+                if progress:
+                    cap._owned_reap_adopted(value.parent, [state], value.ledger, phase="running")
+                    self.assertEqual(value.ledger["errors"], [])
+                    self.assertEqual(value.waitid.call_count, 2)
+                else:
+                    with self.assertRaisesRegex(ValueError, "Popen terminal"):
+                        cap._owned_reap_adopted(value.parent, [state], value.ledger, phase="running")
+                    self.assertEqual(value.waitid.call_count, 1)
+                    self.assertTrue(value.ledger["errors"])
+                waited.assert_called_once_with(state)
+                value.pidfd.assert_not_called()
+                value.waitpid.assert_not_called()
+                self.assertEqual(value.ledger["records"], [])
+
+    def test_reused_completed_popen_number_requires_a_distinct_birth(self):
+        for same_birth in (True, False):
+            old = {"pid": 7001, "start_ticks": 2, "uid": 1001, "ppid": 7000,
+                   "process_group": 7001, "session": 7001}
+            child = {**old, "start_ticks": 2 if same_birth else 3}
+            state = {"popen": SimpleNamespace(pid=7001), "process": old, "direct_wait_done": True}
+            with self.subTest(same_birth=same_birth), self.observation(child=child) as value:
+                value.roles["module_mcp"]["process"] = old
+                if same_birth:
+                    with self.assertRaisesRegex(ValueError, "Popen child's status"):
+                        cap._owned_reap_adopted(value.parent, [state], value.ledger, phase="running")
+                    self.assertEqual(value.waitid.call_count, 1)
+                else:
+                    cap._owned_reap_adopted(value.parent, [state], value.ledger, phase="running")
+                    self.check(value)
+                    self.assertEqual(value.ledger["records"][0]["process"]["start_ticks"], 3)
+                value.close.assert_called_once_with(90)
+                value.waitpid.assert_not_called()
+
+    def test_pidfd_terminal_disagreement_never_consumes_an_unbound_status(self):
+        terminal = self.terminal()
+        for key, changed in (("si_pid", 7002), ("si_uid", 0), ("si_status", 7),
+                             ("si_code", int(os.CLD_KILLED)), ("si_signo", 1)):
+            wrong = SimpleNamespace(**{**vars(terminal), key: changed})
+            with self.subTest(field=key), self.observation([terminal, wrong]) as value:
+                with self.assertRaisesRegex(ValueError, "pidfd terminal"):
+                    cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+                self.assertEqual(value.waitid.call_count, 2)
+                self.assertTrue(all(call.args[2] & os.WNOWAIT for call in value.waitid.call_args_list))
+                self.assertEqual(value.ledger["records"][0]["pidfd_terminal"][key], changed)
+                self.assertEqual(value.ledger["records"][0]["error"], "ValueError")
+                self.assertTrue(value.ledger["errors"])
+                value.close.assert_called_once_with(90)
+                value.signal_child.assert_not_called()
+
+    def test_consuming_wait_must_supply_the_same_complete_original_terminal(self):
+        terminal = self.terminal()
+        wrong = self.terminal(status=7)
+        for result in (wrong, None, ChildProcessError("inert stolen terminal")):
+            with self.subTest(result=repr(result)), self.observation([terminal, terminal, result]) as value:
+                with self.assertRaises((ValueError, ChildProcessError)):
+                    cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+                self.assertEqual(value.waitid.call_count, 3)
+                self.assertEqual(value.waitid.call_args.args, (os.P_PIDFD, 90, os.WEXITED | os.WNOHANG))
+                self.assertTrue(value.ledger["errors"])
+                self.assertIsNotNone(value.ledger["records"][0]["error"])
+                with self.assertRaises(ValueError):
+                    self.check(value)
+                value.close.assert_called_once_with(90)
+
+    def test_wrong_parent_changed_birth_and_opaque_process_are_not_reaped(self):
+        for failure in ("parent", "birth", "opaque"):
+            observed = [0]
+            def process(pid):
+                observed[0] += 1
+                if failure == "opaque":
+                    raise PermissionError("inert opaque process")
+                return {"pid": pid, "start_ticks": 3 if failure == "birth" and observed[0] > 1 else 2,
+                        "uid": 1001, "ppid": 7999 if failure == "parent" else 7000,
+                        "process_group": 7001, "session": 7001}
+            with self.subTest(failure=failure), self.observation(process=process) as value:
+                with self.assertRaises((ValueError, PermissionError)):
+                    cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+                self.assertTrue(all(call.args[2] & os.WNOWAIT for call in value.waitid.call_args_list))
+                self.assertTrue(value.ledger["errors"])
+                value.signal_child.assert_not_called()
+                value.close.assert_called_once_with(90)
+
+    def test_no_waitable_child_and_echild_keep_their_different_meanings(self):
+        with self.observation([None]) as value:
+            cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+            self.assertEqual(value.ledger["records"], [])
+            self.assertEqual(value.ledger["errors"], [])
+            self.assertNotIn("complete", value.ledger)
+            value.pidfd.assert_not_called()
+        for pending in (False, True):
+            states = [{"popen": SimpleNamespace(pid=7001)}] if pending else []
+            with self.subTest(pending=pending), self.observation([ChildProcessError("inert ECHILD")]) as value:
+                if pending:
+                    with self.assertRaisesRegex(ValueError, "ECHILD"):
+                        cap._owned_reap_adopted(value.parent, states, value.ledger, phase="running")
+                    self.assertTrue(value.ledger["errors"])
+                else:
+                    cap._owned_reap_adopted(value.parent, states, value.ledger, phase="running")
+                    self.assertEqual(value.ledger["errors"], [])
+                value.pidfd.assert_not_called()
+                value.waitpid.assert_not_called()
+
+    def test_original_history_refusals_survive_the_new_cleanup_drain(self):
+        parent = adopted_test_fixture().parent
+        foreign = {**parent, "pid": 7001, "ppid": parent["pid"], "uid": 0}
+        opaque = {"opaque": True, "observed_parent": parent, "reason": "ObservationLimit"}
+        for blocked in (foreign, opaque):
+            ticks = [100]
+            def clock():
+                ticks[0] += 1
+                return ticks[0]
+            with self.subTest(blocked=blocked), self.observation([None]) as value, \
+                    patch.object(cap, "_owned_children", side_effect=[{7001: blocked}, {}, {}]), \
+                    patch.object(cap.os, "waitpid", side_effect=ChildProcessError), \
+                    patch.object(cap.time, "monotonic_ns", side_effect=clock):
+                result = cap._owned_cleanup(parent, [], cancel=False, adopted=value.ledger)
+                self.assertEqual(result["blocked_observations"], [blocked])
+                self.assertEqual(result["remaining"], [])
+                self.assertIs(result["echild_observed"], True)
+                self.assertIs(result["complete"], False)
+                self.assertEqual(value.ledger["errors"], [])
+                value.signal_child.assert_not_called()
+                with self.assertRaises(ValueError):
+                    cap._owned_clean(result)
+
+    def test_cancel_deadline_and_cumulative_original_count_are_bounded(self):
+        with self.observation([]) as value:
+            cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running", cancel={"signal": 15})
+            value.waitid.assert_not_called()
+            self.assertEqual(value.ledger["records"], [])
+        with self.observation([]) as value:
+            with self.assertRaisesRegex(ValueError, "cleanup bound"):
+                cap._owned_reap_adopted(value.parent, [], value.ledger, phase="cleanup", deadline=100)
+            value.waitid.assert_not_called()
+            self.assertTrue(value.ledger["errors"])
+        with patch.object(cap, "OWNED_MAX_CHILDREN", 4), self.observation([self.terminal()]) as value:
+            value.ledger["records"] = [None] * 3
+            with self.assertRaisesRegex(ValueError, "existing observation bound"):
+                cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+            value.pidfd.assert_not_called()
+            self.assertEqual(value.waitid.call_count, 1)
+            self.assertEqual(len(value.ledger["records"]), 3)
+        states = [{"popen": SimpleNamespace(pid=7001 + i)} for i in range(3)]
+        def advance(state):
+            state["direct_wait_done"] = True
+            return True
+        with patch.object(cap, "OWNED_MAX_CHILDREN", 4), \
+                self.observation([self.terminal(pid=7001 + i) for i in range(3)]) as value, \
+                patch.object(cap, "_owned_wait_one", side_effect=advance):
+            with self.assertRaisesRegex(ValueError, "existing observation bound"):
+                cap._owned_reap_adopted(value.parent, states, value.ledger, phase="running")
+            self.assertEqual(value.waitid.call_count, 3)
+            value.pidfd.assert_not_called()
+            self.assertTrue(value.ledger["errors"])
+
+    def test_complete_ledger_binds_lineage_each_birth_and_all_kernel_fields(self):
+        with self.observation() as value:
+            cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+            self.check(value)
+        changes = (
+            (("pair",), "core_generation"), (("pair_request_sha256",), "d" * 64),
+            (("source_commits", "runtime"), "e" * 40), (("boot_id",), "another-boot"),
+            (("parent_process", "start_ticks"), 99), (("observation_bound",), cap.OWNED_MAX_CHILDREN + 1),
+            (("file_byte_bound",), (64 << 20) + 1), (("records", 0, "sequence"), True),
+            (("records", 0, "process", "ppid"), 7999), (("records", 0, "proc_owner_uid"), 0),
+            (("records", 0, "kernel_real_uid"), 0), (("records", 0, "pidfd_terminal", "si_status"), 7),
+            (("records", 0, "reaped_terminal", "si_uid"), 0), (("records", 0, "returncode"), False),
+            (("records", 0, "pidfd_bound"), False), (("records", 0, "direct_popen_child"), True),
+            (("records", 0, "phase"), "cleanup"), (("records", 0, "reaped_monotonic_ns"), 700),
+            (("records", 0, "error"), "OSError"), (("errors",), [{"type": "OSError"}]),
+        )
+        for path, replacement in changes:
+            bad = deepcopy(value.ledger)
+            target = bad
+            for key in path[:-1]:
+                target = target[key]
+            target[path[-1]] = replacement
+            with self.subTest(path=path), self.assertRaises(ValueError):
+                cap._owned_check_adopted(bad, value.request, value.request_pin,
+                                        value.roles, value.cleanup, 1000)
+        duplicate = deepcopy(value.ledger)
+        duplicate["records"].append({**deepcopy(duplicate["records"][0]), "sequence": 1})
+        with self.assertRaisesRegex(ValueError, "duplicates"):
+            cap._owned_check_adopted(duplicate, value.request, value.request_pin,
+                                    value.roles, value.cleanup, 1000)
+        stolen = {"module_mcp": {"process": value.ledger["records"][0]["process"]}}
+        for roles in (stolen, {"module_mcp": {"process": None}}):
+            with self.subTest(roles=roles), self.assertRaises(ValueError):
+                cap._owned_check_adopted(value.ledger, value.request, value.request_pin,
+                                        roles, value.cleanup, 1000)
+
+    def retained_custody(self, root, value):
+        """Closed inert metadata originals; no business-role qualification."""
+        root.mkdir(mode=0o700, parents=True)
+        request = {**deepcopy(value.request), "schema": cap.OWNED_SCHEMA + "-pair-request.v1"}
+        request_pin = cap._owned_create(root / "request.json", request)
+        cleanup = {"schema": cap.OWNED_SCHEMA + "-cleanup.v1", "complete": True,
+            "echild_observed": True, "direct_statuses_all_waited": True,
+            "pending_direct_pids": [], "remaining": [], "events": [], "blocked_observations": [],
+            "adopted_reaps": [], "errors": [], "cancel_requested": False,
+            "started_monotonic_ns": 500, "finished_monotonic_ns": 600,
+            "cleanup_bound_seconds": 3, "bound_exceeded": False}
+        cleanup_pin = cap._owned_create(root / "cleanup.json", cleanup)
+        ledger = {**deepcopy(value.ledger), "pair_request_sha256": request_pin["sha256"]}
+        pin = cap._owned_create(root / "adopted-reaps.json", ledger)
+        role_pins, role_values = {}, {}
+        for role, prior in value.roles.items():
+            directory = root / role
+            directory.mkdir(mode=0o700)
+            started = prior["process"] is not None
+            role_request = {"schema": cap.OWNED_SCHEMA + "-role-request.v1", "pair": request["pair"],
+                "role": role, "pair_request_sha256": request_pin["sha256"],
+                "source_commits": request["source_commits"], "eligibility": {"eligible": started},
+                "plan": None, "preparation_error": None}
+            role_request_pin = cap._owned_create(directory / "request.json", role_request)
+            process = deepcopy(prior["process"])
+            if process is not None:
+                process["process_group"] = process["session"] = process["pid"]
+            result = {"schema": cap.OWNED_SCHEMA + "-role-terminal.v1", "pair": request["pair"],
+                "role": role, "request": role_request_pin, "eligible": started, "started": started,
+                "spawn": None, "process": process, "wait": None, "returncode": 7 if started else None,
+                "cancel_signal": None, "spawn_error": None, "launch_log": None, "inputs_unchanged": True,
+                "readback_error": None, "cleanup": cleanup_pin, "finished_originals": {},
+                "originals_errors": {}, "finished_monotonic_ns": 700}
+            role_values[role] = result
+            role_pins[role] = cap._owned_create(directory / "terminal.json", result)
+        terminal = {"schema": cap.OWNED_SCHEMA + "-pair-terminal.v2", "pair": request["pair"],
+            "request_sha256": request_pin["sha256"], "roles": role_pins, "cleanup": cleanup_pin,
+            "adopted": pin, "adopted_error": None, "cancel_signal": None, "parent_error": None,
+            "status": "HOLD", "safe_to_start_next_pair": True, "exit_code_intended": 0,
+            "parent_exit_observed_here": False, "finished_monotonic_ns": 1000}
+        cap._owned_create(root / "terminal.json", terminal)
+        return SimpleNamespace(root=root, request=request, request_pin=request_pin,
+            cleanup=cleanup, cleanup_pin=cleanup_pin, ledger=ledger, pin=pin,
+            role_values=role_values, role_pins=role_pins, terminal=terminal)
+
+    def test_readmission_uses_the_complete_original_ledger_pin(self):
+        with self.observation() as value:
+            cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+            self.check(value)
+        cases = ("bytes", "missing_custody", "failed_custody", "oversize_declared", "oversize_actual",
+            "role_oversize_declared", "role_oversize_actual", "role_pin_extra_field", "role_pin_bool_bytes",
+            "role_redirect", "request_schema", "request_pair", "role_order_duplicate", "role_order_reverse",
+            "role_order_absolute", "role_order_extra", "missing_role", "extra_role", "role_schema", "role_pair",
+            "role_name", "role_cleanup", "role_before_cleanup", "role_noncanonical", "role_missing_field", "process_bool_pid",
+            "process_bool_birth", "process_wrong_parent", "process_wrong_owner", "process_wrong_session",
+            "process_zero_birth", "ineligible_process", "unstarted_process", "started_no_process",
+            "role_bool_started", "role_bool_eligible", "duplicate_direct_birth")
+        for corruption in cases:
+            with self.subTest(corruption=corruption), tempfile.TemporaryDirectory() as temporary:
+                current = self.retained_custody(Path(temporary).resolve() / "pair" / "module_core", value)
+                root, request, request_pin = current.root, current.request, current.request_pin
+                terminal, ledger = current.terminal, current.ledger
+                # A nonzero started sibling plus an ineligible/unstarted sibling
+                # is valid ownership metadata; business outcome remains separate.
+                self.assertEqual(current.role_values["module_mcp"]["returncode"], 7)
+                self.assertIs(current.role_values["core_worker"]["eligible"], False)
+                self.assertEqual(cap._owned_read_adopted(root, request, request_pin,
+                                                        terminal, current.cleanup), ledger)
+                if corruption in {"oversize_declared", "role_oversize_declared", "role_pin_extra_field",
+                        "role_pin_bool_bytes", "role_redirect", "request_schema", "request_pair",
+                        "role_order_duplicate", "role_order_reverse", "role_order_absolute",
+                        "role_order_extra", "missing_role", "extra_role"}:
+                    if corruption == "oversize_declared":
+                        terminal["adopted"] = {**current.pin, "bytes": (64 << 20) + 1}
+                    elif corruption == "role_oversize_declared":
+                        terminal["roles"]["core_worker"] = {**terminal["roles"]["core_worker"],
+                                                           "bytes": (64 << 20) + 1}
+                    elif corruption == "role_pin_extra_field":
+                        terminal["roles"]["core_worker"] = {**terminal["roles"]["core_worker"], "extra": 0}
+                    elif corruption == "role_pin_bool_bytes":
+                        terminal["roles"]["core_worker"] = {**terminal["roles"]["core_worker"], "bytes": True}
+                    elif corruption == "role_redirect":
+                        terminal["roles"]["core_worker"] = {**terminal["roles"]["core_worker"],
+                                                           "path": str(root / "module_mcp" / "terminal.json")}
+                    elif corruption == "request_schema":
+                        request["schema"] = "inert-unknown-request.v1"
+                    elif corruption == "request_pair":
+                        request["pair"] = "core_generation"
+                    elif corruption == "role_order_duplicate":
+                        request["role_order"] = ["module_mcp", "module_mcp"]
+                    elif corruption == "role_order_reverse":
+                        request["role_order"] = ["core_worker", "module_mcp"]
+                    elif corruption == "role_order_absolute":
+                        request["role_order"] = ["/inert-role", "core_worker"]
+                    elif corruption == "role_order_extra":
+                        request["role_order"].append("unknown_role")
+                    elif corruption == "missing_role":
+                        del terminal["roles"]["core_worker"]
+                    else:
+                        terminal["roles"]["unknown_role"] = terminal["roles"]["core_worker"]
+                    with patch.object(cap, "_owned_file") as opened, self.assertRaises(ValueError):
+                        cap._owned_read_adopted(root, request, request_pin, terminal, current.cleanup)
+                    opened.assert_not_called()
+                    continue
+                if corruption in {"oversize_actual", "role_oversize_actual"}:
+                    target = root / ("adopted-reaps.json" if corruption == "oversize_actual"
+                                     else "core_worker/terminal.json")
+                    with target.open("r+b") as stream:
+                        stream.truncate((64 << 20) + 1)  # Sparse; never read a large payload.
+                    oversized = (target.stat().st_dev, target.stat().st_ino)
+                    original_read = os.read
+                    def bounded_read(descriptor, count):
+                        observed = os.fstat(descriptor)
+                        self.assertNotEqual((observed.st_dev, observed.st_ino), oversized,
+                                            "oversized custody payload was read")
+                        return original_read(descriptor, count)
+                    with patch.object(cap.os, "read", side_effect=bounded_read), self.assertRaises(ValueError):
+                        cap._owned_read_adopted(root, request, request_pin, terminal, current.cleanup)
+                    continue
+                if corruption == "bytes":
+                    (root / "adopted-reaps.json").write_bytes(cap.wire({**ledger, "records": []}))
+                elif corruption == "missing_custody":
+                    del terminal["adopted_error"]
+                elif corruption == "failed_custody":
+                    terminal["adopted_error"] = "OSError"
+                else:
+                    role = "core_worker" if corruption == "duplicate_direct_birth" else "module_mcp"
+                    result = deepcopy(current.role_values[role])
+                    if corruption == "role_schema":
+                        result["schema"] = "inert-unknown-role.v1"
+                    elif corruption == "role_pair":
+                        result["pair"] = "core_generation"
+                    elif corruption == "role_name":
+                        result["role"] = "core_worker"
+                    elif corruption == "role_cleanup":
+                        result["cleanup"] = {**current.cleanup_pin, "sha256": "d" * 64}
+                    elif corruption == "role_before_cleanup":
+                        result["finished_monotonic_ns"] = current.cleanup["finished_monotonic_ns"] - 1
+                    elif corruption == "role_missing_field":
+                        del result["process"]
+                    elif corruption == "process_bool_pid":
+                        result["process"]["pid"] = True
+                    elif corruption == "process_bool_birth":
+                        result["process"]["start_ticks"] = True
+                    elif corruption == "process_wrong_parent":
+                        result["process"]["ppid"] += 1
+                    elif corruption == "process_wrong_owner":
+                        result["process"]["uid"] += 1
+                    elif corruption == "process_wrong_session":
+                        result["process"]["session"] += 1
+                    elif corruption == "process_zero_birth":
+                        result["process"]["start_ticks"] = 0
+                    elif corruption == "ineligible_process":
+                        result["eligible"] = False
+                    elif corruption == "unstarted_process":
+                        result["started"] = False
+                    elif corruption == "started_no_process":
+                        result["process"] = None
+                    elif corruption == "role_bool_started":
+                        result["started"] = 1
+                    elif corruption == "role_bool_eligible":
+                        result["eligible"] = 1
+                    elif corruption == "duplicate_direct_birth":
+                        result.update(eligible=True, started=True,
+                                      process=deepcopy(current.role_values["module_mcp"]["process"]))
+                    else:
+                        self.assertEqual(corruption, "role_noncanonical")
+                    path = root / role / "terminal.json"
+                    path.write_bytes((json.dumps(result, sort_keys=True, indent=2).encode() + b"\n")
+                                     if corruption == "role_noncanonical" else cap.wire(result))
+                    # Recompute the real file pin, so schema/lineage refusal
+                    # cannot pass merely because a stale digest was supplied.
+                    _, terminal["roles"][role] = cap._owned_file(path, 64 << 20)
+                with self.assertRaises(ValueError):
+                    cap._owned_read_adopted(root, request, request_pin, terminal, current.cleanup)
+
+    def test_previous_pair_rejects_unclosed_roles_before_reading_any_custody_payload(self):
+        with self.observation() as value:
+            cap._owned_reap_adopted(value.parent, [], value.ledger, phase="running")
+            self.check(value)
+        for corruption in ("duplicate_order", "absolute_order", "second_redirect", "second_declared_oversize"):
+            with self.subTest(corruption=corruption), tempfile.TemporaryDirectory() as temporary:
+                base = Path(temporary).resolve()
+                current = self.retained_custody(base / "pair" / "module_core", value)
+                if corruption == "duplicate_order":
+                    current.request["role_order"] = ["module_mcp", "module_mcp"]
+                elif corruption == "absolute_order":
+                    current.request["role_order"] = ["/inert-role", "core_worker"]
+                elif corruption == "second_redirect":
+                    current.terminal["roles"]["core_worker"] = {
+                        **current.terminal["roles"]["core_worker"], "path": str(base / "terminal.json")}
+                else:
+                    current.terminal["roles"]["core_worker"] = {
+                        **current.terminal["roles"]["core_worker"], "bytes": (64 << 20) + 1}
+                (current.root / "request.json").write_bytes(cap.wire(current.request))
+                _, current.request_pin = cap._owned_file(current.root / "request.json", 64 << 20)
+                current.terminal["request_sha256"] = current.request_pin["sha256"]
+                (current.root / "terminal.json").write_bytes(cap.wire(current.terminal))
+                allowed = [current.root / name for name in ("terminal.json", "request.json", "cleanup.json")]
+                original_file, opened = cap._owned_file, []
+                def closed_file(path, *args, **kwargs):
+                    selected = Path(path).absolute()
+                    self.assertIn(selected, allowed, "unadmitted custody payload was selected")
+                    opened.append(selected)
+                    return original_file(path, *args, **kwargs)
+                steps = {"owned_module_core": {"outcome": "success",
+                                              "outputs": {"safe_to_start_next_pair": "true"}}}
+                with patch.object(cap, "_owned_dead", return_value=True), \
+                        patch.object(cap, "_owned_file", side_effect=closed_file), \
+                        self.assertRaisesRegex(ValueError, "custody|role|metadata|integer"):
+                    cap._owned_previous(base, "core_generation", current.request["source_commits"], steps)
+                self.assertEqual(opened, allowed)
+
+
 class OwnedTinyProcessControls(unittest.TestCase):
     """Only fixed tiny Python children. The approved outer observer must own
     adopted descendants too: child sessions deliberately differ from its group.
@@ -2010,6 +2506,91 @@ class OwnedTinyProcessControls(unittest.TestCase):
             self.assertEqual(state["wait"]["returncode"], -int(signal.SIGTERM))
         cleanup = cap._owned_cleanup(self.parent, self.states, cancel=False)
         cap._owned_clean(cleanup)
+
+
+    def test_running_owner_reaps_terminal_adoptions_before_the_leader_exits(self):
+        # Forty cumulative double-fork exits exceed the smaller observation
+        # window if retained together. At most one batch is outstanding.
+        code = """import os,time
+for index in range(40):
+    middle = os.fork()
+    if middle == 0:
+        child = os.fork()
+        if child == 0:
+            os._exit(0 if index % 2 == 0 else 255)
+        os._exit(0)
+    os.waitpid(middle, 0)
+    while not os.path.exists("ack-" + str(index)):
+        time.sleep(0.002)
+print("READY", flush=True)
+while not os.path.exists("leader-release"):
+    time.sleep(0.002)
+"""
+        with patch.object(cap, "OWNED_MAX_CHILDREN", 64):
+            value = adopted_test_fixture(self.parent, started=cap.time.monotonic_ns())
+            state, _ = self.launch(code)
+            deadline = cap.time.monotonic() + 2.0
+            for index in range(40):
+                while cap.time.monotonic() < deadline and len(value.ledger["records"]) <= index:
+                    cap._owned_reap_adopted(self.parent, self.states, value.ledger, phase="running")
+                    cap.time.sleep(0.002)
+                self.assertEqual(len(value.ledger["records"]), index + 1)
+                self.assertIsNone(state["popen"].returncode)
+                self.assertIsNot(state.get("direct_wait_done"), True)
+                (self.root / ("ack-" + str(index))).write_bytes(b"")
+            self.assertEqual(sorted(row["returncode"] for row in value.ledger["records"]),
+                             [0] * 20 + [255] * 20)
+            self.assertTrue(all(row["phase"] == "running" for row in value.ledger["records"]))
+            observed = cap._owned_children(self.parent)
+            self.assertEqual(set(observed), {state["popen"].pid})
+            (self.root / "leader-release").write_bytes(b"")
+            self.wait_leaders()
+            cleanup = cap._owned_cleanup(self.parent, self.states, cancel=False, adopted=value.ledger)
+            cap._owned_clean(cleanup)
+            self.assertEqual(cleanup["events"], [])
+            self.assertEqual(cleanup["adopted_reaps"], [])
+            value.roles["module_mcp"]["process"] = state["process"]
+            value.ledger["finished_monotonic_ns"] = cap.time.monotonic_ns()
+            cap._owned_check_adopted(value.ledger, value.request, value.request_pin,
+                                    value.roles, cleanup, value.ledger["finished_monotonic_ns"])
+            self.assertEqual(cap._owned_children(self.parent), {})
+
+    def test_final_cleanup_drains_a_proven_terminal_without_a_signal(self):
+        code = """import os,time
+child = os.fork()
+if child == 0:
+    time.sleep(0.05)
+    os._exit(7)
+print("READY", flush=True)
+"""
+        value = adopted_test_fixture(self.parent, started=cap.time.monotonic_ns())
+        state, log = self.launch(code)
+        self.ready(log)
+        self.wait_leaders()
+        self.assertEqual(state["wait"]["returncode"], 0)
+        deadline = cap.time.monotonic() + 2.0
+        terminal = None
+        while cap.time.monotonic() < deadline:
+            terminal = os.waitid(os.P_ALL, 0, os.WEXITED | os.WNOHANG | os.WNOWAIT)
+            if terminal is not None:
+                break
+            cap.time.sleep(0.01)
+        self.assertIsNotNone(terminal)
+        self.assertNotEqual(terminal.si_pid, state["popen"].pid)
+        cleanup = cap._owned_cleanup(self.parent, self.states, cancel=False, adopted=value.ledger)
+        cap._owned_clean(cleanup)
+        self.assertEqual(cleanup["events"], [])
+        self.assertEqual(cleanup["adopted_reaps"], [])
+        self.assertEqual(len(value.ledger["records"]), 1)
+        row = value.ledger["records"][0]
+        self.assertEqual(row["phase"], "cleanup")
+        self.assertEqual(row["returncode"], 7)
+        self.assertEqual(row["reaped_terminal"]["si_pid"], terminal.si_pid)
+        value.roles["module_mcp"]["process"] = state["process"]
+        value.ledger["finished_monotonic_ns"] = cap.time.monotonic_ns()
+        cap._owned_check_adopted(value.ledger, value.request, value.request_pin,
+                                value.roles, cleanup, value.ledger["finished_monotonic_ns"])
+        self.assertEqual(cap._owned_children(self.parent), {})
 
 
 if __name__ == "__main__":

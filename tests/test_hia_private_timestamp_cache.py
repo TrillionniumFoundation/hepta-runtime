@@ -2602,10 +2602,33 @@ class CacheCompilerReadControls(PrefixFixture, unittest.TestCase):
         path, row, body = self.readable("compiler-next-read")
         self.assertEqual(self.compiler["read_bound"](path, row), body)
         path.chmod(0o600)
-        path.write_bytes(b"X" * len(body))
+        changed_body = b"X" * len(body)
+        path.write_bytes(changed_body)
         path.chmod(0o444)
-        with self.assertRaisesRegex(ValueError, "protected bound file"):
+        # Separate the metadata and content refusals without depending on the
+        # filesystem clock advancing between the original read and this write.
+        old_mtime_ns = row["identity"]["st_mtime_ns"]
+        os.utime(path, ns=(old_mtime_ns, old_mtime_ns + 2_000_000_000))
+        self.assertNotEqual(path.stat(follow_symlinks=False).st_mtime_ns, old_mtime_ns)
+        with mock.patch.object(os, "read", wraps=os.read) as read, \
+                self.assertRaisesRegex(ValueError, "protected bound file"):
             self.compiler["read_bound"](path, row)
+        read.assert_not_called()
+        # Bind the actual new metadata while retaining the original content
+        # digest. A fresh complete read must still reject the changed bytes.
+        current_row = dict(row, identity=prepare.identity(path.stat(follow_symlinks=False)))
+        original_read = os.read
+        chunks = []
+        def record_read(descriptor, count):
+            chunk = original_read(descriptor, count)
+            chunks.append(chunk)
+            return chunk
+        with mock.patch.object(os, "read", side_effect=record_read), \
+                self.assertRaisesRegex(ValueError, "compiler input changed while read"):
+            self.compiler["read_bound"](path, current_row)
+        self.assertTrue(chunks)
+        self.assertEqual(chunks[-1], b"")
+        self.assertEqual(b"".join(chunks), changed_body)
         parent = self.root / "compiler-live-parent"
         parent.mkdir()
         child = parent / "input"
