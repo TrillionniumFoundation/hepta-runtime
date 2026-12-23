@@ -12,7 +12,10 @@ const ENTRY: &str = include_str!("hia_worker_entry.py");
 const START_SHA256: &str = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
 const ENTRY_SHA256: &str = "b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1";
 fn digest(raw: &str) -> String {
-	format!("{:x}", Sha256::digest(raw.as_bytes()))
+	Sha256::digest(raw.as_bytes())
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect()
 }
 fn projection_literal(name: &str) -> Result<&'static str> {
 	let marker = format!("{name} = r'''\n");

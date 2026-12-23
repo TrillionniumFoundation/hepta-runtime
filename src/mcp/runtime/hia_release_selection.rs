@@ -47,6 +47,24 @@ fn add_terminal<O: OriginalReleaseOwner>(
 	Ok(())
 }
 
+/// Encode the complete compiled entry and supervisor as one bounded argument.
+/// This changes only transport; frozen owners retain their execution protocol.
+fn launch_source_transport(
+	version: ReleaseVersion,
+	legacy_connected: bool,
+	complete: String,
+) -> Result<String> {
+	match (version, legacy_connected) {
+		(ReleaseVersion::LegacyV1, false) => Ok(complete),
+		(ReleaseVersion::LegacyV1, true) | (ReleaseVersion::NativeReadV2, false) => {
+			connected::launch_transport(&complete)
+		}
+		(ReleaseVersion::NativeReadV2, true) => {
+			bail!("native Read cannot select the Legacy connected execution protocol")
+		}
+	}
+}
+
 impl SelectedAdmission {
 	pub(crate) fn execution_protocol(&self) -> Option<&connected::Selection> {
 		match self {
@@ -170,10 +188,6 @@ impl SelectedAdmission {
 			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
 			start
 		);
-		if connected_selection.is_some() {
-			connected::launch_transport(&complete)
-		} else {
-			Ok(complete)
-		}
+		launch_source_transport(self.version(), connected_selection.is_some(), complete)
 	}
 }
