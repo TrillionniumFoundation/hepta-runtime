@@ -16,9 +16,9 @@ import sys
 import time
 import traceback
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as profile
-from experiments.hia_native_worker_read_declared_v1 import schema_contract, refresh_sources
-from experiments.hia_native_worker_read_declared_v1 import current_request_author as author
+from hia_native_worker_read_declared_v1 import current_profile as profile
+from hia_native_worker_read_declared_v1 import schema_contract, refresh_sources
+from hia_native_worker_read_declared_v1 import current_request_author as author
 from experiments.hia_native_worker_read_recovery_v1.build_store import NativeStages, save
 from experiments.hia_native_worker_read_recovery_v1.compile_programs import B3_BYTES, B3_SHA256, B3_SOURCE, B3_SOURCE_PIN
 HERE = Path(__file__).resolve().parent
@@ -63,7 +63,7 @@ def packed_relation(role, prefix, declaration, image):
 
 def author_process(core_root, authored, output, report):
     """Retain both original streams even when the fixed author process fails."""
-    argv = _package_context.current().forward_python([sys.executable, '-B', '-m', 'experiments.hia_native_worker_read_declared_v1.current_request_author', '--core-source-root', str(core_root), '--output', str(authored)])
+    argv = _package_context.current().forward_python([sys.executable, '-B', '-m', 'hia_native_worker_read_declared_v1.current_request_author', '--core-source-root', str(core_root), '--output', str(authored)])
     stdout, stderr, primary = (b'', b'', None)
     try:
         temporary_root = output / 'source-author-temporary'
@@ -96,7 +96,7 @@ def author_process(core_root, authored, output, report):
 
 def build(core_root, compiler, output):
     core_root, compiler, output = (Path(p).absolute() for p in (core_root, compiler, output))
-    from experiments.hia_native_worker_read_declared_v1 import schema_modules
+    from hia_native_worker_read_declared_v1 import schema_modules
     require(core_root == schema_modules.ROOT, 'current request builder requires its own exact source root')
     baseline, baseline_raw = profile.load_manifest()
     before = profile.capture_core(core_root, baseline)
@@ -119,7 +119,7 @@ def build(core_root, compiler, output):
     executables, compiled, packets = ({}, {}, {})
     schema_records = {}
     try:
-        from experiments.hia_native_worker_read_declared_v1 import request_imports
+        from hia_native_worker_read_declared_v1 import request_imports
         report['phase'] = 'source-import-preflight'
         report['source_import_preflight'] = request_imports.run_preflight(baseline, controls, output)
         authored = output / 'authored'
@@ -170,7 +170,7 @@ def build(core_root, compiler, output):
         report['phase'] = 'bounded-native-controls'
         from experiments.hia_native_worker_read_recovery_v1.qualify_components import CallLog, GuardedEntry
         from experiments.hia_native_worker_read_recovery_v1.build_stdio import mapped_call
-        from experiments.hia_native_worker_read_declared_v1 import request_controls
+        from hia_native_worker_read_declared_v1 import request_controls
         log = CallLog(output)
         packers = {}
         for name in ('retained_request_stdio_packer', 'worker_request_filter_packer'):

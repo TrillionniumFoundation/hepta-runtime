@@ -17,12 +17,12 @@ ROOT = _package_context.current().core_root
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import current_profile as current
 SCHEMA = 'hepta.hia.current-request-import-preflight.v1'
 PREFIX = 'experiments/hia_native_worker_read_declared_v1/'
 RETAINED_PREFIX = 'experiments/hia_native_worker_read_recovery_v1/'
 EXTENSIONS = tuple((PREFIX + name for name in ('__init__.py', 'build_request.py', 'request_imports.py', 'request_controls.py', 'current_profile.py', 'CURRENT_CORE_PINS.json', 'current_request_author.py', 'CURRENT_REQUEST_SOURCE_PINS.json', 'schema_modules.py', 'schema_contract.py', 'GENERATED_PROGRAMS.json', 'refresh_sources.py', 'current_business_author.py', 'RETAINED_SOURCE_PINS.json'))) + tuple((RETAINED_PREFIX + name for name in ('__init__.py', 'request_controls.py', 'REQUEST_CONTROL_PINS.json', 'current_profile.py', 'CURRENT_CORE_PINS.json', 'request_author.py', 'REQUEST_SOURCE_PINS.json', 'current_author.py', 'build_store.py', 'build_stdio.py', 'compile_programs.py', 'qualify_components.py', 'stdio_author.py'))) + ('experiments/hia_native_worker_release_recovery_v1/__init__.py', 'experiments/hia_native_worker_release_recovery_v1/source_admission.py')
-ENTRY_MODULES = ('experiments.hia_native_worker_read_declared_v1.build_request', 'experiments.hia_native_worker_read_declared_v1.current_request_author', 'experiments.hia_native_worker_read_declared_v1.request_controls', 'experiments.hia_native_worker_read_recovery_v1.build_stdio', 'experiments.hia_native_worker_read_recovery_v1.build_store', 'experiments.hia_native_worker_read_recovery_v1.compile_programs', 'experiments.hia_native_worker_read_recovery_v1.qualify_components', 'experiments.hia_native_worker_read_declared_v1.schema_modules', 'experiments.hia_compiler_modules_v5_workspace.owned_native', 'experiments.hia_word64_consumers.word64_partition_binding', 'hepta.hia_agent_contract', 'hepta.hia_agent_assembly', 'hepta.hia_json_preflight_native', 'hepta.hia_json_decode_native', 'tools.hia_selfhost_child', 'tools.hia_selfhost_process_owner', 'tools.qualify_hia_selfhost', 'tools.qualify_hia_selfhost_cli')
+ENTRY_MODULES = ('hia_native_worker_read_declared_v1.build_request', 'hia_native_worker_read_declared_v1.current_request_author', 'hia_native_worker_read_declared_v1.request_controls', 'experiments.hia_native_worker_read_recovery_v1.build_stdio', 'experiments.hia_native_worker_read_recovery_v1.build_store', 'experiments.hia_native_worker_read_recovery_v1.compile_programs', 'experiments.hia_native_worker_read_recovery_v1.qualify_components', 'hia_native_worker_read_declared_v1.schema_modules', 'experiments.hia_compiler_modules_v5_workspace.owned_native', 'experiments.hia_word64_consumers.word64_partition_binding', 'hepta.hia_agent_contract', 'hepta.hia_agent_assembly', 'hepta.hia_json_preflight_native', 'hepta.hia_json_decode_native', 'tools.hia_selfhost_child', 'tools.hia_selfhost_process_owner', 'tools.qualify_hia_selfhost', 'tools.qualify_hia_selfhost_cli')
 require, canonical = (current.require, current.canonical)
 
 def extensions():
@@ -42,12 +42,12 @@ def check(value):
     baseline, manifest_raw = current.load_manifest()
     before = current.capture_core(ROOT, baseline)
     frozen = extensions()
-    from experiments.hia_native_worker_read_declared_v1 import build_request as build
+    from hia_native_worker_read_declared_v1 import build_request as build
     controls = build.capture_controls()
     admit_request(value, baseline, manifest_raw, frozen, controls)
     modules = {name: importlib.import_module(name) for name in ENTRY_MODULES}
     require(callable(modules['tools.qualify_hia_selfhost'].compile_stage), 'original bounded compiler entry is absent')
-    schema = modules['experiments.hia_native_worker_read_declared_v1.schema_modules']
+    schema = modules['hia_native_worker_read_declared_v1.schema_modules']
     directory = Path(value['directory'])
     require(directory.is_dir() and directory.resolve(strict=True) == directory, 'private import preflight directory differs')
     native_directory = directory / 'schema-modules'
@@ -55,7 +55,7 @@ def check(value):
     preflight_directory = directory / 'source-import-module-workspace'
     policy, selection, observer, pipeline, products, transport = schema.dependencies(preflight_directory)
     require(callable(policy.completed_owner) and policy.completed_owner({}) is False and callable(selection.capture_file) and callable(observer.reconcile_mutable_files) and callable(pipeline._compile_with_owner_factory) and callable(products.reconcile_compiled_result), 'actual schema owner or reconciliation entry is absent')
-    control = modules['experiments.hia_native_worker_read_declared_v1.request_controls']
+    control = modules['hia_native_worker_read_declared_v1.request_controls']
     adapter, scalar = control.terminal_modules(controls)
     require(callable(adapter._standalone_admit) and callable(adapter._materialize_request) and callable(adapter._run_sealed) and callable(scalar.sealed_reference_bytes), 'actual terminal adapter entry is absent')
     loaded_before = schema.current_imports(baseline, frozen)

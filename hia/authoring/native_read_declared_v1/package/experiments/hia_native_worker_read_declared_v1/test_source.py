@@ -10,8 +10,8 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from experiments.hia_native_worker_read_declared_v1 import current_profile as profile
-from experiments.hia_native_worker_read_declared_v1 import refresh_sources as replay
+from hia_native_worker_read_declared_v1 import current_profile as profile
+from hia_native_worker_read_declared_v1 import refresh_sources as replay
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 
 def _inverse_external_function_paths(tree):
@@ -268,7 +268,7 @@ class CurrentSourceTests(unittest.TestCase):
         self.assertEqual(admission.read_regular(prior / 'GENERATED_PROGRAMS.json'), generated_raw)
 
     def test_request_inputs_require_explicit_cd85_producer_scope_bytes(self):
-        from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+        from hia_native_worker_read_declared_v1 import current_request_author as request
         extension = 'hepta/hia_producer_scope_state.py'
         self.assertEqual(request.CURRENT_SOURCE_EXTENSIONS, (extension, 'hepta/hia_assembly_native_profile.py'))
         manifest, manifest_raw, baseline, current, _ = request.load_inputs(replay.ROOT)
@@ -323,7 +323,7 @@ class CurrentStdioProfileCaptureTests(unittest.TestCase):
 
     def test_native_profile_is_one_explicit_current_request_input(self):
         import ast
-        from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+        from hia_native_worker_read_declared_v1 import current_request_author as request
         name = 'hepta/hia_assembly_native_profile.py'
         manifest, raw, baseline, current, retained = request.load_inputs(replay.ROOT)
         old = json.loads(admission.read_regular(request.RETAINED / 'REQUEST_SOURCE_PINS.json'))
@@ -361,7 +361,7 @@ class CurrentStdioProfileCaptureTests(unittest.TestCase):
 
     def _isolated_stdio(self, *, omit_profile):
         import base64
-        from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+        from hia_native_worker_read_declared_v1 import current_request_author as request
         _manifest, _raw, _baseline, current, retained = request.load_inputs(replay.ROOT)
         derived, _adaptation = request.derive_worker_request(retained[request.WORKER])
         materialized_inputs = {**current, request.WORKER: derived}
@@ -451,7 +451,7 @@ print(json.dumps(answer, sort_keys=True))
                          'unbound current author import: hepta.hia_assembly_native_profile')
 
     def test_changed_profile_bytes_are_rejected_before_current_author_import(self):
-        from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+        from hia_native_worker_read_declared_v1 import current_request_author as request
         _manifest, _raw, _baseline, current, _retained = request.load_inputs(replay.ROOT)
         name = 'hepta/hia_assembly_native_profile.py'
         with tempfile.TemporaryDirectory() as folder:

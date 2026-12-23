@@ -9,7 +9,7 @@ import subprocess
 import sys
 import unittest
 from unittest import mock
-from experiments.hia_native_worker_read_declared_v1 import build_current_capsule as build
+from hia_native_worker_read_declared_v1 import build_current_capsule as build
 
 def fixture_collection(files):
     """Independent small one-volume encoding of the retained transport wire ABI."""
@@ -46,7 +46,7 @@ def identity_fixture():
 class CapsuleSourceControls(unittest.TestCase):
 
     def test_complete_preflight_cannot_write_launch_or_map(self):
-        script = "\nimport os, sys, json\nsys.path.insert(0, sys.argv[1])\nmutating = {'os.mkdir','os.remove','os.rmdir','os.rename','os.link','os.symlink',\n'os.chmod','os.chown','os.truncate','os.utime','subprocess.Popen','os.system',\n'os.exec','os.posix_spawn','os.fork','mmap.__new__'}\ndef audit(event, args):\n    bad = event in mutating\n    if event == 'open':\n        bad = type(args[2]) is int and bool(args[2] & (os.O_WRONLY | os.O_RDWR |\n              os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if bad:\n        raise RuntimeError('source-only capsule attempted ' + event)\nsys.addaudithook(audit)\nfrom experiments.hia_native_worker_read_declared_v1 import build_current_capsule\nprint(json.dumps(build_current_capsule.preflight(), sort_keys=True))\n"
+        script = "\nimport os, sys, json\nsys.path.insert(0, sys.argv[1])\nmutating = {'os.mkdir','os.remove','os.rmdir','os.rename','os.link','os.symlink',\n'os.chmod','os.chown','os.truncate','os.utime','subprocess.Popen','os.system',\n'os.exec','os.posix_spawn','os.fork','mmap.__new__'}\ndef audit(event, args):\n    bad = event in mutating\n    if event == 'open':\n        bad = type(args[2]) is int and bool(args[2] & (os.O_WRONLY | os.O_RDWR |\n              os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if bad:\n        raise RuntimeError('source-only capsule attempted ' + event)\nsys.addaudithook(audit)\nfrom hia_native_worker_read_declared_v1 import build_current_capsule\nprint(json.dumps(build_current_capsule.preflight(), sort_keys=True))\n"
         result = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(build.ROOT)]), cwd=build.ROOT, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'}, capture_output=True, timeout=30, check=False)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         row = json.loads(result.stdout)

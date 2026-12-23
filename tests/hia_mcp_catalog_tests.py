@@ -728,5 +728,110 @@ class WorkerProfileSourceTests(unittest.TestCase):
         self.assertEqual(output.read_bytes(), original)
 
 
+
+
+class HistoricalObservationCatalogTests(unittest.TestCase):
+    def _before_observation_key(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        prior_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_82f8_v1.json").read_bytes()
+        self.assertEqual(len(prior_raw), 451319)
+        self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
+                         "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957")
+        prior = json.loads(prior_raw)
+        # Exact main historical domain; the current source remains b0.
+        historical_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_e2f_v1.json").read_bytes()
+        self.assertEqual(len(historical_raw), 451950)
+        self.assertEqual(hashlib.sha256(historical_raw).hexdigest(),
+                         "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9")
+        current = json.loads(historical_raw)
+        original = next(tool for tool in prior["tools"] if tool["name"] == "hia_describe")
+        describe = next(tool for tool in current["tools"] if tool["name"] == "hia_describe")
+        suffix = (" Use a new observation_key for an explicit current observation; retry the same key "
+                  "with identical arguments to observe its original result. Omitting the key preserves legacy discovery replay.")
+        self.assertEqual(describe["description"], original["description"] + suffix)
+        self.assertEqual(describe["inputSchema"]["properties"].pop("observation_key"), {
+            "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            "description": "One explicit read-only observation. ASCII identifier, 1-192 characters; no whitespace. Reuse only for an identical retry.",
+        })
+        self.assertEqual(describe["outputSchema"]["properties"]["result"]["properties"].pop("observation_key"), {
+            "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+        })
+        # Undo only the checked delta, preserving the complete original byte order.
+        describe["description"] = original["description"]
+        restored = (json.dumps(current, ensure_ascii=False, indent=2) + "\n").encode()
+        self.assertEqual(restored, prior_raw)
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957")
+        observation = registered_tools_from_catalog(prior)
+        for build in ("default", "c703-native-v1"):
+            with self.subTest(build=build), self.assertRaises(ValueError):
+                verify_native(observation, build)
+        return current
+
+    def test_asm_v2_adds_only_its_reviewed_import_format_to_the_complete_catalog(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        prior_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes()
+        self.assertEqual(len(prior_raw), 451039)
+        self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
+                         "6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18")
+        prior = json.loads(prior_raw)
+        parent_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_28673_v1.json").read_bytes()
+        self.assertEqual(len(parent_raw), 451075)
+        self.assertEqual(hashlib.sha256(parent_raw).hexdigest(),
+                         "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
+        parent = json.loads(parent_raw)
+        current = self._before_observation_key()
+        candidate = next(tool for tool in current["tools"] if tool["name"] == "hia_candidate")
+        original = next(tool for tool in parent["tools"] if tool["name"] == "hia_candidate")
+        formats = candidate["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"][
+            "format"]["enum"]
+        self.assertEqual(formats, [
+            "hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1",
+            "module-workspace-json.v1",
+        ])
+        description = original["description"]
+        changes = [
+            ("accepts only core-workspace-json.v1 imports.",
+             "accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. "
+             "The declared-module form checks exact interfaces through the same native graph "
+             "and retains its original wrapper and deterministic legacy projection separately."),
+            ("Other producers reject that format;", "Other producers reject those formats;"),
+        ]
+        for before, after in changes:
+            self.assertEqual(description.count(before), 1)
+            self.assertNotIn(after, description)
+            description = description.replace(before, after, 1)
+        self.assertEqual(candidate["description"], description)
+        # Restore the old view only after checking both complete declared changes.
+        candidate["description"] = original["description"]
+        formats.remove("module-workspace-json.v1")
+        restored = (json.dumps(current, ensure_ascii=False, indent=2) + "\n").encode()
+        self.assertEqual(restored, parent_raw)
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f")
+        self.assertEqual(formats, ["hia-asm.v1", "hia-asm.v2", "core-json", "core-workspace-json.v1"])
+        formats.remove("hia-asm.v2")
+        self.assertEqual(canonical(current), canonical(prior))
+
+    def test_historical_observation_domain_is_not_current_or_c703(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        raw = (ROOT / "src/mcp/hia_tool_catalog_retained_e2f_v1.json").read_bytes()
+        self.assertEqual(len(raw), 451950)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9")
+        historical = registered_tools_from_catalog(json.loads(raw))
+        for build in ("default", "c703-native-v1"):
+            with self.subTest(build=build), self.assertRaises(ValueError):
+                verify_native(historical, build)
+            current = json.loads(catalog_path(build).read_bytes())
+            describe = next(tool for tool in current["tools"] if tool["name"] == "hia_describe")
+            self.assertNotIn("observation_key", describe["inputSchema"]["properties"])
+            self.assertNotIn("observation_key",
+                describe["outputSchema"]["properties"]["result"]["properties"])
+
+
 if __name__ == "__main__":
     unittest.main()

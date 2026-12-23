@@ -68,19 +68,36 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 NATIVE_PUBLIC_PROFILES = {
     "public-current-registry-source-v2": {
         "binding": {
-            "bytes": 729418,
-            "sha256": "143d5b00504fcfc81b3734b7aaf8a186543bf598da5c40e9bad39d00794b03e8",
-            "git_blob": "6819d0e4bc9dd2824eed5c02e70282aaf652111d"
+            "bytes": 733869,
+            "sha256": "26516303e5ab3b9b9974d5298e8e3ff71b20a9e313d89c5a3f8bc51e95852c1b",
+            "git_blob": "bf1472766cc55290015ff1cb91fd27fcf804f5d6"
         },
         "map": {
-            "bytes": 1028002,
-            "sha256": "ae2b612e3d9c8457424612dbadaf48c50dbe8c65fcae6eeb0783490a9571cdd9",
-            "git_blob": "c07b59ae0ec26f43c792aef6ff7598c4a8119c8a"
+            "bytes": 1034235,
+            "sha256": "085ca676db99338d811de1bfb1180d7495f1da11141a18750457aeef25afee1b",
+            "git_blob": "4e51a083b1e35a63ad2de929e73af06edf0e6d47"
         },
         "helper": {
             "bytes": 21520,
-            "sha256": "9745c2d70d5aaca321e2bd5ad3c155300143e9a1d0e2f0a43d767cae84834b77",
-            "git_blob": "770cdcc3d348380adb2b9ac4bee269b64d7e8659"
+            "sha256": "0276df7c6256e4e25d96a18f03867a6002c75bfb20d5cc6054c4e1ac8b40b960",
+            "git_blob": "176c85e257a9114a81c5f6a38c8b27dad2bc2501"
+        }
+    },
+    "public-current-source-closure-v1": {
+        "binding": {
+            "bytes": 690561,
+            "sha256": "3399f570e61ad80d33a62a271d2c4770d7b02ba8198bed0490acb07b8dded1cc",
+            "git_blob": "8952270adbf4e9765d9ac652f550ac35681b9215"
+        },
+        "map": {
+            "bytes": 973986,
+            "sha256": "e22d4ebd6a874ef9423207dd599430da4e9fd964d4f15e92244a0ccd23aeb464",
+            "git_blob": "76ec431008de201ccbf597478d430b797c55f445"
+        },
+        "helper": {
+            "bytes": 21519,
+            "sha256": "81ecea236b7450ebb33763812d059f290fe4ebaed087b0c94d3b03f64382a284",
+            "git_blob": "fe6426315abfdda90fc22547450916b845de9fbe"
         }
     },
     "public-current-registry-source-v1": {

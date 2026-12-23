@@ -20,7 +20,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 from experiments.hia_native_worker_read_recovery_v1 import current_author
-from experiments.hia_native_worker_read_declared_v1 import current_profile
+from hia_native_worker_read_declared_v1 import current_profile
 from experiments.hia_native_worker_read_recovery_v1.request_author import WORKER, STDIO, FILTER, MCP_MANIFEST, HISTORICAL, PROGRAMS, ROLE_PROGRAMS, ROLE_MODES, MODES, STDIO_FUNCTIONS, FILTER_FUNCTIONS, derive_worker_request, template_namespace, validate_prefix, closed_packer_source, named, ast_pin
 HERE = Path(__file__).resolve().parent
 RETAINED = _package_context.current().core_root / 'experiments' / 'hia_native_worker_read_recovery_v1'

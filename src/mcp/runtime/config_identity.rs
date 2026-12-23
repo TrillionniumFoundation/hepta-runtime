@@ -216,24 +216,34 @@ mod unix {
 		pending.write_all(&bytes)?;
 		pending.sync_all()?;
 		validate_private_file(&pending.metadata()?, uid)?;
-		if unsafe {
-			libc::linkat(
-				directory.as_raw_fd(),
-				pending_name.as_ptr(),
-				directory.as_raw_fd(),
-				final_name.as_ptr(),
-				0,
-			)
-		} != 0
+		#[cfg(target_os = "android")]
 		{
-			return Err(std::io::Error::last_os_error())
-				.context("private startup receipt publication failed without replacement");
+			// Android shell domains can refuse hard links. Require the kernel's
+			// atomic no-replace rename; any error retains .pending and fails closed.
+			rename_without_replacement(&directory, &pending_name, &final_name)
+				.context("private startup receipt publication failed without replacement")?;
 		}
-		// After the link succeeds, an I/O error may leave a complete final
-		// name. Report failure; never retry, overwrite, or claim readiness.
-		if unsafe { libc::unlinkat(directory.as_raw_fd(), pending_name.as_ptr(), 0) } != 0 {
-			return Err(std::io::Error::last_os_error())
-				.context("private startup receipt cleanup failed; publication may exist");
+		#[cfg(not(target_os = "android"))]
+		{
+			if unsafe {
+				libc::linkat(
+					directory.as_raw_fd(),
+					pending_name.as_ptr(),
+					directory.as_raw_fd(),
+					final_name.as_ptr(),
+					0,
+				)
+			} != 0
+			{
+				return Err(std::io::Error::last_os_error())
+					.context("private startup receipt publication failed without replacement");
+			}
+			// After the link succeeds, an I/O error may leave a complete final
+			// name. Report failure; never retry, overwrite, or claim readiness.
+			if unsafe { libc::unlinkat(directory.as_raw_fd(), pending_name.as_ptr(), 0) } != 0 {
+				return Err(std::io::Error::last_os_error())
+					.context("private startup receipt cleanup failed; publication may exist");
+			}
 		}
 		validate_private_file(&pending.metadata()?, uid)?;
 		directory
@@ -247,6 +257,31 @@ mod unix {
 			.state_dir
 			.join("startup-receipts")
 			.join(format!("{stem}.json")))
+	}
+
+	// Also compile this exact Android implementation in Linux unit tests.
+	#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+	pub(super) fn rename_without_replacement(
+		directory: &File,
+		pending_name: &CStr,
+		final_name: &CStr,
+	) -> std::io::Result<()> {
+		let result = unsafe {
+			libc::syscall(
+				libc::SYS_renameat2,
+				directory.as_raw_fd(),
+				pending_name.as_ptr(),
+				directory.as_raw_fd(),
+				final_name.as_ptr(),
+				libc::RENAME_NOREPLACE,
+			)
+		};
+		if result == 0 {
+			Ok(())
+		} else {
+			// No link, overwrite, copy, or retry fallback on ENOSYS/EACCES.
+			Err(std::io::Error::last_os_error())
+		}
 	}
 
 	fn open_relative(parent: &File, name: &CStr, flags: i32, mode: u32) -> Result<File> {

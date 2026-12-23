@@ -251,3 +251,35 @@ Adding these inputs does not execute the nine source authors, the 49-component
 preparation chain, a native Worker, a service or a recovery operation. All
 existing qualification and migration flags remain false. The complete original
 source, Rust and actual product gates must run for the published pair.
+
+## Fixed main 58276 history and independent Runtime module namespace
+
+The fixed main source `58276e693e59e8a33491575ba4d755852b62f822` adds
+22 complete files under `authoring/current_source_closure_v1/`. Its original
+source author, inputs, retained originals and source controls remain byte for
+byte. The resulting reviewed inventory is 224 inputs and 209 additions; with
+the 3321 original members and the same 27 author/retained files, the current
+binding contains 3557 sources. The current-registry controls continue to require
+those complete counts and both original predecessor inverses.
+
+Preparation additionally recognizes the exact retained
+`public-current-source-closure-v1` binding/map/helper tuple. That historical
+tuple is distinct from the generated `public-current-registry-source-v2` tuple.
+The source controls invert the complete reviewed preparation function before
+comparing every original author function; mixed, duplicated or overlapping
+tuples are refused. No retained main catalog is installed as the current Core
+catalog, and no historical native qualification transfers.
+
+The new explicit package-map v2 separates Runtime execution module names from
+the unchanged 58 logical source paths. Only the complete official Core enters
+`sys.path`; the captured Runtime finder admits the fixed
+`hia_native_worker_read_declared_v1` namespace through its independently pinned
+complete Runtime rows and package map. Core's original repository namespace
+guard remains unchanged. The v1 mapping remains an explicit historical mode.
+The fixed bootstrap files, all input source bytes, phase pins, owner deadlines
+and qualification flags remain independently checked.
+
+The original `hepta_source` below this author's frozen 03b2 relation is unchanged.
+The product Core identity still comes from the complete current source-pair
+contract. Source assembly and historical admission do not qualify a native
+Worker, installed service, release package or recovery operation.

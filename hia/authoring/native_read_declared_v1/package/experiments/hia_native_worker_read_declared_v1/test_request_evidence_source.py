@@ -12,9 +12,9 @@ import subprocess
 import tempfile
 import unittest
 from unittest.mock import patch
-from experiments.hia_native_worker_read_declared_v1 import build_request as build
-from experiments.hia_native_worker_read_declared_v1 import request_controls as selected
-from experiments.hia_native_worker_read_declared_v1 import request_imports
+from hia_native_worker_read_declared_v1 import build_request as build
+from hia_native_worker_read_declared_v1 import request_controls as selected
+from hia_native_worker_read_declared_v1 import request_imports
 from experiments.hia_native_worker_read_recovery_v1 import request_controls as retained
 ROOT = request_imports.ROOT
 
@@ -45,7 +45,7 @@ class RequestEvidenceSourceControls(unittest.TestCase):
             self.assertEqual(list(ambient.iterdir()), [])
 
     def test_c245_report_with_identical_program_bytes_is_not_new_source(self):
-        from experiments.hia_native_worker_read_declared_v1.test_request_build_source import CurrentRequestBuildSourceControls
+        from hia_native_worker_read_declared_v1.test_request_build_source import CurrentRequestBuildSourceControls
         from experiments.hia_native_worker_read_c245_v1 import current_profile as prior
         original, drivers = CurrentRequestBuildSourceControls().report()
         build.admit_author(original, drivers)
@@ -97,7 +97,7 @@ class RequestEvidenceSourceControls(unittest.TestCase):
         self.assertIs(selected.original_terminal_controls, retained.original_terminal_controls)
 
     def test_old_report_header_cannot_relabel_new_programs(self):
-        from experiments.hia_native_worker_read_declared_v1.test_request_build_source import CurrentRequestBuildSourceControls
+        from hia_native_worker_read_declared_v1.test_request_build_source import CurrentRequestBuildSourceControls
         report, drivers = CurrentRequestBuildSourceControls().report()
         build.admit_author(report, drivers)
         for key, value in (('schema', 'hepta.hia.current-native-read-request-author-replay.v1'), ('status', 'CURRENT_NATIVE_REQUEST_AUTHORS_REPRODUCED')):

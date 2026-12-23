@@ -19,8 +19,8 @@ import traceback
 import types
 import unittest
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
-from experiments.hia_native_worker_read_declared_v1.artifact_host_build import author_template
+from hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1.artifact_host_build import author_template
 from experiments.hia_native_worker_read_recovery_v1.build_store import NativeStages, save
 from experiments.hia_native_worker_read_recovery_v1.compile_programs import B3_BYTES, B3_SHA256, B3_SOURCE, B3_SOURCE_PIN
 ROOT = _package_context.current().core_root

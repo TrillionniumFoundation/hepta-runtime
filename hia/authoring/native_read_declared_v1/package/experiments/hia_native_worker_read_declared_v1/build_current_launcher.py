@@ -16,8 +16,8 @@ import subprocess
 import time
 import traceback
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
-from experiments.hia_native_worker_read_declared_v1 import build_carrier as carrier
+from hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import build_carrier as carrier
 from experiments.hia_native_worker_read_recovery_v1.build_store import NativeStages, save, CAPACITY
 from experiments.hia_native_worker_read_recovery_v1.compile_programs import B3_BYTES, B3_SHA256, B3_SOURCE, B3_SOURCE_PIN
 ROOT, HERE = (_package_context.current().core_root, Path(__file__).resolve().parent)
@@ -35,7 +35,7 @@ OUTER_ARGV = ('launcher', 'absolute_state_root', 'absolute_release_root', 'absol
 HEADER_SIZE, MAGIC = (176, b'HIARLK01')
 DRIVERS = ('build_current_launcher.py', 'LAUNCHER_SOURCE_PINS.json')
 EXTENSIONS = tuple(sorted(set(carrier.EXTENSIONS) | {'experiments/hia_native_worker_read_declared_v1/' + name for name in DRIVERS} | {'experiments/hia_native_worker_read_recovery_v1/LAUNCHER_SOURCE_PINS.json'}))
-ENTRY_MODULES = (*carrier.ENTRY_MODULES, 'experiments.hia_native_worker_read_declared_v1.build_current_launcher')
+ENTRY_MODULES = (*carrier.ENTRY_MODULES, 'hia_native_worker_read_declared_v1.build_current_launcher')
 FALSE_BOUNDARIES = current.FALSE_BOUNDARIES
 require, canonical = (current.require, current.canonical)
 
@@ -70,7 +70,7 @@ def source_plan():
 def entry_modules():
     modules = {name: importlib.import_module(name) for name in ENTRY_MODULES}
     for name, module in modules.items():
-        require(getattr(module, '__file__', None) == str(_package_context.mapped_input(ROOT, name.replace('.', '/') + '.py')), 'launcher public entry came from a different source: ' + name)
+        require(getattr(module, '__file__', None) == str(_package_context.mapped_input(ROOT, (_package_context.current().module_source(name) if name == _package_context.current().module_prefix or name.startswith(_package_context.current().module_prefix + '.') else name.replace('.', '/') + '.py'))), 'launcher public entry came from a different source: ' + name)
     require(modules['tools.qualify_hia_selfhost'].NATIVE_OBSERVER is None, 'original fixed observer required')
     return modules
 

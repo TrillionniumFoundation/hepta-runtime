@@ -9,9 +9,9 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
-from experiments.hia_native_worker_read_declared_v1 import current_business_author as author
-from experiments.hia_native_worker_read_declared_v1 import schema_contract
-from experiments.hia_native_worker_read_declared_v1 import current_profile as profile
+from hia_native_worker_read_declared_v1 import current_business_author as author
+from hia_native_worker_read_declared_v1 import schema_contract
+from hia_native_worker_read_declared_v1 import current_profile as profile
 from experiments.hia_native_worker_read_recovery_v1 import qualify_components as legacy
 ROOT = _package_context.current().core_root
 PROGRAM_PINS = schema_contract.load()['business_programs']
@@ -27,7 +27,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
         temporary_root.mkdir(mode=448)
         expected = Path(cls.temporary.name) / 'expected-programs.json'
         expected.write_bytes(profile.canonical(PROGRAM_PINS))
-        result = subprocess.run(_package_context.current().forward_python([sys.executable, '-B', '-m', 'experiments.hia_native_worker_read_declared_v1.current_business_author', '--core-source-root', str(ROOT), '--output', str(cls.output), '--expected-programs', str(expected)]), cwd=ROOT, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1', 'TMPDIR': str(temporary_root)}, capture_output=True, timeout=90, check=False)
+        result = subprocess.run(_package_context.current().forward_python([sys.executable, '-B', '-m', 'hia_native_worker_read_declared_v1.current_business_author', '--core-source-root', str(ROOT), '--output', str(cls.output), '--expected-programs', str(expected)]), cwd=ROOT, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1', 'TMPDIR': str(temporary_root)}, capture_output=True, timeout=90, check=False)
         if result.returncode:
             raise AssertionError(result.stderr.decode())
         cls.report = json.loads((cls.output / 'REPORT.json').read_bytes())
@@ -37,7 +37,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
         self.assertEqual(report['core'], profile.CORE)
         self.assertEqual(report['catalog'], profile.CATALOG)
         self.assertEqual(report['complete_core_source_files'], 4765)
-        self.assertEqual(len(report['current_author_inputs']), 226)
+        self.assertEqual(len(report['current_author_inputs']), 227)
         self.assertEqual(report['current_mcp_author_source_count'], 220)
         self.assertEqual(len(report['retained_author_inputs']), 10)
         self.assertEqual(len(report['request_profile_dependencies']), 3)
@@ -99,7 +99,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
                 self.assertEqual(raw[hole:hole + 4], bytes(4))
 
     def test_current_build_rejects_foreign_author_catalog_source_and_qualification(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_business as build
+        from hia_native_worker_read_declared_v1 import build_business as build
         baseline, _ = profile.load_manifest()
         before = profile.capture_core(ROOT, baseline)
         drivers = {name: author.admission.read_regular(_package_context.mapped_input(ROOT, name)) for name in build.DRIVERS}
@@ -116,7 +116,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
             build.admit_author(report, drivers, before)
 
     def test_complete_native_prefix_relation_and_closed_frame_rejections(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_business as build
+        from hia_native_worker_read_declared_v1 import build_business as build
         images = {name: bytes([index + 1]) * (19 + index) for index, name in enumerate(author.business.PROGRAMS)}
         for role, row in self.report['role_prefixes'].items():
             prefix = (self.output / 'prefixes' / (role + '.bin')).read_bytes()
@@ -147,7 +147,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
                 build.packed_relation(role, prefix + b'\x00', row, images)
 
     def test_all_actual_business_imports_and_public_control_entries_have_no_side_effects(self):
-        script = "\nimport json, os, pathlib, sys\nsys.path.insert(0, sys.argv[1])\nattempts = []\nmutating = {'os.mkdir', 'os.remove', 'os.rmdir', 'os.rename', 'os.link', 'os.symlink',\n            'os.chmod', 'os.chown', 'os.truncate', 'os.utime', 'subprocess.Popen',\n            'os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'mmap.__new__'}\ndef audit(event, args):\n    forbidden = event in mutating\n    if event == 'open':\n        flags = args[2]\n        forbidden = type(flags) is int and bool(flags & (\n            os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if forbidden:\n        attempts.append(event)\n        raise RuntimeError('source-only business preflight attempted ' + event)\nsys.addaudithook(audit)\nfrom experiments.hia_native_worker_read_declared_v1 import build_business\nreport = build_business.preflight()\nassert attempts == []\nprint(json.dumps(report, sort_keys=True))\n"
+        script = "\nimport json, os, pathlib, sys\nsys.path.insert(0, sys.argv[1])\nattempts = []\nmutating = {'os.mkdir', 'os.remove', 'os.rmdir', 'os.rename', 'os.link', 'os.symlink',\n            'os.chmod', 'os.chown', 'os.truncate', 'os.utime', 'subprocess.Popen',\n            'os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'mmap.__new__'}\ndef audit(event, args):\n    forbidden = event in mutating\n    if event == 'open':\n        flags = args[2]\n        forbidden = type(flags) is int and bool(flags & (\n            os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if forbidden:\n        attempts.append(event)\n        raise RuntimeError('source-only business preflight attempted ' + event)\nsys.addaudithook(audit)\nfrom hia_native_worker_read_declared_v1 import build_business\nreport = build_business.preflight()\nassert attempts == []\nprint(json.dumps(report, sort_keys=True))\n"
         child = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(ROOT)]), cwd=ROOT, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'}, capture_output=True, timeout=30, check=False)
         self.assertEqual(child.returncode, 0, child.stderr.decode())
         value = json.loads(child.stdout)
@@ -159,7 +159,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
         self.assertEqual(value['catalog'], profile.CATALOG)
 
     def test_bounded_source_child_retains_original_partial_streams_without_retry(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_business as build
+        from hia_native_worker_read_declared_v1 import build_business as build
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             original = subprocess.TimeoutExpired(['source-child'], 30, output=b'partial out\x00', stderr=b'partial err\xff')
@@ -177,7 +177,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
             self.assertIsNone(receipt['returncode'])
 
     def test_evidence_failure_keeps_original_child_cause_and_attempts_other_streams(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_business as build
+        from hia_native_worker_read_declared_v1 import build_business as build
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             original = subprocess.TimeoutExpired(['source-child'], 30, output=b'out', stderr=b'err')
@@ -198,7 +198,7 @@ class CurrentBusinessAuthorSourceControls(unittest.TestCase):
 class CurrentBusinessBuildCleanupSourceControls(unittest.TestCase):
 
     def test_actual_build_double_failure_preserves_primary_after_all_mapping_cleanup(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_business as build
+        from hia_native_worker_read_declared_v1 import build_business as build
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             compiler = root / 'fixture-compiler-never-executed'
@@ -241,7 +241,7 @@ class CurrentBusinessBuildCleanupSourceControls(unittest.TestCase):
 class BusinessSourceChildStorageTests(unittest.TestCase):
 
     def test_real_author_child_uses_owned_temporary_parent(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_business as build
+        from hia_native_worker_read_declared_v1 import build_business as build
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             script = 'import json,tempfile;print(json.dumps({"temporary_parent":tempfile.gettempdir()}))'
@@ -255,7 +255,7 @@ class BusinessSourceChildStorageTests(unittest.TestCase):
             self.assertEqual(request['timeout_seconds'], 90)
 
     def test_preexisting_temporary_parent_refuses_before_child(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_business as build
+        from hia_native_worker_read_declared_v1 import build_business as build
         with tempfile.TemporaryDirectory() as directory:
             output = Path(directory)
             (output / 'source-author-temporary').mkdir()

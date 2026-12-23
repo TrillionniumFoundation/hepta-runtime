@@ -29,7 +29,7 @@ if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 from experiments.hia_native_worker_release_recovery_v1 import collection_contract as contract
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import current_profile as current
 from experiments.hia_native_worker_read_recovery_v1.build_store import NativeStages, save, LIMITS, CAPACITY
 from experiments.hia_native_worker_read_recovery_v1.compile_programs import B3_BYTES, B3_SHA256, B3_SOURCE, B3_SOURCE_PIN
 RECOVERY = _package_context.mapped_input(ROOT, 'experiments/hia_native_worker_release_recovery_v1')
@@ -48,7 +48,7 @@ RELEASE_DRIVERS = ('__init__.py', 'source_admission.py', 'collection_contract.py
 EXTENSIONS = tuple(('experiments/hia_native_worker_read_recovery_v1/' + p for p in READ_DRIVERS)) + tuple(('experiments/hia_native_worker_release_recovery_v1/' + p for p in RELEASE_DRIVERS))
 EXTENSIONS = tuple(sorted(set(EXTENSIONS) | {'experiments/hia_native_worker_read_declared_v1/' + name for name in ('__init__.py', 'build_current_collection.py', 'current_profile.py', 'CURRENT_CORE_PINS.json', 'schema_modules.py', 'schema_contract.py', 'GENERATED_PROGRAMS.json')}))
 ORIGINAL_DRIVER = {'bytes': 43458, 'sha256': '52c7ebdf6ea529b709f405b0d337d4d7325ef96a0723a62e977cce488ca9f3ee'}
-ENTRY_MODULES = ('experiments.hia_native_worker_read_declared_v1.build_current_collection', 'experiments.hia_native_worker_read_declared_v1.schema_modules', 'tools.qualify_hia_selfhost', 'tools.hia_selfhost_process_owner', 'tools.run_hia_unittest_gate', 'hepta.hia_agent_assembly', 'hepta.hia_module_compiler_v9_producer')
+ENTRY_MODULES = ('hia_native_worker_read_declared_v1.build_current_collection', 'hia_native_worker_read_declared_v1.schema_modules', 'tools.qualify_hia_selfhost', 'tools.hia_selfhost_process_owner', 'tools.run_hia_unittest_gate', 'hepta.hia_agent_assembly', 'hepta.hia_module_compiler_v9_producer')
 require, canonical = (current.require, current.canonical)
 
 def read(path, maximum=2 << 20):
@@ -87,12 +87,12 @@ def recheck_state(state):
 def entry_modules():
     modules = {name: importlib.import_module(name) for name in ENTRY_MODULES}
     for name, module in modules.items():
-        require(getattr(module, '__file__', None) == str(_package_context.mapped_input(ROOT, name.replace('.', '/') + '.py')), 'collection entry came from a different source: ' + name)
+        require(getattr(module, '__file__', None) == str(_package_context.mapped_input(ROOT, (_package_context.current().module_source(name) if name == _package_context.current().module_prefix or name.startswith(_package_context.current().module_prefix + '.') else name.replace('.', '/') + '.py'))), 'collection entry came from a different source: ' + name)
     require(modules['tools.qualify_hia_selfhost'].NATIVE_OBSERVER is None, 'collection uses the original fixed native observer')
     return modules
 
 def imports(state):
-    from experiments.hia_native_worker_read_declared_v1.schema_modules import current_imports
+    from hia_native_worker_read_declared_v1.schema_modules import current_imports
     entry_modules()
     return current_imports(state[0], state[4])
 

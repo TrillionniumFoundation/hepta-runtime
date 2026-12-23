@@ -8,7 +8,7 @@ import hia_native_read_package_context as _package_context
 import copy
 from pathlib import Path
 import struct
-from experiments.hia_native_worker_read_declared_v1 import current_profile
+from hia_native_worker_read_declared_v1 import current_profile
 from experiments.hia_native_worker_read_recovery_v1 import request_controls as retained
 from experiments.hia_native_worker_read_recovery_v1.request_controls import terminal_modules, original_terminal_controls
 PROFILE = 'hepta.hia.program.arm64-scalar-hia-lowering-object.v4'

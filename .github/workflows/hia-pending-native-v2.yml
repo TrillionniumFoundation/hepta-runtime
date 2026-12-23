@@ -138,3 +138,31 @@ jobs:
 
       - name: Build candidate release binaries and examples
         run: cargo build --locked --all-features --release --bins --examples
+
+      - name: Verify source crate retains pending fixtures
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 package --list --locked --offline | tee "$RUNNER_TEMP/hia-pending-source-package.list"
+          /usr/bin/python3 -I -B - "$RUNNER_TEMP/hia-pending-source-package.list" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path, PurePosixPath
+          raw = Path(sys.argv[1]).read_bytes()
+          if not raw.endswith(b"\n") or b"\r" in raw or b"\0" in raw:
+              raise SystemExit("invalid source crate inventory bytes")
+          members = raw.decode("utf-8").splitlines()
+          if not members or len(members) != len(set(members)):
+              raise SystemExit("empty or duplicate source crate inventory")
+          if any(not name or PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
+                 or PurePosixPath(name).as_posix() != name for name in members):
+              raise SystemExit("invalid source crate inventory path")
+          prefix = "src/mcp/runtime/fixtures/hia_pending_transition_v1/"
+          required = {prefix + "README.txt", prefix + "oracle-input.bin", prefix + "oracle-output.bin"}
+          missing = sorted(required.difference(members))
+          if missing or prefix + "README.md" in members:
+              raise SystemExit("pending fixture source package differs: " + repr(missing))
+          print(json.dumps({"source_crate_inventory": "PASS", "members": len(members),
+                            "sha256": hashlib.sha256(raw).hexdigest(), "pending_fixtures": sorted(required)}))
+          PY

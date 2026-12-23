@@ -17,7 +17,7 @@ import sys
 import time
 import traceback
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import current_profile as current
 from experiments.hia_native_worker_read_recovery_v1.build_store import NativeStages, save, LIMITS, CAPACITY
 from experiments.hia_native_worker_read_recovery_v1.compile_programs import B3_BYTES, B3_SHA256, B3_SOURCE, B3_SOURCE_PIN
 ROOT, HERE = (_package_context.current().core_root, Path(__file__).resolve().parent)
@@ -36,7 +36,7 @@ FLOW_MAGIC, FINAL_MAGIC = (b'HIADPK01', b'HIARLF01')
 FALSE_BOUNDARIES = (*current.FALSE_BOUNDARIES, 'native_carrier_qualified')
 DRIVERS = (*('experiments/hia_native_worker_read_declared_v1/' + name for name in ('__init__.py', 'build_carrier.py', 'current_profile.py', 'CURRENT_CORE_PINS.json', 'CARRIER_SOURCE_PINS.json', 'schema_modules.py', 'schema_contract.py', 'GENERATED_PROGRAMS.json')), *('experiments/hia_native_worker_read_recovery_v1/' + name for name in ('__init__.py', 'build_store.py', 'compile_programs.py', 'current_author.py', 'CARRIER_SOURCE_PINS.json')), 'experiments/hia_native_worker_release_recovery_v1/__init__.py', 'experiments/hia_native_worker_release_recovery_v1/source_admission.py')
 EXTENSIONS = DRIVERS
-ENTRY_MODULES = ('experiments.hia_native_worker_read_declared_v1.build_carrier', 'experiments.hia_native_worker_read_declared_v1.schema_modules', 'tools.hia_native_adapter_binding', 'tools.build_hia_agent_batch_commit', 'tools.qualify_hia_selfhost', 'tools.qualify_hia_selfhost_cli', 'hepta.hia_agent_assembly', 'hepta.hia_json_preflight_native')
+ENTRY_MODULES = ('hia_native_worker_read_declared_v1.build_carrier', 'hia_native_worker_read_declared_v1.schema_modules', 'tools.hia_native_adapter_binding', 'tools.build_hia_agent_batch_commit', 'tools.qualify_hia_selfhost', 'tools.qualify_hia_selfhost_cli', 'hepta.hia_agent_assembly', 'hepta.hia_json_preflight_native')
 require, canonical = (current.require, current.canonical)
 
 def flow_paths(role):
@@ -89,12 +89,12 @@ def source_plan():
 def entry_modules():
     modules = {name: importlib.import_module(name) for name in ENTRY_MODULES}
     for name, module in modules.items():
-        require(getattr(module, '__file__', None) == str(_package_context.mapped_input(ROOT, name.replace('.', '/') + '.py')), 'carrier public entry came from a different source: ' + name)
+        require(getattr(module, '__file__', None) == str(_package_context.mapped_input(ROOT, (_package_context.current().module_source(name) if name == _package_context.current().module_prefix or name.startswith(_package_context.current().module_prefix + '.') else name.replace('.', '/') + '.py'))), 'carrier public entry came from a different source: ' + name)
     require(modules['tools.qualify_hia_selfhost'].NATIVE_OBSERVER is None, 'carrier component uses the original fixed child observer')
     return modules
 
 def imported_sources(baseline, frozen):
-    from experiments.hia_native_worker_read_declared_v1.schema_modules import current_imports
+    from hia_native_worker_read_declared_v1.schema_modules import current_imports
     return current_imports(baseline, frozen)
 
 def preflight():

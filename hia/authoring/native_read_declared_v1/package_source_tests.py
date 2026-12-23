@@ -809,5 +809,527 @@ class BootstrapAdmissionControls(unittest.TestCase):
 
 
 
+
+class RepeatedNamespaceOriginControls(unittest.TestCase):
+    def setUp(self):
+        self.fixture = Fixture()
+        self.addCleanup(self.fixture.close)
+
+    def install_program(self, code, *, generator=False):
+        fixture = self.fixture
+        if generator:
+            fixture.put(fixture.core / "tools/namespace_insert.py",
+                b"from pathlib import Path\nimport sys\n"
+                b"ROOT = Path(__file__).resolve().parents[1]\n"
+                b"sys.path.insert(0, str(ROOT))\n")
+        fixture.put(fixture.runtime / binding.REPOSITORY_PATH / binding.LOGICAL_PREFIX /
+                    "request_controls.py", code.encode())
+        fixture.core_rows = fixture.rows(fixture.core)
+        fixture.runtime_rows = fixture.rows(fixture.runtime)
+        fixture.save_rows()
+        fixture.mapping["runtime"].update(tree=binding.git_tree(fixture.runtime_rows),
+            source_files=len(fixture.runtime_rows),
+            source_bytes=sum(row["bytes"] for row in fixture.runtime_rows.values()),
+            source_rows=binding.pin(fixture.runtime_rows_path.read_bytes()))
+        for name in binding.MEMBER_NAMES:
+            logical = binding.LOGICAL_PREFIX + name
+            path = binding.REPOSITORY_PATH + logical
+            fixture.mapping["files"][logical] = {"repository_path": path, **fixture.runtime_rows[path]}
+        fixture.save_mapping()
+        return fixture.context()
+
+    def run_entry(self, context, tail=()):
+        return subprocess.run(context.python_argv(
+            "experiments.hia_native_worker_read_declared_v1.request_controls", list(tail)),
+            cwd=self.fixture.work, env={"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True, timeout=5, check=False)
+
+    def test_real_namespace_repeated_original_core_root_preserves_both_origins(self):
+        code = """import experiments,json
+from hia_native_read_package_context import current
+before = list(experiments.__path__)
+import tools.namespace_insert
+after = list(experiments.__path__)
+current().admit_loaded_package_sources()
+print(json.dumps({"before":before,"after":after,"native_executed":False},sort_keys=True))
+"""
+        context = self.install_program(code, generator=True)
+        result = self.run_entry(context)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        core = str(self.fixture.core / "experiments")
+        package = str(context.package_root / "experiments")
+        self.assertEqual(json.loads(result.stdout),
+            {"before": [core, package], "after": [core, core, package], "native_executed": False})
+        context.recheck()
+
+    def test_namespace_unknown_alias_missing_and_reordered_origins_still_refuse(self):
+        code = """import experiments,json,sys
+from pathlib import Path
+from hia_native_read_package_context import current,SourceBindingError
+context = current()
+original = experiments.__path__
+core,package = list(original)
+alias = Path(sys.argv[1])
+alias.symlink_to(core,target_is_directory=True)
+cases = [[], [core], [core,core], [package,core], [core,package,"/foreign"],
+         [core,core+"/.",package], [str(alias),package], [core,package,0], [core,[package]],
+         [core,"/foreign",core,package]]
+refused = 0
+for values in cases:
+    experiments.__path__ = values
+    try:
+        context.admit_loaded_package_sources()
+    except SourceBindingError:
+        refused += 1
+    else:
+        raise AssertionError("unadmitted namespace origin was accepted")
+    finally:
+        experiments.__path__ = original
+print(json.dumps({"refused":refused,"native_executed":False},sort_keys=True))
+"""
+        context = self.install_program(code)
+        result = self.run_entry(context, [str(self.fixture.work / "same-source-alias")])
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(json.loads(result.stdout), {"refused": 10, "native_executed": False})
+        context.recheck()
+
+    def test_repeated_origin_does_not_admit_a_foreign_package_module(self):
+        code = """import sys,types
+from hia_native_read_package_context import current
+context = current()
+sys.path.insert(0,str(context.core_root))
+foreign = types.ModuleType("experiments.hia_native_worker_read_declared_v1.foreign")
+foreign.__file__ = str(context.core_root/"hepta/fixture.py")
+sys.modules[foreign.__name__] = foreign
+print("original-complete-output",flush=True)
+"""
+        context = self.install_program(code)
+        result = self.run_entry(context)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.stdout, b"original-complete-output\n")
+        self.assertIn(b"package source is outside admitted repositories", result.stderr)
+        context.recheck()
+
+    def test_original_inline_control_accepts_only_the_same_repeated_origin(self):
+        context = self.install_program("pass\n", generator=True)
+        code = """import sys,json
+from hia_native_read_package_context import current
+sys.path.insert(0,str(current().core_root))
+import experiments,tools.namespace_insert
+print(json.dumps({"origins":list(experiments.__path__),"arguments":sys.argv[1:],
+                  "native_executed":False},sort_keys=True))
+"""
+        tail = ["literal argument with spaces", ""]
+        original = [sys.executable, "-I", "-B", "-c", code, *tail]
+        argv = context.test_python_argv(original)
+        self.assertEqual(argv[:4], original[:4])
+        self.assertEqual(argv[5:], original[5:])
+        result = subprocess.run(argv, cwd=self.fixture.work,
+            env={"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1"},
+            capture_output=True, timeout=5, check=False)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        core = str(self.fixture.core / "experiments")
+        self.assertEqual(json.loads(result.stdout),
+            {"origins": [core, core, str(context.package_root / "experiments")],
+             "arguments": tail, "native_executed": False})
+        context.recheck()
+
+
+
+CORE_NAMESPACE_GUARD_SOURCE = "\"\"\"Select the explicit module producer's repository namespace imports.\n\nAn earlier namespace directory does not override a later regular Python\npackage. Refuse that ambiguity before importing experiment or tool code and\npin the namespace paths used by this explicit repository-installed profile.\nThis is not an attestation of the interpreter or arbitrary Python execution.\n\"\"\"\nfrom __future__ import annotations\n\nfrom importlib.machinery import ModuleSpec, NamespaceLoader, PathFinder, SourceFileLoader\nfrom importlib.util import module_from_spec\nfrom pathlib import Path\nimport sys\nfrom types import ModuleType\n\nROOT = Path(__file__).resolve().parents[1]\nNAMES = ('tools', 'experiments', 'experiments.hia_compiler_modules_v5_install',\n         'experiments.hia_compiler_modules_v5_worker')\n\n\ndef reject(message):\n    raise ValueError('E_HIA_MODULE_IMPORT: ' + message)\n\n\ndef namespace_path(name):\n    directory = ROOT.joinpath(*name.split('.'))\n    if not directory.is_dir() or directory.resolve(strict=True) != directory:\n        reject('repository namespace directory differs: ' + name)\n    if (directory / '__init__.py').exists():\n        reject('the selected repository profile requires namespace packages: ' + name)\n    return str(directory)\n\n\ndef check_namespace_spec(spec, name, expected, *, loaded=False):\n    allowed_loader = spec is not None and (spec.loader is None or\n        loaded and type(spec.loader) is NamespaceLoader)\n    if (type(spec) is not ModuleSpec or spec.name != name or not allowed_loader\n            or spec.origin is not None\n            or set(spec.submodule_search_locations or ()) != {expected}):\n        reject('foreign or ambiguous namespace resolution: ' + name)\n\n\ndef check_loaded(name, module):\n    if type(module) is not ModuleType:\n        reject('cached repository module has an unexpected type: ' + name)\n    expected = ROOT.joinpath(*name.split('.'))\n    spec = getattr(module, '__spec__', None)\n    filename = getattr(module, '__file__', None)\n    if filename is None:\n        check_namespace_spec(spec, name, namespace_path(name), loaded=True)\n        if set(getattr(module, '__path__', ())) != {str(expected)}:\n            reject('cached namespace search path differs: ' + name)\n        return\n    path = Path(filename)\n    valid_files = (expected.with_suffix('.py'), expected / '__init__.py')\n    if (path not in valid_files or not path.is_file() or path.resolve(strict=True) != path\n            or type(spec) is not ModuleSpec or spec.name != name or spec.origin != str(path)\n            or type(spec.loader) is not SourceFileLoader or spec.loader.path != str(path)):\n        reject('cached module did not originate in the selected repository: ' + name)\n\n\ndef select_repository_namespaces():\n    selected = {}\n    for name in NAMES:\n        expected = namespace_path(name)\n        if '.' not in name:\n            spec = PathFinder.find_spec(name, sys.path)\n            check_namespace_spec(spec, name, expected)\n            selected[name] = spec\n    # A correct fresh spec cannot override an already cached foreign module.\n    # Check every cached descendant before changing any namespace selection.\n    for name, module in tuple(sys.modules.items()):\n        if name in ('tools', 'experiments') or name.startswith(('tools.', 'experiments.')):\n            check_loaded(name, module)\n    for name in NAMES:\n        expected = namespace_path(name)\n        if name not in selected:\n            # PathFinder constructs nested namespace specs using the already\n            # selected parent. The parent is a no-code namespace, never a\n            # package initializer executed to discover the child.\n            spec = PathFinder.find_spec(name, [namespace_path(name.rsplit('.', 1)[0])])\n            check_namespace_spec(spec, name, expected)\n        else:\n            spec = selected[name]\n        module = sys.modules.get(name)\n        if module is None:\n            module = module_from_spec(spec)\n            sys.modules[name] = module\n        # Use one fixed ordinary path, not a dynamically extending _NamespacePath.\n        module.__path__ = [expected]\n        module.__spec__.submodule_search_locations = [expected]\n\n\ndef check_repository_imports():\n    \"\"\"Recheck the selected paths and actual cached origins without executing code.\"\"\"\n    for name in NAMES:\n        if name not in sys.modules:\n            reject('selected namespace is missing: ' + name)\n    for name, module in tuple(sys.modules.items()):\n        if name in ('tools', 'experiments') or name.startswith(('tools.', 'experiments.')):\n            check_loaded(name, module)\n"
+
+
+class IndependentNamespaceFixture(Fixture):
+    def __init__(self):
+        super().__init__()
+        self.mapping["schema"] = binding.INDEPENDENT_PACKAGE_SCHEMA
+        self.mapping["module_prefix"] = binding.INDEPENDENT_MODULE_PREFIX
+        self.mapping["module_projection"] = {
+            binding.LOGICAL_PREFIX + name: (binding.INDEPENDENT_MODULE_PREFIX if name == "__init__.py"
+                                           else binding.INDEPENDENT_MODULE_PREFIX + "." + name[:-3])
+            for name in binding.MEMBER_NAMES if name.endswith(".py")}
+        self.put(self.runtime / binding.REPOSITORY_PATH / binding.LOGICAL_PREFIX / "request_controls.py",
+                 FIXTURE_PROGRAM.replace(binding.LEGACY_MODULE_PREFIX, binding.INDEPENDENT_MODULE_PREFIX).encode())
+        self.refresh()
+
+    def refresh(self):
+        self.core_rows = self.rows(self.core)
+        self.runtime_rows = self.rows(self.runtime)
+        self.save_rows()
+        self.mapping["runtime"] = {
+            "commit": self.runtime_commit, "tree": binding.git_tree(self.runtime_rows),
+            "source_files": len(self.runtime_rows),
+            "source_bytes": sum(row["bytes"] for row in self.runtime_rows.values()),
+            "source_rows": binding.pin(self.runtime_rows_path.read_bytes())}
+        self.mapping["files"] = {
+            binding.LOGICAL_PREFIX + name: {
+                "repository_path": binding.REPOSITORY_PATH + binding.LOGICAL_PREFIX + name,
+                **self.runtime_rows[binding.REPOSITORY_PATH + binding.LOGICAL_PREFIX + name]}
+            for name in binding.MEMBER_NAMES}
+        self.save_mapping()
+
+    def program(self, code):
+        self.put(self.runtime / binding.REPOSITORY_PATH / binding.LOGICAL_PREFIX / "request_controls.py",
+                 code.encode())
+        self.refresh()
+
+    def original_core_guard(self):
+        if sha256(CORE_NAMESPACE_GUARD_SOURCE.encode()).hexdigest() != "ba1f192a182fa5c59c300ea3adfa31c38ea5dc79c0372d515c9be437d0711b9b":
+            raise AssertionError("original Core namespace guard bytes differ")
+        self.put(self.core / "hepta/hia_module_import_scope.py", CORE_NAMESPACE_GUARD_SOURCE.encode())
+        for name in ("tools/guard_fixture.py",
+                     "experiments/hia_compiler_modules_v5_install/guard_fixture.py",
+                     "experiments/hia_compiler_modules_v5_worker/guard_fixture.py"):
+            self.put(self.core / name, b"VALUE = 7\n")
+        self.refresh()
+
+
+class IndependentNamespaceSourceControls(unittest.TestCase):
+    def setUp(self):
+        self.fixture = IndependentNamespaceFixture()
+        self.addCleanup(self.fixture.close)
+
+    def child(self, arguments=(), selected=None, context=None):
+        context = self.fixture.context() if context is None else context
+        selected = binding.INDEPENDENT_MODULE_PREFIX + ".request_controls" if selected is None else selected
+        argv = context.python_argv(selected, list(arguments))
+        return subprocess.run(argv, cwd=self.fixture.work,
+            env={"PATH":"/usr/bin:/bin","PYTHONDONTWRITEBYTECODE":"1"},
+            capture_output=True, timeout=5, check=False)
+
+    def test_exact_v2_mapping_separates_execution_names_from_logical_paths(self):
+        context = self.fixture.context()
+        logical = binding.LOGICAL_PREFIX + "request_controls.py"
+        selected = binding.INDEPENDENT_MODULE_PREFIX + ".request_controls"
+        self.assertEqual(context.module_name(logical), selected)
+        self.assertEqual(context.module_source(selected), logical)
+        self.assertEqual(context.import_roots(), [str(self.fixture.core)])
+        self.assertEqual(context.source_path(logical),
+            self.fixture.runtime / binding.REPOSITORY_PATH / logical)
+        self.assertEqual(len(context.module_projection),
+                         sum(name.endswith(".py") for name in binding.MEMBER_NAMES))
+        result = self.child(["original", "value with spaces", ""])
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(json.loads(result.stdout)["arguments"], ["original", "value with spaces", ""])
+        self.assertFalse(context.reference["native_authority"])
+        self.assertFalse(context.reference["release_authority"])
+
+    def test_original_core_guard_accepts_v2_without_hiding_modules_or_switching_roots(self):
+        self.fixture.original_core_guard()
+        self.fixture.program("""import json,sys
+from pathlib import Path
+from hia_native_read_package_context import current
+from hepta.hia_module_import_scope import select_repository_namespaces,check_repository_imports
+select_repository_namespaces()
+check_repository_imports()
+import experiments
+context=current()
+assert str(context.package_root) not in sys.path
+assert list(experiments.__path__)==[str(context.core_root/'experiments')]
+assert sys.modules['hia_native_worker_read_declared_v1'].__file__==str(context.package_directory/'__init__.py')
+print(json.dumps({'core':list(experiments.__path__),'runtime_module':sys.modules['hia_native_worker_read_declared_v1'].__file__},sort_keys=True))
+""")
+        result = self.child()
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(json.loads(result.stdout)["core"], [str(self.fixture.core / "experiments")])
+
+    def test_legacy_v1_still_refuses_the_original_core_guard_conflict(self):
+        self.fixture.original_core_guard()
+        self.fixture.program("""from hepta.hia_module_import_scope import select_repository_namespaces
+select_repository_namespaces()
+""")
+        self.fixture.mapping["schema"] = binding.PACKAGE_SCHEMA
+        self.fixture.mapping.pop("module_prefix")
+        self.fixture.mapping.pop("module_projection")
+        self.fixture.save_mapping()
+        result = self.child(selected=binding.LEGACY_MODULE_PREFIX + ".request_controls")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"E_HIA_MODULE_IMPORT: foreign or ambiguous namespace resolution: experiments", result.stderr)
+
+    def test_v2_projection_schema_prefix_missing_extra_and_alias_fields_are_closed(self):
+        original = copy.deepcopy(self.fixture.mapping)
+        key = binding.LOGICAL_PREFIX + "request_controls.py"
+        variants = []
+        for field, value in (("schema", "hepta.hia.native-read-runtime-package-source.v3"),
+                             ("module_prefix", binding.LEGACY_MODULE_PREFIX),
+                             ("module_prefix", "other.runtime")):
+            changed = copy.deepcopy(original);changed[field] = value;variants.append(changed)
+        changed = copy.deepcopy(original);changed.pop("module_projection");variants.append(changed)
+        changed = copy.deepcopy(original);changed["module_projection"].pop(key);variants.append(changed)
+        changed = copy.deepcopy(original);changed["module_projection"][key] = "other.runtime.request_controls";variants.append(changed)
+        changed = copy.deepcopy(original);changed["module_projection"][binding.LOGICAL_PREFIX + "GENERATED_PROGRAMS.json"] = binding.INDEPENDENT_MODULE_PREFIX + ".data";variants.append(changed)
+        changed = copy.deepcopy(original);changed["module_projection"][key] = binding.INDEPENDENT_MODULE_PREFIX;variants.append(changed)
+        changed = copy.deepcopy(original);changed["schema"] = binding.PACKAGE_SCHEMA;variants.append(changed)
+        for changed in variants:
+            with self.subTest(schema=changed.get("schema"), projection=changed.get("module_projection")):
+                self.fixture.mapping = changed
+                self.fixture.save_mapping()
+                with self.assertRaises(binding.SourceBindingError):
+                    self.fixture.context()
+        self.fixture.mapping = original
+        self.fixture.save_mapping()
+
+    def test_legacy_and_v2_module_selectors_cannot_be_interchanged(self):
+        new = self.fixture.context()
+        with self.assertRaises(binding.SourceBindingError):
+            new.python_argv(binding.LEGACY_MODULE_PREFIX + ".request_controls", [])
+        with self.assertRaises(binding.SourceBindingError):
+            new.python_argv(binding.INDEPENDENT_MODULE_PREFIX + ".unknown", [])
+        self.fixture.mapping["schema"] = binding.PACKAGE_SCHEMA
+        self.fixture.mapping.pop("module_prefix")
+        self.fixture.mapping.pop("module_projection")
+        self.fixture.save_mapping()
+        old = self.fixture.context()
+        with self.assertRaises(binding.SourceBindingError):
+            old.python_argv(binding.INDEPENDENT_MODULE_PREFIX + ".request_controls", [])
+        self.assertEqual(old.module_prefix, binding.LEGACY_MODULE_PREFIX)
+        self.assertEqual(old.import_roots(), [str(self.fixture.core), str(old.package_root)])
+
+    def test_v2_independent_map_pin_and_same_byte_custody_remain_required(self):
+        context = self.fixture.context()
+        raw = self.fixture.map_path.read_bytes()
+        held = self.fixture.inputs / "original-map-held.json"
+        self.fixture.map_path.rename(held)
+        self.fixture.put(self.fixture.map_path, raw)
+        with self.assertRaisesRegex(binding.SourceBindingError, "independent input changed"):
+            context.recheck()
+        args = self.fixture.arguments()
+        with self.assertRaisesRegex(binding.SourceBindingError, "independent source input pin"):
+            binding.PackageContext(binding.Inputs(**{**args.__dict__, "package_map_sha256": "7" * 64}))
+
+    def test_core_cannot_shadow_the_fixed_independent_runtime_namespace(self):
+        for path in (binding.INDEPENDENT_MODULE_PREFIX + ".py",
+                     binding.INDEPENDENT_MODULE_PREFIX + "/__init__.py"):
+            with self.subTest(path=path):
+                target = self.fixture.core / path
+                self.fixture.put(target, b'raise AssertionError("shadow source must never execute")\n')
+                self.fixture.refresh()
+                with self.assertRaisesRegex(binding.SourceBindingError, "shadowed by Core"):
+                    self.fixture.context()
+                target.unlink()
+                if target.parent != self.fixture.core:
+                    target.parent.rmdir()
+                self.fixture.refresh()
+
+    def test_original_core_guard_still_refuses_foreign_namespace_and_cached_descendant(self):
+        self.fixture.original_core_guard()
+        foreign = self.fixture.work / "foreign"
+        (foreign / "experiments").mkdir(parents=True)
+        for code in (
+            "import sys\nsys.path.insert(0,sys.argv[1])\n",
+            "import sys,types\nmodule=types.ModuleType('experiments.foreign')\nmodule.__file__=sys.argv[1]+'/source.py'\nsys.modules[module.__name__]=module\n"):
+            with self.subTest(code=code):
+                self.fixture.program(code + "from hepta.hia_module_import_scope import select_repository_namespaces\nselect_repository_namespaces()\n")
+                result = self.child([str(foreign)])
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn(b"E_HIA_MODULE_IMPORT:", result.stderr)
+
+    def test_v2_still_rejects_foreign_runtime_sources_and_loaded_aliases(self):
+        foreign = self.fixture.work / "current_profile.py"
+        self.fixture.put(foreign, b"VALUE = 7\n")
+        result = self.child(["foreign", str(foreign)])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"package source is outside admitted repositories", result.stderr)
+        self.fixture.program("""import sys
+import hia_native_worker_read_declared_v1.current_profile as loaded
+sys.modules['unmapped_package_alias']=loaded
+""")
+        result = self.child()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"package module alias differs", result.stderr)
+        self.fixture.program("""import sys,types
+module=types.ModuleType('experiments.hia_native_worker_read_declared_v1.foreign')
+module.__file__=sys.argv[1]
+sys.modules[module.__name__]=module
+""")
+        result = self.child([str(foreign)])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"unselected execution namespace is loaded", result.stderr)
+
+    def test_v2_retained_inline_body_keeps_argv_and_original_core_guard(self):
+        self.fixture.original_core_guard()
+        context = self.fixture.context()
+        code = """import json,sys
+sys.path.insert(0,sys.argv[1])
+from hia_native_worker_read_declared_v1.current_profile import NAME
+from hepta.hia_module_import_scope import select_repository_namespaces,check_repository_imports
+select_repository_namespaces();check_repository_imports()
+print(json.dumps({'name':NAME,'argv':sys.argv[1:]},sort_keys=True))
+"""
+        tail = [str(self.fixture.core), "value with spaces", ""]
+        original = [sys.executable, "-I", "-B", "-c", code, *tail]
+        argv = context.test_python_argv(original)
+        self.assertEqual(argv[:4], original[:4])
+        self.assertEqual(argv[5:], original[5:])
+        self.assertIn(repr(code), argv[4])
+        result = subprocess.run(argv, cwd=self.fixture.work,
+            env={"PATH":"/usr/bin:/bin","PYTHONDONTWRITEBYTECODE":"1"},
+            capture_output=True, timeout=5, check=False)
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.assertEqual(json.loads(result.stdout), {"name":"current_profile.py","argv":tail})
+
+    def test_v2_exact_repeated_core_origin_is_distinct_from_an_extra_foreign_root(self):
+        self.fixture.original_core_guard()
+        self.fixture.program("""import sys
+from hia_native_read_package_context import current
+sys.path.insert(0,str(current().core_root))
+from hepta.hia_module_import_scope import select_repository_namespaces,check_repository_imports
+select_repository_namespaces();check_repository_imports()
+""")
+        result = self.child()
+        self.assertEqual((result.returncode, result.stderr), (0, b""))
+        self.fixture.program("""import sys
+from hia_native_read_package_context import current
+sys.path[:0]=[str(current().core_root),sys.argv[1],str(current().core_root)]
+from hepta.hia_module_import_scope import select_repository_namespaces
+select_repository_namespaces()
+""")
+        foreign = self.fixture.work / "other"
+        (foreign / "experiments").mkdir(parents=True)
+        result = self.child([str(foreign)])
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn(b"E_HIA_MODULE_IMPORT:", result.stderr)
+
+
+
+class MixedModuleCoordinateSourceControls(unittest.TestCase):
+    CONSUMERS = ("build_store.py", "build_carrier.py", "build_current_collection.py", "build_current_launcher.py")
+
+    def setUp(self):
+        self.fixture = IndependentNamespaceFixture()
+        self.addCleanup(self.fixture.close)
+
+    def consumer(self, leaf):
+        import ast
+        path = HERE / binding.REPOSITORY_PATH.removeprefix("hia/authoring/native_read_declared_v1/") / binding.LOGICAL_PREFIX / leaf
+        raw, _ = binding.regular(path)
+        parsed = ast.parse(raw)
+        selected = [node for node in parsed.body if isinstance(node, ast.FunctionDef) and node.name == "entry_modules"]
+        declarations = [node.value for node in parsed.body if isinstance(node, ast.Assign)
+                        and any(isinstance(target, ast.Name) and target.id == "ENTRY_MODULES" for target in node.targets)]
+        self.assertEqual(len(selected), 1)
+        self.assertEqual(len(declarations), 1)
+        if leaf == "build_current_launcher.py":
+            declaration = declarations[0]
+            self.assertIsInstance(declaration, ast.Tuple)
+            self.assertEqual(len(declaration.elts), 2)
+            self.assertIsInstance(declaration.elts[0], ast.Starred)
+            self.assertEqual(ast.dump(declaration.elts[0].value, include_attributes=False),
+                             ast.dump(ast.parse("carrier.ENTRY_MODULES", mode="eval").body, include_attributes=False))
+            carrier_raw, _ = binding.regular(path.with_name("build_carrier.py"))
+            carrier_values = [node.value for node in ast.parse(carrier_raw).body if isinstance(node, ast.Assign)
+                              and any(isinstance(target, ast.Name) and target.id == "ENTRY_MODULES" for target in node.targets)]
+            self.assertEqual(len(carrier_values), 1)
+            carrier_entries = ast.literal_eval(carrier_values[0])
+            self.assertIs(type(carrier_entries), tuple)
+            entries = (*carrier_entries, ast.literal_eval(declaration.elts[1]))
+        else:
+            entries = ast.literal_eval(declarations[0])
+        self.assertIs(type(entries), tuple)
+        self.assertEqual(len(entries), len(set(entries)))
+        prefix = binding.INDEPENDENT_MODULE_PREFIX
+        self.assertTrue(any(name.startswith(prefix + ".") for name in entries))
+        self.assertTrue(any(not name.startswith(prefix + ".") for name in entries))
+        for name in entries:
+            if name != prefix and not name.startswith(prefix + "."):
+                self.fixture.put(self.fixture.core / (name.replace(".", "/") + ".py"), b"# Synthetic admitted Core entry\n")
+        self.fixture.refresh()
+        context = self.fixture.context()
+        modules = {}
+        for name in entries:
+            logical = (context.module_source(name) if name == prefix or name.startswith(prefix + ".")
+                       else name.replace(".", "/") + ".py")
+            modules[name] = types.SimpleNamespace(__file__=str(context.source_path(logical)), NATIVE_OBSERVER=None)
+        scope = {"_package_context": binding, "ROOT": self.fixture.core, "ENTRY_MODULES": entries, "require": binding.require,
+                 "importlib": types.SimpleNamespace(import_module=lambda name: modules[name])}
+        exec(compile(ast.Module(body=selected, type_ignores=[]), str(path), "exec", dont_inherit=True), scope)
+        return context, modules, scope
+
+    def test_actual_mixed_entry_consumers_keep_original_core_and_runtime_coordinates(self):
+        from unittest import mock
+        for leaf in self.CONSUMERS:
+            with self.subTest(consumer=leaf):
+                context, modules, scope = self.consumer(leaf)
+                with mock.patch.object(binding, "_ACTIVE", context):
+                    self.assertEqual(scope["entry_modules"](), modules)
+                    prefix = context.module_prefix
+                    modules[prefix] = types.SimpleNamespace(
+                        __file__=str(context.source_path(context.module_source(prefix))), NATIVE_OBSERVER=None)
+                    scope["ENTRY_MODULES"] = (*scope["ENTRY_MODULES"], prefix)
+                    self.assertEqual(scope["entry_modules"](), modules)
+                    selected = next(name for name in modules if name.startswith(prefix + "."))
+                    original = modules[selected].__file__
+                    modules[selected].__file__ = str(self.fixture.work / "foreign.py")
+                    with self.assertRaises(binding.SourceBindingError):
+                        scope["entry_modules"]()
+                    modules[selected].__file__ = original
+                    context.recheck()
+
+    def test_actual_entry_consumers_refuse_near_prefix_and_unknown_mapped_members(self):
+        from unittest import mock
+        for leaf in self.CONSUMERS:
+            with self.subTest(consumer=leaf):
+                context, modules, scope = self.consumer(leaf)
+                original = scope["ENTRY_MODULES"]
+                prefix = context.module_prefix
+                for name in (prefix + "_near.build_store", prefix + "x.build_store", prefix + ".unknown"):
+                    with self.subTest(module=name):
+                        target = self.fixture.core / (name.replace(".", "/") + ".py")
+                        self.fixture.put(target, b"# Physical but not admitted source; never execute\n")
+                        modules[name] = types.SimpleNamespace(__file__=str(target), NATIVE_OBSERVER=None)
+                        scope["ENTRY_MODULES"] = (*original, name)
+                        try:
+                            with mock.patch.object(binding, "_ACTIVE", context):
+                                with self.assertRaises(binding.SourceBindingError):
+                                    scope["entry_modules"]()
+                        finally:
+                            scope["ENTRY_MODULES"] = original
+                            modules.pop(name)
+                            target.unlink()
+                            target.parent.rmdir()
+                context.recheck()
+
+
+class CurrentProducerOracleSourceControls(unittest.TestCase):
+    def test_current_component_oracle_uses_independent_runtime_and_refuses_old_or_mixed_producers(self):
+        import ast
+        from unittest import mock
+        fixture = IndependentNamespaceFixture()
+        self.addCleanup(fixture.close)
+        context = fixture.context()
+        path = HERE / binding.REPOSITORY_PATH.removeprefix("hia/authoring/native_read_declared_v1/") / binding.LOGICAL_PREFIX / "test_word_read_worker_source.py"
+        raw, _ = binding.regular(path)
+        parsed = ast.parse(raw)
+        classes = [node for node in parsed.body if isinstance(node, ast.ClassDef)
+                   and node.name == "CurrentNativeReadWorkerSourceTests"]
+        self.assertEqual(len(classes), 1)
+        methods = [node for node in classes[0].body if isinstance(node, ast.FunctionDef)
+                   and node.name == "test_current_manifest_and_finite_tool_boundary"]
+        self.assertEqual(len(methods), 1)
+        scope = {"_package_context": binding}
+        exec(compile(ast.Module(body=methods, type_ignores=[]), str(path), "exec", dont_inherit=True), scope)
+        current = context.runtime["commit"]
+        old_read_set = "2b9efc6356b8a2128edbbd79b8e5cdd05bcf9758"
+        old_capsule = "d288749479ff883d03d85e7cf9823998fb301880"
+        self.assertNotIn(current, (old_read_set, old_capsule))
+        for read_set, capsule, accepted in ((current, current, True),
+                                           (old_read_set, old_capsule, False),
+                                           (current, old_capsule, False),
+                                           (old_read_set, current, False)):
+            with self.subTest(read_set=read_set, capsule=capsule):
+                value = {"components": {"read_set": {"commit": read_set}, "capsule": {"commit": capsule}},
+                         "public_tools": ["hia_read"], "resource_tools": ["hia_resource_read"],
+                         "budgets": {"wall_seconds": 20, "cleanup_seconds": 3, "native_process_seconds": 3}}
+                captured = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
+                scope["q"] = types.SimpleNamespace(load_inputs=lambda: (value, captured),
+                    admission=types.SimpleNamespace(pin=binding.pin), MANIFEST_PIN=binding.pin(captured))
+                with mock.patch.object(binding, "_ACTIVE", context):
+                    if accepted:
+                        scope["test_current_manifest_and_finite_tool_boundary"](self)
+                    else:
+                        with self.assertRaises(AssertionError):
+                            scope["test_current_manifest_and_finite_tool_boundary"](self)
+                context.recheck()
+
 if __name__ == "__main__":
     unittest.main()

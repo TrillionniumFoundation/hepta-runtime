@@ -1222,6 +1222,163 @@ class ManagerQualificationTests(unittest.TestCase):
         self.assertNotIn("polkit",selected)
 
 
+    def readiness_observation(self, code, stdout, stderr=b""):
+        report = {"commands": [], "management_authority_verified": False}
+        environment = {"LC_ALL": "C", "PATH": "/usr/bin:/bin"}
+        done = subprocess.CompletedProcess([], code, stdout, stderr)
+        with patch.object(gate.subprocess, "run", return_value=done) as query:
+            try:
+                gate.wait_existing_system_manager(environment, report)
+            finally:
+                query.assert_called_once_with(
+                    ["/usr/bin/systemctl", "--system", "--no-ask-password", "is-system-running", "--wait"],
+                    env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE, timeout=60)
+        return report
+
+    def test_readiness_keeps_original_closed_ready_states_and_no_authority(self):
+        for code, stdout in ((0, b"running\n"), (1, b"degraded\n"), (255, b"degraded\n")):
+            with self.subTest(code=code, stdout=stdout):
+                report = self.readiness_observation(code, stdout)
+                record = report["system_manager_readiness"]
+                self.assertEqual(record["status"], "READY_FOR_ORIGINAL_QUALIFICATION")
+                self.assertEqual(record["observed_state"], stdout.decode().strip())
+                self.assertEqual(record["observation_limit_seconds"], 60)
+                self.assertEqual(len(report["commands"]), 1)
+                self.assertEqual(record["stdout_hex"], stdout.hex())
+                self.assertIs(report["management_authority_verified"], False)
+                for key in ("automatic_retry", "manager_started", "security_policy_changed", "worker_execution_qualified"):
+                    self.assertIs(record[key], False)
+
+    def test_readiness_refuses_booting_shutdown_and_ambiguous_results(self):
+        cases = [(1, value + b"\n", b"") for value in
+                 (b"starting", b"initializing", b"stopping", b"maintenance", b"offline", b"unknown")]
+        cases += [(1, b"running\n", b""), (0, b"degraded\n", b""),
+                  (-9, b"degraded\n", b""), (256, b"degraded\n", b""),
+                  (True, b"degraded\n", b""), (0.0, b"running\n", b""),
+                  (0, b"running\nstarting\n", b""), (0, b"running\n", b"warning"),
+                  (0, b"running", b""), (0, b"\xff\n", b"")]
+        for code, stdout, stderr in cases:
+            with self.subTest(code=code, stdout=stdout, stderr=stderr), self.assertRaisesRegex(
+                    ValueError, "original ready state"):
+                self.readiness_observation(code, stdout, stderr)
+
+    def test_readiness_deadline_and_query_error_are_retained_without_retry(self):
+        for error in (subprocess.TimeoutExpired(["/usr/bin/systemctl"], 60),
+                      PermissionError("original manager query denied")):
+            report = {"commands": []}
+            with self.subTest(error=type(error).__name__), patch.object(
+                    gate.subprocess, "run", side_effect=error) as query, self.assertRaises(type(error)) as found:
+                gate.wait_existing_system_manager({}, report)
+            self.assertIs(found.exception, error)
+            query.assert_called_once()
+            record = report["system_manager_readiness"]
+            self.assertEqual(record["status"], "UNAVAILABLE")
+            self.assertEqual(record["error"], type(error).__name__ + ": " + str(error))
+            self.assertNotIn("observed_state", record)
+            self.assertIs(record["automatic_retry"], False)
+            self.assertIs(record["worker_execution_qualified"], False)
+
+    def test_readiness_rejects_oversize_streams_before_decoding(self):
+        for stdout, stderr in ((b"x" * 16385, b""), (b"running\n", b"x" * 4097)):
+            report = {"commands": []}
+            done = subprocess.CompletedProcess([], 0, stdout, stderr)
+            with self.subTest(stdout=len(stdout), stderr=len(stderr)), patch.object(
+                    gate.subprocess, "run", return_value=done) as query, self.assertRaisesRegex(
+                    ValueError, "exceeds its bound"):
+                gate.wait_existing_system_manager({}, report)
+            query.assert_called_once()
+            record = report["system_manager_readiness"]
+            self.assertEqual(record["status"], "UNAVAILABLE")
+            self.assertNotIn("observed_state", record)
+            self.assertNotIn("stdout_hex", record)
+
+    def readiness_probe_fixture(self, results, *, sudo_error=None):
+        environment = {"LC_ALL": "C", "PATH": "/usr/bin:/bin"}
+        sudo_calls = []
+        def sudo_identity(deadline):
+            sudo_calls.append(deadline)
+            if sudo_error is not None:
+                raise sudo_error
+            return {"source_only_fixture": True}
+        manager = types.SimpleNamespace(
+            SUDO_SCOPE="system-manager-owned-parent-sudo-n-v1",
+            INSTALLED_SCOPE="system-manager-installed-gateway-v1",
+            canonical=lambda value: json.dumps(value, sort_keys=True).encode(),
+            environment=lambda: environment, sudo_identity=sudo_identity)
+        worker = types.SimpleNamespace(
+            source_closure=lambda root, profile: ({"manager": "source-only accounted fixture"}, "unused"),
+            manager_namespace=lambda raw: manager)
+        with patch.dict(sys.modules, {"qualify_worker": worker}), \
+                patch.object(gate.os, "getuid", return_value=1001), \
+                patch.object(gate.os, "geteuid", return_value=1001), \
+                patch.object(gate.os, "getgid", return_value=1002), \
+                patch.object(gate.os, "getegid", return_value=1002), \
+                patch.object(gate.os, "uname", return_value=types.SimpleNamespace(release="fixture", machine="x86_64")), \
+                patch.object(gate.sys, "platform", "linux"), \
+                patch.object(gate.sys, "version_info", (3, 12, 0)), \
+                patch.object(gate.os, "memfd_create", create=True), \
+                patch.object(gate.os, "pidfd_open", create=True), \
+                patch.object(gate.Path, "is_file", return_value=True), \
+                patch.object(gate.Path, "read_bytes", side_effect=PermissionError("source-only kernel observation")), \
+                patch.object(gate.subprocess, "run", side_effect=results) as query:
+            report = gate.manager_environment_probe(
+                Path("/unexecuted-source-fixture"), gate.source_profiles.SYSTEM_MANAGER_SUDO_N)
+        return report, query, sudo_calls
+
+    def test_system_probe_waits_once_then_keeps_original_property_query(self):
+        for code, state in ((0, b"running"), (1, b"degraded")):
+            with self.subTest(state=state):
+                report, query, sudo_calls = self.readiness_probe_fixture([
+                    subprocess.CompletedProcess([], code, state + b"\n", b""),
+                    subprocess.CompletedProcess([], 0, b"Version=255\nSystemState=" + state + b"\n", b"")])
+                self.assertEqual(report["status"], "EXISTING_SYSTEM_MANAGER_OBSERVATION_READY")
+                self.assertEqual(report["manager"], {"Version": "255", "SystemState": state.decode()})
+                self.assertEqual(len(sudo_calls), 1)
+                self.assertEqual(query.call_count, 2)
+                self.assertEqual(query.call_args_list[0].args[0],
+                    ["/usr/bin/systemctl", "--system", "--no-ask-password", "is-system-running", "--wait"])
+                self.assertEqual(query.call_args_list[0].kwargs["timeout"], 60)
+                self.assertEqual(query.call_args_list[1].args[0],
+                    ["/usr/bin/systemctl", "--system", "--no-ask-password", "show", "--no-pager", "--property=Version,SystemState"])
+                self.assertEqual(query.call_args_list[1].kwargs["timeout"], 5)
+                self.assertEqual(len(report["commands"]), 2)
+                for key in ("management_authority_verified", "security_policy_changed", "user_manager_started", "other_identity_selected", "sealed_worker_execution_proved"):
+                    self.assertIs(report[key], False)
+
+    def test_system_probe_unready_manager_refuses_before_show_or_native_stage(self):
+        for result in (subprocess.CompletedProcess([], 1, b"starting\n", b""),
+                       subprocess.TimeoutExpired(["/usr/bin/systemctl"], 60)):
+            with self.subTest(result=repr(result)):
+                report, query, sudo_calls = self.readiness_probe_fixture([result])
+                self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+                self.assertEqual(query.call_count, 1)
+                self.assertEqual(len(sudo_calls), 1)
+                self.assertNotIn("manager", report)
+                self.assertEqual(report["system_manager_readiness"]["status"], "UNAVAILABLE")
+                self.assertIs(report["management_authority_verified"], False)
+
+    def test_system_probe_original_show_still_rejects_state_change(self):
+        report, query, _ = self.readiness_probe_fixture([
+            subprocess.CompletedProcess([], 0, b"running\n", b""),
+            subprocess.CompletedProcess([], 0, b"Version=255\nSystemState=starting\n", b"")])
+        self.assertEqual(query.call_count, 2)
+        self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(report["system_manager_readiness"]["status"], "READY_FOR_ORIGINAL_QUALIFICATION")
+        self.assertNotIn("manager", report)
+        self.assertIs(report["management_authority_verified"], False)
+
+    def test_system_probe_authority_refusal_still_precedes_readiness(self):
+        report, query, sudo_calls = self.readiness_probe_fixture(
+            [], sudo_error=PermissionError("existing sudo identity refused"))
+        self.assertEqual(len(sudo_calls), 1)
+        query.assert_not_called()
+        self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(report["commands"], [])
+        self.assertNotIn("system_manager_readiness", report)
+        self.assertIs(report["management_authority_verified"], False)
+
+
 class InstalledManagerQualificationTests(unittest.TestCase):
     def fixture(self):
         scope="system-manager-installed-gateway-v1"

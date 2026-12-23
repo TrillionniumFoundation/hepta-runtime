@@ -9,7 +9,7 @@ import hia_native_read_package_context as _package_context
 import json
 from pathlib import Path
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import current_profile as current
 ROOT = _package_context.current().core_root
 SOURCE_REPLAY = _package_context.current().bound_value('schema_contract.py', 'SOURCE_REPLAY')
 NAMES = ('agent_schema', 'agent_response_schema')

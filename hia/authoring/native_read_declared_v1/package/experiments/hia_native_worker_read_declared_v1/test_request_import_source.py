@@ -11,9 +11,9 @@ import tempfile
 import types
 import unittest
 from unittest import mock
-from experiments.hia_native_worker_read_declared_v1 import build_request as build
+from hia_native_worker_read_declared_v1 import build_request as build
 from experiments.hia_native_worker_read_recovery_v1 import request_controls as controls
-from experiments.hia_native_worker_read_declared_v1 import request_imports as imports
+from hia_native_worker_read_declared_v1 import request_imports as imports
 
 class CurrentRequestTerminalImportSourceControls(unittest.TestCase):
 
@@ -139,7 +139,7 @@ class CurrentRequestIsolatedImportSourceControls(unittest.TestCase):
     def test_all_actual_import_side_effects_stay_in_private_preflight_directory(self):
         baseline, _ = build.profile.load_manifest()
         captured = build.capture_controls()
-        script = "import json,os,pathlib,sys\nroot=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(root))\nvalue=json.loads(sys.stdin.buffer.read(65537))\nprivate=pathlib.Path(value['directory'])/'source-import-module-workspace'\nmutations=[]\ndef observe(event,args):\n if event in ('subprocess.Popen','os.system','os.exec','os.posix_spawn','os.fork','mmap.__new__'):\n  raise RuntimeError('source-only import attempted target/process execution: '+event)\n if event=='open':\n  flags=args[2]\n  if not isinstance(flags,int) or not flags&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND):return\n  paths=(args[0],)\n elif event in ('os.mkdir','os.remove','os.rmdir','os.chmod','os.chown','os.truncate','os.utime'):\n  paths=(args[0],)\n elif event in ('os.rename','os.link','os.symlink'):\n  paths=args[:2]\n else:return\n observed=[]\n for path in paths:\n  if not isinstance(path,(str,bytes)):raise RuntimeError('unbound descriptor mutation')\n  resolved=pathlib.Path(os.fsdecode(path)).absolute().resolve()\n  if not resolved.is_relative_to(private.resolve()):raise RuntimeError('import mutated outside private directory: '+str(resolved))\n  observed.append(str(resolved))\n mutations.append({'event':event,'paths':observed})\n if len(mutations)>256:raise RuntimeError('unbounded import side effects')\nsys.addaudithook(observe)\nfrom experiments.hia_native_worker_read_declared_v1 import request_imports\nreport=request_imports.check(value)\nprint(json.dumps({'report':report,'mutations':mutations},sort_keys=True))\n"
+        script = "import json,os,pathlib,sys\nroot=pathlib.Path(sys.argv[1]);sys.path.insert(0,str(root))\nvalue=json.loads(sys.stdin.buffer.read(65537))\nprivate=pathlib.Path(value['directory'])/'source-import-module-workspace'\nmutations=[]\ndef observe(event,args):\n if event in ('subprocess.Popen','os.system','os.exec','os.posix_spawn','os.fork','mmap.__new__'):\n  raise RuntimeError('source-only import attempted target/process execution: '+event)\n if event=='open':\n  flags=args[2]\n  if not isinstance(flags,int) or not flags&(os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND):return\n  paths=(args[0],)\n elif event in ('os.mkdir','os.remove','os.rmdir','os.chmod','os.chown','os.truncate','os.utime'):\n  paths=(args[0],)\n elif event in ('os.rename','os.link','os.symlink'):\n  paths=args[:2]\n else:return\n observed=[]\n for path in paths:\n  if not isinstance(path,(str,bytes)):raise RuntimeError('unbound descriptor mutation')\n  resolved=pathlib.Path(os.fsdecode(path)).absolute().resolve()\n  if not resolved.is_relative_to(private.resolve()):raise RuntimeError('import mutated outside private directory: '+str(resolved))\n  observed.append(str(resolved))\n mutations.append({'event':event,'paths':observed})\n if len(mutations)>256:raise RuntimeError('unbounded import side effects')\nsys.addaudithook(observe)\nfrom hia_native_worker_read_declared_v1 import request_imports\nreport=request_imports.check(value)\nprint(json.dumps({'report':report,'mutations':mutations},sort_keys=True))\n"
         with tempfile.TemporaryDirectory() as temporary:
             value = imports.request(baseline, captured, Path(temporary))
             child = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(imports.ROOT)]), input=build.canonical(value), capture_output=True, cwd=imports.ROOT, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'}, timeout=30, check=False)
@@ -157,7 +157,7 @@ class CurrentRequestIsolatedImportSourceControls(unittest.TestCase):
     def test_every_selected_public_entry_is_an_exact_source_member(self):
         baseline, _ = build.profile.load_manifest()
         for name in imports.ENTRY_MODULES:
-            relative = name.replace('.', '/') + '.py'
+            relative = (_package_context.current().module_source(name) if name == _package_context.current().module_prefix or name.startswith(_package_context.current().module_prefix + '.') else name.replace('.', '/') + '.py')
             with self.subTest(module=name):
                 if relative in baseline['core_files']:
                     raw = build.admission.capture(imports.ROOT, relative, baseline['core_files'][relative])
@@ -217,7 +217,7 @@ class CurrentRequestIsolatedImportSourceControls(unittest.TestCase):
             self.assertFalse((Path(temporary) / 'schema-modules').exists())
             self.assertTrue((Path(temporary) / 'source-import-module-workspace').is_dir())
             self.assertTrue(report['native_build_directory_unchanged'])
-            from experiments.hia_native_worker_read_declared_v1 import schema_modules
+            from hia_native_worker_read_declared_v1 import schema_modules
 
             class ReachedFirstCompilerCall(Exception):
                 pass

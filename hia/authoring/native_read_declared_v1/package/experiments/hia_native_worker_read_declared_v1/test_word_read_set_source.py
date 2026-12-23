@@ -10,7 +10,7 @@ import sys
 import tempfile
 import unittest
 from unittest.mock import patch
-from experiments.hia_native_worker_read_declared_v1 import install_word_read_set as subject
+from hia_native_worker_read_declared_v1 import install_word_read_set as subject
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 WORD_FIXTURE_PIN = _package_context.current().bound_value('test_word_read_set_source.py', 'WORD_FIXTURE_PIN')
 
@@ -30,7 +30,7 @@ class WordReadSetSourceTests(unittest.TestCase):
         self.assertTrue(all((value[key] is False for key in subject.FALSE_BOUNDARIES)))
 
     def test_full_public_import_preflight_has_no_native_or_output_side_effect(self):
-        code = 'import sys,json;from pathlib import Path;from unittest.mock import patch;sys.path.insert(0,' + repr(str(subject.ROOT)) + ");from experiments.hia_native_worker_read_declared_v1 import install_word_read_set as s\nwith patch('subprocess.Popen',side_effect=AssertionError('native launch')), patch('os.execve',side_effect=AssertionError('native exec')), patch.object(Path,'mkdir',side_effect=AssertionError('output directory')):\n result=s.preflight()\nprint(json.dumps(result,sort_keys=True))\n"
+        code = 'import sys,json;from pathlib import Path;from unittest.mock import patch;sys.path.insert(0,' + repr(str(subject.ROOT)) + ");from hia_native_worker_read_declared_v1 import install_word_read_set as s\nwith patch('subprocess.Popen',side_effect=AssertionError('native launch')), patch('os.execve',side_effect=AssertionError('native exec')), patch.object(Path,'mkdir',side_effect=AssertionError('output directory')):\n result=s.preflight()\nprint(json.dumps(result,sort_keys=True))\n"
         run = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', code]), cwd=subject.ROOT, env=subject.ENV, capture_output=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr.decode())
         value = json.loads(run.stdout)
@@ -107,7 +107,7 @@ class WordReadSetSourceTests(unittest.TestCase):
                 subject.acquire(path, pin, 256)
 
     def test_regular_to_fifo_replacement_is_bounded_and_refused(self):
-        code = 'import sys,os,tempfile;from pathlib import Path;from unittest.mock import patch;sys.path.insert(0,' + repr(str(subject.ROOT)) + ");from experiments.hia_native_worker_read_declared_v1 import install_word_read_set as s\nwith tempfile.TemporaryDirectory() as d:\n p=Path(d)/'input';p.write_bytes(b'');p.chmod(0o400);original=os.open;seen=[]\n def opening(path,flags,*args,**kwargs):\n  if Path(path)==p:\n   seen.append(flags);p.unlink();os.mkfifo(p,0o400)\n  return original(path,flags,*args,**kwargs)\n with patch.object(os,'open',side_effect=opening):\n  try:s.acquire(p,s.admission.pin(b''),0o400)\n  except s.admission.SourceRefused:pass\n  else:raise AssertionError('FIFO admitted')\n assert len(seen)==1 and seen[0]&os.O_NONBLOCK\n print('bounded FIFO refusal')\n"
+        code = 'import sys,os,tempfile;from pathlib import Path;from unittest.mock import patch;sys.path.insert(0,' + repr(str(subject.ROOT)) + ");from hia_native_worker_read_declared_v1 import install_word_read_set as s\nwith tempfile.TemporaryDirectory() as d:\n p=Path(d)/'input';p.write_bytes(b'');p.chmod(0o400);original=os.open;seen=[]\n def opening(path,flags,*args,**kwargs):\n  if Path(path)==p:\n   seen.append(flags);p.unlink();os.mkfifo(p,0o400)\n  return original(path,flags,*args,**kwargs)\n with patch.object(os,'open',side_effect=opening):\n  try:s.acquire(p,s.admission.pin(b''),0o400)\n  except s.admission.SourceRefused:pass\n  else:raise AssertionError('FIFO admitted')\n assert len(seen)==1 and seen[0]&os.O_NONBLOCK\n print('bounded FIFO refusal')\n"
         run = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', code]), env=subject.ENV, capture_output=True, timeout=3)
         self.assertEqual(run.returncode, 0, run.stderr.decode())
         self.assertEqual(run.stdout, b'bounded FIFO refusal\n')
@@ -348,7 +348,7 @@ class WordReadSetSourceTests(unittest.TestCase):
                 subject.admit_word_launcher(report, manifest, candidate)
 
     def test_fresh_full_launcher_admission_preserves_complete_import_snapshot(self):
-        code = 'import sys;from pathlib import Path;from unittest.mock import patch;sys.path.insert(0,' + repr(str(subject.ROOT)) + ");from experiments.hia_native_worker_read_declared_v1 import install_word_read_set as s;from experiments.hia_native_worker_read_declared_v1.test_word_read_set_source import WordReadSetSourceTests;report,manifest,binary=WordReadSetSourceTests().word_fixture()\nwith patch('subprocess.Popen',side_effect=AssertionError('native launch')), patch('os.execve',side_effect=AssertionError('native exec')):\n state=s.snapshot()\n s.admit_word_launcher(report,manifest,binary)\n s.recheck_sources(state)\n assert s.inventory.imported_sources(state[0],state[5])==state[6]\n assert all(name in state[6] for name in ('tools/hia_native_adapter_binding.py','tools/qualify_hia_selfhost_cli.py'))\nprint('fresh complete launcher admission retained its original import set')\n"
+        code = 'import sys;from pathlib import Path;from unittest.mock import patch;sys.path.insert(0,' + repr(str(subject.ROOT)) + ");from hia_native_worker_read_declared_v1 import install_word_read_set as s;from hia_native_worker_read_declared_v1.test_word_read_set_source import WordReadSetSourceTests;report,manifest,binary=WordReadSetSourceTests().word_fixture()\nwith patch('subprocess.Popen',side_effect=AssertionError('native launch')), patch('os.execve',side_effect=AssertionError('native exec')):\n state=s.snapshot()\n s.admit_word_launcher(report,manifest,binary)\n s.recheck_sources(state)\n assert s.inventory.imported_sources(state[0],state[5])==state[6]\n assert all(name in state[6] for name in ('tools/hia_native_adapter_binding.py','tools/qualify_hia_selfhost_cli.py'))\nprint('fresh complete launcher admission retained its original import set')\n"
         run = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', code]), cwd=subject.ROOT, env=subject.ENV, capture_output=True, timeout=30)
         self.assertEqual(run.returncode, 0, run.stderr.decode())
         self.assertEqual(run.stdout, b'fresh complete launcher admission retained its original import set\n')

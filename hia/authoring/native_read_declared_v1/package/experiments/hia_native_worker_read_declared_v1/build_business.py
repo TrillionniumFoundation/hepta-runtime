@@ -19,9 +19,9 @@ import traceback
 import types
 import unittest
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
-from experiments.hia_native_worker_read_declared_v1 import schema_contract
-from experiments.hia_native_worker_read_declared_v1 import current_business_author as author
+from hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import schema_contract
+from hia_native_worker_read_declared_v1 import current_business_author as author
 from experiments.hia_native_worker_read_recovery_v1 import current_author as business
 from experiments.hia_native_worker_read_recovery_v1 import stdio_author as stdio
 from experiments.hia_native_worker_read_recovery_v1 import qualify_components as controls
@@ -34,7 +34,7 @@ PACKERS = ('retained_read_stdio_packer', 'agent_journal_stdio_packer')
 PROGRAM_PINS = schema_contract.load()['business_programs']
 DRIVERS = tuple(dict.fromkeys((*author.DRIVERS, 'experiments/hia_native_worker_read_declared_v1/build_business.py', 'experiments/hia_native_worker_read_declared_v1/schema_contract.py', 'experiments/hia_native_worker_read_declared_v1/schema_modules.py', 'experiments/hia_native_worker_read_declared_v1/GENERATED_PROGRAMS.json', *('experiments/hia_native_worker_read_recovery_v1/' + name for name in ('build_store.py', 'compile_programs.py', 'qualify_components.py', 'COMPONENT_CONTROL_PINS.json', 'build_stdio.py', 'schema_modules.py', 'current_profile.py', 'CURRENT_CORE_PINS.json')), 'experiments/hia_native_worker_release_recovery_v1/source_admission.py')))
 EXTENSIONS = DRIVERS
-ENTRY_MODULES = ('experiments.hia_native_worker_read_declared_v1.build_business', 'experiments.hia_native_worker_read_declared_v1.current_business_author', 'experiments.hia_native_worker_read_recovery_v1.build_stdio', 'experiments.hia_native_worker_read_recovery_v1.build_store', 'experiments.hia_native_worker_read_recovery_v1.qualify_components', 'experiments.hia_native_worker_read_declared_v1.schema_modules', 'hepta.hia_agent_store', 'hepta.hia_agent_contract', 'hepta.hia_json_preflight_native', 'tools.qualify_hia_selfhost', 'tools.qualify_hia_selfhost_cli', 'tools.hia_selfhost_child')
+ENTRY_MODULES = ('hia_native_worker_read_declared_v1.build_business', 'hia_native_worker_read_declared_v1.current_business_author', 'experiments.hia_native_worker_read_recovery_v1.build_stdio', 'experiments.hia_native_worker_read_recovery_v1.build_store', 'experiments.hia_native_worker_read_recovery_v1.qualify_components', 'hia_native_worker_read_declared_v1.schema_modules', 'hepta.hia_agent_store', 'hepta.hia_agent_contract', 'hepta.hia_json_preflight_native', 'tools.qualify_hia_selfhost', 'tools.qualify_hia_selfhost_cli', 'tools.hia_selfhost_child')
 require, canonical = (current.require, current.canonical)
 
 def capture_controls():
@@ -78,7 +78,7 @@ def page_oracle(baseline, source_asts):
     return reference
 
 def imported_sources(baseline, frozen):
-    from experiments.hia_native_worker_read_declared_v1.schema_modules import current_imports
+    from hia_native_worker_read_declared_v1.schema_modules import current_imports
     return current_imports(baseline, frozen)
 
 def preflight():
@@ -202,7 +202,7 @@ def build(core_root, compiler, output):
     retained, compiled, executables, packets, images, entries = ({}, {}, {}, {}, {}, {})
     logs = []
     try:
-        child = run_child(_package_context.current().forward_python([sys.executable, '-B', '-m', 'experiments.hia_native_worker_read_declared_v1.build_business', '--source-import-preflight']), output, 'source-import-preflight', 30)
+        child = run_child(_package_context.current().forward_python([sys.executable, '-B', '-m', 'hia_native_worker_read_declared_v1.build_business', '--source-import-preflight']), output, 'source-import-preflight', 30)
         require(child.returncode == 0, 'complete business import preflight failed')
         imported = json.loads(child.stdout, object_pairs_hook=admission.unique_object)
         require(imported['passed'] is True and imported['source_after'] is True and (imported['native_target_entries'] == 0) and (imported['core'] == current.CORE) and (imported['catalog'] == current.CATALOG) and (imported['entry_modules'] == list(ENTRY_MODULES)) and (imported['original_tests_constructed'] == 23), 'business import result differs')
@@ -213,7 +213,7 @@ def build(core_root, compiler, output):
         expected_raw = canonical(PROGRAM_PINS)
         save(expected_path, expected_raw)
         retained[expected_path] = expected_raw
-        child = run_child(_package_context.current().forward_python([sys.executable, '-B', '-m', 'experiments.hia_native_worker_read_declared_v1.current_business_author', '--core-source-root', str(ROOT), '--output', str(authored), '--expected-programs', str(expected_path)]), output, 'source-author', 90)
+        child = run_child(_package_context.current().forward_python([sys.executable, '-B', '-m', 'hia_native_worker_read_declared_v1.current_business_author', '--core-source-root', str(ROOT), '--output', str(authored), '--expected-programs', str(expected_path)]), output, 'source-author', 90)
         require(child.returncode == 0, 'complete current business source author failed')
         author_raw = admission.read_regular(authored / 'REPORT.json')
         authored_report = json.loads(author_raw, object_pairs_hook=admission.unique_object)

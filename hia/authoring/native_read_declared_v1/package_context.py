@@ -16,6 +16,9 @@ import sys
 from types import MappingProxyType
 
 PACKAGE_SCHEMA = "hepta.hia.native-read-runtime-package-source.v1"
+INDEPENDENT_PACKAGE_SCHEMA = "hepta.hia.native-read-runtime-package-source.v2"
+LEGACY_MODULE_PREFIX = "experiments.hia_native_worker_read_declared_v1"
+INDEPENDENT_MODULE_PREFIX = "hia_native_worker_read_declared_v1"
 AUTHOR_PATH = "hia/authoring/native_read_declared_v1/"
 REPOSITORY_PATH = AUTHOR_PATH + "package/"
 LOGICAL_PREFIX = "experiments/hia_native_worker_read_declared_v1/"
@@ -333,7 +336,7 @@ MEMBER_NAMES = (
 
 
 
-def validate_mapping(value, runtime_rows, runtime_rows_raw, expected_runtime):
+def _validate_mapping_v1(value, runtime_rows, runtime_rows_raw, expected_runtime):
     require(type(expected_runtime) is dict and set(expected_runtime) == {"commit", "tree"}
             and all(digest(expected_runtime[key], 40) for key in ("commit", "tree")),
             "independent actual Runtime commit/tree required")
@@ -373,6 +376,63 @@ def validate_mapping(value, runtime_rows, runtime_rows_raw, expected_runtime):
             "Runtime package contains missing or additional source members")
     require(all(name in runtime_rows for name in BOOTSTRAP_FILES),
             "fixed Runtime source bootstrap is absent")
+    return {name: dict(row) for name, row in mapped.items()}
+
+
+def independent_module_projection(mapped):
+    """The complete fixed logical-path to execution-name projection."""
+    return {name: (INDEPENDENT_MODULE_PREFIX if name == LOGICAL_PREFIX + "__init__.py"
+                   else INDEPENDENT_MODULE_PREFIX + "." + name[len(LOGICAL_PREFIX):-3])
+            for name in mapped if name.endswith(".py")}
+
+
+def validate_mapping(value, runtime_rows, runtime_rows_raw, expected_runtime):
+    if type(value) is dict and value.get("schema") == PACKAGE_SCHEMA:
+        return _validate_mapping_v1(value, runtime_rows, runtime_rows_raw, expected_runtime)
+    require(type(expected_runtime) is dict and set(expected_runtime) == {"commit", "tree"}
+            and all(digest(expected_runtime[key], 40) for key in ("commit", "tree")),
+            "independent actual Runtime commit/tree required")
+    require(type(value) is dict and set(value) == {
+        "schema", "repository_path", "logical_root", "logical_prefix",
+        "module_prefix", "module_projection", "runtime", "files"},
+        "closed independent package source mapping required")
+    require(value["schema"] == INDEPENDENT_PACKAGE_SCHEMA
+            and value["repository_path"] == REPOSITORY_PATH
+            and value["logical_root"] == "." and value["logical_prefix"] == LOGICAL_PREFIX
+            and value["module_prefix"] == INDEPENDENT_MODULE_PREFIX,
+            "fixed independent Runtime package mapping differs")
+    runtime = value["runtime"]
+    require(type(runtime) is dict and set(runtime) == {
+        "commit", "tree", "source_files", "source_bytes", "source_rows"},
+        "closed Runtime source identity required")
+    require({key: runtime[key] for key in ("commit", "tree")} == expected_runtime
+            and type(runtime["source_files"]) is int and runtime["source_files"] == len(runtime_rows)
+            and type(runtime["source_bytes"]) is int
+            and runtime["source_bytes"] == sum(row["bytes"] for row in runtime_rows.values())
+            and runtime["source_rows"] == pin(runtime_rows_raw)
+            and git_tree(runtime_rows) == expected_runtime["tree"],
+            "mapping differs from independent complete Runtime source")
+    mapped = value["files"]
+    expected_names = [LOGICAL_PREFIX + name for name in MEMBER_NAMES]
+    require(type(mapped) is dict and list(mapped) == expected_names,
+            "exact 58 package source members required")
+    for name, row in mapped.items():
+        require(type(row) is dict and set(row) == {
+            "repository_path", "bytes", "blob", "mode", "sha256"},
+            "closed package member row required")
+        target = REPOSITORY_PATH + name
+        require(row["repository_path"] == target and target in runtime_rows
+                and {key: row[key] for key in ("bytes", "blob", "mode", "sha256")}
+                    == runtime_rows[target],
+                "package member differs from its complete Runtime source row: " + name)
+    actual_members = {name for name in runtime_rows if name.startswith(REPOSITORY_PATH)}
+    require(actual_members == {REPOSITORY_PATH + name for name in expected_names},
+            "Runtime package contains missing or additional source members")
+    require(all(name in runtime_rows for name in BOOTSTRAP_FILES),
+            "fixed Runtime source bootstrap is absent")
+    require(type(value["module_projection"]) is dict
+            and value["module_projection"] == independent_module_projection(mapped),
+            "complete independent execution module projection differs")
     return {name: dict(row) for name, row in mapped.items()}
 
 
@@ -477,6 +537,21 @@ class PackageContext:
         runtime_rows = source_rows(runtime_value)
         require(git_tree(core_rows) == self.core["tree"], "complete Core source tree differs")
         mapped = validate_mapping(mapping, runtime_rows, runtime_raw, self.runtime)
+        independent = mapping["schema"] == INDEPENDENT_PACKAGE_SCHEMA
+        self._module_binding = MappingProxyType({
+            "schema": mapping["schema"],
+            "prefix": INDEPENDENT_MODULE_PREFIX if independent else LEGACY_MODULE_PREFIX})
+        projected = (dict(mapping["module_projection"]) if independent else
+            {name: name.removesuffix("/__init__.py").removesuffix(".py").replace("/", ".")
+             for name in mapped if name.endswith(".py")})
+        self.module_projection = MappingProxyType(projected)
+        self._module_sources = MappingProxyType({module: name for name, module in projected.items()})
+        require(len(self._module_sources) == len(projected), "execution module aliases are forbidden")
+        if independent:
+            require(INDEPENDENT_MODULE_PREFIX + ".py" not in core_rows
+                    and not any(name == INDEPENDENT_MODULE_PREFIX or name.startswith(INDEPENDENT_MODULE_PREFIX + "/")
+                                for name in core_rows),
+                    "independent Runtime namespace is shadowed by Core")
         require("experiments/__init__.py" not in core_rows
                 and LOGICAL_PREFIX.rstrip("/") not in core_rows
                 and not any(name.startswith(LOGICAL_PREFIX) for name in core_rows),
@@ -506,6 +581,29 @@ class PackageContext:
 
         self.bind_phase()
 
+    @property
+    def package_schema(self):
+        return self._module_binding["schema"]
+
+    @property
+    def module_prefix(self):
+        return self._module_binding["prefix"]
+
+    def module_name(self, logical):
+        require(type(logical) is str and logical in self.module_projection,
+                "closed mapped Python source required")
+        return self.module_projection[logical]
+
+    def module_source(self, module):
+        require(type(module) is str and module in self._module_sources,
+                "closed mapped module selection required")
+        return self._module_sources[module]
+
+    def import_roots(self):
+        roots = [str(self.core_root)]
+        if self.package_schema == PACKAGE_SCHEMA:
+            roots.append(str(self.package_root))
+        return roots
 
     def bind_phase(self):
         self.phase = None
@@ -686,10 +784,10 @@ class PackageContext:
             name = self.source_name(Path(module_or_path))
             require(name.startswith(LOGICAL_PREFIX) and name.endswith(".py"),
                     "child entry must be an exact package Python member")
-            module = name[:-3].replace("/", ".")
+            module = self.module_name(name)
         else:
             module = str(module_or_path)
-            name = module.replace(".", "/") + ".py"
+            name = self.module_source(module)
         require(name in self.package_rows and name.endswith(".py")
                 and not name.endswith("/__init__.py"), "closed package child module required")
         require(all(type(arg) is str for arg in arguments), "child arguments must be original strings")
@@ -768,9 +866,12 @@ if _stamp(_before)!=_stamp(os.lstat(_source_context_path)):
     raise ValueError('original context source changed after compilation')
 _source_finder=_source_module.CapturedPackageFinder(_source_context)
 sys.meta_path.insert(0,_source_finder)
-# The original test body installs its explicit Core path. Add only Runtime here
-# so the original experiments namespace remains exactly Core then Runtime.
-sys.path.insert(0,str(_source_context.package_root))
+# Legacy controls retain their original two roots. The explicit v2 namespace
+# uses only Core in sys.path and the captured finder for its Runtime modules.
+if _source_context.package_schema == _source_module.PACKAGE_SCHEMA:
+    sys.path.insert(0,str(_source_context.package_root))
+else:
+    sys.path.insert(0,str(_source_context.core_root))
 _source_primary=None
 try:
     exec(compile(__BODY__,'<retained-isolated-source-control>','exec',dont_inherit=True),globals())
@@ -820,13 +921,22 @@ if _source_primary is not None:raise _source_primary
         authority; this new boundary validates the additional Runtime package.
         """
         observed = {}
-        prefix = LOGICAL_PREFIX.rstrip("/").replace("/", ".")
+        prefix = self.module_prefix
+        unselected = (LEGACY_MODULE_PREFIX if self.package_schema == INDEPENDENT_PACKAGE_SCHEMA
+                      else INDEPENDENT_MODULE_PREFIX)
         for name, module in tuple(sys.modules.items()):
+            require(name != unselected and not name.startswith(unselected + "."),
+                    "unselected execution namespace is loaded")
             filename = getattr(module, "__file__", None)
             if name == "experiments" and filename is None:
-                expected = [str(self.core_root / "experiments"),
-                            str(self.package_root / "experiments")]
-                require(list(getattr(module, "__path__", ())) == expected,
+                expected = [str(self.core_root / "experiments")]
+                if self.package_schema == PACKAGE_SCHEMA:
+                    expected.append(str(self.package_root / "experiments"))
+                origins = list(getattr(module, "__path__", ()))
+                # Original Core generators may prepend the exact same root again.
+                # Keep both admitted origins and their order; no new path or alias.
+                require(all(type(origin) is str for origin in origins)
+                        and list(dict.fromkeys(origins)) == expected,
                         "package parent namespace origin differs")
                 continue
             relevant = name == prefix or name.startswith(prefix + ".")
@@ -836,7 +946,8 @@ if _source_primary is not None:raise _source_primary
             path = Path(filename)
             if path.is_absolute() and path.is_relative_to(self.package_root):
                 relative = self.source_name(path)
-                expected = relative.removesuffix("/__init__.py").removesuffix(".py").replace("/", ".")
+                expected = (self.module_name(relative) if self.package_schema == INDEPENDENT_PACKAGE_SCHEMA
+                            else relative.removesuffix("/__init__.py").removesuffix(".py").replace("/", "."))
                 require(name == expected or name == "__main__", "package module alias differs")
                 observed[relative] = pin(self.capture_source(relative))
             elif relevant:
@@ -982,11 +1093,15 @@ class CapturedPackageFinder:
 
     def find_spec(self, fullname, path=None, target=None):
         from importlib.util import spec_from_file_location
-        prefix = LOGICAL_PREFIX.rstrip("/").replace("/", ".")
+        prefix = self.context.module_prefix
         if fullname != prefix and not fullname.startswith(prefix + "."):
             return None
-        stem = fullname.replace(".", "/")
-        logical = stem + ("/__init__.py" if fullname == prefix else ".py")
+        if self.context.package_schema == PACKAGE_SCHEMA:
+            stem = fullname.replace(".", "/")
+            logical = stem + ("/__init__.py" if fullname == prefix else ".py")
+        else:
+            require(fullname in self.context._module_sources, "unknown package module; fallback refused")
+            logical = self.context.module_source(fullname)
         require(logical in self.context.package_rows, "unknown package module; fallback refused")
         actual = self.context.source_path(logical)
         package = fullname == prefix

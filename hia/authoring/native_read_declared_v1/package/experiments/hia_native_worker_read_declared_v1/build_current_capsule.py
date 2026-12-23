@@ -21,8 +21,8 @@ import traceback
 ROOT = _package_context.current().core_root
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
-from experiments.hia_native_worker_read_declared_v1 import build_current_launcher as launcher
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import build_current_launcher as launcher
+from hia_native_worker_read_declared_v1 import current_profile as current
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 HERE = Path(__file__).resolve().parent
 PROFILE = 'declared-native-read-capsule-development-v1'

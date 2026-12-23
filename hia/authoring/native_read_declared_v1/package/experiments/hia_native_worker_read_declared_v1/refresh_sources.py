@@ -20,7 +20,7 @@ ROOT = _package_context.current().core_root
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as profile
+from hia_native_worker_read_declared_v1 import current_profile as profile
 HERE = Path(__file__).resolve().parent
 SCHEMA = 'hepta.hia.declared-native-read-generated-sources.v1'
 UNION_TREE = 'faeef7be357e82266abcccf92058d463ad46eb5e'

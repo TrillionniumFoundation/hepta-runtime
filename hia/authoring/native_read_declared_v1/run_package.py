@@ -18,6 +18,7 @@ import sys
 
 
 _AUTHOR_PATH = "hia/authoring/native_read_declared_v1/"
+_INDEPENDENT_MODULE_PREFIX = "hia_native_worker_read_declared_v1"
 _BOOTSTRAP_PATHS = (_AUTHOR_PATH + "package_context.py", _AUTHOR_PATH + "run_package.py")
 _INPUT_ARGUMENTS = (
     "core_root", "runtime_root", "core_source_rows", "core_source_rows_sha256",
@@ -169,6 +170,8 @@ def load_context_source(parsed=None):
         raise ValueError("isolated no-bytecode author entry required")
     name = "hia_native_read_package_context"
     if name in sys.modules or any(key == "hepta" or key.startswith(("hepta.", "tools.", "experiments."))
+                                  or key == _INDEPENDENT_MODULE_PREFIX
+                                  or key.startswith(_INDEPENDENT_MODULE_PREFIX + ".")
                                   for key in sys.modules):
         raise ValueError("project source was loaded before independent source admission")
     here = Path(__file__).absolute()
@@ -196,14 +199,14 @@ def arguments(module, parsed=None):
 
 
 def execute(module, context, selected, argv):
-    logical = selected.replace(".", "/") + ".py"
+    logical = context.module_source(selected)
     module.require(logical in context.package_rows and logical.endswith(".py")
                    and not logical.endswith("/__init__.py"), "closed mapped module selection required")
     context.recheck()
     module.activate(context)
     original_path, original_argv = list(sys.path), list(sys.argv)
     finder = module.CapturedPackageFinder(context)
-    sys.path[:0] = [str(context.core_root), str(context.package_root)]
+    sys.path[:0] = context.import_roots()
     sys.meta_path.insert(0, finder)
     sys.argv[:] = [str(context.source_path(logical)), *argv]
     primary = None

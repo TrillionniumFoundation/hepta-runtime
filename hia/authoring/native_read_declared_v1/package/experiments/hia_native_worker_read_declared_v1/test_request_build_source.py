@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 import struct
 import unittest
-from experiments.hia_native_worker_read_declared_v1 import build_request as build
+from hia_native_worker_read_declared_v1 import build_request as build
 from experiments.hia_native_worker_read_recovery_v1 import request_author as templates
 from experiments.hia_native_worker_read_recovery_v1 import request_controls as controls
 HERE = build.RETAINED

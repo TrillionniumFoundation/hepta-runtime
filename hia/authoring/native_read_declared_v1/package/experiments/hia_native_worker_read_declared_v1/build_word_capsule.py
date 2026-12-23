@@ -23,11 +23,11 @@ import traceback
 ROOT = _package_context.current().core_root
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
-from experiments.hia_native_worker_read_declared_v1 import build_current_launcher as launcher
-from experiments.hia_native_worker_read_declared_v1 import build_current_capsule as baseline_capsule
-from experiments.hia_native_worker_read_declared_v1 import build_word_launcher as word_launcher
-from experiments.hia_native_worker_read_declared_v1 import install_word_read_set as word_install
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import build_current_launcher as launcher
+from hia_native_worker_read_declared_v1 import build_current_capsule as baseline_capsule
+from hia_native_worker_read_declared_v1 import build_word_launcher as word_launcher
+from hia_native_worker_read_declared_v1 import install_word_read_set as word_install
+from hia_native_worker_read_declared_v1 import current_profile as current
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 HERE = Path(__file__).resolve().parent
 PROFILE = 'declared-native-word-read-capsule-development-v1'

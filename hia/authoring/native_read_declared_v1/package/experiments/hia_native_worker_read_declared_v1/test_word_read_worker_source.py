@@ -7,7 +7,7 @@ from pathlib import Path
 from unittest.mock import patch
 ROOT = _package_context.current().core_root
 sys.path.insert(0, str(ROOT))
-from experiments.hia_native_worker_read_declared_v1 import qualify_word_read_worker as q
+from hia_native_worker_read_declared_v1 import qualify_word_read_worker as q
 FIXTURE_PIN = _package_context.current().bound_value('test_word_read_worker_source.py', 'FIXTURE_PIN')
 
 class CurrentNativeReadWorkerSourceTests(unittest.TestCase):
@@ -61,8 +61,8 @@ class CurrentNativeReadWorkerSourceTests(unittest.TestCase):
     def test_current_manifest_and_finite_tool_boundary(self):
         value, raw = q.load_inputs()
         self.assertEqual(q.admission.pin(raw), q.MANIFEST_PIN)
-        self.assertEqual(value['components']['read_set']['commit'], '2b9efc6356b8a2128edbbd79b8e5cdd05bcf9758')
-        self.assertEqual(value['components']['capsule']['commit'], 'd288749479ff883d03d85e7cf9823998fb301880')
+        self.assertEqual(value['components']['read_set']['commit'], _package_context.current().runtime['commit'])
+        self.assertEqual(value['components']['capsule']['commit'], _package_context.current().runtime['commit'])
         self.assertEqual(value['public_tools'], ['hia_read'])
         self.assertEqual(value['resource_tools'], ['hia_resource_read'])
         self.assertEqual([value['budgets'][k] for k in ('wall_seconds', 'cleanup_seconds', 'native_process_seconds')], [20, 3, 3])

@@ -9,12 +9,12 @@ import sys
 import tempfile
 import unittest
 from unittest import mock
-from experiments.hia_native_worker_read_declared_v1 import current_inventory as build
+from hia_native_worker_read_declared_v1 import current_inventory as build
 
 class InventorySourceControls(unittest.TestCase):
 
     def test_public_preflight_has_complete_current_source_and_no_native_side_effects(self):
-        script = "\nimport json,os,sys\nsys.path.insert(0,sys.argv[1])\nmutating={'os.mkdir','os.remove','os.rmdir','os.rename','os.link','os.symlink',\n'os.chmod','os.chown','os.truncate','os.utime','subprocess.Popen','os.system',\n'os.exec','os.posix_spawn','os.fork','mmap.__new__'}\ndef audit(event,args):\n    bad=event in mutating\n    if event=='open':\n        flags=args[2]\n        bad=type(flags) is int and bool(flags & (os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND))\n    if bad:raise RuntimeError('inventory source-only attempted '+event)\nsys.addaudithook(audit)\nfrom experiments.hia_native_worker_read_declared_v1 import current_inventory\nprint(json.dumps(current_inventory.preflight(),sort_keys=True))\n"
+        script = "\nimport json,os,sys\nsys.path.insert(0,sys.argv[1])\nmutating={'os.mkdir','os.remove','os.rmdir','os.rename','os.link','os.symlink',\n'os.chmod','os.chown','os.truncate','os.utime','subprocess.Popen','os.system',\n'os.exec','os.posix_spawn','os.fork','mmap.__new__'}\ndef audit(event,args):\n    bad=event in mutating\n    if event=='open':\n        flags=args[2]\n        bad=type(flags) is int and bool(flags & (os.O_WRONLY|os.O_RDWR|os.O_CREAT|os.O_TRUNC|os.O_APPEND))\n    if bad:raise RuntimeError('inventory source-only attempted '+event)\nsys.addaudithook(audit)\nfrom hia_native_worker_read_declared_v1 import current_inventory\nprint(json.dumps(current_inventory.preflight(),sort_keys=True))\n"
         result = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(build.ROOT)]), cwd=build.ROOT, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'}, capture_output=True, timeout=30, check=False)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         report = json.loads(result.stdout)
@@ -91,7 +91,7 @@ class InventorySourceControls(unittest.TestCase):
                 build.capture_file(root / 'alias', 'member', build.admission.pin(raw), 256)
 
     def test_leaf_fifo_replacement_is_a_bounded_refusal(self):
-        script = "\nimport os,sys,tempfile\nfrom pathlib import Path\nfrom unittest import mock\nsys.path.insert(0,sys.argv[1])\nfrom experiments.hia_native_worker_read_declared_v1 import current_inventory as b\nwith tempfile.TemporaryDirectory(prefix='hia-inventory-fifo-') as temporary:\n    root=Path(temporary);path=root/'member';path.write_bytes(b'');path.chmod(0o400)\n    original=os.open;changed=False\n    def opening(name,flags,*args,**kw):\n        global changed\n        if name=='member' and kw.get('dir_fd') is not None and not changed:\n            changed=True;path.unlink();os.mkfifo(path,0o400)\n            assert flags & os.O_NONBLOCK\n        return original(name,flags,*args,**kw)\n    with mock.patch.object(os,'open',opening):\n        try:b.capture_file(root,'member',b.admission.pin(b''),0o400)\n        except b.admission.SourceRefused:pass\n        else:raise AssertionError('replacement was accepted')\n    assert changed\n"
+        script = "\nimport os,sys,tempfile\nfrom pathlib import Path\nfrom unittest import mock\nsys.path.insert(0,sys.argv[1])\nfrom hia_native_worker_read_declared_v1 import current_inventory as b\nwith tempfile.TemporaryDirectory(prefix='hia-inventory-fifo-') as temporary:\n    root=Path(temporary);path=root/'member';path.write_bytes(b'');path.chmod(0o400)\n    original=os.open;changed=False\n    def opening(name,flags,*args,**kw):\n        global changed\n        if name=='member' and kw.get('dir_fd') is not None and not changed:\n            changed=True;path.unlink();os.mkfifo(path,0o400)\n            assert flags & os.O_NONBLOCK\n        return original(name,flags,*args,**kw)\n    with mock.patch.object(os,'open',opening):\n        try:b.capture_file(root,'member',b.admission.pin(b''),0o400)\n        except b.admission.SourceRefused:pass\n        else:raise AssertionError('replacement was accepted')\n    assert changed\n"
         result = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(build.ROOT)]), cwd=build.ROOT, env={'PATH': ''}, capture_output=True, timeout=3, check=False)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
 

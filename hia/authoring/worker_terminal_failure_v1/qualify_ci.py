@@ -131,6 +131,39 @@ def environment_probe():
     return result
 
 
+def wait_existing_system_manager(environment, report):
+    """Observe the existing manager once; this grants no execution authority."""
+    record = {"schema": "hepta.runtime.worker-system-manager-readiness.v1",
+        "status": "WAITING", "observation_limit_seconds": 60, "automatic_retry": False,
+        "manager_started": False, "security_policy_changed": False,
+        "worker_execution_qualified": False}
+    report["system_manager_readiness"] = record
+    command = ["/usr/bin/systemctl", "--system", "--no-ask-password",
+               "is-system-running", "--wait"]
+    try:
+        done = subprocess.run(command, env=environment, stdin=subprocess.DEVNULL,
+                              stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=60)
+        receipt = {"argv": command, "exit": done.returncode, "timeout_seconds": 60}
+        report["commands"].append(receipt)
+        record["command"] = receipt
+        stdout, stderr = done.stdout, done.stderr
+        require(len(stdout) <= 16384 and len(stderr) <= 4096,
+            "existing manager readiness observation exceeds its bound")
+        receipt["stdout_hex"] = record["stdout_hex"] = stdout.hex()
+        receipt["stderr_hex"] = record["stderr_hex"] = stderr.hex()
+        code = done.returncode
+        require(type(code) is int and not stderr
+            and ((code == 0 and stdout == b"running\n")
+                 or (0 < code < 256 and stdout == b"degraded\n")),
+            "existing system manager did not reach an original ready state")
+        record["observed_state"] = stdout.decode("ascii").strip()
+        record["status"] = "READY_FOR_ORIGINAL_QUALIFICATION"
+    except BaseException as error:
+        record["status"] = "UNAVAILABLE"
+        record["error"] = type(error).__name__ + ": " + str(error)
+        raise
+
+
 def manager_environment_probe(runtime, source_profile, manager_installation=None):
     """Read existing authority inputs; the first owned parent tests control."""
     result = {"schema": "hepta.runtime.worker-system-manager-environment.v1",
@@ -166,6 +199,7 @@ def manager_environment_probe(runtime, source_profile, manager_installation=None
                 "installed root policy is not the current selected Runtime source")
         else:
             require(manager_installation is None,"installed authority cannot replace an old manager profile")
+        wait_existing_system_manager(manager.environment(), result)
         command = ["/usr/bin/systemctl", "--system", "--no-ask-password", "show",
                    "--no-pager", "--property=Version,SystemState"]
         done = subprocess.run(command, env=manager.environment(), stdin=subprocess.DEVNULL,

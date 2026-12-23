@@ -11,8 +11,8 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
-from experiments.hia_native_worker_read_declared_v1 import schema_contract, schema_modules as native
+from hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import schema_contract, schema_modules as native
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 
 class CurrentSchemaSourceTests(unittest.TestCase):
@@ -49,7 +49,12 @@ class CurrentSchemaSourceTests(unittest.TestCase):
             target.parent.mkdir(parents=True)
             target.write_bytes(original)
             target.chmod(420)
-            with patch.object(schema_contract, 'ROOT', root):
+            def capture_fixture(selected_root, selected_path, expected):
+                self.assertEqual(selected_root, native.ROOT)
+                self.assertEqual(selected_path, path)
+                self.assertEqual(expected, schema_contract.SOURCE_REPLAY['pin'])
+                return admission.capture(root, selected_path, expected)
+            with patch.object(schema_contract._package_context, 'capture_mapped_input', side_effect=capture_fixture):
                 self.assertEqual(schema_contract.load()['core'], current.CORE)
                 changed = json.loads(original)
                 changed['native_target_entries'] = 1

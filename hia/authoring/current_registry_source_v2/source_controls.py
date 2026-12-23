@@ -98,6 +98,73 @@ class CurrentServiceSourceControls(unittest.TestCase):
     def test_author_function_bodies_preserve_original_checks(self):
         original = (self.source / "authoring/current_registry_source_v1/integrate_source.py").read_text()
         current = (self.source / self.author.SELF).read_text()
+        # The only new author behavior is one complete preparation transform.
+        # Verify the exact reviewed body and historical tuple before reversing it;
+        # the final comparison still includes every original top-level function.
+        original_preparation = 'def preparation(api, old, binding, mapping, owner):\n    full = lambda raw: {key: value for key, value in api.record(raw).items() if key != "mode"}\n    profile = {"binding": full(binding), "map": full(mapping), "helper": full(owner)}\n    anchor = "NATIVE_PUBLIC_PROFILES = {\\n"\n    added = \'    "\' + PROFILE + \'": \' + json.dumps(profile, indent=4).replace("\\n", "\\n    ") + ",\\n"\n    return replace(old[PREPARE], [[anchor, anchor + added]])[0]'
+        current_preparation = 'def preparation(api, old, binding, mapping, owner):\n    full = lambda raw: {key: value for key, value in api.record(raw).items() if key != "mode"}\n    profile = {"binding": full(binding), "map": full(mapping), "helper": full(owner)}\n    anchor = "NATIVE_PUBLIC_PROFILES = {\\n"\n    profiles = {PROFILE: profile, **RETAINED_SOURCE_PROFILES}\n    require(PROFILE not in RETAINED_SOURCE_PROFILES,\n            "current and historical preparation domains overlap")\n    added = "".join(\'    "\' + name + \'": \' +\n                    json.dumps(value, indent=4).replace("\\n", "\\n    ") + ",\\n"\n                    for name, value in profiles.items())\n    return replace(old[PREPARE], [[anchor, anchor + added]])[0]'
+        expected_history = {'public-current-source-closure-v1': {'binding': {'bytes': 690561, 'sha256': '3399f570e61ad80d33a62a271d2c4770d7b02ba8198bed0490acb07b8dded1cc', 'git_blob': '8952270adbf4e9765d9ac652f550ac35681b9215'}, 'map': {'bytes': 973986, 'sha256': 'e22d4ebd6a874ef9423207dd599430da4e9fd964d4f15e92244a0ccd23aeb464', 'git_blob': '76ec431008de201ccbf597478d430b797c55f445'}, 'helper': {'bytes': 21519, 'sha256': '81ecea236b7450ebb33763812d059f290fe4ebaed087b0c94d3b03f64382a284', 'git_blob': 'fe6426315abfdda90fc22547450916b845de9fbe'}}}
+        original_node, = [node for node in ast.parse(original).body
+                          if isinstance(node, ast.FunctionDef) and node.name == "preparation"]
+        self.assertEqual(ast.get_source_segment(original, original_node), original_preparation)
+        def inverse_preparation(source):
+            tree = ast.parse(source)
+            def literal(name):
+                assignments = []
+                for node in tree.body:
+                    targets = node.targets if isinstance(node, ast.Assign) else (
+                        [node.target] if isinstance(node, (ast.AnnAssign, ast.AugAssign)) else [])
+                    if any(isinstance(target, ast.Name) and target.id == name for target in targets):
+                        assignments.append(node)
+                self.assertEqual(len(assignments), 1)
+                node = assignments[0]
+                self.assertIsInstance(node, ast.Assign)
+                self.assertEqual(len(node.targets), 1)
+                self.assertIsInstance(node.targets[0], ast.Name)
+                for item in ast.walk(node.value):
+                    if isinstance(item, ast.Dict):
+                        self.assertTrue(all(isinstance(key, ast.Constant) and type(key.value) is str
+                                            for key in item.keys))
+                        keys = [key.value for key in item.keys]
+                        self.assertEqual(len(keys), len(set(keys)))
+                return ast.literal_eval(node.value)
+            self.assertEqual(literal("PROFILE"), "public-current-registry-source-v2")
+            self.assertEqual(literal("RETAINED_SOURCE_PROFILES"), expected_history)
+            nodes = [node for node in tree.body
+                     if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+                     and node.name == "preparation"]
+            self.assertEqual(len(nodes), 1)
+            self.assertEqual(ast.get_source_segment(source, nodes[0]), current_preparation)
+            self.assertEqual(source.count(current_preparation), 1)
+            return source.replace(current_preparation, original_preparation, 1)
+        admitted = current
+        current = inverse_preparation(admitted)
+        declaration, = [line for line in admitted.splitlines()
+                         if line.startswith("RETAINED_SOURCE_PROFILES = ")]
+        refusal = ('    require(PROFILE not in RETAINED_SOURCE_PROFILES,\n'
+                   '            "current and historical preparation domains overlap")\n')
+        self.assertEqual(admitted.count(refusal), 1)
+        mutations = {
+            "removed overlap refusal": admitted.replace(refusal, "", 1),
+            "omitted historical tuple": admitted.replace(
+                "profiles = {PROFILE: profile, **RETAINED_SOURCE_PROFILES}",
+                "profiles = {PROFILE: profile}", 1),
+            "mixed historical binding": admitted.replace(
+                expected_history["public-current-source-closure-v1"]["binding"]["sha256"], "0" * 64, 1),
+            "duplicate declaration": admitted.replace(declaration, declaration + "\n" + declaration, 1),
+            "duplicate profile key": admitted.replace("RETAINED_SOURCE_PROFILES = {",
+                "RETAINED_SOURCE_PROFILES = {'public-current-source-closure-v1': {}, ", 1),
+            "unknown profile key": admitted.replace("RETAINED_SOURCE_PROFILES = {",
+                "RETAINED_SOURCE_PROFILES = {'unreviewed-profile': {}, ", 1),
+            "current historical collision": admitted.replace(
+                'PROFILE = "public-current-registry-source-v2"',
+                'PROFILE = "public-current-source-closure-v1"', 1),
+        }
+        for name, mutated in mutations.items():
+            with self.subTest(preparation_mutation=name):
+                self.assertNotEqual(mutated, admitted)
+                with self.assertRaises((AssertionError, ValueError, SyntaxError)):
+                    inverse_preparation(mutated)
         for before, after in (
             ("hepta.runtime.current-registry-retained-source.v1", "hepta.runtime.current-registry-retained-source.v2"),
             ("hepta.runtime.current-registry-reviewed-source-inputs.v1", "hepta.runtime.current-registry-reviewed-source-inputs.v2"),
@@ -221,7 +288,12 @@ class CurrentServiceSourceControls(unittest.TestCase):
             return {key.value: ast.dump(value, include_attributes=False)
                     for key, value in zip(node.value.keys, node.value.values, strict=True)}
         before, after = profiles(old), profiles(new)
-        self.assertEqual(set(after) - set(before), {self.author.PROFILE})
+        self.assertEqual(set(after) - set(before),
+                         {self.author.PROFILE, *self.author.RETAINED_SOURCE_PROFILES})
+        for name, expected in self.author.RETAINED_SOURCE_PROFILES.items():
+            self.assertEqual(after[name],
+                             ast.dump(ast.parse(repr(expected), mode="eval").body,
+                                      include_attributes=False))
         self.assertEqual({name: after[name] for name in before}, before)
         self.assertEqual((self.source / self.author.MIGRATION).read_bytes(),
                          (self.source / HERE / "retained" / self.author.MIGRATION).read_bytes())

@@ -9,12 +9,12 @@ import tempfile
 import types
 import unittest
 from unittest import mock
-from experiments.hia_native_worker_read_declared_v1 import build_store as build
+from hia_native_worker_read_declared_v1 import build_store as build
 
 class DeclaredCoreStoreSourceControls(unittest.TestCase):
 
     def test_actual_complete_public_imports_and_69_inputs_are_source_only(self):
-        script = "\nimport json, os, sys\nsys.path.insert(0, sys.argv[1])\nmutating = {'os.mkdir', 'os.remove', 'os.rmdir', 'os.rename', 'os.link', 'os.symlink',\n            'os.chmod', 'os.chown', 'os.truncate', 'os.utime', 'subprocess.Popen',\n            'os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'mmap.__new__'}\ndef audit(event, args):\n    forbidden = event in mutating\n    if event == 'open':\n        flags = args[2]\n        forbidden = type(flags) is int and bool(flags & (\n            os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if forbidden:\n        raise RuntimeError('source-only Store preflight attempted ' + event)\nsys.addaudithook(audit)\nfrom experiments.hia_native_worker_read_declared_v1 import build_store\nprint(json.dumps(build_store.preflight(), sort_keys=True))\n"
+        script = "\nimport json, os, sys\nsys.path.insert(0, sys.argv[1])\nmutating = {'os.mkdir', 'os.remove', 'os.rmdir', 'os.rename', 'os.link', 'os.symlink',\n            'os.chmod', 'os.chown', 'os.truncate', 'os.utime', 'subprocess.Popen',\n            'os.system', 'os.exec', 'os.posix_spawn', 'os.fork', 'mmap.__new__'}\ndef audit(event, args):\n    forbidden = event in mutating\n    if event == 'open':\n        flags = args[2]\n        forbidden = type(flags) is int and bool(flags & (\n            os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if forbidden:\n        raise RuntimeError('source-only Store preflight attempted ' + event)\nsys.addaudithook(audit)\nfrom hia_native_worker_read_declared_v1 import build_store\nprint(json.dumps(build_store.preflight(), sort_keys=True))\n"
         result = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(build.ROOT)]), cwd=build.ROOT, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'}, capture_output=True, timeout=30, check=False)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         report = json.loads(result.stdout)

@@ -167,6 +167,18 @@ pub(super) const RETAINED_28673_SHA256: &str =
 const RETAINED_28673_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_28673_v1.json");
 
 #[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_82F8_SHA256: &str =
+	"82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_82F8_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_82f8_v1.json");
+
+#[cfg(any(test, not(hia_c703_native_contract)))]
+pub(super) const RETAINED_E2F_SHA256: &str =
+	"e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9";
+#[cfg(not(hia_c703_native_contract))]
+const RETAINED_E2F_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_e2f_v1.json");
+
+#[cfg(any(test, not(hia_c703_native_contract)))]
 pub(super) const RETAINED_B23_SHA256: &str =
 	"b23e18a151e61b96a8cadda054bdf3eeadf8e7df6d81bedd23f0ae3197825bee";
 #[cfg(not(hia_c703_native_contract))]
@@ -197,6 +209,10 @@ enum ContractKind {
 	Retained6b68,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained28673,
+	#[cfg(not(hia_c703_native_contract))]
+	Retained82f8,
+	#[cfg(not(hia_c703_native_contract))]
+	RetainedE2f,
 	#[cfg(not(hia_c703_native_contract))]
 	RetainedB23,
 	#[cfg(not(hia_c703_native_contract))]
@@ -265,6 +281,18 @@ impl ContractView {
 			});
 		}
 		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_82F8_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::Retained82f8,
+			});
+		}
+		#[cfg(not(hia_c703_native_contract))]
+		if digest == RETAINED_E2F_SHA256 {
+			return Ok(Self {
+				kind: ContractKind::RetainedE2f,
+			});
+		}
+		#[cfg(not(hia_c703_native_contract))]
 		if digest == RETAINED_B23_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::RetainedB23,
@@ -311,6 +339,8 @@ impl ContractView {
 			ContractKind::RetainedEbe
 			| ContractKind::Retained6b68
 			| ContractKind::Retained28673
+			| ContractKind::Retained82f8
+			| ContractKind::RetainedE2f
 			| ContractKind::RetainedB23
 			| ContractKind::Retained676 => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -339,6 +369,8 @@ impl ContractView {
 			| ContractKind::RetainedEbe
 			| ContractKind::Retained6b68
 			| ContractKind::Retained28673
+			| ContractKind::Retained82f8
+			| ContractKind::RetainedE2f
 			| ContractKind::RetainedB23
 			| ContractKind::Retained676 => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -353,6 +385,8 @@ impl ContractView {
 			ContractKind::RetainedEbe
 			| ContractKind::Retained6b68
 			| ContractKind::Retained28673
+			| ContractKind::Retained82f8
+			| ContractKind::RetainedE2f
 			| ContractKind::RetainedB23
 			| ContractKind::Retained676 => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -379,6 +413,10 @@ impl ContractView {
 			ContractKind::Retained6b68 => RETAINED_6B68_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained28673 => RETAINED_28673_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained82f8 => RETAINED_82F8_SHA256.to_owned(),
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedE2f => RETAINED_E2F_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedB23 => RETAINED_B23_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
@@ -459,6 +497,24 @@ impl ContractView {
 					assert_eq!(RETAINED_28673_BYTES.len(), 451075);
 					assert_eq!(sha256(RETAINED_28673_BYTES), RETAINED_28673_SHA256);
 					parse_catalog_with_tools(RETAINED_28673_BYTES, TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Retained82f8 => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_82F8_BYTES.len(), 451319);
+					assert_eq!(sha256(RETAINED_82F8_BYTES), RETAINED_82F8_SHA256);
+					parse_catalog_with_tools(RETAINED_82F8_BYTES, TOOLS)
+				})
+			}
+			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::RetainedE2f => {
+				static RETAINED: OnceLock<Catalog> = OnceLock::new();
+				RETAINED.get_or_init(|| {
+					assert_eq!(RETAINED_E2F_BYTES.len(), 451950);
+					assert_eq!(sha256(RETAINED_E2F_BYTES), RETAINED_E2F_SHA256);
+					parse_catalog_with_tools(RETAINED_E2F_BYTES, TOOLS)
 				})
 			}
 			#[cfg(not(hia_c703_native_contract))]

@@ -33,7 +33,7 @@ FROZEN_RETAINED = (
     "native/public_hia_service_current_sources.json",
 )
 BASELINE_PIN = {'bytes': 4514, 'sha256': '2fa4c4947d1a79658654f70ab512f09e00087f771c27df7d21dbf45f353fb82d'}
-INPUTS_PIN = {'bytes': 58470, 'sha256': 'c58a61d48728c493d82d7eb0ce1494bc1d3ce31680066319974dc9de9e3eb2b4'}
+INPUTS_PIN = {'bytes': 64703, 'sha256': 'b18f5ab7fa263aa38b8e784580aaa9b2f672cf3a8c9b9c11a0eca755fae48ac1'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -56,6 +56,8 @@ PRIOR_COMMIT = "8e967256058165e388d79595d3e76fa8c9833fa4"
 PRIOR_TREE = "111b43fc5f689d7039b4b7b090b186fd35cdf072"
 PRIOR_COUNT = 3321
 PROFILE = "public-current-registry-source-v2"
+# Exact independently retained main 58276 source tuple. This grants no execution.
+RETAINED_SOURCE_PROFILES = {'public-current-source-closure-v1': {'binding': {'bytes': 690561, 'sha256': '3399f570e61ad80d33a62a271d2c4770d7b02ba8198bed0490acb07b8dded1cc', 'git_blob': '8952270adbf4e9765d9ac652f550ac35681b9215'}, 'map': {'bytes': 973986, 'sha256': 'e22d4ebd6a874ef9423207dd599430da4e9fd964d4f15e92244a0ccd23aeb464', 'git_blob': '76ec431008de201ccbf597478d430b797c55f445'}, 'helper': {'bytes': 21519, 'sha256': '81ecea236b7450ebb33763812d059f290fe4ebaed087b0c94d3b03f64382a284', 'git_blob': 'fe6426315abfdda90fc22547450916b845de9fbe'}}}
 FALSE_FLAGS = ("native_qualified", "complete_cold_qualified", "installed_qualified",
                "current_product_qualified", "production_activated",
                "historical_qualification_transferred", "whole_runtime_replaced",
@@ -330,7 +332,12 @@ def preparation(api, old, binding, mapping, owner):
     full = lambda raw: {key: value for key, value in api.record(raw).items() if key != "mode"}
     profile = {"binding": full(binding), "map": full(mapping), "helper": full(owner)}
     anchor = "NATIVE_PUBLIC_PROFILES = {\n"
-    added = '    "' + PROFILE + '": ' + json.dumps(profile, indent=4).replace("\n", "\n    ") + ",\n"
+    profiles = {PROFILE: profile, **RETAINED_SOURCE_PROFILES}
+    require(PROFILE not in RETAINED_SOURCE_PROFILES,
+            "current and historical preparation domains overlap")
+    added = "".join('    "' + name + '": ' +
+                    json.dumps(value, indent=4).replace("\n", "\n    ") + ",\n"
+                    for name, value in profiles.items())
     return replace(old[PREPARE], [[anchor, anchor + added]])[0]
 
 

@@ -20,10 +20,10 @@ import traceback
 ROOT = _package_context.current().core_root
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
-from experiments.hia_native_worker_read_declared_v1 import build_current_launcher as original
-from experiments.hia_native_worker_read_declared_v1 import build_current_capsule as capsule
-from experiments.hia_native_worker_read_declared_v1 import derive_launcher_word_io as author
-from experiments.hia_native_worker_read_declared_v1 import current_profile as current
+from hia_native_worker_read_declared_v1 import build_current_launcher as original
+from hia_native_worker_read_declared_v1 import build_current_capsule as capsule
+from hia_native_worker_read_declared_v1 import derive_launcher_word_io as author
+from hia_native_worker_read_declared_v1 import current_profile as current
 from experiments.hia_native_worker_read_recovery_v1.build_store import NativeStages, CAPACITY
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 PROFILE = author.PROFILE

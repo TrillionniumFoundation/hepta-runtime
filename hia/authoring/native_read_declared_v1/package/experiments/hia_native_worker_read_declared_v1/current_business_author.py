@@ -16,8 +16,8 @@ ROOT = _package_context.current().core_root
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
-from experiments.hia_native_worker_read_declared_v1 import current_profile as profile
-from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+from hia_native_worker_read_declared_v1 import current_profile as profile
+from hia_native_worker_read_declared_v1 import current_request_author as request
 from experiments.hia_native_worker_read_recovery_v1 import current_author as business
 from experiments.hia_native_worker_read_recovery_v1 import stdio_author as stdio
 HERE = Path(__file__).resolve().parent

@@ -10,8 +10,8 @@ import subprocess
 import tempfile
 import unittest
 from unittest import mock
-from experiments.hia_native_worker_read_declared_v1 import build_artifact as m
-from experiments.hia_native_worker_read_declared_v1 import artifact_host_build as host
+from hia_native_worker_read_declared_v1 import build_artifact as m
+from hia_native_worker_read_declared_v1 import artifact_host_build as host
 
 class CurrentArtifactSourceControls(unittest.TestCase):
 

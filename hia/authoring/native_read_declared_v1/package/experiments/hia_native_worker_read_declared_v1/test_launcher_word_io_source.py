@@ -11,7 +11,7 @@ import unittest
 from unittest import mock
 from hepta.hia_agent_assembly import assemble_program
 from hepta.hia_program_runtime import HIAProgramTrap, _Machine, _Owner, _View
-from experiments.hia_native_worker_read_declared_v1 import derive_launcher_word_io as author
+from hia_native_worker_read_declared_v1 import derive_launcher_word_io as author
 HERE = Path(__file__).resolve().parent
 SOURCE = _package_context.current().core_root / 'experiments' / 'hia_native_worker_read_recovery_v1/historical/examples/hia_bootstrap/worker_read_capsule.hepta'
 
@@ -136,7 +136,7 @@ class LauncherWordIoSourceTests(unittest.TestCase):
 
     def test_all_build_imports_and_complete_snapshot_are_source_only(self):
         root = _package_context.current().core_root
-        script = "\nimport json, os, sys\nsys.path.insert(0, sys.argv[1])\nmutating = {'os.mkdir','os.remove','os.rmdir','os.rename','os.link','os.symlink',\n'os.chmod','os.chown','os.truncate','os.utime','subprocess.Popen','os.system',\n'os.exec','os.posix_spawn','os.fork','mmap.__new__'}\ndef audit(event, args):\n    bad = event in mutating\n    if event == 'open':\n        flags = args[2]\n        bad = type(flags) is int and bool(flags & (os.O_WRONLY | os.O_RDWR |\n                os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if bad:\n        raise RuntimeError('source-only word-I/O admission attempted ' + event)\nsys.addaudithook(audit)\nfrom experiments.hia_native_worker_read_declared_v1 import build_word_launcher as build\nstate = build.snapshot()\nbuild.recheck(state)\nprint(json.dumps({'files':len(state[2]),'extensions':sorted(state[3]),\n    'relation':state[4][2], 'vectors':len(list(build.digest_vectors()))},sort_keys=True))\n"
+        script = "\nimport json, os, sys\nsys.path.insert(0, sys.argv[1])\nmutating = {'os.mkdir','os.remove','os.rmdir','os.rename','os.link','os.symlink',\n'os.chmod','os.chown','os.truncate','os.utime','subprocess.Popen','os.system',\n'os.exec','os.posix_spawn','os.fork','mmap.__new__'}\ndef audit(event, args):\n    bad = event in mutating\n    if event == 'open':\n        flags = args[2]\n        bad = type(flags) is int and bool(flags & (os.O_WRONLY | os.O_RDWR |\n                os.O_CREAT | os.O_TRUNC | os.O_APPEND))\n    if bad:\n        raise RuntimeError('source-only word-I/O admission attempted ' + event)\nsys.addaudithook(audit)\nfrom hia_native_worker_read_declared_v1 import build_word_launcher as build\nstate = build.snapshot()\nbuild.recheck(state)\nprint(json.dumps({'files':len(state[2]),'extensions':sorted(state[3]),\n    'relation':state[4][2], 'vectors':len(list(build.digest_vectors()))},sort_keys=True))\n"
         result = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(root)]), cwd=root, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'}, capture_output=True, timeout=30, check=False)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         value = json.loads(result.stdout)
@@ -147,7 +147,7 @@ class LauncherWordIoSourceTests(unittest.TestCase):
         self.assertEqual(value['relation'], author.verify_relation(self.original, self.derived))
 
     def test_native_digest_failure_and_close_failure_keep_original_cause(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_word_launcher as build
+        from hia_native_worker_read_declared_v1 import build_word_launcher as build
         primary = RuntimeError('injected original native callback failure')
         mapping = mock.Mock()
         mapping.close.side_effect = OSError(5, 'injected close failure')
@@ -162,7 +162,7 @@ class LauncherWordIoSourceTests(unittest.TestCase):
         self.assertTrue(any(('Digest mapping close failed:' in note for note in primary.__notes__)))
 
     def test_native_digest_wrong_result_still_closes_mapping(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_word_launcher as build
+        from hia_native_worker_read_declared_v1 import build_word_launcher as build
         mapping = mock.Mock()
         image = types.SimpleNamespace(_mapping=mapping, _entry=mock.Mock(return_value=0))
         with mock.patch.object(build, 'preload', return_value=(mock.Mock(return_value=image), None, None)):
@@ -172,7 +172,7 @@ class LauncherWordIoSourceTests(unittest.TestCase):
         mapping.close.assert_called_once_with()
 
     def test_current_profile_is_explicit_and_legacy_identity_is_refused(self):
-        from experiments.hia_native_worker_read_declared_v1 import build_word_launcher as build
+        from hia_native_worker_read_declared_v1 import build_word_launcher as build
         self.assertEqual(build.PROFILE, 'declared-retained-read-word-io-development-v1')
         self.assertEqual(build.SCHEMA, 'hepta.hia.declared-word-io-launcher-development.v1')
         self.assertEqual(build.current.CORE, {'commit': 'b0a7ad3ff2c01f1f68e4b03461c470bca355343b', 'tree': 'faeef7be357e82266abcccf92058d463ad46eb5e'})
