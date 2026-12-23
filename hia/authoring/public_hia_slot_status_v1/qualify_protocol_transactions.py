@@ -209,7 +209,8 @@ class OutputLink:
         self.original.call(label, raw, expected, **kwargs)
         self.protocol.finish(raw, self.rows[-1])
 
-def compose_suite(base, result_owner, fixture, entry, journal, ledger, output, output_runner, protocol):
+def compose_suite(base, result_owner, fixture, entry, journal, ledger, output, output_runner, protocol,
+                  *, result_source):
     def wrapped_entry(service, tool, arguments, selected):
         return protocol.invoke(service, tool, arguments, selected, entry)
 
@@ -263,7 +264,9 @@ def compose_suite(base, result_owner, fixture, entry, journal, ledger, output, o
     selected = SimpleNamespace(SlotStatusCases=subset)
     def retained_suite(_fixture, _entry, _journal, _ledger, _output, _schema):
         return base.transaction_suite(selected, wrapped_entry, journal, ledger, output, OutputLink(output_runner, protocol))
-    raw = Path(result_owner.__file__).read_bytes()
+    raw = result_source
+    require(type(raw) is bytes and 0 < len(raw) <= 8 << 20,
+            "complete captured result transaction source required")
     require(pin(raw)["sha256"] == RESULT_SHA, "qualified result transaction wrapper differs")
     node = next(n for n in ast.parse(raw).body if isinstance(n, ast.FunctionDef) and n.name == "transaction_suite")
     original = "\n".join(raw.decode().splitlines()[node.lineno-1:node.end_lineno]) + "\n"
@@ -302,13 +305,14 @@ def main():
     transport = imported("_slot_composed_transport", helper / "qualify_native.py")
     loader, loader_proof = transport.admitted_loader(runtime, output)
     inputs = loader.Inputs(); inputs.read(a.config.resolve(strict=True)); own = inputs.read(Path(__file__).resolve())
-    loaded = {}
+    loaded = {}; captured_sources = {}
     for key, path, expected in (("support", helper / "qualify_output_schema.py", SUPPORT_SHA),
         ("sdk", helper / "qualify_sdk_native.py", SDK_SHA),
         ("base", helper / "qualify_slot_transactions.py", TRANSACTIONS_SHA),
         ("result", helper / "qualify_slot_result.py", RESULT_SHA),
         ("input", paths["input_caller"], INPUT_SHA)):
         raw = inputs.read(path); require(pin(raw)["sha256"] == expected, "qualified support differs: " + key)
+        captured_sources[key] = raw
         loaded[key] = imported("_slot_composed_" + key, path)
     support, sdk, base, result_owner, input_owner = [loaded[k] for k in ("support", "sdk", "base", "result", "input")]
     Runner, runner_proof = base.derived_runner(inputs, helper / "qualify_sdk_native.py")
@@ -383,7 +387,8 @@ def main():
         journal.bind_catalog(catalog)
         schema_run = support.Runner(images["output_schema"], output / "schema-cases")
         protocol = Protocol(run, sdk, output); protocol.initialize()
-        result = compose_suite(base, result_owner, fixture, entry, journal, ledger, output, schema_run, protocol)
+        result = compose_suite(base, result_owner, fixture, entry, journal, ledger, output, schema_run, protocol,
+                               result_source=captured_sources["result"])
         report["transactions"] = result
         require(result["tests_run"] == 18 and result["success"] and not result["skipped"], "composed transaction cases failed")
         require(protocol.pending is None and len(protocol.refusals) == 10, "composed response/refusal count differs")

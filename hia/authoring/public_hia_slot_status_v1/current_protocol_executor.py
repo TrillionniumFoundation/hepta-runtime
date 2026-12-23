@@ -19,7 +19,7 @@ from pathlib import Path
 import sys
 import time
 import traceback
-from types import ModuleType, SimpleNamespace
+from types import FunctionType, ModuleType, SimpleNamespace
 
 ROLES = ("sdk", "http_session", "input_schema", "agent_journal", "slot_ledger",
          "slot_result", "output_schema", "mcp_reply")
@@ -34,7 +34,7 @@ SOURCE_PINS = {
     "mcp_reply": (170892, "296fb8b66990908845e8ca1d55937579ebf3077c14876b68c7abaf7305804781"),
 }
 SUPPORT_PINS = {
-    "protocol": ("qualify_protocol_transactions.py", "252ce72e0008f50c9630afd8a0008e9af9de734a59afa4654cdceba773a2ca46"),
+    "protocol": ("qualify_protocol_transactions.py", "60517a1dbaca2d22b370ac838dd93d02c32eefce6a44425142ec24bc34fb8e0c"),
     "support": ("qualify_output_schema.py", "ac84e6e0e2b22047f955d46cd240398fcdbcbadcb7fab143a8c57697c56ea544"),
     "sdk": ("qualify_sdk_native.py", "3f54449c21ffa38b279ac991f3edfb2849c8ddf69014bb70dd7375d79ee2f3b1"),
     "base": ("qualify_slot_transactions.py", "1d1b67e331835b40f679b549c2dff676a07dc1376a63b59390f73d67915ee8c0"),
@@ -74,6 +74,29 @@ def imported(name, path, raw):
             del sys.modules[name]
         raise
     return value
+
+
+def captured_derived_runner(original, inputs, sdk_path, sdk_source):
+    """Keep the retained derivation code and bind its one import to captured bytes."""
+    require(isinstance(original, FunctionType) and original.__closure__ is None,
+            "retained SDK derivation function without a closure required")
+    sdk_path = Path(sdk_path)
+    require(sdk_path.is_absolute() and type(sdk_source) is bytes
+            and 0 < len(sdk_source) <= 8 << 20
+            and pin(sdk_source)["sha256"] == SUPPORT_PINS["sdk"][1]
+            and original.__globals__.get("SDK_CALLER_SHA") == SUPPORT_PINS["sdk"][1],
+            "captured qualified SDK source and retained derivation must agree")
+
+    def captured_import(name, path):
+        require(name == "slot_business_sdk_caller" and Path(path) == sdk_path,
+                "retained SDK derivation requested another import")
+        return imported(name, sdk_path, sdk_source)
+
+    namespace = dict(original.__globals__)
+    namespace["imported"] = captured_import
+    preserved = FunctionType(original.__code__, namespace, original.__name__, original.__defaults__)
+    preserved.__kwdefaults__ = original.__kwdefaults__
+    return preserved(inputs, sdk_path)
 
 
 class Inputs:
@@ -159,11 +182,13 @@ def execute(*, runtime, hepta, output, inputs, images, compiler_custody, recheck
     helper = runtime / "authoring/public_hia_slot_status_v1"
     loaded = {}
     support_sources = {}
+    captured_support = {}
     for key, (name, digest) in SUPPORT_PINS.items():
         path = helper / name
         raw = inputs.read(path)
         require(pin(raw)["sha256"] == digest, "retained protocol support differs: " + key)
         support_sources[name] = pin(raw)
+        captured_support[key] = raw
         loaded[key] = imported("_current_g3_protocol_" + key, path, raw)
     strict_path = helper / "transaction_result_admission.py"
     strict_raw = inputs.read(strict_path)
@@ -186,7 +211,8 @@ def execute(*, runtime, hepta, output, inputs, images, compiler_custody, recheck
     fixture = imported("_current_g3_slot_original_cases", fixture_path, fixture_raw)
     catalog = inputs.read(hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
     require(pin(catalog)["sha256"] == CATALOG_SHA, "complete public catalog differs")
-    Runner, runner_proof = base.derived_runner(inputs, helper / "qualify_sdk_native.py")
+    Runner, runner_proof = captured_derived_runner(base.derived_runner, inputs,
+        helper / "qualify_sdk_native.py", captured_support["sdk"])
     entry, journal_proof = base.development_journal_entry(inputs, journal_module)
     require(journal_proof["original_function"]["sha256"] ==
             "7aace760d9e09b4f69374f4b29d4456ab97dee3429a39fab9124a62e0e8fd66c",
@@ -237,7 +263,8 @@ def execute(*, runtime, hepta, output, inputs, images, compiler_custody, recheck
         protocol = protocol_owner.Protocol(run, sdk, output)
         protocol.initialize()
         result = protocol_owner.compose_suite(base_namespace, result_owner, fixture, entry, journal, ledger,
-                                              output, schema_run, protocol)
+                                              output, schema_run, protocol,
+                                              result_source=captured_support["result"])
         report["transactions"] = result
         require(result["tests_run"] == 18 and result["strict_result_admitted"] is True
                 and result["actual_result_captured"] is True and result["success"] is True
