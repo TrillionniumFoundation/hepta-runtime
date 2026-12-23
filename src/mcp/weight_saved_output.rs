@@ -13,8 +13,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 pub const PROFILE: &str = "hepta.weight.saved-output-owned.v1";
-pub const KERNEL_SHA256: &str =
-	"9f0488e204838c4703f738a7e79068cc834faf82b76e116a194d09ae058f9799";
+pub const KERNEL_SHA256: &str = "9f0488e204838c4703f738a7e79068cc834faf82b76e116a194d09ae058f9799";
 pub const KERNEL_BYTES: &[u8] =
 	include_bytes!("weight_saved_output/w3a_saved_output_transaction_v1.hepta");
 const ABI_BYTES: &[u8] = include_bytes!("weight_saved_output/ABI.v1.json");

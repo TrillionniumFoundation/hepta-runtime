@@ -7,13 +7,17 @@ use super::*;
 
 #[test]
 fn source_identity_and_no_execution_boundary_are_explicit() {
-	let response: Value = serde_json::from_str(&describe(DescribeParams::default()).unwrap()).unwrap();
+	let response: Value =
+		serde_json::from_str(&describe(DescribeParams::default()).unwrap()).unwrap();
 	assert_eq!(response["status"], "DESCRIBED_NOT_EXECUTED");
 	assert_eq!(response["native_invocations"], 0);
 	assert_eq!(response["full_quality_established"], false);
 	assert_eq!(response["automatic_adoption"], false);
 	assert_eq!(response["production_eligible"], false);
-	assert_eq!(response["current_provider_buffer_execution_available"], false);
+	assert_eq!(
+		response["current_provider_buffer_execution_available"],
+		false
+	);
 	assert_eq!(response["current_host_qualification_established"], false);
 	assert_eq!(response["kernel_source_utf8"], Value::Null);
 	assert_eq!(response["contract"]["profile"], PROFILE);
@@ -34,10 +38,22 @@ fn complete_source_is_optional_and_fits_the_response_budget() {
 		response["kernel_source_utf8"].as_str().unwrap().as_bytes(),
 		KERNEL_BYTES
 	);
-	assert_eq!(response["contract"]["buffers"]["source_payload_bytes"], 28800);
-	assert_eq!(response["contract"]["buffers"]["output_payload_bytes"], 30220);
-	assert_eq!(response["contract"]["buffers"]["output_allocation_bytes"], 30348);
-	assert_eq!(response["contract"]["buffers"]["workspace_payload_bytes"], 9988);
+	assert_eq!(
+		response["contract"]["buffers"]["source_payload_bytes"],
+		28800
+	);
+	assert_eq!(
+		response["contract"]["buffers"]["output_payload_bytes"],
+		30220
+	);
+	assert_eq!(
+		response["contract"]["buffers"]["output_allocation_bytes"],
+		30348
+	);
+	assert_eq!(
+		response["contract"]["buffers"]["workspace_payload_bytes"],
+		9988
+	);
 }
 
 #[test]

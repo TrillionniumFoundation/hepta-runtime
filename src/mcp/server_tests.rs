@@ -1729,7 +1729,6 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 	assert!(jobs.next_entry().await.unwrap().is_none());
 }
 
-
 /// Only metadata is registered; the raw three-buffer bridge is not an MCP handler.
 #[test]
 fn saved_output_discovery_is_runtime_only_readonly_and_cannot_execute() {
