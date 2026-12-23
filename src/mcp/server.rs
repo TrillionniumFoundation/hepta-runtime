@@ -43,6 +43,7 @@ use super::request_ctx;
 use super::runtime;
 use super::weight_bellman;
 use super::weight_certificate;
+use super::weight_saved_output;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
 use super::McpToolCall;
@@ -304,6 +305,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_profiles",
 	"weight_artifact_patch",
 	"weight_artifact_restore",
+	"weight_saved_output_describe",
 	"weight_cohort_patch",
 	"weight_cohort_restore",
 	"weight_linear_forward",
@@ -2783,6 +2785,23 @@ impl OctofsServer {
 		rea_store::read_preview(params)
 			.await
 			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Describe Saved Output HIA Contract",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Describe the fixed saved-output HIA necessary-condition checker and caller-owned copy/apply/restore ABI. Optionally return its exact bounded source. Reports historical isolated qualification separately from current availability. Does not load an image, allocate a model workspace, evaluate a model, create an artifact or execute HIA. The current HIA scalar/slot routes do not implement this three-buffer ABI. Subset pass means full quality remains UNKNOWN; no candidate is retained or adopted. The separately staged host bridge is unregistered and requires independent qualification."
+	)]
+	async fn weight_saved_output_describe(
+		&self,
+		Parameters(params): Parameters<weight_saved_output::DescribeParams>,
+	) -> Result<String, String> {
+		weight_saved_output::describe(params).map_err(|error| error.to_string())
 	}
 
 	#[tool(

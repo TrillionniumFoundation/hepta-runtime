@@ -1,0 +1,101 @@
+{
+  "schema": "hepta.weight.saved-output-owned-abi.v1",
+  "profile": "hepta.weight.saved-output-owned.v1",
+  "abi_version": 1,
+  "kernel": {
+    "entry": "w3a_saved_output_transaction_v1",
+    "source_format": "hia-asm.v1 hepta.hia.program.v8",
+    "source_file": "src/mcp/weight_saved_output/w3a_saved_output_transaction_v1.hepta",
+    "bytes": 35464,
+    "sha256": "9f0488e204838c4703f738a7e79068cc834faf82b76e116a194d09ae058f9799",
+    "source_changed_from_qualified_v412": false,
+    "raw_call": "(source_ptr, source_len, output_ptr, output_len, workspace_ptr, workspace_len) -> zero_extended_u32",
+    "host_call_words": "six SysV x86-64 arguments; pointers and lengths are 64-bit",
+    "buffer_byte_order": "little"
+  },
+  "buffers": {
+    "source_payload_bytes": 28800,
+    "output_payload_bytes": 30220,
+    "workspace_payload_bytes": 9988,
+    "guard_bytes_each_side": 64,
+    "source_allocation_bytes": 28928,
+    "output_allocation_bytes": 30348,
+    "workspace_allocation_bytes": 10116,
+    "output_initial_byte": 165,
+    "workspace_initial_byte": 109,
+    "host_must_establish_three_owned_disjoint_complete_allocations": true,
+    "raw_pointer_alias_detection_by_kernel": false
+  },
+  "source_layout": [
+    {"offset": 0, "bytes": 9988, "field": "original adapter image"},
+    {"offset": 9988, "bytes": 9988, "field": "candidate adapter image"},
+    {"offset": 19976, "bytes": 4, "field": "saved sufficient norm-gate observation; canonical u32 0 or 1"},
+    {"offset": 19980, "bytes": 52, "field": "thirteen fixed u32 header words"},
+    {"offset": 20032, "bytes": 2688, "field": "32 fit records, stride 84"},
+    {"offset": 22720, "bytes": 6080, "field": "40 guard records, stride 152"}
+  ],
+  "packet_contract": {
+    "header_u32": [825250641, 1, 32, 40, 7, 2, 84, 152, 20032, 22720, 28800, 1, 0],
+    "allowed_candidate_interval": [6912, 9984],
+    "fit_indices_half_open": [0, 32],
+    "guard_indices_half_open": [32, 72],
+    "guard_channels_in_order": [["price_logits", 7], ["raw_price_probs", 7], ["action_logits", 2]],
+    "two_mask_copies": "each is seven original 01 bool bytes followed by one zero padding byte",
+    "fit_target": "one shared original PRICE target u32 in 0..6; no ACT target is consumed",
+    "fit_argmax": "first numeric maximum; signed zero equal; subnormals preserved; integer ordering",
+    "guard_equality": "all 640 baseline/candidate u32 word pairs; signed-zero bits remain distinct",
+    "finite_validation": "all 1728 saved-output words and both complete A vectors must have exponent != 255",
+    "logical_source_custody": "external caller obligation; packet shape and SHA alone do not authenticate model outputs or labels"
+  },
+  "output_layout": [
+    {"offset": 0, "bytes": 128, "field": "transaction header on status 8"},
+    {"offset": 128, "bytes": 9988, "field": "actual workspace after original copy on status 8"},
+    {"offset": 10116, "bytes": 9988, "field": "actual workspace after A-only apply on status 8"},
+    {"offset": 20104, "bytes": 9988, "field": "actual workspace after full restore on status 8"},
+    {"offset": 30092, "bytes": 128, "field": "sixteen-u64 necessary-condition witness on statuses 8 and 14"}
+  ],
+  "returns": {
+    "8": "native necessary-condition failure: copy original, apply candidate A, restore all 9988 bytes, record three complete snapshots",
+    "14": "SUBSET_PASS_FULL_QUALITY_UNKNOWN: write only the 128-byte witness; workspace and old prefix unchanged",
+    "invalid_input": "located u32 code before any output or workspace store; never normalize to status 8 or 14",
+    "abnormal_or_missing_return": "UNKNOWN; do not claim completed restoration and do not retry automatically",
+    "positive_retain_reachable": false
+  },
+  "scope": {
+    "checked": ["PRICE fit32 correct count strictly increases", "all guard40 x three channels match original words"],
+    "not_checked": ["model execution", "cross entropy gate", "original effective-matrix norm", "source or candidate provenance", "NDU", "production ownership"],
+    "norm_false_is_mathematical_violation_proof": false,
+    "full_quality_established": false,
+    "automatic_adoption": false,
+    "production_parameter_writes": false,
+    "memory_restore_is_persistent_checkpoint_restore": false
+  },
+  "execution": {
+    "registered_mcp_execution": false,
+    "current_hia_provider_buffer_route": false,
+    "rust_artifact_api_is_this_hia_kernel": false,
+    "hia_slot_rollback_is_this_buffer_restore": false,
+    "host_bridge_source": "qualification/weight_saved_output_v1/bridge_once.py",
+    "host_bridge_status": "SOURCE_ONLY_UNREGISTERED_PENDING_QUALIFICATION",
+    "host_bridge_language": "Python standard-library host code; HIA semantics remain in the fixed image",
+    "process_owner": "existing Runtime process_start/status/read/wait/cancel; operator policy and exact source staging still required",
+    "automatic_retry": false
+  },
+  "historical_qualification": {
+    "scope": "v412 isolated hosted x86-64 invocation; evidence is not current-host or current-compiler qualification",
+    "kernel_compilations": 1,
+    "case_native_invocations": 52,
+    "synthetic_cases": 48,
+    "saved_candidate_cases": 4,
+    "restores": 12,
+    "invalid_input_rejections": 33,
+    "subset_pass_full_quality_unknown": 7,
+    "adoptions": 0,
+    "image_bytes": 28475,
+    "image_sha256": "92d0a1cff44b0e1e03b7f023c7311b9c19276f807d4de9fc279531b315ae5f74",
+    "observer_bytes": 12894,
+    "observer_sha256": "30631a94ca7b951d61bb9993172e63efe85b47bab5394f35473a51b3ebd225d8",
+    "independent_saved_record_checks": 205885,
+    "evidence_reexecuted_by_discovery": false
+  }
+}

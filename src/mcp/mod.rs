@@ -82,6 +82,7 @@ pub mod weight_guard_journal;
 pub mod weight_native;
 pub mod weight_norm;
 pub mod weight_ridge;
+pub mod weight_saved_output;
 pub mod weight_semantic;
 pub mod weight_semantic_certificate;
 pub mod weight_tensor;

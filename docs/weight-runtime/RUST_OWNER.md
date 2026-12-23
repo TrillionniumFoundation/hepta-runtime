@@ -5,6 +5,13 @@ The six weight tools coordinate a resident model worker through the existing
 install dependencies, train a model or promote a candidate. A successful process
 or sealed research artifact is not an evaluation pass.
 
+The separate read-only `weight_saved_output_describe` route describes a fixed
+saved-output HIA checker and owned-buffer transaction. It does not open a model
+worker or invoke HIA. Its unregistered host bridge candidate and exact limits
+are documented in [Saved-output HIA v1](SAVED_OUTPUT_HIA_V1.md). This memory
+transaction is distinct from Rust artifact restoration and HIA slot rollback;
+necessary-condition success leaves full quality unknown and never adopts.
+
 ## Administrator configuration
 
 The existing runtime JSON gains a default-empty `weight_workers` map. When empty,
