@@ -1001,5 +1001,40 @@ class FullSourceControls(unittest.TestCase):
             self.assertEqual(records["tracked.py"]["size"], 0)
 
 
+class ExplicitCurrentPairControls(unittest.TestCase):
+    """A separate reviewed exact source, without inheriting any producer result."""
+
+    def test_current_selection_is_separate_from_the_six_legacy_sources(self):
+        self.assertEqual(export.HEPTA_SOURCES, frozenset(FullSourceControls.REVIEWED_SOURCES))
+        self.assertEqual(len(export.CURRENT_PAIR_HEPTA_SOURCES), 1)
+        self.assertFalse(export.CURRENT_PAIR_HEPTA_SOURCES & export.HEPTA_SOURCES)
+        selected = next(iter(export.CURRENT_PAIR_HEPTA_SOURCES))
+        self.assertEqual(export.selected_hepta_source(selected), selected)
+
+    def test_current_selection_rejects_implicit_and_nearby_revisions(self):
+        selected = next(iter(export.CURRENT_PAIR_HEPTA_SOURCES))
+        neighbour = selected[:-1] + ("1" if selected[-1] != "1" else "2")
+        for value in (None, True, selected[:8], selected.upper(), selected + "\n", neighbour,
+                      "current-source-pair-v1", "HEAD", "main", "refs/heads/main"):
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
+                export.selected_hepta_source(value)
+
+    def test_current_and_each_legacy_checkout_cannot_substitute_one_another(self):
+        current = next(iter(export.CURRENT_PAIR_HEPTA_SOURCES))
+        for legacy in FullSourceControls.REVIEWED_SOURCES:
+            for selected, actual in ((current, legacy), (legacy, current)):
+                with self.subTest(selected=selected, actual=actual), \
+                        patch.object(export.subprocess, "check_output", return_value=actual + "\n") as git:
+                    with self.assertRaisesRegex(RuntimeError, "source commit differs"):
+                        export.full_source_manifest(Path("/metadata-only-unused-source"),
+                                                    export.selected_hepta_source(selected))
+                    git.assert_called_once()
+
+    def test_current_selection_agrees_with_the_actual_tracked_runtime_pair(self):
+        pair = export.document((PATH.resolve().parents[1] / "config/hia-source-pair.json").read_bytes())
+        self.assertEqual(export.CURRENT_PAIR_HEPTA_SOURCES, frozenset({pair["hepta_source_sha"]}))
+        self.assertIs(pair["production_activated"], False)
+
+
 if __name__ == "__main__":
     unittest.main()

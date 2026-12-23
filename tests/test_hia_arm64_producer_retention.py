@@ -1112,5 +1112,137 @@ class WorkflowControls(unittest.TestCase):
         self.assertNotIn('${{ runner.temp }}/hia-arm-export.private', workflow)
 
 
+class ExplicitCurrentRetentionControls(unittest.TestCase):
+    """Copy the existing inert fixture; never read an outer private environment."""
+    put = RetentionControls.put
+    run_retention = RetentionControls.run_retention
+
+    def setUp(self):
+        RetentionControls.setUp(self)
+
+    def select_current_fixture(self):
+        self.identity.update(hepta_commit=route.CURRENT_HEPTA_SOURCE,
+                             qualification_source_profile=route.CURRENT_SOURCE_PROFILE)
+        self.pair["sources"]["hepta"]["commit"] = route.CURRENT_HEPTA_SOURCE
+        self.pair["qualification_source_profile"] = route.CURRENT_SOURCE_PROFILE
+        self.pair["tracked_source_pair"] = {"synthetic_source_control": True}
+        for label in ("macos", "android"):
+            prefix = "targets/" + label + "/"
+            request = self.requests[label]
+            request["sources"] = self.pair["sources"]
+            request_raw = self.put("requests/" + label + ".json", request)
+            capture = route.document((self.export / prefix / "capture.json").read_bytes())
+            capture.update(sources=self.pair["sources"], request_sha256=route.digest(request_raw))
+            raw = self.put(prefix + "capture.json", capture)
+            self.put(prefix + "producer-summary.json", {"original_capture_sha256": route.digest(raw)})
+            self.put(prefix + "producer.stdout.json", {"report_sha256": route.digest(raw)})
+
+    def test_current_identity_retains_actual_inert_originals_without_qualification(self):
+        self.select_current_fixture()
+        forbidden = self.export / "targets/macos/owner-receipt.json.request.json"
+        self.put(str(forbidden.relative_to(self.export)), b"synthetic-private-environment-must-not-be-read")
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_retention()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertEqual(result["run"], self.identity)
+        self.assertEqual(result["source_pair_before"], self.pair)
+        self.assertNotIn(forbidden, {call.args[0] for call in reader.call_args_list})
+        self.assertFalse((self.output / forbidden.relative_to(self.export)).exists())
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertFalse(result["target_execution_qualified"])
+        self.assertFalse(result["outer_supervisor_request_originals_retained"])
+        self.assertFalse(result["private_configs_or_supervisor_environments_read"])
+
+    def test_current_source_cannot_use_a_legacy_run_identity(self):
+        self.select_current_fixture()
+        self.identity["hepta_commit"] = route.HEPTA_SOURCE
+        with self.assertRaisesRegex(RuntimeError, "original run/source pair"):
+            self.run_retention()
+        self.assertFalse(self.output.exists())
+
+    def test_legacy_source_cannot_use_a_current_run_identity(self):
+        self.identity["hepta_commit"] = route.CURRENT_HEPTA_SOURCE
+        with self.assertRaisesRegex(RuntimeError, "original run/source pair"):
+            self.run_retention()
+        self.assertFalse(self.output.exists())
+
+    def test_retainer_cli_propagates_explicit_current_or_default_legacy_identity(self):
+        environment = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+            "GITHUB_REPOSITORY": route.REPOSITORY, "GITHUB_RUN_ID": "7",
+            "GITHUB_RUN_ATTEMPT": "1", "RUNTIME_SOURCE_SHA": "a" * 40}
+        source = self.root / "source-before.json"
+        source.write_bytes(route.wire(self.pair))
+        for profile in (route.LEGACY_SOURCE_PROFILE, route.CURRENT_SOURCE_PROFILE):
+            argv = ["--source-before", str(source), "--export-output", str(self.export),
+                    "--output", str(self.output), "--business-originals", "--require-complete"]
+            if profile == route.CURRENT_SOURCE_PROFILE:
+                argv += ["--source-profile", profile]
+            with self.subTest(profile=profile), patch.dict(os.environ, environment, clear=True), \
+                    patch.object(route, "run_identity", wraps=route.run_identity) as identity, \
+                    patch.object(retention, "retain", return_value={"status": "INCOMPLETE",
+                        "retained_files": 0, "retained_bytes": 0}) as retain, patch("builtins.print"):
+                self.assertEqual(retention.main(argv), 1)
+                self.assertEqual(identity.call_args.kwargs, {"source_profile": profile})
+                self.assertEqual(retain.call_args.args[2]["hepta_commit"],
+                                 route.selected_source_profile(profile)["hepta_source"])
+                self.assertEqual(retain.call_args.kwargs, {"business_originals": True})
+
+    def test_unknown_retainer_profile_is_refused_before_originals_are_read(self):
+        with patch.object(route, "ordinary", side_effect=AssertionError("no original read")), \
+                patch.object(retention, "retain", side_effect=AssertionError("no retention")), \
+                patch.object(sys, "stderr"), self.assertRaises(SystemExit) as raised:
+            retention.main(["--source-before", str(self.root / "missing"),
+                "--export-output", str(self.export), "--output", str(self.output),
+                "--source-profile", "HEAD"])
+        self.assertEqual(raised.exception.code, 2)
+        self.assertFalse(self.output.exists())
+
+
+class ExplicitCurrentBusinessOriginalControls(unittest.TestCase):
+    """Current source binding around the original 66-request/22-Core-stdin fixture."""
+    put = RetentionControls.put
+    put_capture = ObservationRetentionControls.put_capture
+    run_business = BusinessOriginalControls.run_business
+    select_current_fixture = ExplicitCurrentRetentionControls.select_current_fixture
+
+    def setUp(self):
+        BusinessOriginalControls.setUp(self)
+        self.select_current_fixture()
+
+    def test_current_source_copies_all_selected_original_bytes_and_excludes_outer_environments(self):
+        before = {name: (self.export / name).read_bytes() for name in self.business_files}
+        forbidden = []
+        for label in ("macos", "android"):
+            name = "targets/" + label + "/owner-receipt.json.request.json"
+            self.put(name, b"synthetic-private-outer-environment-must-not-be-read")
+            forbidden.append(self.export / name)
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_business()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertTrue(result["business_originals_complete"])
+        self.assertEqual(result["run"]["hepta_commit"], route.CURRENT_HEPTA_SOURCE)
+        self.assertEqual(sum(name.endswith("/process-request.json") for name in before), 66)
+        self.assertEqual(sum(name.endswith("/admission-worker/request.stdin.bin") for name in before), 22)
+        for name, raw in before.items():
+            self.assertEqual((self.output / name).read_bytes(), raw)
+            self.assertEqual((self.export / name).read_bytes(), raw)
+            self.assertEqual(result["files"][name]["sha256"], route.digest(raw))
+        reads = {call.args[0] for call in reader.call_args_list}
+        self.assertFalse(reads.intersection(forbidden))
+        self.assertFalse(result["private_configs_or_supervisor_environments_read"])
+        self.assertFalse(result["outer_supervisor_request_originals_retained"])
+        self.assertFalse(result["producer_qualification_accepted"])
+        self.assertFalse(result["target_execution_qualified"])
+
+    def test_current_pair_cannot_fill_a_missing_original_core_stdin(self):
+        name = next(name for name in self.business_files if name.endswith("/admission-worker/request.stdin.bin"))
+        (self.export / name).unlink()
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse(result["business_originals_complete"])
+        self.assertEqual(result["files"][name]["state"], "missing")
+        self.assertFalse((self.output / name).exists())
+
+
 if __name__ == "__main__":
     unittest.main()

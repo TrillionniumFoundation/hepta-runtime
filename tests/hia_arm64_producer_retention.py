@@ -743,10 +743,12 @@ def main(argv=None):
     parser.add_argument("--require-complete", action="store_true")
     parser.add_argument("--business-originals", action="store_true",
                         help="Retain only indexed existing import/admission/emission snapshots; never outer environments")
+    parser.add_argument("--source-profile", choices=route.SOURCE_PROFILES, default=route.LEGACY_SOURCE_PROFILE)
     args = parser.parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "Python -I -B required")
     os.umask(0o077)
-    report = retain(args.export_output, args.output, route.run_identity(os.environ),
+    report = retain(args.export_output, args.output,
+                    route.run_identity(os.environ, source_profile=args.source_profile),
                     route.document(route.ordinary(args.source_before)), business_originals=args.business_originals)
     print(route.wire({key: report[key] for key in ("status", "retained_files", "retained_bytes")}).decode(), end="")
     return 1 if args.require_complete and report["status"] != "ORIGINALS_RETAINED" else 0

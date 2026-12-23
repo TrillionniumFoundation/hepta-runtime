@@ -24,6 +24,13 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 HEPTA_SOURCE = "78dc7aff54ffa76d677ab5e316795b448fb1d78f"
+LEGACY_SOURCE_PROFILE = "legacy-78dc"
+CURRENT_SOURCE_PROFILE = "current-source-pair-v1"
+SOURCE_PROFILES = (LEGACY_SOURCE_PROFILE, CURRENT_SOURCE_PROFILE)
+CURRENT_HEPTA_SOURCE = "9586c71085dd2387c3c113914c31fffae2e7b89c"
+CURRENT_SOURCE_PAIR = "config/hia-source-pair.json"
+CURRENT_SOURCE_PAIR_SHA256 = "a5a89f24ac71aaf76ebbde00fc2358911eea1d5a090aad73d5aa157586c17976"
+CURRENT_MAC_CONSUMER_SHA256 = "c5339cabb61cc1363aeba131506489d3f7599ce5f0c5d8364846044aab8d12e4"
 REPOSITORY = "TrillionniumFoundation/hepta-runtime"
 TARGET = "arm64-apple-macos13"
 TARGETS = (TARGET, "aarch64-linux-android")
@@ -52,7 +59,7 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: "95f0ebe86bad4769298706dd943bde82c1fdc8d2a6d8aab0e641ee76723073ea",
+        EXPORTER: "ffc357ec4170194c8a0f0b2f33b11557c4f19927e99159957a1f1ab0d7f16949",
         "tests/hia_native_helper_mcp_integration.py": "5f708dbaee73873ea7270a76bfc2e64df11b9af1ab6ca479c83a9b7f8e00941a",
         "tests/hia_ssh_observation_profile.py": "890a3cf89b62c1f121bc00391ebb874f0eaa0695f7f919ce339cba27ed0d2bd9",
         "tests/hia_complete_pipeline_mcp_integration.py": "2c5bbd9e76fabd36fb1066c175829266f07031279c518cda3672ba149ade24ad",
@@ -189,20 +196,57 @@ def source_snapshot(root, expected, *, runtime=False):
             "manifest_sha256": digest(wire(rows))}, rows
 
 
-def source_pair(runtime, hepta, expected_runtime):
+def selected_source_profile(name):
+    """Select reviewed exact sources; neither selection inherits a qualification."""
+    require(type(name) is str and name in SOURCE_PROFILES, "explicit reviewed ARM source profile required")
+    current = name == CURRENT_SOURCE_PROFILE
+    pins = dict(PINS["hepta"])
+    if current:
+        pins[CONSUMER] = CURRENT_MAC_CONSUMER_SHA256
+    return {"name": name, "hepta_source": CURRENT_HEPTA_SOURCE if current else HEPTA_SOURCE,
+            "hepta_pins": pins}
+
+
+def current_pair_manifest(runtime, source_map, catalog_sha256):
+    """Join the actual tracked release-pair bytes; do not discover a new HEAD."""
+    raw = ordinary(runtime / CURRENT_SOURCE_PAIR, limit=16 << 10)
+    require(digest(raw) == CURRENT_SOURCE_PAIR_SHA256, "reviewed tracked source-pair bytes changed")
+    row = source_map.get(CURRENT_SOURCE_PAIR, {})
+    require(row.get("mode") == "100644" and row.get("size") == len(raw)
+            and row.get("sha256") == digest(raw)
+            and row.get("git_blob") == sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest(),
+            "source-pair bytes are not the complete actual Git snapshot member")
+    value = document(raw)
+    require(value.get("schema") == "hepta.runtime.source-pair.v1"
+            and value.get("hepta_repository") == "TrillionniumFoundation/Hepta"
+            and value.get("hepta_source_sha") == CURRENT_HEPTA_SOURCE
+            and value.get("catalog_sha256") == catalog_sha256
+            and value.get("production_activated") is False,
+            "current ARM profile differs from the tracked source pair")
+    return {"path": CURRENT_SOURCE_PAIR, "bytes": len(raw), "sha256": digest(raw),
+            "git_blob": row["git_blob"], "hepta_source_sha": value["hepta_source_sha"]}
+
+
+def source_pair(runtime, hepta, expected_runtime, *, source_profile=LEGACY_SOURCE_PROFILE):
+    selection = selected_source_profile(source_profile)
     result = {"schema": "hepta.runtime.arm64-github-source-pair.v1", "sources": {}}
     maps = {}
-    for name, root, expected in (("runtime", runtime, expected_runtime), ("hepta", hepta, HEPTA_SOURCE)):
+    for name, root, expected in (("runtime", runtime, expected_runtime), ("hepta", hepta, selection["hepta_source"])):
         result["sources"][name], maps[name] = source_snapshot(root, expected, runtime=name == "runtime")
-        require(all(maps[name].get(path, {}).get("sha256") == pin for path, pin in PINS[name].items()),
+        pins = PINS["runtime"] if name == "runtime" else selection["hepta_pins"]
+        require(all(maps[name].get(path, {}).get("sha256") == pin for path, pin in pins.items()),
                 "original producer/consumer contract source changed: " + name)
     left = ordinary(runtime / "src/mcp/hia_tool_catalog.json")
     require(left == ordinary(hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"), "catalog pair differs")
     result["catalog_sha256"] = digest(left)
+    if source_profile == CURRENT_SOURCE_PROFILE:
+        result["qualification_source_profile"] = source_profile
+        result["tracked_source_pair"] = current_pair_manifest(runtime, maps["runtime"], result["catalog_sha256"])
     return result, maps
 
 
-def run_identity(environment):
+def run_identity(environment, *, source_profile=LEGACY_SOURCE_PROFILE):
+    selection = selected_source_profile(source_profile)
     require(environment.get("GITHUB_ACTIONS") == "true"
             and environment.get("RUNNER_ENVIRONMENT") == "github-hosted"
             and environment.get("GITHUB_REPOSITORY") == REPOSITORY, "actual expected GitHub-hosted workflow required")
@@ -213,7 +257,9 @@ def run_identity(environment):
                 for key in ("run_id", "run_attempt"))
             and type(result["runtime_commit"]) is str
             and re.fullmatch("[0-9a-f]{40}", result["runtime_commit"]), "complete original run identity required")
-    result["hepta_commit"] = HEPTA_SOURCE
+    result["hepta_commit"] = selection["hepta_source"]
+    if source_profile == CURRENT_SOURCE_PROFILE:
+        result["qualification_source_profile"] = source_profile
     return result
 
 
@@ -374,9 +420,10 @@ def validate_export(report, pair, manifest_sha):
 
 
 def publish(args):
-    identity = run_identity(os.environ)
+    profile = getattr(args, "source_profile", LEGACY_SOURCE_PROFILE)
+    identity = run_identity(os.environ, source_profile=profile)
     require(sys.platform == "linux" and platform.machine() == "x86_64", "actual Linux x86-64 producer required")
-    pair, maps = source_pair(ROOT, args.hepta, identity["runtime_commit"])
+    pair, maps = source_pair(ROOT, args.hepta, identity["runtime_commit"], source_profile=profile)
     require(document(ordinary(args.source_before)) == pair, "source changed since original pre-build snapshot")
     export_raw = ordinary(args.export_output / "report.json")
     report = document(export_raw)
@@ -409,7 +456,7 @@ def publish(args):
         "scope": dict(SCOPE, target_native_calls=0, target_execution_qualified=False)}
     transfer_raw = wire(record)
     create(args.output / "transfer.json", transfer_raw)
-    require(source_pair(ROOT, args.hepta, identity["runtime_commit"])[0] == pair,
+    require(source_pair(ROOT, args.hepta, identity["runtime_commit"], source_profile=profile)[0] == pair,
             "source changed during artifact publication")
     return {"status": "PASS", "transfer_sha256": digest(transfer_raw), "objects": 22, "cases_per_target": 868}
 
@@ -510,7 +557,9 @@ def capture_consumer(command, cwd, output, capture, report, save, *, clock=time.
 
 
 def consume(args):
-    identity = run_identity(os.environ)
+    profile = getattr(args, "source_profile", LEGACY_SOURCE_PROFILE)
+    selection = selected_source_profile(profile)
+    identity = run_identity(os.environ, source_profile=profile)
     args.output.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.arm64-github-native-terminal.v1", "status": "STARTED",
               "run": identity, "scope": dict(SCOPE), "external_timeout_seconds": WHOLE_SECONDS}
@@ -531,7 +580,7 @@ def consume(args):
         report["artifact"] = {"id": artifact_id, "upload_action_sha256": artifact_digest,
                               "transfer_files_independently_hashed": True}
         transfer = admit_transfer(args.transfer, args.transfer_sha256, identity)
-        pair, maps = source_pair(ROOT, args.hepta, identity["runtime_commit"])
+        pair, maps = source_pair(ROOT, args.hepta, identity["runtime_commit"], source_profile=profile)
         require(pair == transfer["source_pair"], "consumer source pair differs from producer")
         create(args.output / "source-before.json", wire(pair))
         source_manifest = args.output / "consumer-source-manifest.json"
@@ -547,7 +596,7 @@ def consume(args):
             "--retained-subjects", str(args.transfer / "subjects/subjects.json"),
             "--retained-subjects-sha256", transfer["subject_manifest_sha256"],
             "--sdk-path", report["platform"]["sdk_path"]]
-        report.update(command=command, capture_implementation_sha256=PINS["hepta"]["hepta/clang_capture.py"],
+        report.update(command=command, capture_implementation_sha256=selection["hepta_pins"]["hepta/clang_capture.py"],
                       transfer_sha256=args.transfer_sha256)
         capture_consumer(command, args.hepta, args.output, run_bounded, report, save)
         native_raw = ordinary(args.output / "native/summary.json")
@@ -555,7 +604,7 @@ def consume(args):
         validate_native(native)
         require(admit_transfer(args.transfer, args.transfer_sha256, identity) == transfer,
                 "original transported inputs changed during native consumption")
-        after = source_pair(ROOT, args.hepta, identity["runtime_commit"])[0]
+        after = source_pair(ROOT, args.hepta, identity["runtime_commit"], source_profile=profile)[0]
         require(after == pair, "source changed during native consumption")
         create(args.output / "source-after.json", wire(after))
         report.update(status="PASS", native_summary_sha256=digest(native_raw),
@@ -576,6 +625,8 @@ def main(argv=None):
     publish_parser = commands.add_parser("publish")
     consumer = commands.add_parser("consume")
     diagnostics = commands.add_parser("diagnose-producer")
+    for subparser in (inspect, publish_parser, consumer, diagnostics):
+        subparser.add_argument("--source-profile", choices=SOURCE_PROFILES, default=LEGACY_SOURCE_PROFILE)
     for name in ("source-before", "export-output", "output"):
         diagnostics.add_argument("--" + name, type=Path, required=True)
     for subparser in (inspect, publish_parser, consumer):
@@ -591,7 +642,7 @@ def main(argv=None):
     os.umask(0o077)
     if args.command == "diagnose-producer":
         result = retain_producer_diagnostics(args.export_output, args.output,
-            run_identity(os.environ), document(ordinary(args.source_before)))
+            run_identity(os.environ, source_profile=args.source_profile), document(ordinary(args.source_before)))
         print(json.dumps({"status": result["status"], "retained_files": result["retained_files"],
             "producer_qualification_accepted": False}, sort_keys=True))
         return 0
@@ -601,8 +652,8 @@ def main(argv=None):
         if getattr(args, name, None) is not None:
             setattr(args, name, getattr(args, name).resolve(strict=True))
     if args.command == "inspect":
-        identity = run_identity(os.environ)
-        pair = source_pair(ROOT, args.hepta, identity["runtime_commit"])[0]
+        identity = run_identity(os.environ, source_profile=args.source_profile)
+        pair = source_pair(ROOT, args.hepta, identity["runtime_commit"], source_profile=args.source_profile)[0]
         if args.compare:
             require(pair == document(ordinary(args.compare)), "complete source pair changed")
         create(args.output, wire(pair))

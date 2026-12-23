@@ -1,23 +1,62 @@
 # Current-source ordinary MCP subjects on native GitHub ARM64
 
-## Current source selection
+## Explicit current pair and historical source selection
 
-The additional `hia-arm64-retained-subjects.yml` workflow connects the existing
-Linux ordinary-MCP exporter to the unchanged macOS retained-subject consumer.
-It selects Runtime's exact event head and Hepta
-`78dc7aff54ffa76d677ab5e316795b448fb1d78f`. It runs on a branch named
-`work/hia-*` or `qualification/hia-arm64-*`, a matching pull request, or an explicit dispatch.
-It does not cancel or replace existing product, Worker, proof or device gates.
+The reusable `hia-arm64-retained-subjects.yml` workflow connects the existing
+Linux ordinary-MCP exporter to the original macOS retained-subject consumer.
+It always selects Runtime's exact event head. Its closed `source_profile`
+input distinguishes two separate Hepta qualification domains:
 
-This source pair reuses the reviewed producer/transfer/consumer orchestration
-from Runtime `e319ade322f659d6315e155e841d15d88cc02501`. The prior source
-selection and prior run outcomes remain historical evidence only. The current
-workflow requires its own complete source inspection, current cold, both target
-producer terminals and native Mac terminal; source controls alone establish
-none of those outcomes. The exporter keeps the four previously admitted main
-source revisions and adds only the exact reviewed `647eb99e` and `78dc7aff`
-revisions to that closed set. The current workflow selects only `78dc7aff`;
-the prior selection cannot substitute its own cold or producer evidence.
+| Profile | Exact source admission | Qualification boundary |
+| --- | --- | --- |
+| `legacy-78dc` (default) | `78dc7aff54ffa76d677ab5e316795b448fb1d78f` and the five original authority pins | Historical source domain; its result cannot qualify Runtime's current tracked release pair |
+| `current-source-pair-v1` | The one explicitly reviewed `CURRENT_HEPTA_SOURCE`, the actual tracked `config/hia-source-pair.json` bytes and Git blob, and its separate Mac authority pin | A new source-pair qualification; requires its own source, cold, both producers, custody and native Mac terminal |
+
+`hia-current-pair-arm64.yml` calls the original workflow with
+`source_profile: current-source-pair-v1` and the existing `ubuntu_22_04: true`
+selection. It runs for matching pull requests and pushes to `main`; it adds no
+parallel current-profile run for a `fix/*` or `work/*` push. It adds no runner
+type, device endpoint or manual dispatch entry. The original reusable
+workflow's push, pull-request and dispatch triggers remain unchanged. Direct
+events retain legacy Ubuntu 24.04, and the existing Ubuntu 22.04 caller retains
+its legacy source default. All original job limits and stages remain intact.
+
+The new current pair must qualify on that existing Ubuntu 22.04 producer lane
+and its dependent Mac consumer. It does not repair or reinterpret the
+separate Ubuntu 24.04 AppArmor refusals, nor inherit a result from either
+legacy lane. The original Ubuntu 24.04 gates remain independently required.
+
+The current profile does not discover or trust a moving branch. The selected
+commit and exact manifest SHA are closed source constants. The manifest must
+be the same owned, bounded ordinary file in the complete Runtime Git inventory,
+name that selected Hepta commit, bind the actual identical catalog and keep
+`production_activated=false`. Its bytes, size, mode and Git blob are checked.
+The four unchanged Hepta authorities retain their original pins; the current
+Mac consumer is pinned separately, without replacing the legacy authority.
+Changing a tracked pair alone cannot silently admit a new source revision.
+
+The exporter keeps its original six-source legacy set unchanged. A separate
+closed current-pair set admits only the explicitly reviewed current commit;
+the original complete-source checks still reject a different checkout. The
+selected profile follows inspection, diagnostics, public original retention,
+publication and native consumption. A current transfer cannot use a legacy run
+identity or a consumer from another source. Public retention still excludes
+the two outer supervisor requests carrying inherited private environments.
+
+This source-only integration does not establish a producer, native, installed
+release or performance result. Each profile must complete its own existing
+source inspection, matching cold, both original 180/3 target owners, full
+retention and original 90-second Mac terminal. Previous PASS, FAIL, cancelled
+or UNKNOWN observations keep their original identities and meanings. The new
+workflow does not cancel or replace any product, Worker, proof or device gate.
+
+### Historical 78dc source review
+
+The legacy profile reuses the reviewed producer/transfer/consumer orchestration
+from Runtime `e319ade322f659d6315e155e841d15d88cc02501`. Its exporter previously
+added the exact reviewed `647eb99e` and `78dc7aff` revisions to four admitted
+main-source revisions. Those original six selections and their separate
+qualification requirements remain intact.
 
 Relative to its parent `647eb99e`, `78dc7aff` refreshes the two generated
 self-host source-closure fields in `HIA_SELFHOST_LANGUAGE_COVERAGE.json` and
@@ -27,8 +66,14 @@ still requires fresh qualification at every original boundary.
 
 | Job | Actual work | Required evidence |
 | --- | --- | --- |
-| Linux producer, `ubuntu-24.04` | Exact Runtime release build, source-only cold replay, ordinary MCP six-owner exporter | Both original producers publish all 22 objects, 868 cases per target, all original Worker terminals confirmed |
+| Linux producer, original Ubuntu 22.04 or 24.04 lane | Exact Runtime release build, source-only cold replay, ordinary MCP six-owner exporter | Both original producers publish all 22 objects, 868 cases per target, all original Worker terminals confirmed; current pair explicitly selects 22.04 |
 | macOS consumer, `macos-15` | Observe ARM64 hardware/SDK, check identical sources, consume the original objects | Original external terminal within 90 seconds; unchanged native consumer passes all 11 macOS objects and 868 cases |
+
+The Android objects in the bundle are producer outputs. This route contains no
+Android device execution, installation or recovery job. Its native Mac outcome
+also does not qualify the installed Worker, full target ABI, LAN deployment or
+whole language. Closing those separate domains requires their own exact-source
+execution receipts.
 
 The producer builds `hepta-runtime` with `cargo build --locked --release
 --all-features --bin hepta-runtime` and uses only the resulting
@@ -189,7 +234,8 @@ alone does not requalify that failed run.
 ### Independent Ubuntu 22.04 producer and Mac consumer
 
 The same workflow body accepts a closed `ubuntu_22_04` boolean for the
-independent source-pair caller. Direct events retain Ubuntu 24.04. Each reused
+existing independent source-pair caller and explicit current-pair caller.
+Direct events retain Ubuntu 24.04. Each reused
 call has one producer; its Mac job depends only on that producer and consumes
 only its published artifact ID in the same run. No producer matrix or unrelated
 Ubuntu 24.04 dependency delays the 22.04 call's Mac consumer. All original

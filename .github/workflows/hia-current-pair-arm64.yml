@@ -1,0 +1,64 @@
+name: HIA current source-pair ARM64 subjects
+
+# A separate exact-source qualification, with the original producer and Mac
+# consumer limits. Legacy 78dc results cannot qualify this selected source pair.
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-current-pair-arm64.yml'
+      - '.github/workflows/hia-arm64-retained-subjects.yml'
+      - 'config/hia-source-pair.json'
+      - 'tests/hia_arm64_github_qualification.py'
+      - 'tests/test_hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/test_hia_arm64_subject_export.py'
+      - 'tests/hia_arm64_producer_retention.py'
+      - 'tests/test_hia_arm64_producer_retention.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_ssh_observation_profile.py'
+      - 'tests/test_hia_ssh_observation_profile.py'
+      - 'deploy/prepare_hia_private_python.py'
+      - 'tests/test_hia_private_python.py'
+      - 'tests/test_hia_private_timestamp_cache.py'
+      - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
+      - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+  pull_request:
+    paths:
+      - '.github/workflows/hia-current-pair-arm64.yml'
+      - '.github/workflows/hia-arm64-retained-subjects.yml'
+      - 'config/hia-source-pair.json'
+      - 'tests/hia_arm64_github_qualification.py'
+      - 'tests/test_hia_arm64_github_qualification.py'
+      - 'tests/hia_arm64_subject_export.py'
+      - 'tests/test_hia_arm64_subject_export.py'
+      - 'tests/hia_arm64_producer_retention.py'
+      - 'tests/test_hia_arm64_producer_retention.py'
+      - 'tests/hia_native_helper_mcp_integration.py'
+      - 'tests/hia_complete_pipeline_mcp_integration.py'
+      - 'tests/hia_ssh_observation_profile.py'
+      - 'tests/test_hia_ssh_observation_profile.py'
+      - 'deploy/prepare_hia_private_python.py'
+      - 'tests/test_hia_private_python.py'
+      - 'tests/test_hia_private_timestamp_cache.py'
+      - 'docs/HIA_ARM64_GITHUB_QUALIFICATION.md'
+      - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
+      - 'src/**'
+      - 'Cargo.toml'
+      - 'Cargo.lock'
+      - 'vendor/**'
+
+permissions:
+  contents: read
+
+jobs:
+  current-pair-arm64:
+    uses: ./.github/workflows/hia-arm64-retained-subjects.yml
+    with:
+      source_profile: current-source-pair-v1
+      ubuntu_22_04: true

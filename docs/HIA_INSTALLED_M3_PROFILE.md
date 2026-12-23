@@ -6,9 +6,9 @@ It is a separate installed, object-only selection. Adding the enum, preparing
 its files, passing source controls, or qualifying one of the four repository
 development profiles does not qualify this installed profile.
 
-The initial source pair for this profile is Hepta
-`39e48e07dcb4682b58b0c8c31f62298483ba0f8b`, tree
-`b608f10dc5fc9adfc7a054317e9b4b9781f673a9`.
+The selected source pair for this profile is Hepta
+`9586c71085dd2387c3c113914c31fffae2e7b89c`, tree
+`004a2bba80fd9dd8fc65b6ee6cb9eaeeccaae085`.
 The tracked Runtime source-pair configuration and package helper must name the
 same source before the new gate can run. Source identities select inputs; they
 do not transfer another commit's runtime qualification.

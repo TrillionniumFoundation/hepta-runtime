@@ -51,6 +51,11 @@ on:
   workflow_dispatch: {}
   workflow_call:
     inputs:
+      source_profile:
+        description: Closed source selection; current-source-pair-v1 is an independent qualification
+        type: string
+        required: false
+        default: legacy-78dc
       ubuntu_22_04:
         description: Run the unchanged qualification on the independent Ubuntu 22.04 lane
         type: boolean
@@ -62,6 +67,7 @@ permissions:
 
 env:
   HEPTA_SOURCE_SHA: '78dc7aff54ffa76d677ab5e316795b448fb1d78f'
+  HIA_ARM_SOURCE_PROFILE: ${{ inputs.source_profile || 'legacy-78dc' }}
   RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   CARGO_BUILD_JOBS: '1'
   CARGO_INCREMENTAL: '0'
@@ -93,6 +99,16 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
+      - name: Select the explicit reviewed Hepta source profile
+        run: |
+          set -euo pipefail
+          case "$HIA_ARM_SOURCE_PROFILE" in
+            legacy-78dc) selected_hepta_source=78dc7aff54ffa76d677ab5e316795b448fb1d78f ;;
+            current-source-pair-v1) selected_hepta_source=9586c71085dd2387c3c113914c31fffae2e7b89c ;;
+            *) exit 2 ;;
+          esac
+          printf 'HEPTA_SOURCE_SHA=%s\n' "$selected_hepta_source" >> "$GITHUB_ENV"
+
       - name: Checkout exact Hepta source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -114,6 +130,7 @@ jobs:
           umask 077
           mkdir "$RUNNER_TEMP/hia-arm-linux-evidence"
           python -I -B tests/hia_arm64_github_qualification.py inspect \
+            --source-profile "$HIA_ARM_SOURCE_PROFILE" \
             --hepta "$GITHUB_WORKSPACE/hepta-source" \
             --output "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json"
           uname -a > "$RUNNER_TEMP/hia-arm-linux-evidence/uname.txt"
@@ -204,6 +221,7 @@ jobs:
         if: ${{ !cancelled() && (steps.export.outcome == 'success' || steps.export.outcome == 'failure') }}
         run: |
           python -I -B tests/hia_arm64_github_qualification.py diagnose-producer \
+            --source-profile "$HIA_ARM_SOURCE_PROFILE" \
             --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
             --export-output "$RUNNER_TEMP/hia-arm-export" \
             --output "$RUNNER_TEMP/hia-arm-owner-diagnostics"
@@ -219,6 +237,7 @@ jobs:
             required+=(--require-complete)
           fi
           "$HIA_ARM_PRIVATE_PYTHON" -I -B tests/hia_arm64_producer_retention.py \
+            --source-profile "$HIA_ARM_SOURCE_PROFILE" \
             --business-originals \
             --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
             --export-output "$RUNNER_TEMP/hia-arm-export" \
@@ -229,6 +248,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/hia_arm64_github_qualification.py publish \
+            --source-profile "$HIA_ARM_SOURCE_PROFILE" \
             --hepta "$GITHUB_WORKSPACE/hepta-source" \
             --source-before "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
             --export-output "$RUNNER_TEMP/hia-arm-export" \
@@ -250,6 +270,7 @@ jobs:
         if: ${{ !cancelled() && steps.source_before.outcome == 'success' }}
         run: |
           python -I -B tests/hia_arm64_github_qualification.py inspect \
+            --source-profile "$HIA_ARM_SOURCE_PROFILE" \
             --hepta "$GITHUB_WORKSPACE/hepta-source" \
             --compare "$RUNNER_TEMP/hia-arm-linux-evidence/source-before.json" \
             --output "$RUNNER_TEMP/hia-arm-linux-evidence/source-after.json"
@@ -294,6 +315,16 @@ jobs:
           persist-credentials: false
           fetch-depth: 1
 
+      - name: Select the explicit reviewed Hepta source profile
+        run: |
+          set -euo pipefail
+          case "$HIA_ARM_SOURCE_PROFILE" in
+            legacy-78dc) selected_hepta_source=78dc7aff54ffa76d677ab5e316795b448fb1d78f ;;
+            current-source-pair-v1) selected_hepta_source=9586c71085dd2387c3c113914c31fffae2e7b89c ;;
+            *) exit 2 ;;
+          esac
+          printf 'HEPTA_SOURCE_SHA=%s\n' "$selected_hepta_source" >> "$GITHUB_ENV"
+
       - name: Checkout the identical Hepta consumer
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -331,6 +362,7 @@ jobs:
           set -euo pipefail
           umask 077
           python -I -B tests/hia_arm64_github_qualification.py consume \
+            --source-profile "$HIA_ARM_SOURCE_PROFILE" \
             --hepta "$GITHUB_WORKSPACE/hepta-source" \
             --transfer "$RUNNER_TEMP/hia-arm-transfer" \
             --transfer-sha256 "$TRANSFER_SHA256" \

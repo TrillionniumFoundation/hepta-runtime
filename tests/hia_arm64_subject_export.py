@@ -40,6 +40,9 @@ HEPTA_SOURCES = frozenset({
     "647eb99e022723310a6fecd8cb4f3cb135ace266",
     "78dc7aff54ffa76d677ab5e316795b448fb1d78f",
 })
+CURRENT_PAIR_HEPTA_SOURCES = frozenset({
+    "9586c71085dd2387c3c113914c31fffae2e7b89c",
+})
 PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
 SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
 REQUEST_SCHEMA = "hepta.runtime.arm64-six-owner-producer-request.v1"
@@ -65,7 +68,7 @@ def require(condition, message):
 
 def selected_hepta_source(value):
     """Select an explicit reviewed source pair; this grants no old qualification."""
-    require(type(value) is str and value in HEPTA_SOURCES,
+    require(type(value) is str and value in (HEPTA_SOURCES | CURRENT_PAIR_HEPTA_SOURCES),
             "an exact reviewed Hepta source pairing is required")
     return value
 
