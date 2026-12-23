@@ -127,6 +127,7 @@ fn owner_fixture_bytes(
 	let owner = FrozenOwner {
 		terminal: None,
 		manager_scope: None,
+		execution_protocol: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: key,
 		job_id: format!("synthetic-{}-original-job", &catalog[..5]),
