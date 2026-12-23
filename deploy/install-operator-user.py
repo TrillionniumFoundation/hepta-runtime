@@ -139,7 +139,7 @@ def main():
             raise RuntimeError('installed binary verification failed')
         recheck_selection(release_selection)
         token = secrets.token_hex(32)
-        atomic_write(conf / 'token', token + '\n', 0o400)
+        atomic_write(conf / 'token', token + '\n', 0o600)
         cfg = {'state_dir': str(state), 'controller_workspace_roots': ['/'], 'hosts': hosts}
         atomic_write(conf / 'runtime.json', json.dumps(cfg, indent=2) + '\n')
         unit.parent.mkdir(parents=True, exist_ok=True)

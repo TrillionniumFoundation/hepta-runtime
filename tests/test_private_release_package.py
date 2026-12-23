@@ -740,6 +740,11 @@ class PrivateReleasePackageTests(unittest.TestCase):
         self.assertEqual(cleanup, [])
         unit = home / ".config/systemd/user/hepta-runtime-operator.service"
         self.assertIn("KillMode=control-group\n", unit.read_text())
+        token = (home / ".config/hepta-runtime-operator/token").lstat()
+        self.assertTrue(stat.S_ISREG(token.st_mode))
+        self.assertEqual(stat.S_IMODE(token.st_mode), 0o600)
+        self.assertEqual(token.st_uid, os.geteuid())
+        self.assertEqual(token.st_nlink, 1)
 
     def test_late_package_change_uses_original_new_unit_cleanup(self):
         home, _calls, cleanup = self.run_install_adapter(tamper_after_start=True)
