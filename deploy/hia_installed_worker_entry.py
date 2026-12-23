@@ -158,6 +158,20 @@ class InstalledImports(importlib.abc.MetaPathFinder):
         return observed
 
 
+class InstalledM3Imports(InstalledImports):
+    """Keep the package-safe M3 profile outside every checkout namespace."""
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname == "experiments" or fullname.startswith("experiments."):
+            raise ModuleNotFoundError("installed M3 imported checkout experiment code: " + fullname)
+        return super().find_spec(fullname, path, target)
+
+    def check_origins(self):
+        require(not any(name == "experiments" or name.startswith("experiments.")
+                        for name in sys.modules),
+                "installed M3 retained checkout experiment code")
+        return super().check_origins()
+
+
 class ByteWitness:
     """Observe the exact passed-through bytes; never parse or re-encode stdin."""
     def __init__(self, original):
@@ -340,6 +354,106 @@ def check_object_compiler_selection(config, arguments):
     require(set(values) == allowed, "installed object profile has an unreviewed argument")
 
 
+
+def check_installed_m3_arguments(arguments, *, manifest_path, state_root, artifact_root):
+    """Check the separate module selection without opening a manifest or helper.
+
+    The eventual portable selector owns payload admission. A well-formed wrong
+    compiler pin must still reach the public Worker's original refusal; this
+    check never replaces its pin check with an inferred qualification.
+    """
+    profile = "installed-module-m3-native-core-object-v1"
+    value_options = {
+        "--state-root", "--artifact-root", "--expected-worker-sha256",
+        "--expected-backend-sha256", "--expected-catalog-sha256",
+        "--selfhost-compiler-manifest", "--selfhost-compiler-sha256",
+        "--selfhost-module-profile",
+    }
+    switches = {"--installation-manifest", "--request-json-stdin"}
+    require(type(arguments) in {list, tuple}
+            and all(type(value) is str for value in arguments),
+            "installed M3 arguments must be the original text argv")
+    values, selected_switches, position = {}, [], 0
+    while position < len(arguments):
+        option = arguments[position]
+        position += 1
+        if option in switches:
+            require(option not in selected_switches, "duplicate installed M3 Worker switch")
+            selected_switches.append(option)
+            continue
+        require(option in value_options and position < len(arguments),
+                "installed M3 refuses another producer, external helper or argument")
+        require(option not in values, "duplicate installed M3 Worker argument")
+        values[option] = arguments[position]
+        position += 1
+    require(len(selected_switches) == 1, "exactly one original M3 Worker operation is required")
+    require(values.get("--selfhost-module-profile") == profile
+            and values.get("--selfhost-compiler-manifest") == manifest_path,
+            "installed M3 requires its own explicit profile and portable manifest")
+    pin = values.get("--selfhost-compiler-sha256")
+    require(type(pin) is str and len(pin) == 64
+            and all(value in "0123456789abcdef" for value in pin),
+            "installed M3 compiler pin is missing or malformed")
+    allowed = {"--selfhost-module-profile", "--selfhost-compiler-manifest",
+               "--selfhost-compiler-sha256"}
+    if selected_switches == ["--request-json-stdin"]:
+        require(values.get("--state-root") == state_root
+                and values.get("--artifact-root") == artifact_root,
+                "installed M3 request changed its original state or artifact root")
+        expected_pins = {"--expected-worker-sha256", "--expected-backend-sha256",
+                         "--expected-catalog-sha256"}
+        for name in expected_pins:
+            value = values.get(name)
+            require(type(value) is str and len(value) == 64
+                    and all(letter in "0123456789abcdef" for letter in value),
+                    "installed M3 Worker identity pin is missing or malformed")
+        allowed |= {"--state-root", "--artifact-root"} | expected_pins
+    require(set(values) == allowed, "installed M3 profile has an unreviewed argument")
+
+
+
+def check_installed_m3_selection(config, arguments):
+    """Bind the new copies with the real package-safe, read-only selector."""
+    selected = config.get("object_compiler")
+    fields = {"profile", "manifest_path", "manifest_identity",
+              "compiler_manifest_path", "compiler_manifest_identity",
+              "native_helpers_path", "native_helpers_identity", "source", "installed_identity"}
+    require(config["mode"] == "worker" and type(selected) is dict and set(selected) == fields
+            and selected["profile"] == "installed-module-m3-native-core-object-v1",
+            "unknown installed M3 object compiler selection")
+    native = Path(config["native_root"])
+    for name in ("manifest", "compiler_manifest", "native_helpers"):
+        path = Path(selected[name + "_path"])
+        require(path.is_absolute() and path.resolve(strict=True) == path
+                and path.is_relative_to(native),
+                "installed M3 component must remain in its new native directory")
+        member = path.relative_to(native).as_posix()
+        expected = selected[name + "_identity"]
+        require(canonical(config["native_files"].get(member)) == canonical(expected)
+                and canonical(ordinary(path)[1]) == canonical(expected),
+                "installed M3 component differs from its full native inventory")
+    require(config["bundle"] == selected["native_helpers_path"]
+            and config["bundle_sha256"] == selected["native_helpers_identity"]["sha256"],
+            "installed M3 configuration changed its internally owned bundle")
+    check_installed_m3_arguments(arguments, manifest_path=selected["manifest_path"],
+        state_root=config["state_root"], artifact_root=config["artifact_root"])
+    # Import only after the installed loader owns every Hepta origin. This API
+    # reads and checks copies; it does not enter or map the generated program.
+    from hepta.hia_installed_m3_core_producer import InstalledM3Selection
+    selection = InstalledM3Selection(
+        Path(selected["manifest_path"]), selected["manifest_identity"]["sha256"])
+    actual = selection.identity()
+    require(str(selection.manifest_path) == selected["manifest_path"]
+            and str(selection.compiler_manifest_path) == selected["compiler_manifest_path"]
+            and str(selection.helper_path) == selected["native_helpers_path"]
+            and selection.helper_sha256 == selected["native_helpers_identity"]["sha256"]
+            and canonical(actual) == canonical(selected["installed_identity"])
+            and canonical(actual["source"]) == canonical(selected["source"]),
+            "actual installed M3 selection differs from its source-prepared binding")
+    selection.check()
+    return selection
+
+
 def bound_entry(config):
     started = time.monotonic_ns()
     require(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode is True,
@@ -362,16 +476,25 @@ def bound_entry(config):
     before = {"installed": check_inventory(root, config["installed_files"]),
               "native": check_inventory(native, config["native_files"])}
     entry = {"path": str(Path(__file__).resolve()), "identity": ordinary(Path(__file__).resolve())[1]}
-    guard = InstalledImports(root, config["installed_files"], forbidden)
+    object_selection = config.get("object_compiler")
+    installed_m3 = (type(object_selection) is dict
+                    and object_selection.get("profile") == "installed-module-m3-native-core-object-v1")
+    guard_type = InstalledM3Imports if installed_m3 else InstalledImports
+    guard = guard_type(root, config["installed_files"], forbidden)
     sys.meta_path.insert(0, guard)
     sys.path.insert(0, str(root))
     original_in, original_out = sys.stdin, sys.stdout
     sys.stdin, sys.stdout = TextWitness(original_in), TextWitness(original_out)
     code, error, origins, stdin_product_bytes = 1, None, {}, None
+    m3_selection, m3_identity, m3_rechecked = None, None, False
     try:
         if config["mode"] == "worker":
             require(tuple(sys.argv[1:6]) == WORKER_PREFIX, "only the original Runtime Worker argv prefix is admitted")
-            check_object_compiler_selection(config, sys.argv[6:])
+            if installed_m3:
+                m3_selection = check_installed_m3_selection(config, sys.argv[6:])
+                m3_identity = m3_selection.identity()
+            else:
+                check_object_compiler_selection(config, sys.argv[6:])
             from hepta.hia_agent_worker import main
             code = main(sys.argv[6:])
             stdin_product_bytes = sys.stdin.buffer.length
@@ -386,6 +509,11 @@ def bound_entry(config):
             require(len(sys.argv) == 1, "installed consumer receives only its original stdin protocol")
             code = consumer_loop(config)
         require(type(code) is int, "installed public entry did not return an exit code")
+        if m3_selection is not None:
+            m3_selection.check()
+            require(canonical(m3_selection.identity()) == canonical(m3_identity),
+                    "installed M3 selection changed during the original Worker call")
+            m3_rechecked = True
         origins = guard.check_origins()
         require(before == {"installed": check_inventory(root, config["installed_files"]),
                            "native": check_inventory(native, config["native_files"])}, "installed payload changed during execution")
@@ -424,6 +552,12 @@ def bound_entry(config):
             "installed_scope_preserved": error is None, "source_checkout_imports": 0 if error is None else None,
             "consumer_authority": "original installed service lease only" if config["mode"] == "consumer" else None,
             "whole_worker_native": False, "production_activated": False}
+        if installed_m3:
+            report["installed_m3_selection"] = {"identity": m3_identity,
+                "selector_admitted_before_worker": m3_selection is not None,
+                "selector_rechecked_after_worker": m3_rechecked,
+                "original_source_records_rewritten": False,
+                "original_physical_custody_restored": False}
         destination = Path(config["observation_root"]) / (prefix + ".json")
         descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(descriptor, "wb") as stream:

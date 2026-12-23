@@ -17,7 +17,8 @@ fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
 		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
 		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 => false,
 		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => true,
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::InstalledM3NativeCoreObjectV1 => true,
 	}
 }
 

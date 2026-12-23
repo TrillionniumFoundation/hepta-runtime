@@ -6489,3 +6489,6 @@ mod scalar_equivalence;
 
 #[path = "hia_module_provider_tests.rs"]
 mod module;
+
+#[path = "hia_installed_m3_provider_tests.rs"]
+mod installed_m3;

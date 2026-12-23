@@ -7,6 +7,10 @@ on:
     paths:
       - '.github/workflows/release.yml'
       - 'deploy/package_private_release.py'
+      - 'deploy/process_request_observation_pair.py'
+      - 'deploy/chatgpt_computer_operator.py'
+      - 'tests/test_process_request_observation_pair.py'
+      - 'docs/PROCESS_REQUEST_OBSERVATION_PAIR.md'
       - 'deploy/package_hia_release_pair.py'
       - 'deploy/hia_installed_worker_entry.py'
       - 'deploy/qualify_hia_installed_mcp.py'
@@ -149,6 +153,7 @@ jobs:
 
       - name: Private release source and refusal controls
         run: |
+          python3 -I -B tests/test_process_request_observation_pair.py -v
           python3 -I -B tests/test_private_release_pair.py -v
           python3 -I -B tests/test_hia_installed_mcp.py -v
           python3 -I -B tests/test_hia_private_python.py -v
@@ -203,7 +208,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      HEPTA_SOURCE_SHA: '1cbf51308a23bee8e87995770292db3081282dac'
+      HEPTA_SOURCE_SHA: '39e48e07dcb4682b58b0c8c31f62298483ba0f8b'
       RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:

@@ -273,9 +273,74 @@ def derive_loader_path(raw, source_prefix):
     return derived, receipt
 
 
+class PreparationObservation:
+    """In-memory diagnostics only; no item effects or qualification are inferred."""
+
+    def __init__(self, started):
+        self.started = started
+        self.phases = []
+        self.active = None
+        self.failure = None
+        self.counts = {
+            "copied_items_completed": None,
+            "mode_restriction_items_completed": None,
+            "planned_timestamp_items": None,
+            "compiler_reported_items": None,
+            "validated_and_backed_up_items": None,
+            "attempted_replacements": None,
+            "completed_apply_items": None,
+            "current_apply_index": None,
+        }
+
+    def _close(self, now, status):
+        if self.active is not None:
+            self.active.update(status=status, ended_seconds=now - self.started,
+                               elapsed_seconds=now - self.started - self.active["started_seconds"])
+            self.active = None
+
+    def phase(self, name):
+        if self.failure is not None:
+            return
+        now = time.monotonic()
+        self._close(now, "completed")
+        self.active = {"name": name, "status": "running",
+                       "started_seconds": now - self.started,
+                       "ended_seconds": None, "elapsed_seconds": None}
+        self.phases.append(self.active)
+
+    def complete(self):
+        if self.active is not None and self.failure is None:
+            self._close(time.monotonic(), "completed")
+
+    def fail(self, error):
+        if self.failure is None:
+            now = time.monotonic()
+            self.failure = {
+                "phase": None if self.active is None else self.active["name"],
+                "at_seconds": now - self.started,
+                "type": type(error).__name__, "message": str(error),
+            }
+            self._close(now, "failed")
+
+    def snapshot(self):
+        return {
+            "schema": "hepta.runtime.private-python-preparation-observation.v1",
+            "clock": "time.monotonic", "origin": "Deadline.started",
+            "deadline_started_monotonic": self.started,
+            "phases": [dict(row) for row in self.phases],
+            "counts": dict(self.counts),
+            "failure": None if self.failure is None else dict(self.failure),
+            "unknown_counts_are_null": True,
+            "incomplete_item_effect_is_not_inferred": True,
+            "completed_apply_includes_original_equality_and_mapping_update": True,
+            "qualification_granted": False,
+        }
+
+
 class Deadline:
     def __init__(self):
         self.started = time.monotonic()
+        self.observation = PreparationObservation(self.started)
 
     def remaining(self, maximum=BUDGET_SECONDS):
         remaining = BUDGET_SECONDS - (time.monotonic() - self.started)
@@ -1190,11 +1255,19 @@ def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
 
 def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
     """Recompile an exact stale-cache whitelist using the bound private Python."""
+    observation = deadline.observation
+    observation.phase("cache_mode_restriction")
     mode_derivation = restrict_timestamp_cache_modes(prefix, old, new, output, deadline)
+    observation.counts["mode_restriction_items_completed"] = (
+        0 if mode_derivation is None else len(mode_derivation["files"]))
+    observation.phase("cache_plan")
     plan = timestamp_cache_plan(prefix, old, new, deadline)
+    observation.counts["planned_timestamp_items"] = len(plan["files"])
+    observation.phase("cache_setup")
     owner = DirectoryBinding(output)
     staging = output / "timestamp-cache-files"
     binding = None
+    completed = False
     try:
         binding = DirectoryBinding(staging, fd=owner.mkdir(staging.name))
         request = {key: plan[key] for key in ("schema", "cache_tag", "magic_hex", "files")}
@@ -1207,6 +1280,7 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
         write_new(output / "timestamp-cache-request.json", raw)
         command = [str(selected), "-I", "-S", "-B", "-c", CACHE_COMPILER]
         environment = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"}
+        observation.phase("cache_compiler_and_original_receipts")
         started = time.monotonic()
         try:
             result = subprocess.run(command, input=raw, cwd=output / "empty-cwd", env=environment,
@@ -1225,6 +1299,7 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
             "timeout": False, "elapsed_seconds": time.monotonic() - started,
             "argv_prefix": command[:-1], "compiler_sha256": hashlib.sha256(CACHE_COMPILER.encode()).hexdigest(),
             "environment": environment}) + b"\n")
+        observation.phase("cache_compiler_receipt_validation")
         require(result.returncode == 0 and len(result.stdout) <= CACHE_REQUEST_LIMIT,
                 "bound timestamp cache compiler failed or exceeded receipt bound")
         observed = json.loads(result.stdout)
@@ -1240,6 +1315,9 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
                 "timestamp compiler receipt is not bound to its exact request")
         require(set(os.listdir(binding.fd)) == {"%06d.derived.pyc" % i for i in range(len(plan["files"]))},
                 "timestamp compiler output whitelist differs")
+        observation.counts["compiler_reported_items"] = len(observed["files"])
+        observation.phase("cache_outputs_validate_and_backup")
+        observation.counts["validated_and_backed_up_items"] = 0
         total, originals = 0, []
         # Validate every generated output and source before making any cache writable.
         for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
@@ -1259,11 +1337,17 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
             original = cache_bound_bytes(prefix / expected["cache_path"], expected["original"], deadline)
             originals.append(retain_original_cache(staging / ("%06d.original.pyc" % index), original, deadline))
             total += len(data)
+            observation.counts["validated_and_backed_up_items"] += 1
         require(total == observed["derived_bytes"], "derived timestamp byte total differs")
+        observation.phase("cache_apply")
+        observation.counts["attempted_replacements"] = 0
+        observation.counts["completed_apply_items"] = 0
         bindings = []
         for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
+            observation.counts["current_apply_index"] = index
             data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline, parent=binding)
             saved = cache_bound_bytes(staging / ("%06d.original.pyc" % index), originals[index], deadline, parent=binding)
+            observation.counts["attempted_replacements"] += 1
             original, after = replace_timestamp_cache(prefix / expected["cache_path"], expected["original"], data, deadline)
             require(original == saved, "applied cache original differs from retained evidence")
             new[expected["cache_path"]] = after
@@ -1272,6 +1356,9 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
                 "source_mtime_seconds": expected["source_mtime_seconds"],
                 "original": expected["original"], "derived": after, "staged_derived": row["derived"],
                 "staged_original": originals[index]})
+            observation.counts["completed_apply_items"] += 1
+        observation.counts["current_apply_index"] = None
+        observation.phase("cache_final_guards_and_receipt")
         binding.check()
         owner.check()
         receipt = {"schema": CACHE_SCHEMA, "status": "DERIVED", "cache_tag": plan["cache_tag"],
@@ -1283,11 +1370,17 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
         if mode_derivation is not None:
             receipt["mode_derivation"] = mode_derivation
         write_new(output / "timestamp-cache-derivation.json", canonical(receipt) + b"\n")
+        completed = True
         return receipt
+    except BaseException as exc:
+        observation.fail(exc)
+        raise
     finally:
         if binding is not None:
             binding.close()
         owner.close()
+        if completed:
+            observation.complete()
 
 
 def probe(executable, prefix, output, label, deadline):
@@ -1404,6 +1497,8 @@ def prepare(output, *, derive_timestamp_pyc=False):
     require(not derive_timestamp_pyc or (sys.flags.isolated == 1 and sys.dont_write_bytecode is True),
             "timestamp cache derivation requires the preparer itself to run with -I -B")
     deadline = Deadline()
+    observation = deadline.observation
+    observation.phase("output_admission")
     output = Path(output).absolute()
     parent = DirectoryBinding(output.parent)
     try:
@@ -1417,6 +1512,7 @@ def prepare(output, *, derive_timestamp_pyc=False):
               "source_is_observed_input_not_an_admitted_worker": True,
               "installed_MCP_verified": False, "production_activated": False}
     try:
+        observation.phase("source_admission")
         source = Path(sys.base_prefix).resolve(strict=True)
         executable = Path("/proc/self/exe").resolve(strict=True)
         report["source_prefix"] = str(source)
@@ -1426,24 +1522,33 @@ def prepare(output, *, derive_timestamp_pyc=False):
         require(not output.is_relative_to(source) and not source.is_relative_to(output),
                 "source and private prefix must not overlap")
         destination = output / "prefix"
+        observation.phase("copy_and_select_private_prefix")
         old, new = copy_prefix(source, destination, deadline)
         os.close(owned.mkdir("empty-cwd"))
         selected = destination / executable.relative_to(source)
+        observation.phase("source_probe")
         original_probe = probe(executable, source, output, "source-probe", deadline)
+        observation.phase("loader_derivation")
         derivation = (derive_private_executable(source, executable, destination, old, new, output, deadline)
                       if original_probe["shared_libpython"] == 1 else None)
+        observation.phase("private_probe_and_comparison")
         private_probe = probe(selected, destination, output, "private-probe", deadline)
         compare_probes(original_probe, private_probe, source, destination, derivation)
         private_probe_before_cache_derivation = private_probe
         cache_derivation = None
         if derive_timestamp_pyc:
             cache_derivation = derive_timestamp_caches(selected, destination, old, new, output, deadline)
+            observation.phase("private_derived_cache_probe_and_comparison")
             private_probe = probe(selected, destination, output, "private-derived-cache-probe", deadline)
             compare_probes(original_probe, private_probe, source, destination, derivation)
+        observation.phase("final_directory_bindings")
         owned.check()
         parent.check()
+        observation.phase("source_inventory_revalidation")
         require(old == inventory(source, deadline), "source prefix changed during probes")
+        observation.phase("private_inventory_revalidation")
         require(new == inventory(destination, deadline, protected=True), "private prefix changed during probes")
+        observation.phase("final_inventories_publication")
         for label, rows in (("source", old), ("private", new)):
             deadline.remaining()
             raw = canonical(rows) + b"\n"
@@ -1451,6 +1556,7 @@ def prepare(output, *, derive_timestamp_pyc=False):
             report[label + "_inventory"] = {"entries": len(rows), "bytes": len(raw),
                 "sha256": hashlib.sha256(raw).hexdigest()}
         deadline.remaining()
+        observation.phase("final_report_assembly")
         report.update(status="PREPARED", selected_executable=str(selected),
             selected_identity=new[str(executable.relative_to(source))],
             source_probe=original_probe, private_probe=private_probe,
@@ -1465,11 +1571,14 @@ def prepare(output, *, derive_timestamp_pyc=False):
             report["scope"] = (
                 "protected private Python with separately declared loader and timestamp-bytecode derivations; "
                 "original Python source and native-library bytes unchanged; installed-MCP gate still required")
+        observation.complete()
     except BaseException as exc:
+        observation.fail(exc)
         report["error"] = {"type": type(exc).__name__, "message": str(exc)}
         raise
     finally:
         report["elapsed_seconds"] = time.monotonic() - deadline.started
+        report["observation"] = observation.snapshot()
         try:
             report["output_parent_after"] = parent.check()
             report["output_directory_before_receipt"] = owned.check()
