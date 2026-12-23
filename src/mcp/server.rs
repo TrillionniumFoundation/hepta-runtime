@@ -44,6 +44,7 @@ use super::runtime;
 use super::weight_bellman;
 use super::weight_certificate;
 use super::weight_saved_output;
+use super::weight_saved_output_start;
 use super::weight_semantic;
 use super::weight_semantic_certificate;
 use super::McpToolCall;
@@ -306,6 +307,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_artifact_patch",
 	"weight_artifact_restore",
 	"weight_saved_output_describe",
+	"weight_saved_output_start",
 	"weight_cohort_patch",
 	"weight_cohort_restore",
 	"weight_linear_forward",
@@ -2004,7 +2006,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output("inspect_elf_notes", error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		Ok(rea_elf_notes::inspect(params, &self.rea_session, context.ct.clone(), admission).await)
@@ -2042,7 +2044,7 @@ impl OctofsServer {
 					"inspect_apk_signature",
 					error.to_string(),
 				)
-				.wire())
+				.wire());
 			}
 		};
 		Ok(rea_apk_evidence::inspect(
@@ -2090,7 +2092,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output(rea_analysis_view::OP, error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2098,7 +2100,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(
 					rea_contract::Failure::output(rea_analysis_view::OP, error.to_string()).wire(),
-				)
+				);
 			}
 		};
 		Ok(rea_analysis_view::inspect(
@@ -2140,7 +2142,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(rea_evidence_import::error_result(
 					rea_contract::Failure::output(rea_evidence_import::OP, error.to_string()),
-				))
+				));
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2148,7 +2150,7 @@ impl OctofsServer {
 			Err(error) => {
 				return Ok(rea_evidence_import::error_result(
 					rea_contract::Failure::output(rea_evidence_import::OP, error.to_string()),
-				))
+				));
 			}
 		};
 		Ok(rea_evidence_import::import(
@@ -2209,7 +2211,7 @@ impl OctofsServer {
 				return Ok(error_result(rea_contract::Failure::output(
 					"export_evidence_bundle",
 					error.to_string(),
-				)))
+				)));
 			}
 		};
 		let admission = match runtime::effect_owner_fence::admit_new_effect().await {
@@ -2218,7 +2220,7 @@ impl OctofsServer {
 				return Ok(error_result(rea_contract::Failure::output(
 					"export_evidence_bundle",
 					error.to_string(),
-				)))
+				)));
 			}
 		};
 		// Pass the shared lock object. The independent owner retries any retained
@@ -2231,7 +2233,7 @@ impl OctofsServer {
 					return Ok(error_result(rea_contract::Failure::output(
 						"export_evidence_bundle",
 						error.to_string(),
-					)))
+					)));
 				}
 			};
 		let snapshot = match self.rea_session.snapshot() {
@@ -2795,13 +2797,32 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Describe the fixed saved-output HIA necessary-condition checker and caller-owned copy/apply/restore ABI. Optionally return its exact bounded source. Reports historical isolated qualification separately from current availability. Does not load an image, allocate a model workspace, evaluate a model, create an artifact or execute HIA. The current HIA scalar/slot routes do not implement this three-buffer ABI. Subset pass means full quality remains UNKNOWN; no candidate is retained or adopted. The separately staged host bridge is unregistered and requires independent qualification."
+		description = "Describe the fixed saved-output HIA necessary-condition checker and caller-owned copy/apply/restore ABI. Optionally return its exact bounded source. Reports historical isolated qualification separately from current availability. Does not load an image, allocate a model workspace, evaluate a model, create an artifact or execute HIA. The current HIA scalar/slot routes do not implement this three-buffer ABI. Subset pass means full quality remains UNKNOWN; no candidate is retained or adopted. The frozen bridge requires independent current-host qualification. The separate weight_saved_output_start route delegates that unchanged bridge to the existing durable process owner; it does not add a scalar/slot provider or an adoption path."
 	)]
 	async fn weight_saved_output_describe(
 		&self,
 		Parameters(params): Parameters<weight_saved_output::DescribeParams>,
 	) -> Result<String, String> {
 		weight_saved_output::describe(params).map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Start Saved Output Owned Buffer Check",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = true,
+			idempotent_hint = false,
+			open_world_hint = true
+		),
+		description = "Start one exact frozen saved-output bridge on one configured Linux host through the existing durable process owner. Requires an independently staged pinned bundle, explicit admitted Python interpreter, complete REQUEST.json SHA-256 and fresh owned input directory. Fixed 180-second wall, 100-percent CPU quota and 768-MiB memory caps; no shell, source/image override, provider fallback or uncertain-job relaunch. Returns the original process-owner receipt; it is not a native completion or quality verdict. Observe that same job with process_status/read and join complete bridge RESULT and allocation evidence. Status 14 means UNKNOWN with footer-only output; status 8 means an owned-copy apply and complete buffer restore, never checkpoint publication. No positive retain/adoption path. Saved-output/label/mask authenticity and current-host qualification remain independent obligations. Existing host execution and read/write path policy remain enforced."
+	)]
+	async fn weight_saved_output_start(
+		&self,
+		Parameters(params): Parameters<weight_saved_output_start::StartParams>,
+	) -> Result<String, String> {
+		weight_saved_output_start::start(params)
+			.await
+			.map_err(|error| error.to_string())
 	}
 
 	#[tool(
@@ -4243,7 +4264,9 @@ impl ServerHandler for OctofsServer {
 				.await
 				.is_ok();
 			if !audit_durable {
-				warn!("request audit completion unavailable; dispatch result preserved; no automatic retry");
+				warn!(
+					"request audit completion unavailable; dispatch result preserved; no automatic retry"
+				);
 			}
 			if expose_id {
 				runtime::request_results::attach_ack(&mut result, retained, audit_durable);
@@ -4429,9 +4452,17 @@ impl ServerHandler for OctofsServer {
 			{
 				warn!("HIA resource audit completion unavailable; original observation retained");
 			}
-			let response = response.map_err(|_| ErrorData::internal_error("HIA resource observation unavailable; repeat the same URI to observe its original request", None))?;
+			let response = response.map_err(|_| {
+				ErrorData::internal_error(
+					"HIA resource observation unavailable; repeat the same URI to observe its original request",
+					None,
+				)
+			})?;
 			if response["status"] != "completed" {
-				return Err(ErrorData::internal_error("HIA resource read is pending or unavailable; repeat the same URI, or use hia_read with its original artifact reference", Some(response)));
+				return Err(ErrorData::internal_error(
+					"HIA resource read is pending or unavailable; repeat the same URI, or use hia_read with its original artifact reference",
+					Some(response),
+				));
 			}
 			let body = serde_json::to_string(&response["result"])
 				.map_err(|_| ErrorData::internal_error("HIA resource encoding failed", None))?;
@@ -4786,10 +4817,12 @@ impl<'de> Deserialize<'de> for BatchEditParams {
 				match unique.as_slice() {
 					[only] => (*only).clone(),
 					[] => return Err(serde::de::Error::missing_field("path")),
-					_ => return Err(serde::de::Error::custom(
-						"batch_edit edits a single file, but the operations name different paths; \
+					_ => {
+						return Err(serde::de::Error::custom(
+							"batch_edit edits a single file, but the operations name different paths; \
 							 issue one batch_edit per file",
-					)),
+						));
+					}
 				}
 			}
 		};

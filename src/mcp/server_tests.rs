@@ -1162,8 +1162,14 @@ async fn runtime_metadata_observers_do_not_admit_themselves_over_real_mcp() {
 	const CHILD: &str = "HEPTA_METADATA_OBSERVER_TEST_CHILD";
 	if std::env::var_os(CHILD).is_none() {
 		let output = std::process::Command::new(std::env::current_exe().unwrap())
-			.args(["mcp::server::server_tests::runtime_metadata_observers_do_not_admit_themselves_over_real_mcp", "--exact", "--test-threads=1"])
-			.env(CHILD, "1").output().unwrap();
+			.args([
+				"mcp::server::server_tests::runtime_metadata_observers_do_not_admit_themselves_over_real_mcp",
+				"--exact",
+				"--test-threads=1",
+			])
+			.env(CHILD, "1")
+			.output()
+			.unwrap();
 		assert!(
 			output.status.success(),
 			"{}\n{}",
@@ -1730,7 +1736,7 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 	assert!(jobs.next_entry().await.unwrap().is_none());
 }
 
-/// Only metadata is registered; the raw three-buffer bridge is not an MCP handler.
+/// Discovery remains read-only; the separate host route owns no native provider.
 #[test]
 fn saved_output_discovery_is_runtime_only_readonly_and_cannot_execute() {
 	let tools = OctofsServer::tool_router().list_all();
@@ -1738,9 +1744,11 @@ fn saved_output_discovery_is_runtime_only_readonly_and_cannot_execute() {
 		.iter()
 		.filter(|tool| tool.name.starts_with("weight_saved_output_"))
 		.collect();
-	assert_eq!(selected.len(), 1);
-	let tool = selected[0];
-	assert_eq!(tool.name, "weight_saved_output_describe");
+	assert_eq!(selected.len(), 2);
+	let tool = selected
+		.into_iter()
+		.find(|tool| tool.name == "weight_saved_output_describe")
+		.unwrap();
 	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_saved_output_describe"));
 	assert!(!super::WEIGHT_WORKER_TOOL_NAMES.contains(&"weight_saved_output_describe"));
 	assert!(!super::hia_contract::TOOLS.contains(&"weight_saved_output_describe"));
@@ -1753,4 +1761,39 @@ fn saved_output_discovery_is_runtime_only_readonly_and_cannot_execute() {
 	let properties = tool.input_schema["properties"].as_object().unwrap();
 	assert_eq!(properties.len(), 1);
 	assert_eq!(properties["include_kernel_source"]["type"], "boolean");
+}
+
+/// Schema-only registration test: no host is selected and no process is started.
+#[test]
+fn saved_output_start_is_explicit_runtime_owned_and_not_a_hia_provider() {
+	let tools = OctofsServer::tool_router().list_all();
+	let selected: Vec<_> = tools
+		.iter()
+		.filter(|tool| tool.name == "weight_saved_output_start")
+		.collect();
+	assert_eq!(selected.len(), 1);
+	let tool = selected[0];
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"weight_saved_output_start"));
+	assert!(!super::WEIGHT_WORKER_TOOL_NAMES.contains(&"weight_saved_output_start"));
+	assert!(!super::hia_contract::TOOLS.contains(&"weight_saved_output_start"));
+	let annotations = tool.annotations.as_ref().unwrap();
+	assert_eq!(annotations.read_only_hint, Some(false));
+	assert_eq!(annotations.destructive_hint, Some(true));
+	assert_eq!(annotations.idempotent_hint, Some(false));
+	assert_eq!(annotations.open_world_hint, Some(true));
+	assert_eq!(tool.input_schema["additionalProperties"], false);
+	let properties = tool.input_schema["properties"].as_object().unwrap();
+	assert_eq!(properties.len(), 6);
+	let required = tool.input_schema["required"].as_array().unwrap();
+	for name in [
+		"host",
+		"python_executable",
+		"repository_root",
+		"request_path",
+		"expected_request_sha256",
+		"idempotency_key",
+	] {
+		assert_eq!(properties[name]["type"], "string");
+		assert!(required.contains(&json!(name)));
+	}
 }
