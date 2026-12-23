@@ -745,7 +745,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957"
+		"e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9"
 	);
 	assert_eq!(
 		sha256(c703),
@@ -1016,4 +1016,53 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 		.unwrap()
 		.push(second);
 	assert!(validate_output("hia_verify", &extra).is_err());
+}
+
+#[test]
+fn describe_observation_keys_are_optional_bounded_and_default_only() {
+	let request = json!({"section":"manifest"});
+	let response = json!({"contract_version":CONTRACT_VERSION,"request_id":"describe-control","status":"completed",
+		"result":{"catalog_sha256":catalog_sha256(),"manifest":reference(),"language_catalogs":[],
+			"backend_profiles":[],"artifact_profiles":[],"resources":[],"next_cursor":null}});
+	validate_input("hia_describe", &request).unwrap();
+	validate_output("hia_describe", &response).unwrap();
+	for key in ["a".to_owned(), "0-._:/Z9".to_owned(), "x".repeat(192)] {
+		let mut explicit = request.clone();
+		explicit["observation_key"] = json!(key);
+		assert_eq!(
+			validate_input("hia_describe", &explicit).is_ok(),
+			!C703_CONTRACT_SELECTED
+		);
+		let mut completed = response.clone();
+		completed["result"]["observation_key"] = json!(key);
+		assert_eq!(
+			validate_output("hia_describe", &completed).is_ok(),
+			!C703_CONTRACT_SELECTED
+		);
+	}
+	for key in [
+		json!(""),
+		json!(" leading"),
+		json!("trailing "),
+		json!("embedded space"),
+		json!("line\n"),
+		json!("\u{00e9}"),
+		json!("_first"),
+		json!("x".repeat(193)),
+		json!(null),
+		json!(false),
+		json!(7),
+		json!([]),
+		json!({}),
+	] {
+		let mut explicit = request.clone();
+		explicit["observation_key"] = key.clone();
+		assert!(validate_input("hia_describe", &explicit).is_err(), "{key}");
+		let mut completed = response.clone();
+		completed["result"]["observation_key"] = key.clone();
+		assert!(
+			validate_output("hia_describe", &completed).is_err(),
+			"{key}"
+		);
+	}
 }
