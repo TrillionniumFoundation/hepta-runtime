@@ -168,14 +168,14 @@ class JsonCoreSelectionControls(unittest.TestCase):
                     "compiler_sha256": native["compiler_image_sha256"]})
                 private[role] = {"manifest_path": path.name, "manifest_sha256": sha256(path.read_bytes()).hexdigest()}
             self.write(published / "private-json-owners.json", {"schema": "hepta.hia.m3-private-json-owners.v1",
-                "target": "linux-x86_64-lp64", "json_environment_selectors": False,
+                "target": "x86_64-unknown-linux-gnu", "json_environment_selectors": False,
                 "core_manifest": str(self.core.parent / "core-admission.manifest.json"),
                 "core_manifest_sha256": "f" * 64, "private_json_owners": private,
                 "compiler_sha256": native["compiler_image_sha256"]})
             members = {p.name: {"bytes": p.stat().st_size, "sha256": sha256(p.read_bytes()).hexdigest()}
                        for p in published.iterdir()}
             path = self.write(published / ci.MANIFEST_NAME, {"schema": ci.PREFIX + "installation.v1",
-                "profile": ci.PROFILE, "target": "linux-x86_64-lp64", "qualification": "development",
+                "profile": ci.PROFILE, "target": "x86_64-unknown-linux-gnu", "qualification": "development",
                 "scope": self.scope, "checkout": self.checkout, "source_map_sha256": request["source_map_sha256"],
                 "core_manifest": str(self.core), "core_manifest_pin": request["core_manifest_pin"], "files": members})
             result.update(status="CURRENT_M3_NATIVE_JSON_CORE_COMPOSITION_PUBLISHED",
@@ -204,6 +204,28 @@ class JsonCoreSelectionControls(unittest.TestCase):
                                                          "json_decode_identity", "json_canonical_identity"})
         self.assertEqual(selected["native_helpers"]["sha256"], "e" * 64)
         self.assertNotEqual(selected["private_json_owner_descriptor_sha256"], "e" * 64)
+
+    def test_compilation_target_is_not_the_private_owner_host(self):
+        recovered, interrupted = self.chain()
+        selected = self.select(recovered, interrupted)
+        for role in ("core_admission", "json_decode", "json_canonical"):
+            self.assertEqual(selected["owner_binding"][role + "_identity"]["host"], "linux-x86_64-lp64")
+        self.assertEqual(self.read(recovered / "installation-files/private-json-owners.json")["target"],
+                         "x86_64-unknown-linux-gnu")
+        path = recovered / "installation-files" / ci.MANIFEST_NAME
+        manifest = self.read(path)
+        result_path = recovered / "installation-result.json"
+        result = self.read(result_path)
+        self.assertEqual(manifest["target"], "x86_64-unknown-linux-gnu")
+        for target in ("linux-x86_64-lp64", "aarch64-unknown-linux-gnu", "x86_64-pc-windows-msvc"):
+            self.write(path, {**manifest, "target": target})
+            self.write(result_path, {**result, "manifest_sha256": sha256(path.read_bytes()).hexdigest()})
+            with self.subTest(target=target), self.assertRaisesRegex(
+                    ValueError, "private JSON manifest must be this exact completed recovery"):
+                self.select(recovered, interrupted)
+        self.write(path, manifest)
+        self.write(result_path, result)
+        self.assertEqual(self.select(recovered, interrupted)["kind"], ci.KIND)
 
     def test_scope_cannot_expand_budgets_or_authority_or_coerce_booleans(self):
         ci.require_scope(self.scope)
@@ -295,15 +317,22 @@ class JsonCoreSelectionControls(unittest.TestCase):
         original_manifest = self.read(manifest_path)
         result_path = recovered / "installation-result.json"
         original_result = self.read(result_path)
-        for key, value in (("json_environment_selectors", True), ("compiler_sha256", "0" * 64),
+        for key, value in (("target", "linux-x86_64-lp64"), ("target", "aarch64-unknown-linux-gnu"),
+                           ("target", "x86_64-pc-windows-msvc"),
+                           ("json_environment_selectors", True), ("compiler_sha256", "0" * 64),
                            ("core_manifest", "/unselected/core.json")):
             self.write(path, {**original, key: value})
             manifest = deepcopy(original_manifest)
             manifest["files"][path.name] = {"bytes": path.stat().st_size, "sha256": sha256(path.read_bytes()).hexdigest()}
             self.write(manifest_path, manifest)
             self.write(result_path, {**original_result, "manifest_sha256": sha256(manifest_path.read_bytes()).hexdigest()})
-            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "descriptor"):
+            with self.subTest(key=key, value=value), self.assertRaisesRegex(
+                    ValueError, "private descriptor must bind exactly these three same-M3 owners"):
                 self.select(recovered, interrupted)
+        self.write(path, original)
+        self.write(manifest_path, original_manifest)
+        self.write(result_path, original_result)
+        self.assertEqual(self.select(recovered, interrupted)["kind"], ci.KIND)
 
     def test_recovery_requires_independent_directory_and_complete_closed_members(self):
         recovered, interrupted = self.chain()

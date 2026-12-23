@@ -290,7 +290,7 @@ def owner_bindings(path, native, prior, members):
             "source_sha256": value["source_sha256"], "image_path": str(parent / value["image_path"]),
             "image_sha256": value["image_sha256"], "compiler_sha256": compiler}
     descriptor, observation = record(parent / "private-json-owners.json")
-    require(same(descriptor, {"schema": "hepta.hia.m3-private-json-owners.v1", "target": "linux-x86_64-lp64",
+    require(same(descriptor, {"schema": "hepta.hia.m3-private-json-owners.v1", "target": "x86_64-unknown-linux-gnu",
         "json_environment_selectors": False, "core_manifest": str(original_core_path / "core-admission.manifest.json"),
         "core_manifest_sha256": binding["core_admission_identity"]["manifest_sha256"],
         "private_json_owners": {role: {"manifest_path": prefix + ".manifest.json",
@@ -316,7 +316,7 @@ def select_manifest(path, build_report, core_selection, interruption_selection):
             and set(manifest) == {"schema", "profile", "target", "qualification", "scope", "checkout",
                 "source_map_sha256", "core_manifest", "core_manifest_pin", "files"}
             and manifest["schema"] == PREFIX + "installation.v1" and manifest["profile"] == PROFILE
-            and manifest["target"] == "linux-x86_64-lp64" and manifest["qualification"] == "development"
+            and manifest["target"] == "x86_64-unknown-linux-gnu" and manifest["qualification"] == "development"
             and same(manifest["scope"], proof["scope"]) and same(manifest["checkout"], proof["checkout"])
             and manifest["source_map_sha256"] == proof["source_map_sha256"]
             and manifest["core_manifest"] == prior["selected"]["manifest"]["path"]
