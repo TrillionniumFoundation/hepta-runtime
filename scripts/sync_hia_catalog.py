@@ -175,6 +175,7 @@ with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
         if _git(root, "rev-parse", "HEAD") != expected:
             raise ValueError("Hepta source revision changed during byte observation")
         print(json.dumps({"hepta_source_sha": actual,
+                          "hepta_source_tree": _git(root, "rev-parse", expected + "^{tree}"),
                           "object_format": _git(root, "rev-parse", "--show-object-format"),
                           "source_files": files}))
     except Exception as error:
@@ -183,9 +184,12 @@ with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
 """
 
 
-def check_source_revision(hepta_root, expected_sha):
+def check_source_revision(hepta_root, expected_sha, *, expected_tree=None):
     if not isinstance(expected_sha, str) or re.fullmatch(r"[0-9a-f]{40}", expected_sha) is None:
         raise ValueError("expected Hepta source SHA must be 40 lowercase hexadecimal characters")
+    if expected_tree is not None and (not isinstance(expected_tree, str)
+            or re.fullmatch(r"[0-9a-f]{40}", expected_tree) is None):
+        raise ValueError("expected Hepta release tree must be 40 lowercase hexadecimal characters")
     # CI's build and compiler selections remain in the caller. Only this
     # read-only inspector receives a fixed environment; source identity is not
     # a claim that those build selections or a Worker execution were qualified.
@@ -203,6 +207,8 @@ def check_source_revision(hepta_root, expected_sha):
             or inspected.get("object_format") not in ("sha1", "sha256")
             or type(inspected.get("source_files")) is not int or inspected["source_files"] <= 0):
         raise ValueError("Hepta source inspector did not return its complete source identity")
+    if expected_tree is not None and inspected.get("hepta_source_tree") != expected_tree:
+        raise ValueError("pinned Hepta release tree differs from the complete selected Git source")
     return inspected["hepta_source_sha"]
 
 
@@ -222,15 +228,22 @@ def _replace_if_different(path, payload):
     return True
 
 
-def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, write=False):
+def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None,
+                expected_hepta_tree=None, write=False):
     runtime_root = Path(runtime_root)
-    if hepta_root is None and (write or expected_hepta_sha is not None):
+    if hepta_root is None and (write or expected_hepta_sha is not None or expected_hepta_tree is not None):
         raise ValueError("--hepta-root is required for --write or --expected-hepta-sha")
+    if expected_hepta_tree is not None and expected_hepta_sha is None:
+        raise ValueError("a release tree requires the exact Hepta source SHA")
     source_sha = None
     if hepta_root is not None:
         hepta_root = Path(hepta_root)
         if expected_hepta_sha is not None:
-            source_sha = check_source_revision(hepta_root, expected_hepta_sha)
+            if expected_hepta_tree is None:
+                source_sha = check_source_revision(hepta_root, expected_hepta_sha)
+            else:
+                source_sha = check_source_revision(hepta_root, expected_hepta_sha,
+                                                   expected_tree=expected_hepta_tree)
         raw = (hepta_root / SOURCE_CATALOG).read_bytes()
     else:
         raw = (runtime_root / RUNTIME_CATALOG).read_bytes()

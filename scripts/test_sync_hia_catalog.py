@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from sync_hia_catalog import (DEPLOY_CONTRACT, ROOT, RUNTIME_CATALOG, SOURCE_CATALOG,
-                              deployment_bytes, synchronize)
+                              check_source_revision, deployment_bytes, synchronize)
 
 
 class CatalogSynchronizationTests(unittest.TestCase):
@@ -313,6 +313,41 @@ class CatalogSynchronizationTests(unittest.TestCase):
         for pin in ("main", "HEAD", "A" * 40, "0" * 39, "0" * 41):
             with self.subTest(pin=pin), self.assertRaisesRegex(ValueError, "40 lowercase"):
                 synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+    def test_exact_release_tree_is_observed_from_the_full_pinned_git_source(self):
+        pin = self.pin_source()
+        tree = self.git("rev-parse", pin + "^{tree}")
+        before = self.snapshot()
+        result = synchronize(self.runtime, hepta_root=self.hepta,
+                             expected_hepta_sha=pin, expected_hepta_tree=tree)
+        self.assertTrue(result["source_revision_checked"])
+        self.assertTrue(result["source_bytes_checked"])
+        self.assertEqual(result["hepta_source_sha"], pin)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_wrong_release_tree_refuses_before_check_or_write(self):
+        pin = self.pin_source()
+        self.assertNotEqual(self.git("rev-parse", pin + "^{tree}"), "0" * 40)
+        self.catalog.write_bytes(self.raw + b"\n")
+        before = self.snapshot()
+        for write in (False, True):
+            with self.subTest(write=write), self.assertRaisesRegex(ValueError, "release tree differs"):
+                synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin,
+                            expected_hepta_tree="0" * 40, write=write)
+            self.assertEqual(self.snapshot(), before)
+
+    def test_invalid_release_tree_refuses_before_isolated_inspection(self):
+        for tree in ("HEAD", "A" * 40, "0" * 39, "0" * 41, 1, False):
+            with self.subTest(tree=tree), patch("sync_hia_catalog.subprocess.run") as inspector:
+                with self.assertRaisesRegex(ValueError, "release tree must be 40 lowercase"):
+                    check_source_revision(self.hepta, "0" * 40, expected_tree=tree)
+                inspector.assert_not_called()
+
+    def test_release_tree_requires_explicit_source_and_exact_commit(self):
+        with self.assertRaisesRegex(ValueError, "--hepta-root is required"):
+            synchronize(self.runtime, expected_hepta_tree="0" * 40)
+        with self.assertRaisesRegex(ValueError, "requires the exact Hepta source SHA"):
+            synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_tree="0" * 40)
 
 
 if __name__ == "__main__":

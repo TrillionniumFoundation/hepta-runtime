@@ -28,7 +28,7 @@ from package_private_release import (BINARIES, Stager, admit_build, canonical, c
     document, git, relative, require, sha256, source_snapshot, write_json, write_new)
 
 HEPTA_SOURCE = "1cbf51308a23bee8e87995770292db3081282dac"
-HEPTA_TREE = "4d9bdfab120fc2dc9422da2d0f27f43d67dd2d8e"
+HEPTA_TREE = "58e2161b8c284c2df700ed811941c4f80363da65"
 CATALOG_SHA256 = "28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f"
 SCHEMA = "hepta.runtime.private-hia-release-pair.v1"
 AUTHOR_MANIFEST = "docs/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json"
