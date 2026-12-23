@@ -48,7 +48,9 @@ fn installed_profile_has_a_separate_exact_name_and_no_implicit_legacy_selection(
 	}
 	let legacy = serde_json::to_value(selfhost_config().hia_worker.unwrap()).unwrap();
 	assert!(legacy.get("selfhost_module_profile").is_none());
-	assert!(legacy.get("selfhost_module_native_helpers_sha256").is_none());
+	assert!(legacy
+		.get("selfhost_module_native_helpers_sha256")
+		.is_none());
 }
 
 #[test]
@@ -81,9 +83,7 @@ fn installed_profile_needs_original_operator_and_immutable_manifest_admission() 
 		match field {
 			"missing_manifest" => profile.selfhost_compiler_manifest = None,
 			"missing_manifest_pin" => profile.selfhost_compiler_sha256 = None,
-			"malformed_manifest_pin" => {
-				profile.selfhost_compiler_sha256 = Some("F".repeat(64))
-			}
+			"malformed_manifest_pin" => profile.selfhost_compiler_sha256 = Some("F".repeat(64)),
 			"relative_manifest" => {
 				profile.selfhost_compiler_manifest = Some("m3/manifest.json".into())
 			}
@@ -163,8 +163,14 @@ fn installed_object_profile_never_combines_with_another_effect_or_producer() {
 		("worker_release_sha256", json!("c".repeat(64))),
 		("worker_release_ledger_config", json!("/srv/ledger.json")),
 		("worker_release_ledger_sha256", json!("c".repeat(64))),
-		("selfhost_delivery_profile", json!(SELFHOST_SCALAR_SHARED_DELIVERY)),
-		("selfhost_execution_profile", json!(SELFHOST_SCALAR_SHARED_EXECUTION)),
+		(
+			"selfhost_delivery_profile",
+			json!(SELFHOST_SCALAR_SHARED_DELIVERY),
+		),
+		(
+			"selfhost_execution_profile",
+			json!(SELFHOST_SCALAR_SHARED_EXECUTION),
+		),
 		(
 			"scalar_call_execution_profile",
 			json!(ScalarCallExecutionProfile::LoadedExecutionV1),
@@ -173,7 +179,10 @@ fn installed_object_profile_never_combines_with_another_effect_or_producer() {
 			"typed_scalar_workspace_profile",
 			json!(TypedScalarWorkspaceProfile::ThreeOwnerElfV1),
 		),
-		("typed_scalar_workspace_graph_manifest", json!("/srv/graph.json")),
+		(
+			"typed_scalar_workspace_graph_manifest",
+			json!("/srv/graph.json"),
+		),
 		(
 			"complete_pipeline_source_profile",
 			json!(CompletePipelineSourceProfile::SourceObjectV1),
@@ -187,7 +196,10 @@ fn installed_object_profile_never_combines_with_another_effect_or_producer() {
 			"hosted_scalar_object_proof_profile",
 			json!(HostedScalarObjectProofProfile::SuppliedObjectSemanticsV1),
 		),
-		("hosted_scalar_object_lowering_manifest", json!("/srv/lowering.json")),
+		(
+			"hosted_scalar_object_lowering_manifest",
+			json!("/srv/lowering.json"),
+		),
 	];
 	for (name, value) in alternatives {
 		let mut wire = serde_json::to_value(installed_config()).unwrap();
@@ -238,7 +250,10 @@ fn installed_selection_uses_original_worker_arguments_without_external_scope() {
 	)
 	.unwrap();
 	assert_eq!(selected.params.stdin, repeat.params.stdin);
-	assert_eq!(selected.params.idempotency_key, repeat.params.idempotency_key);
+	assert_eq!(
+		selected.params.idempotency_key,
+		repeat.params.idempotency_key
+	);
 }
 
 #[cfg(not(hia_c703_native_contract))]
@@ -252,7 +267,10 @@ fn installed_manifest_and_bundle_changes_bind_the_full_original_process_request(
 		Path::new("/controller"),
 	)
 	.unwrap();
-	for field in ["selfhost_compiler_sha256", "selfhost_module_native_helpers_sha256"] {
+	for field in [
+		"selfhost_compiler_sha256",
+		"selfhost_module_native_helpers_sha256",
+	] {
 		let mut wire = serde_json::to_value(&config).unwrap();
 		wire["hia_worker"][field] = json!("9".repeat(64));
 		let changed: RuntimeConfig = serde_json::from_value(wire).unwrap();
@@ -263,9 +281,18 @@ fn installed_manifest_and_bundle_changes_bind_the_full_original_process_request(
 			Path::new("/controller"),
 		)
 		.unwrap();
-		assert_eq!(original.params.idempotency_key, changed.params.idempotency_key);
-		assert_ne!(original.worker.profile_sha256, changed.worker.profile_sha256);
-		assert_ne!(original.worker.request_sha256, changed.worker.request_sha256);
+		assert_eq!(
+			original.params.idempotency_key,
+			changed.params.idempotency_key
+		);
+		assert_ne!(
+			original.worker.profile_sha256,
+			changed.worker.profile_sha256
+		);
+		assert_ne!(
+			original.worker.request_sha256,
+			changed.worker.request_sha256
+		);
 		assert_ne!(
 			crate::mcp::runtime::jobs::request_digest(&original.params).unwrap(),
 			crate::mcp::runtime::jobs::request_digest(&changed.params).unwrap()
@@ -313,7 +340,10 @@ fn installed_worker_envelope_binds_its_exact_internal_bundle_identity() {
 		assert!(validate_report(&selected, &serde_json::to_vec(&changed).unwrap(), 0).is_err());
 	}
 	let mut missing = report;
-	missing.as_object_mut().unwrap().remove("native_helpers_sha256");
+	missing
+		.as_object_mut()
+		.unwrap()
+		.remove("native_helpers_sha256");
 	assert!(validate_report(&selected, &serde_json::to_vec(&missing).unwrap(), 0).is_err());
 }
 
@@ -382,10 +412,18 @@ fn installed_object_emission_cannot_claim_linking_execution_or_external_codegen(
 fn installed_effect_refusals_remain_observable_without_authorizing_completed_effects() {
 	let config = installed_config();
 	let profile = config.hia_worker.as_ref().unwrap();
-	for tool in ["hia_evaluate", "hia_adopt", "hia_rollback", "hia_slot_status"] {
+	for tool in [
+		"hia_evaluate",
+		"hia_adopt",
+		"hia_rollback",
+		"hia_slot_status",
+	] {
 		let completed = json!({"status":"completed","result":{}});
 		let error = validate_result_bindings(tool, &json!({}), &completed, profile).unwrap_err();
-		assert!(error.to_string().contains("module object delivery"), "{tool}");
+		assert!(
+			error.to_string().contains("module object delivery"),
+			"{tool}"
+		);
 		let rejected = json!({
 			"status":"rejected",
 			"error":{"code":"E_HIA_MODULE_V9_PROFILE"}

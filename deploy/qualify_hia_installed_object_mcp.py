@@ -392,7 +392,8 @@ def qualify(args):
                                  "core_sha256": candidate["sha256"], "block_order": {}})
         refusals["machine_plan"] = refuse("hia_verify", session.arguments(candidate=candidate,
             base_program=None, validation_profile=session.profiles["validation"],
-            subject={"kind": "agent_machine_plan", "plan_profile": session.profiles["plan"], "plan": plan},
+            subject={"kind": "agent_machine_plan", "backend_profile": session.backend,
+                     "plan_profile": session.profiles["plan"], "plan": plan},
             claims=["lowering_refinement"]), "E_HIA_SELFHOST_PROFILE")
         refusals["execution"] = refuse("hia_evaluate", session.arguments(
             baseline_artifact=emitted["native_artifact"], candidate_artifact=emitted["native_artifact"],

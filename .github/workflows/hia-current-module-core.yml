@@ -19,6 +19,9 @@ on:
       - 'scripts/hia_current_module_core_ci.py'
       - 'scripts/hia_module_mcp_capture.py'
       - 'scripts/test_hia_module_mcp_capture.py'
+      - 'deploy/prepare_hia_private_python.py'
+      - 'tests/test_hia_private_python.py'
+      - 'tests/test_hia_private_timestamp_cache.py'
       - 'scripts/test_hia_current_module_core_ci.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
@@ -105,6 +108,17 @@ jobs:
           python --version > "$RUNNER_TEMP/hia-current-module-core/python.txt"
           /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-current-module-core/clang.txt"
           /usr/bin/ld --version > "$RUNNER_TEMP/hia-current-module-core/ld.txt"
+
+      - name: Prepare the explicit task-private Python profile within the original job budget
+        id: python_prefix
+        run: |
+          set -euo pipefail
+          python -I -B tests/test_hia_private_python.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/prefix-source-controls.log"
+          python -I -B tests/test_hia_private_timestamp_cache.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/timestamp-cache-source-controls.log"
+          python -I -B deploy/prepare_hia_private_python.py --derive-timestamp-pyc --output "$RUNNER_TEMP/hia-four-profile-private-python" \
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/prefix-preparation.log"
+          printf '%s\n' "$RUNNER_TEMP/hia-four-profile-private-python/prefix/bin" >> "$GITHUB_PATH"
+          printf 'LD_LIBRARY_PATH=\n' >> "$GITHUB_ENV"
 
       - name: Require exact catalog agreement
         id: catalog
@@ -303,6 +317,7 @@ jobs:
         run: |
           set -euo pipefail
           exec python -I -B "$GITHUB_WORKSPACE/scripts/hia_module_mcp_capture.py" run \
+            --python-preparation "$RUNNER_TEMP/hia-four-profile-private-python/preparation.json" \
             experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
             --worker-profile module-built-classic-v9-native-core-object-development-v1 \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
@@ -340,6 +355,7 @@ jobs:
         run: |
           set -euo pipefail
           exec python -I -B "$GITHUB_WORKSPACE/scripts/hia_module_mcp_capture.py" run \
+            --python-preparation "$RUNNER_TEMP/hia-four-profile-private-python/preparation.json" \
             experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
             --worker-profile module-built-classic-v9-object-development-v1 \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
@@ -501,6 +517,7 @@ jobs:
         run: |
           set -euo pipefail
           exec python -I -B "$GITHUB_WORKSPACE/scripts/hia_module_mcp_capture.py" run \
+            --python-preparation "$RUNNER_TEMP/hia-four-profile-private-python/preparation.json" \
             experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
             --worker-profile module-built-classic-v9-generational-object-development-v1 \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
@@ -638,6 +655,7 @@ jobs:
         run: |
           set -euo pipefail
           exec python -I -B "$GITHUB_WORKSPACE/scripts/hia_module_mcp_capture.py" run \
+            --python-preparation "$RUNNER_TEMP/hia-four-profile-private-python/preparation.json" \
             experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py \
             --worker-profile module-built-classic-v9-generational-native-core-object-development-v1 \
             --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
@@ -663,6 +681,7 @@ jobs:
           python -I -B scripts/hia_module_mcp_capture.py capture "$RUNNER_TEMP/hia-current-module-core" || capture_status=$?
           if test -f scripts/hia_current_module_core_ci.py; then
             python3 -I -B scripts/hia_current_module_core_ci.py outcomes \
+              --require-private-python \
               --module-mcp-report "$RUNNER_TEMP/hia-current-module-core/mcp-capture/module-mcp/report.json" \
               --core-mcp-report "$RUNNER_TEMP/hia-current-module-core/mcp-capture/core-mcp/report.json" \
               --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
@@ -692,6 +711,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hia-current-module-core"
           if test -f scripts/hia_current_module_core_ci.py; then
             python3 -I -B scripts/hia_current_module_core_ci.py generation-outcomes \
+              --require-private-python \
               --generation-mcp-report "$RUNNER_TEMP/hia-current-module-core/mcp-capture/generation-mcp/report.json" \
               --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
               --output "$RUNNER_TEMP/hia-current-module-core/generation-stage-outcomes.json"
@@ -719,6 +739,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/hia-current-module-core"
           if test -f scripts/hia_current_module_core_ci.py; then
             python3 -I -B scripts/hia_current_module_core_ci.py generation-core-outcomes \
+              --require-private-python \
               --generation-core-mcp-report "$RUNNER_TEMP/hia-current-module-core/mcp-capture/generation_core-mcp/report.json" \
               --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
               --output "$RUNNER_TEMP/hia-current-module-core/generation_core-stage-outcomes.json"
@@ -770,6 +791,14 @@ jobs:
             ${{ runner.temp }}/hia-current-module-core/generation_core-worker/
             ${{ runner.temp }}/hia-current-module-core/mcp-capture/generation_core-mcp/
             ${{ runner.temp }}/hia-current-module-core/mcp-incomplete/
+            ${{ runner.temp }}/hia-four-profile-private-python/*.json
+            ${{ runner.temp }}/hia-four-profile-private-python/*.elf
+            ${{ runner.temp }}/hia-four-profile-private-python/*-probe.stdout
+            ${{ runner.temp }}/hia-four-profile-private-python/*-probe.stderr
+            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-compiler.stdout
+            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-compiler.stderr
+            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-files/*.pyc
+            ${{ runner.temp }}/hia-four-profile-private-python/timestamp-cache-mode-files/*.pyc
           if-no-files-found: error
           include-hidden-files: true
           retention-days: 14

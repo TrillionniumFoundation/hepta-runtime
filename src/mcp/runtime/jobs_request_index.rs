@@ -96,10 +96,7 @@ fn open_at(base: Option<&File>, name: &str, flags: i32) -> Result<File> {
 
 fn private_directory(file: &File) -> Result<DirectoryIdentity> {
 	let info = file.metadata()?;
-	if !info.is_dir()
-		|| info.uid() != unsafe { libc::geteuid() }
-		|| info.mode() & 0o077 != 0
-	{
+	if !info.is_dir() || info.uid() != unsafe { libc::geteuid() } || info.mode() & 0o077 != 0 {
 		bail!("original request index directory is not private and account-owned");
 	}
 	Ok(directory_identity(&info))
@@ -252,7 +249,10 @@ fn original_key(params: &ProcessStartParams) -> Result<&str> {
 }
 
 fn valid_sha(value: &str) -> bool {
-	value.len() == 64 && value.bytes().all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
+	value.len() == 64
+		&& value
+			.bytes()
+			.all(|c| c.is_ascii_digit() || (b'a'..=b'f').contains(&c))
 }
 
 pub(super) fn lookup_at(root: &Path, params: &ProcessStartParams) -> Result<OwnerObservation> {
@@ -291,8 +291,7 @@ pub(super) fn lookup_at(root: &Path, params: &ProcessStartParams) -> Result<Owne
 		|| !matches!(
 			record.launch_state.as_str(),
 			"pending" | "launch_failed" | "launch_unknown" | "launched"
-		)
-	{
+		) {
 		bail!("original owner receipt differs from its retained request binding");
 	}
 	directories.verify(root)?;
@@ -323,7 +322,9 @@ impl OwnerObservation {
 			.context("original status state unavailable")?;
 		if state.is_empty()
 			|| state.len() > 64
-			|| !state.bytes().all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
+			|| !state
+				.bytes()
+				.all(|byte| byte.is_ascii_alphanumeric() || byte == b'_')
 			|| state == "retired_unobserved"
 		{
 			bail!("original owner is retired or its status is unavailable");
@@ -616,7 +617,11 @@ fn retain_at(root: &Path, record: &JobRecord) -> Result<()> {
 				conflict.state = "ambiguous".to_owned();
 				conflict.conflicting_job_id = Some(record.id.clone());
 				let temporary = format!(".conflict-{}-{}", binding.key_digest, record.id);
-				create_private(&directories.index, &temporary, &serde_json::to_vec(&conflict)?)?;
+				create_private(
+					&directories.index,
+					&temporary,
+					&serde_json::to_vec(&conflict)?,
+				)?;
 				held.verify(&directories.index)?;
 				let from = std::ffi::CString::new(temporary)?;
 				let to = std::ffi::CString::new(name)?;

@@ -214,6 +214,61 @@ New build and MCP elapsed time is recorded separately. The candidate remains
 inactive; it grants no host, lease, object execution, M3 or complete-pipeline
 authority. See `docs/PRIVATE_HIA_INSTALLED_OBJECT_COMPILER.md`.
 
+## Explicit four-profile private Python selection
+
+The explicit performance profile `task-private-python-four-profile-v1` is
+selected by this workflow candidate. Its own preparation and four-profile CI
+qualification remain pending; original prefix failures and cancellations remain
+separate recorded outcomes. No measured improvement is implied.
+It adds the required `python_prefix` step after the original dependency step.
+The original forty-three steps retain their relative order and all four
+observer argument tails, object-only scopes, positive and refusal controls,
+same-PID ownership, cold 180+3 seconds and job limit of sixty minutes. Preparation
+and its source controls consume that same job window; the preparer's copy,
+optional timestamp-cache derivation and probes still share its original
+120-second limit. No measured improvement is implied by these source changes.
+
+The job uses the same setup-python 3.14 interpreter as the observed source for
+a task-owned protected prefix. It runs the original prefix and timestamp-cache
+controls, explicitly selects `--derive-timestamp-pyc`, and only after preparation
+succeeds adds the private `prefix/bin` to the job's `GITHUB_PATH`. Clearing the
+job-local `LD_LIBRARY_PATH` follows the existing release route. No shared
+toolcache, host policy, service or credential file is changed.
+
+Each of the four wrapper calls explicitly receives `--python-preparation`
+before its original observer path. The wrapper checks the preparation and
+inventory bytes, resolves the invoked Python alias through the prepared
+symlink inventory, and reads the controller's actual `/proc/self/exe` and
+executable/libpython map identities. It then uses the original same-PID exec
+with the complete original observer argv. Other shared libraries and the
+complete standard-library tree are not continuously rescanned by this wrapper.
+
+After the original controller exits, stable capture joins the selected
+interpreter to the three original Runtime configuration files and the exact
+raw JobRecords referenced by the twenty-three original owner observations.
+These are original requested-executable/configuration/record joins, **not
+independent Worker process-map samples**. A missing or changed record,
+configuration, map binding or prefix input keeps the explicit capture incomplete.
+Both original state/jobs directories remain bound to read-only directory
+descriptors throughout the join. Selected owner records are read relative to
+those descriptors; directory and leaf identities are checked again after the
+final prefix check. Symlink substitution, replacement, open or read failure
+retains an incomplete capture, and this join closes only its own descriptors.
+The original default wrapper and outcome APIs remain available without this
+selection; the new workflow explicitly requires the frozen prefix join in all
+three original outcome consumers.
+
+Always-upload evidence includes preparation, source/private inventories, loader
+original/derived ELF records, original/derived cache records and compiler
+streams, controller receipts, original MCP reports/streams and the bounded
+selected raw owner records. It excludes the whole private prefix, disposable
+SSH keys/configuration and unrelated owner inventories. The existing
+capture-only workflow controls remain checked through an exact inverse
+projection to the frozen original workflow digest; this performance version
+has additional selection and negative controls. A stable capture, prefix
+selection or source-control result does not grant native execution, installed
+MCP, complete-language or production authority.
+
 ## Documentation and version metadata
 
 Use the Hepta build and deployment instructions at the beginning of README and
