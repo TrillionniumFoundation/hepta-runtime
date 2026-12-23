@@ -368,4 +368,81 @@ class FixtureRemovalControls(unittest.TestCase):
         self.assertFalse(self.report.get("fixture_account_removed", False))
 
 
+class ExistingSystemManagerReadinessControls(unittest.TestCase):
+    def observe(self, root, code, stdout, stderr=b""):
+        report = {}
+        with patch.object(q, "command", return_value=({"returncode": code}, stdout, stderr)) as run:
+            try:
+                q.wait_existing_system_manager(root, report)
+            finally:
+                run.assert_called_once_with(
+                    ["/usr/bin/systemctl", "--system", "--no-ask-password", "is-system-running", "--wait"],
+                    root, "existing-system-manager-readiness", timeout=60)
+        return report
+
+    def test_ready_states_keep_exact_readonly_command_and_no_worker_authority(self):
+        for code, stdout in ((0, b"running\n"), (1, b"degraded\n")):
+            with self.subTest(state=stdout), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp); report = self.observe(root, code, stdout)
+                saved = json.loads((root / "existing-system-manager-readiness-summary.json").read_bytes())
+                self.assertEqual(saved, report["system_manager_readiness"])
+                self.assertEqual(saved["status"], "READY_FOR_ORIGINAL_QUALIFICATION")
+                self.assertEqual(saved["observation_limit_seconds"], 60)
+                for key in ("automatic_retry", "manager_started", "security_policy_changed", "worker_execution_qualified"):
+                    self.assertIs(saved[key], False)
+
+    def test_booting_and_shutdown_states_are_never_admitted_or_retried(self):
+        for state in (b"starting\n", b"initializing\n", b"stopping\n", b"maintenance\n", b"offline\n", b"unknown\n"):
+            with self.subTest(state=state), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                with self.assertRaisesRegex(ValueError, "original ready state"):
+                    self.observe(root, 1, state)
+                saved = json.loads((root / "existing-system-manager-readiness-summary.json").read_bytes())
+                self.assertEqual(saved["status"], "UNAVAILABLE")
+                self.assertEqual(saved["stdout_hex"], state.hex())
+                self.assertFalse(saved["worker_execution_qualified"])
+
+    def test_wrong_exit_or_ambiguous_output_cannot_supply_ready_state(self):
+        for code, stdout, stderr in ((1, b"running\n", b""), (0, b"degraded\n", b""),
+                (-9, b"degraded\n", b""), (True, b"degraded\n", b""),
+                (0, b"running\nstarting\n", b""), (0, b"running\n", b"query warning"),
+                (0, b"running", b""), (0, b"\xff\n", b"")):
+            with self.subTest(code=code, stdout=stdout), tempfile.TemporaryDirectory() as tmp:
+                with self.assertRaisesRegex(ValueError, "original ready state"):
+                    self.observe(Path(tmp), code, stdout, stderr)
+
+    def test_oversize_observation_refuses_before_decoding(self):
+        for stdout, stderr in ((b"x" * 16385, b""), (b"running\n", b"x" * 4097)):
+            with self.subTest(size=(len(stdout), len(stderr))), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp)
+                with self.assertRaisesRegex(ValueError, "exceeds its bound"):
+                    self.observe(root, 0, stdout, stderr)
+                saved = json.loads((root / "existing-system-manager-readiness-summary.json").read_bytes())
+                self.assertEqual(saved["status"], "UNAVAILABLE")
+                self.assertNotIn("observed_state", saved)
+
+    def test_original_deadline_or_query_error_is_retained_without_retry(self):
+        for error in (TimeoutError("original readiness deadline"), PermissionError("original query denied")):
+            with self.subTest(error=type(error).__name__), tempfile.TemporaryDirectory() as tmp:
+                root = Path(tmp); report = {}
+                with patch.object(q, "command", side_effect=error) as run, self.assertRaises(type(error)):
+                    q.wait_existing_system_manager(root, report)
+                run.assert_called_once()
+                saved = json.loads((root / "existing-system-manager-readiness-summary.json").read_bytes())
+                self.assertEqual(saved["status"], "UNAVAILABLE")
+                self.assertEqual(saved["error"], type(error).__name__ + ": " + str(error))
+                self.assertFalse(saved["automatic_retry"])
+                self.assertFalse(saved["worker_execution_qualified"])
+
+    def test_unready_manager_precedes_any_fixture_account_or_installation(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp); report = {}
+            with patch.object(q, "wait_existing_system_manager", side_effect=TimeoutError("not ready")) as ready, \
+                    patch.object(q, "expect_success") as run, self.assertRaisesRegex(TimeoutError, "not ready"):
+                q.prepare_and_qualify(None, None, None, root / "home", root / "stage", [],
+                    "unused-fixture-account", root, report)
+            ready.assert_called_once_with(root, report)
+            run.assert_not_called()
+
+
 if __name__ == "__main__": unittest.main()

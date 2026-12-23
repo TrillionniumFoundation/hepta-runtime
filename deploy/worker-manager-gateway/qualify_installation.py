@@ -296,7 +296,39 @@ def retain_root_records(installation, directory):
     return {"records": records, "active_count": len(active), "completed_count": sum(row["state"] == "completed" for row in records)}
 
 
+def wait_existing_system_manager(output, report):
+    """Wait for the existing manager; this grants no execution authority."""
+    record = {"schema": "hepta.runtime.installed-worker-manager-readiness.v1",
+        "status": "WAITING", "observation_limit_seconds": 60, "automatic_retry": False,
+        "manager_started": False, "security_policy_changed": False,
+        "worker_execution_qualified": False}
+    report["system_manager_readiness"] = record
+    try:
+        receipt, stdout, stderr = command(
+            ["/usr/bin/systemctl", "--system", "--no-ask-password", "is-system-running", "--wait"],
+            output, "existing-system-manager-readiness", timeout=60)
+        record["command"] = receipt
+        require(len(stdout) <= 16384 and len(stderr) <= 4096,
+            "existing manager readiness observation exceeds its bound")
+        record["stdout_hex"] = stdout.hex()
+        record["stderr_hex"] = stderr.hex()
+        code = receipt["returncode"]
+        require(type(code) is int and not stderr
+            and ((code == 0 and stdout == b"running\n")
+                 or (0 < code < 256 and stdout == b"degraded\n")),
+            "existing system manager did not reach an original ready state")
+        record["observed_state"] = stdout.decode("ascii").strip()
+        record["status"] = "READY_FOR_ORIGINAL_QUALIFICATION"
+    except BaseException as error:
+        record["status"] = "UNAVAILABLE"
+        record["error"] = type(error).__name__ + ": " + str(error)
+        raise
+    finally:
+        publish(output / "existing-system-manager-readiness-summary.json", record)
+
+
 def prepare_and_qualify(args, runtime, hepta, home, stage, flags, username, output, report):
+    wait_existing_system_manager(output, report)
     expect_success(["/usr/sbin/useradd", "--system", "--user-group", "--create-home",
         "--home-dir", str(home), "--shell", "/bin/bash", username], output, "create-original-operator")
     account = pwd.getpwnam(username)

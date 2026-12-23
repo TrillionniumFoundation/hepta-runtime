@@ -259,6 +259,8 @@ jobs:
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v \
             2>&1 | tee "$RUNNER_TEMP/release-qualification/source-controls.log"
+          python -I -B tests/test_hia_explicit_product_integration.py -v \
+            2>&1 | tee "$RUNNER_TEMP/release-qualification/explicit-source-controls.log"
       - name: Original source-only cold replay at 180 seconds plus 3 seconds cleanup
         working-directory: hia-source
         run: |
@@ -324,6 +326,7 @@ jobs:
           name: hia-release-qualification-${{ github.sha }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
             ${{ runner.temp }}/release-qualification/source-controls.log
+            ${{ runner.temp }}/release-qualification/explicit-source-controls.log
             ${{ runner.temp }}/release-qualification/cold.log
             ${{ runner.temp }}/release-qualification/cold.json
             ${{ runner.temp }}/release-qualification/cold.cold/

@@ -28,7 +28,7 @@ PROFILE = current_profile.PROFILE
 FALSE_BOUNDARIES = current_profile.FALSE_BOUNDARIES
 require = current_profile.require
 canonical = current_profile.canonical
-CURRENT_SOURCE_EXTENSIONS = ('hepta/hia_producer_scope_state.py',)
+CURRENT_SOURCE_EXTENSIONS = ('hepta/hia_producer_scope_state.py', 'hepta/hia_assembly_native_profile.py')
 
 def load_inputs(core_root):
     baseline, baseline_raw = current_profile.load_manifest()
@@ -36,7 +36,7 @@ def load_inputs(core_root):
     manifest = json.loads(raw, object_pairs_hook=admission.unique_object)
     original = json.loads(admission.read_regular(RETAINED / 'REQUEST_SOURCE_PINS.json'), object_pairs_hook=admission.unique_object)
     require(canonical(manifest) == raw and manifest.get('schema') == 'hepta.hia.current-native-read-request-authors.v2' and (manifest.get('profile') == PROFILE) and (manifest.get('core') == current_profile.CORE) and (manifest.get('current_core_manifest') == admission.pin(baseline_raw)) and (manifest.get('catalog') == current_profile.CATALOG) and (manifest.get('historical') == original['historical']) and (manifest.get('historical_files') == original['historical_files']) and (tuple(manifest.get('historical_files', {})) == tuple(sorted(HISTORICAL))) and (manifest.get('programs') == list(PROGRAMS)) and (manifest.get('role_programs') == ROLE_PROGRAMS) and (manifest.get('role_modes') == ROLE_MODES) and (manifest.get('historical_full_worker_authority_selected') is False) and (set(manifest.get('current_files', {})) == set(original['current_files']) | set(CURRENT_SOURCE_EXTENSIONS)) and all((manifest.get(key) is False for key in FALSE_BOUNDARIES)), 'current request source profile differs')
-    require(len(manifest['current_files']) == 226, 'current request author input count differs')
+    require(len(manifest['current_files']) == 227, 'current request author input count differs')
     require(set(CURRENT_SOURCE_EXTENSIONS).isdisjoint(original['current_files']), 'additional request sources overlap retained input domain')
     for name, pin in manifest['current_files'].items():
         require(baseline['core_files'].get(name) == pin, 'request source is outside current Core')

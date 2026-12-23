@@ -123,8 +123,8 @@ fn native_read_original_pipe_process_and_publication_controls() {
 	}
 	for (name, expected) in [
 		("hia_native_read_pipe_tests.py", 31),
-		("hia_native_read_entry_process_tests.py", 25),
-		("hia_native_read_job_tests.py", 33),
+		("hia_native_read_entry_process_tests.py", 45),
+		("hia_native_read_job_tests.py", 67),
 	] {
 		run_python_controls(directory.path(), name, expected);
 	}

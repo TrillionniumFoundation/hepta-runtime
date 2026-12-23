@@ -135,7 +135,7 @@ class CurrentSourceTests(unittest.TestCase):
         for name in ('current_request_author.py', 'current_business_author.py', 'current_profile.py'):
             expected = admission.read_regular(old_root / name).decode()
             if name == 'current_request_author.py':
-                replacements = (("and set(manifest.get('current_files', {})) == set(original['current_files'])", "and set(manifest.get('current_files', {})) == set(original['current_files']) | set(CURRENT_SOURCE_EXTENSIONS)"), ("require(len(manifest['current_files']) == 225, 'current request author input count differs')", "require(len(manifest['current_files']) == 226, 'current request author input count differs')" + chr(10) + "    require(set(CURRENT_SOURCE_EXTENSIONS).isdisjoint(original['current_files'])," + chr(10) + "            'additional request sources overlap retained input domain')"))
+                replacements = (("and set(manifest.get('current_files', {})) == set(original['current_files'])", "and set(manifest.get('current_files', {})) == set(original['current_files']) | set(CURRENT_SOURCE_EXTENSIONS)"), ("require(len(manifest['current_files']) == 225, 'current request author input count differs')", "require(len(manifest['current_files']) == 227, 'current request author input count differs')" + chr(10) + "    require(set(CURRENT_SOURCE_EXTENSIONS).isdisjoint(original['current_files'])," + chr(10) + "            'additional request sources overlap retained input domain')"))
                 for old, new in replacements:
                     self.assertEqual(expected.count(old), 1)
                     expected = expected.replace(old, new)
@@ -270,9 +270,9 @@ class CurrentSourceTests(unittest.TestCase):
     def test_request_inputs_require_explicit_cd85_producer_scope_bytes(self):
         from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
         extension = 'hepta/hia_producer_scope_state.py'
-        self.assertEqual(request.CURRENT_SOURCE_EXTENSIONS, (extension,))
+        self.assertEqual(request.CURRENT_SOURCE_EXTENSIONS, (extension, 'hepta/hia_assembly_native_profile.py'))
         manifest, manifest_raw, baseline, current, _ = request.load_inputs(replay.ROOT)
-        self.assertEqual(len(current), 226)
+        self.assertEqual(len(current), 227)
         self.assertEqual(current[extension], admission.read_regular(_package_context.mapped_source(replay.ROOT, extension)))
         self.assertEqual(manifest['current_files'][extension], baseline['core_files'][extension])
         altered = []
@@ -317,5 +317,156 @@ class DeclaredSourcePriorDomainTests(unittest.TestCase):
             profile.admit_manifest(baseline)
         with self.assertRaises(admission.SourceRefused):
             replay.checked_generation(generated)
+
+class CurrentStdioProfileCaptureTests(unittest.TestCase):
+    """Actual source-only capture closure; this does not execute native images."""
+
+    def test_native_profile_is_one_explicit_current_request_input(self):
+        import ast
+        from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+        name = 'hepta/hia_assembly_native_profile.py'
+        manifest, raw, baseline, current, retained = request.load_inputs(replay.ROOT)
+        old = json.loads(admission.read_regular(request.RETAINED / 'REQUEST_SOURCE_PINS.json'))
+        self.assertEqual(request.CURRENT_SOURCE_EXTENSIONS,
+                         ('hepta/hia_producer_scope_state.py', name))
+        self.assertEqual(len(current), 227)
+        self.assertEqual(set(current), set(old['current_files']) | set(request.CURRENT_SOURCE_EXTENSIONS))
+        self.assertEqual(manifest['historical_files'], old['historical_files'])
+        self.assertEqual(tuple(sorted(retained)), tuple(sorted(old['historical_files'])))
+        self.assertEqual(manifest['current_files'][name], baseline['core_files'][name])
+        self.assertEqual(current[name], admission.read_regular(replay.ROOT / name))
+        mcp = json.loads(current[request.MCP_MANIFEST])
+        self.assertEqual((mcp['source_file_count'], len(mcp['files'])), (220, 220))
+        self.assertNotIn(name, mcp['files'])
+        self.assertNotIn('tools/generate_hia_agent_stdio.py', mcp['files'])
+        self.assertFalse(any(isinstance(node, (ast.Import, ast.ImportFrom))
+                             for node in ast.walk(ast.parse(current[name]))))
+        changed = []
+        missing = copy.deepcopy(manifest)
+        missing['current_files'].pop(name)
+        changed.append(missing)
+        for field, value in (('bytes', manifest['current_files'][name]['bytes'] + 1),
+                             ('git_blob', '0' * 40), ('mode', '100755')):
+            item = copy.deepcopy(manifest)
+            item['current_files'][name][field] = value
+            changed.append(item)
+        for index, item in enumerate(changed):
+            with self.subTest(index=index), tempfile.TemporaryDirectory() as folder:
+                path = Path(folder) / 'CURRENT_REQUEST_SOURCE_PINS.json'
+                path.write_bytes(profile.canonical(item))
+                path.chmod(0o644)
+                with patch.object(request, 'HERE', Path(folder)), self.assertRaises(admission.SourceRefused):
+                    request.load_inputs(replay.ROOT)
+        self.assertEqual(admission.read_regular(request.HERE / 'CURRENT_REQUEST_SOURCE_PINS.json'), raw)
+
+    def _isolated_stdio(self, *, omit_profile):
+        import base64
+        from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+        _manifest, _raw, _baseline, current, retained = request.load_inputs(replay.ROOT)
+        derived, _adaptation = request.derive_worker_request(retained[request.WORKER])
+        materialized_inputs = {**current, request.WORKER: derived}
+        selected = dict(materialized_inputs)
+        profile_name = 'hepta/hia_assembly_native_profile.py'
+        if omit_profile:
+            del selected[profile_name]
+        program = r"""
+import base64, hashlib, json, pathlib, sys
+root = pathlib.Path(sys.argv[1])
+payload_raw = pathlib.Path(sys.argv[2]).read_bytes()
+assert hashlib.sha256(payload_raw).hexdigest() == sys.argv[3]
+payload = json.loads(payload_raw)
+selected = {name: base64.b64decode(value, validate=True) for name, value in payload['files'].items()}
+loader_name = payload['loader']
+scope = {'__name__': 'captured_stdio_source_control', '__file__': str(root / loader_name)}
+exec(compile(selected[loader_name], str(root / loader_name), 'exec', dont_inherit=True), scope)
+guard = scope['CapturedAuthors'](root, selected, scope['ABSENT'])
+guard.install()
+try:
+    try:
+        from tools import generate_hia_agent_stdio as stdio
+    except ModuleNotFoundError as error:
+        assert payload['omit_profile'] is True
+        assert str(error) == 'unbound current author import: hepta.hia_assembly_native_profile'
+        answer = {'outcome': 'REFUSED', 'reason': str(error)}
+    else:
+        assert payload['omit_profile'] is False
+        name = 'hepta/hia_assembly_native_profile.py'
+        assert guard.module_paths['hepta.hia_assembly_native_profile'] == name
+        assert guard.module_paths['tools.generate_hia_agent_stdio'] == 'tools/generate_hia_agent_stdio.py'
+        result = stdio.native_assembly_frontend_profile()
+        assert result['default_mcp_selected'] is False
+        assert result['installed_worker_handler'] is False
+        assert result['whole_native_delivery_qualified'] is False
+        answer = {'outcome': 'CAPTURED', 'profile_source': name,
+                  'profile_sha256': hashlib.sha256(selected[name]).hexdigest(),
+                  'stdio_sha256': hashlib.sha256(selected['tools/generate_hia_agent_stdio.py']).hexdigest(),
+                  'loaded': guard.module_paths}
+finally:
+    guard.active = False
+    sys.meta_path.remove(guard)
+assert (root / 'hepta/hia_assembly_native_profile.py').is_file()
+answer['physical_profile_present'] = True
+print(json.dumps(answer, sort_keys=True))
+"""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name, data in materialized_inputs.items():
+                target = root / name
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                target.chmod(0o644)
+            payload = {'loader': request.current_author.CAPTURE_AUTHOR,
+                       'omit_profile': omit_profile,
+                       'files': {name: base64.b64encode(data).decode('ascii')
+                                 for name, data in selected.items()}}
+            payload_raw = profile.canonical(payload)
+            payload_path = root / 'captured-inputs.json'
+            payload_path.write_bytes(payload_raw)
+            result = subprocess.run(
+                [sys.executable, '-I', '-B', '-c', program, str(root), str(payload_path),
+                 admission.pin(payload_raw)['sha256']],
+                capture_output=True, timeout=10,
+                env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'})
+            self.assertEqual((result.returncode, result.stderr), (0, b''), result.stdout)
+            answer = json.loads(result.stdout)
+            for name, data in materialized_inputs.items():
+                self.assertEqual(admission.read_regular(root / name), data)
+            self.assertEqual(payload_path.read_bytes(), payload_raw)
+            return answer, current
+
+    def test_real_isolated_stdio_import_uses_captured_native_profile(self):
+        answer, current = self._isolated_stdio(omit_profile=False)
+        self.assertEqual(answer['outcome'], 'CAPTURED')
+        self.assertTrue(answer['physical_profile_present'])
+        self.assertEqual(answer['profile_sha256'],
+                         admission.pin(current['hepta/hia_assembly_native_profile.py'])['sha256'])
+        self.assertEqual(answer['stdio_sha256'],
+                         admission.pin(current['tools/generate_hia_agent_stdio.py'])['sha256'])
+
+    def test_real_missing_capture_refuses_profile_still_present_on_disk(self):
+        answer, _current = self._isolated_stdio(omit_profile=True)
+        self.assertEqual(answer['outcome'], 'REFUSED')
+        self.assertTrue(answer['physical_profile_present'])
+        self.assertEqual(answer['reason'],
+                         'unbound current author import: hepta.hia_assembly_native_profile')
+
+    def test_changed_profile_bytes_are_rejected_before_current_author_import(self):
+        from experiments.hia_native_worker_read_declared_v1 import current_request_author as request
+        _manifest, _raw, _baseline, current, _retained = request.load_inputs(replay.ROOT)
+        name = 'hepta/hia_assembly_native_profile.py'
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for path, data in current.items():
+                target = root / path
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes(data)
+                target.chmod(0o644)
+            changed = current[name] + b'\n# deliberate captured source drift\n'
+            (root / name).write_bytes(changed)
+            with self.assertRaises(admission.SourceRefused):
+                request.load_inputs(root)
+            self.assertEqual(admission.read_regular(root / name), changed)
+        self.assertEqual(admission.read_regular(replay.ROOT / name), current[name])
+
 if __name__ == '__main__':
     unittest.main()

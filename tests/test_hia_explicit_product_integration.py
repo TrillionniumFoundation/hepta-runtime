@@ -62,6 +62,50 @@ def git(root: Path, *args: str) -> str:
     ).strip()
 
 
+def selected_arm_source(runtime: Path, expected: str, *, source: str | None = None) -> str:
+    """Check the closed source selector, then execute the same captured bridge bytes."""
+    path = runtime / "tests/hia_arm64_github_qualification.py"
+    captured = path.read_text() if source is None else source
+    tree = ast.parse(captured, filename=str(path))
+    assignments = {
+        "ROOT": "ROOT = Path(__file__).resolve().parents[1]",
+        "SOURCE_PAIR": 'SOURCE_PAIR = "config/hia-source-pair.json"',
+        "HEPTA_SOURCE": "HEPTA_SOURCE = selected_hepta_source(ROOT)",
+    }
+    for name, expression in assignments.items():
+        definitions = [node for node in tree.body
+                       if isinstance(node, ast.Assign) and len(node.targets) == 1
+                       and isinstance(node.targets[0], ast.Name)
+                       and node.targets[0].id == name]
+        stores = [node for node in ast.walk(tree)
+                  if isinstance(node, ast.Name) and node.id == name
+                  and isinstance(node.ctx, (ast.Store, ast.Del))]
+        if (len(definitions) != 1 or len(stores) != 1
+                or ast.dump(definitions[0]) != ast.dump(ast.parse(expression).body[0])):
+            raise ValueError("ARM source selection binding differs: " + name)
+    selectors = [node for node in ast.walk(tree)
+                 if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                 and node.name == "selected_hepta_source"]
+    if len(selectors) != 1 or not isinstance(selectors[0], ast.FunctionDef):
+        raise ValueError("one original ARM source selector is required")
+    for node in ast.walk(tree):
+        if (isinstance(node, ast.Name) and node.id == "selected_hepta_source"
+                and isinstance(node.ctx, (ast.Store, ast.Del))):
+            raise ValueError("ARM source selector was rebound")
+        if isinstance(node, ast.alias) and (node.asname or node.name.split(".")[0]) in {
+                *assignments, "selected_hepta_source"}:
+            raise ValueError("ARM source selection import was rebound")
+    namespace = {"__name__": "_hia_arm_source_selection_control", "__file__": str(path)}
+    exec(compile(tree, str(path), "exec"), namespace)
+    chosen = namespace["HEPTA_SOURCE"]
+    if (namespace["ROOT"] != runtime.resolve(strict=True)
+            or type(expected) is not str or re.fullmatch("[0-9a-f]{40}", expected) is None
+            or type(chosen) is not str or chosen != expected
+            or namespace["selected_hepta_source"](runtime) != expected):
+        raise ValueError("ARM source selection differs from the independent active pair")
+    return chosen
+
+
 class ActivePairControls(unittest.TestCase):
     def test_current_worker_profile_matches_the_active_pair_and_keeps_historical_selection(self):
         profiles = runpy.run_path(str(
@@ -216,15 +260,7 @@ class ActivePairControls(unittest.TestCase):
         self.assertEqual(pair["default_worker_installation"]["catalog_sha256"], pair["catalog_sha256"])
         self.assertIs(pair["production_activated"], False)
 
-        arm = ROOT / "tests/hia_arm64_github_qualification.py"
-        arm_assignments = {
-            node.targets[0].id: ast.literal_eval(node.value)
-            for node in ast.parse(arm.read_text()).body
-            if isinstance(node, ast.Assign) and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name)
-            and node.targets[0].id == "HEPTA_SOURCE"
-        }
-        self.assertEqual(arm_assignments["HEPTA_SOURCE"], selected)
+        self.assertEqual(selected_arm_source(ROOT, selected), selected)
         workflow = ROOT / ".github/workflows/hia-arm64-retained-subjects.yml"
         arm_pins = [pin for line in workflow.read_text().splitlines() if "HEPTA_SOURCE_SHA:" in line
                     for pin in re.findall(r"'([0-9a-f]{40})'", line)]
@@ -564,6 +600,85 @@ class OutcomeControls(unittest.TestCase):
     def test_unknown_route_is_hold_even_with_all_pass_reports(self) -> None:
         self.route = "unknown-route"
         self.hold()
+
+
+class DeclaredArmSourceSelectionControls(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory(prefix="hia-arm-selection-")
+        self.addCleanup(self.temporary.cleanup)
+        self.runtime = Path(self.temporary.name).resolve()
+        (self.runtime / "config").mkdir()
+        (self.runtime / "tests").mkdir()
+        self.source = (ROOT / "tests/hia_arm64_github_qualification.py").read_text()
+        self.pair = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
+        self.expected = self.pair["hepta_source_sha"]
+        self.write_pair(self.pair)
+
+    def write_pair(self, value: dict, *, raw: bytes | None = None) -> None:
+        path = self.runtime / "config/hia-source-pair.json"
+        path.write_bytes(raw if raw is not None else
+                         (json.dumps(value, sort_keys=True) + "\n").encode())
+        path.chmod(0o600)
+
+    def test_original_selector_reads_each_declared_source_without_a_hardcoded_head(self):
+        for selected in (self.expected, "a" * 40, "b" * 40):
+            with self.subTest(selected=selected):
+                value = dict(self.pair, hepta_source_sha=selected)
+                self.write_pair(value)
+                self.assertEqual(
+                    selected_arm_source(self.runtime, selected, source=self.source), selected)
+
+    def test_unknown_calls_and_rebinding_are_refused_before_module_execution(self):
+        original = "HEPTA_SOURCE = selected_hepta_source(ROOT)"
+        replacements = (
+            "HEPTA_SOURCE = " + repr(self.expected),
+            "HEPTA_SOURCE = another_selector(ROOT)",
+            'HEPTA_SOURCE = selected_hepta_source(Path("/"))',
+            "HEPTA_SOURCE = selected_hepta_source(runtime=ROOT)",
+            "HEPTA_SOURCE = selected_hepta_source(ROOT, ROOT)",
+            "HEPTA_SOURCE: str = selected_hepta_source(ROOT)",
+        )
+        variants = [self.source.replace(original, item) for item in replacements]
+        variants.extend((
+            self.source + "\n" + original + "\n",
+            self.source + "\nselected_hepta_source = lambda runtime: " + repr(self.expected) + "\n",
+            self.source.replace('SOURCE_PAIR = "config/hia-source-pair.json"',
+                                'SOURCE_PAIR = "config/another-pair.json"'),
+            self.source.replace("ROOT = Path(__file__).resolve().parents[1]",
+                                'ROOT = Path("/tmp")'),
+            self.source + "\nfrom pathlib import Path as selected_hepta_source\n",
+        ))
+        for index, source in enumerate(variants):
+            with self.subTest(index=index):
+                source += '\nraise AssertionError("unreviewed source was executed")\n'
+                with self.assertRaises(ValueError):
+                    selected_arm_source(self.runtime, self.expected, source=source)
+
+    def test_original_source_pair_refusals_are_preserved(self):
+        changes = (
+            {"schema": "unknown.source-pair"},
+            {"hepta_repository": "another/repository"},
+            {"hepta_source_sha": "a" * 64},
+            {"hepta_source_sha": "A" * 40},
+            {"hepta_source_sha": None},
+            {"production_activated": True},
+            {"production_activated": 0},
+        )
+        for change in changes:
+            with self.subTest(change=change):
+                self.write_pair(dict(self.pair, **change))
+                with self.assertRaises(RuntimeError):
+                    selected_arm_source(self.runtime, self.expected, source=self.source)
+        raw = (json.dumps(self.pair)[:-1] + ',"hepta_source_sha":"' + self.expected + '"}').encode()
+        self.write_pair(self.pair, raw=raw)
+        with self.assertRaisesRegex(RuntimeError, "duplicate JSON key"):
+            selected_arm_source(self.runtime, self.expected, source=self.source)
+
+    def test_a_valid_other_pair_cannot_replace_the_independent_expected_source(self):
+        other = "b" * 40 if self.expected != "b" * 40 else "a" * 40
+        self.write_pair(dict(self.pair, hepta_source_sha=other))
+        with self.assertRaisesRegex(ValueError, "independent active pair"):
+            selected_arm_source(self.runtime, self.expected, source=self.source)
 
 
 if __name__ == "__main__":
