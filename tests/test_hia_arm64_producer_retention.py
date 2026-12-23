@@ -813,14 +813,14 @@ class BusinessOriginalControls(unittest.TestCase):
                     for stream, raw in (("stdout", stdout), ("stderr", b"")):
                         captured["streams"][stream] = {"path": ident + "." + stream, "retained_bytes": len(raw),
                             "sha256": route.digest(raw), "observation": {"eof": True, "next_offset": len(raw), "size": len(raw)}}
-                    directory = prefix + name + "/" + directory + "/"
+                    directory = prefix + "lane-%d/" % (index % 3) + name + "/" + directory + "/"
                     for leaf, raw in (("owner-record.json", owner_raw), ("binding.json", binding),
                             ("terminal-observation.json", status), ("request.stdin.bin", stdin),
                             ("process-request.json", process_raw), (ident + ".json", captured),
                             (ident + ".stdout", stdout), (ident + ".stderr", b"")):
                         self.put(directory + leaf, raw)
                         self.business_files.append(directory + leaf)
-                call_name = prefix + name + "/original-business-calls.json"
+                call_name = prefix + "lane-%d/" % (index % 3) + name + "/original-business-calls.json"
                 self.put(call_name, calls)
                 self.business_files.append(call_name)
                 business.append(row)
@@ -843,7 +843,7 @@ class BusinessOriginalControls(unittest.TestCase):
         capture = route.document((self.export / "targets/macos/capture.json").read_bytes())
         row = capture["original_business_workers"][0]
         directory = {"import": "import-worker", "core_admission": "admission-worker", "emit": "emit-worker"}[role]
-        return capture, row, row[role], "targets/macos/" + row["name"] + "/" + directory + "/"
+        return capture, row, row[role], "targets/macos/lane-0/" + row["name"] + "/" + directory + "/"
 
     def repin(self, leaf, value, field, role="core_admission"):
         capture, row, selected, directory = self.selection(role)
@@ -968,7 +968,7 @@ class BusinessOriginalControls(unittest.TestCase):
 
     def test_original_business_call_must_match_its_controller_lane_before_copy(self):
         _, row, _, _ = self.selection()
-        name = "targets/macos/" + row["name"] + "/original-business-calls.json"
+        name = "targets/macos/lane-0/" + row["name"] + "/original-business-calls.json"
         value = route.document((self.export / name).read_bytes())
         value[0]["arguments"]["secret"] = "INERT_PRIVATE_SENTINEL"
         self.put(name, value)
@@ -1242,6 +1242,176 @@ class ExplicitCurrentBusinessOriginalControls(unittest.TestCase):
         self.assertFalse(result["business_originals_complete"])
         self.assertEqual(result["files"][name]["state"], "missing")
         self.assertFalse((self.output / name).exists())
+
+
+class BusinessLaneLayoutControls(unittest.TestCase):
+    """Existing inert originals follow the producer's queue-selected lane directory."""
+    put = RetentionControls.put
+    put_capture = ObservationRetentionControls.put_capture
+    setUp = BusinessOriginalControls.setUp
+    run_business = BusinessOriginalControls.run_business
+    selection = BusinessOriginalControls.selection
+
+    def terminal_index(self):
+        return route.document((self.export / "targets/macos/original-owner-inventory/terminals.json").read_bytes())
+
+    def bind_terminal_index(self, terminals):
+        raw = self.put("targets/macos/original-owner-inventory/terminals.json", terminals)
+        capture = route.document((self.export / "targets/macos/capture.json").read_bytes())
+        capture["original_owner_inventory"].update(workers=len(terminals), original_terminals_sha256=route.digest(raw))
+        self.put_capture("macos", capture)
+
+    def test_actual_lane_is_selected_from_all_three_original_indexed_owners(self):
+        _, row, _, _ = self.selection()
+        owners = {row[role]["owner_id"] for role in ("import", "core_admission", "emit")}
+        terminals = self.terminal_index()
+        for terminal in terminals:
+            if terminal["owner_id"] in owners:
+                terminal["controller_lane"] = 2
+        self.bind_terminal_index(terminals)
+        old = "targets/macos/lane-0/" + row["name"] + "/"
+        new = "targets/macos/lane-2/" + row["name"] + "/"
+        calls = route.document((self.export / old / "original-business-calls.json").read_bytes())
+        for lane in (0, 2):
+            name = "targets/macos/lane-%d/capture.json" % lane
+            value = route.document((self.export / name).read_bytes())
+            value["calls"] = ([call for call in value["calls"] if call not in calls] if lane == 0
+                              else value["calls"] + calls)
+            self.put(name, value)
+        os.replace(self.export / old, self.export / new)
+        before = {new + name[len(old):]: (self.export / (new + name[len(old):])).read_bytes()
+                  for name in self.business_files if name.startswith(old)}
+        self.assertEqual(len(before), 25)
+        result = self.run_business()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        selected = [item for item in result["targets"]["macos"]["business_originals"]["workers"]
+                    if item["fixture"] == row["name"]]
+        self.assertEqual(len(selected), 3)
+        self.assertTrue(all(item["path"].startswith(new) for item in selected))
+        self.assertFalse(any(name.startswith(old) for name in result["files"]))
+        for name, raw in before.items():
+            self.assertEqual((self.output / name).read_bytes(), raw)
+            self.assertEqual((self.export / name).read_bytes(), raw)
+
+    def test_flat_only_originals_are_refused_without_a_fallback_read(self):
+        flat_files = []
+        for label in ("macos", "android"):
+            prefix = "targets/" + label + "/"
+            capture = route.document((self.export / prefix / "capture.json").read_bytes())
+            for index, row in enumerate(capture["original_business_workers"]):
+                lane = prefix + "lane-%d/" % (index % 3) + row["name"] + "/"
+                flat = prefix + row["name"] + "/"
+                os.replace(self.export / lane, self.export / flat)
+                flat_files += [self.export / (flat + name[len(lane):])
+                               for name in self.business_files if name.startswith(lane)]
+        before = {path: path.read_bytes() for path in flat_files}
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse(result["business_originals_complete"])
+        self.assertFalse({call.args[0] for call in reader.call_args_list}.intersection(before))
+        for path, raw in before.items():
+            self.assertEqual(path.read_bytes(), raw)
+            self.assertFalse((self.output / path.relative_to(self.export)).exists())
+        for label in ("macos", "android"):
+            missing = "targets/" + label + "/lane-0/inert_fixture_00/original-business-calls.json"
+            self.assertEqual(result["files"][missing]["state"], "missing")
+
+    def test_unselected_flat_decoys_do_not_override_actual_lane_bytes(self):
+        flat_files = []
+        for name in self.business_files:
+            parts = Path(name).parts
+            flat = str(Path(*parts[:2], *parts[3:]))
+            self.put(flat, b"INERT_UNSELECTED_FLAT_DECOY")
+            flat_files.append(self.export / flat)
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_business()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertFalse({call.args[0] for call in reader.call_args_list}.intersection(flat_files))
+        for path in flat_files:
+            self.assertEqual(path.read_bytes(), b"INERT_UNSELECTED_FLAT_DECOY")
+            self.assertFalse((self.output / path.relative_to(self.export)).exists())
+
+    def test_cross_lane_original_role_owners_refuse_before_selecting_business_files(self):
+        _, row, _, _ = self.selection()
+        terminals = self.terminal_index()
+        for terminal in terminals:
+            if terminal["owner_id"] == row["emit"]["owner_id"]:
+                terminal["controller_lane"] = 1
+        self.bind_terminal_index(terminals)
+        calls = route.document((self.export / "targets/macos/lane-0/inert_fixture_00/original-business-calls.json").read_bytes())
+        name = "targets/macos/lane-1/capture.json"
+        capture = route.document((self.export / name).read_bytes())
+        capture["calls"].append(calls[2])
+        self.put(name, capture)
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["targets"]["macos"]["state"], "business_originals_incomplete")
+        originals = {self.export / name for name in self.business_files if name.startswith("targets/macos/")}
+        self.assertFalse({call.args[0] for call in reader.call_args_list}.intersection(originals))
+        self.assertFalse(result["business_originals_complete"])
+
+    def test_each_role_requires_a_known_original_owner_before_path_selection(self):
+        original, _, _, _ = self.selection()
+        for index, role in enumerate(("import", "core_admission", "emit")):
+            with self.subTest(role=role):
+                self.output = self.root / ("missing-lane-owner-%d" % index)
+                capture = deepcopy(original)
+                capture["original_business_workers"][0][role]["owner_id"] = "unindexed-owner"
+                self.put_capture("macos", capture)
+                with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+                    result = self.run_business()
+                self.assertEqual(result["status"], "INCOMPLETE")
+                self.assertFalse(result["business_originals_complete"])
+                originals = {self.export / name for name in self.business_files if name.startswith("targets/macos/")}
+                self.assertFalse({call.args[0] for call in reader.call_args_list}.intersection(originals))
+
+    def test_malformed_original_lane_cannot_select_a_business_directory(self):
+        original = self.terminal_index()
+        for index, lane in enumerate((True, False, 0.0, -1, 3, "0", None)):
+            with self.subTest(lane=lane):
+                self.output = self.root / ("invalid-lane-%d" % index)
+                terminals = deepcopy(original)
+                terminals[0]["controller_lane"] = lane
+                self.bind_terminal_index(terminals)
+                with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+                    result = self.run_business()
+                self.assertEqual(result["status"], "INCOMPLETE")
+                self.assertFalse(result["business_originals_complete"])
+                originals = {self.export / name for name in self.business_files if name.startswith("targets/macos/")}
+                self.assertFalse({call.args[0] for call in reader.call_args_list}.intersection(originals))
+
+    def test_original_bound_index_is_used_without_a_second_terminal_json_selection(self):
+        original = retention.retain_business_originals
+        checked = []
+
+        def observed(prefix, capture, request, terminals, keep, retained_raw, retained_json):
+            def read_json(name):
+                self.assertFalse(name.endswith("original-owner-inventory/terminals.json"))
+                return retained_json(name)
+            checked.append(prefix)
+            return original(prefix, capture, request, terminals, keep, retained_raw, read_json)
+
+        with patch.object(retention, "retain_business_originals", side_effect=observed):
+            result = self.run_business()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertEqual(checked, ["targets/macos/", "targets/android/"])
+
+    def test_selected_fixture_directory_symlink_does_not_read_external_originals(self):
+        _, row, _, _ = self.selection()
+        directory = self.export / "targets/macos/lane-0" / row["name"]
+        external = self.root / "unselected-originals"
+        os.replace(directory, external)
+        directory.symlink_to(external, target_is_directory=True)
+        with patch.object(retention.os, "open", wraps=os.open) as opening:
+            result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse(result["business_originals_complete"])
+        selected = directory / "original-business-calls.json"
+        self.assertEqual(result["files"][str(selected.relative_to(self.export))]["state"], "unavailable")
+        self.assertNotIn(selected, {call.args[0] for call in opening.call_args_list})
+        self.assertFalse((self.output / selected.relative_to(self.export)).exists())
 
 
 if __name__ == "__main__":

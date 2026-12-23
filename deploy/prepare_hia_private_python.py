@@ -547,7 +547,12 @@ def read_regular(parent, name, before, deadline, destination=None):
     fd = os.open(name, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK,
                  dir_fd=parent)
     try:
-        require(identity(os.fstat(fd)) == identity(before), "prefix file changed before open")
+        opened_identity = identity(os.fstat(fd))
+        before_identity = identity(before)
+        # Reuse only the immutable input snapshot's projection. Fresh filesystem
+        # observations, and projections of mutable test/caller inputs, stay fresh.
+        immutable_before = type(before) is os.stat_result
+        require(opened_identity == before_identity, "prefix file changed before open")
         digest, count = hashlib.sha256(), 0
         while count <= before.st_size:
             deadline.remaining()
@@ -563,10 +568,10 @@ def read_regular(parent, name, before, deadline, destination=None):
                     require(written > 0, "short private prefix write")
                     view = view[written:]
         require(count == before.st_size
-                and identity(before) == identity(os.fstat(fd))
+                and (before_identity if immutable_before else identity(before)) == identity(os.fstat(fd))
                 == identity(os.stat(name, dir_fd=parent, follow_symlinks=False)),
                 "prefix file changed while read")
-        return {"kind": "file", "identity": identity(before),
+        return {"kind": "file", "identity": before_identity if immutable_before else identity(before),
                 "bytes": count, "sha256": digest.hexdigest()}
     finally:
         os.close(fd)

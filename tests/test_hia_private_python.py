@@ -552,6 +552,127 @@ class CopySubphaseControls(PrefixFixture, unittest.TestCase):
         self.assertGreater(observations[0]["remaining"], 0)
 
 
+class SnapshotProjectionControls(PrefixFixture, unittest.TestCase):
+    def test_native_snapshot_reuses_only_conversion_and_keeps_fresh_reads(self):
+        path = self.source / "bin/python3.14"
+        raw, before = path.read_bytes(), path.stat()
+        self.assertIs(type(before), os.stat_result)
+        with self.assertRaises(AttributeError):
+            before.st_mtime_ns = 0
+        parent = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        deadline = prepare.Deadline()
+        real_identity = prepare.identity
+        projections = []
+
+        def project(value):
+            projections.append(value is before)
+            return real_identity(value)
+
+        try:
+            with mock.patch.object(prepare, "identity", side_effect=project), \
+                    mock.patch.object(prepare.os, "open", wraps=os.open) as opened, \
+                    mock.patch.object(prepare.os, "close", wraps=os.close) as closed, \
+                    mock.patch.object(prepare.os, "fstat", wraps=os.fstat) as fstatted, \
+                    mock.patch.object(prepare.os, "stat", wraps=os.stat) as named, \
+                    mock.patch.object(prepare.os, "read", wraps=os.read) as read, \
+                    mock.patch.object(deadline, "remaining", wraps=deadline.remaining) as remaining:
+                value = prepare.read_regular(parent, path.name, before, deadline)
+            self.assertEqual(projections, [False, True, False, False])
+            self.assertEqual((opened.call_count, closed.call_count, fstatted.call_count,
+                              named.call_count, read.call_count, remaining.call_count),
+                             (1, 1, 2, 1, 2, 2))
+            named.assert_called_once_with(path.name, dir_fd=parent, follow_symlinks=False)
+            self.assertEqual(value, {"kind": "file", "identity": real_identity(before),
+                                    "bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()})
+        finally:
+            os.close(parent)
+
+    def test_mutable_snapshot_keeps_original_post_read_refusal(self):
+        path = self.source / "bin/python3.14"
+        raw, original = path.read_bytes(), path.stat()
+        before = type("MutableSnapshot", (), prepare.identity(original))()
+        parent = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+        deadline = prepare.Deadline()
+        real_read, real_identity, real_open = os.read, prepare.identity, os.open
+        projections, child_fds = [], []
+        changed = False
+
+        def project(value):
+            result = real_identity(value)
+            if value is before:
+                projections.append(result)
+            return result
+
+        def read(fd, size):
+            nonlocal changed
+            value = real_read(fd, size)
+            if value and not changed:
+                before.st_mtime_ns += 1
+                changed = True
+            return value
+
+        def open_child(*args, **kwargs):
+            fd = real_open(*args, **kwargs)
+            child_fds.append(fd)
+            return fd
+
+        try:
+            with mock.patch.object(prepare, "identity", side_effect=project), \
+                    mock.patch.object(prepare.os, "read", side_effect=read), \
+                    mock.patch.object(prepare.os, "open", side_effect=open_child), \
+                    self.assertRaisesRegex(ValueError, "prefix file changed while read"):
+                prepare.read_regular(parent, path.name, before, deadline)
+            self.assertTrue(changed)
+            self.assertEqual(len(projections), 2)
+            self.assertEqual(projections[0], real_identity(original))
+            self.assertEqual(projections[1]["st_mtime_ns"], original.st_mtime_ns + 1)
+            self.assertEqual(len(child_fds), 1)
+            with self.assertRaises(OSError):
+                os.fstat(child_fds[0])
+            self.assertEqual(path.read_bytes(), raw)
+            self.assertEqual(real_identity(path.stat()), real_identity(original))
+        finally:
+            os.close(parent)
+
+    def test_complete_copy_keeps_three_independent_full_byte_inventories(self):
+        real_inventory, real_read = prepare.inventory, prepare.read_regular
+        passes, reads = [], []
+        active = None
+
+        def inventory(root, deadline, **kwargs):
+            nonlocal active
+            active = len(passes)
+            passes.append((Path(root), kwargs, deadline))
+            return real_inventory(root, deadline, **kwargs)
+
+        def read(*args, **kwargs):
+            value = real_read(*args, **kwargs)
+            reads.append((active, args[1], value))
+            return value
+
+        with mock.patch.object(prepare, "inventory", side_effect=inventory), \
+                mock.patch.object(prepare, "read_regular", side_effect=read):
+            old, new = self.copied()
+        self.assertEqual([(root, kwargs) for root, kwargs, _ in passes], [
+            (self.source, {"copy_to": self.destination}),
+            (self.destination, {"protected": True}), (self.source, {})])
+        self.assertTrue(all(deadline is passes[0][2] for _, _, deadline in passes))
+        expected = sorted((Path(name).name, row["bytes"], row["sha256"])
+                          for name, row in old.items() if row["kind"] == "file")
+        self.assertEqual(len(expected), 3)
+        for index in range(3):
+            self.assertEqual(sorted((name, row["bytes"], row["sha256"])
+                                    for phase, name, row in reads if phase == index), expected)
+        first = next(row for index, name, row in reads if index == 0 and name == "python3.14")
+        last = next(row for index, name, row in reads if index == 2 and name == "python3.14")
+        self.assertEqual(first, last)
+        self.assertIsNot(first["identity"], last["identity"])
+        before = dict(last["identity"])
+        first["identity"]["st_ino"] = -1
+        self.assertEqual(last["identity"], before)
+        self.assertEqual(new["bin/python3.14"]["sha256"], last["sha256"])
+
+
 class ParentControls(PrefixFixture, unittest.TestCase):
     def test_task_owned_parent_descriptor_retains_identity_across_its_own_child_creation(self):
         binding = prepare.DirectoryBinding(self.root)

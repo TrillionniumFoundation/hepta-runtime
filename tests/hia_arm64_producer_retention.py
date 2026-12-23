@@ -465,7 +465,20 @@ def retain_business_originals(prefix, capture, request, terminals, keep, retaine
                 "core_admission", "emit", "verification_receipt_sha256", "target_native_calls"}
                 and type(row["target_native_calls"]) is int and row["target_native_calls"] == 0,
                 "closed original business fixture binding required")
-        fixture = prefix + row["name"] + "/"
+        # The producer runs each fixture inside its queue-selected lane. Select
+        # that directory only from the original, already-bound terminal index.
+        lanes = []
+        for role in ("import", "core_admission", "emit"):
+            selected = row[role]
+            require(type(selected) is dict and set(selected) == BUSINESS_BINDING_FIELDS
+                    and type(selected["owner_id"]) is str and selected["owner_id"] in terminal_index,
+                    "indexed original business owner required before lane path selection")
+            lane = terminal_index[selected["owner_id"]]["controller_lane"]
+            require(type(lane) is int and 0 <= lane < 3,
+                    "closed original business controller lane required")
+            lanes.append(lane)
+        require(len(set(lanes)) == 1, "one original controller lane required for all three business owners")
+        fixture = prefix + "lane-%d/" % lanes[0] + row["name"] + "/"
         calls_raw = copy(fixture + "original-business-calls.json", lambda raw: admit_calls(raw, row))
         calls = route.document(calls_raw)
         for role, directory, tool, call in zip(("import", "core_admission", "emit"),
