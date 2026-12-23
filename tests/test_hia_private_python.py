@@ -162,14 +162,23 @@ class PrefixControls(PrefixFixture, unittest.TestCase):
 
     def test_same_size_file_mutation_during_read_is_refused(self):
         path = self.source / "bin/python3.14"
+        # Force an observable timestamp change even when successive writes
+        # share a filesystem timestamp tick. The file contents still change.
+        os.utime(path, ns=(path.stat().st_atime_ns, 1_000_000_000))
         before, original_read = path.stat(follow_symlinks=False), os.read
+        replacement = b"X" * before.st_size
         changed = False
         def changing(fd, count):
             nonlocal changed
             raw = original_read(fd, count)
             if raw and not changed:
                 changed = True
-                path.write_bytes(b"X" * before.st_size)
+                path.write_bytes(replacement)
+                after = path.stat(follow_symlinks=False)
+                self.assertEqual((after.st_dev, after.st_ino, after.st_size),
+                                 (before.st_dev, before.st_ino, before.st_size))
+                self.assertNotEqual(after.st_mtime_ns, before.st_mtime_ns)
+                self.assertNotEqual(raw, replacement)
             return raw
         parent = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
         try:
@@ -177,6 +186,42 @@ class PrefixControls(PrefixFixture, unittest.TestCase):
                 prepare.read_regular(parent, path.name, before, prepare.Deadline())
         finally:
             os.close(parent)
+        self.assertTrue(changed)
+        self.assertEqual(path.read_bytes(), replacement)
+
+    def test_copy_refuses_same_size_source_change_when_timestamps_collide(self):
+        path = self.source / "bin/python3.14"
+        before = path.stat(follow_symlinks=False)
+        original_bytes = path.read_bytes()
+        replacement = b"X" * before.st_size
+        original_read, original_identity = os.read, prepare.identity
+        changed = False
+        def same_timestamps(value):
+            row = original_identity(value)
+            if (value.st_dev, value.st_ino) == (before.st_dev, before.st_ino):
+                # Model a timestamp collision for only this source inode;
+                # every other identity field and every byte read stays real.
+                row["st_mtime_ns"] = before.st_mtime_ns
+                row["st_ctime_ns"] = before.st_ctime_ns
+            return row
+        def changing(fd, count):
+            nonlocal changed
+            observed = os.fstat(fd)
+            raw = original_read(fd, count)
+            if raw and not changed and (observed.st_dev, observed.st_ino) == (before.st_dev, before.st_ino):
+                changed = True
+                path.write_bytes(replacement)
+                after = path.stat(follow_symlinks=False)
+                self.assertEqual((after.st_dev, after.st_ino, after.st_size),
+                                 (before.st_dev, before.st_ino, before.st_size))
+            return raw
+        with mock.patch.object(prepare, "identity", side_effect=same_timestamps), \
+                mock.patch.object(prepare.os, "read", side_effect=changing), \
+                self.assertRaisesRegex(ValueError, "source prefix changed during copying"):
+            self.copied()
+        self.assertTrue(changed)
+        self.assertEqual(path.read_bytes(), replacement)
+        self.assertEqual((self.destination / "bin/python3.14").read_bytes(), original_bytes)
 
     def test_source_mutation_after_copy_is_not_hidden_by_matching_destination(self):
         original = prepare.inventory
