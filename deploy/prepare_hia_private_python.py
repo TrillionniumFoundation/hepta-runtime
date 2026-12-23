@@ -694,7 +694,7 @@ CACHE_SCHEMA = "hepta.runtime.private-python-timestamp-pyc-derivation.v1"
 CACHE_MODE_SCHEMA = "hepta.runtime.private-python-cache-mode-derivation.v1"
 
 
-def cache_bound_bytes(path, row, deadline, *, with_timestamp=False):
+def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None):
     """Read a specific protected private file without following a replacement."""
     require(type(row) is dict and set(row) == {"kind", "identity", "bytes", "sha256"}
             and type(row["identity"]) is dict and set(row["identity"]) == set(FIELDS)
@@ -707,7 +707,17 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False):
             and row["identity"]["st_uid"] == os.getuid()
             and row["identity"]["st_nlink"] == 1,
             "cache input must be an owned protected bounded regular file")
-    parent = DirectoryBinding(path.parent)
+    own_parent = parent is None
+    if own_parent:
+        parent = DirectoryBinding(path.parent)
+    else:
+        # Borrow only a currently held descriptor for this exact parent. The
+        # full path/directory check remains fresh before and after every read;
+        # no file bytes, file identity, or directory observation is cached.
+        require(type(parent) is DirectoryBinding and type(parent.fd) is int
+                and parent.fd >= 0 and parent.path == path.parent.absolute(),
+                "cache input parent binding differs")
+        parent.check()
     fd = None
     try:
         fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
@@ -730,7 +740,8 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False):
     finally:
         if fd is not None:
             os.close(fd)
-        parent.close()
+        if own_parent:
+            parent.close()
 
 
 def mapped_cache_source(name, tag):
@@ -955,7 +966,7 @@ def replace_timestamp_cache(path, before, derived, deadline):
     try:
         require(stat.S_IMODE(before["identity"]["st_mode"]) == 0o444,
                 "cache target must be protected non-executable data")
-        original = cache_bound_bytes(path, before, deadline)
+        original = cache_bound_bytes(path, before, deadline, parent=parent)
         fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
                      dir_fd=parent.fd)
         require(identity(os.fstat(fd)) == before["identity"], "cache target changed before derivation")
@@ -990,7 +1001,7 @@ def replace_timestamp_cache(path, before, derived, deadline):
                 "cache derivation changed an undeclared file property")
         row = {"kind": "file", "identity": after, "bytes": len(derived),
                "sha256": hashlib.sha256(derived).hexdigest()}
-        require(cache_bound_bytes(path, row, deadline) == derived, "cache derivation readback differs")
+        require(cache_bound_bytes(path, row, deadline, parent=parent) == derived, "cache derivation readback differs")
         parent.check()
         return original, row
     finally:
@@ -1023,7 +1034,7 @@ def retain_original_cache(path, raw, deadline):
                 "original cache evidence path changed")
         row = {"kind": "file", "identity": observed, "bytes": len(raw),
                "sha256": hashlib.sha256(raw).hexdigest()}
-        require(cache_bound_bytes(path, row, deadline) == raw, "original cache evidence readback differs")
+        require(cache_bound_bytes(path, row, deadline, parent=parent) == raw, "original cache evidence readback differs")
         parent.check()
         return row
     finally:
@@ -1036,10 +1047,10 @@ def restrict_cache_mode(path, before, deadline):
     """Remove execute bits from one bound private inode; never grant a mode."""
     require(stat.S_IMODE(before["identity"]["st_mode"]) == 0o555,
             "cache mode derivation requires the original protected executable copy")
-    original = cache_bound_bytes(path, before, deadline)
     parent = DirectoryBinding(path.parent)
     fd = None
     try:
+        original = cache_bound_bytes(path, before, deadline, parent=parent)
         fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
                      dir_fd=parent.fd)
         require(identity(os.fstat(fd)) == before["identity"]
@@ -1055,7 +1066,7 @@ def restrict_cache_mode(path, before, deadline):
                 and after == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
                 "private cache changed beyond execute-bit removal")
         row = {**before, "identity": after}
-        require(cache_bound_bytes(path, row, deadline) == original,
+        require(cache_bound_bytes(path, row, deadline, parent=parent) == original,
                 "cache bytes changed during mode restriction")
         parent.check()
         deadline.remaining()
@@ -1144,7 +1155,7 @@ def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
         for entry, retained in zip(files, report["originals"]):
             require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
             body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
-            require(cache_bound_bytes(staging / retained["output_name"], retained["retained"], deadline) == body,
+            require(cache_bound_bytes(staging / retained["output_name"], retained["retained"], deadline, parent=binding) == body,
                     "mode derivation original evidence changed")
             cache_bound_bytes(prefix / entry["source_path"], entry["source_private"], deadline)
             after = restrict_cache_mode(prefix / entry["cache_path"], entry["cache_private"], deadline)
@@ -1239,7 +1250,7 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
                     and row["source_sha256"] == expected["source"]["sha256"]
                     and row["output_name"] == "%06d.derived.pyc" % index,
                     "timestamp compiler output mapping differs")
-            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline)
+            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline, parent=binding)
             header = bytes.fromhex(plan["magic_hex"]) + struct.pack("<III", 0,
                 expected["source_mtime_seconds"] & 0xffffffff,
                 expected["source"]["bytes"])
@@ -1251,8 +1262,8 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
         require(total == observed["derived_bytes"], "derived timestamp byte total differs")
         bindings = []
         for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
-            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline)
-            saved = cache_bound_bytes(staging / ("%06d.original.pyc" % index), originals[index], deadline)
+            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline, parent=binding)
+            saved = cache_bound_bytes(staging / ("%06d.original.pyc" % index), originals[index], deadline, parent=binding)
             original, after = replace_timestamp_cache(prefix / expected["cache_path"], expected["original"], data, deadline)
             require(original == saved, "applied cache original differs from retained evidence")
             new[expected["cache_path"]] = after
