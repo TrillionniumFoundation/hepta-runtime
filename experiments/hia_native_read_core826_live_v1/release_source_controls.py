@@ -8,6 +8,7 @@ import live_read_transport as transport
 import live_read_release_gate as gate
 import live_read_release_fixtures as fixtures
 FIXTURES=None
+OPERATOR_FIXTURES=None
 class OriginalRelease(unittest.TestCase):
     def material(self):return fixtures.fixture(FIXTURES)
     def test_exact_artifact_plus_two_feature_golden_shapes(self):
@@ -23,6 +24,30 @@ class OriginalRelease(unittest.TestCase):
         material["ci_log"]=material["ci_log"].replace(b"2 tests run: 2 passed",b"2 tests run: 2 passed, 46 skipped")
         actual,_=gate.admit(material)
         self.assertEqual(actual["goldens"]["all-features"]["summary"],{"tests_run":2,"passed":2,"skipped":46})
+    def operator_sources(self):
+        return {name:(OPERATOR_FIXTURES/(name+".txt")).read_bytes()
+                for name in ("builder","release_workflow")}
+    def test_reviewed_operator_pair_keeps_original_artifact_gate(self):
+        material=fixtures.fixture(FIXTURES,source_overrides=self.operator_sources())
+        report,members=gate.admit(material)
+        self.assertTrue(report["both_feature_digest_equality_golden"])
+        self.assertFalse(report["whole_release_qualified"] or report["live_qualified"])
+        self.assertEqual(set(members),set(gate.BINARIES)|{"build.json","source-before.json"})
+        for name,raw in self.operator_sources().items():
+            self.assertEqual(report["original_materials"][name],p.pin(raw))
+        for feature in ("all-features","no-default-features"):
+            self.assertEqual(report["goldens"][feature]["summary"],
+                             {"tests_run":2,"passed":2,"skipped":0})
+    def test_rebound_mixed_or_unreviewed_operator_sources_refuse(self):
+        reviewed=self.operator_sources()
+        for name in reviewed:
+            # Rebuild the complete synthetic source tree, build and artifact
+            # around each change: refusal must not rely on a stale file pin.
+            with self.subTest(kind="mixed",name=name),self.assertRaises(p.Refusal):
+                gate.admit(fixtures.fixture(FIXTURES,source_overrides={name:reviewed[name]}))
+            changed={**reviewed,name:reviewed[name]+b"\n# unreviewed source change\n"}
+            with self.subTest(kind="unreviewed",name=name),self.assertRaises(p.Refusal):
+                gate.admit(fixtures.fixture(FIXTURES,source_overrides=changed))
     def test_filtered_or_extra_nextest_arguments_refuse(self):
         for extra in ("-E 'test(golden)'","-p selected","golden","--run-ignored all","; true"):
             material=self.material()
@@ -91,9 +116,10 @@ class OriginalRelease(unittest.TestCase):
             material=self.material();material[name]+=b"\n"
             with self.subTest(name=name),self.assertRaises(p.Refusal):gate.admit(material)
 def main():
-    global FIXTURES
+    global FIXTURES,OPERATOR_FIXTURES
     parser=argparse.ArgumentParser(allow_abbrev=False);parser.add_argument("--fixtures",required=True);parser.add_argument("--output",required=True)
-    args=parser.parse_args();FIXTURES=Path(args.fixtures)
+    parser.add_argument("--operator-fixtures",default=str(Path(__file__).absolute().parent/"release-operator-fixtures"))
+    args=parser.parse_args();FIXTURES=Path(args.fixtures);OPERATOR_FIXTURES=Path(args.operator_fixtures)
     result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     report={"schema":"hepta.native-read-release-gate-source-controls.v1","passed":result.wasSuccessful() and not result.skipped,
       "tests_run":result.testsRun,"failures":len(result.failures),"errors":len(result.errors),"skips":len(result.skipped),

@@ -14,6 +14,12 @@ SOURCE_PINS={
  "src/mcp/runtime/hia_native_read_sources_tests.rs":"c9359329677f241c4a21e4e38944abda8a65ee2015b256e89f7a9e356d589e50",
  "src/mcp/runtime/hia_release_terminal_profile_tests.rs":"23605b12f0f1b5c8ad8a435676ea38b69d29bdf7cd4c293014d062a1cb8a8068",
  "src/mcp/runtime/hia_native_read_success_contract.rs":"7fdab399b002d275ba2d2ec7431c20a3af78f26af03422f2b491e01f4ea20c78"}
+# Reviewed as complete source sets. Never mix a builder from one release
+# contract with the other workflow, even if every individual digest is known.
+OPERATOR_SOURCE_PINS={**SOURCE_PINS,
+ "scripts/hia_release_bundle.py":"5830ffe1c9518c8858f7f87f855dde32c8d44e2d340681ef58ff7e80caf302ad",
+ ".github/workflows/release.yml":"1ed1aa07ce302986517a57fefe48e512013ad10f6a7bac1f3c270f9fe8c327bb"}
+REVIEWED_SOURCE_SETS=(SOURCE_PINS,OPERATOR_SOURCE_PINS)
 def iso(value):
     p.require(type(value) is str,"original UTC timestamp required")
     parsed=datetime.datetime.fromisoformat(value.replace("Z","+00:00"))
@@ -159,9 +165,12 @@ def admit(material):
        "src/mcp/runtime/hia_native_read_sources_tests.rs":"start_test",
        "src/mcp/runtime/hia_release_terminal_profile_tests.rs":"manager_test",
        "src/mcp/runtime/hia_native_read_success_contract.rs":"success_contract"}
+    observed_source_pins={}
     for path,key in path_to_material.items():
         p.check_pin(material[key],indexed[path])
-        if path in SOURCE_PINS:p.require(p.sha(material[key])==SOURCE_PINS[path],"unreviewed release/CI source adapter")
+        if path in SOURCE_PINS:observed_source_pins[path]=p.sha(material[key])
+    p.require(any(observed_source_pins==pins for pins in REVIEWED_SOURCE_SETS),
+              "unreviewed release/CI source adapter")
     p.require(build["cargo_lock"]==p.pin(material["cargo_lock"]) and source["contract"]==p.pin(material["pair_contract"]),
               "original source lock/pair differs")
     selected=p.decode(material["pair_contract"])

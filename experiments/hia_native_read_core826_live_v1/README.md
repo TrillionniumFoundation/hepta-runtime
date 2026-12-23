@@ -30,6 +30,29 @@ skipped. It used the retained 60-second source owner and 3-second cleanup;
 ECHILD was observed and every frozen input was unchanged. The original
 source report and owner receipt are under `source-validation/`.
 
+## Reviewed release source adapters
+
+The release reader admits two complete, separately reviewed six-source sets.
+The original set and its fixtures remain unchanged. The operator-package set
+uses the exact builder and release workflow introduced by Runtime
+`3e440f07adc5e478f34724e388ff97f520409c14`, together with the unchanged original
+CI workflow and Native Read source controls. Builder and workflow identities
+must belong to the same reviewed set; individually known files cannot be mixed.
+
+The operator-package change adds the selected installer import closure and an
+extracted-package client check. It preserves the original four-member build
+artifact, build record, Rust commands and deadlines. Admission still requires
+actual same-head, same-attempt workflow results, both unfiltered feature runs,
+complete PASS inventories, and both original binary identities. It does not
+execute an installer or establish package, service or Native Read qualification.
+
+`release-operator-fixtures/` retains the two reviewed source files as inert
+text. Two additional data controls accept their complete pair and refuse
+mixed or modified pairs even after the synthetic source tree, build record and
+archive have all been rebound. These synthetic records never authorize a live
+call. The original 56-control execution above remains historical; successor
+controls and actual release execution have their own retained results.
+
 ## Actual live admission
 
 `prepare_live_plan.py` requires the actual Runtime executable, its complete

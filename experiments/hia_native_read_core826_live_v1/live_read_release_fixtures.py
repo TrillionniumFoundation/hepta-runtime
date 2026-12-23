@@ -9,13 +9,17 @@ def zip_members(members):
     with zipfile.ZipFile(buf,"w",compression=zipfile.ZIP_DEFLATED) as out:
         for name,raw in sorted(members.items()):out.writestr(name,raw)
     return buf.getvalue()
-def fixture(source_root,business_core=None):
+def fixture(source_root,business_core=None,source_overrides=None):
     root=Path(source_root)
     mapping={"builder":"scripts/hia_release_bundle.py","release_workflow":".github/workflows/release.yml",
              "ci_workflow":".github/workflows/ci.yml","start_test":"src/mcp/runtime/hia_native_read_sources_tests.rs",
              "manager_test":"src/mcp/runtime/hia_release_terminal_profile_tests.rs",
              "success_contract":"src/mcp/runtime/hia_native_read_success_contract.rs"}
     material={key:(root/(key+".txt")).read_bytes() for key in mapping}
+    if source_overrides is not None:
+        p.require(type(source_overrides) is dict and set(source_overrides)<={"builder","release_workflow"}
+          and all(type(raw) is bytes for raw in source_overrides.values()),"closed synthetic source overrides")
+        material.update(source_overrides)
     material["cargo_lock"]=b"# synthetic-only source control\n"
     core=copy.deepcopy(business_core) if business_core is not None else {
        "commit":"c"*40,"tree":capture.tree_hash([
