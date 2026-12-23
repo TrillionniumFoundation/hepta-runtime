@@ -740,6 +740,352 @@ class InterpreterRetentionControls(unittest.TestCase):
                 self.assertFalse(result["processes_started_observed_or_signalled"])
 
 
+class BusinessOriginalControls(unittest.TestCase):
+    """Real file copies of inert records; no Worker, process launch or target execution."""
+    put = RetentionControls.put
+    put_capture = ObservationRetentionControls.put_capture
+
+    def setUp(self):
+        RetentionControls.setUp(self)
+        self.business_files = []
+        for label, target in zip(("macos", "android"), route.TARGETS):
+            prefix = "targets/" + label + "/"
+            request = self.requests[label]
+            template = route.document((self.export / (prefix + "original-owner-inventory/" + label + "-owner-0.json")).read_bytes())
+            terminals, subjects, business, lane_calls = [], [], [], {lane: [] for lane in range(3)}
+            for index in range(11):
+                name = "inert_fixture_%02d" % index
+                row = {"name": name, "context": {"id": name}, "source": {"id": name},
+                    "candidate": {"id": name}, "verification_receipt_sha256": "9" * 64, "target_native_calls": 0}
+                calls = []
+                for role, directory, tool in zip(("import", "core_admission", "emit"),
+                        ("import-worker", "admission-worker", "emit-worker"), ("hia_candidate", "hia_verify", "hia_emit")):
+                    ident = label + "-" + name + "-" + role
+                    arguments = {"request_key": ident, "synthetic_not_native_qualification": True}
+                    call = {"tool": tool, "arguments": arguments, "elapsed_ns": "1",
+                            "response": {"status": "completed", "result": {"inert": name, "role": role}}}
+                    calls.append(call)
+                    lane_calls[index % 3].append(call)
+                    worker_request = {"schema": "hia-agent-worker-request-v1", "tool": tool,
+                        "arguments": arguments, "profile_sha256": "2" * 64,
+                        "catalog_sha256": request["installation"]["catalog_sha256"]}
+                    worker_request["request_sha256"] = route.digest(route.wire(worker_request)[:-1])
+                    stdin = route.wire(worker_request)
+                    worker = {"schema": "hia-agent-worker-report-v1", "tool": tool,
+                        "complete": True, "response": call["response"], **request["installation"],
+                        "profile_sha256": "2" * 64, "request_sha256": worker_request["request_sha256"]}
+                    stdout = route.wire(worker)
+                    owner = dict(template, id=ident, unit="hepta-runtime-job-" + ident,
+                        remote_job_dir=str(Path(request["private"]) / "owner-state/jobs" / ident),
+                        idempotency_key="hia-agent-" + route.digest(route.wire({"tool": tool, "key": ident})[:-1]))
+                    nonce = route.digest(ident.encode())[:32]
+                    process = {"allow_detached_fallback": False, "allow_job_network": True,
+                        "allowed_cwd_prefixes": [], "args": owner["args"], "cpu_quota_percent": 100,
+                        "cwd": owner["cwd"], "default_cwd": str(self.root),
+                        "env": {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": route.digest(route.wire(arguments)[:-1])},
+                        "executable": owner["executable"], "execution_mode": "operator", "job_dir": owner["remote_job_dir"],
+                        "job_id": ident, "launch_nonce": nonce, "memory_max_bytes": 1 << 30, "nice": 0,
+                        "platform": "linux", "stdin_path": owner["remote_job_dir"] + "/stdin.bin",
+                        "terminal_publication_protocol": 1, "timeout_seconds": 120, "unit": owner["unit"]}
+                    digest_body = {k: process[k] for k in ("args", "cpu_quota_percent", "cwd", "env", "executable",
+                                                          "memory_max_bytes", "nice", "timeout_seconds")}
+                    digest_body.update(host="loopback", stdin=stdin.decode())
+                    digest = route.digest(route.wire(digest_body)[:-1])
+                    owner.update(request_digest=digest, request_fingerprint=int(digest[:16], 16))
+                    process.update(request_digest=digest, request_fingerprint=digest)
+                    process_raw = route.wire(process)
+                    status = {"job_id": ident, "state": "succeeded", "exit_code": 0, "launch_nonce": nonce,
+                        "terminal_publication_confirmed": True, "terminal_publication_protocol": 1,
+                        "output_complete": True, "output_durable": True, "timed_out": False, "cancelled": False,
+                        "log_bytes": {"stdout": {"seen": len(stdout), "stored": len(stdout)}, "stderr": {"seen": 0, "stored": 0}},
+                        "log_synced": {"stdout": True, "stderr": True}, "log_truncated": {"stdout": False, "stderr": False},
+                        "log_errors": {"stdout": None, "stderr": None}}
+                    owner_raw = self.put(prefix + "original-owner-inventory/" + ident + ".json", owner)
+                    terminals.append({"owner_id": ident, "controller_lane": index % 3,
+                                      "owner_sha256": route.digest(owner_raw), "status": status})
+                    binding = {"owner_id": ident, "idempotency_key": owner["idempotency_key"],
+                        "request_sha256": worker_request["request_sha256"], "profile_sha256": "2" * 64,
+                        "stdin_bytes": len(stdin), "stdin_sha256": route.digest(stdin),
+                        "process_request_sha256": route.digest(process_raw), "worker_report_sha256": route.digest(stdout)}
+                    row[role] = binding
+                    captured = {"host": "loopback", "job_id": ident, "status": "COMPLETE",
+                                "limit_per_stream": 512 << 10, "read_calls": 1, "streams": {}}
+                    for stream, raw in (("stdout", stdout), ("stderr", b"")):
+                        captured["streams"][stream] = {"path": ident + "." + stream, "retained_bytes": len(raw),
+                            "sha256": route.digest(raw), "observation": {"eof": True, "next_offset": len(raw), "size": len(raw)}}
+                    directory = prefix + name + "/" + directory + "/"
+                    for leaf, raw in (("owner-record.json", owner_raw), ("binding.json", binding),
+                            ("terminal-observation.json", status), ("request.stdin.bin", stdin),
+                            ("process-request.json", process_raw), (ident + ".json", captured),
+                            (ident + ".stdout", stdout), (ident + ".stderr", b"")):
+                        self.put(directory + leaf, raw)
+                        self.business_files.append(directory + leaf)
+                call_name = prefix + name + "/original-business-calls.json"
+                self.put(call_name, calls)
+                self.business_files.append(call_name)
+                business.append(row)
+                subjects.append({"name": name, "target": target})
+            terminal_raw = self.put(prefix + "original-owner-inventory/terminals.json", terminals)
+            for lane, calls in lane_calls.items():
+                self.put(prefix + "lane-%d/capture.json" % lane,
+                    {"status": "CAPTURED", "target": target, "lane": lane, "transport": {"returncode": 0}, "calls": calls})
+            capture = route.document((self.export / (prefix + "capture.json")).read_bytes())
+            capture.update(original_business_workers=business, subjects=subjects, profile_sha256="2" * 64,
+                original_owner_inventory={"workers": 33, "original_terminals_sha256": route.digest(terminal_raw)})
+            self.put_capture(label, capture)
+
+    def run_business(self):
+        with patch.object(route.subprocess, "run", side_effect=AssertionError("no subprocess")), \
+                patch.object(route.subprocess, "check_output", side_effect=AssertionError("no subprocess")):
+            return retention.retain(self.export, self.output, self.identity, self.pair, business_originals=True)
+
+    def selection(self, role="core_admission"):
+        capture = route.document((self.export / "targets/macos/capture.json").read_bytes())
+        row = capture["original_business_workers"][0]
+        directory = {"import": "import-worker", "core_admission": "admission-worker", "emit": "emit-worker"}[role]
+        return capture, row, row[role], "targets/macos/" + row["name"] + "/" + directory + "/"
+
+    def repin(self, leaf, value, field, role="core_admission"):
+        capture, row, selected, directory = self.selection(role)
+        raw = self.put(directory + leaf, value)
+        selected[field] = route.digest(raw)
+        if leaf == "request.stdin.bin":
+            selected["stdin_bytes"] = len(raw)
+        self.put(directory + "binding.json", selected)
+        self.put_capture("macos", capture)
+        return directory + leaf
+
+    def test_actual_selected_files_are_copied_without_reconstruction_or_original_mutation(self):
+        before = {name: (self.export / name).read_bytes() for name in self.business_files}
+        result = self.run_business()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        self.assertTrue(result["business_originals_requested"])
+        self.assertTrue(result["business_originals_complete"])
+        self.assertEqual(len(before), 550)
+        self.assertEqual(sum(len(row["business_originals"]["workers"]) for row in result["targets"].values()), 66)
+        self.assertEqual(sum(name.endswith("/process-request.json") for name in before), 66)
+        self.assertEqual(sum(name.endswith("/admission-worker/request.stdin.bin") for name in before), 22)
+        for name, raw in before.items():
+            self.assertEqual((self.export / name).read_bytes(), raw)
+            self.assertEqual((self.output / name).read_bytes(), raw)
+            self.assertEqual(result["files"][name]["sha256"], route.digest(raw))
+        for key in ("producer_qualification_accepted", "target_execution_qualified", "processes_started_observed_or_signalled",
+                    "private_configs_or_supervisor_environments_read", "outer_supervisor_request_originals_retained",
+                    "original_qualification_or_cleanup_limits_changed"):
+            self.assertFalse(result[key])
+
+    def test_business_selection_never_reads_outer_environment_or_private_owner_state(self):
+        names = ("targets/macos/owner-receipt.json.request.json", "targets/android/owner-receipt.json.request.json",
+                 "private/client_key", "targets/macos/lane-0/runtime-config.json")
+        for name in names:
+            self.put(name, b"INERT_PRIVATE_SENTINEL_DO_NOT_COPY")
+        with patch.object(route, "ordinary", wraps=route.ordinary) as reader:
+            result = self.run_business()
+        self.assertEqual(result["status"], "ORIGINALS_RETAINED")
+        read_paths = {call.args[0] for call in reader.call_args_list}
+        for name in names:
+            self.assertNotIn(self.export / name, read_paths)
+            self.assertFalse((self.output / name).exists())
+        self.assertFalse(any("owner-state" in path.parts for path in read_paths))
+        self.assertNotIn(b"INERT_PRIVATE_SENTINEL_DO_NOT_COPY", (self.output / "retention.json").read_bytes())
+
+    def test_missing_process_request_or_original_core_stdin_cannot_be_filled_from_bindings(self):
+        _, _, _, directory = self.selection()
+        for index, leaf in enumerate(("process-request.json", "request.stdin.bin")):
+            with self.subTest(leaf=leaf):
+                self.output = self.root / ("missing-business-%d" % index)
+                path = self.export / directory / leaf
+                before = path.read_bytes()
+                path.unlink()
+                result = self.run_business()
+                self.assertEqual(result["status"], "INCOMPLETE")
+                self.assertFalse(result["business_originals_complete"])
+                self.assertEqual(result["files"][directory + leaf]["state"], "missing")
+                self.assertFalse((self.output / directory / leaf).exists())
+                self.put(directory + leaf, before)
+
+    def test_rebound_process_request_with_private_environment_is_never_published(self):
+        _, _, _, directory = self.selection()
+        process = route.document((self.export / directory / "process-request.json").read_bytes())
+        process["env"]["TOKEN"] = "INERT_PRIVATE_SENTINEL"
+        name = self.repin("process-request.json", process, "process_request_sha256")
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["files"][name]["state"], "unavailable")
+        self.assertFalse((self.output / name).exists())
+        self.assertNotIn(b"INERT_PRIVATE_SENTINEL", (self.output / "retention.json").read_bytes())
+
+    def test_rebound_wrong_command_cwd_nonce_or_original_budget_is_refused(self):
+        _, _, _, directory = self.selection()
+        original = route.document((self.export / directory / "process-request.json").read_bytes())
+        changes = ({"args": ["-c", "inert"]}, {"cwd": str(self.root)}, {"launch_nonce": "f" * 32},
+                   {"timeout_seconds": 121}, {"memory_max_bytes": 1073741825}, {"nice": False},
+                   {"terminal_publication_protocol": True}, {"allow_detached_fallback": True},
+                   {"stdin_path": original["stdin_path"] + ".foreign"}, {"request_digest": "f" * 64})
+        for index, change in enumerate(changes):
+            with self.subTest(change=change):
+                self.output = self.root / ("process-refusal-%d" % index)
+                name = self.repin("process-request.json", dict(original, **change), "process_request_sha256")
+                result = self.run_business()
+                self.assertEqual(result["status"], "INCOMPLETE")
+                self.assertEqual(result["files"][name]["state"], "unavailable")
+                self.assertFalse((self.output / name).exists())
+
+    def test_unknown_process_field_is_not_copied_even_with_a_matching_raw_pin(self):
+        _, _, _, directory = self.selection()
+        process = route.document((self.export / directory / "process-request.json").read_bytes())
+        process["private_metadata"] = "INERT_PRIVATE_SENTINEL"
+        name = self.repin("process-request.json", process, "process_request_sha256")
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse((self.output / name).exists())
+
+    def test_changed_stdin_and_noncanonical_wire_cannot_be_substituted(self):
+        _, _, _, directory = self.selection()
+        original = (self.export / directory / "request.stdin.bin").read_bytes()
+        variants = [original + b"\n", original.replace(b'"synthetic_not_native_qualification":true',
+                                                      b'"synthetic_not_native_qualification":false')]
+        for index, value in enumerate(variants):
+            self.output = self.root / ("stdin-refusal-%d" % index)
+            name = self.repin("request.stdin.bin", value, "stdin_sha256")
+            result = self.run_business()
+            self.assertEqual(result["status"], "INCOMPLETE")
+            self.assertFalse((self.output / name).exists())
+
+    def test_original_owner_and_terminal_copies_must_match_indexed_original_bytes(self):
+        _, _, _, directory = self.selection()
+        for index, leaf in enumerate(("owner-record.json", "terminal-observation.json", "binding.json")):
+            self.output = self.root / ("copy-refusal-%d" % index)
+            name = directory + leaf
+            original = (self.export / name).read_bytes()
+            value = route.document(original)
+            value["unbound"] = True
+            self.put(name, value)
+            result = self.run_business()
+            self.assertEqual(result["status"], "INCOMPLETE")
+            self.assertFalse((self.output / name).exists())
+            self.put(name, original)
+
+    def test_original_business_call_must_match_its_controller_lane_before_copy(self):
+        _, row, _, _ = self.selection()
+        name = "targets/macos/" + row["name"] + "/original-business-calls.json"
+        value = route.document((self.export / name).read_bytes())
+        value[0]["arguments"]["secret"] = "INERT_PRIVATE_SENTINEL"
+        self.put(name, value)
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse((self.output / name).exists())
+
+    def test_selected_stdin_symlink_and_hardlink_are_rejected(self):
+        _, _, _, directory = self.selection()
+        name = directory + "request.stdin.bin"
+        path = self.export / name
+        original = path.read_bytes()
+        for index, link in enumerate(("symlink", "hardlink")):
+            self.output = self.root / ("link-refusal-%d" % index)
+            outside = self.root / ("outside-%d.bin" % index)
+            outside.write_bytes(original)
+            path.unlink()
+            if link == "symlink":
+                path.symlink_to(outside)
+            else:
+                os.link(outside, path)
+            result = self.run_business()
+            self.assertEqual(result["status"], "INCOMPLETE")
+            self.assertFalse((self.output / name).exists())
+            path.unlink()
+            self.put(name, original)
+
+    def test_selected_fifo_is_rejected_before_a_blocking_open(self):
+        _, _, _, directory = self.selection()
+        name = directory + "process-request.json"
+        path = self.export / name
+        path.unlink()
+        os.mkfifo(path, 0o600)
+        with patch.object(retention.os, "open", wraps=os.open) as opening:
+            result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertNotIn(path, {call.args[0] for call in opening.call_args_list})
+        self.assertFalse((self.output / name).exists())
+
+    def test_selected_file_bound_rejects_without_truncating_or_copying_prefix(self):
+        _, _, _, directory = self.selection()
+        name = self.repin("request.stdin.bin", b"x" * ((512 << 10) + 1), "stdin_sha256")
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse((self.output / name).exists())
+        self.assertEqual((self.export / name).stat().st_size, (512 << 10) + 1)
+
+    def test_stream_capture_cannot_choose_an_unrelated_path(self):
+        _, _, selected, directory = self.selection()
+        name = directory + selected["owner_id"] + ".json"
+        value = route.document((self.export / name).read_bytes())
+        value["streams"]["stdout"]["path"] = "../../private"
+        self.put(name, value)
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse((self.output / name).exists())
+
+    def test_stream_eof_types_sizes_and_missing_original_stdout_fail_closed(self):
+        _, _, selected, directory = self.selection()
+        name = directory + selected["owner_id"] + ".json"
+        original = route.document((self.export / name).read_bytes())
+        changes = ({"retained_bytes": False}, {"observation": {"eof": False, "next_offset": 0, "size": 0}},
+                   {"observation": {"eof": True, "next_offset": False, "size": False}})
+        for index, change in enumerate(changes):
+            self.output = self.root / ("stream-refusal-%d" % index)
+            value = deepcopy(original)
+            value["streams"]["stderr"].update(change)
+            self.put(name, value)
+            result = self.run_business()
+            self.assertEqual(result["status"], "INCOMPLETE")
+            self.assertFalse((self.output / name).exists())
+        self.put(name, original)
+        self.output = self.root / "missing-original-stdout"
+        stdout_name = directory + selected["owner_id"] + ".stdout"
+        (self.export / stdout_name).unlink()
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertEqual(result["files"][stdout_name]["state"], "missing")
+        self.assertFalse((self.output / stdout_name).exists())
+
+    def test_incomplete_or_path_escape_fixture_index_cannot_select_more_paths(self):
+        capture, _, _, _ = self.selection()
+        variants = [dict(capture, original_business_workers=capture["original_business_workers"][:-1])]
+        changed = deepcopy(capture)
+        changed["original_business_workers"][0]["name"] = "../../private"
+        variants.append(changed)
+        for index, value in enumerate(variants):
+            self.output = self.root / ("index-refusal-%d" % index)
+            self.put_capture("macos", value)
+            result = self.run_business()
+            self.assertEqual(result["status"], "INCOMPLETE")
+            self.assertFalse(result["business_originals_complete"])
+
+    def test_duplicate_original_business_owner_cannot_cover_a_second_role(self):
+        capture, row, _, _ = self.selection()
+        row["core_admission"] = deepcopy(row["import"])
+        self.put_capture("macos", capture)
+        result = self.run_business()
+        self.assertEqual(result["status"], "INCOMPLETE")
+        self.assertFalse(result["business_originals_complete"])
+
+    def test_nonboolean_business_selection_is_refused_before_any_write(self):
+        for value in (1, "true", None):
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "explicit business-original"):
+                retention.retain(self.export, self.output, self.identity, self.pair, business_originals=value)
+            self.assertFalse(self.output.exists())
+
+    def test_workflow_selects_only_retention_and_keeps_unchanged_product_commands(self):
+        workflow = (PATH.parents[1] / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        block = workflow.split("      - name: Retain full original public captures and indexed HIA owners\n", 1)[1]
+        block = block.split("      - name: Bind the complete published bundle", 1)[0]
+        self.assertIn("--business-originals", block)
+        self.assertIn('required+=(--require-complete)', block)
+        self.assertNotIn("--business-originals", workflow.split("      - name: Retain full original public captures and indexed HIA owners\n", 1)[0])
+        self.assertIn("HEPTA_SOURCE_SHA: '78dc7aff54ffa76d677ab5e316795b448fb1d78f'", workflow)
+
+
 class WorkflowControls(unittest.TestCase):
     def test_collector_uses_the_exact_selected_producer_interpreter(self):
         workflow = (PATH.parents[1] / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
