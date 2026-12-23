@@ -57,8 +57,14 @@ fn embedded_bootstrap_pins_the_original_entry_and_bundle() {
 	let bundle = include_bytes!("../../qualification/weight_saved_output_v1/BUNDLE.json");
 	assert_eq!(entry.len(), 27485);
 	assert_eq!(bundle.len(), 1520);
-	let entry_sha = format!("{:x}", Sha256::digest(entry));
-	let bundle_sha = format!("{:x}", Sha256::digest(bundle));
+	let entry_sha: String = Sha256::digest(entry)
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect();
+	let bundle_sha: String = Sha256::digest(bundle)
+		.iter()
+		.map(|byte| format!("{byte:02x}"))
+		.collect();
 	assert_eq!(
 		entry_sha,
 		"236860d852398615c3dddd6d06b7bdb87af728b8b969be6cd11746063374ddcd"
