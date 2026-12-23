@@ -115,11 +115,77 @@ class OriginalRelease(unittest.TestCase):
         for name in ("builder","release_workflow","ci_workflow","start_test","manager_test","success_contract","cargo_lock"):
             material=self.material();material[name]+=b"\n"
             with self.subTest(name=name),self.assertRaises(p.Refusal):gate.admit(material)
+
+CURRENT_FIXTURES=None
+CURRENT_SOURCE_NAMES=("builder","release_workflow","ci_workflow","start_test","manager_test","success_contract")
+class CurrentReleaseSources(unittest.TestCase):
+    def sources(self,root):
+        return {name:(Path(root)/(name+".txt")).read_bytes() for name in CURRENT_SOURCE_NAMES}
+    def material(self,sources=None):
+        import tempfile
+        source=self.sources(CURRENT_FIXTURES) if sources is None else sources
+        self.assertEqual(set(source),set(CURRENT_SOURCE_NAMES))
+        with tempfile.TemporaryDirectory(prefix="release-source-fixture-") as temporary:
+            root=Path(temporary)
+            for name,raw in source.items():(root/(name+".txt")).write_bytes(raw)
+            return fixtures.fixture(root)
+    def test_current_complete_tuple_retains_original_admission(self):
+        material=self.material()
+        report,members=gate.admit(material)
+        self.assertTrue(report["both_feature_digest_equality_golden"])
+        self.assertFalse(report["whole_release_qualified"] or report["live_qualified"])
+        self.assertEqual(set(members),set(gate.BINARIES)|{"build.json","source-before.json"})
+        for name in CURRENT_SOURCE_NAMES:
+            self.assertEqual(report["original_materials"][name],p.pin(material[name]))
+        for feature in ("all-features","no-default-features"):
+            self.assertEqual(report["goldens"][feature]["summary"],
+                             {"tests_run":2,"passed":2,"skipped":0})
+    def test_every_known_source_mixture_requires_one_complete_review(self):
+        import itertools
+        original=self.sources(FIXTURES)
+        operator={**original,**{name:(OPERATOR_FIXTURES/(name+".txt")).read_bytes()
+                               for name in ("builder","release_workflow")}}
+        current=self.sources(CURRENT_FIXTURES)
+        profiles=(original,operator,current)
+        choices=[tuple(dict.fromkeys(profile[name] for profile in profiles))
+                 for name in CURRENT_SOURCE_NAMES]
+        self.assertEqual([len(items) for items in choices],[2,3,2,2,1,1])
+        accepted=refused=0
+        for combination in itertools.product(*choices):
+            source=dict(zip(CURRENT_SOURCE_NAMES,combination))
+            reviewed=any(source==profile for profile in profiles)
+            with self.subTest(pins={key:p.sha(raw) for key,raw in source.items()}):
+                if reviewed:
+                    report,_=gate.admit(self.material(source))
+                    self.assertFalse(report["whole_release_qualified"] or report["live_qualified"])
+                    accepted+=1
+                else:
+                    with self.assertRaises(p.Refusal):gate.admit(self.material(source))
+                    refused+=1
+        self.assertEqual((accepted,refused),(3,21))
+    def test_every_rebound_unreviewed_current_source_refuses(self):
+        current=self.sources(CURRENT_FIXTURES)
+        for name in CURRENT_SOURCE_NAMES:
+            changed={**current,name:current[name]+b"\n# unreviewed source change\n"}
+            with self.subTest(name=name),self.assertRaises(p.Refusal):
+                gate.admit(self.material(changed))
+    def test_current_sources_require_original_successful_unfiltered_evidence(self):
+        for key,field,value in (("ci_job","conclusion","failure"),
+                                ("release_job","run_attempt",2),
+                                ("ci_job","head_sha","f"*40)):
+            material=self.material()
+            row=p.decode(material[key]);row[field]=value;material[key]=p.wire(row)
+            with self.subTest(key=key,field=field),self.assertRaises(p.Refusal):gate.admit(material)
+        material=self.material()
+        material["ci_log"]=material["ci_log"].replace(b"--retries 0",b"--retries 1")
+        with self.assertRaises(p.Refusal):gate.admit(material)
+
 def main():
-    global FIXTURES,OPERATOR_FIXTURES
+    global FIXTURES,OPERATOR_FIXTURES,CURRENT_FIXTURES
     parser=argparse.ArgumentParser(allow_abbrev=False);parser.add_argument("--fixtures",required=True);parser.add_argument("--output",required=True)
     parser.add_argument("--operator-fixtures",default=str(Path(__file__).absolute().parent/"release-operator-fixtures"))
-    args=parser.parse_args();FIXTURES=Path(args.fixtures);OPERATOR_FIXTURES=Path(args.operator_fixtures)
+    parser.add_argument("--current-fixtures",default=str(Path(__file__).absolute().parent/"release-selected-fixtures"))
+    args=parser.parse_args();FIXTURES=Path(args.fixtures);OPERATOR_FIXTURES=Path(args.operator_fixtures);CURRENT_FIXTURES=Path(args.current_fixtures)
     result=unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     report={"schema":"hepta.native-read-release-gate-source-controls.v1","passed":result.wasSuccessful() and not result.skipped,
       "tests_run":result.testsRun,"failures":len(result.failures),"errors":len(result.errors),"skips":len(result.skipped),

@@ -32,7 +32,7 @@ source report and owner receipt are under `source-validation/`.
 
 ## Reviewed release source adapters
 
-The release reader admits two complete, separately reviewed six-source sets.
+The original release reader admitted two complete, separately reviewed six-source sets.
 The original set and its fixtures remain unchanged. The operator-package set
 uses the exact builder and release workflow introduced by Runtime
 `3e440f07adc5e478f34724e388ff97f520409c14`, together with the unchanged original
@@ -90,3 +90,23 @@ records the tested live qualifier and its source controls. It does not claim
 that Runtime221e completed its full Cargo/release matrix or that the live
 manager/lease workflow executed. Cross-boot recovery, keeper restart,
 deployment and whole-Worker qualification remain separately required.
+
+## Selected Runtime release sources
+
+A third complete six-source set records the reviewed release builder, exact-head
+CI workflow, release workflow, and three Native Read Rust contract files for
+the selected Core b0a7 Runtime successor. Its release source gate includes the
+43 explicit-product source controls, and the original Rust wrapper checks the
+actual 31, 45, and 67 Python control inventories with its original deadlines.
+
+`release-selected-fixtures/` holds the six exact source files as inert data.
+Four additional source controls accept the complete set, enumerate all 24
+combinations of individually known sources (three complete sets are accepted,
+21 mixtures are refused), reject all six independently changed sources after
+complete synthetic rebinding, and retain the original CI success and feature
+requirements. The original two source sets and 13 release tests are retained.
+
+This update changes release-source admission. The explicit business, helper,
+and native-seed domains above keep their original identities. Current-pair
+business staging requires its own input author and actual native qualification;
+release-source fixture controls supply no runtime or lease authority.

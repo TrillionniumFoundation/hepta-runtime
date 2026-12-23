@@ -19,7 +19,13 @@ SOURCE_PINS={
 OPERATOR_SOURCE_PINS={**SOURCE_PINS,
  "scripts/hia_release_bundle.py":"5830ffe1c9518c8858f7f87f855dde32c8d44e2d340681ef58ff7e80caf302ad",
  ".github/workflows/release.yml":"1ed1aa07ce302986517a57fefe48e512013ad10f6a7bac1f3c270f9fe8c327bb"}
-REVIEWED_SOURCE_SETS=(SOURCE_PINS,OPERATOR_SOURCE_PINS)
+SELECTED_SOURCE_PINS={'.github/workflows/ci.yml': 'ae68957047cfabd0fee82e958ae129b0efc4ac9c2facf831feb2f034a6fde6ad',
+ '.github/workflows/release.yml': 'fac3224d8956fafffc040138f4e47ac3e14e5193231f0e6134b598859631a26f',
+ 'scripts/hia_release_bundle.py': '5830ffe1c9518c8858f7f87f855dde32c8d44e2d340681ef58ff7e80caf302ad',
+ 'src/mcp/runtime/hia_native_read_sources_tests.rs': '49e24ad330dd8c6ebade6e3b32b1edf343c6de82cca6ec375780001ce9434c25',
+ 'src/mcp/runtime/hia_native_read_success_contract.rs': '7fdab399b002d275ba2d2ec7431c20a3af78f26af03422f2b491e01f4ea20c78',
+ 'src/mcp/runtime/hia_release_terminal_profile_tests.rs': '23605b12f0f1b5c8ad8a435676ea38b69d29bdf7cd4c293014d062a1cb8a8068'}
+REVIEWED_SOURCE_SETS=(SOURCE_PINS,OPERATOR_SOURCE_PINS,SELECTED_SOURCE_PINS)
 def iso(value):
     p.require(type(value) is str,"original UTC timestamp required")
     parsed=datetime.datetime.fromisoformat(value.replace("Z","+00:00"))
