@@ -473,6 +473,253 @@ print(json.dumps({"value": module.VALUE, "debug": module.DEBUG, "doc": module.__
     def test_positive_float_rounding_edge_matches_actual_interpreter_timestamp(self):
         self.check_timestamp_edge(1_700_000_000_999_999_999)
 
+    def executable_cache_fixture(self):
+        copied = self.copied
+        def copy_observed_modes():
+            for path in self.source.rglob("*.pyc"):
+                path.chmod(0o777)
+            return copied()
+        with mock.patch.object(self, "copied", side_effect=copy_observed_modes):
+            self.fixture()
+        self.assertTrue(all(stat.S_IMODE(path.stat().st_mode) == 0o555 for path in self.caches))
+
+    def test_original_plan_still_rejects_executable_cache_before_derivation(self):
+        self.executable_cache_fixture()
+        before = self.unchanged_caches()
+        with self.assertRaisesRegex(ValueError, "mapped bytecode cache must not be executable"):
+            prepare.timestamp_cache_plan(self.destination, self.old, self.new, prepare.Deadline())
+        self.assertEqual(before, self.unchanged_caches())
+
+    def test_permission_derivation_retains_all_originals_before_any_mode_or_child(self):
+        self.executable_cache_fixture()
+        before_source = prepare.inventory(self.source, prepare.Deadline())
+        originals = {path.relative_to(self.destination).as_posix(): path.read_bytes() for path in self.caches}
+        before_private = copy.deepcopy(self.new)
+        output = self.output()
+        actual_restrict = prepare.restrict_cache_mode
+        changed = []
+        def restrict(path, before, deadline):
+            request = json.loads((output / "timestamp-cache-mode-request.json").read_bytes())
+            retained = json.loads((output / "timestamp-cache-mode-originals.json").read_bytes())
+            self.assertEqual(len(request["files"]), 3)
+            self.assertEqual(len(retained["files"]), 3)
+            self.assertEqual(retained["request_sha256"], hashlib.sha256(
+                (output / "timestamp-cache-mode-request.json").read_bytes()).hexdigest())
+            for entry, saved in zip(request["files"], retained["files"]):
+                name = entry["cache_path"]
+                self.assertEqual(entry["cache_original"], self.old[name])
+                self.assertEqual(entry["cache_private"], before_private[name])
+                self.assertEqual((output / "timestamp-cache-mode-files" / saved["output_name"]).read_bytes(), originals[name])
+            result = actual_restrict(path, before, deadline)
+            changed.append(path)
+            return result
+        def child(command, **kwargs):
+            self.assertEqual(len(changed), 3)
+            self.assertTrue(all(stat.S_IMODE(path.stat().st_mode) == 0o444 for path in self.caches))
+            return self.simulate_compiler(command, **kwargs)
+        with mock.patch.object(prepare, "restrict_cache_mode", side_effect=restrict):
+            receipt, _ = self.derive(action=child, output=output)
+        self.assertEqual(receipt["mode_derivation"]["status"], "RESTRICTED_TO_NONEXECUTABLE_DATA")
+        self.assertFalse(receipt["mode_derivation"]["source_prefix_modified"])
+        self.assertFalse(receipt["mode_derivation"]["cache_bytes_modified"])
+        for entry in receipt["mode_derivation"]["files"]:
+            self.assertEqual(entry["before"]["sha256"], entry["after"]["sha256"])
+            self.assertEqual(stat.S_IMODE(entry["before"]["identity"]["st_mode"]), 0o555)
+            self.assertEqual(stat.S_IMODE(entry["after"]["identity"]["st_mode"]), 0o444)
+        for entry in receipt["files"]:
+            expected = self.root / ("mode-expected-" + str(entry["optimization"]) + ".pyc")
+            py_compile.compile(str(self.subject), cfile=str(expected), dfile=str(self.subject),
+                doraise=True, optimize=entry["optimization"],
+                invalidation_mode=py_compile.PycInvalidationMode.TIMESTAMP)
+            self.assertEqual((self.destination / entry["cache_path"]).read_bytes(), expected.read_bytes())
+        self.assertEqual(before_source, prepare.inventory(self.source, prepare.Deadline()))
+        self.assertEqual(self.new, prepare.inventory(self.destination, prepare.Deadline(), protected=True))
+        self.assertEqual({name for name in before_private if before_private[name] != self.new[name]}, set(originals))
+
+    def test_mode_original_retention_failure_changes_no_permissions(self):
+        self.executable_cache_fixture()
+        before = self.unchanged_caches()
+        output = self.output()
+        actual = prepare.retain_original_cache
+        count = 0
+        def fail_second(path, raw, deadline):
+            nonlocal count
+            count += 1
+            if count == 2:
+                raise OSError("MODE_ORIGINAL_STORAGE_REFUSED")
+            return actual(path, raw, deadline)
+        with mock.patch.object(prepare, "retain_original_cache", side_effect=fail_second), \
+                mock.patch.object(prepare, "restrict_cache_mode") as chmod, \
+                mock.patch.object(prepare.subprocess, "run") as child:
+            with self.assertRaisesRegex(OSError, "MODE_ORIGINAL_STORAGE_REFUSED"):
+                self.derive(output=output)
+            chmod.assert_not_called()
+            child.assert_not_called()
+        self.assertEqual(before, self.unchanged_caches())
+        self.assertEqual(json.loads((output / "timestamp-cache-mode-derivation.json").read_bytes())["status"], "HOLD")
+
+    def test_later_mode_failure_keeps_all_bodies_and_outer_preparation_hold(self):
+        self.executable_cache_fixture()
+        before_source = prepare.inventory(self.source, prepare.Deadline())
+        originals = {path.name: path.read_bytes() for path in self.caches}
+        output = self.root / "partial-mode-preparation"
+        actual_resolve, actual_derive, actual_restrict = Path.resolve, prepare.derive_timestamp_caches, prepare.restrict_cache_mode
+        changed = []
+        def source_executable(path, *args, **kwargs):
+            if path == Path("/proc/self/exe"):
+                return self.source / "bin/python3.14"
+            return actual_resolve(path, *args, **kwargs)
+        def derive(selected, prefix, old, new, target, deadline):
+            self.selected, self.destination, self.old, self.new = selected, prefix, old, new
+            return actual_derive(selected, prefix, old, new, target, deadline)
+        def fail_second(path, before, deadline):
+            retained = sorted((output / "timestamp-cache-mode-files").glob("*.original.pyc"))
+            self.assertEqual(len(retained), 3)
+            self.assertEqual({item.read_bytes() for item in retained}, set(originals.values()))
+            if changed:
+                raise ValueError("SECOND_CACHE_MODE_REFUSED")
+            result = actual_restrict(path, before, deadline)
+            changed.append(path)
+            return result
+        with mock.patch.object(prepare.sys, "prefix", str(self.source)), \
+                mock.patch.object(prepare.sys, "base_prefix", str(self.source)), \
+                mock.patch.object(prepare.sys, "flags", isolated=1), \
+                mock.patch.object(prepare.sys, "dont_write_bytecode", True), \
+                mock.patch.object(Path, "resolve", source_executable), \
+                mock.patch.object(prepare, "probe", return_value={"shared_libpython": 0}), \
+                mock.patch.object(prepare, "compare_probes"), \
+                mock.patch.object(prepare, "derive_timestamp_caches", side_effect=derive), \
+                mock.patch.object(prepare, "restrict_cache_mode", side_effect=fail_second), \
+                mock.patch.object(prepare.subprocess, "run") as child:
+            with self.assertRaisesRegex(ValueError, "SECOND_CACHE_MODE_REFUSED"):
+                prepare.prepare(output, derive_timestamp_pyc=True)
+            child.assert_not_called()
+        self.assertEqual(len(changed), 1)
+        self.assertEqual(json.loads((output / "preparation.json").read_bytes())["status"], "HOLD")
+        partial = json.loads((output / "timestamp-cache-mode-derivation.json").read_bytes())
+        self.assertEqual(partial["status"], "HOLD")
+        self.assertEqual(len(partial["files"]), 1)
+        self.assertEqual(len(partial["originals"]), 3)
+        self.assertFalse((output / "timestamp-cache-derivation.json").exists())
+        self.assertEqual(before_source, prepare.inventory(self.source, prepare.Deadline()))
+        for path in (output / "prefix/lib/python3.14/__pycache__").glob("*.pyc"):
+            self.assertEqual(path.read_bytes(), originals[path.name])
+            self.assertEqual(stat.S_IMODE(path.stat().st_mode), 0o444 if path in changed else 0o555)
+
+    def test_mode_unknown_after_fchmod_is_not_promoted_or_restored_to_executable(self):
+        self.executable_cache_fixture()
+        output = self.output()
+        actual = os.fchmod
+        changed = []
+        def unknown(fd, mode):
+            observed = os.fstat(fd)
+            if mode == 0o444 and stat.S_IMODE(observed.st_mode) == 0o555:
+                actual(fd, mode)
+                changed.append((observed.st_dev, observed.st_ino))
+                raise OSError("MODE_OUTCOME_UNKNOWN")
+            return actual(fd, mode)
+        with mock.patch.object(prepare.os, "fchmod", side_effect=unknown), \
+                mock.patch.object(prepare.subprocess, "run") as child:
+            with self.assertRaisesRegex(OSError, "MODE_OUTCOME_UNKNOWN"):
+                self.derive(output=output)
+            child.assert_not_called()
+        self.assertEqual(len(changed), 1)
+        partial = json.loads((output / "timestamp-cache-mode-derivation.json").read_bytes())
+        self.assertEqual(partial["status"], "HOLD")
+        self.assertEqual(partial["files"], [])
+        self.assertEqual(len(partial["originals"]), 3)
+        self.assertEqual(sorted(stat.S_IMODE(path.stat().st_mode) for path in self.caches), [0o444, 0o555, 0o555])
+
+    def test_mode_restriction_rejects_replaced_inode_before_chmod(self):
+        self.executable_cache_fixture()
+        path = self.caches[0]
+        before = self.new[path.relative_to(self.destination).as_posix()]
+        raw = path.read_bytes()
+        path.parent.chmod(0o700)
+        replacement = path.parent / "replacement.pyc"
+        replacement.write_bytes(raw)
+        replacement.chmod(0o555)
+        replacement.replace(path)
+        path.parent.chmod(0o500)
+        observed = prepare.identity(path.stat())
+        with mock.patch.object(prepare.os, "fchmod") as chmod:
+            with self.assertRaisesRegex(ValueError, "cache input changed before open"):
+                prepare.restrict_cache_mode(path, before, prepare.Deadline())
+            chmod.assert_not_called()
+        self.assertEqual(observed, prepare.identity(path.stat()))
+
+    def test_mode_plan_refuses_unknown_header_or_changed_source_before_any_change(self):
+        self.executable_cache_fixture()
+        output = self.output()
+        before = self.unchanged_caches()
+        same_root = copy.deepcopy(self.old)
+        same_root[""] = copy.deepcopy(self.new[""])
+        with mock.patch.object(prepare, "restrict_cache_mode") as chmod:
+            with self.assertRaisesRegex(ValueError, "distinct protected task copy"):
+                prepare.restrict_timestamp_cache_modes(self.destination, same_root, self.new, output, prepare.Deadline())
+            chmod.assert_not_called()
+        for field, value in (("sha256", "0" * 64), ("bytes", 999)):
+            changed = copy.deepcopy(self.old)
+            name = self.subject.relative_to(self.destination).as_posix()
+            changed[name][field] = value
+            with self.subTest(field=field), mock.patch.object(prepare, "restrict_cache_mode") as chmod:
+                with self.assertRaisesRegex(ValueError, "differs from its original copy"):
+                    prepare.restrict_timestamp_cache_modes(self.destination, changed, self.new, output, prepare.Deadline())
+                chmod.assert_not_called()
+        actual = prepare.cache_bound_bytes
+        def bad_header(path, row, deadline, **kwargs):
+            raw = actual(path, row, deadline, **kwargs)
+            return b"NONE" + raw[4:] if path.suffix == ".pyc" else raw
+        with mock.patch.object(prepare, "cache_bound_bytes", side_effect=bad_header), \
+                mock.patch.object(prepare, "restrict_cache_mode") as chmod:
+            with self.assertRaisesRegex(ValueError, "requires current timestamp bytecode"):
+                prepare.restrict_timestamp_cache_modes(self.destination, self.old, self.new, output, prepare.Deadline())
+            chmod.assert_not_called()
+        self.assertEqual(before, self.unchanged_caches())
+
+    def test_mode_bounds_and_shared_deadline_precede_changes(self):
+        self.executable_cache_fixture()
+        output = self.output()
+        before = self.unchanged_caches()
+        for field, value, message in (("CACHE_ENTRY_LIMIT", 2, "mode entry bound"),
+                                      ("CACHE_TOTAL_LIMIT", 1, "mode input byte bound")):
+            with self.subTest(field=field), mock.patch.object(prepare, field, value), \
+                    mock.patch.object(prepare, "restrict_cache_mode") as chmod:
+                with self.assertRaisesRegex(ValueError, message):
+                    prepare.restrict_timestamp_cache_modes(self.destination, self.old, self.new, output, prepare.Deadline())
+                chmod.assert_not_called()
+        expired = prepare.Deadline()
+        expired.started -= 121
+        with mock.patch.object(prepare, "restrict_cache_mode") as chmod:
+            with self.assertRaises(TimeoutError):
+                prepare.restrict_timestamp_cache_modes(self.destination, self.old, self.new, output, expired)
+            chmod.assert_not_called()
+        self.assertEqual(before, self.unchanged_caches())
+        self.assertEqual(prepare.BUDGET_SECONDS, 120)
+
+    def test_executable_hash_caches_are_refused_without_mode_or_body_changes(self):
+        copied = self.copied
+        def copy_hash_caches():
+            source = self.source / "lib/python3.14/derived_subject.py"
+            for level in (0, 1, 2):
+                path = Path(py_compile.compile(str(source), doraise=True, optimize=level,
+                    invalidation_mode=py_compile.PycInvalidationMode.CHECKED_HASH))
+                path.chmod(0o777)
+            return copied()
+        with mock.patch.object(self, "copied", side_effect=copy_hash_caches):
+            self.fixture()
+        before_source = prepare.inventory(self.source, prepare.Deadline())
+        before = self.unchanged_caches()
+        self.assertTrue(all(struct.unpack("<I", raw[4:8])[0] == 3 for raw, _ in before))
+        with mock.patch.object(prepare, "restrict_cache_mode") as chmod, \
+                mock.patch.object(prepare.subprocess, "run") as child:
+            with self.assertRaisesRegex(ValueError, "requires current timestamp bytecode"):
+                self.derive()
+            chmod.assert_not_called()
+            child.assert_not_called()
+        self.assertEqual(before_source, prepare.inventory(self.source, prepare.Deadline()))
+        self.assertEqual(before, self.unchanged_caches())
+
 
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))

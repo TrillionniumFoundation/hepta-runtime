@@ -7,9 +7,11 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from check_hia_source_pair import ROOT, PAIR, read_pair, validate_worker_identity
+from check_hia_source_pair import (ROOT, PAIR, RELEASE, check_pair, read_pair,
+                                   read_release_selection, validate_worker_identity)
 
 
 class SourcePairControls(unittest.TestCase):
@@ -66,6 +68,88 @@ class SourcePairControls(unittest.TestCase):
             validate_worker_identity('{"worker_sha256":"a","worker_sha256":"b"}', self.pair)
         with self.assertRaisesRegex(ValueError, "non-JSON"):
             validate_worker_identity('{"worker_sha256":NaN}', self.pair)
+
+    def release_fixture(self, *, source=None, tree=None, suffix=""):
+        runtime = Path(self.temporary.name)
+        selected = read_release_selection(ROOT / RELEASE)
+        pair_path, release_path = runtime / PAIR, runtime / RELEASE
+        pair_path.parent.mkdir(parents=True, exist_ok=True)
+        release_path.parent.mkdir(parents=True, exist_ok=True)
+        pair_path.write_text(json.dumps(self.pair))
+        release_path.write_text("HEPTA_SOURCE = " + repr(source or selected["commit"])
+                                + "\nHEPTA_TREE = " + repr(tree or selected["tree"])
+                                + "\n" + suffix)
+        return runtime, release_path
+
+    def test_current_release_source_selection_is_bound_to_manifest(self):
+        selected = read_release_selection(ROOT / RELEASE)
+        self.assertEqual(selected["commit"], self.pair["hepta_source_sha"])
+        self.assertEqual(set(selected), {"commit", "tree"})
+        self.assertRegex(selected["tree"], r"^[0-9a-f]{40}$")
+
+    def test_release_pin_read_never_imports_or_executes_packager(self):
+        _, path = self.release_fixture(suffix="raise SystemExit('must not execute')\n")
+        self.assertEqual(read_release_selection(path), read_release_selection(ROOT / RELEASE))
+
+    def test_missing_nonliteral_or_duplicate_release_pins_are_refused(self):
+        _, path = self.release_fixture()
+        valid = path.read_text()
+        cases = (
+            "HEPTA_SOURCE = " + repr(self.pair["hepta_source_sha"]) + "\n",
+            valid + "HEPTA_TREE = '" + "0" * 40 + "'\n",
+            valid.replace("HEPTA_TREE = ", "OTHER = HEPTA_TREE = "),
+            valid.replace("HEPTA_TREE = ", "HEPTA_TREE: str = "),
+            valid.replace("HEPTA_TREE = ", "HEPTA_TREE = str(" ).rstrip() + ")\n",
+            "HEPTA_SOURCE = '" + "A" * 40 + "'\nHEPTA_TREE = '" + "0" * 40 + "'\n",
+            "HEPTA_SOURCE = 123\nHEPTA_TREE = '" + "0" * 40 + "'\n",
+            "HEPTA_SOURCE = (\n",
+        )
+        for source in cases:
+            with self.subTest(source=source):
+                path.write_text(source)
+                with self.assertRaises(ValueError):
+                    read_release_selection(path)
+
+    def test_release_pin_store_and_string_bindings_are_refused(self):
+        suffixes = (
+            "if False:\n    HEPTA_TREE = 'shadow'\n",
+            "HEPTA_TREE += 'shadow'\n", "del HEPTA_SOURCE\n",
+            "import os as HEPTA_TREE\n", "from os import HEPTA_SOURCE\n",
+            "from os import *\n", "def HEPTA_TREE():\n    pass\n",
+            "async def HEPTA_TREE():\n    pass\n", "class HEPTA_SOURCE:\n    pass\n",
+            "def other(HEPTA_TREE):\n    pass\n",
+            "try:\n    pass\nexcept ValueError as HEPTA_SOURCE:\n    pass\n",
+            "match {}:\n    case {**HEPTA_TREE}:\n        pass\n",
+            "match []:\n    case [*HEPTA_TREE]:\n        pass\n",
+            "match None:\n    case HEPTA_SOURCE:\n        pass\n",
+        )
+        for suffix in suffixes:
+            with self.subTest(suffix=suffix):
+                _, path = self.release_fixture(suffix=suffix)
+                with self.assertRaisesRegex(ValueError, "shadowed or nonliteral"):
+                    read_release_selection(path)
+
+    def test_release_commit_mismatch_refuses_before_source_or_worker_observation(self):
+        runtime, _ = self.release_fixture(source="0" * 40)
+        with patch("check_hia_source_pair.synchronize") as synchronize_call, \
+                patch("check_hia_source_pair.subprocess.run") as worker:
+            with self.assertRaisesRegex(ValueError, "release source commit differs"):
+                check_pair(runtime / "Hepta", runtime_root=runtime, observe_default_worker=True)
+            synchronize_call.assert_not_called()
+            worker.assert_not_called()
+
+    def test_release_tree_is_checked_before_default_worker_observation(self):
+        runtime, _ = self.release_fixture(tree="0" * 40)
+        hepta = runtime / "Hepta"
+        with patch("check_hia_source_pair.synchronize", side_effect=ValueError(
+                "pinned Hepta release tree differs from the complete selected Git source")) as synchronize_call, \
+                patch("check_hia_source_pair.subprocess.run") as worker:
+            with self.assertRaisesRegex(ValueError, "release tree differs"):
+                check_pair(hepta, runtime_root=runtime, observe_default_worker=True)
+            synchronize_call.assert_called_once_with(
+                runtime.resolve(), hepta_root=hepta.resolve(),
+                expected_hepta_sha=self.pair["hepta_source_sha"], expected_hepta_tree="0" * 40)
+            worker.assert_not_called()
 
 
 if __name__ == "__main__":

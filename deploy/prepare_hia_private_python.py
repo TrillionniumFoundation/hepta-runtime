@@ -691,6 +691,7 @@ CACHE_TOTAL_LIMIT = 512 << 20
 CACHE_ENTRY_LIMIT = 20_000
 CACHE_REQUEST_LIMIT = 16 << 20
 CACHE_SCHEMA = "hepta.runtime.private-python-timestamp-pyc-derivation.v1"
+CACHE_MODE_SCHEMA = "hepta.runtime.private-python-cache-mode-derivation.v1"
 
 
 def cache_bound_bytes(path, row, deadline, *, with_timestamp=False):
@@ -732,6 +733,23 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False):
         parent.close()
 
 
+def mapped_cache_source(name, tag):
+    """Resolve only the same interpreter's ordinary PEP 3147 cache names."""
+    path = Path(name)
+    require(not path.is_absolute() and str(path) == name
+            and all(part not in ("", ".", "..") for part in path.parts),
+            "cache member is not an ordinary relative path")
+    if path.parent.name == "__pycache__":
+        for optimization, suffix in ((0, "." + tag + ".pyc"),
+                                     (1, "." + tag + ".opt-1.pyc"),
+                                     (2, "." + tag + ".opt-2.pyc")):
+            if path.name.endswith(suffix) and len(path.name) > len(suffix):
+                stem = path.name[:-len(suffix)]
+                ordinary_name(stem)
+                return str(path.parent.parent / (stem + ".py")), optimization
+    return None, None
+
+
 def timestamp_cache_plan(prefix, old, new, deadline):
     """Select only existing stale PEP 3147 timestamp caches for this interpreter.
 
@@ -745,22 +763,12 @@ def timestamp_cache_plan(prefix, old, new, deadline):
         if not name.endswith(".pyc"):
             continue
         deadline.remaining()
-        path, source_name, optimization = Path(name), None, None
-        if path.parent.name == "__pycache__":
-            for candidate, suffix in ((0, "." + tag + ".pyc"),
-                                      (1, "." + tag + ".opt-1.pyc"),
-                                      (2, "." + tag + ".opt-2.pyc")):
-                if path.name.endswith(suffix) and len(path.name) > len(suffix):
-                    stem = path.name[:-len(suffix)]
-                    ordinary_name(stem)
-                    source_name = str(path.parent.parent / (stem + ".py"))
-                    optimization = candidate
-                    break
+        source_name, optimization = mapped_cache_source(name, tag)
         if source_name is None or row["kind"] != "file" or new.get(source_name, {}).get("kind") != "file":
             retained.append({"cache_path": name, "reason": "not-a-mapped-regular-current-tag-cache"})
             continue
         require(stat.S_IMODE(row["identity"]["st_mode"]) == 0o444,
-                "mapped bytecode cache must not be executable")
+                "mapped bytecode cache must not be executable: " + name)
         raw = cache_bound_bytes(prefix / name, row, deadline)
         require(len(raw) >= 16, "mapped cache lacks a complete bytecode header")
         magic, flags, seconds, size = struct.unpack("<4sIII", raw[:16])
@@ -1024,8 +1032,154 @@ def retain_original_cache(path, raw, deadline):
         parent.close()
 
 
+def restrict_cache_mode(path, before, deadline):
+    """Remove execute bits from one bound private inode; never grant a mode."""
+    require(stat.S_IMODE(before["identity"]["st_mode"]) == 0o555,
+            "cache mode derivation requires the original protected executable copy")
+    original = cache_bound_bytes(path, before, deadline)
+    parent = DirectoryBinding(path.parent)
+    fd = None
+    try:
+        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                     dir_fd=parent.fd)
+        require(identity(os.fstat(fd)) == before["identity"]
+                == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                "private cache changed before mode restriction")
+        deadline.remaining()
+        os.fchmod(fd, 0o444)
+        os.fsync(fd)
+        after = identity(os.fstat(fd))
+        require(stat.S_IMODE(after["st_mode"]) == 0o444
+                and all(after[key] == before["identity"][key] for key in FIELDS
+                        if key not in {"st_mode", "st_ctime_ns"})
+                and after == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                "private cache changed beyond execute-bit removal")
+        row = {**before, "identity": after}
+        require(cache_bound_bytes(path, row, deadline) == original,
+                "cache bytes changed during mode restriction")
+        parent.check()
+        deadline.remaining()
+        return row
+    finally:
+        # Do not restore execute permission on a partial or interrupted failure.
+        if fd is not None:
+            os.close(fd)
+        parent.close()
+
+
+def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
+    """Retain every old body/identity before narrowing mapped cache permissions.
+
+    The ordinary copy and non-executable cache guard remain unchanged. This
+    opt-in step only handles a task copy of an observed executable timestamp
+    cache; source/native-library bytes and modes are never written.
+    """
+    import importlib.util
+    tag, files, total = sys.implementation.cache_tag, [], 0
+    require(type(tag) is str and tag and tag.isascii(), "Python cache tag is unsupported")
+    require(prefix.is_absolute() and prefix.resolve(strict=True) == prefix
+            and prefix != output and not output.is_relative_to(prefix)
+            and old.get("", {}).get("kind") == new.get("", {}).get("kind") == "directory"
+            and new[""]["identity"] == identity(prefix.stat(follow_symlinks=False))
+            and stat.S_IMODE(new[""]["identity"]["st_mode"]) == 0o500
+            and (old[""]["identity"]["st_dev"], old[""]["identity"]["st_ino"])
+                != (new[""]["identity"]["st_dev"], new[""]["identity"]["st_ino"]),
+            "cache mode restriction requires a distinct protected task copy")
+    for name, row in sorted(new.items()):
+        if not name.endswith(".pyc") or row["kind"] != "file":
+            continue
+        source_name, optimization = mapped_cache_source(name, tag)
+        if (source_name is None or new.get(source_name, {}).get("kind") != "file"
+                or stat.S_IMODE(row["identity"]["st_mode"]) != 0o555):
+            continue
+        source = new[source_name]
+        for selected, copied in ((name, row), (source_name, source)):
+            original = old.get(selected, {})
+            require(original.get("kind") == "file"
+                    and (original["bytes"], original["sha256"], original["identity"]["st_mtime_ns"])
+                    == (copied["bytes"], copied["sha256"], copied["identity"]["st_mtime_ns"]),
+                    "cache mode input differs from its original copy: " + selected)
+        require(old[name]["identity"]["st_mode"] & 0o111,
+                "cache execute bits were not present in the original source observation: " + name)
+        raw = cache_bound_bytes(prefix / name, row, deadline)
+        cache_bound_bytes(prefix / source_name, source, deadline)
+        require(len(raw) >= 16 and raw[:4] == importlib.util.MAGIC_NUMBER
+                and struct.unpack("<I", raw[4:8])[0] == 0,
+                "cache permission derivation requires current timestamp bytecode: " + name)
+        require(len(files) < CACHE_ENTRY_LIMIT, "timestamp cache mode entry bound exceeded")
+        total += row["bytes"] + source["bytes"]
+        require(total <= CACHE_TOTAL_LIMIT, "timestamp cache mode input byte bound exceeded")
+        files.append({"cache_path": name, "source_path": source_name, "optimization": optimization,
+            "source_original": old[source_name], "source_private": source,
+            "cache_original": old[name], "cache_private": row, "original_header_hex": raw[:16].hex()})
+    if not files:
+        return None
+    request = {"schema": CACHE_MODE_SCHEMA, "cache_tag": tag,
+        "private_prefix": str(prefix), "original_prefix_identity": old[""], "private_prefix_identity": new[""],
+        "magic_hex": importlib.util.MAGIC_NUMBER.hex(), "files": files,
+        "input_bytes_with_repeated_sources": total, "before_mode": "0555", "after_mode": "0444"}
+    raw_request = canonical(request) + b"\n"
+    require(len(raw_request) <= CACHE_REQUEST_LIMIT, "timestamp cache mode request bound exceeded")
+    owner = DirectoryBinding(output)
+    staging = output / "timestamp-cache-mode-files"
+    binding, prefix_owner, failure = None, None, None
+    report = {"schema": CACHE_MODE_SCHEMA, "status": "HOLD",
+        "request_sha256": hashlib.sha256(raw_request).hexdigest(), "originals": [], "files": [],
+        "source_prefix_modified": False, "cache_bytes_modified": False,
+        "installed_MCP_verified": False, "preparation_budget_seconds": BUDGET_SECONDS}
+    try:
+        prefix_owner = DirectoryBinding(prefix)
+        require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
+        write_new(output / "timestamp-cache-mode-request.json", raw_request)
+        binding = DirectoryBinding(staging, fd=owner.mkdir(staging.name))
+        for index, entry in enumerate(files):
+            body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
+            saved = retain_original_cache(staging / ("%06d.original.pyc" % index), body, deadline)
+            report["originals"].append({"cache_path": entry["cache_path"],
+                "output_name": "%06d.original.pyc" % index, "retained": saved})
+        write_new(output / "timestamp-cache-mode-originals.json", canonical({
+            "schema": CACHE_MODE_SCHEMA, "request_sha256": report["request_sha256"],
+            "files": report["originals"]}) + b"\n")
+        # No mode change can precede complete retained body/metadata readback.
+        for entry, retained in zip(files, report["originals"]):
+            require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
+            body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
+            require(cache_bound_bytes(staging / retained["output_name"], retained["retained"], deadline) == body,
+                    "mode derivation original evidence changed")
+            cache_bound_bytes(prefix / entry["source_path"], entry["source_private"], deadline)
+            after = restrict_cache_mode(prefix / entry["cache_path"], entry["cache_private"], deadline)
+            new[entry["cache_path"]] = after
+            report["files"].append({"cache_path": entry["cache_path"],
+                "before": entry["cache_private"], "after": after})
+        binding.check()
+        owner.check()
+        require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
+        deadline.remaining()
+        report["status"] = "RESTRICTED_TO_NONEXECUTABLE_DATA"
+        return report
+    except BaseException as exc:
+        failure = exc
+        report["error"] = {"type": type(exc).__name__, "message": str(exc)}
+        raise
+    finally:
+        try:
+            write_new(output / "timestamp-cache-mode-derivation.json", canonical(report) + b"\n")
+            owner.check()
+        except BaseException as exc:
+            if failure is None:
+                raise
+            failure.add_note("Cache mode evidence retention failed: " + type(exc).__name__)
+        finally:
+            if binding is not None:
+                binding.close()
+            if prefix_owner is not None:
+                prefix_owner.close()
+            owner.close()
+
+
 def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
     """Recompile an exact stale-cache whitelist using the bound private Python."""
+    mode_derivation = restrict_timestamp_cache_modes(prefix, old, new, output, deadline)
     plan = timestamp_cache_plan(prefix, old, new, deadline)
     owner = DirectoryBinding(output)
     staging = output / "timestamp-cache-files"
@@ -1115,6 +1269,8 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
             "files": bindings, "retained": plan["retained"], "derived_bytes": total,
             "source_prefix_modified": False, "compiler_executed_generated_code": False,
             "installed_MCP_verified": False, "preparation_budget_seconds": BUDGET_SECONDS}
+        if mode_derivation is not None:
+            receipt["mode_derivation"] = mode_derivation
         write_new(output / "timestamp-cache-derivation.json", canonical(receipt) + b"\n")
         return receipt
     finally:
