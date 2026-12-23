@@ -42,10 +42,17 @@ def successful_job(job,run,name,path,commit,seconds,steps):
       and type(job.get("id")) is int and job["id"]>0,"original exact job did not succeed")
     elapsed=iso(job["completed_at"])-iso(job["started_at"])
     p.require(0<=elapsed<=seconds,"original workflow job exceeded its budget")
-    actual=job.get("steps");p.require(type(actual) is list and len({s["name"] for s in actual})==len(actual),"closed original steps")
-    indexed={s["name"]:s for s in actual}
+    actual=job.get("steps")
+    p.require(type(actual) is list and actual and all(type(row) is dict
+      and type(row.get("name")) is str and bool(row["name"])
+      and type(row.get("number")) is int and row["number"]>0 for row in actual),
+      "closed original numbered steps")
+    numbers=[row["number"] for row in actual]
+    p.require(numbers==sorted(set(numbers)),"original step number duplicated or unordered")
     for step in steps:
-        row=indexed.get(step)
+        selected=[row for row in actual if row["name"]==step]
+        p.require(len(selected)==1,"required original workflow step missing/duplicated: "+step)
+        row=selected[0]
         p.require(type(row) is dict and row.get("status")=="completed" and row.get("conclusion")=="success"
           and iso(job["started_at"])<=iso(row["started_at"])<=iso(row["completed_at"])<=iso(job["completed_at"]),
           "required original workflow step incomplete: "+step)
@@ -149,6 +156,10 @@ def source_rows(source):
     return sorted(normalized,key=lambda row:row["path"])
 
 def admit(material):
+    return admit_for_catalog(material,p.CATALOG)
+
+def admit_for_catalog(material,catalog):
+    p.digest(catalog)
     required={"archive","artifact","release_run","release_job","release_log","ci_run","ci_job","ci_log",
               "builder","release_workflow","ci_workflow","cargo_lock","pair_contract",
               "start_test","manager_test","success_contract"}
@@ -190,7 +201,7 @@ def admit(material):
         "commit":core_source["commit"],"tree":core_source["tree"]}
       and selected["runtime"]=={"repository":REPOSITORY,"revision":"workflow-source"},"original pair source/build selection differs")
     cat=indexed["src/mcp/hia_tool_catalog.json"]
-    p.require(source["catalog"]=={k:cat[k] for k in ("bytes","sha256")} and cat["sha256"]==p.CATALOG,
+    p.require(source["catalog"]=={k:cat[k] for k in ("bytes","sha256")} and cat["sha256"]==catalog,
               "current catalog source differs")
     p.require(build["rustc_version"].startswith("rustc 1.95.0 ") and build["cargo_version"].startswith("cargo 1.95.0 "),
               "original pinned toolchain differs")

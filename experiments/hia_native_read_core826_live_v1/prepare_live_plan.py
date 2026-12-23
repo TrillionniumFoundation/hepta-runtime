@@ -49,7 +49,7 @@ def prepare_selected(args,context):
         for key,row in selection["files"].items():
             raw=keep("release-"+key,row["path"],1<<30 if key=="archive" else 64<<20)
             p.check_pin(raw,row);material[key]=raw
-        admission,members=release_gate.admit(material)
+        admission,members=release_gate.admit_for_catalog(material,catalog)
         p.require(admission["build_pair_core"]==business_core,"actual release Core differs from business Core")
         jobctl=keep("jobctl",args.jobctl,512<<20)
         jobrow=capture.read(args.jobctl,512<<20,deadline)[1]

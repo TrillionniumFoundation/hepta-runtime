@@ -70,7 +70,7 @@ def fixture(source_root,business_core=None,source_overrides=None):
         start,end="2026-12-21T00:00:00Z","2026-12-21T00:00:10Z"
         return {"id":number+1000,"run_id":number,"run_attempt":1,"name":name,"head_sha":commit,
          "status":"completed","conclusion":"success","started_at":start,"completed_at":end,
-         "steps":[{"name":name,"status":"completed","conclusion":"success","started_at":start,"completed_at":end} for name in steps]}
+         "steps":[{"name":name,"number":index,"status":"completed","conclusion":"success","started_at":start,"completed_at":end} for index,name in enumerate(steps,1)]}
     material["release_run"]=p.wire(workflow(101,".github/workflows/release.yml"))
     material["ci_run"]=p.wire(workflow(102,".github/workflows/ci.yml"))
     material["release_job"]=p.wire(job(101,"verify-release",(

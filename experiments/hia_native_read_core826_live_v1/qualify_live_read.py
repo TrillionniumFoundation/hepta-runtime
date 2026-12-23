@@ -297,7 +297,7 @@ def runtime_gate(q):
         return p.check_runtime_gate(rust,q.plan["runtime_binary"],q.plan["runtime_source"]["tree"],logs,prior)
     selection=p.decode(q.local_raw["release_inputs"])
     material={k:q.local_raw["release-"+k] for k in selection["files"]}
-    report,members=release_gate.admit(material)
+    report,members=release_gate.admit_for_catalog(material,q.catalog)
     p.require(report["build_pair_core"]==q.business_core,"actual release Core differs from business Core")
     p.require(p.decode(q.local_raw["runtime_rows"])==report["source_rows"]
       and all(q.plan["runtime_source"][k]==report["runtime_source"][k] for k in ("tree","files","bytes"))
