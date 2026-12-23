@@ -297,10 +297,11 @@ compatibility assessment.
 
 ## Explicit installed M3 successor and process observation
 
-The current source pair selects Hepta `39e48e07dcb4682b58b0c8c31f62298483ba0f8b`
-and tree `b608f10dc5fc9adfc7a054317e9b4b9781f673a9`. The source pair and unselected default Worker identities
-are recorded in `config/hia-source-pair.json`; the public HIA
-catalog remains twelve tools.
+The current Hepta source and unselected default Worker identities are read from
+`config/hia-source-pair.json`. The packager binds that exact source commit and
+its Git tree, and each qualification retains the Runtime commit containing the
+manifest. Read the public tool count and catalog identity from the same manifest;
+this guide does not carry a second source or tool-count authority.
 
 The separate `hia-installed-m3.yml` job builds the original cold, M0, M3 and
 Core lineage in the same job, prepares a fresh package, and admits only the
@@ -316,3 +317,16 @@ original legacy process owner. Its preparation joins original build/source and
 configured owner files; actual catalog and installed-owner qualification remain
 required. The existing release source stage runs its refusal controls. See
 `docs/PROCESS_REQUEST_OBSERVATION_PAIR.md` for its explicit admission inputs.
+
+The release catalog stage now explicitly selects
+`private-full-operator-observe-original-current-v1`. Its v2 pair pins the complete
+115-tool catalog observed from the original 4a release and projects the exact
+current 50-tool original-owner route, 69-tool native views and 110-tool retained
+composition, preserving all 41 computer/DC definitions. The separate observation
+tool makes the optional public view 111; none of these counts is interchangeable.
+The two new required idempotency keys and all seven complete definition changes
+are retained. The old v1/v11/v12 profiles and cloud allowlists remain unchanged,
+including the default historical SDK selection. New source, binary and installed
+owner qualification are not inherited from that captured catalog. See the
+versioned inputs, full hashes and explicit current selection in
+`docs/PROCESS_REQUEST_OBSERVATION_PAIR.md`.

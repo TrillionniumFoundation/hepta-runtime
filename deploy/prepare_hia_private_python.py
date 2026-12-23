@@ -10,11 +10,12 @@ not an installed MCP qualification or permission to change a host.
 from __future__ import annotations
 
 import argparse
-from contextlib import contextmanager
+import errno
+from contextlib import contextmanager, nullcontext
 import hashlib
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PosixPath
 import stat
 import struct
 import subprocess
@@ -282,6 +283,7 @@ class PreparationObservation:
         self.phases = []
         self.active = None
         self.failure = None
+        self.copy_subphases = []
         self.counts = {
             "copied_items_completed": None,
             "mode_restriction_items_completed": None,
@@ -323,12 +325,39 @@ class PreparationObservation:
             }
             self._close(now, "failed")
 
+    @contextmanager
+    def copy_subphase(self, name):
+        """Observe one existing operation without closing the aggregate phase."""
+        if self.failure is not None:
+            yield
+            return
+        row = {"name": name,
+               "parent_phase": None if self.active is None else self.active["name"],
+               "status": "running", "started_seconds": time.monotonic() - self.started,
+               "ended_seconds": None, "elapsed_seconds": None, "error": None}
+        self.copy_subphases.append(row)
+        status, error = "running", None
+        try:
+            yield
+        except BaseException as exc:
+            status = "failed"
+            error = {"type": type(exc).__name__, "message": str(exc)}
+            raise
+        else:
+            status = "completed"
+        finally:
+            ended = time.monotonic() - self.started
+            row.update(status=status, ended_seconds=ended,
+                       elapsed_seconds=ended - row["started_seconds"], error=error)
+
     def snapshot(self):
         return {
             "schema": "hepta.runtime.private-python-preparation-observation.v1",
             "clock": "time.monotonic", "origin": "Deadline.started",
             "deadline_started_monotonic": self.started,
             "phases": [dict(row) for row in self.phases],
+            "copy_subphases": [{**row, "error": None if row["error"] is None else dict(row["error"])}
+                               for row in self.copy_subphases],
             "counts": dict(self.counts),
             "failure": None if self.failure is None else dict(self.failure),
             "unknown_counts_are_null": True,
@@ -355,6 +384,32 @@ def ordinary_name(name):
             and not any(ord(char) < 32 for char in name), "unsupported prefix member name")
 
 
+def canonical_directory_path(path):
+    """Avoid general resolver bookkeeping for ordinary CPython 3.14 directories.
+
+    This case repeats strict realpath's live component lstat calls and propagates
+    its first read error. Other interpreters, path forms, links and final
+    non-directories retain the complete original resolver. Those fallbacks can
+    observe a prefix again; no filesystem observation or descriptor is cached.
+    """
+    if (sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 14)
+            and type(path) is PosixPath):
+        parts = path.parts
+        if len(parts) > 1 and parts[0] == "/" and ".." not in parts:
+            current = ""
+            lstat = os.lstat
+            for index, part in enumerate(parts[1:], 1):
+                current += "/" + part
+                mode = lstat(current).st_mode
+                if not stat.S_ISDIR(mode):
+                    if index < len(parts) - 1 and not stat.S_ISLNK(mode):
+                        raise OSError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), current)
+                    break
+            else:
+                return True
+    return path.resolve(strict=True) == path
+
+
 class DirectoryBinding:
     """Keep a protected, owned directory descriptor bound to its original path."""
     def __init__(self, path, *, fd=None):
@@ -377,7 +432,7 @@ class DirectoryBinding:
                 "private parent must be owned and protected from group/other writes")
         fixed = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid")
         require(all(current[key] == self.before[key] for key in fixed)
-                and self.path.resolve(strict=True) == self.path
+                and canonical_directory_path(self.path)
                 and current == identity(self.path.stat(follow_symlinks=False)),
                 "private parent path or directory object changed")
         return current
@@ -404,6 +459,100 @@ class DirectoryBinding:
             self.fd = None
 
 
+
+class PrefixParentBindings:
+    """Hold at most two prefix parents; every use checks the live object again."""
+    def __init__(self, prefix, deadline):
+        require(type(deadline) is Deadline, "prefix parent scope requires its original deadline")
+        self.prefix = Path(prefix).absolute()
+        require(self.prefix != Path("/") and self.prefix.resolve(strict=True) == self.prefix,
+                "prefix parent scope requires a canonical task prefix")
+        self.deadline, self.entries, self.closed = deadline, {}, False
+
+    def acquire(self, path):
+        path = Path(path).absolute()
+        require(not self.closed and path.is_relative_to(self.prefix),
+                "prefix parent is outside its active scope")
+        self.deadline.remaining()
+        entry = self.entries.get(path)
+        if entry is None:
+            if len(self.entries) == 2:
+                idle = next((key for key, value in self.entries.items() if value[1] == 0), None)
+                require(idle is not None, "both bounded prefix parents are still borrowed")
+                self.entries[idle][0].close()
+                del self.entries[idle]
+            parent = DirectoryBinding(path)
+            entry = [parent, 0]
+            self.entries[path] = entry
+        else:
+            require(type(entry[0]) is DirectoryBinding and type(entry[0].fd) is int
+                    and entry[0].fd >= 0 and entry[0].path == path,
+                    "cached prefix parent descriptor differs")
+            entry[0].check()
+            del self.entries[path]
+            self.entries[path] = entry
+        entry[1] += 1
+        return entry[0]
+
+    def release(self, parent):
+        entry = self.entries.get(parent.path)
+        require(entry is not None and entry[0] is parent and entry[1] > 0,
+                "prefix parent release is not its original live lease")
+        entry[1] -= 1
+
+    def close(self):
+        failure = None
+        for parent, leases in self.entries.values():
+            if leases and failure is None:
+                failure = ValueError("prefix parent scope ended with an active lease")
+            try:
+                parent.close()
+            except BaseException as exc:
+                if failure is None:
+                    failure = exc
+        self.entries.clear()
+        self.closed = True
+        if failure is not None:
+            raise failure
+
+
+@contextmanager
+def prefix_parent_bindings(prefix, deadline):
+    """One phase-local, two-FD scope; it never retains file bytes or observations."""
+    require(type(deadline) is Deadline
+            and getattr(deadline, "_prefix_parent_bindings", None) is None,
+            "prefix parent scope is already active or foreign")
+    scope = PrefixParentBindings(prefix, deadline)
+    deadline._prefix_parent_bindings = scope
+    try:
+        yield scope
+    finally:
+        try:
+            require(getattr(deadline, "_prefix_parent_bindings", None) is scope,
+                    "prefix parent scope owner changed")
+        finally:
+            try:
+                scope.close()
+            finally:
+                deadline._prefix_parent_bindings = None
+
+
+def take_cache_parent(path, deadline):
+    scope = getattr(deadline, "_prefix_parent_bindings", None)
+    if scope is None:
+        return DirectoryBinding(path.parent), None
+    require(type(scope) is PrefixParentBindings and scope.deadline is deadline,
+            "cache prefix parent belongs to a different scope or deadline")
+    return scope.acquire(path.parent), scope
+
+
+def release_cache_parent(parent, scope):
+    if scope is None:
+        parent.close()
+    else:
+        scope.release(parent)
+
+
 @contextmanager
 def retained_cache_parent(deadline, parent):
     """Borrow one outer staging descriptor without changing helper arguments."""
@@ -425,7 +574,12 @@ def read_regular(parent, name, before, deadline, destination=None):
     fd = os.open(name, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK,
                  dir_fd=parent)
     try:
-        require(identity(os.fstat(fd)) == identity(before), "prefix file changed before open")
+        opened_identity = identity(os.fstat(fd))
+        before_identity = identity(before)
+        # Reuse only the immutable input snapshot's projection. Fresh filesystem
+        # observations, and projections of mutable test/caller inputs, stay fresh.
+        immutable_before = type(before) is os.stat_result
+        require(opened_identity == before_identity, "prefix file changed before open")
         digest, count = hashlib.sha256(), 0
         while count <= before.st_size:
             deadline.remaining()
@@ -441,17 +595,367 @@ def read_regular(parent, name, before, deadline, destination=None):
                     require(written > 0, "short private prefix write")
                     view = view[written:]
         require(count == before.st_size
-                and identity(before) == identity(os.fstat(fd))
+                and (before_identity if immutable_before else identity(before)) == identity(os.fstat(fd))
                 == identity(os.stat(name, dir_fd=parent, follow_symlinks=False)),
                 "prefix file changed while read")
-        return {"kind": "file", "identity": identity(before),
+        return {"kind": "file", "identity": before_identity if immutable_before else identity(before),
                 "bytes": count, "sha256": digest.hexdigest()}
     finally:
         os.close(fd)
 
 
-def inventory(root, deadline, *, copy_to=None, protected=False):
+class _AdjacentPrefixCopy:
+    """Join at most two adjacent copies before releasing borrowed parent FDs.
+
+    A second leaf can have effects before the first fails. This does not
+    preserve serial partial-effect order or promise hard interruption of IO.
+    """
+
+    def __init__(self, deadline):
+        # The original serial path does not import or create an executor.
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        require(type(deadline) is Deadline and threading.current_thread() is threading.main_thread()
+                and not threading.current_thread().daemon,
+                "adjacent prefix copy requires the original main-thread Deadline")
+        require(not hasattr(deadline, "_adjacent_prefix_copy_state"),
+                "one selected adjacent copy scope per preparation is required")
+        self.deadline, self.threading = deadline, threading
+        self.lock = threading.RLock()
+        self.pending, self.failure, self.interruption = [], None, None
+        self.closed, self.shutdown_complete = False, False
+        self.join_interrupted = False
+        self.workers = {}
+        self.state = {"schema": "hepta.runtime.adjacent-prefix-copy.v1", "status": "HOLD",
+            "workers_limit": 2, "maximum_pending_observed": 0, "submission_attempts": 0,
+            "completed_leaves": 0, "failed_leaves": 0, "not_started_leaves": 0,
+            "unobserved_submissions": 0, "all_threads_joined": None, "join_interrupted": False, "last_pair": [],
+            "error": None, "worker_startup_complete": False, "serial_partial_effect_order_preserved": False,
+            "hard_deadline_join_guaranteed": False, "qualification_granted": False}
+        self.state["operation_timing"] = {
+            "schema": "hepta.runtime.adjacent-copy-operation-observation.v1",
+            "wall_clock": "time.monotonic_ns", "worker_cpu_clock": "time.thread_time_ns",
+            "completed_intervals_only": True, "overlapping_worker_wall_sums": True,
+            "incomplete_intervals_are_not_inferred": True, "qualification_granted": False,
+            "queue_delay": {"samples": 0, "wall_ns": 0},
+            "complete_read_result_leaves": 0, "complete_read_result_bytes": 0,
+            "completed_copy_bytes": 0, "missing_complete_read_results": 0,
+            "partial_leaf_io_bytes_are_not_inferred": True,
+            "operations": {name: {"samples": 0, "wall_ns": 0, "worker_cpu_ns": 0}
+                for name in ("open", "read_copy", "chmod", "utime", "mtime_fstat", "close")}}
+        deadline._adjacent_prefix_copy_state = self.state
+        self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="hia-prefix-adjacent-copy")
+        try:
+            self.start_workers()
+        except BaseException as exc:
+            self.remember(exc)
+            self.close({}, suppress=True)
+            raise
+
+    def start_workers(self):
+        # Start both workers before queuing any borrowed-FD task. A later
+        # submit cannot lazily start an unreturned thread behind a leaf copy.
+        release = self.threading.Event()
+        ready = [self.threading.Event(), self.threading.Event()]
+        futures, results, failures = [], [], []
+        # Use distinct ready events before the release wait, including errors.
+        def ready_worker(event):
+            thread = self.threading.current_thread()
+            try:
+                require(not thread.daemon, "adjacent copy cannot start daemon workers")
+                with self.lock:
+                    self.workers[thread.ident] = thread
+                event.set()
+                release.wait()
+                return thread.ident
+            finally:
+                event.set()
+        try:
+            for event in ready:
+                futures.append(self.pool.submit(ready_worker, event))
+            for event in ready:
+                require(event.wait(timeout=self.deadline.remaining()),
+                        "adjacent worker startup exceeded the original preparation budget")
+        except BaseException as exc:
+            failures.append(exc)
+            self.remember(exc)
+        finally:
+            release.set()
+            for future in futures:
+                try:
+                    results.append(self.result({"future": future}))
+                except BaseException as exc:
+                    failures.append(exc)
+                    self.remember(exc)
+        if failures:
+            raise failures[0]
+        require(len(results) == len(set(results)) == len(self.workers) == 2,
+                "both fixed adjacent workers must be observed before copying")
+        self.state["worker_startup_complete"] = True
+        if self.failure is not None:
+            raise self.interruption or self.failure
+
+    def remember(self, exc, *, interruption=False):
+        with self.lock:
+            if self.failure is None:
+                self.failure = exc
+                self.state["error"] = {"type": type(exc).__name__, "message": str(exc)}
+            if interruption and self.interruption is None:
+                self.interruption = exc
+            self.state["status"] = "HOLD"
+
+    def submit(self, parent, name, observed, target, relative):
+        require(not self.closed and len(self.pending) < 2,
+                "adjacent copy has no room for a third unfinished leaf")
+        require(type(parent) is int and parent >= 0 and type(target) is int and target >= 0,
+                "adjacent copy requires both borrowed directory descriptors")
+        if self.pending:
+            require((parent, target) == (self.pending[0]["parent"], self.pending[0]["target"]),
+                    "adjacent leaves must borrow the same live directory descriptors")
+        self.deadline.remaining()
+        with self.lock:
+            if self.failure is not None:
+                raise self.failure
+            job = {"parent": parent, "name": name, "observed": observed, "target": target,
+                   "relative": relative, "future": None, "submit_error": None,
+                   "started": False, "finished": False, "not_started": False,
+                   "output_opened": False, "output_close_observed": None,
+                   "mode_applied": False, "timestamp_applied": False,
+                   "timestamp_verified": False, "complete": False, "row": None,
+                   "errors": [], "settled": self.threading.Event(),
+                   "timing": {"queued_wall_ns": time.monotonic_ns(), "points": []}}
+            self.pending.append(job)
+            self.state["submission_attempts"] += 1
+            self.state["maximum_pending_observed"] = max(
+                self.state["maximum_pending_observed"], len(self.pending))
+            try:
+                # A raising submit may already have queued the work. Keep this
+                # job until shutdown, even when no Future was returned.
+                job["future"] = self.pool.submit(self.run_leaf, job)
+            except BaseException as exc:
+                job["submit_error"] = exc
+                self.remember(exc)
+                raise
+
+    def mark_operation(self, job, name):
+        # Called only after the real effect/observation flag has been recorded.
+        # Both clocks are diagnostics, never deadline or admission inputs.
+        job["timing"]["points"].append({"name": name, "wall_ns": time.monotonic_ns(),
+                                       "worker_cpu_ns": time.thread_time_ns()})
+
+    def retained_timing(self, job):
+        # drain() reaches this only after the original Future/settled protocol.
+        # Keep at most the current pair plus fixed aggregates, not one row/file.
+        original = job["timing"]
+        points = [dict(point) for point in original["points"]]
+        aggregate = self.state["operation_timing"]
+        row = job["row"]
+        if type(row) is dict and type(row.get("bytes")) is int and row["bytes"] >= 0:
+            aggregate["complete_read_result_leaves"] += 1
+            aggregate["complete_read_result_bytes"] += row["bytes"]
+            if job["complete"] is True:
+                aggregate["completed_copy_bytes"] += row["bytes"]
+        else:
+            aggregate["missing_complete_read_results"] += 1
+        if points and points[0]["name"] == "start":
+            queue = aggregate["queue_delay"]
+            queue["samples"] += 1
+            queue["wall_ns"] += points[0]["wall_ns"] - original["queued_wall_ns"]
+        predecessors = {"open": "start", "read_copy": "open", "chmod": "read_copy",
+                        "utime": "chmod", "mtime_fstat": "utime", "close": "mtime_fstat"}
+        for first, last in zip(points, points[1:]):
+            if predecessors.get(last["name"]) != first["name"]:
+                # A failed operation can jump to cleanup. Its unresolved time
+                # must not be assigned to the close or a completed effect.
+                continue
+            row = aggregate["operations"][last["name"]]
+            row["samples"] += 1
+            row["wall_ns"] += last["wall_ns"] - first["wall_ns"]
+            row["worker_cpu_ns"] += last["worker_cpu_ns"] - first["worker_cpu_ns"]
+        return {"queued_wall_ns": original["queued_wall_ns"], "points": points}
+
+    def run_leaf(self, job):
+        try:
+            return self.copy_leaf(job)
+        finally:
+            # A raising submit can hide its Future. This is the task's own
+            # completion observation, independent of Thread.join bookkeeping.
+            job["settled"].set()
+
+    def copy_leaf(self, job):
+        with self.lock:
+            if self.failure is not None:
+                job["not_started"], job["finished"] = True, True
+                return None
+            job["started"] = True
+        output = None
+        try:
+            require(not self.threading.current_thread().daemon,
+                    "adjacent copy cannot use a daemon worker")
+            self.mark_operation(job, "start")
+            output = os.open(job["name"], os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                             | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=job["target"])
+            job["output_opened"] = True
+            self.mark_operation(job, "open")
+            row = read_regular(job["parent"], job["name"], job["observed"], self.deadline, output)
+            job["row"] = row
+            self.mark_operation(job, "read_copy")
+            os.fchmod(output, 0o555 if job["observed"].st_mode & 0o111 else 0o444)
+            job["mode_applied"] = True
+            self.mark_operation(job, "chmod")
+            os.utime(output, ns=(job["observed"].st_atime_ns, job["observed"].st_mtime_ns))
+            job["timestamp_applied"] = True
+            self.mark_operation(job, "utime")
+            require(os.fstat(output).st_mtime_ns == job["observed"].st_mtime_ns,
+                    "private prefix modification time differs")
+            job["timestamp_verified"] = True
+            self.mark_operation(job, "mtime_fstat")
+        except BaseException as exc:
+            job["errors"].append(exc)
+            self.remember(exc)
+            raise
+        finally:
+            try:
+                if output is not None:
+                    os.close(output)
+                    job["output_close_observed"] = True
+                    if not job["errors"]:
+                        self.mark_operation(job, "close")
+            except BaseException as exc:
+                job["errors"].append(exc)
+                self.remember(exc)
+                raise
+            finally:
+                job["finished"] = True
+        job["complete"] = True
+        return row
+
+    def result(self, job):
+        future = job["future"]
+        require(future is not None or self.shutdown_complete,
+                "an unreturned submission must be settled before reading its effects")
+        if future is None:
+            with self.lock:
+                require(self.failure is not None,
+                        "an unreturned submission must retain its original failure")
+                started = job["started"]
+            # This same lock guards copy_leaf's failure check and start flag.
+            # If it has not started, the latched failure prevents later FD IO.
+            # If it did start, observe its real completion even when a prior
+            # interrupted join made the Thread object's state untrustworthy.
+            if started:
+                while not job["settled"].is_set():
+                    try:
+                        job["settled"].wait()
+                    except BaseException as exc:
+                        self.remember(exc, interruption=True)
+            if job["submit_error"] is not None:
+                raise job["submit_error"]
+            raise RuntimeError("adjacent copy submission has no original result")
+        while True:
+            try:
+                return future.result()
+            except BaseException as exc:
+                # An interrupted main-thread wait is not the task's terminal
+                # exception. Read its real result even after that interruption.
+                if future.done():
+                    if future.cancelled():
+                        self.remember(exc)
+                        raise
+                    try:
+                        original = future.exception()
+                    except BaseException as interrupted:
+                        self.remember(interrupted, interruption=True)
+                        continue
+                    if original is exc:
+                        self.remember(exc)
+                        raise
+                self.remember(exc, interruption=True)
+
+    def drain(self, rows, *, suppress=False):
+        failures, retained = [], []
+        for job in self.pending:
+            try:
+                result = self.result(job)
+                if job["complete"]:
+                    require(result is job["row"] and result is not None,
+                            "adjacent leaf result differs from its completed original read")
+                    rows[job["relative"]] = result
+                else:
+                    require(job["not_started"] and self.failure is not None,
+                            "adjacent leaf has no observed completion")
+            except BaseException as exc:
+                self.remember(exc)
+                failures.append(exc)
+            finally:
+                complete = job["complete"] is True
+                self.state["completed_leaves"] += int(complete)
+                self.state["failed_leaves"] += int(bool(job["errors"]))
+                self.state["not_started_leaves"] += int(job["not_started"] is True)
+                self.state["unobserved_submissions"] += int(job["future"] is None
+                    and not job["started"] and not job["not_started"])
+                retained.append({"relative": job["relative"], "submission_returned": job["future"] is not None,
+                    "start_observed": job["started"], "finish_observed": job["finished"],
+                    "not_started_due_to_prior_failure": job["not_started"],
+                    "output_opened": job["output_opened"], "output_close_observed": job["output_close_observed"],
+                    "mode_applied": job["mode_applied"], "timestamp_applied": job["timestamp_applied"],
+                    "timestamp_verified": job["timestamp_verified"], "completed": complete,
+                    "read_result": job["row"], "operation_timing": self.retained_timing(job),
+                    "submit_error": None if job["submit_error"] is None else {
+                        "type": type(job["submit_error"]).__name__, "message": str(job["submit_error"])},
+                    "errors": [{"type": type(exc).__name__, "message": str(exc)} for exc in job["errors"]]})
+        if self.pending:
+            self.state["last_pair"] = retained
+        self.pending.clear()
+        failure = self.interruption or (failures[0] if failures else self.failure)
+        if failure is None:
+            try:
+                self.deadline.remaining()
+            except BaseException as exc:
+                self.remember(exc)
+                failure = exc
+        if failure is not None and not suppress:
+            raise failure
+
+    def close(self, rows, *, suppress=False):
+        if not self.closed:
+            # Joining does not replay a task or give it a new grace budget.
+            # Blocked filesystem IO has no claimed hard cancellation bound.
+            while not self.shutdown_complete:
+                try:
+                    self.pool.shutdown(wait=True, cancel_futures=False)
+                    self.shutdown_complete = True
+                except BaseException as exc:
+                    self.join_interrupted = True
+                    self.state["join_interrupted"] = True
+                    self.remember(exc, interruption=True)
+            for worker in tuple(self.workers.values()):
+                while worker.is_alive():
+                    try:
+                        worker.join()
+                    except BaseException as exc:
+                        self.join_interrupted = True
+                        self.state["join_interrupted"] = True
+                        self.remember(exc, interruption=True)
+            # CPython can mark a Thread stopped when an interrupted join has
+            # not independently established OS-thread exit. Retrying shutdown
+            # or observing is_alive=False cannot repair that lost observation.
+            self.state["all_threads_joined"] = (
+                True if self.state["worker_startup_complete"] and not self.join_interrupted else None)
+            try:
+                self.drain(rows, suppress=suppress)
+            finally:
+                self.closed = True
+                self.state["status"] = "COMPLETE" if self.failure is None else "HOLD"
+        if self.failure is not None and not suppress:
+            raise self.interruption or self.failure
+
+
+def inventory(root, deadline, *, copy_to=None, protected=False, adjacent_prefix_copy=False):
     """Read descriptor-relative entries without following an input symlink."""
+    require(type(adjacent_prefix_copy) is bool, "adjacent prefix copy selection must be boolean")
+    require(not adjacent_prefix_copy or (copy_to is not None and type(deadline) is Deadline),
+            "adjacent prefix copy requires a copy destination and the exact original Deadline")
     root = Path(root).absolute()
     require(root.resolve(strict=True) == root and root != Path("/"),
             "prefix must be an explicit canonical directory")
@@ -459,16 +963,25 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
     root_fd = os.open(root, flags)
     destination_fd = None
     destination_parent = None
+    adjacent = None
     rows, total = {}, 0
     try:
         if copy_to is not None:
             copy_to = Path(copy_to).absolute()
             destination_parent = DirectoryBinding(copy_to.parent)
             destination_fd = destination_parent.mkdir(copy_to.name)
+        if adjacent_prefix_copy:
+            adjacent = _AdjacentPrefixCopy(deadline)
     except BaseException:
-        os.close(root_fd)
-        if destination_parent is not None:
-            destination_parent.close()
+        try:
+            os.close(root_fd)
+        finally:
+            try:
+                if destination_fd is not None:
+                    os.close(destination_fd)
+            finally:
+                if destination_parent is not None:
+                    destination_parent.close()
         raise
 
     def visit(fd, relative, target):
@@ -484,9 +997,15 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
         names = sorted(os.listdir(fd))
         for name in names:
             ordinary_name(name)
-            require(len(rows) < MAX_ENTRIES, "prefix entry limit exceeded")
+            reserved = 0 if adjacent is None else len(adjacent.pending)
+            require(len(rows) + reserved < MAX_ENTRIES, "prefix entry limit exceeded")
             full = relative + "/" + name if relative else name
             observed = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if adjacent is not None and adjacent.pending and not stat.S_ISREG(observed.st_mode):
+                adjacent.drain(rows)
+                # The early lookup only classified a barrier. Its metadata is
+                # not reused after waiting for another file's effects.
+                observed = os.stat(name, dir_fd=fd, follow_symlinks=False)
             if stat.S_ISDIR(observed.st_mode):
                 child = os.open(name, flags, dir_fd=fd)
                 output = None
@@ -499,6 +1018,13 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
                     visit(child, full, output)
                     require(identity(observed) == identity(os.stat(name, dir_fd=fd, follow_symlinks=False)),
                             "prefix directory replaced while read")
+                except BaseException as exc:
+                    if adjacent is not None:
+                        adjacent.remember(exc)
+                        # These are the descriptors borrowed by any pending
+                        # leaf in this recursion. Settle it before this finally.
+                        adjacent.close(rows, suppress=True)
+                    raise
                 finally:
                     os.close(child)
                     if output is not None:
@@ -510,6 +1036,11 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
                     require(observed.st_uid == os.getuid() and observed.st_nlink == 1
                             and stat.S_IMODE(observed.st_mode) in {0o444, 0o555},
                             "private prefix file is not protected")
+                if adjacent is not None:
+                    adjacent.submit(fd, name, observed, target, full)
+                    if len(adjacent.pending) == 2:
+                        adjacent.drain(rows)
+                    continue
                 output = None
                 try:
                     if target is not None:
@@ -539,6 +1070,8 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
                     os.symlink(link, name, dir_fd=target)
             else:
                 raise ValueError("prefix contains a non-ordinary filesystem entry")
+        if adjacent is not None:
+            adjacent.drain(rows)
         require(names == sorted(os.listdir(fd)) and identity(before) == identity(os.fstat(fd)),
                 "prefix directory changed while read")
         if target is not None:
@@ -546,18 +1079,28 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
 
     try:
         visit(root_fd, "", destination_fd)
+        if adjacent is not None:
+            adjacent.close(rows)
         require(identity(os.fstat(root_fd)) == identity(root.stat(follow_symlinks=False)),
                 "prefix root replaced while read")
         if destination_parent is not None:
             destination_parent.check()
             require(identity(os.fstat(destination_fd)) == identity(copy_to.stat(follow_symlinks=False)),
                     "private prefix root replaced during copying")
+    except BaseException as exc:
+        if adjacent is not None:
+            adjacent.remember(exc)
+        raise
     finally:
-        os.close(root_fd)
-        if destination_fd is not None:
-            os.close(destination_fd)
-        if destination_parent is not None:
-            destination_parent.close()
+        try:
+            if adjacent is not None:
+                adjacent.close(rows, suppress=True)
+        finally:
+            os.close(root_fd)
+            if destination_fd is not None:
+                os.close(destination_fd)
+            if destination_parent is not None:
+                destination_parent.close()
     validate_links(rows)
     return rows
 
@@ -613,15 +1156,29 @@ def compare_copy(source, destination):
             require(old["target"] == new["target"], "private prefix symlink differs")
 
 
-def copy_prefix(source, destination, deadline):
+def copy_prefix(source, destination, deadline, *, adjacent_prefix_copy=False):
+    require(type(adjacent_prefix_copy) is bool, "adjacent prefix copy selection must be boolean")
     source, destination = Path(source).absolute(), Path(destination).absolute()
     require(destination.parent.resolve(strict=True) == destination.parent
             and not destination.is_relative_to(source) and not source.is_relative_to(destination),
             "source and private prefix must be disjoint canonical directories")
-    source_rows = inventory(source, deadline, copy_to=destination)
-    destination_rows = inventory(destination, deadline, protected=True)
-    compare_copy(source_rows, destination_rows)
-    require(source_rows == inventory(source, deadline), "source prefix changed during copying")
+    # Legacy/custom deadline callers need only remaining(); do not invoke any
+    # new observer protocol on them or on a substituted observation object.
+    observation = deadline.observation if type(deadline) is Deadline else None
+    subphase = (observation.copy_subphase if type(observation) is PreparationObservation else nullcontext)
+    with subphase("source_inventory_and_copy"):
+        if adjacent_prefix_copy:
+            source_rows = inventory(source, deadline, copy_to=destination, adjacent_prefix_copy=True)
+        else:
+            source_rows = inventory(source, deadline, copy_to=destination)
+    with subphase("private_inventory_readback"):
+        destination_rows = inventory(destination, deadline, protected=True)
+    with subphase("compare_copy"):
+        compare_copy(source_rows, destination_rows)
+    with subphase("source_inventory_revalidation"):
+        source_after = inventory(source, deadline)
+    with subphase("compare_source_inventory"):
+        require(source_rows == source_after, "source prefix changed during copying")
     return source_rows, destination_rows
 
 
@@ -775,8 +1332,91 @@ CACHE_SCHEMA = "hepta.runtime.private-python-timestamp-pyc-derivation.v1"
 CACHE_MODE_SCHEMA = "hepta.runtime.private-python-cache-mode-derivation.v1"
 
 
-def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None):
-    """Read a specific protected private file without following a replacement."""
+class _ModeCacheFileOwner:
+    """One leaf FD owned by a current prefix phase, never transferred to a caller."""
+    __slots__ = ("path", "row", "parent", "parent_fd", "deadline", "scope", "_fd", "closed")
+
+    def __init__(self, path, row, parent, deadline, scope):
+        self.path, self.row, self.parent = path, row, parent
+        self.parent_fd, self.deadline, self.scope = parent.fd, deadline, scope
+        self._fd, self.closed = None, False
+
+    @property
+    def fd(self):
+        return self._fd
+
+    def live(self):
+        entry = self.scope.entries.get(self.parent.path)
+        require(not self.closed and not self.scope.closed
+                and getattr(self.deadline, "_prefix_parent_bindings", None) is self.scope
+                and getattr(self.deadline, "_mode_cache_file_owner", None) is self
+                and self.scope.deadline is self.deadline
+                and entry is not None and entry[0] is self.parent and entry[1] > 0
+                and self.parent.fd == self.parent_fd,
+                "owned cache mode leaf scope or parent changed")
+
+    def admit_read(self, path, row, parent, deadline, file_fd, with_timestamp):
+        self.live()
+        require(path == self.path and parent is self.parent and deadline is self.deadline
+                and with_timestamp is False, "owned cache mode leaf read binding differs")
+        if file_fd is None:
+            require(row is self.row and self._fd is None,
+                    "owned cache mode leaf initial read is not unique")
+        else:
+            require(type(file_fd) is int and file_fd == self._fd,
+                    "owned cache mode leaf descriptor differs")
+
+    def adopt(self, fd):
+        self.live()
+        require(self._fd is None and type(fd) is int and fd >= 0,
+                "owned cache mode leaf descriptor already exists")
+        self._fd = fd
+
+    def borrowed(self):
+        self.live()
+        require(type(self._fd) is int and self._fd >= 0,
+                "owned cache mode leaf was not fully read")
+        return self._fd
+
+    def close(self):
+        fd, self._fd = self._fd, None
+        self.closed = True
+        if fd is not None:
+            os.close(fd)
+
+
+@contextmanager
+def owned_mode_cache_file(path, row, deadline, parent):
+    """Opt into one owned leaf only inside the existing bounded prefix phase."""
+    scope = getattr(deadline, "_prefix_parent_bindings", None)
+    if scope is None:
+        # Standalone/custom callers retain the original API and descriptor trace.
+        yield None
+        return
+    require(type(deadline) is Deadline and type(scope) is PrefixParentBindings
+            and scope.deadline is deadline and not scope.closed,
+            "owned cache mode leaf requires its original prefix phase")
+    require(getattr(deadline, "_mode_cache_file_owner", None) is None,
+            "owned cache mode leaf scopes cannot nest")
+    owner = _ModeCacheFileOwner(path, row, parent, deadline, scope)
+    deadline._mode_cache_file_owner = owner
+    try:
+        owner.live()
+        yield owner
+    finally:
+        try:
+            require(getattr(deadline, "_mode_cache_file_owner", None) is owner,
+                    "owned cache mode leaf owner changed")
+        finally:
+            # Close only this context's FD even when its public slot was replaced.
+            try:
+                owner.close()
+            finally:
+                deadline._mode_cache_file_owner = None
+
+
+def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None, file_fd=None):
+    """Read a protected file; an explicit borrowed FD is rewound, never closed."""
     require(type(row) is dict and set(row) == {"kind", "identity", "bytes", "sha256"}
             and type(row["identity"]) is dict and set(row["identity"]) == set(FIELDS)
             and all(type(value) is int for value in row["identity"].values())
@@ -788,9 +1428,12 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None)
             and row["identity"]["st_uid"] == os.getuid()
             and row["identity"]["st_nlink"] == 1,
             "cache input must be an owned protected bounded regular file")
+    require(file_fd is None or (parent is not None and type(file_fd) is int and file_fd >= 0),
+            "cache input borrowed file descriptor binding differs")
     own_parent = parent is None
+    scope = None
     if own_parent:
-        parent = DirectoryBinding(path.parent)
+        parent, scope = take_cache_parent(path, deadline)
     else:
         # Borrow only a currently held descriptor for this exact parent. The
         # full path/directory check remains fresh before and after every read;
@@ -800,18 +1443,40 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None)
                 "cache input parent binding differs")
         parent.check()
     fd = None
+    file_owner = None
     try:
-        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
-                     dir_fd=parent.fd)
+        file_owner = getattr(deadline, "_mode_cache_file_owner", None)
+        if file_owner is not None:
+            require(type(file_owner) is _ModeCacheFileOwner,
+                    "owned cache mode leaf has a foreign owner")
+            file_owner.admit_read(path, row, parent, deadline, file_fd, with_timestamp)
+        fd = (os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                      dir_fd=parent.fd) if file_fd is None else file_fd)
+        if file_fd is None and file_owner is not None:
+            file_owner.adopt(fd)
         observed = os.fstat(fd)
         require(identity(observed) == row["identity"], "cache input changed before open")
-        raw = bytearray()
+        if file_fd is not None:
+            require(stat.S_ISREG(observed.st_mode) and not os.get_inheritable(fd)
+                    and identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)) == row["identity"],
+                    "borrowed cache file path or descriptor changed")
+            os.lseek(fd, 0, os.SEEK_SET)
+        # Keep the first immutable read result without copying it into a
+        # bytearray. A later chunk uses the original growable buffer; mutable
+        # read substitutes are copied immediately. Every read, EOF/extra-byte
+        # probe, deadline and complete-body/identity check remains in place.
+        raw = b""
         while len(raw) <= row["bytes"]:
             deadline.remaining()
             part = os.read(fd, min(1 << 20, row["bytes"] + 1 - len(raw)))
             if not part:
                 break
-            raw.extend(part)
+            if not raw and type(part) is bytes:
+                raw = part
+            else:
+                if type(raw) is bytes:
+                    raw = bytearray(raw)
+                raw.extend(part)
         require(len(raw) == row["bytes"] and hashlib.sha256(raw).hexdigest() == row["sha256"]
                 and identity(os.fstat(fd)) == row["identity"]
                 == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
@@ -819,10 +1484,11 @@ def cache_bound_bytes(path, row, deadline, *, with_timestamp=False, parent=None)
         parent.check()
         return (bytes(raw), int(observed.st_mtime)) if with_timestamp else bytes(raw)
     finally:
-        if fd is not None:
+        if (fd is not None and file_fd is None
+                and (file_owner is None or file_owner.fd != fd)):
             os.close(fd)
         if own_parent:
-            parent.close()
+            release_cache_parent(parent, scope)
 
 
 def mapped_cache_source(name, tag):
@@ -851,42 +1517,43 @@ def timestamp_cache_plan(prefix, old, new, deadline):
     import importlib.util
     tag, files, retained, total = sys.implementation.cache_tag, [], [], 0
     require(type(tag) is str and tag and tag.isascii(), "Python cache tag is unsupported")
-    for name, row in sorted(new.items()):
-        if not name.endswith(".pyc"):
-            continue
-        deadline.remaining()
-        source_name, optimization = mapped_cache_source(name, tag)
-        if source_name is None or row["kind"] != "file" or new.get(source_name, {}).get("kind") != "file":
-            retained.append({"cache_path": name, "reason": "not-a-mapped-regular-current-tag-cache"})
-            continue
-        require(stat.S_IMODE(row["identity"]["st_mode"]) == 0o444,
-                "mapped bytecode cache must not be executable: " + name)
-        raw = cache_bound_bytes(prefix / name, row, deadline)
-        require(len(raw) >= 16, "mapped cache lacks a complete bytecode header")
-        magic, flags, seconds, size = struct.unpack("<4sIII", raw[:16])
-        if magic != importlib.util.MAGIC_NUMBER or flags != 0:
-            retained.append({"cache_path": name, "reason": "not-current-timestamp-bytecode"})
-            continue
-        source = new[source_name]
-        require(old.get(source_name, {}).get("kind") == "file"
-                and (source["bytes"], source["sha256"], source["identity"]["st_mtime_ns"])
-                == (old[source_name]["bytes"], old[source_name]["sha256"],
-                    old[source_name]["identity"]["st_mtime_ns"]),
-                "cache source is not the unchanged observed source copy")
-        _, source_seconds = cache_bound_bytes(prefix / source_name, source, deadline, with_timestamp=True)
-        # Match this interpreter's actual import/py_compile conversion. A
-        # nanosecond floor differs for negative or float-rounding boundaries.
-        expected_seconds = source_seconds & 0xffffffff
-        if (seconds, size) == (expected_seconds, source["bytes"]):
-            retained.append({"cache_path": name, "reason": "header-current-not-recompiled"})
-            continue
-        require(len(files) < CACHE_ENTRY_LIMIT, "timestamp cache entry bound exceeded")
-        total += row["bytes"] + source["bytes"]
-        require(total <= CACHE_TOTAL_LIMIT, "timestamp cache input byte bound exceeded")
-        files.append({"cache_path": name, "source_path": source_name,
-            "optimization": optimization, "source": source, "original": row,
-            "source_mtime_seconds": source_seconds,
-            "original_header_hex": raw[:16].hex()})
+    with prefix_parent_bindings(prefix, deadline):
+        for name, row in sorted(new.items()):
+            if not name.endswith(".pyc"):
+                continue
+            deadline.remaining()
+            source_name, optimization = mapped_cache_source(name, tag)
+            if source_name is None or row["kind"] != "file" or new.get(source_name, {}).get("kind") != "file":
+                retained.append({"cache_path": name, "reason": "not-a-mapped-regular-current-tag-cache"})
+                continue
+            require(stat.S_IMODE(row["identity"]["st_mode"]) == 0o444,
+                    "mapped bytecode cache must not be executable: " + name)
+            raw = cache_bound_bytes(prefix / name, row, deadline)
+            require(len(raw) >= 16, "mapped cache lacks a complete bytecode header")
+            magic, flags, seconds, size = struct.unpack("<4sIII", raw[:16])
+            if magic != importlib.util.MAGIC_NUMBER or flags != 0:
+                retained.append({"cache_path": name, "reason": "not-current-timestamp-bytecode"})
+                continue
+            source = new[source_name]
+            require(old.get(source_name, {}).get("kind") == "file"
+                    and (source["bytes"], source["sha256"], source["identity"]["st_mtime_ns"])
+                    == (old[source_name]["bytes"], old[source_name]["sha256"],
+                        old[source_name]["identity"]["st_mtime_ns"]),
+                    "cache source is not the unchanged observed source copy")
+            _, source_seconds = cache_bound_bytes(prefix / source_name, source, deadline, with_timestamp=True)
+            # Match this interpreter's actual import/py_compile conversion. A
+            # nanosecond floor differs for negative or float-rounding boundaries.
+            expected_seconds = source_seconds & 0xffffffff
+            if (seconds, size) == (expected_seconds, source["bytes"]):
+                retained.append({"cache_path": name, "reason": "header-current-not-recompiled"})
+                continue
+            require(len(files) < CACHE_ENTRY_LIMIT, "timestamp cache entry bound exceeded")
+            total += row["bytes"] + source["bytes"]
+            require(total <= CACHE_TOTAL_LIMIT, "timestamp cache input byte bound exceeded")
+            files.append({"cache_path": name, "source_path": source_name,
+                "optimization": optimization, "source": source, "original": row,
+                "source_mtime_seconds": source_seconds,
+                "original_header_hex": raw[:16].hex()})
     return {"schema": CACHE_SCHEMA, "cache_tag": tag,
         "magic_hex": importlib.util.MAGIC_NUMBER.hex(), "files": files,
         "retained": retained, "input_bytes_with_repeated_sources": total}
@@ -896,8 +1563,8 @@ def timestamp_cache_plan(prefix, old, new, deadline):
 # source buffers. It never imports or executes a selected source module. Outputs
 # are create-only evidence files; no private cache is writable in this child.
 CACHE_COMPILER = r'''
-import hashlib, importlib._bootstrap_external, importlib.util, json, os, stat, sys
-from pathlib import Path
+import errno, hashlib, importlib._bootstrap_external, importlib.util, json, os, stat, sys
+from pathlib import Path, PosixPath
 FIELDS = ("st_dev", "st_ino", "st_mode", "st_uid", "st_gid", "st_nlink",
           "st_size", "st_mtime_ns", "st_ctime_ns")
 def require(ok, message):
@@ -907,8 +1574,31 @@ def identity(value):
     return {key: getattr(value, key) for key in FIELDS}
 def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
+def canonical_input_path(path):
+    """Repeat live strict lstat observations for ordinary CPython 3.14 paths.
+
+    No result is cached. A first OSError propagates without a second attempt.
+    Links and unsupported path forms use the original complete resolver; those
+    fallbacks may observe their prefix again.
+    """
+    if (sys.implementation.name == "cpython" and sys.version_info[:2] == (3, 14)
+            and type(path) is PosixPath):
+        parts = path.parts
+        if len(parts) > 1 and parts[0] == "/" and ".." not in parts:
+            current = ""
+            lstat = os.lstat
+            for index, part in enumerate(parts[1:], 1):
+                current += "/" + part
+                mode = lstat(current).st_mode
+                if stat.S_ISLNK(mode):
+                    break
+                if index < len(parts) - 1 and not stat.S_ISDIR(mode):
+                    raise OSError(errno.ENOTDIR, os.strerror(errno.ENOTDIR), current)
+            else:
+                return True
+    return path.resolve(strict=True) == path
 def read_bound(path, expected, *, with_timestamp=False):
-    require(path.is_absolute() and path.resolve(strict=True) == path,
+    require(path.is_absolute() and canonical_input_path(path),
             "compiler input path is not canonical")
     fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK)
     try:
@@ -918,12 +1608,17 @@ def read_bound(path, expected, *, with_timestamp=False):
                 and stat.S_IMODE(before.st_mode) in (0o444, 0o555)
                 and type(expected["bytes"]) is int and 0 <= expected["bytes"] <= 16 << 20,
                 "compiler input is not its protected bound file")
-        raw = bytearray()
+        raw = b""
         while len(raw) <= expected["bytes"]:
             part = os.read(fd, min(1 << 20, expected["bytes"] + 1 - len(raw)))
             if not part:
                 break
-            raw.extend(part)
+            if not raw and type(part) is bytes:
+                raw = part
+            else:
+                if type(raw) is bytes:
+                    raw = bytearray(raw)
+                raw.extend(part)
         require(len(raw) == expected["bytes"] and hashlib.sha256(raw).hexdigest() == expected["sha256"]
                 and identity(os.fstat(fd)) == expected["identity"] == identity(path.stat(follow_symlinks=False)),
                 "compiler input changed while read")
@@ -1042,7 +1737,7 @@ def replace_timestamp_cache(path, before, derived, deadline):
     """Replace only one pre-admitted cache body on its original private inode."""
     require(type(derived) is bytes and 16 < len(derived) <= CACHE_FILE_LIMIT,
             "derived bytecode is not a bounded complete output")
-    parent = DirectoryBinding(path.parent)
+    parent, scope = take_cache_parent(path, deadline)
     fd = write_fd = None
     try:
         require(stat.S_IMODE(before["identity"]["st_mode"]) == 0o444,
@@ -1082,7 +1777,7 @@ def replace_timestamp_cache(path, before, derived, deadline):
                 "cache derivation changed an undeclared file property")
         row = {"kind": "file", "identity": after, "bytes": len(derived),
                "sha256": hashlib.sha256(derived).hexdigest()}
-        require(cache_bound_bytes(path, row, deadline, parent=parent) == derived, "cache derivation readback differs")
+        require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == derived, "cache derivation readback differs")
         parent.check()
         return original, row
     finally:
@@ -1090,7 +1785,7 @@ def replace_timestamp_cache(path, before, derived, deadline):
             os.close(write_fd)
         if fd is not None:
             os.close(fd)
-        parent.close()
+        release_cache_parent(parent, scope)
 
 
 def retain_original_cache(path, raw, deadline):
@@ -1108,7 +1803,7 @@ def retain_original_cache(path, raw, deadline):
     try:
         require(type(raw) is bytes and 16 <= len(raw) <= CACHE_FILE_LIMIT,
                 "original cache evidence is not bounded")
-        fd = os.open(path.name, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
+        fd = os.open(path.name, os.O_RDWR | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW | os.O_CLOEXEC,
                      0o600, dir_fd=parent.fd)
         view = memoryview(raw)
         while view:
@@ -1123,7 +1818,7 @@ def retain_original_cache(path, raw, deadline):
                 "original cache evidence path changed")
         row = {"kind": "file", "identity": observed, "bytes": len(raw),
                "sha256": hashlib.sha256(raw).hexdigest()}
-        require(cache_bound_bytes(path, row, deadline, parent=parent) == raw, "original cache evidence readback differs")
+        require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == raw, "original cache evidence readback differs")
         parent.check()
         return row
     finally:
@@ -1137,35 +1832,38 @@ def restrict_cache_mode(path, before, deadline):
     """Remove execute bits from one bound private inode; never grant a mode."""
     require(stat.S_IMODE(before["identity"]["st_mode"]) == 0o555,
             "cache mode derivation requires the original protected executable copy")
-    parent = DirectoryBinding(path.parent)
+    parent, scope = take_cache_parent(path, deadline)
     fd = None
+    owner = None
     try:
-        original = cache_bound_bytes(path, before, deadline, parent=parent)
-        fd = os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
-                     dir_fd=parent.fd)
-        require(identity(os.fstat(fd)) == before["identity"]
-                == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
-                "private cache changed before mode restriction")
-        deadline.remaining()
-        os.fchmod(fd, 0o444)
-        os.fsync(fd)
-        after = identity(os.fstat(fd))
-        require(stat.S_IMODE(after["st_mode"]) == 0o444
-                and all(after[key] == before["identity"][key] for key in FIELDS
-                        if key not in {"st_mode", "st_ctime_ns"})
-                and after == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
-                "private cache changed beyond execute-bit removal")
-        row = {**before, "identity": after}
-        require(cache_bound_bytes(path, row, deadline, parent=parent) == original,
-                "cache bytes changed during mode restriction")
-        parent.check()
-        deadline.remaining()
-        return row
+        with owned_mode_cache_file(path, before, deadline, parent) as owner:
+            original = cache_bound_bytes(path, before, deadline, parent=parent)
+            fd = (os.open(path.name, os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC | os.O_NONBLOCK,
+                          dir_fd=parent.fd) if owner is None else owner.borrowed())
+            require(identity(os.fstat(fd)) == before["identity"]
+                    == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                    "private cache changed before mode restriction")
+            deadline.remaining()
+            os.fchmod(fd, 0o444)
+            os.fsync(fd)
+            after = identity(os.fstat(fd))
+            require(stat.S_IMODE(after["st_mode"]) == 0o444
+                    and all(after[key] == before["identity"][key] for key in FIELDS
+                            if key not in {"st_mode", "st_ctime_ns"})
+                    and after == identity(os.stat(path.name, dir_fd=parent.fd, follow_symlinks=False)),
+                    "private cache changed beyond execute-bit removal")
+            row = {**before, "identity": after}
+            require(cache_bound_bytes(path, row, deadline, parent=parent, file_fd=fd) == original,
+                    "cache bytes changed during mode restriction")
+            parent.check()
+            deadline.remaining()
+            return row
     finally:
-        # Do not restore execute permission on a partial or interrupted failure.
-        if fd is not None:
+        # The scoped owner closes its one leaf; the legacy path still closes here.
+        # Neither path restores execute permission after a partial failure.
+        if fd is not None and owner is None:
             os.close(fd)
-        parent.close()
+        release_cache_parent(parent, scope)
 
 
 def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
@@ -1186,33 +1884,34 @@ def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
             and (old[""]["identity"]["st_dev"], old[""]["identity"]["st_ino"])
                 != (new[""]["identity"]["st_dev"], new[""]["identity"]["st_ino"]),
             "cache mode restriction requires a distinct protected task copy")
-    for name, row in sorted(new.items()):
-        if not name.endswith(".pyc") or row["kind"] != "file":
-            continue
-        source_name, optimization = mapped_cache_source(name, tag)
-        if (source_name is None or new.get(source_name, {}).get("kind") != "file"
-                or stat.S_IMODE(row["identity"]["st_mode"]) != 0o555):
-            continue
-        source = new[source_name]
-        for selected, copied in ((name, row), (source_name, source)):
-            original = old.get(selected, {})
-            require(original.get("kind") == "file"
-                    and (original["bytes"], original["sha256"], original["identity"]["st_mtime_ns"])
-                    == (copied["bytes"], copied["sha256"], copied["identity"]["st_mtime_ns"]),
-                    "cache mode input differs from its original copy: " + selected)
-        require(old[name]["identity"]["st_mode"] & 0o111,
-                "cache execute bits were not present in the original source observation: " + name)
-        raw = cache_bound_bytes(prefix / name, row, deadline)
-        cache_bound_bytes(prefix / source_name, source, deadline)
-        require(len(raw) >= 16 and raw[:4] == importlib.util.MAGIC_NUMBER
-                and struct.unpack("<I", raw[4:8])[0] == 0,
-                "cache permission derivation requires current timestamp bytecode: " + name)
-        require(len(files) < CACHE_ENTRY_LIMIT, "timestamp cache mode entry bound exceeded")
-        total += row["bytes"] + source["bytes"]
-        require(total <= CACHE_TOTAL_LIMIT, "timestamp cache mode input byte bound exceeded")
-        files.append({"cache_path": name, "source_path": source_name, "optimization": optimization,
-            "source_original": old[source_name], "source_private": source,
-            "cache_original": old[name], "cache_private": row, "original_header_hex": raw[:16].hex()})
+    with prefix_parent_bindings(prefix, deadline):
+        for name, row in sorted(new.items()):
+            if not name.endswith(".pyc") or row["kind"] != "file":
+                continue
+            source_name, optimization = mapped_cache_source(name, tag)
+            if (source_name is None or new.get(source_name, {}).get("kind") != "file"
+                    or stat.S_IMODE(row["identity"]["st_mode"]) != 0o555):
+                continue
+            source = new[source_name]
+            for selected, copied in ((name, row), (source_name, source)):
+                original = old.get(selected, {})
+                require(original.get("kind") == "file"
+                        and (original["bytes"], original["sha256"], original["identity"]["st_mtime_ns"])
+                        == (copied["bytes"], copied["sha256"], copied["identity"]["st_mtime_ns"]),
+                        "cache mode input differs from its original copy: " + selected)
+            require(old[name]["identity"]["st_mode"] & 0o111,
+                    "cache execute bits were not present in the original source observation: " + name)
+            raw = cache_bound_bytes(prefix / name, row, deadline)
+            cache_bound_bytes(prefix / source_name, source, deadline)
+            require(len(raw) >= 16 and raw[:4] == importlib.util.MAGIC_NUMBER
+                    and struct.unpack("<I", raw[4:8])[0] == 0,
+                    "cache permission derivation requires current timestamp bytecode: " + name)
+            require(len(files) < CACHE_ENTRY_LIMIT, "timestamp cache mode entry bound exceeded")
+            total += row["bytes"] + source["bytes"]
+            require(total <= CACHE_TOTAL_LIMIT, "timestamp cache mode input byte bound exceeded")
+            files.append({"cache_path": name, "source_path": source_name, "optimization": optimization,
+                "source_original": old[source_name], "source_private": source,
+                "cache_original": old[name], "cache_private": row, "original_header_hex": raw[:16].hex()})
     if not files:
         return None
     request = {"schema": CACHE_MODE_SCHEMA, "cache_tag": tag,
@@ -1233,7 +1932,7 @@ def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
         require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
         write_new(output / "timestamp-cache-mode-request.json", raw_request)
         binding = DirectoryBinding(staging, fd=owner.mkdir(staging.name))
-        with retained_cache_parent(deadline, binding):
+        with retained_cache_parent(deadline, binding), prefix_parent_bindings(prefix, deadline):
             for index, entry in enumerate(files):
                 body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
                 saved = retain_original_cache(staging / ("%06d.original.pyc" % index), body, deadline)
@@ -1243,16 +1942,17 @@ def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
             "schema": CACHE_MODE_SCHEMA, "request_sha256": report["request_sha256"],
             "files": report["originals"]}) + b"\n")
         # No mode change can precede complete retained body/metadata readback.
-        for entry, retained in zip(files, report["originals"]):
-            require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
-            body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
-            require(cache_bound_bytes(staging / retained["output_name"], retained["retained"], deadline, parent=binding) == body,
-                    "mode derivation original evidence changed")
-            cache_bound_bytes(prefix / entry["source_path"], entry["source_private"], deadline)
-            after = restrict_cache_mode(prefix / entry["cache_path"], entry["cache_private"], deadline)
-            new[entry["cache_path"]] = after
-            report["files"].append({"cache_path": entry["cache_path"],
-                "before": entry["cache_private"], "after": after})
+        with prefix_parent_bindings(prefix, deadline):
+            for entry, retained in zip(files, report["originals"]):
+                require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
+                body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
+                require(cache_bound_bytes(staging / retained["output_name"], retained["retained"], deadline, parent=binding) == body,
+                        "mode derivation original evidence changed")
+                cache_bound_bytes(prefix / entry["source_path"], entry["source_private"], deadline)
+                after = restrict_cache_mode(prefix / entry["cache_path"], entry["cache_private"], deadline)
+                new[entry["cache_path"]] = after
+                report["files"].append({"cache_path": entry["cache_path"],
+                    "before": entry["cache_private"], "after": after})
         binding.check()
         owner.check()
         require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
@@ -1346,7 +2046,7 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
         observation.counts["validated_and_backed_up_items"] = 0
         total, originals = 0, []
         # Validate every generated output and source before making any cache writable.
-        with retained_cache_parent(deadline, binding):
+        with retained_cache_parent(deadline, binding), prefix_parent_bindings(prefix, deadline):
             for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
                 require(set(row) == {"cache_path", "source_path", "optimization", "source_sha256", "output_name", "derived", "source_mtime_seconds"}
                         and type(row["optimization"]) is int and type(row["source_mtime_seconds"]) is int
@@ -1370,20 +2070,21 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
         observation.counts["attempted_replacements"] = 0
         observation.counts["completed_apply_items"] = 0
         bindings = []
-        for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
-            observation.counts["current_apply_index"] = index
-            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline, parent=binding)
-            saved = cache_bound_bytes(staging / ("%06d.original.pyc" % index), originals[index], deadline, parent=binding)
-            observation.counts["attempted_replacements"] += 1
-            original, after = replace_timestamp_cache(prefix / expected["cache_path"], expected["original"], data, deadline)
-            require(original == saved, "applied cache original differs from retained evidence")
-            new[expected["cache_path"]] = after
-            bindings.append({"cache_path": expected["cache_path"], "source_path": expected["source_path"],
-                "optimization": expected["optimization"], "source": expected["source"],
-                "source_mtime_seconds": expected["source_mtime_seconds"],
-                "original": expected["original"], "derived": after, "staged_derived": row["derived"],
-                "staged_original": originals[index]})
-            observation.counts["completed_apply_items"] += 1
+        with prefix_parent_bindings(prefix, deadline):
+            for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
+                observation.counts["current_apply_index"] = index
+                data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline, parent=binding)
+                saved = cache_bound_bytes(staging / ("%06d.original.pyc" % index), originals[index], deadline, parent=binding)
+                observation.counts["attempted_replacements"] += 1
+                original, after = replace_timestamp_cache(prefix / expected["cache_path"], expected["original"], data, deadline)
+                require(original == saved, "applied cache original differs from retained evidence")
+                new[expected["cache_path"]] = after
+                bindings.append({"cache_path": expected["cache_path"], "source_path": expected["source_path"],
+                    "optimization": expected["optimization"], "source": expected["source"],
+                    "source_mtime_seconds": expected["source_mtime_seconds"],
+                    "original": expected["original"], "derived": after, "staged_derived": row["derived"],
+                    "staged_original": originals[index]})
+                observation.counts["completed_apply_items"] += 1
         observation.counts["current_apply_index"] = None
         observation.phase("cache_final_guards_and_receipt")
         binding.check()
@@ -1519,8 +2220,9 @@ def compare_probes(source, destination, source_root, destination_root, loader_de
             require(old[name] == new[name], "external system dependency changed between probes")
 
 
-def prepare(output, *, derive_timestamp_pyc=False):
+def prepare(output, *, derive_timestamp_pyc=False, adjacent_prefix_copy=False):
     require(type(derive_timestamp_pyc) is bool, "timestamp cache derivation selection must be boolean")
+    require(type(adjacent_prefix_copy) is bool, "adjacent prefix copy selection must be boolean")
     require(not derive_timestamp_pyc or (sys.flags.isolated == 1 and sys.dont_write_bytecode is True),
             "timestamp cache derivation requires the preparer itself to run with -I -B")
     deadline = Deadline()
@@ -1550,7 +2252,10 @@ def prepare(output, *, derive_timestamp_pyc=False):
                 "source and private prefix must not overlap")
         destination = output / "prefix"
         observation.phase("copy_and_select_private_prefix")
-        old, new = copy_prefix(source, destination, deadline)
+        if adjacent_prefix_copy:
+            old, new = copy_prefix(source, destination, deadline, adjacent_prefix_copy=True)
+        else:
+            old, new = copy_prefix(source, destination, deadline)
         os.close(owned.mkdir("empty-cwd"))
         selected = destination / executable.relative_to(source)
         observation.phase("source_probe")
@@ -1605,6 +2310,9 @@ def prepare(output, *, derive_timestamp_pyc=False):
         raise
     finally:
         report["elapsed_seconds"] = time.monotonic() - deadline.started
+        if adjacent_prefix_copy:
+            report["adjacent_prefix_copy"] = {"selected": True,
+                "observation": getattr(deadline, "_adjacent_prefix_copy_state", None)}
         report["observation"] = observation.snapshot()
         try:
             report["output_parent_after"] = parent.check()
@@ -1623,8 +2331,13 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--derive-timestamp-pyc", action="store_true",
         help="explicitly recompile existing stale mapped timestamp caches inside the same 120-second preparation")
+    parser.add_argument("--adjacent-prefix-copy", action="store_true",
+        help="explicitly overlap at most two adjacent regular-file copies; keep the original 120-second admission")
     args = parser.parse_args(argv)
-    value = prepare(args.output, derive_timestamp_pyc=args.derive_timestamp_pyc)
+    if args.adjacent_prefix_copy:
+        value = prepare(args.output, derive_timestamp_pyc=args.derive_timestamp_pyc, adjacent_prefix_copy=True)
+    else:
+        value = prepare(args.output, derive_timestamp_pyc=args.derive_timestamp_pyc)
     print(json.dumps({key: value[key] for key in ("schema", "status", "selected_executable", "elapsed_seconds")}, sort_keys=True))
     return 0
 

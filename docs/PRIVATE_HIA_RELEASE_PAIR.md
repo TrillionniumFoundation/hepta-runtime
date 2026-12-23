@@ -30,8 +30,16 @@ unlisted paths and any changed binary, and verifies the original complete source
 and build receipt. It uses the downloaded release binary for the original full
 ordinary MCP lifecycle. It never rebuilds a replacement binary after that gate.
 
-Hepta is fixed to `1cbf51308a23bee8e87995770292db3081282dac`, tree
-`58e2161b8c284c2df700ed811941c4f80363da65`. The pair requires the exact current
+This current release profile fixes Hepta to
+`c3332170cb8f40cb0a3199445de7fe3434d33c5a`, tree
+`cd25b60e9b46e7ab84f2499475dc68b89d70d5cc`. The manifest, package helper,
+installed-M3 qualifier and release workflow select these same source bytes.
+The common/audited/explicit workflows, their source-pair wrapper and scalar-call
+driver also select this exact source. Each route still requires its own current
+source and binary execution receipts. Earlier receipts for
+`1cbf51308a23bee8e87995770292db3081282dac` remain bound to that source and do not
+qualify this release pair or another profile. This source selection grants no
+cold, native, installed-MCP, formal or performance result. The pair requires the exact current
 catalog bytes, SHA-256
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 and the existing twelve-tool `hia_mcp_catalog.verify_native` contract. The current

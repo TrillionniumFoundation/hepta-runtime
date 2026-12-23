@@ -526,6 +526,80 @@ fn hia_terminal_source_gate_rejects_lost_authority_selection_or_duplicate_consum
 	}
 }
 
+// The optional request locator is downstream of the original durable writer.
+// Following this edge keeps the owner-order guard intact after the wrapper was added.
+fn assert_original_indexed_pending_publication(source: &str) {
+	let pending = compact_owner_body(source, "save_pending_with_request_index(");
+	assert!(
+		pending.starts_with("{save_record(record)?;"),
+		"original owner persistence must complete before auxiliary retention"
+	);
+	assert_eq!(
+		pending.matches("save_record(record)").count(),
+		1,
+		"the indexed publisher must preserve one original durable publication"
+	);
+	assert_eq!(
+		pending
+			.matches("request_index::retain_pending(record)")
+			.count(),
+		1,
+		"the original auxiliary retention boundary must remain explicit"
+	);
+	assert!(
+		pending.contains("ifletErr(error)=request_index::retain_pending(record){"),
+		"auxiliary retention must keep its existing fallible observation boundary"
+	);
+}
+
+#[test]
+fn indexed_pending_source_guard_rejects_lost_or_reordered_original_publication() {
+	let original = format!(
+		"fn save_pending_with_request_index(record: &JobRecord) -> Result<()> {}",
+		owner_fence_named_body(include_str!("jobs.rs"), "save_pending_with_request_index(")
+	);
+	assert_original_indexed_pending_publication(&original);
+	for (reason, before, after) in [
+		("missing publication", "save_record(record)?;", ""),
+		(
+			"discarded publication error",
+			"save_record(record)?;",
+			"let _ = save_record(record);",
+		),
+		(
+			"auxiliary retention before durability",
+			"save_record(record)?;",
+			concat!(
+				"let _ = request_index::retain_pending(record);\n",
+				"save_record(record)?;"
+			),
+		),
+		(
+			"duplicate durable publication",
+			"save_record(record)?;",
+			"save_record(record)?; save_record(record)?;",
+		),
+		(
+			"missing auxiliary retention",
+			"request_index::retain_pending(record)",
+			"Ok::<(), anyhow::Error>(())",
+		),
+		(
+			"lost auxiliary error boundary",
+			"if let Err(error) = request_index::retain_pending(record)",
+			"if let Ok(error) = request_index::retain_pending(record)",
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{reason}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_indexed_pending_publication(&changed))
+				.is_err(),
+			"source guard admitted loss of {reason}"
+		);
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
@@ -760,9 +834,10 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 		.find("persistence.bind_and_persist_native_lease(&record.id,&handle,&host)?;")
 		.expect("actual original native lease binding must precede public job publication");
 	let public_job = publisher
-		.find("save_record(record)")
-		.expect("original job record publication missing");
+		.find("save_pending_with_request_index(record)")
+		.expect("original indexed job record publication missing");
 	assert!(private_owner < native_lease && native_lease < public_job);
+	assert_original_indexed_pending_publication(jobs);
 	assert!(publisher.contains("(guard.clone(),owner.clone(),selected),append_audit,"));
 	assert!(publisher.contains("publish_pending_with("));
 	let owner = compact_owner_body(jobs, "start_job_with_policy<");

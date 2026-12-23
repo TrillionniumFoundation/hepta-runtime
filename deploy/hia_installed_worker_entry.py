@@ -355,14 +355,16 @@ def check_object_compiler_selection(config, arguments):
 
 
 
-def check_installed_m3_arguments(arguments, *, manifest_path, state_root, artifact_root):
+def _check_installed_module_arguments(arguments, *, manifest_path, state_root, artifact_root, profile):
     """Check the separate module selection without opening a manifest or helper.
 
     The eventual portable selector owns payload admission. A well-formed wrong
     compiler pin must still reach the public Worker's original refusal; this
     check never replaces its pin check with an inferred qualification.
     """
-    profile = "installed-module-m3-native-core-object-v1"
+    require(profile in {"installed-module-m3-native-core-object-v1",
+                        "installed-module-m3-word64-workspace-elf-v1"},
+            "unknown explicit installed module profile")
     value_options = {
         "--state-root", "--artifact-root", "--expected-worker-sha256",
         "--expected-backend-sha256", "--expected-catalog-sha256",
@@ -412,6 +414,18 @@ def check_installed_m3_arguments(arguments, *, manifest_path, state_root, artifa
 
 
 
+def check_installed_m3_arguments(arguments, *, manifest_path, state_root, artifact_root):
+    return _check_installed_module_arguments(arguments, manifest_path=manifest_path,
+        state_root=state_root, artifact_root=artifact_root,
+        profile="installed-module-m3-native-core-object-v1")
+
+
+def check_installed_word64_arguments(arguments, *, manifest_path, state_root, artifact_root):
+    return _check_installed_module_arguments(arguments, manifest_path=manifest_path,
+        state_root=state_root, artifact_root=artifact_root,
+        profile="installed-module-m3-word64-workspace-elf-v1")
+
+
 def check_installed_m3_selection(config, arguments):
     """Bind the new copies with the real package-safe, read-only selector."""
     selected = config.get("object_compiler")
@@ -454,6 +468,50 @@ def check_installed_m3_selection(config, arguments):
     return selection
 
 
+def check_installed_word64_selection(config, arguments):
+    """Readmit the separate wrapper and its untouched closed M3 payload."""
+    selected = config.get("object_compiler")
+    fields = {"profile", "manifest_path", "manifest_identity", "original_m3", "installed_identity"}
+    require(config["mode"] == "worker" and type(selected) is dict and set(selected) == fields
+            and selected["profile"] == "installed-module-m3-word64-workspace-elf-v1",
+            "unknown installed word64 wrapper selection")
+    original = selected["original_m3"]
+    require(type(original) is dict
+            and original.get("profile") == "installed-module-m3-native-core-object-v1",
+            "word64 requires its distinct original M3 payload")
+    # This is a read-only selector call, not a rewritten original Worker argv.
+    # The actual new-profile argv below reaches the public Worker unchanged.
+    original_config = dict(config, object_compiler=original)
+    original_arguments = ["--installation-manifest",
+        "--selfhost-compiler-manifest", original["manifest_path"],
+        "--selfhost-compiler-sha256", original["manifest_identity"]["sha256"],
+        "--selfhost-module-profile", original["profile"]]
+    original_selection = check_installed_m3_selection(original_config, original_arguments)
+    native, wrapper = Path(config["native_root"]), Path(selected["manifest_path"])
+    require(wrapper.is_absolute() and wrapper.resolve(strict=True) == wrapper
+            and wrapper.is_relative_to(native)
+            and not wrapper.is_relative_to(original_selection.root),
+            "word64 wrapper must be outside the unchanged closed M3 namespace")
+    expected = selected["manifest_identity"]
+    require(canonical(config["native_files"].get(wrapper.relative_to(native).as_posix())) == canonical(expected)
+            and canonical(ordinary(wrapper)[1]) == canonical(expected),
+            "word64 wrapper differs from its complete native inventory")
+    check_installed_word64_arguments(arguments, manifest_path=str(wrapper),
+        state_root=config["state_root"], artifact_root=config["artifact_root"])
+    from hepta.hia_installed_word64_workspace_selection import InstalledWord64Selection
+    selection = InstalledWord64Selection(wrapper, expected["sha256"])
+    require(str(selection.path) == str(wrapper)
+            and selection.original.manifest_path == original_selection.manifest_path
+            and selection.original.root == original_selection.root
+            and not wrapper.is_relative_to(selection.original.root)
+            and canonical(selection.identity()) == canonical(selected["installed_identity"])
+            and canonical(selection.original.identity()) == canonical(original["installed_identity"]),
+            "word64 wrapper or actual original M3 path and identity changed after preparation")
+    original_selection.check()
+    selection.check()
+    return selection
+
+
 def bound_entry(config):
     started = time.monotonic_ns()
     require(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode is True,
@@ -479,7 +537,9 @@ def bound_entry(config):
     object_selection = config.get("object_compiler")
     installed_m3 = (type(object_selection) is dict
                     and object_selection.get("profile") == "installed-module-m3-native-core-object-v1")
-    guard_type = InstalledM3Imports if installed_m3 else InstalledImports
+    installed_word64 = (type(object_selection) is dict
+        and object_selection.get("profile") == "installed-module-m3-word64-workspace-elf-v1")
+    guard_type = InstalledM3Imports if installed_m3 or installed_word64 else InstalledImports
     guard = guard_type(root, config["installed_files"], forbidden)
     sys.meta_path.insert(0, guard)
     sys.path.insert(0, str(root))
@@ -487,12 +547,16 @@ def bound_entry(config):
     sys.stdin, sys.stdout = TextWitness(original_in), TextWitness(original_out)
     code, error, origins, stdin_product_bytes = 1, None, {}, None
     m3_selection, m3_identity, m3_rechecked = None, None, False
+    word64_selection, word64_identity, word64_rechecked = None, None, False
     try:
         if config["mode"] == "worker":
             require(tuple(sys.argv[1:6]) == WORKER_PREFIX, "only the original Runtime Worker argv prefix is admitted")
             if installed_m3:
                 m3_selection = check_installed_m3_selection(config, sys.argv[6:])
                 m3_identity = m3_selection.identity()
+            elif installed_word64:
+                word64_selection = check_installed_word64_selection(config, sys.argv[6:])
+                word64_identity = word64_selection.identity()
             else:
                 check_object_compiler_selection(config, sys.argv[6:])
             from hepta.hia_agent_worker import main
@@ -514,6 +578,11 @@ def bound_entry(config):
             require(canonical(m3_selection.identity()) == canonical(m3_identity),
                     "installed M3 selection changed during the original Worker call")
             m3_rechecked = True
+        if word64_selection is not None:
+            word64_selection.check()
+            require(canonical(word64_selection.identity()) == canonical(word64_identity),
+                    "installed word64 selection changed during the original Worker call")
+            word64_rechecked = True
         origins = guard.check_origins()
         require(before == {"installed": check_inventory(root, config["installed_files"]),
                            "native": check_inventory(native, config["native_files"])}, "installed payload changed during execution")
@@ -558,9 +627,104 @@ def bound_entry(config):
                 "selector_rechecked_after_worker": m3_rechecked,
                 "original_source_records_rewritten": False,
                 "original_physical_custody_restored": False}
+        if installed_word64:
+            report["installed_word64_selection"] = {"identity": word64_identity,
+                "selector_admitted_before_worker": word64_selection is not None,
+                "selector_rechecked_after_worker": word64_rechecked,
+                "original_M3_qualification_transferred": False,
+                "generated_target_execution": False}
         destination = Path(config["observation_root"]) / (prefix + ".json")
         descriptor = os.open(destination, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(descriptor, "wb") as stream:
             stream.write(canonical(report) + b"\n")
+            stream.flush()
+            os.fsync(stream.fileno())
+
+
+def bound_word64_preparation(config):
+    """Prepare only wrapper metadata under the actual isolated installed loader."""
+    fields = {"schema", "mode", "installed_root", "native_root", "cwd", "observation_root",
+        "installed_files", "native_files", "forbidden_source_roots", "python",
+        "object_compiler", "bundle", "bundle_sha256", "state_root", "artifact_root", "destination"}
+    require(type(config) is dict and set(config) == fields
+            and config["schema"] == "hepta.runtime.installed-word64-wrapper-prepare.v1"
+            and config["mode"] == "worker" and len(sys.argv) == 1,
+            "closed installed word64 metadata preparation required")
+    require(sys.flags.isolated == 1 and sys.flags.no_site == 1 and sys.dont_write_bytecode is True,
+            "wrapper preparation requires its actual Python -I -S -B interpreter")
+    require(not any(name == "hepta" or name.startswith("hepta.") for name in sys.modules),
+            "Hepta was imported before installed wrapper preparation")
+    started = time.monotonic_ns()
+    root, native, cwd = map(Path, (config["installed_root"], config["native_root"], config["cwd"]))
+    forbidden = tuple(map(Path, config["forbidden_source_roots"]))
+    destination, observations = Path(config["destination"]), Path(config["observation_root"])
+    require(Path.cwd().resolve(strict=True) == cwd and cwd.is_absolute()
+            and destination.is_absolute() and destination.resolve() == destination
+            and destination.is_relative_to(native) and not destination.exists()
+            and observations.is_absolute() and observations.resolve(strict=True) == observations
+            and not observations.is_relative_to(native)
+            and not any(path.is_relative_to(source)
+                for path in (root, native, cwd, observations) for source in forbidden),
+            "wrapper preparation must use new private paths outside source checkouts")
+    executable = Path("/proc/self/exe").resolve(strict=True)
+    require(str(executable) == config["python"]["path"]
+            and canonical(ordinary(executable)[1]) == canonical(config["python"]["identity"]),
+            "wrapper preparation interpreter differs from its retained executable")
+    before = {"installed": check_inventory(root, config["installed_files"]),
+              "native": check_inventory(native, config["native_files"])}
+    own_entry = {"path": str(Path(__file__).resolve(strict=True)),
+                 "identity": ordinary(Path(__file__).resolve(strict=True))[1]}
+    guard = InstalledM3Imports(root, config["installed_files"], forbidden)
+    sys.meta_path.insert(0, guard)
+    sys.path.insert(0, str(root))
+    original = config["object_compiler"]
+    result, failure, origins = None, None, {}
+    try:
+        arguments = ["--installation-manifest",
+            "--selfhost-compiler-manifest", original["manifest_path"],
+            "--selfhost-compiler-sha256", original["manifest_identity"]["sha256"],
+            "--selfhost-module-profile", "installed-module-m3-native-core-object-v1"]
+        selected = check_installed_m3_selection(config, arguments)
+        require(not destination.is_relative_to(selected.root),
+                "wrapper metadata cannot add a member to the closed original M3 payload")
+        from hepta.hia_installed_word64_workspace_selection import prepare_wrapper
+        prepared = prepare_wrapper(selected.manifest_path, selected.sha256, destination)
+        expected = dict(config["native_files"])
+        relative_name = destination.relative_to(native).as_posix()
+        require(relative_name not in expected, "wrapper preparation would replace an original member")
+        expected[relative_name] = ordinary(destination)[1]
+        selected.check()
+        after = {"installed": check_inventory(root, config["installed_files"]),
+                 "native": check_inventory(native, expected)}
+        require(before["installed"] == after["installed"]
+                and canonical(ordinary(executable)[1]) == canonical(config["python"]["identity"])
+                and ordinary(Path(own_entry["path"]))[1] == own_entry["identity"],
+                "wrapper preparation changed its package, interpreter or admitted entry")
+        origins = guard.check_origins()
+        result = {"schema": "hepta.runtime.installed-word64-wrapper-preparation.v1",
+            "status": "PREPARED_NOT_QUALIFIED", "profile": "installed-module-m3-word64-workspace-elf-v1",
+            "wrapper": prepared, "original_m3": original, "native_root": str(native),
+            "native_files": expected, "inventory_before": before, "inventory_after": after,
+            "hepta_origins": origins, "source_checkout_imports": 0,
+            "generated_target_execution": False, "installed_MCP_verified": False,
+            "original_M3_qualification_transferred": False, "default_selected": False}
+        return result
+    except BaseException as exc:
+        failure = {"type": type(exc).__name__, "message": str(exc)[:1024]}
+        raise
+    finally:
+        sys.meta_path.remove(guard)
+        require(sys.path[0] == str(root), "installed wrapper preparation import root changed")
+        del sys.path[0]
+        observation = {"schema": "hepta.runtime.installed-word64-wrapper-owner-observation.v1",
+            "pid": os.getpid(), "argv": list(sys.argv), "cwd": str(cwd), "entry": own_entry,
+            "python": config["python"], "configuration_sha256": hashlib.sha256(canonical(config)).hexdigest(),
+            "inventory_before": before, "hepta_origins": origins, "result": result, "error": failure,
+            "elapsed_ns": time.monotonic_ns() - started, "metadata_only": True,
+            "generated_target_execution": False, "installed_MCP_verified": False}
+        path = observations / ("word64-prepare-" + str(os.getpid()) + "-" + str(started) + ".json")
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(canonical(observation) + b"\n")
             stream.flush()
             os.fsync(stream.fileno())

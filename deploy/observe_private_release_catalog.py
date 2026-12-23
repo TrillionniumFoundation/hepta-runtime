@@ -41,6 +41,14 @@ CONTRACTS = {
     "retained_contract": "deploy/contracts/hepta-runtime-full-operator-v12.json",
     "observation_contract": "deploy/contracts/hepta-process-request-observation-v1.json",
 }
+HISTORICAL_PROFILE = "private-full-operator-observe-original-v1"
+CURRENT_PROFILE = "private-full-operator-observe-original-current-v1"
+CURRENT_CONTRACTS = {
+    "legacy_contract": "deploy/contracts/hepta-runtime-current-native-v1.json",
+    "retained_contract": "deploy/contracts/hepta-runtime-current-full-operator-v1.json",
+    "observation_contract": "deploy/contracts/hepta-process-request-observation-v1.json",
+    "route_contract": "deploy/contracts/hepta-runtime-current-route-v1.json",
+}
 SCOPE = {
     "catalog_only": True,
     "tools_call_authorized": False,
@@ -553,9 +561,11 @@ def cleanup(child, seconds=CLEANUP_SECONDS):
     return row
 
 
-def admit_support_tree(root, snapshot, expected_commit, expected_tree, deadline, env):
+def admit_support_tree(root, snapshot, expected_commit, expected_tree, deadline, env,
+        contract_files=None):
+    files = CONTRACTS if contract_files is None else contract_files
     required = {"deploy/observe_private_release_catalog.py",
-                *("deploy/" + name + ".py" for name in SUPPORT), *CONTRACTS.values()}
+                *("deploy/" + name + ".py" for name in SUPPORT), *files.values()}
     argv = ["git", "--no-replace-objects", "-c", "core.fsmonitor=false", "-C", str(root)]
     git_env = {**env, "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": "/dev/null",
                "GIT_NO_LAZY_FETCH": "1"}
@@ -581,7 +591,11 @@ def admit_support_tree(root, snapshot, expected_commit, expected_tree, deadline,
     require(seen == required, "required observer source is missing from the actual Git tree")
 
 
-def observe(root, build_output, output_path, expected_commit, expected_tree):
+def observe(root, build_output, output_path, expected_commit, expected_tree, *,
+        contract_profile=HISTORICAL_PROFILE):
+    require(contract_profile in (HISTORICAL_PROFILE, CURRENT_PROFILE),
+            "unsupported observation contract profile")
+    contract_files = CURRENT_CONTRACTS if contract_profile == CURRENT_PROFILE else CONTRACTS
     require(sys.platform == "linux" and hasattr(os, "O_NOFOLLOW"),
             "private release catalog observation currently requires Linux")
     for value in (expected_commit, expected_tree):
@@ -594,6 +608,7 @@ def observe(root, build_output, output_path, expected_commit, expected_tree):
     child, binary = None, None
     started = time.monotonic()
     report = {"schema": SCHEMA, "status": "HOLD", "default_selected": False,
+        "contract_profile": contract_profile,
         "source_commit": expected_commit, "source_tree": expected_tree, "scope": dict(SCOPE),
         "observation_budget_seconds": OBSERVE_SECONDS, "cleanup_budget_seconds": CLEANUP_SECONDS,
         "phase": "prepare", "error": None, "catalog_observed": False,
@@ -616,7 +631,8 @@ def observe(root, build_output, output_path, expected_commit, expected_tree):
                 and type(before.get("files")) is dict and before["files"],
                 "original build source snapshot is incomplete or foreign")
             report["phase"] = "admit_source_and_build"
-            admit_support_tree(root, before, expected_commit, expected_tree, deadline, env)
+            admit_support_tree(root, before, expected_commit, expected_tree, deadline, env,
+                contract_files=contract_files)
             modules, report["loaded_support"] = load_support(root, before)
             release = modules["package_private_release"]
             pair = modules["process_request_observation_pair"]
@@ -650,13 +666,21 @@ def observe(root, build_output, output_path, expected_commit, expected_tree):
             output.retain("upstream-contract.json", wire(contracts.make_contract(observed.tools)) + b"\n")
             report["phase"] = "retained_contract_admission"
             selected = {}
-            for name, relative in CONTRACTS.items():
+            for name, relative in contract_files.items():
                 original, captured = source_bytes(root, before, relative)
                 selected[name] = contracts.ToolContract(document(original))
                 output.retain(name.replace("_", "-") + ".json", original)
-            require(selected["legacy_contract"].catalog_sha256 in pair.LEGACY_CATALOGS,
+            _, legacy_pins, _, upstream_pin = pair.profile_pins(contract_profile)
+            require(upstream_pin is None or observed.catalog_sha256 == upstream_pin,
+                    "current complete upstream catalog differs from the reviewed version")
+            require(selected["legacy_contract"].catalog_sha256 in legacy_pins,
                     "unknown retained legacy catalog")
-            pair.prepared_contract(selected["retained_contract"], selected["observation_contract"])
+            pair.prepared_contract(selected["retained_contract"], selected["observation_contract"],
+                profile=contract_profile)
+            if contract_profile == CURRENT_PROFILE:
+                require(selected["route_contract"].catalog_sha256 == pair.CURRENT_ROUTE,
+                        "unknown current original-owner routing contract")
+                pair.selected_subset(selected["route_contract"], selected["legacy_contract"])
             pair.selected_subset(selected["legacy_contract"], observed)
             pair.selected_subset(selected["observation_contract"], observed)
             pair.selected_subset(selected["legacy_contract"], selected["retained_contract"])
@@ -714,9 +738,11 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--expected-source", required=True)
     parser.add_argument("--expected-tree", required=True)
+    parser.add_argument("--contract-profile", choices=(HISTORICAL_PROFILE, CURRENT_PROFILE),
+                        default=HISTORICAL_PROFILE)
     args = parser.parse_args(argv)
     report = observe(args.source, args.build_output, args.output,
-                     args.expected_source, args.expected_tree)
+                     args.expected_source, args.expected_tree, contract_profile=args.contract_profile)
     print(json.dumps({key: report[key] for key in (
         "schema", "status", "source_commit", "source_tree", "elapsed_seconds", "scope")}, sort_keys=True))
     return 0 if report["status"] == "OBSERVED" else 1

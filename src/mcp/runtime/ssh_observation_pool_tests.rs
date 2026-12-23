@@ -24,6 +24,9 @@ mod maintenance;
 #[path = "ssh_observation_owner_custody_tests.rs"]
 mod owner_custody;
 
+#[path = "ssh_observation_request_route_tests.rs"]
+mod request_route;
+
 fn proxy_admission_fixture() -> (Arc<Proxy>, mpsc::UnboundedReceiver<Request>) {
 	let (sender, receiver) = mpsc::unbounded_channel();
 	let proxy = Arc::new(Proxy {

@@ -23,6 +23,8 @@ import package_private_release as base
 import package_hia_release_pair as pair
 import hia_installed_worker_entry as entry
 import qualify_hia_installed_mcp as gate
+sys.path.insert(0, str(ROOT / "tests"))
+import hia_complete_pipeline_prepared_context as custody
 
 
 class InstalledEntryControls(unittest.TestCase):
@@ -470,6 +472,432 @@ class SupportProcessJoinControls(unittest.TestCase):
             mutate(rows)
             with self.assertRaises(ValueError):
                 gate.bind_support_processes(rows, self.launchers, self.root, self.helper)
+
+
+class InstalledRawOwnerCustodyControls(unittest.TestCase):
+    """Original inert files, never Runtime, a Worker, SSH or executable payloads."""
+    def setUp(self):
+        self.fixture()
+
+    def write(self, path, value, *, raw=False):
+        data = value if raw else json.dumps(value, sort_keys=True, indent=2).encode()
+        descriptor = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | os.O_NOFOLLOW, 0o600)
+        with os.fdopen(descriptor, "wb") as stream:
+            stream.write(data)
+        return data
+
+    def fixture(self, *, refused=False, artifact=False):
+        temporary = tempfile.TemporaryDirectory(prefix="hia-installed-raw-owner-control-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.output, self.private = self.root / "installed-mcp", self.root / "installed-mcp.private"
+        self.directory = self.output / "installed-owner-0"
+        self.job = "original-installed-job"
+        self.controller = self.private / "controller-state" / "jobs"
+        self.remote = self.private / "owner-state" / "jobs" / self.job
+        for path in (self.output, self.directory, self.output / "inputs", self.private,
+                     self.private / "controller-state", self.controller, self.private / "owner-state",
+                     self.private / "owner-state" / "jobs", self.remote, self.private / "empty-cwd",
+                     self.private / "worker-state"):
+            path.mkdir(mode=0o700)
+        profile = {"host": "loopback", "python_executable": str(self.private / "installed-worker"),
+            "working_directory": str(self.private / "empty-cwd"), "state_root": str(self.private / "worker-state"),
+            "artifact_roots": [str(self.output / "inputs")], "worker_sha256": "a" * 64,
+            "backend_sha256": "b" * 64, "catalog_sha256": "c" * 64,
+            "native_helpers_manifest": str(self.output / "inert-native-helpers.json"),
+            "native_helpers_sha256": "d" * 64, "timeout_seconds": 120, "memory_max_bytes": 1073741824}
+        self.config = {"state_dir": str(self.private / "controller-state"), "hia_worker": profile,
+            "hosts": {"loopback": {"execution_mode": "operator", "platform": "linux",
+                "ssh_target": "inert@127.0.0.1", "remote_state_dir": str(self.private / "owner-state"),
+                "allow_job_network": True, "allow_detached_fallback": False,
+                "allowed_read_path_prefixes": [str(self.output)]}}}
+        arguments = {"section": "manifest"}
+        tool = "hia_describe"
+        normalized = copy.deepcopy(arguments)
+        if artifact:
+            tool = "hia_artifact"
+            absolute = str(self.output / "inputs" / "nonexecuted.txt")
+            arguments = {"request_key": "original-inert-artifact", "source": {"kind": "path", "path": "ssh://loopback" + absolute}}
+            normalized = copy.deepcopy(arguments)
+            normalized["source"]["path"] = absolute
+        response = ({"status": "unknown", "operation": {"job_id": self.job},
+                     "error": {"retry_action": "observe_original"}} if refused else
+                    {"status": "completed", "result": {"inert": "not a qualification"}})
+        self.call = {"tool": tool, "arguments": arguments, "response": response, "profile": profile,
+                     "profile_sha256": base.sha256(base.canonical(profile))}
+        request = {"schema": "hia-agent-worker-request-v1", "tool": tool, "arguments": normalized,
+            "profile_sha256": self.call["profile_sha256"], "catalog_sha256": profile["catalog_sha256"]}
+        request["request_sha256"] = base.sha256(base.canonical(request))
+        self.stdin = base.canonical(request) + b"\n"
+        worker = {"schema": "hia-agent-worker-report-v1", "complete": True, "tool": tool,
+            "request_sha256": request["request_sha256"], "profile_sha256": self.call["profile_sha256"],
+            "response": response, **{name: profile[name] for name in
+                ("worker_sha256", "backend_sha256", "catalog_sha256", "native_helpers_sha256")}}
+        self.streams = {"stdout": b"" if refused else base.canonical(worker) + b"\n",
+                        "stderr": b"explicit inert admission refusal\n" if refused else b""}
+        argv = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker", "--state-root", profile["state_root"],
+            "--expected-worker-sha256", profile["worker_sha256"], "--expected-backend-sha256", profile["backend_sha256"],
+            "--expected-catalog-sha256", profile["catalog_sha256"], "--artifact-root", profile["artifact_roots"][0],
+            "--native-helpers-manifest", profile["native_helpers_manifest"],
+            "--expected-native-helpers-sha256", profile["native_helpers_sha256"], "--request-json-stdin"]
+        arguments_sha256 = base.sha256(base.canonical(arguments))
+        self.observation = {"pid": 21002, "mode": "worker", "returncode": 2 if refused else 0,
+            "argv": [profile["python_executable"], *argv], "cwd": profile["working_directory"],
+            "transport_arguments_sha256": arguments_sha256}
+        environment = {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": arguments_sha256}
+        key = ({"tool": tool, "key": normalized["request_key"]} if "request_key" in normalized else
+               {"tool": tool, "readonly_request_sha256": request["request_sha256"]})
+        owner_key = "hia-agent-" + base.sha256(base.canonical(key))
+        process_binding = {"host": "loopback", "executable": profile["python_executable"], "args": argv,
+            "cwd": profile["working_directory"], "env": environment, "stdin": self.stdin.decode(),
+            "timeout_seconds": 120, "memory_max_bytes": 1073741824, "cpu_quota_percent": 100, "nice": 0}
+        digest = base.sha256(base.canonical(process_binding))
+        self.owner = {"id": self.job, "host": "loopback", "ssh_target": "inert@127.0.0.1",
+            "execution_mode": "operator", "system_jobctl": False, "unit": "hepta-job-inert.service",
+            "remote_job_dir": str(self.remote), "executable": profile["python_executable"], "args": argv,
+            "cwd": profile["working_directory"], "env_keys": sorted(environment), "created_unix_ms": 100,
+            "idempotency_key": owner_key, "request_fingerprint": int(digest[:16], 16), "request_digest": digest,
+            "launch_state": "launched", "launch_error": None}
+        nonce = "e" * 32
+        self.process = {"job_id": self.job, "job_dir": str(self.remote), "request_digest": digest,
+            "unit": self.owner["unit"], "request_fingerprint": digest, "platform": "linux",
+            "execution_mode": "operator", "executable": profile["python_executable"], "args": argv,
+            "cwd": profile["working_directory"], "allowed_cwd_prefixes": [], "env": environment,
+            "timeout_seconds": 120, "nice": 0, "cpu_quota_percent": 100, "memory_max_bytes": 1073741824,
+            "allow_job_network": True, "allow_detached_fallback": False, "default_cwd": str(self.root),
+            "launch_nonce": nonce, "terminal_publication_protocol": 1, "stdin_path": str(self.remote / "stdin.bin")}
+        boot = "01234567-89ab-cdef-0123-456789abcdef"
+        self.started = {"at_unix_ms": 101, "job_id": self.job, "launch_nonce": nonce,
+            "supervisor_pid": 21001, "supervisor_uid": os.geteuid(), "invocation_id": "f" * 32,
+            "supervisor_identity": {"kind": "proc_start_ticks", "value": boot + ":1000"}}
+        self.child = {"pid": 21002, "identity": {"kind": "proc_start_ticks", "value": boot + ":1001"}}
+        self.exit = {"at_unix_ms": 102, "exit_code": self.observation["returncode"], "cancelled": False,
+            "timed_out": False, "log_truncated": {"stdout": False, "stderr": False},
+            "log_errors": {"stdout": None, "stderr": None},
+            "log_bytes": {name: {"seen": len(raw), "stored": len(raw)} for name, raw in self.streams.items()},
+            "output_complete": True, "output_durable": True, "log_synced": {"stdout": True, "stderr": True},
+            "terminal_publication_protocol": 1, "job_id": self.job, "launch_nonce": nonce}
+        self.terminal = {**self.exit, "state": "failed" if refused else "succeeded",
+            "terminal_publication_confirmed": True, "automatic_retry": False, "audit_recorded": True}
+        exit_raw = json.dumps(self.exit, sort_keys=True, indent=2).encode()
+        self.witness = {"terminal_publication_protocol": 1, "job_id": self.job, "launch_nonce": nonce,
+                        "exit_sha256": base.sha256(exit_raw)}
+        self.originals = {
+            "owner-record.json": (self.controller / (self.job + ".json"), self.owner),
+            "process-request.json": (self.remote / "request.json", self.process),
+            "request.stdin.bin": (self.remote / "stdin.bin", self.stdin),
+            "started.json": (self.remote / "started.json", self.started),
+            "owner-intent.json": (self.remote / "owner-intent.json", self.started),
+            "child.json": (self.remote / "child.json", self.child),
+            "launch.json": (self.remote / "launch.json", {"backend": "systemd", "unit": self.owner["unit"], "launcher_pid": None}),
+            "exit.json": (self.remote / "exit.json", self.exit),
+            "exit.witness.json": (self.remote / "exit.witness.json", self.witness)}
+        self.original_raw = {name: self.write(path, value, raw=type(value) is bytes)
+                             for name, (path, value) in self.originals.items()}
+        self.capture = {"host": "loopback", "job_id": self.job, "status": "COMPLETE", "limit_per_stream": 524288,
+            "read_calls": 1, "streams": {}}
+        for name, raw in self.streams.items():
+            self.write(self.remote / (name + ".log"), raw, raw=True)
+            self.write(self.directory / (self.job + "." + name), raw, raw=True)
+            self.capture["streams"][name] = {"path": self.job + "." + name, "retained_bytes": len(raw),
+                "sha256": base.sha256(raw), "observation": {"next_offset": len(raw), "size": len(raw), "eof": True}}
+        self.write(self.directory / (self.job + ".json"), self.capture)
+        self.budget = {"remaining_bytes": 64 << 20}
+
+    def retain(self):
+        return custody.retain_installed_worker(self.config, self.call, self.observation, self.owner,
+            self.terminal, self.capture, self.directory, request_raw=self.stdin,
+            stdout_raw=self.streams["stdout"], budget=self.budget)
+
+    def no_originals_published(self):
+        self.assertEqual({path.name for path in self.directory.iterdir()},
+                         {self.job + suffix for suffix in (".json", ".stdout", ".stderr")})
+
+    def test_selected_original_nine_files_keep_exact_noncanonical_bytes_and_false_scopes(self):
+        result = self.retain()
+        self.assertEqual(set(result["originals"]), set(self.original_raw))
+        for name, raw in self.original_raw.items():
+            self.assertEqual((self.directory / name).read_bytes(), raw)
+            self.assertEqual(self.originals[name][0].read_bytes(), raw)
+            self.assertEqual(result["originals"][name], {"path": name, "bytes": len(raw), "sha256": base.sha256(raw)})
+            self.assertEqual((self.directory / name).stat().st_mode & 0o777, 0o600)
+        self.assertEqual(result["original_exit_code"], 0)
+        self.assertTrue(result["original_exit_and_witness_verified"])
+        self.assertFalse(result["ambient_environment_exported"])
+        self.assertFalse(result["child_reap_independently_proved"])
+        self.assertFalse(result["automatic_replay_authorized"])
+        self.assertEqual(result["accounted_read_write_bytes"], (64 << 20) - self.budget["remaining_bytes"])
+        self.assertGreater(result["accounted_read_write_bytes"], sum(map(len, self.original_raw.values())) * 4)
+
+    def test_expected_admission_refusal_keeps_exit_two_and_unknown_response(self):
+        self.fixture(refused=True)
+        result = self.retain()
+        self.assertEqual(result["original_exit_code"], 2)
+        self.assertEqual(self.terminal["state"], "failed")
+        self.assertEqual(self.call["response"]["status"], "unknown")
+        self.assertEqual((self.directory / "exit.json").read_bytes(), self.original_raw["exit.json"])
+
+    def test_registered_artifact_uri_preserves_original_transport_digest_and_normalized_stdin(self):
+        self.fixture(artifact=True)
+        self.retain()
+        request = json.loads(self.stdin)
+        self.assertNotEqual(self.call["arguments"], request["arguments"])
+        self.assertEqual(self.process["env"]["HIA_TRANSPORT_ARGUMENTS_SHA256"],
+                         base.sha256(base.canonical(self.call["arguments"])))
+        self.assertEqual((self.directory / "request.stdin.bin").read_bytes(), self.stdin)
+
+    def test_every_missing_private_original_refuses_before_any_public_copy(self):
+        names = tuple(self.originals)
+        for name in names:
+            with self.subTest(name=name):
+                self.fixture()
+                self.originals[name][0].unlink()
+                with self.assertRaises((RuntimeError, FileNotFoundError)):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_unrecognized_environment_is_not_copied_even_with_rebound_owner_digest(self):
+        self.process["env"] = {**self.process["env"], "EXPLICIT_PRIVACY_SENTINEL": "must-stay-private"}
+        binding = {key: self.process[key] for key in
+            ("executable", "args", "cwd", "env", "timeout_seconds", "memory_max_bytes", "cpu_quota_percent", "nice")}
+        binding.update(host="loopback", stdin=self.stdin.decode())
+        digest = base.sha256(base.canonical(binding))
+        self.process.update(request_digest=digest, request_fingerprint=digest)
+        self.owner.update(request_digest=digest, request_fingerprint=int(digest[:16], 16), env_keys=sorted(self.process["env"]))
+        self.write(self.controller / (self.job + ".json"), self.owner)
+        self.write(self.remote / "request.json", self.process)
+        with self.assertRaisesRegex(RuntimeError, "environment"):
+            self.retain()
+        self.no_originals_published()
+        self.assertTrue(all(b"must-stay-private" not in path.read_bytes() for path in self.directory.iterdir()))
+
+    def test_unknown_private_metadata_fields_are_not_retained(self):
+        for name in tuple(self.originals):
+            with self.subTest(name=name):
+                self.fixture()
+                path, _ = self.originals[name]
+                value = json.loads(path.read_bytes())
+                value["unknown_private_field"] = "never-public"
+                if name == "owner-record.json":
+                    self.owner = value
+                if name == "request.stdin.bin":
+                    self.stdin = base.canonical(value) + b"\n"
+                    self.write(path, self.stdin, raw=True)
+                else:
+                    self.write(path, value)
+                if name == "started.json":
+                    self.write(self.remote / "owner-intent.json", value)
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_request_digest_nonce_pid_witness_and_entry_result_cannot_be_substituted(self):
+        for field in ("digest", "nonce", "child", "witness", "code"):
+            with self.subTest(field=field):
+                self.fixture()
+                if field == "digest":
+                    self.process["request_digest"] = "0" * 64
+                    self.write(self.remote / "request.json", self.process)
+                elif field == "nonce":
+                    self.process["launch_nonce"] = "0" * 32
+                    self.write(self.remote / "request.json", self.process)
+                elif field == "child":
+                    self.child["pid"] += 1
+                    self.write(self.remote / "child.json", self.child)
+                elif field == "witness":
+                    self.witness["exit_sha256"] = base.sha256(base.canonical(self.exit))
+                    self.write(self.remote / "exit.witness.json", self.witness)
+                else:
+                    self.observation["returncode"] = 2
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_integer_boolean_and_float_substitutions_in_raw_metadata_are_rejected(self):
+        for name, field, value in (("process-request.json", "timeout_seconds", 120.0),
+                ("process-request.json", "terminal_publication_protocol", True),
+                ("child.json", "pid", True), ("exit.json", "exit_code", False),
+                ("exit.json", "output_complete", 1), ("exit.witness.json", "terminal_publication_protocol", True)):
+            with self.subTest(name=name, field=field):
+                self.fixture()
+                path, _ = self.originals[name]
+                changed = json.loads(path.read_bytes())
+                changed[field] = value
+                self.write(path, changed)
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_duplicate_json_key_is_rejected_without_normalizing_the_original(self):
+        path = self.remote / "child.json"
+        self.write(path, b'{"pid":21002,"pid":21002,"identity":{}}', raw=True)
+        with self.assertRaisesRegex(RuntimeError, "duplicate"):
+            self.retain()
+        self.no_originals_published()
+
+    def test_captured_stream_private_stream_and_terminal_length_must_all_match(self):
+        for target in ("private", "captured", "terminal", "eof"):
+            with self.subTest(target=target):
+                self.fixture()
+                if target == "private":
+                    self.write(self.remote / "stdout.log", b"substitution", raw=True)
+                elif target == "captured":
+                    self.write(self.directory / (self.job + ".stdout"), b"substitution", raw=True)
+                elif target == "terminal":
+                    self.terminal = copy.deepcopy(self.terminal)
+                    self.terminal["log_bytes"]["stdout"]["stored"] += 1
+                else:
+                    self.capture["streams"]["stdout"]["observation"]["eof"] = 1
+                    self.write(self.directory / (self.job + ".json"), self.capture)
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_refusal_requires_original_unknown_operation_and_cannot_be_relabelled_success(self):
+        for change in ("completed", "wrong-owner", "retry"):
+            with self.subTest(change=change):
+                self.fixture(refused=True)
+                if change == "completed":
+                    self.call["response"]["status"] = "completed"
+                elif change == "wrong-owner":
+                    self.call["response"]["operation"]["job_id"] = "another-owner"
+                else:
+                    self.call["response"]["error"]["retry_action"] = "repeat"
+                with self.assertRaisesRegex(RuntimeError, "admission refusal"):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_private_symlink_fifo_and_hard_link_refuse_without_following_or_waiting(self):
+        for kind in ("symlink", "fifo", "hardlink"):
+            with self.subTest(kind=kind):
+                self.fixture()
+                path = self.remote / "request.json"
+                held = self.remote / "held-original.json"
+                path.rename(held)
+                if kind == "symlink":
+                    path.symlink_to(held)
+                elif kind == "fifo":
+                    os.mkfifo(path, 0o600)
+                else:
+                    os.link(held, path)
+                with self.assertRaises((RuntimeError, OSError)):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_unsafe_directory_leaf_mode_and_oversize_private_request_are_rejected(self):
+        for kind in ("directory", "leaf", "oversize"):
+            with self.subTest(kind=kind):
+                self.fixture()
+                if kind == "directory":
+                    self.remote.chmod(0o755)
+                elif kind == "leaf":
+                    (self.remote / "request.json").chmod(0o644)
+                else:
+                    self.write(self.remote / "request.json", b" " * ((512 << 10) + 1), raw=True)
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_arbitrary_private_root_and_artifact_host_are_not_read(self):
+        self.config["hosts"]["loopback"]["remote_state_dir"] = str(self.root)
+        with mock.patch.object(custody, "_installed_directory") as opened:
+            with self.assertRaisesRegex(RuntimeError, "source directories"):
+                self.retain()
+            opened.assert_not_called()
+        self.fixture(artifact=True)
+        self.call["arguments"]["source"]["path"] = "ssh://unregistered" + str(self.output / "inputs/value")
+        self.observation["transport_arguments_sha256"] = base.sha256(base.canonical(self.call["arguments"]))
+        with self.assertRaisesRegex(RuntimeError, "artifact path"):
+            self.retain()
+        self.no_originals_published()
+
+    def test_shared_byte_budget_is_consumed_and_cannot_be_reset_or_boolean(self):
+        for value in (True, (64 << 20) + 1, 1):
+            with self.subTest(value=value):
+                self.fixture()
+                self.budget["remaining_bytes"] = value
+                with self.assertRaisesRegex(RuntimeError, "budget"):
+                    self.retain()
+                self.no_originals_published()
+
+    def test_existing_public_original_copy_is_never_overwritten_or_removed(self):
+        original = b"prior partial publication remains evidence\n"
+        self.write(self.directory / "exit.json", original, raw=True)
+        with self.assertRaisesRegex(RuntimeError, "already exists"):
+            self.retain()
+        self.assertEqual((self.directory / "exit.json").read_bytes(), original)
+        self.assertFalse((self.directory / "owner-record.json").exists())
+
+    def test_late_source_or_retained_copy_change_cannot_return_complete_custody(self):
+        for target in ("source", "copy"):
+            with self.subTest(target=target):
+                self.fixture()
+                original = custody._installed_copy
+                def copy_then_change(stack, directory, name, raw, budget):
+                    result = original(stack, directory, name, raw, budget)
+                    if name == "exit.witness.json":
+                        path = (self.remote / "request.json" if target == "source" else
+                                self.directory / "owner-record.json")
+                        self.write(path, b"late change", raw=True)
+                    return result
+                with mock.patch.object(custody, "_installed_copy", side_effect=copy_then_change):
+                    with self.assertRaisesRegex(RuntimeError, "changed"):
+                        self.retain()
+
+    def test_late_directory_replacement_and_read_failure_close_every_owned_descriptor_once(self):
+        for target in ("directory", "read"):
+            with self.subTest(target=target):
+                self.fixture()
+                opened, closed = [], []
+                open_original, close_original = os.open, os.close
+                def observe_open(*args, **kwargs):
+                    descriptor = open_original(*args, **kwargs)
+                    opened.append(descriptor)
+                    return descriptor
+                def observe_close(descriptor):
+                    closed.append(descriptor)
+                    return close_original(descriptor)
+                copy_original = custody._installed_copy
+                def replace_directory(stack, directory, name, raw, budget):
+                    value = copy_original(stack, directory, name, raw, budget)
+                    if name == "exit.witness.json":
+                        self.controller.rename(self.controller.with_name("held-jobs"))
+                        self.controller.mkdir(mode=0o700)
+                    return value
+                with mock.patch.object(custody.os, "open", side_effect=observe_open), \
+                     mock.patch.object(custody.os, "close", side_effect=observe_close):
+                    if target == "directory":
+                        with mock.patch.object(custody, "_installed_copy", side_effect=replace_directory):
+                            with self.assertRaisesRegex(RuntimeError, "directory changed"):
+                                self.retain()
+                    else:
+                        with mock.patch.object(custody.os, "read", side_effect=OSError("inert read failure")):
+                            with self.assertRaisesRegex(OSError, "inert read failure"):
+                                self.retain()
+                self.assertEqual(sorted(opened), sorted(closed))
+                self.assertEqual(len(closed), len(set(closed)))
+                for descriptor in opened:
+                    with self.assertRaises(OSError):
+                        os.fstat(descriptor)
+
+    def test_explicit_binder_custody_reuses_the_original_status_and_capture_calls(self):
+        original = OriginalOwnerJoinControls()
+        original.setUp()
+        self.addCleanup(original.doCleanups)
+        retained = {"schema": "inert-retention-not-product"}
+        explicit = mock.Mock(INSTALLED_OWNER_BYTE_BUDGET=64 << 20)
+        explicit.retain_installed_worker.return_value = retained
+        with mock.patch.object(gate, "verify_entry_observation", side_effect=lambda path, _: original.observations[path.name]), \
+             mock.patch.object(gate, "bind_support_processes", return_value={"consumer_processes": 1, "discovery_processes": 1}):
+            result = gate.bind_all_worker_origins(original.helper, object(), original.config, original.output, object(),
+                {"worker": {"path": original.config["hia_worker"]["python_executable"]}}, [original.call], custody=explicit)
+        self.assertEqual(result["workers"][0]["raw_owner_custody"], retained)
+        explicit.retain_installed_worker.assert_called_once()
+        self.assertEqual(original.helper.generic_call.call_count, 1)
+        self.assertEqual(original.helper.generic_call.call_args.args[1], "process_status")
+        original.helper.retain_failed_worker_output.assert_called_once()
+        self.assertEqual(explicit.retain_installed_worker.call_args.kwargs["request_raw"],
+                         original.observations["worker.json"][1]["stdin"])
 
 
 if __name__ == "__main__":

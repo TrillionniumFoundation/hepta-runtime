@@ -12,6 +12,11 @@ The immutable v12 file, legacy contracts, cloud v4 contract and cloud allowlist
 are not rewritten. `process_observe_request` remains unavailable through that
 default view.
 
+The separately selected `private-full-operator-observe-original-current-v1`
+profile below is a versioned migration for the seven changed definitions in the
+complete catalog observed from Runtime `4a8076880b164e5bc3118bd87f45cc2e45cbfec3`.
+It does not change this historical default or any cloud allowlist.
+
 ## Prepare from actual, independently pinned inputs
 
 Run `deploy/process_request_observation_pair.py --help` for the complete CLI.
@@ -105,3 +110,83 @@ configured original owner and execute the same public read through the selected
 private facade. This document and a passing source test do not qualify that
 future installation. No old Runtime, old v12 service, public gateway or HIA
 release result is transferred to the new pair.
+
+## Explicit current catalog migration
+
+The original 4a release observer retained its complete, normal-exit `tools/list`
+response and then correctly returned `HOLD`: seven of the historical v11
+definitions differ from that response. Besides documentation changes,
+`process_start` and `privileged_action` now require `idempotency_key`. The current
+profile retains these complete definitions. It neither ignores descriptions nor
+removes the new required fields to match an old contract.
+
+The migration uses schema `hepta.process-request-observation.operator-pair.v2`
+with the explicit profile `private-full-operator-observe-original-current-v1`.
+The older schema/profile combination remains valid only for its historical
+contracts. Mixing schema versions, current and historical selected contracts,
+or an unknown complete upstream catalog is refused.
+
+| Surface | Count | Catalog SHA-256 |
+| --- | ---: | --- |
+| Complete observed Runtime catalog | 115 | `4e5fe38bfb73f5bcc55c419b88a5b5c733525b917b8a6eebf582e1fed6f460cd` |
+| Original-owner route selection | 50 | `8b0f380cb6840aed6c05de94a3bccb09eea3f2c5fc437d9a6c0162c808efadbc` |
+| Each selected native owner view | 69 | `f19950972cdec1f8ebea3083031cbf195787cbc44e433fe1fb238748f4b3aaec` |
+| Retained Full Operator composition | 110 | `4419b4aaaa5734b492da792da7b02ea1fa810a1f39284076559afb7790f45ceb` |
+| Public view with the observation tool | 111 | Deterministically derived from the exact 110 and the unchanged observation singleton |
+
+The 50 and 69 name sets and every original operation annotation stay unchanged.
+The other 41 computer/DC definitions are retained in full from v12. The 115-tool
+catalog is an upstream attestation input; it does not authorize exposing its
+unselected tools or reassigning them to a retained owner. The current 110-tool
+composition remains a private facade view, not the raw Runtime tool count.
+
+`project_current_contracts()` deterministically derives the three new contract
+files from the complete pinned response and the original v4/v11/v12 contracts.
+It requires all four input catalog hashes, preserves the original names and
+annotations, and verifies all three resulting catalog hashes. Captured-wire
+controls compare the entire generated JSON files with the checked-in versions:
+
+| New file under `deploy/contracts/` | File SHA-256 |
+| --- | --- |
+| `hepta-runtime-current-route-v1.json` | `ad60e497c6a0b057a199f6aed87cbf3ff0edaeb593113cd7004cf60f3f259d43` |
+| `hepta-runtime-current-native-v1.json` | `b53624209206977645e9e62cc59b45dd1b4613715c26fcb6b7dc8c96957e24c8` |
+| `hepta-runtime-current-full-operator-v1.json` | `977800a83e7b51bd7c19aab636d791185894d1162e733eb85aef12232562836c` |
+
+To prepare a current pair, use the existing required input arguments and add
+`--profile private-full-operator-observe-original-current-v1`. Select the new
+native contract for `--legacy-contract` and the new full-operator contract for
+`--retained-contract`. Continue to supply the same unchanged observation
+singleton and the selected release's own complete catalog, build/source receipts,
+binary and configured original owner. The checked-in captured response is a
+source-control fixture; it does not substitute for a new release's observation.
+
+To select that prepared pair in the private stdio or HTTP facade:
+
+1. Keep all three independent original/predecessor/native endpoints, credentials
+   and protected state roots explicit. Preserve the original legacy owner of
+   `process_start`; the new observation uses exactly that endpoint and token.
+2. Select `--retained-backends-current`. Use the new native contract and its file
+   digest for `--contract`, `--legacy-contract` and `--predecessor-contract` and
+   their corresponding SHA-256 arguments.
+3. Select the new route contract with `--legacy-route-contract` and
+   `--legacy-route-contract-sha256`, and the new full-operator contract with
+   `--combined-contract` and `--combined-contract-sha256`. Keep the computer/DC
+   contract and its owner unchanged.
+4. Supply the four existing pair/binary/config arguments above together, using
+   the exact v2 pair and original owner files. Partial, empty or mixed selections
+   are refused before constructing the transport composition.
+
+For this explicit version, all three selected 69-tool native views and the
+one-tool observation view attest the complete 115-tool upstream catalog at both
+original NativeProxy attestation sites. A change even to an unselected tool
+refuses admission. The dual/layered route algorithms, request forwarding,
+sessions, cancellation, recovery and UNKNOWN/no-replay behavior are unchanged.
+The only new constructor allowance is the exact current 69/50 hash pair;
+cross-version or arbitrary pairs still fail.
+
+The existing release catalog stage explicitly selects this current profile;
+its source/build/binary joins, three-message protocol, 60 + 3-second observer
+budget, all-denied loopback configuration, and original 90-minute release job
+remain. This stage observes a catalog and does not prepare or activate a facade.
+Every successor must pass its own original catalog stage. Offline captured-wire
+and inert SDK controls are not binary, installed-owner or live-service evidence.

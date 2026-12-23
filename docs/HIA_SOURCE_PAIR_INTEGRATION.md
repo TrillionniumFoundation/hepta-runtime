@@ -1,11 +1,50 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active common, audited and explicit product workflows, their manual
+The common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`1cbf51308a23bee8e87995770292db3081282dac`. This exact source contains the default 451,075-byte catalog
+`c3332170cb8f40cb0a3199445de7fe3434d33c5a`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
+
+The current release, four-module-profile, independent generation/Core, and
+installed-M3 workflows select the same Hepta `c3332170cb8f40cb0a3199445de7fe3434d33c5a`,
+tree `cd25b60e9b46e7ab84f2499475dc68b89d70d5cc`, through the reviewed current
+source pair and matching release literals. Its sole parent is
+`823b0f321f96c0184660c089de4192302cf7736c`. This successor places the existing
+word64 workspace protocol in the installed `hepta` package and retains the
+experiment module as a compatibility facade. The original forty-three
+protocol checks and fifteen consumer test declarations keep their complete
+semantics; three additional declarations check package generation and import
+compatibility. The source generator now records the explicit package output.
+The regenerated support document and actual default Worker metadata belong
+to these exact source bytes. Current installed and MCP outcomes still require
+this pair's original execution receipts.
+
+The inherited target-domain repair validates the three retained M0/M3/Core
+source manifests against their original GNU compiler target
+`x86_64-unknown-linux-gnu`, while retaining the distinct installed and
+helper-bundle ABI target `linux-x86_64-lp64` and reciprocal domain refusals.
+The earlier interrupted 32-control observation remains unknown.
+The inherited bounded JSON-escape normalization remains limited to the supported
+ASCII word characters in the separately selected stdio assembly v2 frontend.
+The parent repaired its generated coverage/support identities with the original
+source-only generators. Those source changes and their receipts do not establish
+native execution or ordinary MCP language qualification for this new source.
+The inherited module Worker schedule keeps semantic operations and refusal
+controls before immutable artifact custody reads, with the same context, every
+read and validation, and the original 600000 ms context budget. The inherited
+640 KiB proof unit target, 2 MiB proof source bound, original proof bytes and
+deadlines remain unchanged.
+Its own native, formal, MCP and installed results require new original receipts.
+Its unselected default Worker identity is observed from these exact source
+bytes; it is distinct from a selected installed-M3 Worker identity. The
+common/audited/explicit workflows, their source-pair wrapper and scalar-call
+driver select this same source. Each route, this current release and each
+selected ARM profile still requires its own original execution receipts.
+Historical `95f319c431d125973599443e6b5e6cedfd38ab95` and
+`1cbf51308a23bee8e87995770292db3081282dac` results remain bound to their
+original sources and do not qualify the current pair or another profile.
 
 The earlier aeab93f55ee1273d977902dd2aaadb095b7bfb2c source is the real merge of guarded pipeline identity
 `cb91e2e3d986b6d9beddf380e426f6d2e21638b3` and four-platform scalar support
@@ -42,7 +81,7 @@ the same complete source and identity consumer; neither the source pin nor any
 earlier profile result qualifies either new job. The exact Worker identity is observed from these source
 bytes, while SDK catalog and deployment contract bytes remain unchanged.
 
-The active successor `1cbf51308a23bee8e87995770292db3081282dac`, tree
+The separately pinned successor `1cbf51308a23bee8e87995770292db3081282dac`, tree
 `58e2161b8c284c2df700ed811941c4f80363da65`, keeps that joint baseline as its sole
 parent. It moves each existing M3 context-bound refusal directly after its
 subject's successful object and encoding checks, before unrelated compiler
@@ -59,7 +98,8 @@ prerequisites, source guards, negative controls and artifact retention remain
 unchanged. Historical executions keep their original source identities.
 
 `config/hia-source-pair.json` binds the exact catalog, registry, support document
-and actual default Worker discovery for this source. The catalog and deployment
+and actual default Worker discovery for the current release and module profiles
+named above. It does not override the separate legacy workflow selections. The catalog and deployment
 contract are checked against the full clean source. The checked-release and
 module-core gates remain present. This source and the combined Runtime tree
 require their own cold, native, installed and MCP qualification; source pairing
@@ -187,8 +227,12 @@ deployment. Never infer an installation's source from a compatible result shape.
 
 `config/hia-source-pair.json` binds the current Hepta commit, exact twelve-tool
 catalog, registry/SUPPORT bytes and the default unextended Worker/backend
-installation. The active-workflow regression checks all four source pins and
-the scalar-call driver against this manifest. The default catalog sync also
+installation. The source-pair checker binds the package helper's exact commit
+and tree literals to this manifest and the selected complete Git source. The
+current module, independent generation/Core and installed-M3 workflows read the
+manifest; the release workflow and installed-M3 qualifier retain matching
+explicit literals. The separate common/audited/explicit/scalar-call source pins
+remain independent and are not rewritten by this check. The default catalog sync also
 regenerates the deployment contract while preserving frozen C703 and original
 retained-owner catalogs.
 

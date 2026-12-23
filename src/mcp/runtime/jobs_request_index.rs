@@ -368,7 +368,7 @@ impl OwnerObservation {
 		}
 		for name in ["outcome", "output_durability", "termination_reason"] {
 			if let Some(value) = status.get(name) {
-				if !value.is_null() && !value.as_str().is_some_and(|text| text.len() <= 64) {
+				if !value.is_null() && value.as_str().is_none_or(|text| text.len() > 64) {
 					bail!("original status text projection is invalid");
 				}
 				selected.insert(name.to_owned(), value.clone());

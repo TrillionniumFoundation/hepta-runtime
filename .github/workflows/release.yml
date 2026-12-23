@@ -205,6 +205,7 @@ jobs:
           set -euo pipefail
           RUNTIME_SOURCE_TREE=$(git --no-replace-objects rev-parse "$RUNTIME_SOURCE_SHA^{tree}")
           python3 -I -B deploy/observe_private_release_catalog.py \
+            --contract-profile private-full-operator-observe-original-current-v1 \
             --source "$GITHUB_WORKSPACE" --expected-source "$RUNTIME_SOURCE_SHA" \
             --expected-tree "$RUNTIME_SOURCE_TREE" \
             --build-output "$RUNNER_TEMP/hepta-runtime-build" \
@@ -238,7 +239,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:
-      HEPTA_SOURCE_SHA: '39e48e07dcb4682b58b0c8c31f62298483ba0f8b'
+      HEPTA_SOURCE_SHA: '6529f1f8b326b28324d5dc81c07f7dd7f2641c60'
       RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -306,7 +307,7 @@ jobs:
           set -euo pipefail
           python -I -B tests/test_hia_private_python.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/prefix-source-controls.log"
           python -I -B tests/test_hia_private_timestamp_cache.py -v 2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/timestamp-cache-source-controls.log"
-          python -I -B deploy/prepare_hia_private_python.py --derive-timestamp-pyc --output "$RUNNER_TEMP/hia-pair-private-python" \
+          python -I -B deploy/prepare_hia_private_python.py --derive-timestamp-pyc --adjacent-prefix-copy --output "$RUNNER_TEMP/hia-pair-private-python" \
             2>&1 | tee "$RUNNER_TEMP/hia-pair-stage/prefix-preparation.log"
           printf '%s\n' "$RUNNER_TEMP/hia-pair-private-python/prefix/bin" >> "$GITHUB_PATH"
           printf 'LD_LIBRARY_PATH=\n' >> "$GITHUB_ENV"

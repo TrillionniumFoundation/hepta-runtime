@@ -27,8 +27,8 @@ import prepare_hia_installed_m3_compiler as preparation
 
 PROFILE = "installed-module-m3-native-core-object-v1"
 SCHEMA = "hepta.runtime.installed-m3-native-core-mcp.v1"
-HEPTA_SOURCE = "39e48e07dcb4682b58b0c8c31f62298483ba0f8b"
-HEPTA_TREE = "b608f10dc5fc9adfc7a054317e9b4b9781f673a9"
+HEPTA_SOURCE = "6529f1f8b326b28324d5dc81c07f7dd7f2641c60"
+HEPTA_TREE = "a688c83054eb266145a92c6f8e1bbd947703dd0d"
 WORKER_SECONDS = 120
 TRANSPORT_SECONDS = 180
 RESPONSE_SECONDS = 30
@@ -524,7 +524,13 @@ class Qualification:
         self.report["calls"] = self.calls
         if self.client is not None:
             self.report["original_tool_client_records"] = self.client.records
-        self.helper.write_json(self.output / "report.json", self.report)
+        # Keep every value and each original durable snapshot. Only JSON
+        # whitespace changes; the whole-report capture bound is unchanged.
+        with (self.output / "report.json").open("w", encoding="utf-8") as stream:
+            json.dump(self.report, stream, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
 
     def check_sources(self):
         base.require(same([self.helper.source_import_inventory(root)
@@ -823,7 +829,7 @@ class Qualification:
         self.keep(label + "-import", copy.deepcopy(self.client.records[-1]))
         candidate = imported["candidate"]
         base.require(imported.get("core_admitted") is True and imported.get("adopted") is False
-            and candidate["sha256"] == checked.sha256 and session.read(candidate) == core,
+            and candidate["sha256"] == checked.sha256,
             "installed Worker did not admit and retain the complete original Core")
         admitted = session.verify(candidate)
         base.require(len(admitted["checks"]) == 1 and admitted["checks"][0]["claim"] == "core_admission"
@@ -836,6 +842,39 @@ class Qualification:
         emission_call = copy.deepcopy(self.client.records[-1])
         emitted = response["result"]
         first_owner = self.keep(label + "-emission-original", emission_call)
+        encoded = session.encoding(candidate, emitted)
+        encoding_call = copy.deepcopy(self.client.records[-1])
+        self.keep(label + "-encoding", encoding_call)
+        base.require(len(encoded["checks"]) == 1 and encoded["checks"][0]["claim"] == "encoding_check"
+            and encoded["checks"][0]["status"] == "proved", "complete installed encoding rederivation failed")
+        # Retain both original calls before any later read changes client.records.
+        # These are pending custody inputs, never completed qualification flags.
+        return {"session": session, "checked": checked, "core_bytes": core, "candidate": candidate,
+            "artifact": source, "admitted": admitted, "arguments": arguments, "response": response,
+            "emitted": emitted, "first_owner": first_owner, "encoded": encoded,
+            "_pending_custody": {"imported": imported, "emission_call": emission_call,
+                                 "encoding_call": encoding_call}}
+
+    def retain_subject(self, label, subject):
+        """Read every original after this same context's semantic controls.
+
+        No context is renewed. The original public page reads, all per-call
+        source checks, both compiler stdin originals and every comparison remain.
+        The subject is not custody-complete until this entire method returns.
+        """
+        session, checked = subject["session"], subject["checked"]
+        core, candidate, source = subject["core_bytes"], subject["candidate"], subject["artifact"]
+        admitted, emitted = subject["admitted"], subject["emitted"]
+        encoded, first_owner = subject["encoded"], subject["first_owner"]
+        pending = subject["_pending_custody"]
+        imported = pending["imported"]
+        emission_call, encoding_call = pending["emission_call"], pending["encoding_call"]
+        document = checked.as_dict()
+        exports = document.get("exports", sorted(checked.scalar_entrypoints))
+        observed = self.report["subjects"][label]
+        base.require(imported.get("core_admitted") is True and imported.get("adopted") is False
+            and candidate["sha256"] == checked.sha256 and session.read(candidate) == core,
+            "installed Worker did not admit and retain the complete original Core")
         build_raw, data = session.read(emitted["build_receipt"]), session.read(emitted["native_artifact"])
         built = base.document(build_raw)
         receipt = built["native_build"]["producer_receipt"]
@@ -864,11 +903,6 @@ class Qualification:
             object_bytes=len(data), object_sha256=base.sha256(data))
         observed["emission_stdin"] = compiler_stdin_originals(session, receipt, checked, self.pins,
             emission_call, self.output, label + "-emission")
-        encoded = session.encoding(candidate, emitted)
-        encoding_call = copy.deepcopy(self.client.records[-1])
-        self.keep(label + "-encoding", encoding_call)
-        base.require(len(encoded["checks"]) == 1 and encoded["checks"][0]["claim"] == "encoding_check"
-            and encoded["checks"][0]["status"] == "proved", "complete installed encoding rederivation failed")
         evidence_raw = session.read(encoded["checks"][0]["evidence_artifact"])
         evidence = base.document(evidence_raw)
         repeated = evidence["native_build"]["producer_receipt"]
@@ -890,10 +924,8 @@ class Qualification:
         self.report["checks"][label + "_complete_Core_object_encoding_and_original_stdin"] = True
         self.report["checks"][label + "_actual_HIA_Core_verification_emission_encoding"] = True
         self.save()
-        return {"session": session, "checked": checked, "core_bytes": core, "candidate": candidate,
-            "artifact": source, "admitted": admitted, "arguments": arguments, "response": response,
-            "emitted": emitted, "first_owner": first_owner, "build_raw": build_raw,
-            "built": built, "object_bytes": data, "encoded": encoded}
+        subject.update(build_raw=build_raw, built=built, object_bytes=data)
+        del subject["_pending_custody"]
 
 
     def refuse_word(self, word):
@@ -918,7 +950,8 @@ class Qualification:
                                 "core_sha256": word["candidate"]["sha256"], "block_order": {}})
         reject("machine-plan", "hia_verify", session.arguments(candidate=word["candidate"],
             base_program=None, validation_profile=session.profiles["validation"],
-            subject={"kind": "agent_machine_plan", "plan_profile": session.profiles["plan"], "plan": plan},
+            subject={"kind": "agent_machine_plan", "backend_profile": session.profiles["backend"],
+                     "plan_profile": session.profiles["plan"], "plan": plan},
             claims=["lowering_refinement"]), "E_HIA_SELFHOST_PROFILE")
         reject("object-execution", "hia_evaluate", session.arguments(
             baseline_artifact=word["emitted"]["native_artifact"],
@@ -960,6 +993,7 @@ class Qualification:
             "operations": ["buffer.load.u64.le", "buffer.load.u64.be", "buffer.store.u64.le", "buffer.store.u64.be"],
             "workload_is_context_only": True, "generated_object_invocations": 0})}
         self.refuse_word(self.subjects["word"])
+        self.retain_subject("word", self.subjects["word"])
         path = self.hepta / "examples/hia_bootstrap/selfhost.hepta"
         source = base.capture(path, maximum=8 << 20)[0]
         base.require(base.sha256(source)
@@ -1010,6 +1044,7 @@ class Qualification:
             "core_admitted": False, "emit_attempted": False, "refusal": refused,
             "compiler_entry_f0_external_ABI_qualified": False}
         self.report["checks"]["complete_f0_resource_export_refused_by_original_Core"] = True
+        self.retain_subject("complete", subject)
         self.report["checks"]["both_complete_original_subjects_use_path_capture"] = True
         self.save()
 

@@ -14,33 +14,52 @@ is unchanged. Its `identity` export restriction cannot qualify these eleven
 portable functions, so the new producer submits the actual fixture programs
 and finishes with the original strict `RetainedScalarSubjects` consumer.
 
-## Current source selection
+## Explicit current pair and historical source selection
 
-The additional `hia-arm64-retained-subjects.yml` workflow selects Hepta
+The reusable `hia-arm64-retained-subjects.yml` workflow retains
+`legacy-78dc` as its default, selecting Hepta
 `78dc7aff54ffa76d677ab5e316795b448fb1d78f` and the exact Runtime event head.
-It runs the existing Linux ordinary MCP exporter with disposable SSH, then
-transfers the complete original bundle to the same-source native Mac retained
-consumer. The two target producers retain their original 180/3 owners, three
-MCP lanes, 22 subjects and 868 cases per target. The Mac consumer retains its
-original mode, SDK/loader/ABI observations and external 90-second terminal.
-See [the current-source workflow](HIA_ARM64_GITHUB_QUALIFICATION.md).
+The independent `hia-current-pair-arm64.yml` caller explicitly selects
+`current-source-pair-v1` on the existing `ubuntu_22_04: true` lane, only for
+matching pull requests or pushes to `main`. That profile binds one reviewed
+complete Hepta commit
+to the actual tracked `config/hia-source-pair.json` bytes, complete Runtime Git
+inventory and catalog. It does not resolve a branch or admit arbitrary HEADs.
 
-The exporter adds this exact revision and its reviewed parent
-`647eb99e022723310a6fecd8cb4f3cb135ace266` to the four main-source selections
-already admitted, including `2d69147fba56a459417a461ac4fb9e2bdcd40bf3`.
-Every selection still requires its own matching cold and complete fresh
-producer qualification. The frozen table and source reviews below retain
-their historical wording and identities; they do not qualify the new pair.
+Both profiles run the same Linux ordinary MCP exporter with disposable SSH,
+then transfer the complete original bundle to their own same-source native
+Mac retained consumer. The two target producers retain their original 180/3
+owners, three MCP lanes, 22 subjects and 868 cases per target. The Mac consumer
+retains its original mode, SDK/loader/ABI observations and external 90-second
+terminal. See [the source-profile workflow](HIA_ARM64_GITHUB_QUALIFICATION.md).
+The old Ubuntu 24.04 triggers, gates and refusal evidence are preserved. The
+current Ubuntu 22.04 path does not establish that the 24.04 refusal is fixed,
+and it creates no new device endpoint or manual dispatch entry.
+
+The original `HEPTA_SOURCES` set keeps all six previously admitted exact
+revisions: the original three below, `2d69147fba56a459417a461ac4fb9e2bdcd40bf3`,
+`647eb99e022723310a6fecd8cb4f3cb135ace266` and `78dc7aff54ffa76d677ab5e316795b448fb1d78f`.
+A separate `CURRENT_PAIR_HEPTA_SOURCES` set admits exactly the reviewed current
+pair. The explicit selection follows the original target requests and complete
+source checks; it cannot substitute one reviewed checkout for another.
+Changing this selection grants no old cold, producer or consumer qualification.
+
+Each source requires its own matching cold, owner preparations, installation
+query and complete fresh producer qualification. The source controls exercise
+actual inert file bindings and refusal paths; they run no HIA or MCP product.
+The table and review below document the original source selections. Their
+results do not transfer to the current profile, an installed release, Android
+execution or a whole-platform ABI claim.
 
 ## Frozen inputs and actual entry points
 
-The operator explicitly selects one of these complete Hepta revisions:
+The original first three reviewed selections were:
 
 | Source revision | Selection |
 | --- | --- |
 | `e271a4c6190bb50e8fc072303a56ba2090f61fbc` | Original retained producer pairing |
 | `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f` | Previously reviewed pairing; retains its own qualification requirements |
-| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Current source pairing, requiring a fresh complete export |
+| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Historical source pairing, requiring its own fresh complete export |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
@@ -272,7 +291,8 @@ The following variables must contain reviewed absolute paths and frozen
 identities. `RUNTIME_SOURCE` must be the clean checkout containing this exact
 driver, and `EXPORT_OUTPUT` must be new and beneath the current non-root
 user's owned `EXISTING_DEV_ROOT`. `HEPTA_COMMIT` must be one of the exact
-revisions above and must match `HEPTA_SOURCE_ROOT` and the original cold.
+explicitly admitted revisions described above and must match
+`HEPTA_SOURCE_ROOT` and the original cold.
 
 ```sh
 python3.14 -I -B "${RUNTIME_SOURCE}/tests/hia_arm64_subject_export.py" \

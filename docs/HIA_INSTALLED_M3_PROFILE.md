@@ -6,12 +6,19 @@ It is a separate installed, object-only selection. Adding the enum, preparing
 its files, passing source controls, or qualifying one of the four repository
 development profiles does not qualify this installed profile.
 
-The initial source pair for this profile is Hepta
-`39e48e07dcb4682b58b0c8c31f62298483ba0f8b`, tree
-`b608f10dc5fc9adfc7a054317e9b4b9781f673a9`.
+The selected source pair for this profile is Hepta
+`c3332170cb8f40cb0a3199445de7fe3434d33c5a`, tree
+`cd25b60e9b46e7ab84f2499475dc68b89d70d5cc`.
 The tracked Runtime source-pair configuration and package helper must name the
 same source before the new gate can run. Source identities select inputs; they
 do not transfer another commit's runtime qualification.
+
+The retained source M0/M3/Core manifests use the original GNU compiler target
+`x86_64-unknown-linux-gnu`. The separately installed portable manifest and its
+four-helper bundle keep the ABI target `linux-x86_64-lp64`. These are distinct
+fields with independent exact checks; neither target spelling is an alias for
+the other. Source-only preparation and metadata observations do not qualify the
+installed Worker, and the interrupted 32-control observation remains unknown.
 
 ## Operator selection and discovery
 

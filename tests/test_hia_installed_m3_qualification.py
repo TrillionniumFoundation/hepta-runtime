@@ -561,7 +561,8 @@ class InstalledWorkflowSourceControls(unittest.TestCase):
         self.assertEqual(adapter.STAGES[-1], "generation_core_mcp")
         _, current = self.workflow("hia-installed-m3.yml")
         self.assertEqual(set(current), set(adapter.STAGES[:-1]) | {
-            "python_prefix", "installed_source_controls", "installed_environment", "installed_m3_mcp"})
+            "python_prefix", "installed_source_controls", "installed_environment", "installed_m3_mcp",
+            "installed_word64_mcp"})
 
     def workflow(self, name):
         raw = (ROOT / ".github/workflows" / name).read_text()
@@ -658,6 +659,619 @@ class InstalledWorkflowSourceControls(unittest.TestCase):
         self.assertIn("        if: always()\n", outcome)
         self.assertIn("deploy/qualify_hia_installed_m3_mcp.py outcomes", outcome)
         self.assertIn('"installed_M3_MCP_qualified": False', outcome)
+
+
+
+class RefusalRequestSchemaControls(unittest.TestCase):
+    """Validate original negative requests; synthetic replies grant no MCP result."""
+    def fixture(self, *, wrong_code=None):
+        from jsonschema import Draft202012Validator
+        catalog = json.loads((ROOT / "deploy/contracts/hepta-hia-agent-native-v1.json").read_bytes())
+        schemas = {item["name"]: item["inputSchema"] for item in catalog["tools"]}
+        testcase = self
+
+        def profile(name):
+            return {"id": "fixture-" + name, "sha256": "1" * 64}
+
+        def artifact(name):
+            return {"id": "fixture-" + name, "sha256": "2" * 64,
+                    "uri": "hia://artifacts/fixture-" + name}
+
+        class InertSession:
+            def __init__(self):
+                self.sequence = 0
+                self.catalog_sha256 = catalog["catalog_sha256"]
+                self.context = profile("context")
+                self.profiles = {name: profile(name) for name in ("backend", "validation", "plan", "lowering")}
+                self.artifact_inputs = []
+
+            def key(self, label):
+                self.sequence += 1
+                return "fixture-refusal/" + str(self.sequence) + "/" + label
+
+            def arguments(self, *, mutable=True, context=True, **fields):
+                value = {"catalog_sha256": self.catalog_sha256}
+                if mutable:
+                    value["request_key"] = self.key("call")
+                if context:
+                    value["context"] = copy.deepcopy(self.context)
+                value.update(fields)
+                return value
+
+            def artifact(self, value):
+                self.artifact_inputs.append(copy.deepcopy(value))
+                return artifact("plan")
+
+        expected = (
+            ("hia_emit", "E_HIA_SELFHOST_PROFILE"),
+            ("hia_describe", "E_HIA_PROFILE"),
+            ("hia_emit", "E_HIA_PROFILE_STALE"),
+            ("hia_verify", "E_HIA_SELFHOST_PROFILE"),
+            ("hia_evaluate", "E_HIA_MODULE_V9_PROFILE"),
+            ("hia_slot_status", "E_HIA_MODULE_V9_PROFILE"),
+            ("hia_rollback", "E_HIA_MODULE_V9_PROFILE"),
+            ("hia_adopt", "E_HIA_MODULE_V9_PROFILE"),
+        )
+
+        class InertClient:
+            def __init__(self):
+                self.records = []
+
+            def call(self, tool, arguments, *, expected_status):
+                # Real pinned schema validation, before the synthetic boundary reply.
+                Draft202012Validator(schemas[tool]).validate(arguments)
+                index = len(self.records)
+                testcase.assertLess(index, len(expected))
+                testcase.assertEqual(tool, expected[index][0])
+                testcase.assertEqual(expected_status, "rejected")
+                code = wrong_code if wrong_code is not None and index == 3 else expected[index][1]
+                response = {"status": "rejected", "error": {"code": code}}
+                self.records.append({"tool": tool, "arguments": copy.deepcopy(arguments),
+                                     "response": copy.deepcopy(response), "synthetic_metadata_only": True})
+                return response
+
+        session = InertSession()
+        candidate = artifact("candidate")
+        admitted, encoded = artifact("core-receipt"), artifact("encoding-receipt")
+        word = {
+            "session": session, "candidate": candidate,
+            "arguments": session.arguments(candidate=candidate, backend_profile=copy.deepcopy(session.profiles["backend"]),
+                output_kind="object", codegen={"kind": "canonical", "lowering_profile": session.profiles["lowering"]},
+                verification_receipts=[admitted]),
+            "emitted": {"native_artifact": artifact("object"), "build_receipt": artifact("build")},
+            "admitted": {"verification_receipt": admitted},
+            "encoded": {"verification_receipt": encoded},
+        }
+        qualification = gate.Qualification.__new__(gate.Qualification)
+        qualification.client = InertClient()
+        qualification.report = {"checks": {}}
+        qualification.keep = mock.Mock()
+        qualification.save = mock.Mock()
+        return qualification, word, schemas, expected
+
+    def test_all_eight_original_refusals_have_valid_public_request_schemas(self):
+        qualification, word, _schemas, expected = self.fixture()
+        before = copy.deepcopy({key: value for key, value in word.items() if key != "session"})
+        profiles_before = copy.deepcopy(word["session"].profiles)
+        with mock.patch.object(gate.subprocess, "run", side_effect=AssertionError("no product process")):
+            qualification.refuse_word(word)
+        calls = qualification.client.records
+        self.assertEqual(len(calls), 8)
+        self.assertEqual([(call["tool"], call["response"]["error"]["code"]) for call in calls], list(expected))
+        subject = calls[3]["arguments"]["subject"]
+        self.assertEqual(subject["backend_profile"], profiles_before["backend"])
+        self.assertEqual(subject["plan_profile"], profiles_before["plan"])
+        self.assertEqual(subject["kind"], "agent_machine_plan")
+        self.assertEqual(qualification.keep.call_count, 8)
+        self.assertEqual(qualification.save.call_count, 1)
+        self.assertEqual(len(qualification.report["refusals"]), 8)
+        self.assertEqual(word["session"].profiles, profiles_before)
+        self.assertEqual({key: value for key, value in word.items() if key != "session"}, before)
+
+    def test_missing_machine_plan_backend_reproduces_the_client_schema_refusal(self):
+        from jsonschema import Draft202012Validator, ValidationError
+        qualification, word, schemas, _expected = self.fixture()
+        qualification.refuse_word(word)
+        request = copy.deepcopy(qualification.client.records[3]["arguments"])
+        del request["subject"]["backend_profile"]
+        with self.assertRaises(ValidationError):
+            Draft202012Validator(schemas["hia_verify"]).validate(request)
+
+    def test_another_backend_error_is_not_accepted_as_the_expected_refusal(self):
+        qualification, word, _schemas, _expected = self.fixture(wrong_code="E_HIA_PROFILE")
+        with self.assertRaisesRegex(ValueError, "machine-plan"):
+            qualification.refuse_word(word)
+        self.assertEqual(len(qualification.client.records), 4)
+        self.assertEqual(qualification.keep.call_count, 3)
+        qualification.save.assert_not_called()
+        self.assertNotIn("shared_unissued_stale_backend_plan_and_execution_refused", qualification.report["checks"])
+        self.assertNotIn("adoption_rollback_and_slot_access_refused_before_effects", qualification.report["checks"])
+
+
+class _InstalledCustodyScheduleFixture:
+    """Tiny metadata and bytes only; no Worker, compiler or product is started."""
+    READS = ("candidate", "build-receipt", "native", "build-object",
+             "emission-record", "emission-stdin", "emission-request",
+             "encoding-evidence", "encoding-record", "encoding-stdin",
+             "encoding-request", "admission-evidence")
+
+    def __init__(self, testcase):
+        self.testcase = testcase
+        self.directory = tempfile.TemporaryDirectory(prefix="installed-m3-custody-order-")
+        testcase.addCleanup(self.directory.cleanup)
+        self.events, self.reads, self.original_calls = [], [], []
+        self.references, self.bytes = {}, {}
+        self.allow_reads, self.fail_read, self.fail_observation = False, None, False
+        self.document = {"schema": "hepta.hia.program.v9", "exports": ["fixture_scalar"]}
+        core = wire(self.document)
+        self.checked = types.SimpleNamespace(
+            canonical_bytes=core, sha256=gate.base.sha256(core), input_sha256="1" * 64,
+            structured_bytes=None, scalar_entrypoints={"fixture_scalar": []},
+            as_dict=lambda: copy.deepcopy(self.document))
+        self.pins = {"worker_sha256": "2" * 64, "backend_sha256": "3" * 64,
+                     "catalog_sha256": "4" * 64, "native_helpers_sha256": "5" * 64}
+        self.identity = {"fixture_installed_identity": True}
+        candidate = self.put("candidate", core)
+        self.put("source", core)
+        native = b"inert object bytes; never executable"
+        native_ref = self.put("native", native)
+        object_ref = self.put("build-object", native)
+        self.put("admission-evidence", wire({"fixture_admission": True}))
+        self.admitted = {"checks": [{"claim": "core_admission", "status": "proved",
+                                    "evidence_artifact": self.references["admission-evidence"]}],
+                         "verification_receipt": {"fixture": "admission"}}
+        receipts = {}
+        for role in ("emission", "encoding"):
+            stdin = self.put(role + "-stdin", core)
+            request = self.put(role + "-request", wire({"fixture_original_call": role}))
+            record = self.put(role + "-record", wire({"stdin": stdin, "request": request}))
+            receipts[role] = {"core_sha256": self.checked.sha256,
+                "exports": ["fixture_scalar"], "installed_m3_native_core": self.identity,
+                "artifact_bytes": len(native), "artifact_sha256": gate.base.sha256(native),
+                "capture": {"execution": "sealed-memfd-exec", "leader_reaped": True,
+                            "returncode": 0, "stdin_original": record}}
+        self.built = {"output_kind": "object", "candidate": candidate,
+            "core_sha256": self.checked.sha256, "object_artifact": object_ref,
+            "native_build": {"core_sha256": self.checked.sha256,
+                             "producer_receipt": receipts["emission"]}}
+        build_ref = self.put("build-receipt", wire(self.built))
+        self.emitted = {"build_receipt": build_ref, "native_artifact": native_ref,
+            "codegen_backend": "hia-selfhost", **dict.fromkeys(("llvm_codegen_used",
+                "external_assembler_used", "linker_used", "native_execution_observed", "adopted"), False)}
+        evidence = {"method": "complete_native_rederivation", "bytes_equal": True,
+            "object_identity_equal": True, "native_build": {"producer_receipt": receipts["encoding"]}}
+        evidence_ref = self.put("encoding-evidence", wire(evidence))
+        self.encoded = {"checks": [{"claim": "encoding_check", "status": "proved",
+                                   "evidence_artifact": evidence_ref}],
+                        "verification_receipt": {"fixture": "encoding"}}
+        self.imported = {"candidate": candidate, "core_admitted": True, "adopted": False}
+        fixture = self
+
+        class Client:
+            def __init__(self):
+                self.records = []
+
+            def record(self, tool, arguments, response):
+                self.records.append({"tool": tool, "arguments": copy.deepcopy(arguments),
+                                     "response": copy.deepcopy(response)})
+
+            def result(self, tool, arguments):
+                testcase.assertEqual(tool, "hia_candidate")
+                fixture.events.append("candidate")
+                self.record(tool, arguments, {"status": "completed", "result": fixture.imported})
+                return copy.deepcopy(fixture.imported)
+
+            def call(self, tool, arguments):
+                testcase.assertEqual(tool, "hia_emit")
+                fixture.events.append("emit")
+                response = {"status": "completed", "result": copy.deepcopy(fixture.emitted)}
+                self.record(tool, arguments, response)
+                return response
+
+        class Session:
+            def __init__(self):
+                self.manifest = {"installation": fixture.pins}
+                self.profiles = {"lowering": {"id": "fixture-lowering"}}
+                self.backend = {"id": "fixture-backend"}
+                self.context, self.sequence = None, 0
+
+            def freeze(self, workload):
+                testcase.assertIsNone(self.context)
+                self.context = {"id": "fixture-original-context", "sha256": "6" * 64}
+                fixture.events.append("freeze")
+
+            def arguments(self, *, context=True, **fields):
+                self.sequence += 1
+                value = {"request_key": "fixture/" + str(self.sequence), **fields}
+                if context:
+                    value["context"] = copy.deepcopy(self.context)
+                return value
+
+            def verify(self, reference):
+                testcase.assertEqual(reference, candidate)
+                fixture.events.append("verify")
+                fixture.client.record("hia_verify", self.arguments(candidate=reference,
+                    claims=["core_admission"]), {"status": "completed", "result": fixture.admitted})
+                return copy.deepcopy(fixture.admitted)
+
+            def encoding(self, reference, emitted):
+                testcase.assertEqual(reference, candidate)
+                testcase.assertEqual(emitted, fixture.emitted)
+                fixture.events.append("encoding")
+                fixture.client.record("hia_verify", self.arguments(candidate=reference,
+                    claims=["encoding_check"]), {"status": "completed", "result": fixture.encoded})
+                return copy.deepcopy(fixture.encoded)
+
+            def read(self, reference):
+                if not fixture.allow_reads:
+                    raise RuntimeError("original context controls must precede custody reads")
+                name = reference["id"].removeprefix("fixture-")
+                testcase.assertEqual(reference, fixture.references[name])
+                fixture.reads.append(name)
+                if name == fixture.fail_read:
+                    raise ValueError("missing original custody bytes")
+                raw = fixture.bytes[name]
+                fixture.client.record("hia_read", {"artifact": reference}, {"content": raw.hex()})
+                return raw
+
+        self.client, self.session = Client(), Session()
+        q = self.qualification = gate.Qualification.__new__(gate.Qualification)
+        q.client = self.client
+        q.Session = lambda client, prefix: self.session
+        q.pins, q.binding = self.pins, {"installed_identity": self.identity}
+        q.contract, q.compiler_manifest, q.selected = {}, {}, {"fixture_selection": True}
+        q.report, q.output = {"subjects": {}, "checks": {}}, Path(self.directory.name)
+        q.expected_objects = {"complete": {"bytes": len(native), "sha256": gate.base.sha256(native)}}
+        q.capture_source = lambda session, label, raw: self.references["source"]
+        q.keep = lambda label, call: {"owner": {"id": "fixture-owner-" + label}}
+        q.save = mock.Mock()
+
+    def put(self, name, raw):
+        reference = {"id": "fixture-" + name, "sha256": gate.base.sha256(raw),
+                     "uri": "hia://artifacts/fixture-" + name}
+        self.references[name], self.bytes[name] = reference, raw
+        return reference
+
+    def produce(self):
+        with mock.patch.object(gate, "selected_profile", return_value=self.qualification.selected):
+            return self.qualification.emit_subject("complete", self.checked,
+                {"fixture_workload": True}, {"fixture_source": True})
+
+    def compiler_originals(self, session, receipt, checked, pins, original_call, output, label):
+        role = "emission" if label.endswith("-emission") else "encoding"
+        self.testcase.assertIs(checked, self.checked)
+        self.testcase.assertEqual(pins, self.pins)
+        self.testcase.assertEqual(original_call["tool"], "hia_emit" if role == "emission" else "hia_verify")
+        if role == "encoding":
+            self.testcase.assertEqual(original_call["arguments"]["claims"], ["encoding_check"])
+        self.original_calls.append(copy.deepcopy(original_call))
+        record = json.loads(session.read(receipt["capture"]["stdin_original"]))
+        session.read(record["stdin"])
+        session.read(record["request"])
+        return {"record": {"invocation": ("a" if role == "emission" else "b") * 32},
+                "fixture_original_call": copy.deepcopy(original_call)}
+
+    def observations(self, session, admitted, built, encoded, checked, identity):
+        session.read(admitted["checks"][0]["evidence_artifact"])
+        if self.fail_observation:
+            raise ValueError("changed original native Core observation")
+        self.testcase.assertEqual(identity, self.identity)
+        return {"fixture_native_observations": True}
+
+    def retain(self, subject):
+        self.allow_reads = True
+        with mock.patch.object(gate, "compiler_stdin_originals", side_effect=self.compiler_originals), \
+             mock.patch.object(gate, "native_core_observations", side_effect=self.observations):
+            self.qualification.retain_subject("complete", subject)
+
+
+class InstalledCustodyScheduleControls(unittest.TestCase):
+    def assert_pending(self, fixture, subject):
+        self.assertIn("_pending_custody", subject)
+        self.assertEqual(fixture.qualification.report["checks"], {})
+        fixture.qualification.save.assert_not_called()
+
+    def test_same_context_semantics_complete_before_any_paged_custody(self):
+        fixture = _InstalledCustodyScheduleFixture(self)
+        subject = fixture.produce()
+        self.assertEqual(fixture.events, ["freeze", "candidate", "verify", "emit", "encoding"])
+        self.assertEqual(fixture.reads, [])
+        self.assert_pending(fixture, subject)
+        calls = subject["_pending_custody"]
+        self.assertEqual(calls["emission_call"]["tool"], "hia_emit")
+        self.assertEqual(calls["encoding_call"]["tool"], "hia_verify")
+        self.assertEqual(calls["emission_call"]["arguments"]["context"], fixture.session.context)
+        self.assertEqual(calls["encoding_call"]["arguments"]["context"], fixture.session.context)
+
+    def test_all_original_refs_and_two_invocations_are_retained_before_final_shape(self):
+        fixture = _InstalledCustodyScheduleFixture(self)
+        subject = fixture.produce()
+        originals = copy.deepcopy(subject["_pending_custody"])
+        fixture.retain(subject)
+        self.assertEqual(fixture.reads, list(fixture.READS))
+        self.assertNotEqual(fixture.references["native"], fixture.references["build-object"])
+        self.assertEqual(fixture.references["native"]["sha256"], fixture.references["build-object"]["sha256"])
+        self.assertEqual(fixture.original_calls, [originals["emission_call"], originals["encoding_call"]])
+        self.assertEqual(set(subject), {"session", "checked", "core_bytes", "candidate", "artifact",
+            "admitted", "arguments", "response", "emitted", "first_owner", "build_raw", "built",
+            "object_bytes", "encoded"})
+        self.assertEqual(subject["build_raw"], fixture.bytes["build-receipt"])
+        self.assertEqual(subject["built"], fixture.built)
+        self.assertEqual(subject["object_bytes"], fixture.bytes["native"])
+        self.assertEqual((fixture.qualification.output / "complete.o").read_bytes(), fixture.bytes["native"])
+        self.assertEqual(fixture.qualification.report["checks"], {
+            "complete_complete_Core_object_encoding_and_original_stdin": True,
+            "complete_actual_HIA_Core_verification_emission_encoding": True})
+        fixture.qualification.save.assert_called_once()
+        self.assertEqual(fixture.events.count("freeze"), 1)
+
+    def test_import_authority_refuses_before_verify_even_when_reads_are_deferred(self):
+        for field, value in (("core_admitted", False), ("adopted", True)):
+            with self.subTest(field=field):
+                fixture = _InstalledCustodyScheduleFixture(self)
+                fixture.imported[field] = value
+                with self.assertRaisesRegex(ValueError, "did not admit"):
+                    fixture.produce()
+                self.assertEqual(fixture.events, ["freeze", "candidate"])
+                self.assertEqual(fixture.reads, [])
+                self.assertEqual(fixture.qualification.report["checks"], {})
+
+    def test_each_missing_original_keeps_custody_incomplete(self):
+        for name in _InstalledCustodyScheduleFixture.READS:
+            with self.subTest(original=name):
+                fixture = _InstalledCustodyScheduleFixture(self)
+                subject = fixture.produce()
+                fixture.fail_read = name
+                with self.assertRaisesRegex(ValueError, "missing original custody bytes"):
+                    fixture.retain(subject)
+                self.assertEqual(fixture.reads[-1], name)
+                self.assert_pending(fixture, subject)
+
+    def test_native_observation_failure_does_not_publish_custody_checks(self):
+        fixture = _InstalledCustodyScheduleFixture(self)
+        subject = fixture.produce()
+        fixture.fail_observation = True
+        with self.assertRaisesRegex(ValueError, "changed original native Core"):
+            fixture.retain(subject)
+        self.assertEqual(fixture.reads, list(fixture.READS))
+        self.assert_pending(fixture, subject)
+        self.assertTrue((fixture.qualification.output / "complete.o").is_file())
+
+    def test_original_run_keeps_late_byte_or_refusal_failure_hold_with_pending_inputs(self):
+        for failure in ("byte", "refusal"):
+            with self.subTest(failure=failure):
+                fixture = _InstalledCustodyScheduleFixture(self)
+                q = fixture.qualification
+                q.transport = q.ssh = None
+                q.complete, q.cleanup_errors = False, []
+                q.journal = mock.Mock()
+                q.report["scope"] = {"installed_M3_MCP_verified": False}
+                for name in ("admit_sources", "prepare_installation", "start_mcp", "frontend_scene",
+                             "lifecycle_scene", "final_source_checks"):
+                    setattr(q, name, mock.Mock())
+                def scene():
+                    subject = fixture.produce()
+                    q.subjects = {"complete": subject}
+                    if failure == "refusal":
+                        raise ValueError("complete f0 was not refused at the original Core import boundary")
+                    fixture.fail_read = "encoding-stdin"
+                    fixture.retain(subject)
+                q.subjects_scene = scene
+                report = q.run()
+                self.assertEqual(report["status"], "HOLD")
+                self.assertIs(report["scope"]["installed_M3_MCP_verified"], False)
+                self.assertIn("_pending_custody", q.subjects["complete"])
+                self.assertEqual(report["checks"], {})
+                self.assertEqual(report["error"]["type"], "ValueError")
+                q.lifecycle_scene.assert_not_called()
+                q.final_source_checks.assert_not_called()
+                q.journal.close.assert_called_once()
+
+    def test_source_keeps_all_read_roots_and_never_renews_the_context(self):
+        import ast
+        tree = ast.parse(Path(gate.__file__).read_text())
+        owner = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Qualification")
+        methods = {node.name: node for node in owner.body if isinstance(node, ast.FunctionDef)}
+        def calls(name, owner_name, method):
+            return [node for node in ast.walk(methods[name]) if isinstance(node, ast.Call)
+                    and isinstance(node.func, ast.Attribute) and isinstance(node.func.value, ast.Name)
+                    and node.func.value.id == owner_name and node.func.attr == method]
+        self.assertEqual(len(calls("emit_subject", "session", "freeze")), 1)
+        self.assertEqual(calls("emit_subject", "session", "read"), [])
+        self.assertEqual(calls("retain_subject", "session", "freeze"), [])
+        reads = calls("retain_subject", "session", "read")
+        expected = ("candidate", 'emitted["build_receipt"]', 'emitted["native_artifact"]',
+                    'built["object_artifact"]', 'encoded["checks"][0]["evidence_artifact"]')
+        self.assertCountEqual([ast.dump(node.args[0]) for node in reads],
+                              [ast.dump(ast.parse(value, mode="eval").body) for value in expected])
+        original_helpers = [node.func.id for node in ast.walk(methods["retain_subject"])
+                            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)]
+        self.assertEqual(original_helpers.count("compiler_stdin_originals"), 2)
+        self.assertEqual(original_helpers.count("native_core_observations"), 1)
+        self.assertEqual(gate.CONTEXT_WALL_MS, 600000)
+
+    def test_source_requires_original_negatives_before_custody_and_lifecycle(self):
+        import ast
+        tree = ast.parse(Path(gate.__file__).read_text())
+        owner = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Qualification")
+        methods = {node.name: node for node in owner.body if isinstance(node, ast.FunctionDef)}
+        scene = methods["subjects_scene"]
+        calls = [node for node in ast.walk(scene) if isinstance(node, ast.Call)]
+        retained = {node.args[0].value: node for node in calls
+                    if isinstance(node.func, ast.Attribute) and node.func.attr == "retain_subject"}
+        refused_word = next(node for node in calls
+                            if isinstance(node.func, ast.Attribute) and node.func.attr == "refuse_word")
+        complete_emit = next(node for node in calls if isinstance(node.func, ast.Attribute)
+                             and node.func.attr == "emit_subject" and node.args[0].value == "complete")
+        self.assertEqual(set(retained), {"word", "complete"})
+        self.assertLess(refused_word.lineno, retained["word"].lineno)
+        self.assertLess(retained["word"].lineno, complete_emit.lineno)
+        expected = ast.parse('''base.require(refused.get("error", {}).get("code") == "E_HIA_TYPE"
+            and refused["error"].get("phase") == "core_verification"
+            and refused["error"].get("message") == "E_HIA_TYPE: public exports cannot carry resource descriptors"
+            and "result" not in refused, "complete f0 was not refused at the original Core import boundary")''').body[0].value
+        actual = next(node for node in calls if ast.dump(node) == ast.dump(expected))
+        self.assertLess(actual.lineno, retained["complete"].lineno)
+        stages = [node.func.attr for node in ast.walk(methods["run"])
+                  if isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
+                  and node.func.attr in ("subjects_scene", "lifecycle_scene", "final_source_checks")]
+        self.assertEqual(stages, ["subjects_scene", "lifecycle_scene", "final_source_checks"])
+
+class CompactReportSnapshotControls(unittest.TestCase):
+    """Only tiny report values and ordinary private files; no product calls."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(prefix="installed-m3-compact-report-")
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / "report.json"
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.close(fd)
+
+    def qualification(self, report=None):
+        value = gate.Qualification.__new__(gate.Qualification)
+        value.output = Path(self.directory.name)
+        value.started = 100
+        value.report = copy.deepcopy(synthetic_completed_report() if report is None else report)
+        value.calls = [{"tool": "hia_read", "arguments": {"cursor": None},
+                        "response": {"items": [None, False, True, 0, 1, 0.0, -0.0, "雪\n\\"]}}]
+        value.client = types.SimpleNamespace(records=copy.deepcopy(value.calls))
+        return value
+
+    def save(self, qualification):
+        with mock.patch.object(gate.time, "monotonic_ns", return_value=123):
+            qualification.save()
+        return self.path.read_bytes()
+
+    def test_compact_snapshot_preserves_every_value_order_and_both_original_record_copies(self):
+        qualification = self.qualification()
+        qualification.report["compiler_stdin"] = [
+            {"owner": "emission", "raw": "same\n雪", "reference": {"uri": "artifact:first"}},
+            {"owner": "encoding", "raw": "same\n雪", "reference": {"uri": "artifact:second"}},
+        ]
+        before = copy.deepcopy(qualification.report)
+        raw = self.save(qualification)
+        expected = {**before, "elapsed_ns": "23", "calls": qualification.calls,
+                    "original_tool_client_records": qualification.client.records}
+        pretty = json.dumps(expected, sort_keys=True, indent=2, ensure_ascii=False).encode() + b"\n"
+        compact = json.dumps(expected, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode() + b"\n"
+        self.assertEqual(raw, compact)
+        self.assertLess(len(raw), len(pretty))
+        self.assertEqual(wire(gate.base.document(raw)), wire(gate.base.document(pretty)))
+        self.assertEqual(qualification.report, expected)
+        self.assertEqual(qualification.report["compiler_stdin"], before["compiler_stdin"])
+        self.assertIn(b'"calls":', raw)
+        self.assertIn(b'"original_tool_client_records":', raw)
+        self.assertIn("雪".encode(), raw)
+
+    def test_every_snapshot_flushes_and_fsyncs_the_same_private_inode_before_return(self):
+        qualification = self.qualification()
+        original_stat = self.path.stat()
+        actual_fsync = os.fsync
+        observed = []
+
+        def synced(fd):
+            info = os.fstat(fd)
+            expected = json.dumps(qualification.report, sort_keys=True,
+                separators=(",", ":"), ensure_ascii=False).encode() + b"\n"
+            self.assertEqual(self.path.read_bytes(), expected)
+            self.assertEqual((info.st_dev, info.st_ino), (original_stat.st_dev, original_stat.st_ino))
+            self.assertEqual(info.st_mode & 0o777, 0o600)
+            observed.append(expected)
+            actual_fsync(fd)
+
+        with mock.patch.object(gate.os, "fsync", side_effect=synced):
+            first = self.save(qualification)
+            qualification.calls.append({"tool": "hia_read", "arguments": {"cursor": "next"},
+                                        "response": {"data": "second original"}})
+            qualification.client.records = copy.deepcopy(qualification.calls)
+            second = self.save(qualification)
+        self.assertEqual(observed, [first, second])
+        self.assertEqual(len(gate.base.document(second)["calls"]), 2)
+        self.assertEqual(gate.base.capture(self.path, maximum=64 << 20)[0], second)
+
+    def test_unselected_client_keeps_the_previous_original_records_without_reconstruction(self):
+        qualification = self.qualification()
+        self.save(qualification)
+        original = copy.deepcopy(qualification.report["original_tool_client_records"])
+        qualification.client = None
+        qualification.calls.append({"tool": "retained-observation", "arguments": {}, "response": {}})
+        raw = self.save(qualification)
+        saved = gate.base.document(raw)
+        self.assertEqual(saved["original_tool_client_records"], original)
+        self.assertEqual(saved["calls"], qualification.calls)
+        self.assertEqual(saved["elapsed_ns"], "23")
+
+    def test_only_whitespace_can_cross_a_tiny_capture_bound_without_losing_any_row(self):
+        qualification = self.qualification({"status": "HOLD", "rows": [
+            {"position": index, "nested": {"raw": "fixture", "accepted": False}}
+            for index in range(24)]})
+        compact = self.save(qualification)
+        pretty = json.dumps(qualification.report, sort_keys=True, indent=2, ensure_ascii=False).encode() + b"\n"
+        boundary = (len(compact) + len(pretty)) // 2
+        self.assertLessEqual(len(compact), boundary)
+        self.assertLess(boundary, len(pretty))
+        pretty_path = self.path.with_name("pretty-original-fixture.json")
+        gate.base.write_new(pretty_path, pretty)
+        with self.assertRaisesRegex(ValueError, "bounded private ordinary file"):
+            gate.base.capture(pretty_path, maximum=boundary)
+        retained, _ = gate.base.capture(self.path, maximum=boundary)
+        self.assertEqual(wire(gate.base.document(retained)), wire(gate.base.document(pretty)))
+        self.assertEqual(len(gate.base.document(retained)["rows"]), 24)
+        self.assertEqual(gate.base.document(retained)["status"], "HOLD")
+
+    def test_serialization_flush_or_fsync_failure_cannot_return_or_publish_a_candidate(self):
+        for phase in ("serialization", "flush", "fsync"):
+            with self.subTest(phase=phase):
+                qualification = self.qualification()
+                for name in ("admit_sources", "prepare_installation", "start_mcp", "frontend_scene",
+                             "subjects_scene", "lifecycle_scene", "final_source_checks"):
+                    setattr(qualification, name, mock.Mock())
+                qualification.cleanup = mock.Mock(side_effect=qualification.save)
+                stream = mock.MagicMock()
+                stream.__enter__.return_value = stream
+                stream.__exit__.return_value = False
+                stream.fileno.return_value = 73
+                exception = TypeError("original JSON value cannot serialize") if phase == "serialization" \
+                    else OSError("original " + phase + " failed")
+                if phase == "serialization":
+                    qualification.report["unserializable_original"] = object()
+                if phase == "flush":
+                    stream.flush.side_effect = exception
+                with mock.patch.object(gate.Path, "open", return_value=stream), \
+                        mock.patch.object(gate.os, "fsync",
+                            side_effect=exception if phase == "fsync" else None) as fsync, \
+                        mock.patch.object(gate.base, "write_json") as publish:
+                    with self.assertRaises(type(exception)):
+                        qualification.run()
+                qualification.cleanup.assert_called_once()
+                publish.assert_not_called()
+                stream.__exit__.assert_called_once()
+                if phase != "fsync":
+                    fsync.assert_not_called()
+                else:
+                    fsync.assert_called_once_with(73)
+                self.assertFalse((qualification.output / "inactive-profile-candidate.json").exists())
+
+    def test_actual_report_consumer_keeps_the_original_bound_and_failed_stage_refusal(self):
+        qualification = self.qualification()
+        raw = self.save(qualification)
+        adapter = types.SimpleNamespace(STAGES=("cold", "generation_core_controls_pin", "generation_core_mcp"))
+        stages = {name: {"outcome": "success"} for name in (
+            "cold", "generation_core_controls_pin", "python_prefix", "installed_source_controls",
+            "installed_environment", "installed_m3_mcp")}
+        actual_capture = gate.base.capture
+        with mock.patch.object(gate.pair, "load_module", return_value=adapter), \
+                mock.patch.object(gate.base, "capture", wraps=actual_capture) as capture:
+            admitted = gate.stage_outcomes(stages, self.path, "a" * 40, gate.HEPTA_SOURCE)
+            self.assertEqual(admitted["status"], "PASS")
+            self.assertEqual(admitted["report_sha256"], gate.base.sha256(raw))
+            stages["installed_m3_mcp"]["outcome"] = "failure"
+            refused = gate.stage_outcomes(stages, self.path, "a" * 40, gate.HEPTA_SOURCE)
+            self.assertEqual(refused["status"], "HOLD")
+            self.assertFalse(refused["installed_M3_MCP_qualified"])
+            self.assertEqual(refused["report_sha256"], gate.base.sha256(raw))
+            self.assertEqual(capture.call_args_list,
+                [mock.call(self.path, maximum=64 << 20), mock.call(self.path, maximum=64 << 20)])
 
 
 if __name__ == "__main__":

@@ -459,7 +459,10 @@ class IndependentWorkflowControls(unittest.TestCase):
         self.assertEqual(workflow.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 1)
         self.assertEqual(workflow.count("if: always()"), 2)
         self.assertIn("include-hidden-files: true", workflow)
-        previous = (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+        # The shared workflow now owns three original MCP commands in paired
+        # launchers. Reuse its exact two-layer inverse for the unchanged original
+        # prerequisite assertions; the controls below inspect its actual layout.
+        previous = old.WorkflowControls().workflow()
         self.assertIn(ci.PROFILE, previous)
         self.assertEqual(previous.count("--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"), 4)
         self.assertIn("timeout-minutes: 60", previous)
@@ -488,6 +491,102 @@ class IndependentWorkflowControls(unittest.TestCase):
             for field in ("sha256", "bytes"):
                 self.assertIn("steps.generation_core_objects.outputs." + subject + "_object_" + field,
                               blocks["generation_core_mcp"])
+
+
+class SharedOwnedWorkflowControls(unittest.TestCase):
+    def actual_workflow(self):
+        return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+
+    def blocks(self, workflow):
+        blocks = {}
+        for block in re.split(r"(?=^      - name:)", workflow, flags=re.M)[1:]:
+            match = re.search(r"^        id: (\w+)$", block, re.M)
+            if match:
+                self.assertNotIn(match[1], blocks)
+                blocks[match[1]] = block
+        return blocks
+
+    def check_original_prerequisites(self, actual):
+        # Exercise this file's original gate with a changed shared workflow,
+        # while every independent-workflow read still uses its actual source.
+        target = ROOT / ".github/workflows/hia-current-module-core.yml"
+        original_read = Path.read_text
+
+        def read_text(path, *args, **kwargs):
+            if path == target:
+                return actual
+            return original_read(path, *args, **kwargs)
+
+        name = "test_independent_job_has_every_original_prerequisite_without_extending_previous_job"
+        control = IndependentWorkflowControls(name)
+        with patch.object(Path, "read_text", read_text):
+            getattr(control, name)()
+
+    def test_actual_three_owned_mcp_admissions_and_fourth_direct_command_keep_original_projection(self):
+        actual = self.actual_workflow()
+        self.check_original_prerequisites(actual)
+        previous = old.WorkflowControls().workflow()
+        self.assertEqual(sha256(previous.encode()).hexdigest(),
+                         "8fe5ea582cb36306fcb97e1f81cd2a1ac6496c07958f232db3712a15a3a1118c")
+        literal = "--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"
+        self.assertEqual(previous.count(literal), 4)
+        blocks = self.blocks(actual)
+        pairs = (
+            ("owned_module_core", "module_core", "module_mcp", "core_worker"),
+            ("owned_core_generation", "core_generation", "core_mcp", "generation_worker"),
+            ("owned_generation_generation_core", "generation_generation_core",
+             "generation_mcp", "generation_core_worker"),
+        )
+        self.assertEqual({name for name in blocks if name.startswith("owned_")},
+                         {row[0] for row in pairs})
+        self.assertEqual({name for name in blocks if name.endswith("_mcp")},
+                         {"module_mcp", "core_mcp", "generation_mcp", "generation_core_mcp"})
+        self.assertEqual(actual.count('" pair-run \\'), 3)
+        self.assertEqual(actual.count('py pair-admit \\'), 6)
+        for launcher, pair, mcp, worker in pairs:
+            with self.subTest(pair=pair):
+                owner = blocks[launcher]
+                self.assertIn('" pair-run \\', owner)
+                self.assertIn("--pair " + pair + " --root ", owner)
+                self.assertIn('--runtime-sha "${{ github.sha }}"', owner)
+                self.assertIn('--hepta-sha "${{ steps.pair.outputs.hepta_source_sha }}"', owner)
+                for role in (mcp, worker):
+                    self.assertLess(list(blocks).index(launcher), list(blocks).index(role))
+                    self.assertIn("py pair-admit \\", blocks[role])
+                    self.assertIn("--pair " + pair + " --role " + role + " --root ", blocks[role])
+                    self.assertNotIn("run_mcp_qualification.py", blocks[role])
+        direct = blocks["generation_core_mcp"]
+        self.assertIn('" run \\', direct)
+        self.assertIn("experiments/hia_compiler_modules_v9_worker/run_mcp_qualification.py", direct)
+        self.assertIn("--worker-profile " + ci.PROFILE, direct)
+        self.assertEqual(direct.count(literal), 1)
+        self.assertNotIn("pair-admit", direct)
+        self.assertIn("timeout-minutes: 60", actual)
+
+    def test_shared_gate_refuses_topology_drift_even_when_four_old_literals_are_restored(self):
+        actual = self.actual_workflow()
+        blocks = self.blocks(actual)
+        literal = "--environment-profile github-disposable-ssh-v1 --allow-disposable-sshd"
+        self.assertEqual(actual.count(literal), 1)
+        decoys = ("\n# Inert count-only decoy: " + literal) * 3 + "\n"
+        changes = {
+            "wrong-launcher": actual.replace("id: owned_module_core", "id: foreign_owner", 1),
+            "wrong-pair": actual.replace("--pair module_core --root", "--pair core_generation --root", 1),
+            "wrong-mcp-admission": actual.replace("--role module_mcp", "--role core_mcp", 1),
+            "missing-paired-worker": actual.replace(blocks["core_worker"], "", 1),
+            "duplicated-launcher": actual + blocks["owned_module_core"],
+            "changed-prerequisite": actual.replace("steps.core_controls.outcome == 'success'",
+                                                    "steps.core_controls.outcome != 'failure'", 1),
+            "wrong-fourth-profile": actual.replace("--worker-profile " + ci.PROFILE,
+                                                    "--worker-profile foreign-profile", 1),
+            "larger-job-budget": actual.replace("timeout-minutes: 60", "timeout-minutes: 61", 1),
+        }
+        for label, changed in changes.items():
+            with self.subTest(mutation=label):
+                self.assertNotEqual(changed, actual)
+                self.assertEqual((changed + decoys).count(literal), 4)
+                with self.assertRaises(AssertionError):
+                    self.check_original_prerequisites(changed + decoys)
 
 
 if __name__ == "__main__":

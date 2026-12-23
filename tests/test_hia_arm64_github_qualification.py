@@ -583,5 +583,275 @@ class RuntimeSourcePinControls(unittest.TestCase):
                                  "ARM qualification source pin must match its actual committed dependency")
 
 
+class ExplicitCurrentSourceControls(unittest.TestCase):
+    """Actual file joins with synthetic Git rows, never a product qualification."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        self.runtime, self.hepta = self.root / "runtime", self.root / "hepta"
+        self.runtime.mkdir(mode=0o700)
+        self.hepta.mkdir(mode=0o700)
+        self.raw = (route.ROOT / route.CURRENT_SOURCE_PAIR).read_bytes()
+        self.catalog = (route.ROOT / "src/mcp/hia_tool_catalog.json").read_bytes()
+        self.path = self.runtime / route.CURRENT_SOURCE_PAIR
+        route.create(self.path, self.raw)
+        route.create(self.runtime / "src/mcp/hia_tool_catalog.json", self.catalog)
+        route.create(self.hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", self.catalog)
+
+    def row(self, raw=None):
+        raw = self.raw if raw is None else raw
+        return {"mode": "100644", "size": len(raw), "sha256": route.digest(raw),
+                "git_blob": route.sha1(b"blob " + str(len(raw)).encode() + b"\0" + raw).hexdigest()}
+
+    def admit(self, row=None):
+        return route.current_pair_manifest(self.runtime,
+            {route.CURRENT_SOURCE_PAIR: self.row() if row is None else row}, route.digest(self.catalog))
+
+    def snapshots(self, profile):
+        selection = route.selected_source_profile(profile)
+        maps = [{path: {"sha256": pin} for path, pin in route.PINS["runtime"].items()},
+                {path: {"sha256": pin} for path, pin in selection["hepta_pins"].items()}]
+        maps[0][route.CURRENT_SOURCE_PAIR] = self.row()
+        return [({"commit": "a" * 40, "tree": "b" * 40, "synthetic_source_control": True}, maps[0]),
+                ({"commit": selection["hepta_source"], "tree": "c" * 40,
+                  "synthetic_source_control": True}, maps[1])]
+
+    def environment(self):
+        return {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+            "GITHUB_REPOSITORY": route.REPOSITORY, "GITHUB_RUN_ID": "7",
+            "GITHUB_RUN_ATTEMPT": "1", "RUNTIME_SOURCE_SHA": "a" * 40}
+
+    def test_closed_selection_preserves_legacy_and_does_not_discover_head(self):
+        self.assertEqual(route.SOURCE_PROFILES, ("legacy-78dc", "current-source-pair-v1"))
+        legacy = route.selected_source_profile(route.LEGACY_SOURCE_PROFILE)
+        current = route.selected_source_profile(route.CURRENT_SOURCE_PROFILE)
+        self.assertEqual(legacy["hepta_source"], route.HEPTA_SOURCE)
+        self.assertEqual(current["hepta_source"], route.CURRENT_HEPTA_SOURCE)
+        self.assertNotEqual(legacy["hepta_source"], current["hepta_source"])
+        changed = {path for path in legacy["hepta_pins"]
+                   if legacy["hepta_pins"][path] != current["hepta_pins"][path]}
+        self.assertEqual(changed, {route.CONSUMER})
+        current["hepta_pins"][route.CONSUMER] = "0" * 64
+        self.assertEqual(route.selected_source_profile(route.LEGACY_SOURCE_PROFILE), legacy)
+        for name in (None, True, {}, [], "", "HEAD", "main", "current-source-pair-v2", route.CURRENT_HEPTA_SOURCE):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "explicit reviewed"):
+                route.selected_source_profile(name)
+
+    def actual_runtime_authority_rows(self):
+        rows = {}
+        for path, expected in route.PINS["runtime"].items():
+            raw = route.ordinary(route.ROOT / path)
+            observed = route.digest(raw)
+            self.assertEqual(observed, expected, path)
+            rows[path] = {"sha256": observed, "size": len(raw),
+                          "actual_complete_source_bytes": True}
+        self.assertEqual(len(rows), 4)
+        return rows
+
+    def test_both_profiles_bind_all_actual_complete_runtime_authorities(self):
+        rows = self.actual_runtime_authority_rows()
+        for profile in route.SOURCE_PROFILES:
+            selection = route.selected_source_profile(profile)
+            snapshots = self.snapshots(profile)
+            snapshots[0][1].update(deepcopy(rows))
+            with self.subTest(profile=profile), \
+                    patch.object(route, "source_snapshot", side_effect=snapshots) as snapshot:
+                result, observed = route.source_pair(self.runtime, self.hepta, "a" * 40,
+                                                     source_profile=profile)
+            self.assertEqual(snapshot.call_args_list[0].args, (self.runtime, "a" * 40))
+            self.assertEqual(snapshot.call_args_list[1].args, (self.hepta, selection["hepta_source"]))
+            self.assertEqual(result["sources"]["hepta"]["commit"], selection["hepta_source"])
+            for path, actual in rows.items():
+                self.assertEqual(observed["runtime"][path], actual)
+                self.assertEqual(observed["runtime"][path]["sha256"], route.PINS["runtime"][path])
+
+    def test_old_runtime_exporter_digest_refuses_for_both_profiles(self):
+        rows = self.actual_runtime_authority_rows()
+        old = "b1318b1fb0f26c16d7c88b38715b9f27ef6bc0680f88f8e073c4e4aa860712e9"
+        self.assertNotEqual(old, rows[route.EXPORTER]["sha256"])
+        for profile in route.SOURCE_PROFILES:
+            snapshots = self.snapshots(profile)
+            snapshots[0][1].update(deepcopy(rows))
+            snapshots[0][1][route.EXPORTER]["sha256"] = old
+            with self.subTest(profile=profile), \
+                    patch.object(route, "source_snapshot", side_effect=snapshots), \
+                    patch.object(route, "ordinary") as reader:
+                with self.assertRaisesRegex(RuntimeError, "contract source changed: runtime"):
+                    route.source_pair(self.runtime, self.hepta, "a" * 40, source_profile=profile)
+                reader.assert_not_called()
+
+    def test_changed_runtime_authority_refuses_for_both_profiles(self):
+        rows = self.actual_runtime_authority_rows()
+        for profile in route.SOURCE_PROFILES:
+            for path in rows:
+                snapshots = self.snapshots(profile)
+                snapshots[0][1].update(deepcopy(rows))
+                snapshots[0][1][path]["sha256"] = "0" * 64
+                with self.subTest(profile=profile, path=path), \
+                        patch.object(route, "source_snapshot", side_effect=snapshots), \
+                        patch.object(route, "ordinary") as reader:
+                    with self.assertRaisesRegex(RuntimeError, "contract source changed: runtime"):
+                        route.source_pair(self.runtime, self.hepta, "a" * 40, source_profile=profile)
+                    reader.assert_not_called()
+
+    def test_actual_tracked_pair_bytes_are_joined_to_git_blob_and_catalog(self):
+        result = self.admit()
+        self.assertEqual(result["path"], route.CURRENT_SOURCE_PAIR)
+        self.assertEqual(result["sha256"], route.CURRENT_SOURCE_PAIR_SHA256)
+        self.assertEqual(result["git_blob"], self.row()["git_blob"])
+        self.assertEqual(result["bytes"], len(self.raw))
+        self.assertEqual(result["hepta_source_sha"], route.CURRENT_HEPTA_SOURCE)
+        self.assertEqual(self.path.read_bytes(), self.raw)
+
+    def test_changed_or_missing_pair_bytes_cannot_be_replaced_by_metadata(self):
+        self.path.write_bytes(self.raw + b" ")
+        with self.assertRaisesRegex(RuntimeError, "tracked source-pair bytes changed"):
+            self.admit()
+        self.path.unlink()
+        with self.assertRaises(FileNotFoundError):
+            self.admit()
+
+    def test_missing_or_changed_complete_git_member_is_refused(self):
+        for field, value in (("mode", "100755"), ("size", len(self.raw) + 1),
+                             ("sha256", "0" * 64), ("git_blob", "0" * 40)):
+            row = dict(self.row(), **{field: value})
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "actual Git snapshot member"):
+                self.admit(row)
+        with self.assertRaisesRegex(RuntimeError, "actual Git snapshot member"):
+            self.admit({})
+
+    def test_symlink_pair_is_refused_before_byte_admission(self):
+        target = self.root / "pair-original.json"
+        self.path.rename(target)
+        self.path.symlink_to(target)
+        with self.assertRaisesRegex(RuntimeError, "nonsymlink"):
+            self.admit()
+
+    def test_hardlinked_pair_is_refused_before_byte_admission(self):
+        os.link(self.path, self.root / "pair-alias.json")
+        with self.assertRaisesRegex(RuntimeError, "ordinary file"):
+            self.admit()
+
+    def test_fifo_pair_is_refused_without_opening_a_reader(self):
+        self.path.unlink()
+        os.mkfifo(self.path, 0o600)
+        with patch.object(route.os, "open", side_effect=AssertionError("FIFO must not be opened")):
+            with self.assertRaisesRegex(RuntimeError, "ordinary file"):
+                self.admit()
+
+    def test_oversized_or_group_writable_pair_is_refused(self):
+        for raw, mode in ((b"x" * ((16 << 10) + 1), 0o600), (self.raw, 0o660)):
+            self.path.write_bytes(raw)
+            self.path.chmod(mode)
+            with self.subTest(mode=mode), self.assertRaisesRegex(RuntimeError, "ordinary file"):
+                self.admit()
+
+    def test_current_manifest_cannot_select_foreign_source_catalog_or_production(self):
+        # Synthetic repinning isolates the semantic guards; it grants no source admission.
+        for field, value in (("schema", "other"), ("hepta_repository", "other/repository"),
+                             ("hepta_source_sha", route.HEPTA_SOURCE), ("catalog_sha256", "0" * 64),
+                             ("production_activated", True), ("production_activated", 0)):
+            changed = route.document(self.raw)
+            changed[field] = value
+            raw = route.wire(changed)
+            self.path.write_bytes(raw)
+            with self.subTest(field=field, value=value), \
+                    patch.object(route, "CURRENT_SOURCE_PAIR_SHA256", route.digest(raw)):
+                with self.assertRaisesRegex(RuntimeError, "differs from the tracked source pair"):
+                    self.admit(self.row(raw))
+
+    def test_source_pair_current_selects_exact_source_and_records_actual_manifest(self):
+        with patch.object(route, "source_snapshot", side_effect=self.snapshots(route.CURRENT_SOURCE_PROFILE)) as snapshot:
+            result, _ = route.source_pair(self.runtime, self.hepta, "a" * 40,
+                                         source_profile=route.CURRENT_SOURCE_PROFILE)
+        self.assertEqual(snapshot.call_args_list[1].args, (self.hepta, route.CURRENT_HEPTA_SOURCE))
+        self.assertEqual(result["qualification_source_profile"], route.CURRENT_SOURCE_PROFILE)
+        self.assertEqual(result["tracked_source_pair"], self.admit())
+        self.assertEqual(result["catalog_sha256"], route.digest(self.catalog))
+
+    def test_default_legacy_source_does_not_borrow_current_manifest(self):
+        self.path.unlink()
+        with patch.object(route, "source_snapshot", side_effect=self.snapshots(route.LEGACY_SOURCE_PROFILE)) as snapshot:
+            result, _ = route.source_pair(self.runtime, self.hepta, "a" * 40)
+        self.assertEqual(snapshot.call_args_list[1].args, (self.hepta, route.HEPTA_SOURCE))
+        self.assertNotIn("qualification_source_profile", result)
+        self.assertNotIn("tracked_source_pair", result)
+
+    def test_old_mac_authority_cannot_be_used_for_current_pair(self):
+        snapshots = self.snapshots(route.CURRENT_SOURCE_PROFILE)
+        snapshots[1][1][route.CONSUMER]["sha256"] = route.PINS["hepta"][route.CONSUMER]
+        with patch.object(route, "source_snapshot", side_effect=snapshots), \
+                patch.object(route, "ordinary") as reader:
+            with self.assertRaisesRegex(RuntimeError, "contract source changed: hepta"):
+                route.source_pair(self.runtime, self.hepta, "a" * 40,
+                                  source_profile=route.CURRENT_SOURCE_PROFILE)
+            reader.assert_not_called()
+
+    def test_current_mac_authority_cannot_silently_replace_legacy(self):
+        snapshots = self.snapshots(route.LEGACY_SOURCE_PROFILE)
+        snapshots[1][1][route.CONSUMER]["sha256"] = route.CURRENT_MAC_CONSUMER_SHA256
+        with patch.object(route, "source_snapshot", side_effect=snapshots), \
+                patch.object(route, "ordinary") as reader:
+            with self.assertRaisesRegex(RuntimeError, "contract source changed: hepta"):
+                route.source_pair(self.runtime, self.hepta, "a" * 40)
+            reader.assert_not_called()
+
+    def test_current_pair_still_checks_every_original_hepta_authority(self):
+        for path in route.PINS["hepta"]:
+            snapshots = self.snapshots(route.CURRENT_SOURCE_PROFILE)
+            snapshots[1][1][path]["sha256"] = "0" * 64
+            with self.subTest(path=path), patch.object(route, "source_snapshot", side_effect=snapshots):
+                with self.assertRaisesRegex(RuntimeError, "contract source changed: hepta"):
+                    route.source_pair(self.runtime, self.hepta, "a" * 40,
+                                      source_profile=route.CURRENT_SOURCE_PROFILE)
+
+    def test_current_pair_late_manifest_change_is_refused(self):
+        self.admit()
+        self.path.write_bytes(self.raw.replace(b'"production_activated": false', b'"production_activated": true'))
+        # A byte replacement need not preserve length and never inherits the first read.
+        if self.path.read_bytes() == self.raw:
+            self.path.write_bytes(self.raw + b" ")
+        with self.assertRaisesRegex(RuntimeError, "tracked source-pair bytes changed"):
+            self.admit()
+
+    def test_run_identity_keeps_profiles_separate(self):
+        legacy = route.run_identity(self.environment())
+        current = route.run_identity(self.environment(), source_profile=route.CURRENT_SOURCE_PROFILE)
+        self.assertEqual(legacy["hepta_commit"], route.HEPTA_SOURCE)
+        self.assertNotIn("qualification_source_profile", legacy)
+        self.assertEqual(current["hepta_commit"], route.CURRENT_HEPTA_SOURCE)
+        self.assertEqual(current["qualification_source_profile"], route.CURRENT_SOURCE_PROFILE)
+        self.assertEqual(current["runtime_commit"], legacy["runtime_commit"])
+
+    def test_inspect_cli_propagates_current_profile_to_both_admissions(self):
+        identity = route.run_identity(self.environment(), source_profile=route.CURRENT_SOURCE_PROFILE)
+        with patch.object(route, "run_identity", return_value=identity) as run, \
+                patch.object(route, "source_pair", return_value=({"synthetic_source_control": True}, {})) as source, \
+                patch("builtins.print"):
+            self.assertEqual(route.main(["inspect", "--source-profile", route.CURRENT_SOURCE_PROFILE,
+                "--hepta", str(self.hepta), "--output", str(self.root / "inspect.json")]), 0)
+        self.assertEqual(run.call_args.kwargs, {"source_profile": route.CURRENT_SOURCE_PROFILE})
+        self.assertEqual(source.call_args.kwargs, {"source_profile": route.CURRENT_SOURCE_PROFILE})
+
+    def test_new_workflow_calls_original_closed_profile_without_a_new_device_endpoint(self):
+        original = (route.ROOT / ".github/workflows/hia-arm64-retained-subjects.yml").read_text()
+        current = (route.ROOT / ".github/workflows/hia-current-pair-arm64.yml").read_text()
+        self.assertIn("HEPTA_SOURCE_SHA: '" + route.HEPTA_SOURCE + "'", original)
+        self.assertEqual(original.count("current-source-pair-v1) selected_hepta_source=" + route.CURRENT_HEPTA_SOURCE), 2)
+        self.assertIn("uses: ./.github/workflows/hia-arm64-retained-subjects.yml", current)
+        self.assertIn("source_profile: current-source-pair-v1", current)
+        self.assertIn("ubuntu_22_04: true", current)
+        self.assertIn("branches: [main]", current)
+        self.assertNotIn("'work/hia-*'", current)
+        self.assertNotIn("'fix/hia-*'", current)
+        self.assertNotIn("workflow_dispatch", current)
+        self.assertNotIn("runs-on:", current)
+        self.assertNotIn("run:", current)
+        self.assertIn("timeout-minutes: 60", original)
+        self.assertIn("timeout-minutes: 15", original)
+
+
 if __name__ == "__main__":
     unittest.main()
