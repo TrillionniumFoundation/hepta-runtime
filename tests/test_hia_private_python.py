@@ -1357,6 +1357,635 @@ print(json.dumps({"value": module.VALUE, "cached": module.__cached__,
                 self.copied()
         self.assertEqual(before, prepare.inventory(self.source, prepare.Deadline()))
 
+class AdjacentCopyControls(PrefixFixture, unittest.TestCase):
+    """Tiny files and bounded, externally released thread waits; no prefix executable."""
+
+    def flat(self, label, names=("a", "b", "c")):
+        source, target = self.root / (label + "-source"), self.root / (label + "-private")
+        source.mkdir()
+        for index, name in enumerate(names):
+            path = source / name
+            path.write_bytes(("TINY INERT " + name + "\n").encode())
+            path.chmod(0o644)
+            os.utime(path, ns=(1_000_000_000 + index, 2_000_000_000 + index))
+        return source, target
+
+    def assert_no_copy_threads(self):
+        import threading
+        self.assertEqual([thread.name for thread in threading.enumerate()
+                          if thread.name.startswith("hia-prefix-adjacent-copy")], [])
+
+    def release_later(self, event, seconds=0.05, *, before_release=None):
+        import threading
+        def release():
+            if before_release is not None:
+                before_release()
+            event.set()
+        timer = threading.Timer(seconds, release)
+        timer.daemon = False
+        timer.start()
+        def cleanup():
+            event.set()
+            timer.join(timeout=1)
+            self.assertFalse(timer.is_alive(), "inert releaser did not finish")
+        self.addCleanup(cleanup)
+        return timer
+
+    def test_unselected_path_stays_serial_and_cli_selection_is_explicit(self):
+        deadline = prepare.Deadline()
+        with mock.patch.object(prepare, "_AdjacentPrefixCopy", side_effect=AssertionError("UNSELECTED EXECUTOR")):
+            old, new = prepare.copy_prefix(self.source, self.destination, deadline)
+        self.assertEqual(set(old), set(new))
+        self.assertFalse(hasattr(deadline, "_adjacent_prefix_copy_state"))
+        observed = {"schema": prepare.SCHEMA, "status": "PREPARED",
+                    "selected_executable": "INERT CLI RETURN", "elapsed_seconds": 0}
+        path = self.root / "cli-output"
+        with mock.patch.object(prepare, "prepare", return_value=observed) as selected, \
+                mock.patch("builtins.print"):
+            self.assertEqual(prepare.main(["--output", str(path)]), 0)
+            selected.assert_called_once_with(path, derive_timestamp_pyc=False)
+            selected.reset_mock()
+            self.assertEqual(prepare.main(["--output", str(path), "--adjacent-prefix-copy"]), 0)
+            selected.assert_called_once_with(path, derive_timestamp_pyc=False, adjacent_prefix_copy=True)
+        self.assert_no_copy_threads()
+
+    def test_exact_deadline_copy_only_and_boolean_selection_are_required(self):
+        class CustomDeadline:
+            def remaining(self, maximum=120):
+                return maximum
+        source, target = self.flat("custom", ("a",))
+        prepare.copy_prefix(source, target, CustomDeadline())
+        with self.assertRaisesRegex(ValueError, "exact original Deadline"):
+            prepare.copy_prefix(source, self.root / "custom-selected", CustomDeadline(), adjacent_prefix_copy=True)
+        self.assertFalse((self.root / "custom-selected").exists())
+        with self.assertRaisesRegex(ValueError, "copy destination"):
+            prepare.inventory(source, prepare.Deadline(), adjacent_prefix_copy=True)
+        for value in (1, "true", None):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "must be boolean"):
+                prepare.copy_prefix(source, self.root / "invalid-selected", prepare.Deadline(), adjacent_prefix_copy=value)
+        self.assertFalse((self.root / "invalid-selected").exists())
+        self.assert_no_copy_threads()
+
+    def test_two_adjacent_leaves_overlap_but_results_and_rows_stay_sorted(self):
+        import threading
+        source, target = self.flat("overlap", ("a", "b", "c", "d"))
+        deadline, lock, b_complete = prepare.Deadline(), threading.Lock(), threading.Event()
+        original_read, original_leaf = prepare.read_regular, prepare._AdjacentPrefixCopy.copy_leaf
+        active, maximum, read_order = 0, 0, []
+        def read(parent, name, before, selected_deadline, destination=None):
+            nonlocal active, maximum
+            if destination is None:
+                return original_read(parent, name, before, selected_deadline, destination)
+            with lock:
+                active += 1
+                maximum = max(maximum, active)
+            try:
+                if name == "a" and not b_complete.wait(timeout=1):
+                    raise AssertionError("second inert leaf did not complete")
+                value = original_read(parent, name, before, selected_deadline, destination)
+                with lock:
+                    read_order.append(name)
+                return value
+            finally:
+                with lock:
+                    active -= 1
+        def leaf(scope, job):
+            value = original_leaf(scope, job)
+            if job["name"] == "b":
+                b_complete.set()
+            return value
+        with mock.patch.object(prepare, "read_regular", side_effect=read), \
+                mock.patch.object(prepare._AdjacentPrefixCopy, "copy_leaf", leaf):
+            old, new = prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        self.assertEqual(maximum, 2)
+        self.assertEqual(active, 0)
+        self.assertLess(read_order.index("b"), read_order.index("a"))
+        self.assertEqual(list(old), ["", "a", "b", "c", "d"])
+        self.assertEqual(list(new), list(old))
+        state = deadline._adjacent_prefix_copy_state
+        self.assertEqual(state["maximum_pending_observed"], 2)
+        self.assertEqual(state["completed_leaves"], 4)
+        self.assertTrue(state["worker_startup_complete"])
+        self.assertTrue(state["all_threads_joined"])
+        self.assertEqual(state["status"], "COMPLETE")
+        self.assertFalse(state["hard_deadline_join_guaranteed"])
+        self.assertFalse(state["serial_partial_effect_order_preserved"])
+        self.assert_no_copy_threads()
+
+    def test_nonregular_barriers_restat_after_join_and_keep_parent_fds_live(self):
+        import threading
+        for kind in ("directory", "link", "fifo"):
+            with self.subTest(kind=kind):
+                source, target = self.flat("barrier-" + kind, ("a",))
+                if kind == "directory":
+                    (source / "b").mkdir()
+                    (source / "b/z").write_bytes(b"TINY CHILD\n")
+                elif kind == "link":
+                    (source / "b").symlink_to("a")
+                else:
+                    os.mkfifo(source / "b")
+                deadline, entered, release = prepare.Deadline(), threading.Event(), threading.Event()
+                original_read, original_stat, original_close = prepare.read_regular, os.stat, os.close
+                original_submit = prepare._AdjacentPrefixCopy.submit
+                source_inode = source.stat().st_ino
+                borrowed, active, boundary_states = {}, [False], []
+                def read(parent, name, before, selected_deadline, destination=None):
+                    if destination is None or name != "a":
+                        return original_read(parent, name, before, selected_deadline, destination)
+                    active[0] = True
+                    entered.set()
+                    try:
+                        if not release.wait(timeout=1):
+                            raise AssertionError("barrier did not release the inert file read")
+                        return original_read(parent, name, before, selected_deadline, destination)
+                    finally:
+                        active[0] = False
+                def submit(scope, parent, name, observed, output, relative):
+                    for descriptor in (parent, output):
+                        info = os.fstat(descriptor)
+                        borrowed[descriptor] = (info.st_dev, info.st_ino)
+                    value = original_submit(scope, parent, name, observed, output, relative)
+                    if name == "a" and not entered.wait(timeout=1):
+                        raise AssertionError("first inert leaf did not start")
+                    return value
+                def observed_stat(path, *args, **kwargs):
+                    descriptor = kwargs.get("dir_fd")
+                    if path == "b" and descriptor is not None and os.fstat(descriptor).st_ino == source_inode:
+                        boundary_states.append(active[0])
+                        release.set()
+                    return original_stat(path, *args, **kwargs)
+                def close(descriptor):
+                    try:
+                        if descriptor in borrowed:
+                            info = os.fstat(descriptor)
+                            if stat.S_ISDIR(info.st_mode) and (info.st_dev, info.st_ino) == borrowed[descriptor]:
+                                self.assertFalse(active[0], "borrowed parent closed before the read joined")
+                    finally:
+                        original_close(descriptor)
+                try:
+                    with mock.patch.object(prepare, "read_regular", side_effect=read), \
+                            mock.patch.object(prepare._AdjacentPrefixCopy, "submit", submit), \
+                            mock.patch.object(prepare.os, "stat", side_effect=observed_stat), \
+                            mock.patch.object(prepare.os, "close", side_effect=close):
+                        if kind == "fifo":
+                            with self.assertRaisesRegex(ValueError, "non-ordinary"):
+                                prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+                        else:
+                            prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+                finally:
+                    release.set()
+                self.assertGreaterEqual(len(boundary_states), 2)
+                self.assertEqual(boundary_states[:2], [True, False])
+                self.assertTrue(deadline._adjacent_prefix_copy_state["all_threads_joined"])
+                self.assert_no_copy_threads()
+
+    def test_pending_entry_and_byte_reservations_are_charged_once(self):
+        for field in ("MAX_ENTRIES", "MAX_BYTES"):
+            for allowed in (True, False):
+                with self.subTest(field=field, allowed=allowed):
+                    source, target = self.flat(field + str(allowed), ("a", "b"))
+                    total = sum(path.stat().st_size for path in source.iterdir())
+                    limit = (3 if allowed else 2) if field == "MAX_ENTRIES" else (total if allowed else total - 1)
+                    deadline = prepare.Deadline()
+                    with mock.patch.object(prepare, field, limit):
+                        if allowed:
+                            old, new = prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+                            self.assertEqual(set(old), {"", "a", "b"})
+                            self.assertEqual(set(new), set(old))
+                        else:
+                            with self.assertRaisesRegex(ValueError, "prefix (entry|byte) limit exceeded"):
+                                prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+                    state = deadline._adjacent_prefix_copy_state
+                    self.assertTrue(state["all_threads_joined"])
+                    self.assertEqual(state["submission_attempts"], 2 if allowed else 1)
+                    if not allowed:
+                        self.assertFalse((target / "b").exists())
+                        self.assertEqual(state["status"], "HOLD")
+        self.assert_no_copy_threads()
+
+    def test_first_failure_still_reads_second_real_result_and_retains_its_effects(self):
+        import threading
+        source, target = self.flat("first-fails")
+        deadline, second_read = prepare.Deadline(), threading.Event()
+        original, failure = prepare.read_regular, ValueError("FIRST_ADJACENT_READ_REFUSED")
+        def read(parent, name, before, selected_deadline, destination=None):
+            if destination is not None and name == "a":
+                if not second_read.wait(timeout=1):
+                    raise AssertionError("the second real read was not observed")
+                raise failure
+            value = original(parent, name, before, selected_deadline, destination)
+            if destination is not None and name == "b":
+                second_read.set()
+            return value
+        with mock.patch.object(prepare, "read_regular", side_effect=read), \
+                self.assertRaises(ValueError) as caught:
+            prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        self.assertIs(caught.exception, failure)
+        state = deadline._adjacent_prefix_copy_state
+        self.assertEqual(state["status"], "HOLD")
+        self.assertTrue(state["all_threads_joined"])
+        self.assertEqual(state["submission_attempts"], 2)
+        self.assertEqual(state["completed_leaves"], 1)
+        self.assertEqual(state["failed_leaves"], 1)
+        self.assertEqual([row["relative"] for row in state["last_pair"]], ["a", "b"])
+        self.assertIsNone(state["last_pair"][0]["read_result"])
+        self.assertTrue(state["last_pair"][1]["completed"])
+        self.assertEqual((target / "b").read_bytes(), (source / "b").read_bytes())
+        self.assertFalse((target / "c").exists())
+        self.assert_no_copy_threads()
+
+    def test_second_failure_preserves_the_completed_first_leaf_and_stops_submission(self):
+        import threading
+        source, target = self.flat("second-fails")
+        deadline, first_read = prepare.Deadline(), threading.Event()
+        original, failure = prepare.read_regular, ValueError("SECOND_ADJACENT_READ_REFUSED")
+        def read(parent, name, before, selected_deadline, destination=None):
+            if destination is not None and name == "b":
+                if not first_read.wait(timeout=1):
+                    raise AssertionError("the first real read was not observed")
+                raise failure
+            value = original(parent, name, before, selected_deadline, destination)
+            if destination is not None and name == "a":
+                first_read.set()
+            return value
+        with mock.patch.object(prepare, "read_regular", side_effect=read), \
+                self.assertRaises(ValueError) as caught:
+            prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        self.assertIs(caught.exception, failure)
+        state = deadline._adjacent_prefix_copy_state
+        self.assertEqual(state["status"], "HOLD")
+        self.assertTrue(state["all_threads_joined"])
+        self.assertEqual(state["completed_leaves"], 1)
+        self.assertTrue(state["last_pair"][0]["completed"])
+        self.assertEqual((target / "a").read_bytes(), (source / "a").read_bytes())
+        self.assertFalse((target / "c").exists())
+        self.assert_no_copy_threads()
+
+    def test_start_submit_and_join_failures_keep_real_effects_and_close_owned_descriptors(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        source, target = self.flat("thread-start-failure", ("a", "b"))
+        deadline, descriptors, started = prepare.Deadline(), [], []
+        original_start, original_mkdir = threading.Thread.start, prepare.DirectoryBinding.mkdir
+        def mkdir(binding, name):
+            descriptor = original_mkdir(binding, name)
+            descriptors.append(descriptor)
+            return descriptor
+        def start(thread, *args, **kwargs):
+            value = original_start(thread, *args, **kwargs)
+            if thread.name.startswith("hia-prefix-adjacent-copy"):
+                started.append(thread)
+                if len(started) == 2:
+                    raise RuntimeError("SECOND_THREAD_START_RETURN_LOST")
+            return value
+        try:
+            with mock.patch.object(threading.Thread, "start", start), \
+                    mock.patch.object(prepare.DirectoryBinding, "mkdir", mkdir), \
+                    mock.patch.object(prepare, "read_regular", wraps=prepare.read_regular) as read, \
+                    self.assertRaisesRegex(RuntimeError, "SECOND_THREAD_START_RETURN_LOST"):
+                prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+            read.assert_not_called()
+            self.assertEqual(len(descriptors), 1)
+            for descriptor in descriptors:
+                with self.assertRaises(OSError):
+                    os.fstat(descriptor)
+            self.assertEqual(list(target.iterdir()), [])
+            state = deadline._adjacent_prefix_copy_state
+            self.assertEqual(state["status"], "HOLD")
+            self.assertFalse(state["worker_startup_complete"])
+            self.assertIsNone(state["all_threads_joined"])
+        finally:
+            # These are the inert control's directly observed startup threads.
+            # They never receive a borrowed prefix descriptor or leaf task.
+            for thread in started:
+                thread.join(timeout=1)
+                self.assertFalse(thread.is_alive(), "inert startup thread did not settle")
+            for descriptor in descriptors:
+                try:
+                    os.fstat(descriptor)
+                except OSError:
+                    continue
+                os.close(descriptor)
+        self.assert_no_copy_threads()
+
+        source, target = self.flat("second-submit-failure")
+        deadline, entered, release = prepare.Deadline(), threading.Event(), threading.Event()
+        original_read, original_submit = prepare.read_regular, ThreadPoolExecutor.submit
+        original_scope_submit, original_close = prepare._AdjacentPrefixCopy.submit, os.close
+        failure, borrowed, first_job = RuntimeError("SECOND_REAL_SUBMIT_RETURN_LOST"), {}, []
+        def read(parent, name, before, selected_deadline, destination=None):
+            if destination is not None and name == "a":
+                entered.set()
+                if not release.wait(timeout=1):
+                    raise AssertionError("external inert release did not arrive")
+                for descriptor, observed in borrowed.items():
+                    current = os.fstat(descriptor)
+                    self.assertEqual((current.st_dev, current.st_ino), observed)
+            return original_read(parent, name, before, selected_deadline, destination)
+        def submit(pool, function, *args, **kwargs):
+            value = original_submit(pool, function, *args, **kwargs)
+            if getattr(function, "__name__", None) == "run_leaf" and args[0]["name"] == "b":
+                raise failure
+            return value
+        def scope_submit(scope, parent, name, observed, output, relative):
+            for descriptor in (parent, output):
+                current = os.fstat(descriptor)
+                borrowed[descriptor] = (current.st_dev, current.st_ino)
+            value = original_scope_submit(scope, parent, name, observed, output, relative)
+            if name == "a":
+                first_job.append(scope.pending[0])
+                self.assertTrue(entered.wait(timeout=1), "first inert read never started")
+                self.release_later(release)
+            return value
+        def close(descriptor):
+            try:
+                if descriptor in borrowed:
+                    current = os.fstat(descriptor)
+                    if stat.S_ISDIR(current.st_mode) and (current.st_dev, current.st_ino) == borrowed[descriptor]:
+                        self.assertTrue(first_job[0]["settled"].is_set(),
+                                        "borrowed directory closed before the real first task settled")
+            finally:
+                original_close(descriptor)
+        try:
+            with mock.patch.object(prepare, "read_regular", side_effect=read), \
+                    mock.patch.object(ThreadPoolExecutor, "submit", submit), \
+                    mock.patch.object(prepare._AdjacentPrefixCopy, "submit", scope_submit), \
+                    mock.patch.object(prepare.os, "close", side_effect=close), \
+                    self.assertRaises(RuntimeError) as caught:
+                prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        finally:
+            release.set()
+        self.assertIs(caught.exception, failure)
+        state = deadline._adjacent_prefix_copy_state
+        self.assertEqual(state["status"], "HOLD")
+        self.assertEqual(state["completed_leaves"], 1)
+        self.assertTrue(state["last_pair"][0]["completed"])
+        self.assertEqual((target / "a").read_bytes(), (source / "a").read_bytes())
+        second = state["last_pair"][1]
+        self.assertFalse(second["submission_returned"])
+        self.assertEqual(second["submit_error"]["message"], str(failure))
+        self.assertTrue(second["not_started_due_to_prior_failure"])
+        self.assertFalse(second["output_opened"])
+        self.assertFalse((target / "b").exists())
+        self.assertFalse((target / "c").exists())
+        self.assertTrue(state["all_threads_joined"])
+        self.assert_no_copy_threads()
+
+        source, target = self.flat("interrupted-join", ("a", "b"))
+        deadline, injected = prepare.Deadline(), []
+        original_shutdown = ThreadPoolExecutor.shutdown
+        def shutdown(pool, *args, **kwargs):
+            value = original_shutdown(pool, *args, **kwargs)
+            if not injected:
+                injected.append(True)
+                raise KeyboardInterrupt("INERT_JOIN_OBSERVATION_INTERRUPTED")
+            return value
+        with mock.patch.object(ThreadPoolExecutor, "shutdown", shutdown), \
+                self.assertRaisesRegex(KeyboardInterrupt, "INERT_JOIN_OBSERVATION_INTERRUPTED"):
+            prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        state = deadline._adjacent_prefix_copy_state
+        self.assertTrue(state["join_interrupted"])
+        self.assertIsNone(state["all_threads_joined"])
+        self.assertEqual(state["status"], "HOLD")
+        self.assertEqual(state["completed_leaves"], 2)
+        self.assert_no_copy_threads()
+
+    def test_selected_mode_keeps_original_leaf_mutation_write_mode_and_timestamp_refusals(self):
+        import threading
+        scenarios = {
+            "inode": "prefix file changed before open",
+            "mutation": "prefix file changed while read",
+            "short-write": "short private prefix write",
+            "chmod": "INERT_MODE_REFUSED",
+            "timestamp": "private prefix modification time differs",
+            "file-limit": "bounded ordinary file",
+            "private-bytes": "private prefix bytes differ",
+        }
+        for kind, message in scenarios.items():
+            with self.subTest(kind=kind):
+                source, target = self.flat("leaf-refusal-" + kind)
+                deadline, lock, changed = prepare.Deadline(), threading.Lock(), []
+                original_read, original_os_read = prepare.read_regular, os.read
+                original_write, original_chmod, original_utime = os.write, os.fchmod, os.utime
+                selected_source = source / "a"
+                source_identity = selected_source.stat()
+                replacement = self.root / ("replacement-" + kind)
+                replacement.write_bytes(selected_source.read_bytes())
+                replacement.chmod(0o644)
+                original_utime(replacement, ns=(source_identity.st_atime_ns, source_identity.st_mtime_ns))
+                def read(parent, name, before, selected_deadline, destination=None):
+                    if destination is not None and name == "a" and kind == "inode":
+                        os.replace(replacement, selected_source)
+                    value = original_read(parent, name, before, selected_deadline, destination)
+                    if destination is not None and name == "a" and kind == "private-bytes":
+                        os.lseek(destination, 0, os.SEEK_SET)
+                        self.assertEqual(original_write(destination, b"X" * before.st_size), before.st_size)
+                    return value
+                def os_read(descriptor, length):
+                    value = original_os_read(descriptor, length)
+                    observed = os.fstat(descriptor)
+                    if kind == "mutation" and value and (observed.st_dev, observed.st_ino) == (
+                            source_identity.st_dev, source_identity.st_ino):
+                        with lock:
+                            if not changed:
+                                changed.append(True)
+                                selected_source.write_bytes(b"X" * source_identity.st_size)
+                                original_utime(selected_source, ns=(source_identity.st_atime_ns,
+                                    source_identity.st_mtime_ns + 1_000_000_000))
+                    return value
+                def write(descriptor, value):
+                    return 0 if kind == "short-write" else original_write(descriptor, value)
+                def chmod(descriptor, mode):
+                    if kind == "chmod" and stat.S_ISREG(os.fstat(descriptor).st_mode):
+                        raise PermissionError(message)
+                    return original_chmod(descriptor, mode)
+                def utime(path, *args, **kwargs):
+                    if kind == "timestamp" and type(path) is int:
+                        return None
+                    return original_utime(path, *args, **kwargs)
+                limit = source_identity.st_size - 1 if kind == "file-limit" else prepare.MAX_FILE
+                with mock.patch.object(prepare, "read_regular", side_effect=read), \
+                        mock.patch.object(prepare.os, "read", side_effect=os_read), \
+                        mock.patch.object(prepare.os, "write", side_effect=write), \
+                        mock.patch.object(prepare.os, "fchmod", side_effect=chmod), \
+                        mock.patch.object(prepare.os, "utime", side_effect=utime), \
+                        mock.patch.object(prepare, "MAX_FILE", limit), \
+                        self.assertRaisesRegex((ValueError, PermissionError), message):
+                    prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+                state = deadline._adjacent_prefix_copy_state
+                self.assertTrue(state["all_threads_joined"])
+                self.assertFalse(state["qualification_granted"])
+                self.assertEqual(state["status"], "COMPLETE" if kind == "private-bytes" else "HOLD")
+                if kind != "private-bytes":
+                    self.assertFalse((target / "c").exists())
+                self.assert_no_copy_threads()
+
+    def test_original_deadline_expiry_stops_submission_and_waits_for_both_real_tasks(self):
+        import threading
+        source, target = self.flat("deadline")
+        deadline, lock = prepare.Deadline(), threading.Lock()
+        origin, clock = deadline.started, [deadline.started]
+        entered, both, release = [], threading.Event(), threading.Event()
+        original_read, original_submit = prepare.read_regular, prepare._AdjacentPrefixCopy.submit
+        def read(parent, name, before, selected_deadline, destination=None):
+            if destination is not None:
+                with lock:
+                    entered.append(name)
+                    if len(entered) == 2:
+                        both.set()
+                if not release.wait(timeout=1):
+                    raise AssertionError("inert deadline release did not arrive")
+            return original_read(parent, name, before, selected_deadline, destination)
+        def submit(scope, parent, name, observed, output, relative):
+            value = original_submit(scope, parent, name, observed, output, relative)
+            if name == "b":
+                self.assertTrue(both.wait(timeout=1), "both real reads must have started")
+                self.release_later(release, before_release=lambda: clock.__setitem__(0, origin + 121))
+            return value
+        try:
+            with mock.patch.object(prepare.time, "monotonic", side_effect=lambda: clock[0]), \
+                    mock.patch.object(prepare, "read_regular", side_effect=read), \
+                    mock.patch.object(prepare._AdjacentPrefixCopy, "submit", submit), \
+                    self.assertRaisesRegex(TimeoutError, "fixed 120 second Python preparation budget"):
+                prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        finally:
+            release.set()
+        self.assertEqual(deadline.started, origin)
+        self.assertEqual(set(entered), {"a", "b"})
+        state = deadline._adjacent_prefix_copy_state
+        self.assertEqual(state["status"], "HOLD")
+        self.assertEqual(state["submission_attempts"], 2)
+        self.assertEqual(state["completed_leaves"], 0)
+        self.assertEqual(state["failed_leaves"], 2)
+        self.assertTrue(state["all_threads_joined"])
+        self.assertTrue(all(row["finish_observed"] and row["output_close_observed"]
+                            for row in state["last_pair"]))
+        self.assertFalse((target / "c").exists())
+        self.assertFalse(state["hard_deadline_join_guaranteed"])
+        self.assert_no_copy_threads()
+
+    def test_selected_copy_keeps_three_complete_independent_inventories_and_both_comparisons(self):
+        import threading
+        source, target = self.flat("full-inventories", ("a", "b"))
+        deadline, lock, calls, reads = prepare.Deadline(), threading.Lock(), [], []
+        original_inventory, original_read = prepare.inventory, prepare.read_regular
+        source_id = (source.stat().st_dev, source.stat().st_ino)
+        def inventory(path, selected_deadline, **kwargs):
+            calls.append((Path(path), selected_deadline, dict(kwargs)))
+            return original_inventory(path, selected_deadline, **kwargs)
+        def read(parent, name, before, selected_deadline, destination=None):
+            observed = os.fstat(parent)
+            value = original_read(parent, name, before, selected_deadline, destination)
+            with lock:
+                reads.append(((observed.st_dev, observed.st_ino) == source_id,
+                              destination is not None, name, value["sha256"]))
+            return value
+        with mock.patch.object(prepare, "inventory", side_effect=inventory), \
+                mock.patch.object(prepare, "read_regular", side_effect=read), \
+                mock.patch.object(prepare, "compare_copy", wraps=prepare.compare_copy) as compare:
+            old, new = prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        self.assertEqual(calls, [(source, deadline, {"copy_to": target, "adjacent_prefix_copy": True}),
+                                 (target, deadline, {"protected": True}), (source, deadline, {})])
+        compare.assert_called_once_with(old, new)
+        self.assertEqual(len(reads), 6)
+        for name in ("a", "b"):
+            expected = hashlib.sha256((source / name).read_bytes()).hexdigest()
+            self.assertCountEqual([row for row in reads if row[2] == name],
+                [(True, True, name, expected), (False, False, name, expected), (True, False, name, expected)])
+        self.assertEqual([row["name"] for row in deadline.observation.copy_subphases],
+            ["source_inventory_and_copy", "private_inventory_readback", "compare_copy",
+             "source_inventory_revalidation", "compare_source_inventory"])
+        self.assertTrue(all(row["status"] == "completed" for row in deadline.observation.copy_subphases))
+        self.assertTrue(all(value is None for value in deadline.observation.counts.values()))
+        self.assert_no_copy_threads()
+
+        source, target = self.flat("last-source-inventory", ("a", "b"))
+        deadline, calls = prepare.Deadline(), []
+        def changed_inventory(path, selected_deadline, **kwargs):
+            calls.append((Path(path), dict(kwargs)))
+            if len(calls) == 3:
+                selected = source / "a"
+                before = selected.stat()
+                selected.write_bytes(b"X" * before.st_size)
+                os.utime(selected, ns=(before.st_atime_ns, before.st_mtime_ns + 1_000_000_000))
+            return original_inventory(path, selected_deadline, **kwargs)
+        with mock.patch.object(prepare, "inventory", side_effect=changed_inventory), \
+                self.assertRaisesRegex(ValueError, "source prefix changed during copying"):
+            prepare.copy_prefix(source, target, deadline, adjacent_prefix_copy=True)
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(deadline.observation.copy_subphases[-1]["status"], "failed")
+        self.assertEqual(deadline.observation.copy_subphases[-1]["name"], "compare_source_inventory")
+        self.assertTrue(deadline._adjacent_prefix_copy_state["all_threads_joined"])
+        self.assert_no_copy_threads()
+
+    def test_prepare_failure_finally_keeps_hold_actual_effects_and_unknown_original_counts(self):
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        added = self.source / "bin/python3.15"
+        added.write_bytes(b"SECOND NONEXECUTED EXE FIXTURE\n")
+        added.chmod(0o644)
+        real_resolve, original_read, original_shutdown = Path.resolve, prepare.read_regular, ThreadPoolExecutor.shutdown
+        def resolve(path, *args, **kwargs):
+            if path == Path("/proc/self/exe"):
+                return self.source / "bin/python3.14"
+            return real_resolve(path, *args, **kwargs)
+        for kind in ("read", "join"):
+            with self.subTest(kind=kind):
+                output = self.root / ("finally-" + kind)
+                second_read, injected = threading.Event(), []
+                def read(parent, name, before, selected_deadline, destination=None):
+                    if kind == "read" and destination is not None and name == "python3.14":
+                        if not second_read.wait(timeout=1):
+                            raise AssertionError("second fixture read did not arrive")
+                        raise ValueError("ADJACENT_PREPARE_READ_REFUSED")
+                    value = original_read(parent, name, before, selected_deadline, destination)
+                    if destination is not None and name == "python3.15":
+                        second_read.set()
+                    return value
+                def shutdown(pool, *args, **kwargs):
+                    value = original_shutdown(pool, *args, **kwargs)
+                    if kind == "join" and not injected:
+                        injected.append(True)
+                        raise KeyboardInterrupt("ADJACENT_PREPARE_JOIN_UNKNOWN")
+                    return value
+                error_type = ValueError if kind == "read" else KeyboardInterrupt
+                message = "ADJACENT_PREPARE_READ_REFUSED" if kind == "read" else "ADJACENT_PREPARE_JOIN_UNKNOWN"
+                with mock.patch.object(prepare.sys, "prefix", str(self.source)), \
+                        mock.patch.object(prepare.sys, "base_prefix", str(self.source)), \
+                        mock.patch.object(Path, "resolve", resolve), \
+                        mock.patch.object(prepare, "read_regular", side_effect=read), \
+                        mock.patch.object(ThreadPoolExecutor, "shutdown", shutdown), \
+                        mock.patch.object(prepare, "probe") as probe, \
+                        mock.patch.object(prepare.subprocess, "run") as child, \
+                        self.assertRaisesRegex(error_type, message):
+                    prepare.prepare(output, adjacent_prefix_copy=True)
+                probe.assert_not_called()
+                child.assert_not_called()
+                report = json.loads((output / "preparation.json").read_bytes())
+                self.assertEqual(report["schema"], prepare.SCHEMA)
+                self.assertEqual(report["status"], "HOLD")
+                self.assertEqual(report["budget_seconds"], 120)
+                self.assertEqual(report["error"]["message"], message)
+                self.assertFalse(report["installed_MCP_verified"])
+                self.assertFalse(report["production_activated"])
+                self.assertEqual(report["observation"]["failure"]["phase"], "copy_and_select_private_prefix")
+                self.assertTrue(all(value is None for value in report["observation"]["counts"].values()))
+                self.assertEqual(report["observation"]["copy_subphases"][0]["status"], "failed")
+                observed = report["adjacent_prefix_copy"]
+                self.assertIs(observed["selected"], True)
+                self.assertEqual(observed["observation"]["status"], "HOLD")
+                self.assertEqual((output / "prefix/bin/python3.15").read_bytes(), added.read_bytes())
+                if kind == "join":
+                    self.assertIsNone(observed["observation"]["all_threads_joined"])
+                    self.assertTrue(observed["observation"]["join_interrupted"])
+                else:
+                    self.assertTrue(observed["observation"]["all_threads_joined"])
+                    self.assertEqual(observed["observation"]["completed_leaves"], 1)
+                self.assertFalse((output / "source-inventory.json").exists())
+                self.assertFalse((output / "private-inventory.json").exists())
+                self.assert_no_copy_threads()
+
+
 if __name__ == "__main__":
     result = unittest.TextTestRunner(verbosity=2).run(unittest.defaultTestLoader.loadTestsFromModule(sys.modules[__name__]))
     raise SystemExit(0 if result.wasSuccessful() and result.testsRun > 0 and not result.skipped else 1)

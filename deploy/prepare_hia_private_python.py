@@ -577,8 +577,301 @@ def read_regular(parent, name, before, deadline, destination=None):
         os.close(fd)
 
 
-def inventory(root, deadline, *, copy_to=None, protected=False):
+class _AdjacentPrefixCopy:
+    """Join at most two adjacent copies before releasing borrowed parent FDs.
+
+    A second leaf can have effects before the first fails. This does not
+    preserve serial partial-effect order or promise hard interruption of IO.
+    """
+
+    def __init__(self, deadline):
+        # The original serial path does not import or create an executor.
+        import threading
+        from concurrent.futures import ThreadPoolExecutor
+        require(type(deadline) is Deadline and threading.current_thread() is threading.main_thread()
+                and not threading.current_thread().daemon,
+                "adjacent prefix copy requires the original main-thread Deadline")
+        require(not hasattr(deadline, "_adjacent_prefix_copy_state"),
+                "one selected adjacent copy scope per preparation is required")
+        self.deadline, self.threading = deadline, threading
+        self.lock = threading.RLock()
+        self.pending, self.failure, self.interruption = [], None, None
+        self.closed, self.shutdown_complete = False, False
+        self.join_interrupted = False
+        self.workers = {}
+        self.state = {"schema": "hepta.runtime.adjacent-prefix-copy.v1", "status": "HOLD",
+            "workers_limit": 2, "maximum_pending_observed": 0, "submission_attempts": 0,
+            "completed_leaves": 0, "failed_leaves": 0, "not_started_leaves": 0,
+            "unobserved_submissions": 0, "all_threads_joined": None, "join_interrupted": False, "last_pair": [],
+            "error": None, "worker_startup_complete": False, "serial_partial_effect_order_preserved": False,
+            "hard_deadline_join_guaranteed": False, "qualification_granted": False}
+        deadline._adjacent_prefix_copy_state = self.state
+        self.pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="hia-prefix-adjacent-copy")
+        try:
+            self.start_workers()
+        except BaseException as exc:
+            self.remember(exc)
+            self.close({}, suppress=True)
+            raise
+
+    def start_workers(self):
+        # Start both workers before queuing any borrowed-FD task. A later
+        # submit cannot lazily start an unreturned thread behind a leaf copy.
+        release = self.threading.Event()
+        ready = [self.threading.Event(), self.threading.Event()]
+        futures, results, failures = [], [], []
+        # Use distinct ready events before the release wait, including errors.
+        def ready_worker(event):
+            thread = self.threading.current_thread()
+            try:
+                require(not thread.daemon, "adjacent copy cannot start daemon workers")
+                with self.lock:
+                    self.workers[thread.ident] = thread
+                event.set()
+                release.wait()
+                return thread.ident
+            finally:
+                event.set()
+        try:
+            for event in ready:
+                futures.append(self.pool.submit(ready_worker, event))
+            for event in ready:
+                require(event.wait(timeout=self.deadline.remaining()),
+                        "adjacent worker startup exceeded the original preparation budget")
+        except BaseException as exc:
+            failures.append(exc)
+            self.remember(exc)
+        finally:
+            release.set()
+            for future in futures:
+                try:
+                    results.append(self.result({"future": future}))
+                except BaseException as exc:
+                    failures.append(exc)
+                    self.remember(exc)
+        if failures:
+            raise failures[0]
+        require(len(results) == len(set(results)) == len(self.workers) == 2,
+                "both fixed adjacent workers must be observed before copying")
+        self.state["worker_startup_complete"] = True
+        if self.failure is not None:
+            raise self.interruption or self.failure
+
+    def remember(self, exc, *, interruption=False):
+        with self.lock:
+            if self.failure is None:
+                self.failure = exc
+                self.state["error"] = {"type": type(exc).__name__, "message": str(exc)}
+            if interruption and self.interruption is None:
+                self.interruption = exc
+            self.state["status"] = "HOLD"
+
+    def submit(self, parent, name, observed, target, relative):
+        require(not self.closed and len(self.pending) < 2,
+                "adjacent copy has no room for a third unfinished leaf")
+        require(type(parent) is int and parent >= 0 and type(target) is int and target >= 0,
+                "adjacent copy requires both borrowed directory descriptors")
+        if self.pending:
+            require((parent, target) == (self.pending[0]["parent"], self.pending[0]["target"]),
+                    "adjacent leaves must borrow the same live directory descriptors")
+        self.deadline.remaining()
+        with self.lock:
+            if self.failure is not None:
+                raise self.failure
+            job = {"parent": parent, "name": name, "observed": observed, "target": target,
+                   "relative": relative, "future": None, "submit_error": None,
+                   "started": False, "finished": False, "not_started": False,
+                   "output_opened": False, "output_close_observed": None,
+                   "mode_applied": False, "timestamp_applied": False,
+                   "timestamp_verified": False, "complete": False, "row": None,
+                   "errors": [], "settled": self.threading.Event()}
+            self.pending.append(job)
+            self.state["submission_attempts"] += 1
+            self.state["maximum_pending_observed"] = max(
+                self.state["maximum_pending_observed"], len(self.pending))
+            try:
+                # A raising submit may already have queued the work. Keep this
+                # job until shutdown, even when no Future was returned.
+                job["future"] = self.pool.submit(self.run_leaf, job)
+            except BaseException as exc:
+                job["submit_error"] = exc
+                self.remember(exc)
+                raise
+
+    def run_leaf(self, job):
+        try:
+            return self.copy_leaf(job)
+        finally:
+            # A raising submit can hide its Future. This is the task's own
+            # completion observation, independent of Thread.join bookkeeping.
+            job["settled"].set()
+
+    def copy_leaf(self, job):
+        with self.lock:
+            if self.failure is not None:
+                job["not_started"], job["finished"] = True, True
+                return None
+            job["started"] = True
+        output = None
+        try:
+            require(not self.threading.current_thread().daemon,
+                    "adjacent copy cannot use a daemon worker")
+            output = os.open(job["name"], os.O_WRONLY | os.O_CREAT | os.O_EXCL
+                             | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=job["target"])
+            job["output_opened"] = True
+            row = read_regular(job["parent"], job["name"], job["observed"], self.deadline, output)
+            job["row"] = row
+            os.fchmod(output, 0o555 if job["observed"].st_mode & 0o111 else 0o444)
+            job["mode_applied"] = True
+            os.utime(output, ns=(job["observed"].st_atime_ns, job["observed"].st_mtime_ns))
+            job["timestamp_applied"] = True
+            require(os.fstat(output).st_mtime_ns == job["observed"].st_mtime_ns,
+                    "private prefix modification time differs")
+            job["timestamp_verified"] = True
+        except BaseException as exc:
+            job["errors"].append(exc)
+            self.remember(exc)
+            raise
+        finally:
+            try:
+                if output is not None:
+                    os.close(output)
+                    job["output_close_observed"] = True
+            except BaseException as exc:
+                job["errors"].append(exc)
+                self.remember(exc)
+                raise
+            finally:
+                job["finished"] = True
+        job["complete"] = True
+        return row
+
+    def result(self, job):
+        future = job["future"]
+        require(future is not None or self.shutdown_complete,
+                "an unreturned submission must be settled before reading its effects")
+        if future is None:
+            with self.lock:
+                require(self.failure is not None,
+                        "an unreturned submission must retain its original failure")
+                started = job["started"]
+            # This same lock guards copy_leaf's failure check and start flag.
+            # If it has not started, the latched failure prevents later FD IO.
+            # If it did start, observe its real completion even when a prior
+            # interrupted join made the Thread object's state untrustworthy.
+            if started:
+                while not job["settled"].is_set():
+                    try:
+                        job["settled"].wait()
+                    except BaseException as exc:
+                        self.remember(exc, interruption=True)
+            if job["submit_error"] is not None:
+                raise job["submit_error"]
+            raise RuntimeError("adjacent copy submission has no original result")
+        while True:
+            try:
+                return future.result()
+            except BaseException as exc:
+                # An interrupted main-thread wait is not the task's terminal
+                # exception. Read its real result even after that interruption.
+                if future.done():
+                    if future.cancelled():
+                        self.remember(exc)
+                        raise
+                    try:
+                        original = future.exception()
+                    except BaseException as interrupted:
+                        self.remember(interrupted, interruption=True)
+                        continue
+                    if original is exc:
+                        self.remember(exc)
+                        raise
+                self.remember(exc, interruption=True)
+
+    def drain(self, rows, *, suppress=False):
+        failures, retained = [], []
+        for job in self.pending:
+            try:
+                result = self.result(job)
+                if job["complete"]:
+                    require(result is job["row"] and result is not None,
+                            "adjacent leaf result differs from its completed original read")
+                    rows[job["relative"]] = result
+                else:
+                    require(job["not_started"] and self.failure is not None,
+                            "adjacent leaf has no observed completion")
+            except BaseException as exc:
+                self.remember(exc)
+                failures.append(exc)
+            finally:
+                complete = job["complete"] is True
+                self.state["completed_leaves"] += int(complete)
+                self.state["failed_leaves"] += int(bool(job["errors"]))
+                self.state["not_started_leaves"] += int(job["not_started"] is True)
+                self.state["unobserved_submissions"] += int(job["future"] is None
+                    and not job["started"] and not job["not_started"])
+                retained.append({"relative": job["relative"], "submission_returned": job["future"] is not None,
+                    "start_observed": job["started"], "finish_observed": job["finished"],
+                    "not_started_due_to_prior_failure": job["not_started"],
+                    "output_opened": job["output_opened"], "output_close_observed": job["output_close_observed"],
+                    "mode_applied": job["mode_applied"], "timestamp_applied": job["timestamp_applied"],
+                    "timestamp_verified": job["timestamp_verified"], "completed": complete,
+                    "read_result": job["row"],
+                    "submit_error": None if job["submit_error"] is None else {
+                        "type": type(job["submit_error"]).__name__, "message": str(job["submit_error"])},
+                    "errors": [{"type": type(exc).__name__, "message": str(exc)} for exc in job["errors"]]})
+        if self.pending:
+            self.state["last_pair"] = retained
+        self.pending.clear()
+        failure = self.interruption or (failures[0] if failures else self.failure)
+        if failure is None:
+            try:
+                self.deadline.remaining()
+            except BaseException as exc:
+                self.remember(exc)
+                failure = exc
+        if failure is not None and not suppress:
+            raise failure
+
+    def close(self, rows, *, suppress=False):
+        if not self.closed:
+            # Joining does not replay a task or give it a new grace budget.
+            # Blocked filesystem IO has no claimed hard cancellation bound.
+            while not self.shutdown_complete:
+                try:
+                    self.pool.shutdown(wait=True, cancel_futures=False)
+                    self.shutdown_complete = True
+                except BaseException as exc:
+                    self.join_interrupted = True
+                    self.state["join_interrupted"] = True
+                    self.remember(exc, interruption=True)
+            for worker in tuple(self.workers.values()):
+                while worker.is_alive():
+                    try:
+                        worker.join()
+                    except BaseException as exc:
+                        self.join_interrupted = True
+                        self.state["join_interrupted"] = True
+                        self.remember(exc, interruption=True)
+            # CPython can mark a Thread stopped when an interrupted join has
+            # not independently established OS-thread exit. Retrying shutdown
+            # or observing is_alive=False cannot repair that lost observation.
+            self.state["all_threads_joined"] = (
+                True if self.state["worker_startup_complete"] and not self.join_interrupted else None)
+            try:
+                self.drain(rows, suppress=suppress)
+            finally:
+                self.closed = True
+                self.state["status"] = "COMPLETE" if self.failure is None else "HOLD"
+        if self.failure is not None and not suppress:
+            raise self.interruption or self.failure
+
+
+def inventory(root, deadline, *, copy_to=None, protected=False, adjacent_prefix_copy=False):
     """Read descriptor-relative entries without following an input symlink."""
+    require(type(adjacent_prefix_copy) is bool, "adjacent prefix copy selection must be boolean")
+    require(not adjacent_prefix_copy or (copy_to is not None and type(deadline) is Deadline),
+            "adjacent prefix copy requires a copy destination and the exact original Deadline")
     root = Path(root).absolute()
     require(root.resolve(strict=True) == root and root != Path("/"),
             "prefix must be an explicit canonical directory")
@@ -586,16 +879,25 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
     root_fd = os.open(root, flags)
     destination_fd = None
     destination_parent = None
+    adjacent = None
     rows, total = {}, 0
     try:
         if copy_to is not None:
             copy_to = Path(copy_to).absolute()
             destination_parent = DirectoryBinding(copy_to.parent)
             destination_fd = destination_parent.mkdir(copy_to.name)
+        if adjacent_prefix_copy:
+            adjacent = _AdjacentPrefixCopy(deadline)
     except BaseException:
-        os.close(root_fd)
-        if destination_parent is not None:
-            destination_parent.close()
+        try:
+            os.close(root_fd)
+        finally:
+            try:
+                if destination_fd is not None:
+                    os.close(destination_fd)
+            finally:
+                if destination_parent is not None:
+                    destination_parent.close()
         raise
 
     def visit(fd, relative, target):
@@ -611,9 +913,15 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
         names = sorted(os.listdir(fd))
         for name in names:
             ordinary_name(name)
-            require(len(rows) < MAX_ENTRIES, "prefix entry limit exceeded")
+            reserved = 0 if adjacent is None else len(adjacent.pending)
+            require(len(rows) + reserved < MAX_ENTRIES, "prefix entry limit exceeded")
             full = relative + "/" + name if relative else name
             observed = os.stat(name, dir_fd=fd, follow_symlinks=False)
+            if adjacent is not None and adjacent.pending and not stat.S_ISREG(observed.st_mode):
+                adjacent.drain(rows)
+                # The early lookup only classified a barrier. Its metadata is
+                # not reused after waiting for another file's effects.
+                observed = os.stat(name, dir_fd=fd, follow_symlinks=False)
             if stat.S_ISDIR(observed.st_mode):
                 child = os.open(name, flags, dir_fd=fd)
                 output = None
@@ -626,6 +934,13 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
                     visit(child, full, output)
                     require(identity(observed) == identity(os.stat(name, dir_fd=fd, follow_symlinks=False)),
                             "prefix directory replaced while read")
+                except BaseException as exc:
+                    if adjacent is not None:
+                        adjacent.remember(exc)
+                        # These are the descriptors borrowed by any pending
+                        # leaf in this recursion. Settle it before this finally.
+                        adjacent.close(rows, suppress=True)
+                    raise
                 finally:
                     os.close(child)
                     if output is not None:
@@ -637,6 +952,11 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
                     require(observed.st_uid == os.getuid() and observed.st_nlink == 1
                             and stat.S_IMODE(observed.st_mode) in {0o444, 0o555},
                             "private prefix file is not protected")
+                if adjacent is not None:
+                    adjacent.submit(fd, name, observed, target, full)
+                    if len(adjacent.pending) == 2:
+                        adjacent.drain(rows)
+                    continue
                 output = None
                 try:
                     if target is not None:
@@ -666,6 +986,8 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
                     os.symlink(link, name, dir_fd=target)
             else:
                 raise ValueError("prefix contains a non-ordinary filesystem entry")
+        if adjacent is not None:
+            adjacent.drain(rows)
         require(names == sorted(os.listdir(fd)) and identity(before) == identity(os.fstat(fd)),
                 "prefix directory changed while read")
         if target is not None:
@@ -673,18 +995,28 @@ def inventory(root, deadline, *, copy_to=None, protected=False):
 
     try:
         visit(root_fd, "", destination_fd)
+        if adjacent is not None:
+            adjacent.close(rows)
         require(identity(os.fstat(root_fd)) == identity(root.stat(follow_symlinks=False)),
                 "prefix root replaced while read")
         if destination_parent is not None:
             destination_parent.check()
             require(identity(os.fstat(destination_fd)) == identity(copy_to.stat(follow_symlinks=False)),
                     "private prefix root replaced during copying")
+    except BaseException as exc:
+        if adjacent is not None:
+            adjacent.remember(exc)
+        raise
     finally:
-        os.close(root_fd)
-        if destination_fd is not None:
-            os.close(destination_fd)
-        if destination_parent is not None:
-            destination_parent.close()
+        try:
+            if adjacent is not None:
+                adjacent.close(rows, suppress=True)
+        finally:
+            os.close(root_fd)
+            if destination_fd is not None:
+                os.close(destination_fd)
+            if destination_parent is not None:
+                destination_parent.close()
     validate_links(rows)
     return rows
 
@@ -740,7 +1072,8 @@ def compare_copy(source, destination):
             require(old["target"] == new["target"], "private prefix symlink differs")
 
 
-def copy_prefix(source, destination, deadline):
+def copy_prefix(source, destination, deadline, *, adjacent_prefix_copy=False):
+    require(type(adjacent_prefix_copy) is bool, "adjacent prefix copy selection must be boolean")
     source, destination = Path(source).absolute(), Path(destination).absolute()
     require(destination.parent.resolve(strict=True) == destination.parent
             and not destination.is_relative_to(source) and not source.is_relative_to(destination),
@@ -750,7 +1083,10 @@ def copy_prefix(source, destination, deadline):
     observation = deadline.observation if type(deadline) is Deadline else None
     subphase = (observation.copy_subphase if type(observation) is PreparationObservation else nullcontext)
     with subphase("source_inventory_and_copy"):
-        source_rows = inventory(source, deadline, copy_to=destination)
+        if adjacent_prefix_copy:
+            source_rows = inventory(source, deadline, copy_to=destination, adjacent_prefix_copy=True)
+        else:
+            source_rows = inventory(source, deadline, copy_to=destination)
     with subphase("private_inventory_readback"):
         destination_rows = inventory(destination, deadline, protected=True)
     with subphase("compare_copy"):
@@ -1763,8 +2099,9 @@ def compare_probes(source, destination, source_root, destination_root, loader_de
             require(old[name] == new[name], "external system dependency changed between probes")
 
 
-def prepare(output, *, derive_timestamp_pyc=False):
+def prepare(output, *, derive_timestamp_pyc=False, adjacent_prefix_copy=False):
     require(type(derive_timestamp_pyc) is bool, "timestamp cache derivation selection must be boolean")
+    require(type(adjacent_prefix_copy) is bool, "adjacent prefix copy selection must be boolean")
     require(not derive_timestamp_pyc or (sys.flags.isolated == 1 and sys.dont_write_bytecode is True),
             "timestamp cache derivation requires the preparer itself to run with -I -B")
     deadline = Deadline()
@@ -1794,7 +2131,10 @@ def prepare(output, *, derive_timestamp_pyc=False):
                 "source and private prefix must not overlap")
         destination = output / "prefix"
         observation.phase("copy_and_select_private_prefix")
-        old, new = copy_prefix(source, destination, deadline)
+        if adjacent_prefix_copy:
+            old, new = copy_prefix(source, destination, deadline, adjacent_prefix_copy=True)
+        else:
+            old, new = copy_prefix(source, destination, deadline)
         os.close(owned.mkdir("empty-cwd"))
         selected = destination / executable.relative_to(source)
         observation.phase("source_probe")
@@ -1849,6 +2189,9 @@ def prepare(output, *, derive_timestamp_pyc=False):
         raise
     finally:
         report["elapsed_seconds"] = time.monotonic() - deadline.started
+        if adjacent_prefix_copy:
+            report["adjacent_prefix_copy"] = {"selected": True,
+                "observation": getattr(deadline, "_adjacent_prefix_copy_state", None)}
         report["observation"] = observation.snapshot()
         try:
             report["output_parent_after"] = parent.check()
@@ -1867,8 +2210,13 @@ def main(argv=None):
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--derive-timestamp-pyc", action="store_true",
         help="explicitly recompile existing stale mapped timestamp caches inside the same 120-second preparation")
+    parser.add_argument("--adjacent-prefix-copy", action="store_true",
+        help="explicitly overlap at most two adjacent regular-file copies; keep the original 120-second admission")
     args = parser.parse_args(argv)
-    value = prepare(args.output, derive_timestamp_pyc=args.derive_timestamp_pyc)
+    if args.adjacent_prefix_copy:
+        value = prepare(args.output, derive_timestamp_pyc=args.derive_timestamp_pyc, adjacent_prefix_copy=True)
+    else:
+        value = prepare(args.output, derive_timestamp_pyc=args.derive_timestamp_pyc)
     print(json.dumps({key: value[key] for key in ("schema", "status", "selected_executable", "elapsed_seconds")}, sort_keys=True))
     return 0
 

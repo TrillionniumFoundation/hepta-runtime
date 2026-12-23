@@ -63,6 +63,12 @@ GENERATION_PLAN = (("m0-interruption", 1), ("m0-slot", 14), ("m0-flat-1", 10),
                    ("m0-flat-2", 6)) + tuple(
     (f"m{generation}-{kind}", count) for generation in (1, 2, 3)
     for kind, count in (("owners", 8), ("modules", 10), ("slot", 14), ("flat-1", 10), ("flat-2", 6)))
+OWNED_OVERLAP_PAIRS = {
+    "module_core": ("owned_module_core", ("module_mcp", "core_worker")),
+    "core_generation": ("owned_core_generation", ("core_mcp", "generation_worker")),
+    "generation_generation_core": ("owned_generation_generation_core",
+                                    ("generation_mcp", "generation_core_worker")),
+}
 
 
 def require(condition, message):
@@ -741,6 +747,74 @@ def private_python_capture(kind, path, report, observation, runtime_sha, hepta_s
         kind, path, report, observation["sha256"], runtime_sha, hepta_sha)
 
 
+def require_owned_overlap_projection(value, steps, runtime_sha, hepta_sha):
+    """This versioned view cannot waive either raw ownership or original GHA gates."""
+    require(type(value) is dict
+            and value.get("schema") == "hepta.runtime.module-owned-overlap-join.v1"
+            and value.get("status") == "PASS" and value.get("passed") is True,
+            "complete original owned overlap admission required")
+    require(all(type(pin) is str and re.fullmatch(r"[0-9a-f]{40}", pin)
+                for pin in (runtime_sha, hepta_sha))
+            and value.get("runtime_source") == runtime_sha and value.get("hepta_source") == hepta_sha,
+            "owned overlap must bind the current exact source pair")
+    require(type(value.get("pairs")) is dict and set(value["pairs"]) == set(OWNED_OVERLAP_PAIRS),
+            "all three original owned pairs are required")
+    require(type(steps) is dict, "original GitHub step outcomes required")
+    for launcher, roles in OWNED_OVERLAP_PAIRS.values():
+        for name in (launcher, *roles):
+            require(type(steps.get(name)) is dict and steps[name].get("outcome") == "success",
+                    "actual owned launcher and child admission outcomes must succeed: " + name)
+
+
+def owned_overlap_admission(root, steps, runtime_sha, hepta_sha):
+    """Read the fixed sibling's original pair evidence; never launch a child."""
+    from importlib.util import module_from_spec, spec_from_file_location
+    require(isinstance(root, (str, os.PathLike)) and bool(os.fspath(root))
+            and Path(root).is_absolute(), "explicit absolute owned overlap root required")
+    require(type(steps) is dict, "original GitHub step outcomes required")
+    source = Path(__file__).with_name("hia_module_mcp_capture.py")
+    spec = spec_from_file_location("current_module_owned_overlap", source)
+    module = module_from_spec(spec)
+    exec(compile(source.read_bytes(), str(source), "exec"), module.__dict__)
+    value = module.verify_owned_overlap(root, runtime_sha, hepta_sha, steps)
+    require_owned_overlap_projection(value, steps, runtime_sha, hepta_sha)
+    return value
+
+
+def with_owned_overlap(value, root, steps, runtime_sha, hepta_sha, *, require_private_python):
+    """The new execution selection adds a required gate to the old product checks."""
+    if root is None:
+        return value
+    observation, error, admitted = None, None, False
+    try:
+        require(require_private_python is True,
+                "owned overlap retains the explicit private Python capture requirement")
+        observation = owned_overlap_admission(root, steps, runtime_sha, hepta_sha)
+        admitted = True
+    except Exception as exc:
+        error = {"type": type(exc).__name__, "message": str(exc)}
+    value["owned_overlap_required"] = True
+    value["owned_overlap_admission"] = observation
+    value["owned_overlap_read_error"] = error
+    value["owned_overlap_scope"] = {
+        "all_three_pairs_required": True,
+        "all_six_roles_must_actually_succeed": True,
+        "original_independent_report_results_preserved": True,
+        "owner_integrity_alone_grants_product_qualification": False,
+        "old_default_outcome_contract_changed": False,
+    }
+    profiles = (value["profile_outcomes"].values() if "profile_outcomes" in value
+                else (value["profile_outcome"],))
+    for profile in profiles:
+        profile["owned_overlap_required"] = True
+        profile["owned_overlap_admitted"] = admitted
+        profile["runtime_mcp_qualified"] = bool(profile["runtime_mcp_qualified"] and admitted)
+        profile["status"] = "PASS" if profile["runtime_mcp_qualified"] else "HOLD"
+    value["runtime_mcp_qualified"] = bool(value["runtime_mcp_qualified"] and admitted)
+    value["status"] = "PASS" if value["runtime_mcp_qualified"] else "HOLD"
+    return value
+
+
 def required_stages(kind, *, require_private_python=False):
     inherited = PROFILE_STAGES["generation"][:-1] if kind == "generation_core" else ()
     stages = COMMON_STAGES + inherited + PROFILE_STAGES[kind]
@@ -789,50 +863,59 @@ def mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha, *, require_private
     return result
 
 
-def stage_outcomes(steps, module_mcp_path, core_mcp_path, runtime_sha, hepta_sha, *, require_private_python=False):
+def stage_outcomes(steps, module_mcp_path, core_mcp_path, runtime_sha, hepta_sha, *, require_private_python=False,
+                   owned_overlap_root=None):
     stages = private_stage_order(STAGES) if require_private_python else STAGES
     outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in stages}
     profiles = {kind: mcp_outcome(kind, path, outcomes, runtime_sha, hepta_sha,
                                require_private_python=require_private_python)
                 for kind, path in (("module", module_mcp_path), ("core", core_mcp_path))}
     passed = all(row["runtime_mcp_qualified"] for row in profiles.values())
-    return {"schema": "hepta.runtime.current-module-core-ci-stages.v2",
+    value = {"schema": "hepta.runtime.current-module-core-ci-stages.v2",
         "status": "PASS" if passed else "HOLD", "required_stage_outcomes": outcomes,
         "runtime_source": runtime_sha, "hepta_source": hepta_sha, "profile_outcomes": profiles,
         "object_only": True, "generated_object_invocations": 0,
         "runtime_mcp_qualified": bool(passed), "production_deployed": False,
         "whole_language_soundness_proved": False, "historical_qualification_inherited": False,
         "job_timeout_minutes": 60, "cold_wall_seconds": 180, "cold_cleanup_seconds": 3}
+    return with_owned_overlap(value, owned_overlap_root, steps, runtime_sha, hepta_sha,
+                              require_private_python=require_private_python)
 
 
-def generation_stage_outcomes(steps, path, runtime_sha, hepta_sha, *, require_private_python=False):
+def generation_stage_outcomes(steps, path, runtime_sha, hepta_sha, *, require_private_python=False,
+                              owned_overlap_root=None):
     stages = COMMON_STAGES + PROFILE_STAGES["generation"]
     if require_private_python:
         stages = private_stage_order(stages)
     outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in stages}
     profile = mcp_outcome("generation", path, outcomes, runtime_sha, hepta_sha,
                           require_private_python=require_private_python)
-    return {"schema": "hepta.runtime.current-generation-ci-stages.v1", "status": profile["status"],
+    value = {"schema": "hepta.runtime.current-generation-ci-stages.v1", "status": profile["status"],
         "required_stage_outcomes": outcomes, "runtime_source": runtime_sha, "hepta_source": hepta_sha,
         "profile_outcome": profile, "runtime_mcp_qualified": profile["runtime_mcp_qualified"],
         "object_only": True, "generated_object_invocations": 0, "production_deployed": False,
         "historical_qualification_inherited": False, "job_timeout_minutes": 60,
         "required_generation_stages": 19,
         "required_native_calls": {"generation": 175, "interruption": 16, "recovery": 16}}
+    return with_owned_overlap(value, owned_overlap_root, steps, runtime_sha, hepta_sha,
+                              require_private_python=require_private_python)
 
 
-def generation_core_stage_outcomes(steps, path, runtime_sha, hepta_sha, *, require_private_python=False):
+def generation_core_stage_outcomes(steps, path, runtime_sha, hepta_sha, *, require_private_python=False,
+                                   owned_overlap_root=None):
     outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in required_stages(
         "generation_core", require_private_python=require_private_python)}
     profile = mcp_outcome("generation_core", path, outcomes, runtime_sha, hepta_sha,
                           require_private_python=require_private_python)
-    return {"schema": "hepta.runtime.current-generation-core-ci-stages.v1", "status": profile["status"],
+    value = {"schema": "hepta.runtime.current-generation-core-ci-stages.v1", "status": profile["status"],
         "required_stage_outcomes": outcomes, "runtime_source": runtime_sha, "hepta_source": hepta_sha,
         "profile_outcome": profile, "runtime_mcp_qualified": profile["runtime_mcp_qualified"],
         "object_only": True, "generated_object_invocations": 0, "production_deployed": False,
         "historical_qualification_inherited": False, "job_timeout_minutes": 60,
         "required_generation_stages": 19, "required_native_calls": {"generation": 175,
             "interruption": 16, "recovery": 16, "core_interruption": 1, "core_recovery": 1}}
+    return with_owned_overlap(value, owned_overlap_root, steps, runtime_sha, hepta_sha,
+                              require_private_python=require_private_python)
 
 
 def write_result(path, value, outputs):
@@ -895,6 +978,7 @@ def main(argv=None):
     core_outcomes.add_argument("--hepta-sha", required=True)
     for selected_outcome in (outcomes, generation_outcomes, core_outcomes):
         selected_outcome.add_argument("--require-private-python", action="store_true")
+        selected_outcome.add_argument("--owned-overlap-root", type=Path)
     for command in (source, manifest, objects, outcomes, generations, interruption, generation_outcomes,
                     core_interruption, core_outcomes, core_controls):
         command.add_argument("--output", type=Path, required=True)
@@ -937,15 +1021,18 @@ def main(argv=None):
         if args.command == "generation-outcomes":
             value = generation_stage_outcomes(steps, args.generation_mcp_report,
                                               args.runtime_sha, args.hepta_sha,
-                                              require_private_python=args.require_private_python)
+                                              require_private_python=args.require_private_python,
+                                              owned_overlap_root=args.owned_overlap_root)
         elif args.command == "generation-core-outcomes":
             value = generation_core_stage_outcomes(steps, args.generation_core_mcp_report,
                                                    args.runtime_sha, args.hepta_sha,
-                                                   require_private_python=args.require_private_python)
+                                                   require_private_python=args.require_private_python,
+                                                   owned_overlap_root=args.owned_overlap_root)
         else:
             value = stage_outcomes(steps, args.module_mcp_report, args.core_mcp_report,
                                    args.runtime_sha, args.hepta_sha,
-                                   require_private_python=args.require_private_python)
+                                   require_private_python=args.require_private_python,
+                                   owned_overlap_root=args.owned_overlap_root)
         value["stage_input_error"] = steps_error
         outputs = {}
     write_result(args.output, value, outputs)

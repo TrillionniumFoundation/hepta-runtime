@@ -886,9 +886,281 @@ class SelectionControls(unittest.TestCase):
                            require_private_python=1)
 
 
+class OwnedOverlapOutcomeControls(unittest.TestCase):
+    """Adapter fixtures do not claim that an original child or product ran."""
+    setUp = SelectionControls.setUp
+    write = SelectionControls.write
+    summary_fixture = SelectionControls.summary_fixture
+
+    def fixtures(self):
+        steps, reports, paths = self.summary_fixture()
+        steps["python_prefix"] = {"outcome": "success"}
+        for launcher, roles in ci.OWNED_OVERLAP_PAIRS.values():
+            steps.update({name: {"outcome": "success"} for name in (launcher, *roles)})
+        for kind in ("generation", "generation_core"):
+            steps.update({name: {"outcome": "success"} for name in ci.PROFILE_STAGES[kind]})
+            report = deepcopy(reports["module"])
+            report["scope"]["selected_profile"] = ci.PROFILES[kind]
+            if kind == "generation_core":
+                report["scope"].update(generational_native_core_composition_selected=True,
+                                      previous_generation_qualification_inherited=False)
+            reports[kind] = report
+            paths[kind] = self.write(kind + "-mcp.json", report)
+        return steps, reports, paths
+
+    @staticmethod
+    def admitted_fixture():
+        # This is only a value returned across the separately tested reader seam.
+        return {"schema": "hepta.runtime.module-owned-overlap-join.v1", "status": "PASS",
+                "passed": True, "runtime_source": "a" * 40, "hepta_source": "b" * 40,
+                "pairs": {name: {"inert_projection_fixture": True} for name in ci.OWNED_OVERLAP_PAIRS},
+                "record_pins": {"inert_projection_fixture": True}}
+
+    def selected(self, kind, steps, paths, **changes):
+        options = {"require_private_python": True,
+                   "owned_overlap_root": self.root / "owned-pairs"}
+        options.update(changes)
+        if kind == "module_core":
+            return ci.stage_outcomes(steps, paths["module"], paths["core"],
+                                     "a" * 40, "b" * 40, **options)
+        function = (ci.generation_stage_outcomes if kind == "generation"
+                    else ci.generation_core_stage_outcomes)
+        return function(steps, paths[kind], "a" * 40, "b" * 40, **options)
+
+    @staticmethod
+    def profiles(value):
+        return (list(value["profile_outcomes"].values()) if "profile_outcomes" in value
+                else [value["profile_outcome"]])
+
+    def test_unselected_old_calls_do_not_load_owned_evidence_or_change_shape(self):
+        steps, _, paths = self.fixtures()
+        with patch.object(ci, "owned_overlap_admission", side_effect=AssertionError("must not read owned evidence")) as join:
+            for kind in ("module_core", "generation", "generation_core"):
+                with self.subTest(kind=kind):
+                    result = self.selected(kind, steps, paths, owned_overlap_root=None,
+                                           require_private_python=False)
+                    self.assertEqual(result["status"], "PASS")
+                    self.assertNotIn("owned_overlap_required", result)
+                    self.assertNotIn("owned_overlap_admission", result)
+                    self.assertTrue(all("owned_overlap_required" not in row for row in self.profiles(result)))
+            join.assert_not_called()
+
+    def test_explicit_overlap_does_not_remove_private_python_admission(self):
+        steps, _, paths = self.fixtures()
+        with patch.object(ci, "owned_overlap_admission") as join:
+            for kind in ("module_core", "generation", "generation_core"):
+                with self.subTest(kind=kind):
+                    result = self.selected(kind, steps, paths, require_private_python=False)
+                    self.assertEqual(result["status"], "HOLD")
+                    self.assertFalse(result["runtime_mcp_qualified"])
+                    self.assertIn("private Python", result["owned_overlap_read_error"]["message"])
+                    self.assertTrue(all(row["mcp_report_passed"] for row in self.profiles(result)))
+                    self.assertTrue(all(row["runtime_mcp_qualified"] is False for row in self.profiles(result)))
+            join.assert_not_called()
+
+    def test_six_old_success_ids_and_reports_cannot_replace_missing_pair_evidence(self):
+        steps, _, paths = self.fixtures()
+        for name in ("module_mcp", "core_worker", "core_mcp", "generation_worker",
+                     "generation_mcp", "generation_core_worker"):
+            self.assertEqual(steps[name]["outcome"], "success")
+        before = deepcopy(steps)
+        with patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}):
+            for kind in ("module_core", "generation", "generation_core"):
+                with self.subTest(kind=kind):
+                    result = self.selected(kind, steps, paths)
+                    self.assertEqual(result["status"], "HOLD")
+                    self.assertFalse(result["runtime_mcp_qualified"])
+                    self.assertIsNotNone(result["owned_overlap_read_error"])
+                    self.assertTrue(all(row["mcp_report_passed"] for row in self.profiles(result)))
+                    self.assertTrue(all(row["runtime_mcp_qualified"] is False for row in self.profiles(result)))
+        self.assertEqual(steps, before)
+
+
+    def test_versioned_projection_requires_exact_sources_all_pairs_and_strict_success(self):
+        steps, _, _ = self.fixtures()
+        original = self.admitted_fixture()
+        self.assertIsNone(ci.require_owned_overlap_projection(original, steps, "a" * 40, "b" * 40))
+        variants = []
+        for field, values in (
+                ("schema", ("other", None)),
+                ("status", ("HOLD", None)),
+                ("passed", (False, 1, 1.0, "true", None)),
+                ("runtime_source", ("c" * 40, None)),
+                ("hepta_source", ("c" * 40, None)),
+                ("pairs", ({}, [], {"module_core": {}},
+                           {**original["pairs"], "unexpected_pair": {}}))):
+            for changed in values:
+                variants.append((field, {**original, field: changed}))
+        for missing in original["pairs"]:
+            variants.append(("missing pair " + missing, {
+                **original, "pairs": {key: row for key, row in original["pairs"].items() if key != missing}}))
+        for label, value in variants:
+            with self.subTest(variant=label, value=value), self.assertRaises(ValueError):
+                ci.require_owned_overlap_projection(value, steps, "a" * 40, "b" * 40)
+        for source in ("main", "a" * 39, "A" * 40, None):
+            with self.subTest(source=source), self.assertRaises(ValueError):
+                ci.require_owned_overlap_projection({**original, "runtime_source": source},
+                                                    steps, source, "b" * 40)
+
+    def test_all_nine_actual_launcher_and_role_outcomes_are_mandatory(self):
+        steps, _, _ = self.fixtures()
+        original = self.admitted_fixture()
+        required = [name for launcher, roles in ci.OWNED_OVERLAP_PAIRS.values()
+                    for name in (launcher, *roles)]
+        self.assertEqual(len(required), 9)
+        self.assertEqual(len(set(required)), 9)
+        for name in required:
+            for state in ("failure", "cancelled", "skipped", "missing", None, True):
+                changed = deepcopy(steps)
+                changed[name] = {"outcome": state, "conclusion": "success"}
+                with self.subTest(stage=name, outcome=state), self.assertRaisesRegex(ValueError, "actual owned"):
+                    ci.require_owned_overlap_projection(original, changed, "a" * 40, "b" * 40)
+            changed = deepcopy(steps)
+            del changed[name]
+            with self.subTest(stage=name, absent=True), self.assertRaises(ValueError):
+                ci.require_owned_overlap_projection(original, changed, "a" * 40, "b" * 40)
+        steps["unrelated_original_observation"] = {"outcome": "skipped"}
+        self.assertIsNone(ci.require_owned_overlap_projection(original, steps, "a" * 40, "b" * 40))
+
+
+    def test_each_consumer_passes_the_full_original_step_map_to_its_owned_join(self):
+        steps, _, paths = self.fixtures()
+        steps["unrelated_original_observation"] = {"outcome": "skipped", "conclusion": "skipped"}
+        evidence = self.admitted_fixture()
+        for kind in ("module_core", "generation", "generation_core"):
+            with self.subTest(kind=kind), patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}), \
+                    patch.object(ci, "owned_overlap_admission", return_value=evidence) as join:
+                result = self.selected(kind, steps, paths)
+                self.assertEqual(result["status"], "PASS")
+                self.assertTrue(result["owned_overlap_required"])
+                self.assertEqual(result["owned_overlap_admission"], evidence)
+                self.assertIsNone(result["owned_overlap_read_error"])
+                self.assertEqual(join.call_count, 1)
+                self.assertEqual(join.call_args.args[0], self.root / "owned-pairs")
+                self.assertIs(join.call_args.args[1], steps)
+                self.assertEqual(join.call_args.args[2:], ("a" * 40, "b" * 40))
+                self.assertTrue(all(row["owned_overlap_admitted"] is True for row in self.profiles(result)))
+                self.assertEqual(result["owned_overlap_scope"], {
+                    "all_three_pairs_required": True, "all_six_roles_must_actually_succeed": True,
+                    "original_independent_report_results_preserved": True,
+                    "owner_integrity_alone_grants_product_qualification": False,
+                    "old_default_outcome_contract_changed": False})
+
+    def test_owned_join_failure_preserves_report_facts_without_inner_qualification(self):
+        steps, _, paths = self.fixtures()
+        for error in (FileNotFoundError("missing original terminal"), ValueError("child cleanup incomplete"),
+                      OSError("original admission changed")):
+            for kind in ("module_core", "generation", "generation_core"):
+                with self.subTest(kind=kind, error=type(error).__name__), \
+                        patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}), \
+                        patch.object(ci, "owned_overlap_admission", side_effect=error):
+                    result = self.selected(kind, steps, paths)
+                    self.assertEqual(result["status"], "HOLD")
+                    self.assertFalse(result["runtime_mcp_qualified"])
+                    self.assertEqual(result["owned_overlap_read_error"]["type"], type(error).__name__)
+                    self.assertIsNone(result["owned_overlap_admission"])
+                    for row in self.profiles(result):
+                        self.assertTrue(row["mcp_report_passed"])
+                        self.assertFalse(row["owned_overlap_admitted"])
+                        self.assertFalse(row["runtime_mcp_qualified"])
+                        self.assertEqual(row["status"], "HOLD")
+
+    def test_valid_owned_projection_cannot_waive_original_stage_failures(self):
+        steps, _, paths = self.fixtures()
+        with patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}), \
+                patch.object(ci, "owned_overlap_admission", return_value=self.admitted_fixture()):
+            for kind in ("module_core", "generation", "generation_core"):
+                profile = "module" if kind == "module_core" else kind
+                for stage in ("cold", "python_prefix", profile + "_mcp"):
+                    for status in ("failure", "skipped", "cancelled", "missing"):
+                        changed = deepcopy(steps)
+                        changed[stage] = {"outcome": status, "conclusion": "success"}
+                        with self.subTest(kind=kind, stage=stage, status=status):
+                            result = self.selected(kind, changed, paths)
+                            self.assertEqual(result["status"], "HOLD")
+                            self.assertFalse(result["runtime_mcp_qualified"])
+                            self.assertEqual(result["required_stage_outcomes"][stage], status)
+                            self.assertEqual(changed[stage]["outcome"], status)
+
+
+    def test_owned_projection_cannot_replace_original_product_checks_scope_or_source(self):
+        steps, reports, paths = self.fixtures()
+        with patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}), \
+                patch.object(ci, "owned_overlap_admission", return_value=self.admitted_fixture()):
+            for kind in ("module_core", "generation", "generation_core"):
+                profile = "module" if kind == "module_core" else kind
+                original = reports[profile]
+                changed_values = [dict(original, checks={"predicate_fixture": False}),
+                                  dict(original, cleanup_errors=["not reaped"]),
+                                  dict(original, sources={"runtime": {"commit": "c" * 40},
+                                                          "hepta": {"commit": "b" * 40}}),
+                                  dict(original, scope={**original["scope"], "object_only": False})]
+                for index, changed in enumerate(changed_values):
+                    self.write(paths[profile], changed)
+                    with self.subTest(kind=kind, changed=index):
+                        result = self.selected(kind, steps, paths)
+                        self.assertEqual(result["status"], "HOLD")
+                        self.assertFalse(result["runtime_mcp_qualified"])
+                self.write(paths[profile], original)
+
+    def test_owned_root_must_be_an_explicit_absolute_path_before_loading_a_reader(self):
+        for value in (None, False, 0, {}, [], "", "relative-root"):
+            with self.subTest(value=value), self.assertRaisesRegex(ValueError, "absolute owned overlap root"):
+                ci.owned_overlap_admission(value, {}, "a" * 40, "b" * 40)
+
+    def test_all_three_cli_commands_select_owned_admission_explicitly(self):
+        steps, _, paths = self.fixtures()
+        choices = (("outcomes", "module", "--module-mcp-report"),
+                   ("generation-outcomes", "generation", "--generation-mcp-report"),
+                   ("generation-core-outcomes", "generation_core", "--generation-core-mcp-report"))
+        for command, kind, option in choices:
+            output = self.root / (command + "-owned.json")
+            arguments = [command, "--require-private-python", "--owned-overlap-root", str(self.root / "owned-pairs"),
+                         option, str(paths[kind]), "--runtime-sha", "a" * 40,
+                         "--hepta-sha", "b" * 40, "--output", str(output)]
+            if command == "outcomes":
+                arguments += ["--core-mcp-report", str(paths["core"])]
+            with self.subTest(command=command), patch.dict(os.environ, {"HIA_CI_STEPS_JSON": json.dumps(steps)}), \
+                    patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}), \
+                    patch.object(ci, "owned_overlap_admission", return_value=self.admitted_fixture()) as join, \
+                    redirect_stdout(io.StringIO()):
+                self.assertEqual(ci.main(arguments), 0)
+                self.assertEqual(join.call_count, 1)
+            result = json.loads(output.read_bytes())
+            self.assertEqual(result["status"], "PASS")
+            self.assertTrue(result["owned_overlap_required"])
+
+    def test_failed_read_after_a_previous_adapter_success_cannot_reuse_admission(self):
+        steps, _, paths = self.fixtures()
+        with patch.object(ci, "private_python_capture", return_value={"inert_join_fixture": True}), \
+                patch.object(ci, "owned_overlap_admission", side_effect=[
+                    self.admitted_fixture(), ValueError("second original terminal is unavailable")]):
+            first = self.selected("module_core", steps, paths)
+            second = self.selected("module_core", steps, paths)
+        self.assertEqual(first["status"], "PASS")
+        self.assertEqual(second["status"], "HOLD")
+        self.assertFalse(second["runtime_mcp_qualified"])
+        self.assertIsNone(second["owned_overlap_admission"])
+        self.assertTrue(all(row["mcp_report_passed"] for row in self.profiles(second)))
+        self.assertTrue(all(row["runtime_mcp_qualified"] is False for row in self.profiles(second)))
+
+
 class WorkflowControls(unittest.TestCase):
     def workflow(self):
-        return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+        workflow = (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+        if "pair-run" not in workflow and "--owned-overlap-root" not in workflow:
+            return workflow
+        # Keep the original 51 assertions on an exact inverse, while the new
+        # topology and original-child argv are checked against the real source.
+        source = ROOT / "scripts/test_hia_module_mcp_capture.py"
+        selected = importlib.util.spec_from_file_location("owned_workflow_projection_controls", source)
+        module = importlib.util.module_from_spec(selected)
+        exec(compile(source.read_bytes(), str(source), "exec"), module.__dict__)
+        original = module.pre_overlap_workflow(workflow)
+        self.assertIs(type(original), str)
+        self.assertEqual(sha256(original.encode()).hexdigest(),
+                         "8fe5ea582cb36306fcb97e1f81cd2a1ac6496c07958f232db3712a15a3a1118c")
+        return original
 
     def test_all_required_stages_exist_without_replacing_original_budgets(self):
         workflow = self.workflow()
@@ -983,6 +1255,60 @@ class WorkflowControls(unittest.TestCase):
         self.assertIn("python -I -S -B experiments/hia_compiler_modules_v9_generations/run_core_controls.py", blocks["generation_core_controls"])
         self.assertIn("python -I -B experiments/hia_compiler_modules_v9_generations/run_core_worker_qualification.py", blocks["generation_core_worker"])
         self.assertNotIn("-I -S", blocks["generation_core_worker"])
+
+
+class OwnedOverlapWorkflowControls(unittest.TestCase):
+    def workflow(self):
+        return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+
+    def test_actual_topology_keeps_all_original_ids_and_closed_three_pair_preconditions(self):
+        workflow = self.workflow()
+        ids = re.findall(r"^        id: ([a-z_]+)$", workflow, re.MULTILINE)
+        old = ci.private_stage_order(ci.STAGES + ci.PROFILE_STAGES["generation"]
+                                     + ci.PROFILE_STAGES["generation_core"])
+        launchers = {row[0] for row in ci.OWNED_OVERLAP_PAIRS.values()}
+        self.assertEqual(set(ids), set(old) | launchers)
+        self.assertEqual(len(ids), 47)
+        self.assertEqual(len(ids), len(set(ids)))
+        for launcher, roles in ci.OWNED_OVERLAP_PAIRS.values():
+            for role in roles:
+                with self.subTest(launcher=launcher, role=role):
+                    self.assertLess(ids.index(launcher), ids.index(role))
+        for earlier, later in (
+                ("module_worker", "module_objects"), ("module_objects", "owned_module_core"),
+                ("core_controls", "owned_module_core"), ("core_worker", "core_objects"),
+                ("core_objects", "owned_core_generation"),
+                ("generation_manifest", "owned_core_generation"),
+                ("generation_worker", "generation_objects"),
+                ("generation_objects", "owned_generation_generation_core"),
+                ("generation_core_controls", "owned_generation_generation_core"),
+                ("generation_core_worker", "generation_core_objects"),
+                ("generation_core_objects", "generation_core_mcp")):
+            with self.subTest(before=earlier, after=later):
+                self.assertLess(ids.index(earlier), ids.index(later))
+        self.assertIn("timeout-minutes: 60", workflow)
+        self.assertNotIn("GITHUB_ACTIONS:", workflow)
+        self.assertNotIn("RUNNER_ENVIRONMENT:", workflow)
+
+    def test_all_actual_final_consumers_require_owned_and_original_private_capture(self):
+        workflow = self.workflow()
+        consumers = {}
+        for block in workflow.split("      - name: "):
+            match = re.search(r"hia_current_module_core_ci\.py (outcomes|generation-outcomes|generation-core-outcomes)\b", block)
+            if match:
+                self.assertNotIn(match[1], consumers)
+                consumers[match[1]] = block
+        self.assertEqual(set(consumers), {"outcomes", "generation-outcomes", "generation-core-outcomes"})
+        for name, block in consumers.items():
+            with self.subTest(consumer=name):
+                self.assertEqual(block.count("--owned-overlap-root"), 1)
+                self.assertEqual(block.count("--require-private-python"), 1)
+                self.assertIn("$RUNNER_TEMP/hia-current-module-core/owned-overlap", block)
+                self.assertIn("HIA_CI_STEPS_JSON:", block)
+                self.assertIn("toJSON(steps)", block)
+                self.assertIn("--runtime-sha", block)
+                self.assertIn("--hepta-sha", block)
+                self.assertIn("if: always()", block)
 
 
 if __name__ == "__main__":
