@@ -10,6 +10,7 @@ not an installed MCP qualification or permission to change a host.
 from __future__ import annotations
 
 import argparse
+from contextlib import contextmanager
 import hashlib
 import json
 import os
@@ -401,6 +402,21 @@ class DirectoryBinding:
         if self.fd is not None:
             os.close(self.fd)
             self.fd = None
+
+
+@contextmanager
+def retained_cache_parent(deadline, parent):
+    """Borrow one outer staging descriptor without changing helper arguments."""
+    require(type(deadline) is Deadline
+            and getattr(deadline, "_retained_cache_parent", None) is None,
+            "retained cache parent scope is already active or foreign")
+    require(type(parent) is DirectoryBinding and type(parent.fd) is int and parent.fd >= 0,
+            "retained cache parent scope requires a live directory binding")
+    deadline._retained_cache_parent = parent
+    try:
+        yield
+    finally:
+        deadline._retained_cache_parent = None
 
 
 def read_regular(parent, name, before, deadline, destination=None):
@@ -1079,7 +1095,15 @@ def replace_timestamp_cache(path, before, derived, deadline):
 
 def retain_original_cache(path, raw, deadline):
     """Keep and read back the original body before any private cache write."""
-    parent = DirectoryBinding(path.parent)
+    parent = getattr(deadline, "_retained_cache_parent", None)
+    own_parent = parent is None
+    if own_parent:
+        parent = DirectoryBinding(path.parent)
+    else:
+        require(type(parent) is DirectoryBinding and type(parent.fd) is int
+                and parent.fd >= 0 and parent.path == path.parent.absolute(),
+                "retained cache parent binding differs")
+        parent.check()
     fd = None
     try:
         require(type(raw) is bytes and 16 <= len(raw) <= CACHE_FILE_LIMIT,
@@ -1105,7 +1129,8 @@ def retain_original_cache(path, raw, deadline):
     finally:
         if fd is not None:
             os.close(fd)
-        parent.close()
+        if own_parent:
+            parent.close()
 
 
 def restrict_cache_mode(path, before, deadline):
@@ -1208,11 +1233,12 @@ def restrict_timestamp_cache_modes(prefix, old, new, output, deadline):
         require(prefix_owner.check() == new[""]["identity"], "private cache prefix changed")
         write_new(output / "timestamp-cache-mode-request.json", raw_request)
         binding = DirectoryBinding(staging, fd=owner.mkdir(staging.name))
-        for index, entry in enumerate(files):
-            body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
-            saved = retain_original_cache(staging / ("%06d.original.pyc" % index), body, deadline)
-            report["originals"].append({"cache_path": entry["cache_path"],
-                "output_name": "%06d.original.pyc" % index, "retained": saved})
+        with retained_cache_parent(deadline, binding):
+            for index, entry in enumerate(files):
+                body = cache_bound_bytes(prefix / entry["cache_path"], entry["cache_private"], deadline)
+                saved = retain_original_cache(staging / ("%06d.original.pyc" % index), body, deadline)
+                report["originals"].append({"cache_path": entry["cache_path"],
+                    "output_name": "%06d.original.pyc" % index, "retained": saved})
         write_new(output / "timestamp-cache-mode-originals.json", canonical({
             "schema": CACHE_MODE_SCHEMA, "request_sha256": report["request_sha256"],
             "files": report["originals"]}) + b"\n")
@@ -1320,24 +1346,25 @@ def derive_timestamp_caches(selected, prefix, old, new, output, deadline):
         observation.counts["validated_and_backed_up_items"] = 0
         total, originals = 0, []
         # Validate every generated output and source before making any cache writable.
-        for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
-            require(set(row) == {"cache_path", "source_path", "optimization", "source_sha256", "output_name", "derived", "source_mtime_seconds"}
-                    and type(row["optimization"]) is int and type(row["source_mtime_seconds"]) is int
-                    and all(row[key] == expected[key] for key in
-                        ("cache_path", "source_path", "optimization", "source_mtime_seconds"))
-                    and row["source_sha256"] == expected["source"]["sha256"]
-                    and row["output_name"] == "%06d.derived.pyc" % index,
-                    "timestamp compiler output mapping differs")
-            data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline, parent=binding)
-            header = bytes.fromhex(plan["magic_hex"]) + struct.pack("<III", 0,
-                expected["source_mtime_seconds"] & 0xffffffff,
-                expected["source"]["bytes"])
-            require(len(data) > 16 and data[:16] == header, "generated timestamp header does not match source")
-            cache_bound_bytes(prefix / expected["source_path"], expected["source"], deadline)
-            original = cache_bound_bytes(prefix / expected["cache_path"], expected["original"], deadline)
-            originals.append(retain_original_cache(staging / ("%06d.original.pyc" % index), original, deadline))
-            total += len(data)
-            observation.counts["validated_and_backed_up_items"] += 1
+        with retained_cache_parent(deadline, binding):
+            for index, (expected, row) in enumerate(zip(plan["files"], observed["files"])):
+                require(set(row) == {"cache_path", "source_path", "optimization", "source_sha256", "output_name", "derived", "source_mtime_seconds"}
+                        and type(row["optimization"]) is int and type(row["source_mtime_seconds"]) is int
+                        and all(row[key] == expected[key] for key in
+                            ("cache_path", "source_path", "optimization", "source_mtime_seconds"))
+                        and row["source_sha256"] == expected["source"]["sha256"]
+                        and row["output_name"] == "%06d.derived.pyc" % index,
+                        "timestamp compiler output mapping differs")
+                data = cache_bound_bytes(staging / row["output_name"], row["derived"], deadline, parent=binding)
+                header = bytes.fromhex(plan["magic_hex"]) + struct.pack("<III", 0,
+                    expected["source_mtime_seconds"] & 0xffffffff,
+                    expected["source"]["bytes"])
+                require(len(data) > 16 and data[:16] == header, "generated timestamp header does not match source")
+                cache_bound_bytes(prefix / expected["source_path"], expected["source"], deadline)
+                original = cache_bound_bytes(prefix / expected["cache_path"], expected["original"], deadline)
+                originals.append(retain_original_cache(staging / ("%06d.original.pyc" % index), original, deadline))
+                total += len(data)
+                observation.counts["validated_and_backed_up_items"] += 1
         require(total == observed["derived_bytes"], "derived timestamp byte total differs")
         observation.phase("cache_apply")
         observation.counts["attempted_replacements"] = 0
