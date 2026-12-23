@@ -30,7 +30,7 @@ the selected exact Hepta source, and the original three Worker installation
 identities. Both catalogs must have SHA256
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
 The current source-pair manifest and the tracked driver's `HEPTA_SOURCE`
-select Hepta `d616f86198920838f1be306513294d494f538354`. The starting product
+select Hepta `39f40d32dea1a349ccc49effaee10e65a553ecfa`. The starting product
 above remains the ancestry anchor; it is not the active source-pair pin.
 
 An executable hash identifies bytes. The separate original build and Rust gate
@@ -243,7 +243,7 @@ Example with operator-provided paths and the final reviewed Runtime commit:
   --expected-runtime-source FINAL_REVIEWED_RUNTIME_COMMIT \
   --expected-runtime-binary-sha256 ACTUAL_RUNTIME_BINARY_SHA256 \
   --hepta /path/to/exact-Hepta-source \
-  --expected-hepta-source d616f86198920838f1be306513294d494f538354 \
+  --expected-hepta-source 39f40d32dea1a349ccc49effaee10e65a553ecfa \
   --environment-profile existing-dev-ssh-v1 \
   --existing-dev-root /path/to/already-private-workspace \
   --existing-dev-ssh-target ssh://CURRENT_USER@127.0.0.1:EXISTING_PORT \

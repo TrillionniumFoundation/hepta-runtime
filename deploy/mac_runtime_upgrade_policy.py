@@ -256,7 +256,9 @@ def original_native_tools(transcript):
     return tools
 
 def original_manifest_and_pages(transcript, resources, pins):
-    calls = completed_hia_calls(transcript)
+    return manifest_from_calls(completed_hia_calls(transcript), resources, pins)
+
+def manifest_from_calls(calls, resources, pins):
     refs = []
     for params, domain in calls:
         if params.get("name") == "hia_describe" and params.get("arguments") == {"section": "manifest"}:
@@ -297,17 +299,22 @@ def original_manifest_and_pages(transcript, resources, pins):
 
 def qualify(request, before_raw, after_raw, binary):
     """Check original candidate/preflight bytes, then separate native build review."""
-    old, new = profile_delta(before_raw, after_raw)
+    selected = request.get("hia_upgrade_profile", PROFILE)
+    require(selected in (PROFILE, D.PROFILE), "unknown HIA upgrade qualification profile")
+    default = selected == D.PROFILE
+    old, new = (D.profile_delta if default else profile_delta)(before_raw, after_raw)
     refs = request["qualification"]
     required = {"candidate", "probe_config", "preflight", "whole_contract",
                 "baseline_whole_contract", "native_build_review", "hia_catalog", "captures"}
+    if default:
+        required.add("default12")
     require(type(refs) is dict and set(refs) == required, "qualification input set differs")
     documents, retained = {}, {}
     for key in required - {"captures"}:
         document, metadata = value(refs[key])
         documents[key], retained[key] = document, metadata
     candidate, preflight = documents["candidate"], documents["preflight"]
-    require(candidate.get("schema") == "hepta.hia.unified-candidate.v3"
+    require(candidate.get("schema") == ("hepta.hia.unified-candidate.v2" if default else "hepta.hia.unified-candidate.v3")
             and candidate.get("source_qualified") is True
             and candidate.get("worker_matches_commit") is True,
             "source-qualified v3 candidate required")
@@ -319,19 +326,22 @@ def qualify(request, before_raw, after_raw, binary):
     require(candidate.get("source_pair_sha256") == sha(canonical(pair)),
             "candidate source-pair digest differs")
     pins = pair["installation"]
-    require(type(pins) is dict and set(pins) == PINS
+    expected_pins = D.PINS if default else PINS
+    require(type(pins) is dict and set(pins) == expected_pins
             and all(type(x) is str and HASH.fullmatch(x) for x in pins.values()),
             "candidate installation pins differ")
     for name in ("hepta", "runtime"):
         require(candidate["source"][name].get("clean") is True,
                 "dirty source cannot qualify an installation")
-    for key in PINS:
+    for key in expected_pins:
         require(new["hia_worker"][key] == pins[key], "production source pin differs")
     selection = candidate.get("worker_selection", {})
-    require(selection.get("schema") == "hepta.hia.worker-selection.v2",
-            "v3 must use complete-pipeline selection v2")
-    same(selection.get("options"), {k: new["hia_worker"][k] for k in PIPELINE},
-         "candidate complete-pipeline selection")
+    require(selection.get("schema") == ("hepta.hia.worker-selection.v1" if default
+                                       else "hepta.hia.worker-selection.v2"),
+            "explicit selected candidate schema differs")
+    selected_fields = D.SELECTION if default else PIPELINE
+    same(selection.get("options"), {k: new["hia_worker"][k] for k in selected_fields},
+         "candidate explicit worker selection")
     probe = copy.deepcopy(documents["probe_config"])
     require(probe["state_dir"] != new["state_dir"]
             and probe["hia_worker"]["state_root"] != new["hia_worker"]["state_root"],
@@ -371,11 +381,11 @@ def qualify(request, before_raw, after_raw, binary):
                  "whole-contract HIA annotation")
     checks = preflight.get("checks", {})
     evidence = preflight.get("evidence", {})
-    require(preflight.get("schema") == "hepta.hia.candidate-preflight.v3"
-            and preflight.get("status") == "passed"
+    require(preflight.get("schema") == (D.PREFLIGHT_SCHEMA if default else "hepta.hia.candidate-preflight.v3")
+            and preflight.get("status") == ("observed" if default else "passed")
             and preflight.get("entrypoint_observed") is True
-            and evidence.get("origin") == "actual_configured_stdio_mcp",
-            "actual original v3 MCP preflight required")
+            and evidence.get("origin") == (D.PREFLIGHT_ORIGIN if default else "actual_configured_stdio_mcp"),
+            "actual explicit selected-profile MCP observation required")
     for key, expected in {
         "source_pair_sha256": candidate["source_pair_sha256"],
         "candidate_sha256": retained["candidate"]["sha256"],
@@ -406,9 +416,15 @@ def qualify(request, before_raw, after_raw, binary):
     contract.verify(tools["tools"])
     contract.verify(original_native_tools(captured["stdio-transcript.json"]))
     same(captured["worker-manifest.json"], pins, "actual worker manifest")
-    manifest = original_manifest_and_pages(captured["stdio-transcript.json"],
-                                            captured["discovery-resources.json"], pins)
-    discovery(captured["discovery-resources.json"], pins, manifest)
+    default_review = None
+    if default:
+        default_review = D.qualify(documents["default12"], new["hia_worker"], candidate,
+                                   retained["candidate"], original_probe, preflight,
+                                   retained["preflight"], captured, retained)
+    else:
+        manifest = original_manifest_and_pages(captured["stdio-transcript.json"],
+                                                captured["discovery-resources.json"], pins)
+        discovery(captured["discovery-resources.json"], pins, manifest)
     review = documents["native_build_review"]
     require(review.get("schema") == "hepta.mac.runtime-binary-qualification.v1"
             and review.get("status") == "verified"
@@ -418,6 +434,9 @@ def qualify(request, before_raw, after_raw, binary):
             and type(review.get("runtime_tree")) is str
             and COMMIT.fullmatch(review["runtime_tree"]),
             "independent same-source native binary qualification required")
+    if default:
+        require(default_review["source_trees"]["runtime"] == review["runtime_tree"],
+                "remote Runtime source and native Mac build tree differ")
     same(review.get("candidate_binding"), {
         "candidate_sha256": retained["candidate"]["sha256"],
         "preflight_sha256": retained["preflight"]["sha256"],
@@ -434,13 +453,16 @@ def qualify(request, before_raw, after_raw, binary):
         for index, ref in enumerate(gate["originals"]):
             _, metadata = reference(ref, 64 * 1024 * 1024)
             retained["gate:" + name + ":" + str(index)] = metadata
-    return {"source_pair": pair, "runtime_tree": review["runtime_tree"],
+    result = {"source_pair": pair, "runtime_tree": review["runtime_tree"],
             "whole_contract_sha256": contract.catalog_sha256,
             "baseline_whole_contract_sha256": baseline_contract.catalog_sha256,
             "retained_inputs": retained,
             "authenticity": "independently reviewed original producer/custody evidence",
             "production_state_compatibility_proven": False,
             "client_registry_refreshed": False}
+    if default:
+        result["default12"] = default_review
+    return result
 
 def window(document, now):
     start, end = document.get("issued_unix"), document.get("expires_unix")
