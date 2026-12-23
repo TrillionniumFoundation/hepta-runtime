@@ -27,10 +27,14 @@ platform, typed workspace and release selections retain their original
 exclusions. The historical C703 contract still refuses current v9 module routes.
 
 The paired source is Hepta
-`876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`, tree
-`4d9bdfab120fc2dc9422da2d0f27f43d67dd2d8e`. Its actual two parents preserve the
-earlier native v2 and returned-loan changes together with the reviewed M3/Core
-implementation. `config/hia-source-pair.json` binds the observed default Worker
+`1cbf51308a23bee8e87995770292db3081282dac`, tree
+`58e2161b8c284c2df700ed811941c4f80363da65`. Its sole parent is the joint
+`876d1d7c3c9e54e0aee61b9107cc19fba0374ac8` source, which preserves the native v2,
+returned-loan and reviewed M3/Core implementations. This successor places each
+original context-bound refusal immediately after its subject's object and
+encoding checks. Both original controller-restart and fresh-worker replays
+follow; the original 600,000 ms context budget and exact refusal assertions
+remain unchanged. `config/hia-source-pair.json` binds the observed default Worker
 and the generated support, registry, catalog and deployment contract. This source
 pairing grants no native or MCP qualification by itself.
 
