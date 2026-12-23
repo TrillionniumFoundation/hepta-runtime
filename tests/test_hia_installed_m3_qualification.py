@@ -1116,6 +1116,163 @@ class InstalledCustodyScheduleControls(unittest.TestCase):
                   and node.func.attr in ("subjects_scene", "lifecycle_scene", "final_source_checks")]
         self.assertEqual(stages, ["subjects_scene", "lifecycle_scene", "final_source_checks"])
 
+class CompactReportSnapshotControls(unittest.TestCase):
+    """Only tiny report values and ordinary private files; no product calls."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(prefix="installed-m3-compact-report-")
+        self.addCleanup(self.directory.cleanup)
+        self.path = Path(self.directory.name) / "report.json"
+        fd = os.open(self.path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        os.close(fd)
+
+    def qualification(self, report=None):
+        value = gate.Qualification.__new__(gate.Qualification)
+        value.output = Path(self.directory.name)
+        value.started = 100
+        value.report = copy.deepcopy(synthetic_completed_report() if report is None else report)
+        value.calls = [{"tool": "hia_read", "arguments": {"cursor": None},
+                        "response": {"items": [None, False, True, 0, 1, 0.0, -0.0, "雪\n\\"]}}]
+        value.client = types.SimpleNamespace(records=copy.deepcopy(value.calls))
+        return value
+
+    def save(self, qualification):
+        with mock.patch.object(gate.time, "monotonic_ns", return_value=123):
+            qualification.save()
+        return self.path.read_bytes()
+
+    def test_compact_snapshot_preserves_every_value_order_and_both_original_record_copies(self):
+        qualification = self.qualification()
+        qualification.report["compiler_stdin"] = [
+            {"owner": "emission", "raw": "same\n雪", "reference": {"uri": "artifact:first"}},
+            {"owner": "encoding", "raw": "same\n雪", "reference": {"uri": "artifact:second"}},
+        ]
+        before = copy.deepcopy(qualification.report)
+        raw = self.save(qualification)
+        expected = {**before, "elapsed_ns": "23", "calls": qualification.calls,
+                    "original_tool_client_records": qualification.client.records}
+        pretty = json.dumps(expected, sort_keys=True, indent=2, ensure_ascii=False).encode() + b"\n"
+        compact = json.dumps(expected, sort_keys=True, separators=(",", ":"), ensure_ascii=False).encode() + b"\n"
+        self.assertEqual(raw, compact)
+        self.assertLess(len(raw), len(pretty))
+        self.assertEqual(wire(gate.base.document(raw)), wire(gate.base.document(pretty)))
+        self.assertEqual(qualification.report, expected)
+        self.assertEqual(qualification.report["compiler_stdin"], before["compiler_stdin"])
+        self.assertIn(b'"calls":', raw)
+        self.assertIn(b'"original_tool_client_records":', raw)
+        self.assertIn("雪".encode(), raw)
+
+    def test_every_snapshot_flushes_and_fsyncs_the_same_private_inode_before_return(self):
+        qualification = self.qualification()
+        original_stat = self.path.stat()
+        actual_fsync = os.fsync
+        observed = []
+
+        def synced(fd):
+            info = os.fstat(fd)
+            expected = json.dumps(qualification.report, sort_keys=True,
+                separators=(",", ":"), ensure_ascii=False).encode() + b"\n"
+            self.assertEqual(self.path.read_bytes(), expected)
+            self.assertEqual((info.st_dev, info.st_ino), (original_stat.st_dev, original_stat.st_ino))
+            self.assertEqual(info.st_mode & 0o777, 0o600)
+            observed.append(expected)
+            actual_fsync(fd)
+
+        with mock.patch.object(gate.os, "fsync", side_effect=synced):
+            first = self.save(qualification)
+            qualification.calls.append({"tool": "hia_read", "arguments": {"cursor": "next"},
+                                        "response": {"data": "second original"}})
+            qualification.client.records = copy.deepcopy(qualification.calls)
+            second = self.save(qualification)
+        self.assertEqual(observed, [first, second])
+        self.assertEqual(len(gate.base.document(second)["calls"]), 2)
+        self.assertEqual(gate.base.capture(self.path, maximum=64 << 20)[0], second)
+
+    def test_unselected_client_keeps_the_previous_original_records_without_reconstruction(self):
+        qualification = self.qualification()
+        self.save(qualification)
+        original = copy.deepcopy(qualification.report["original_tool_client_records"])
+        qualification.client = None
+        qualification.calls.append({"tool": "retained-observation", "arguments": {}, "response": {}})
+        raw = self.save(qualification)
+        saved = gate.base.document(raw)
+        self.assertEqual(saved["original_tool_client_records"], original)
+        self.assertEqual(saved["calls"], qualification.calls)
+        self.assertEqual(saved["elapsed_ns"], "23")
+
+    def test_only_whitespace_can_cross_a_tiny_capture_bound_without_losing_any_row(self):
+        qualification = self.qualification({"status": "HOLD", "rows": [
+            {"position": index, "nested": {"raw": "fixture", "accepted": False}}
+            for index in range(24)]})
+        compact = self.save(qualification)
+        pretty = json.dumps(qualification.report, sort_keys=True, indent=2, ensure_ascii=False).encode() + b"\n"
+        boundary = (len(compact) + len(pretty)) // 2
+        self.assertLessEqual(len(compact), boundary)
+        self.assertLess(boundary, len(pretty))
+        pretty_path = self.path.with_name("pretty-original-fixture.json")
+        gate.base.write_new(pretty_path, pretty)
+        with self.assertRaisesRegex(ValueError, "bounded private ordinary file"):
+            gate.base.capture(pretty_path, maximum=boundary)
+        retained, _ = gate.base.capture(self.path, maximum=boundary)
+        self.assertEqual(wire(gate.base.document(retained)), wire(gate.base.document(pretty)))
+        self.assertEqual(len(gate.base.document(retained)["rows"]), 24)
+        self.assertEqual(gate.base.document(retained)["status"], "HOLD")
+
+    def test_serialization_flush_or_fsync_failure_cannot_return_or_publish_a_candidate(self):
+        for phase in ("serialization", "flush", "fsync"):
+            with self.subTest(phase=phase):
+                qualification = self.qualification()
+                for name in ("admit_sources", "prepare_installation", "start_mcp", "frontend_scene",
+                             "subjects_scene", "lifecycle_scene", "final_source_checks"):
+                    setattr(qualification, name, mock.Mock())
+                qualification.cleanup = mock.Mock(side_effect=qualification.save)
+                stream = mock.MagicMock()
+                stream.__enter__.return_value = stream
+                stream.__exit__.return_value = False
+                stream.fileno.return_value = 73
+                exception = TypeError("original JSON value cannot serialize") if phase == "serialization" \
+                    else OSError("original " + phase + " failed")
+                if phase == "serialization":
+                    qualification.report["unserializable_original"] = object()
+                if phase == "flush":
+                    stream.flush.side_effect = exception
+                with mock.patch.object(gate.Path, "open", return_value=stream), \
+                        mock.patch.object(gate.os, "fsync",
+                            side_effect=exception if phase == "fsync" else None) as fsync, \
+                        mock.patch.object(gate.base, "write_json") as publish:
+                    with self.assertRaises(type(exception)):
+                        qualification.run()
+                qualification.cleanup.assert_called_once()
+                publish.assert_not_called()
+                stream.__exit__.assert_called_once()
+                if phase != "fsync":
+                    fsync.assert_not_called()
+                else:
+                    fsync.assert_called_once_with(73)
+                self.assertFalse((qualification.output / "inactive-profile-candidate.json").exists())
+
+    def test_actual_report_consumer_keeps_the_original_bound_and_failed_stage_refusal(self):
+        qualification = self.qualification()
+        raw = self.save(qualification)
+        adapter = types.SimpleNamespace(STAGES=("cold", "generation_core_controls_pin", "generation_core_mcp"))
+        stages = {name: {"outcome": "success"} for name in (
+            "cold", "generation_core_controls_pin", "python_prefix", "installed_source_controls",
+            "installed_environment", "installed_m3_mcp")}
+        actual_capture = gate.base.capture
+        with mock.patch.object(gate.pair, "load_module", return_value=adapter), \
+                mock.patch.object(gate.base, "capture", wraps=actual_capture) as capture:
+            admitted = gate.stage_outcomes(stages, self.path, "a" * 40, gate.HEPTA_SOURCE)
+            self.assertEqual(admitted["status"], "PASS")
+            self.assertEqual(admitted["report_sha256"], gate.base.sha256(raw))
+            stages["installed_m3_mcp"]["outcome"] = "failure"
+            refused = gate.stage_outcomes(stages, self.path, "a" * 40, gate.HEPTA_SOURCE)
+            self.assertEqual(refused["status"], "HOLD")
+            self.assertFalse(refused["installed_M3_MCP_qualified"])
+            self.assertEqual(refused["report_sha256"], gate.base.sha256(raw))
+            self.assertEqual(capture.call_args_list,
+                [mock.call(self.path, maximum=64 << 20), mock.call(self.path, maximum=64 << 20)])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 

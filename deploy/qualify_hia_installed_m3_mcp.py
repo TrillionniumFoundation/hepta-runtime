@@ -524,7 +524,13 @@ class Qualification:
         self.report["calls"] = self.calls
         if self.client is not None:
             self.report["original_tool_client_records"] = self.client.records
-        self.helper.write_json(self.output / "report.json", self.report)
+        # Keep every value and each original durable snapshot. Only JSON
+        # whitespace changes; the whole-report capture bound is unchanged.
+        with (self.output / "report.json").open("w", encoding="utf-8") as stream:
+            json.dump(self.report, stream, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+            stream.write("\n")
+            stream.flush()
+            os.fsync(stream.fileno())
 
     def check_sources(self):
         base.require(same([self.helper.source_import_inventory(root)
