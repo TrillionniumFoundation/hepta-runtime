@@ -918,7 +918,8 @@ class Qualification:
                                 "core_sha256": word["candidate"]["sha256"], "block_order": {}})
         reject("machine-plan", "hia_verify", session.arguments(candidate=word["candidate"],
             base_program=None, validation_profile=session.profiles["validation"],
-            subject={"kind": "agent_machine_plan", "plan_profile": session.profiles["plan"], "plan": plan},
+            subject={"kind": "agent_machine_plan", "backend_profile": session.profiles["backend"],
+                     "plan_profile": session.profiles["plan"], "plan": plan},
             claims=["lowering_refinement"]), "E_HIA_SELFHOST_PROFILE")
         reject("object-execution", "hia_evaluate", session.arguments(
             baseline_artifact=word["emitted"]["native_artifact"],

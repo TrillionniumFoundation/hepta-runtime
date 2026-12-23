@@ -660,6 +660,133 @@ class InstalledWorkflowSourceControls(unittest.TestCase):
         self.assertIn('"installed_M3_MCP_qualified": False', outcome)
 
 
+
+class RefusalRequestSchemaControls(unittest.TestCase):
+    """Validate original negative requests; synthetic replies grant no MCP result."""
+    def fixture(self, *, wrong_code=None):
+        from jsonschema import Draft202012Validator
+        catalog = json.loads((ROOT / "deploy/contracts/hepta-hia-agent-native-v1.json").read_bytes())
+        schemas = {item["name"]: item["inputSchema"] for item in catalog["tools"]}
+        testcase = self
+
+        def profile(name):
+            return {"id": "fixture-" + name, "sha256": "1" * 64}
+
+        def artifact(name):
+            return {"id": "fixture-" + name, "sha256": "2" * 64,
+                    "uri": "hia://artifacts/fixture-" + name}
+
+        class InertSession:
+            def __init__(self):
+                self.sequence = 0
+                self.catalog_sha256 = catalog["catalog_sha256"]
+                self.context = profile("context")
+                self.profiles = {name: profile(name) for name in ("backend", "validation", "plan", "lowering")}
+                self.artifact_inputs = []
+
+            def key(self, label):
+                self.sequence += 1
+                return "fixture-refusal/" + str(self.sequence) + "/" + label
+
+            def arguments(self, *, mutable=True, context=True, **fields):
+                value = {"catalog_sha256": self.catalog_sha256}
+                if mutable:
+                    value["request_key"] = self.key("call")
+                if context:
+                    value["context"] = copy.deepcopy(self.context)
+                value.update(fields)
+                return value
+
+            def artifact(self, value):
+                self.artifact_inputs.append(copy.deepcopy(value))
+                return artifact("plan")
+
+        expected = (
+            ("hia_emit", "E_HIA_SELFHOST_PROFILE"),
+            ("hia_describe", "E_HIA_PROFILE"),
+            ("hia_emit", "E_HIA_PROFILE_STALE"),
+            ("hia_verify", "E_HIA_SELFHOST_PROFILE"),
+            ("hia_evaluate", "E_HIA_MODULE_V9_PROFILE"),
+            ("hia_slot_status", "E_HIA_MODULE_V9_PROFILE"),
+            ("hia_rollback", "E_HIA_MODULE_V9_PROFILE"),
+            ("hia_adopt", "E_HIA_MODULE_V9_PROFILE"),
+        )
+
+        class InertClient:
+            def __init__(self):
+                self.records = []
+
+            def call(self, tool, arguments, *, expected_status):
+                # Real pinned schema validation, before the synthetic boundary reply.
+                Draft202012Validator(schemas[tool]).validate(arguments)
+                index = len(self.records)
+                testcase.assertLess(index, len(expected))
+                testcase.assertEqual(tool, expected[index][0])
+                testcase.assertEqual(expected_status, "rejected")
+                code = wrong_code if wrong_code is not None and index == 3 else expected[index][1]
+                response = {"status": "rejected", "error": {"code": code}}
+                self.records.append({"tool": tool, "arguments": copy.deepcopy(arguments),
+                                     "response": copy.deepcopy(response), "synthetic_metadata_only": True})
+                return response
+
+        session = InertSession()
+        candidate = artifact("candidate")
+        admitted, encoded = artifact("core-receipt"), artifact("encoding-receipt")
+        word = {
+            "session": session, "candidate": candidate,
+            "arguments": session.arguments(candidate=candidate, backend_profile=copy.deepcopy(session.profiles["backend"]),
+                output_kind="object", codegen={"kind": "canonical", "lowering_profile": session.profiles["lowering"]},
+                verification_receipts=[admitted]),
+            "emitted": {"native_artifact": artifact("object"), "build_receipt": artifact("build")},
+            "admitted": {"verification_receipt": admitted},
+            "encoded": {"verification_receipt": encoded},
+        }
+        qualification = gate.Qualification.__new__(gate.Qualification)
+        qualification.client = InertClient()
+        qualification.report = {"checks": {}}
+        qualification.keep = mock.Mock()
+        qualification.save = mock.Mock()
+        return qualification, word, schemas, expected
+
+    def test_all_eight_original_refusals_have_valid_public_request_schemas(self):
+        qualification, word, _schemas, expected = self.fixture()
+        before = copy.deepcopy({key: value for key, value in word.items() if key != "session"})
+        profiles_before = copy.deepcopy(word["session"].profiles)
+        with mock.patch.object(gate.subprocess, "run", side_effect=AssertionError("no product process")):
+            qualification.refuse_word(word)
+        calls = qualification.client.records
+        self.assertEqual(len(calls), 8)
+        self.assertEqual([(call["tool"], call["response"]["error"]["code"]) for call in calls], list(expected))
+        subject = calls[3]["arguments"]["subject"]
+        self.assertEqual(subject["backend_profile"], profiles_before["backend"])
+        self.assertEqual(subject["plan_profile"], profiles_before["plan"])
+        self.assertEqual(subject["kind"], "agent_machine_plan")
+        self.assertEqual(qualification.keep.call_count, 8)
+        self.assertEqual(qualification.save.call_count, 1)
+        self.assertEqual(len(qualification.report["refusals"]), 8)
+        self.assertEqual(word["session"].profiles, profiles_before)
+        self.assertEqual({key: value for key, value in word.items() if key != "session"}, before)
+
+    def test_missing_machine_plan_backend_reproduces_the_client_schema_refusal(self):
+        from jsonschema import Draft202012Validator, ValidationError
+        qualification, word, schemas, _expected = self.fixture()
+        qualification.refuse_word(word)
+        request = copy.deepcopy(qualification.client.records[3]["arguments"])
+        del request["subject"]["backend_profile"]
+        with self.assertRaises(ValidationError):
+            Draft202012Validator(schemas["hia_verify"]).validate(request)
+
+    def test_another_backend_error_is_not_accepted_as_the_expected_refusal(self):
+        qualification, word, _schemas, _expected = self.fixture(wrong_code="E_HIA_PROFILE")
+        with self.assertRaisesRegex(ValueError, "machine-plan"):
+            qualification.refuse_word(word)
+        self.assertEqual(len(qualification.client.records), 4)
+        self.assertEqual(qualification.keep.call_count, 3)
+        qualification.save.assert_not_called()
+        self.assertNotIn("shared_unissued_stale_backend_plan_and_execution_refused", qualification.report["checks"])
+        self.assertNotIn("adoption_rollback_and_slot_access_refused_before_effects", qualification.report["checks"])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
 
