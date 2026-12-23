@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`. This exact source contains the default 451,075-byte catalog
+`1cbf51308a23bee8e87995770292db3081282dac`. This exact source contains the default 451,075-byte catalog
 `28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -29,7 +29,7 @@ earlier `f9885db8c7fd729f8546391291c6729f9c67681d` and
 `e199c04953fab277c8ce7cb98d106d4b0011d196` pairs retain their own original cold,
 formal and MCP results; those results do not qualify this new combined source.
 
-The active joint source `876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`, tree
+The joint baseline `876d1d7c3c9e54e0aee61b9107cc19fba0374ac8`, tree
 `4d9bdfab120fc2dc9422da2d0f27f43d67dd2d8e`, preserves both actual parents
 `7c7865e98f62d89210e7f9c83ab0921cab3ebebf` and
 `d0be133fa5ba249fcf48f7793f8cda4b7cbd6bb8`. It joins the native v2 and
@@ -41,6 +41,22 @@ fourth-profile job builds its own fresh M0/M3 physical custody. Both jobs use
 the same complete source and identity consumer; neither the source pin nor any
 earlier profile result qualifies either new job. The exact Worker identity is observed from these source
 bytes, while SDK catalog and deployment contract bytes remain unchanged.
+
+The active successor `1cbf51308a23bee8e87995770292db3081282dac`, tree
+`58e2161b8c284c2df700ed811941c4f80363da65`, keeps that joint baseline as its sole
+parent. It moves each existing M3 context-bound refusal directly after its
+subject's successful object and encoding checks, before unrelated compiler
+work and both original restart replays. The original 600,000 ms context budget,
+exact rejection assertions and all four profile selections remain unchanged.
+The regenerated support closure changes the two edited source digests; actual
+default Worker discovery supplies the new Worker identity. Backend, registry
+and catalog bytes remain unchanged.
+
+The current-module and independent M3 workflows also run their unchanged jobs
+on pushes to `fix/hia-m3-context-pair-*`, so this isolated source-pair successor
+receives both original gates before integration. Their 60-minute limits,
+prerequisites, source guards, negative controls and artifact retention remain
+unchanged. Historical executions keep their original source identities.
 
 `config/hia-source-pair.json` binds the exact catalog, registry, support document
 and actual default Worker discovery for this source. The catalog and deployment
