@@ -156,8 +156,9 @@ impl ScalarCallExecutionProfile {
 	}
 }
 
-/// Development-only v9 module producers selected by the administrator.
-/// These routes retain the complete compiler subject and forbid target execution.
+/// Explicit v9 module producers selected by the administrator.
+/// Source-development and installed M3 routes keep separate provenance. Both
+/// retain the complete compiler subject and forbid generated target execution.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
 pub enum SelfhostModuleProfile {
 	#[serde(rename = "module-built-classic-v9-object-development-v1")]
@@ -168,6 +169,8 @@ pub enum SelfhostModuleProfile {
 	ClassicV9GenerationalObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-generational-native-core-object-development-v1")]
 	ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+	#[serde(rename = "installed-module-m3-native-core-object-v1")]
+	InstalledM3NativeCoreObjectV1,
 }
 
 impl SelfhostModuleProfile {
@@ -183,6 +186,7 @@ impl SelfhostModuleProfile {
 			Self::ClassicV9GenerationalNativeCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-generational-native-core-object-development-v1"
 			}
+			Self::InstalledM3NativeCoreObjectV1 => "installed-module-m3-native-core-object-v1",
 		}
 	}
 }
@@ -735,7 +739,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		(
 			Some(
 				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::InstalledM3NativeCoreObjectV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),

@@ -239,3 +239,25 @@ request identity. Packaging-only manifest edits can therefore change journal
 selection after rebuilding. The repository cleanup preserves `Cargo.toml` and
 `Cargo.lock` byte-for-byte; future packaging changes need their own identity
 compatibility assessment.
+
+## Explicit installed M3 successor and process observation
+
+The current source pair selects Hepta `39e48e07dcb4682b58b0c8c31f62298483ba0f8b`
+and tree `b608f10dc5fc9adfc7a054317e9b4b9781f673a9`. The source pair and unselected default Worker identities
+are recorded in `config/hia-source-pair.json`; the public HIA
+catalog remains twelve tools.
+
+The separate `hia-installed-m3.yml` job builds the original cold, M0, M3 and
+Core lineage in the same job, prepares a fresh package, and admits only the
+explicit `installed-module-m3-native-core-object-v1` Worker. It retains original
+compiler stdin, actual Worker owners, source origins, controller restart and
+fresh-Worker replay. Its own complete outcome is required. Existing four-profile
+workflows and their component budgets remain intact. See
+`docs/HIA_INSTALLED_M3_PROFILE.md` for the new source and installed boundaries.
+
+The optional `private-full-operator-observe-original-v1` facade uses a separately
+pinned complete upstream catalog and routes `process_observe_request` to the
+original legacy process owner. Its preparation joins original build/source and
+configured owner files; actual catalog and installed-owner qualification remain
+required. The existing release source stage runs its refusal controls. See
+`docs/PROCESS_REQUEST_OBSERVATION_PAIR.md` for its explicit admission inputs.

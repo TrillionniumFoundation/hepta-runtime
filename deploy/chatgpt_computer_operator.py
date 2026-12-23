@@ -17,6 +17,8 @@ from chatgpt_full_operator import (ActiveRequest, MODERN_VERSION,
     NativeProxy, error, private_token, request_era, valid_request)
 from chatgpt_v11_layered_read import LayeredReadNativeProxy
 from mcp_tool_contract import ToolContract, make_contract
+from process_request_observation_pair import (ObservationPair, PinnedCatalogView,
+    OBSERVATION, V12, canonical, require)
 
 
 COMPUTER_READS = frozenset(('computer_capabilities', 'computer_screenshot',
@@ -167,6 +169,34 @@ class ComputerOperatorProxy(NativeProxy):
         super().close(timeout=timeout)
 
 
+class ProcessObservationOperatorProxy(ComputerOperatorProxy):
+    """Add one explicit original-owner read without changing retained routes."""
+    def __init__(self, retained, observer, pair):
+        pair.verify_integrity()
+        require(retained.contract.catalog_sha256 == V12,
+            'observation requires the unchanged retained full-operator view')
+        original = retained.native.legacy
+        require(isinstance(original.contract, PinnedCatalogView)
+            and isinstance(observer.contract, PinnedCatalogView)
+            and original.upstream == observer.upstream
+            and original.token == observer.token
+            and original.upstream.geturl() == pair.value['legacy_owner']['upstream']
+            and str(retained.native.provenance.original_root) == pair.value['legacy_owner']['state_dir']
+            and original.contract.catalog_sha256 == pair.legacy.catalog_sha256
+            and original.contract.upstream_contract.catalog_sha256 == pair.upstream.catalog_sha256
+            and observer.contract.upstream_contract.catalog_sha256 == pair.upstream.catalog_sha256
+            and canonical(observer.contract.tools) == canonical(pair.observation.tools)
+            and set(observer.contract.by_name) == {OBSERVATION}
+            and 'process_start' in retained.native._original_effect_names,
+            'observation must share the retained original process owner')
+        # The inherited dispatch/cancellation machinery reserves the actual
+        # child request. Old names go to the unchanged composition; only this
+        # singleton can select the separately attested original-owner session.
+        NativeProxy.__init__(self, 'http://127.0.0.1:1/mcp',
+            'unused-observation-composition-token', pair.public)
+        self.native, self.compatibility = retained, observer
+
+
 def add_proxy_arguments(parser, *, stdio=False):
     """Shared explicit custody arguments; HTTP adds its own listener/auth options."""
     if stdio:
@@ -179,6 +209,10 @@ def add_proxy_arguments(parser, *, stdio=False):
     parser.add_argument('--retained-backends-current', action='store_true')
     parser.add_argument('--legacy-route-contract')
     parser.add_argument('--legacy-route-contract-sha256')
+    parser.add_argument('--process-request-observation-pair')
+    parser.add_argument('--process-request-observation-pair-sha256')
+    parser.add_argument('--legacy-runtime-binary')
+    parser.add_argument('--legacy-runtime-config')
     parser.add_argument('--acknowledge-full-operator', required=True, action='store_true')
     return parser
 
@@ -192,15 +226,36 @@ def build_proxy(args):
     if bool(route_path) != bool(route_sha) or current != bool(route_path):
         raise ValueError('current retained backends require one explicitly pinned original routing contract')
     original_route = ToolContract.load(route_path, route_sha) if current else None
+    selected = [getattr(args, name, None) for name in (
+        'process_request_observation_pair', 'process_request_observation_pair_sha256',
+        'legacy_runtime_binary', 'legacy_runtime_config')]
+    requested = any(value is not None for value in selected)
+    if requested and not all(type(value) is str and value for value in selected):
+        raise ValueError('observation pair, digest and both original owner files are required together')
+    legacy_contract = load('legacy_')
+    legacy_token = private_token(args.legacy_token_file)
+    pair = None
+    if requested:
+        pair = ObservationPair.load(selected[0], selected[1])
+        pair.admit_local(upstream=args.legacy_upstream, state_dir=args.legacy_state,
+            runtime_binary=selected[2], runtime_config=selected[3])
+        require(canonical(legacy_contract.tools) == canonical(pair.legacy.tools),
+            'observation pair differs from the selected retained legacy view')
+        legacy_contract = PinnedCatalogView(legacy_contract, pair.upstream)
     native = LayeredReadNativeProxy(args.upstream, private_token(args.token_file), load(''),
-        args.legacy_upstream, private_token(args.legacy_token_file), load('legacy_'), args.legacy_state,
+        args.legacy_upstream, legacy_token, legacy_contract, args.legacy_state,
         args.predecessor_upstream, private_token(args.predecessor_token_file), load('predecessor_'),
         args.predecessor_state, args.native_state, retained_backends_current=current,
         original_route_contract=original_route)
     compatibility = NativeProxy(args.computer_upstream, private_token(args.computer_token_file),
         CompatibilityContract.load(args.computer_contract, args.computer_contract_sha256), timeout=38)
-    return ComputerOperatorProxy(native, compatibility,
+    retained = ComputerOperatorProxy(native, compatibility,
         ToolContract.load(args.combined_contract, args.combined_contract_sha256))
+    if pair is None:
+        return retained
+    observer = NativeProxy(args.legacy_upstream, legacy_token,
+        PinnedCatalogView(pair.observation, pair.upstream), timeout=38)
+    return ProcessObservationOperatorProxy(retained, observer, pair)
 
 
 def main():
