@@ -293,6 +293,11 @@ registry packaging omits the root patch and nested crate, so its file list is
 not a supported release contract. Historical retirement reduces that file list
 without changing Cargo metadata or the private-release deployment payload.
 
+The [selected private release guide](docs/PRIVATE_RELEASE_INSTALLATION.md)
+describes the checked extracted-package operator path and the bundled HIA
+source-pair checker. The exact Hepta checkout and actual installation/acceptance
+receipts remain separate prerequisites; packaging alone enables no tools.
+
 For a standalone read-only MCP bridge, copy
 [`deploy/readonly-bridge/bridge.py`](deploy/readonly-bridge/bridge.py). The existing
 `deploy/chatgpt_mcp_bridge.py` checkout entry delegates to that implementation.

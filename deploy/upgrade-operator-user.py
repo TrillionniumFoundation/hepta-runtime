@@ -4,6 +4,7 @@
 Never changes DC, target sudoers/PAM, runtime config, token, or tunnel settings.
 """
 import argparse
+import atexit
 import datetime
 import fcntl
 import hashlib
@@ -15,10 +16,17 @@ import shutil
 import subprocess
 import sys
 import time
+import tempfile
 import urllib.error
 import urllib.request
 
+sys.dont_write_bytecode = True
+_SOURCE_CACHE = tempfile.TemporaryDirectory(prefix='hepta-operator-source-import-')
+atexit.register(_SOURCE_CACHE.cleanup)
+sys.pycache_prefix = _SOURCE_CACHE.name
 ROOT = pathlib.Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / 'deploy'))
+from release_package import add_selection_arguments, select_for_installer, recheck_selection
 SERVICE = 'hepta-runtime-operator.service'
 DC = 'desktop-commander-remote.service'
 URL = 'http://127.0.0.1:8790/mcp'
@@ -56,7 +64,9 @@ def main():
     ap.add_argument('--out', required=True)
     ap.add_argument('--sudo-smoke', action='store_true')
     ap.add_argument('--exercise-rollback', action='store_true', help='After starting a qualified candidate, inject a validation failure and verify restoration of the original release')
+    add_selection_arguments(ap)
     a = ap.parse_args()
+    release_selection = select_for_installer(a, ROOT)
     if not __debug__:
         raise RuntimeError('qualification requires Python assertions enabled')
     if os.geteuid() == 0:
@@ -72,6 +82,8 @@ def main():
     digest = sha(binary)
     if not matrix.get('complete') or matrix.get('binary_sha256') != digest:
         raise RuntimeError('release has no matching successful real-host matrix')
+    if release_selection is not None and matrix.get('source_revision') != release_selection['source_commit']:
+        raise RuntimeError('real-host matrix source differs from the selected package declaration')
     if manifest.get('endpoint') != URL or manifest.get('service') != SERVICE:
         raise RuntimeError('unexpected installation; no changes made')
     hosts = manifest['hosts']
@@ -131,7 +143,10 @@ def main():
                   'desktop_commander_pid_before': dc_pid, 'checks': checks,
                   'installed': False, 'chatgpt_tunnel_verified': False,
                   'password_prompt_tested': False, 'reboot_tested': False}
+        if release_selection is not None:
+            report['release_selection'] = release_selection
         try:
+            recheck_selection(release_selection)
             atomic(unit, before.replace('"' + old_path + '"', '"' + str(installed) + '"'))
             run(['systemd-analyze', '--user', 'verify', str(unit)])
             run(['systemctl', '--user', 'daemon-reload'])
@@ -197,8 +212,11 @@ def main():
                            'binary': str(installed), 'active': 'active',
                            'enabled': run(['systemctl', '--user', 'is-enabled', SERVICE]),
                            'desktop_commander_pid_after': pid(DC), 'desktop_commander_changed': False})
+            recheck_selection(release_selection)
+            deployment_revision = (release_selection['source_commit'] if release_selection is not None
+                                   else run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD']))
             new_manifest = {**manifest, **report, 'binary_source_revision': matrix['source_revision'],
-                            'deployment_source_revision': run(['git', '-C', str(ROOT), 'rev-parse', 'HEAD'])}
+                            'deployment_source_revision': deployment_revision}
             atomic(conf / 'manifest.json', json.dumps(new_manifest, indent=2) + '\n')
             atomic(pathlib.Path(a.out), json.dumps(report, indent=2) + '\n')
             print('UPGRADE_VERIFIED', digest, flush=True)

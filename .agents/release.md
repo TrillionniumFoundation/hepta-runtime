@@ -66,12 +66,22 @@ On the selected source revision it:
    the descriptor-relative file capability checks.
 3. Builds the Linux `hepta-runtime` and `hepta-runtime-jobctl` release binaries
    with the default features and records their SHA-256 digests.
-4. Packages both binaries and the tracked `deploy/` files. The manifest binds
-   the artifact to the source commit and tree, Cargo.lock digest, compiler/Cargo
-   versions, build command, and each staged file's digest, byte count and mode.
-   A tar archive preserves executable permissions.
-5. Retains the tar archive and manifest as the workflow artifact
+4. Packages both binaries, all tracked `deploy/` files and the closed Linux
+   operator/HIA support payload: the original HTTP client, source-pair declaration,
+   configuration template, both HIA catalogs and the original pair checker's Python
+   import closure. The v2 manifest binds source commit/tree, Cargo.lock digest,
+   compiler/Cargo versions, build command and every member's digest, length and
+   mode. The packager checks every tracked source byte and the staged/archive
+   contents. Both executable modes survive the tar archive.
+5. Retains the tar archive, manifest and packaging receipt as the workflow artifact
    `hepta-runtime-linux-<source SHA>` for seven days.
+
+The [selected package installation guide](../docs/PRIVATE_RELEASE_INSTALLATION.md)
+uses an explicit manifest path and expected manifest digest. Those checks establish
+selected payload consistency, not publisher authentication or build provenance.
+The original Git-checkout install path remains the default. Package upgrades keep
+the existing real-host matrix, service checks and rollback path. Historical DC,
+canary and platform scripts retain their original checkout/evidence prerequisites.
 
 This is source-bound packaging on one Linux runner, not a six-platform release
 matrix or a deployment receipt. It does not publish to crates.io, npm, the MCP
