@@ -238,6 +238,40 @@ class DefaultProfile(unittest.TestCase):
         self.tmp=tempfile.TemporaryDirectory(prefix="default-policy-",dir=ROOT/"tests")
         self.addCleanup(self.tmp.cleanup);self.root=Path(self.tmp.name);self.root.chmod(0o700)
         self.f=Fixtures(self.root)
+    def test_current_original_owner_and_transport_form_one_reviewed_source_closure(self):
+        transport = ORIGINALS["files"]["hia_agent_native_transport.py"]
+        owner = ORIGINALS["files"]["hia_worker_source_evidence.py"]
+        transport_raw = base64.b64decode(transport["content_base64"], validate=True)
+        owner_raw = base64.b64decode(owner["content_base64"], validate=True)
+        self.assertEqual(len(transport_raw), transport["bytes"])
+        self.assertEqual(len(owner_raw), owner["bytes"])
+        self.assertEqual(hashlib.sha256(transport_raw).hexdigest(), transport["sha256"])
+        self.assertEqual(hashlib.sha256(owner_raw).hexdigest(), owner["sha256"])
+        self.assertEqual(owner["sha256"], D.OWNER_EVIDENCE_SHA256)
+        self.assertEqual(transport["sha256"], D.TRANSPORT_SHA256)
+        self.assertEqual(E.TRANSPORT_SHA256, D.TRANSPORT_SHA256)
+        reference = self.f.put("current-owner.py", owner_raw, True)
+        originals = {}
+        admitted = D.known_module(reference, D.OWNER_EVIDENCE_SHA256,
+                                  "current_owner", originals)
+        self.assertEqual(admitted.TRANSPORT_SHA256, D.TRANSPORT_SHA256)
+        self.assertEqual(set(originals), {"current_owner"})
+    def test_retired_owner_source_refuses_before_module_evaluation(self):
+        current = base64.b64decode(
+            ORIGINALS["files"]["hia_worker_source_evidence.py"]["content_base64"],
+            validate=True)
+        declaration = ('TRANSPORT_SHA256 = "' + D.TRANSPORT_SHA256 + '"').encode()
+        self.assertEqual(current.count(declaration), 1)
+        retired = current.replace(declaration,
+            b'TRANSPORT_SHA256 = "fee7fe26e6f8c52570d678d75572f494e33975deb36fb026f22ae16a8b2d5149"')
+        self.assertEqual(hashlib.sha256(retired).hexdigest(),
+                         "2160ac9fbb31a56cb9e3badc21d1d60ce98e95a200efc776fc53ae66f5af8846")
+        reference = self.f.put("retired-owner.py", retired, True)
+        with patch.object(D.types, "ModuleType",
+                          side_effect=AssertionError("retired source was evaluated")):
+            with self.assertRaisesRegex(ValueError, "implementation pin differs"):
+                D.known_module(reference, D.OWNER_EVIDENCE_SHA256,
+                               "retired_owner", {})
     def test_upgrade_identity_binds_all_seven_helpers_before_any_entry_action(self):
         expected={"mac_runtime_upgrade.py","mac_private_config_observer.py","mcp_tool_contract.py",
                   "mac_runtime_upgrade_policy.py","mac_default_hia_policy.py",
