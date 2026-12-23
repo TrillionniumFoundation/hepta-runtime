@@ -173,7 +173,7 @@ jobs:
           (
             cd hia-source
             python -I -B tools/run_hia_unittest_gate.py \
-              tests.test_hia_compiler_stdin tests.test_hia_module_core_observation tests.test_hia_installed_m3_core
+              tests.test_hia_compiler_stdin_custody tests.test_hia_module_core_observation tests.test_hia_installed_m3_core
           ) 2>&1 | tee "$RUNNER_TEMP/hia-installed-m3/portable-source-controls.log"
 
       - name: Require exact catalog agreement
