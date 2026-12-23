@@ -1,0 +1,64 @@
+{
+  "schema": "hepta.audit.connected-exec-mechanism-source.v1",
+  "base_runtime": "7e6e30cd30f3b4b83286835e0a72ccb79e262d53",
+  "core": "b0a7ad3ff2c01f1f68e4b03461c470bca355343b",
+  "qualified": false,
+  "runtime_modified": false,
+  "production_connected_custody_implemented": false,
+  "probe": {
+    "bytes": 30462,
+    "sha256": "8872499f2a8468b25c96cf648d6e1023e20cb1fb71dd09a42fb628e91e761ed6"
+  },
+  "original_fixture": {
+    "bytes": 976,
+    "sha256": "a742d0ef42d30865a3b3036276ff926d5f73bc9dcac7f972cb21885ab503ab94"
+  },
+  "original_entry": {
+    "path": "src/mcp/runtime/hia_worker_entry.py",
+    "bytes": 41555,
+    "sha256": "b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1"
+  },
+  "original_owner": {
+    "path": "tools/hia_selfhost_process_owner.py",
+    "bytes": 21476,
+    "sha256": "415fc329ce3feae64dc6d3dc10aa1863a992d7b6ac1e83bc0df6a4fbaf72ceea"
+  },
+  "original_failure": {
+    "artifact_id": 17672865831,
+    "zip_bytes": 1806617,
+    "zip_sha256": "34e344fece80bb83d7075ad3984966355126c9dfcb90e72182400e29ba571de9",
+    "default_ubuntu24_qualified": false
+  },
+  "cases": [
+    "original_anonymous_memfd",
+    "connected_exec_stop",
+    "mutation_before_exec",
+    "existing_writer_refused",
+    "replaced_locator_keeps_held_inode",
+    "expired_deadline_refused",
+    "seize_failure_does_not_open_gate",
+    "tracer_death_before_verification"
+  ],
+  "budgets": {
+    "owner_seconds": 20,
+    "owner_cleanup_seconds": 3,
+    "diagnostic_unit_seconds": 8,
+    "diagnostic_unit_cleanup_seconds": 3,
+    "original_case_max_seconds": 8,
+    "expired_case_stricter_seconds": 1,
+    "workflow_minutes": 25
+  },
+  "ai_component_reference": {
+    "job_id": "1a2a3f3b7c8-d253-14942",
+    "report_bytes": 22213,
+    "report_sha256": "8ece0803fd07eb7fc9ddc81a4f04c6eb7bd09f71a4424606580b1170ed9d5e92",
+    "qualification_transferred": false
+  },
+  "boundaries": [
+    "No AppArmor or capability changes",
+    "Same inherited unprivileged_userns profile and NoNewPrivileges=1 required",
+    "No ptrace memory or register writes",
+    "Every new route remains stopped until its independent byte/identity/deadline predicates pass",
+    "No production custody or same-keeper recovery qualification"
+  ]
+}

@@ -1,0 +1,64 @@
+name: Worker connected EXEC-stop mechanism experiment
+
+on:
+  push:
+    branches:
+      - 'experiment/hia-connected-exec-mechanism-a79e'
+    paths:
+      - '.github/workflows/hia-worker-connected-exec-mechanism.yml'
+      - 'experiments/worker_connected_exec_stop_v2/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+
+jobs:
+  ubuntu24-default-profile:
+    name: Ubuntu 24 default-profile connected EXEC-stop mechanism
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+    steps:
+      - name: Checkout exact experimental Runtime source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: runtime
+          persist-credentials: false
+
+      - name: Checkout exact retained Core owner
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: b0a7ad3ff2c01f1f68e4b03461c470bca355343b
+          path: Hepta
+          persist-credentials: false
+
+      - name: Execute all eight mechanisms under the existing user manager
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B runtime/experiments/worker_connected_exec_stop_v2/qualify_ci.py \
+            --runtime "$GITHUB_WORKSPACE/runtime" \
+            --core "$GITHUB_WORKSPACE/Hepta" \
+            --expected-runtime "$GITHUB_SHA" \
+            --output "$RUNNER_TEMP/worker-connected-exec" \
+            2>&1 | tee "$RUNNER_TEMP/worker-connected-exec.log"
+
+      - name: Retain complete component originals including failures
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: worker-connected-exec-mechanism-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/worker-connected-exec
+            ${{ runner.temp }}/worker-connected-exec.log
+          if-no-files-found: error
+          retention-days: 14
