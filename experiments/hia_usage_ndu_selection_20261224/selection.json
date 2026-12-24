@@ -1,0 +1,901 @@
+{
+  "authority": "ADVISORY_ONLY",
+  "inputs": {
+    "baseline_receipt": "3ab6fbdeaa343cec4a60bffb392d5c0bd297f64468e2e2d098e9da33a776fb3a",
+    "optimized_receipt": "e1c19aa8d7ccdb142c1daf4f0844adfb3e3199c1697e6f612d702de216636b8e",
+    "paired_benchmark": "c944b0d548fa718fbc2fb02152ec9c13e6726068560bdaaad0f3d723e13b9557",
+    "source_proof": "5e6eaa2dc9fb490ce1404155471cd8ed3d3d97b2113dbce2dadf098b1d91b16d"
+  },
+  "native_rank_identity": {
+    "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+    "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+    "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+    "source_attestation": "trusted_local_build_receipt",
+    "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+  },
+  "objective": {
+    "abstain": "retain current baseline image; no new action, same measured performance and variability",
+    "cost": "median process CPU per call divided by baseline median in each paired workload, equal weighting over selected workloads",
+    "hard_gate": "same source-bound original outputs/atomic refusals and source arithmetic lemmas; not a whole-program safety proof",
+    "negative_control": "unverified semantic shortcut given optimistic zero cost solely to prove hard-refusal precedence",
+    "resource": "incremental native image size over the current same-backend baseline, normalized to current size",
+    "scope": "finite measured native usage projection on same host/source facts",
+    "uncertainty": "max absolute observed CPU deviation from own median divided by baseline median; bounded empirical dispersion, not a probability",
+    "weights": "equal workloads within each backend; no claim optimal over unmeasured tasks"
+  },
+  "production": false,
+  "scenarios": [
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "449ffbadf11e9ef6cca6cc184c183954561828a56e5d2f3d12584afd2f519c1e",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "8bf421850d8dbcb2f2e7bb5b70276b1021a0d4503e0f40fe7e5a7821230f2e54",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "a8b47d0e45d871a9972f864eb327607477a529ba635311fd5aecff1b3f68ecf7",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 697948589
+        },
+        "optimized": {
+          "cost": 285873803,
+          "resource": 0,
+          "uncertainty": 54674801
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "ea9954664b91a2d0cb20988977aa5b2577d962d45401facc499a9ec700f8fd32",
+            "uncertainty_q32": 697948589
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "ea9954664b91a2d0cb20988977aa5b2577d962d45401facc499a9ec700f8fd32",
+            "uncertainty_q32": 697948589
+          },
+          {
+            "cost_q32": 285873803,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "a134df100a0f2cb110ea3b05fd8e3ebff5f5cb3d8b01d8175968abf8148d74d3",
+            "uncertainty_q32": 54674801
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "bd9947c52afbbb8f62683bf6454e9fe370f29e5ffdb107d3a83d1ec5763cf13c",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "8bf421850d8dbcb2f2e7bb5b70276b1021a0d4503e0f40fe7e5a7821230f2e54",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "direct:empty_tool_map_wide_values"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "638cdfaaa5422f19e9868b19325ababcd9c3a1092f13b895a31107c87690a8eb",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "b8fe356a3f56d7720e60849d8e935aadd1f97f5e6a6b1a3f24932931d9135468",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "d832169abb281bfefd05efa42904b8a52d62eb95ef8db143bfbde5a025d5304a",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 1427097608
+        },
+        "optimized": {
+          "cost": 362321525,
+          "resource": 0,
+          "uncertainty": 723319722
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "6e8b594d40a1b7222c27bedafde0a552a2379fa5f003131329e8b16a3c6c2ffc",
+            "uncertainty_q32": 1427097608
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "6e8b594d40a1b7222c27bedafde0a552a2379fa5f003131329e8b16a3c6c2ffc",
+            "uncertainty_q32": 1427097608
+          },
+          {
+            "cost_q32": 362321525,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "b04318929c1d8c63774fee9979ca35d5680beae867aa8c0f754cbae28a33ccba",
+            "uncertainty_q32": 723319722
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "498d9780d292dc7be949c9753bcbd3fc60d1fe6189cadcafc9da799b61a0e77a",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "b8fe356a3f56d7720e60849d8e935aadd1f97f5e6a6b1a3f24932931d9135468",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "direct:small_15"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "f23c8a78448e33567d2955631fd0aab2a1afa73d14cd3085ee194c01c1f8134c",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "c82c8551341b145b2147b3d105da870d1fb3dab52641adb64eec54eff734d0c9",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "5bd22f28f6a88a46486e742af90602506159f29e68044b3c84392d2a3a439d5e",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 1093877987
+        },
+        "optimized": {
+          "cost": 367346344,
+          "resource": 0,
+          "uncertainty": 44576777
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "2a18df9eebab473f2ec215451936dff57a820f6a0822629487af9cb0346bebbc",
+            "uncertainty_q32": 1093877987
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "2a18df9eebab473f2ec215451936dff57a820f6a0822629487af9cb0346bebbc",
+            "uncertainty_q32": 1093877987
+          },
+          {
+            "cost_q32": 367346344,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "7809b291176017ff60d7da99f5c0fea32f3ef0b6ad6628383b33e48eb348a916",
+            "uncertainty_q32": 44576777
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "7da154fc5bc9e1734811a77a5195a7173cd3d9315d4b60e9c3714e63ae2891f3",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "c82c8551341b145b2147b3d105da870d1fb3dab52641adb64eec54eff734d0c9",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "direct:medium_128"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "02105aa6643700f305a906835b34d906ee2151604fd445b3dea4c425e4953026",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "69b003d8c449cede4f6f3e58ea66eb586c5262158f5c6e3bc0cb1b9079c7665a",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "ea2b29857ab3b9fee3f4d57e916a7208ff173c910455faf5c6fbf0e572009478",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 958714652
+        },
+        "optimized": {
+          "cost": 494587888,
+          "resource": 0,
+          "uncertainty": 371706831
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "1b6470485393d7be957cbbae2e2d07bc2fa20b3f1ec0ca6d108702d83c2109e6",
+            "uncertainty_q32": 958714652
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "1b6470485393d7be957cbbae2e2d07bc2fa20b3f1ec0ca6d108702d83c2109e6",
+            "uncertainty_q32": 958714652
+          },
+          {
+            "cost_q32": 494587888,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "fa8ed3b5dcb151d5bd6443c4b9381ebf061ac465d1574dd35483aa85922efc3b",
+            "uncertainty_q32": 371706831
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "6c08ed9051a8bb4d1998e658f6ba334a73b7f45078bf4922c712f864103df724",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "69b003d8c449cede4f6f3e58ea66eb586c5262158f5c6e3bc0cb1b9079c7665a",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "direct:sdk_exact_65536"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "192eb75b2813c85acfef4b46a831456244804ca9bb1c1296a7aa9f4492cb4c8d",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "4308940a81a0df6753e5949e924ccc4cb091999ae220dafac0d27bbe028a2500",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "f18aefe76e71361538b1e39209e88405e8e4f293e8b1c5cfba97cefecdc509a9",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 1044409709
+        },
+        "optimized": {
+          "cost": 377532390,
+          "resource": 0,
+          "uncertainty": 298569532
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "b989009b8f6e5c1b9d1537463f7641f031c747098213e7f97c177bb2914e565c",
+            "uncertainty_q32": 1044409709
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "b989009b8f6e5c1b9d1537463f7641f031c747098213e7f97c177bb2914e565c",
+            "uncertainty_q32": 1044409709
+          },
+          {
+            "cost_q32": 377532390,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "66be98ef181427774dab24631042ebb5832b75be35169ef65c62623c233b8d63",
+            "uncertainty_q32": 298569532
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "8ad998232f6a0a2fe9aebe41898f699ffb0cfaee7b984cd9204ba995150fe432",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "4308940a81a0df6753e5949e924ccc4cb091999ae220dafac0d27bbe028a2500",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "direct:equal_weight_portfolio"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "3d2705e8ac09fd6087340a95e0939d541292b7c55f6f75e60521d2d916f31ff0",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "b881d326f27ca23c68d8777f2cc76a7d1dee3d5cb07bccae8e030fb7ccf8d86a",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "72ce544d6342eac31643a02bf9065673c5a8efdaa288b1102c8afb46e38a24fe",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 548236070
+        },
+        "optimized": {
+          "cost": 291116764,
+          "resource": 0,
+          "uncertainty": 667371056
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "8b3113fb013d77404104896b7a573fc9d1ebd70ae9fac671557abc610216424a",
+            "uncertainty_q32": 548236070
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "8b3113fb013d77404104896b7a573fc9d1ebd70ae9fac671557abc610216424a",
+            "uncertainty_q32": 548236070
+          },
+          {
+            "cost_q32": 291116764,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "b7ea89138d627bd00507ccd497fd7c7ffaac6869ee69fb016401ba170d092795",
+            "uncertainty_q32": 667371056
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "5596dbcb2c8c386ae28fa4a4c2fdca684dec5b400fdc188963e743349f8f1f21",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "b881d326f27ca23c68d8777f2cc76a7d1dee3d5cb07bccae8e030fb7ccf8d86a",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "historical_b2:empty_tool_map_wide_values"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "9362c09e6c745e27b8fe58d185f380e2924413d9d0ad828bbec4ac99f802380c",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "eda28975840a9df75697b0302348872b16c8e4a101b3e9647a5a7fa80ef61a14",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "51abe011eb4e5b6fa1021b45281641682ae12e68f764df36d9c27187bcbbc38b",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 2136090198
+        },
+        "optimized": {
+          "cost": 366270870,
+          "resource": 0,
+          "uncertainty": 12660387
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "188f19744c5a651d9074ad8829ea0c2e4b86fdf0f5125f77769c4f1c1e017a70",
+            "uncertainty_q32": 2136090198
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "188f19744c5a651d9074ad8829ea0c2e4b86fdf0f5125f77769c4f1c1e017a70",
+            "uncertainty_q32": 2136090198
+          },
+          {
+            "cost_q32": 366270870,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "ed760c0fa7931aa110efeb1022d24b7d5ce27819b23c738feab7264a0e0a180d",
+            "uncertainty_q32": 12660387
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "4b0b3d300b43e80e78fae6e92bef2c65b1eeb7b28e77dfecd475851ca13b3476",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "eda28975840a9df75697b0302348872b16c8e4a101b3e9647a5a7fa80ef61a14",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "historical_b2:small_15"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "e1596ba4f4922c14d5ddc38e778b9bc4796aaaaf8440274c4fefecc583b809e5",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "586121cb9e38704ede425e1b841a6bea3c1d0f4b6ab77950e860264a1d13025c",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "d2d8a00f1056400368dfe0a4b4ebd5f5b8d1ed142e9afee82827295961de85c9",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 1042448697
+        },
+        "optimized": {
+          "cost": 407448719,
+          "resource": 0,
+          "uncertainty": 70824752
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "2bf32ca5325c1663def8ca8f9d8a53c5969c92898558e2cda1408fc24b9be418",
+            "uncertainty_q32": 1042448697
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "2bf32ca5325c1663def8ca8f9d8a53c5969c92898558e2cda1408fc24b9be418",
+            "uncertainty_q32": 1042448697
+          },
+          {
+            "cost_q32": 407448719,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "9411cc0973e075ffd61df5ebf74ec013c1cb558ad641be2f77d86b419d497cba",
+            "uncertainty_q32": 70824752
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "3544661e1bad599ec195c8fe819837469f43d7f1884ab1fa078c163a5cc6b3c5",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "586121cb9e38704ede425e1b841a6bea3c1d0f4b6ab77950e860264a1d13025c",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "historical_b2:medium_128"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "a0652b65fbf5efcbfe562fd2b67eeef4bb8b187f15a7c51b5eb60b084d7b8265",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "2c91c1b3ae77963f90db21e275ea8634aebde0d40c8daaa4714700bd12ccad67",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "3b055c050b8477c99f4740c0bcc306e4c061912ad1b4918355bde9cb066add31",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 3054643469
+        },
+        "optimized": {
+          "cost": 444797555,
+          "resource": 0,
+          "uncertainty": 343133589
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "fe799741709e6975e1c579fb1a5db1e679e05ef44e88bd5693d14db81ff737e1",
+            "uncertainty_q32": 3054643469
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "fe799741709e6975e1c579fb1a5db1e679e05ef44e88bd5693d14db81ff737e1",
+            "uncertainty_q32": 3054643469
+          },
+          {
+            "cost_q32": 444797555,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "dc9dd9835176fdb3df08372cc6a15a0f9f5de8381f2e82600a2f5531d2f3169d",
+            "uncertainty_q32": 343133589
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "dc547d990edf93e9d83dacd11a49fc9272e1d7d89222311c51b9725fc073fb81",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "2c91c1b3ae77963f90db21e275ea8634aebde0d40c8daaa4714700bd12ccad67",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "historical_b2:sdk_exact_65536"
+    },
+    {
+      "actual_native_result": {
+        "advisory_recommendation": "optimized_shift_add",
+        "authority": "ADVISORY_ONLY",
+        "disposition": "UniqueParetoRecommendation",
+        "entry_point": "codex_hepta_ndu::evaluate_candidates_with_policy",
+        "evaluation_digest_v2": "ad77bb4cf0caee6214c5d044f035ec02cf843958f8b340252ed8d2da27384514",
+        "evaluation_policy_digest": "3e51ec92527585e8a653a6c5dd8c9e07a5699849cd3dbe2bc42b875b93a72ebd",
+        "generation": 1,
+        "global_optimality_established": false,
+        "objective_sha256": "493f76a25ac6c20bd661df9836aa4d3eb7858d9fd5ff7e08002f14bc3df3c1e5",
+        "pareto_frontier": [
+          "optimized_shift_add"
+        ],
+        "proves_program_safety": false,
+        "rejected": [
+          {
+            "id": "unverified_shortcut",
+            "reasons": "[HardConstraintViolation]"
+          }
+        ],
+        "request_sha256": "f93b316e7e67f6c801f4bacab7c4c35da18b86cb500fde2a3a3f7ffe9f062f63",
+        "schema": "hepta.hia.ndu-response.v1",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855",
+        "utility_profile_digest": "cefbddf8be4da25916c2813de46ed9ddb2d6f76268472a3a654f5b4206a6d31e"
+      },
+      "metrics_q32": {
+        "baseline": {
+          "cost": 4294967296,
+          "resource": 0,
+          "uncertainty": 1695354609
+        },
+        "optimized": {
+          "cost": 377408477,
+          "resource": 0,
+          "uncertainty": 273497446
+        }
+      },
+      "native_identity": {
+        "binary_sha256": "579bef9172008d3861019c521fefbf38908bf9de86216307419998914591da6b",
+        "build_inputs_sha256": "6dbd7f3ea0d9f3211934ec7bc49bcb8ce76374ae95cadedd91211e2abaf3b59d",
+        "build_receipt_sha256": "2958d1e726a7083b0e378bd485dccb0e5a2df04e832b5cb2460c968bc2e73b96",
+        "source_attestation": "trusted_local_build_receipt",
+        "upstream_commit": "d3c2d760eca5065fc966820379c35c6e8d56e855"
+      },
+      "request": {
+        "candidates": [
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "abstain",
+            "resource_q32": 0,
+            "support_sha256": "1b5eddf837395c99b723e83a9a35f6f1903e8cc1253245f8efceab87c625038e",
+            "uncertainty_q32": 1695354609
+          },
+          {
+            "cost_q32": 4294967296,
+            "hard_violation": false,
+            "id": "retain_baseline",
+            "resource_q32": 0,
+            "support_sha256": "1b5eddf837395c99b723e83a9a35f6f1903e8cc1253245f8efceab87c625038e",
+            "uncertainty_q32": 1695354609
+          },
+          {
+            "cost_q32": 377408477,
+            "hard_violation": false,
+            "id": "optimized_shift_add",
+            "resource_q32": 0,
+            "support_sha256": "574bd14535d7bbc3dfdadd4d1e3dece3773b7449616762450ce38bd4ccf4ee91",
+            "uncertainty_q32": 273497446
+          },
+          {
+            "cost_q32": 0,
+            "hard_violation": true,
+            "id": "unverified_shortcut",
+            "resource_q32": 0,
+            "support_sha256": "6db1e89716a6975cd7c7fc90cc54580c43003aa54d54e9a875286bb563243629",
+            "uncertainty_q32": 0
+          }
+        ],
+        "generation": 1,
+        "objective_sha256": "493f76a25ac6c20bd661df9836aa4d3eb7858d9fd5ff7e08002f14bc3df3c1e5",
+        "resource_cap_q32": 4294967296,
+        "schema": "hepta.hia.ndu-request.v1"
+      },
+      "scenario": "historical_b2:equal_weight_portfolio"
+    }
+  ],
+  "schema": "hepta.hia.private.measured-strategy-selection.v1",
+  "source_candidate": "44616ebf86be3ab385eccc141873dfc33aebdd71"
+}
