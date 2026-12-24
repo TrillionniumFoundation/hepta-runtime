@@ -1,0 +1,116 @@
+{
+  "core_sha256": "2d1ea4d8c978181e87aa7eef040c856bd0780527d8d266e98a8133a3b205b545",
+  "counts": {
+    "actual_hia_arena_size_calls": 2023,
+    "actual_hia_decoder_calls": 2031,
+    "actual_independent_arena_validations": 2023,
+    "actual_invalid_source_decoder_refusals": 8,
+    "actual_original_rust_value_writer_calls": 2020,
+    "actual_sizing_numeric_range_refusals": 3
+  },
+  "decoder_linked_sha256": "cdc327248b809b709ef4be709f42ef9feeefef6ae59255620b136932543aa276",
+  "decoder_object_sha256": "22bb3ba006c094ec5867e57f644ff953cbaba89c1a87fa1588423d3e01a2d9ee",
+  "installed_runtime_route": false,
+  "max_actual_arena_bytes": 30120,
+  "numeric_controls": [
+    {
+      "original_decoder_accepted": true,
+      "sizing_result": 4294967295,
+      "wire_sha256": "8b292fc2d32f1fd491784610c61b90dc4632a6e4add19261eca4c3979e4ea6d2"
+    },
+    {
+      "original_decoder_accepted": true,
+      "sizing_result": 4294967295,
+      "wire_sha256": "a11b7b6918ba4e84f8e3ab75638e7325e9f891fcf575dd801756523d4bc8a966"
+    },
+    {
+      "original_decoder_accepted": true,
+      "sizing_result": 4294967295,
+      "wire_sha256": "7d708a4fc82f411e2bb350dd796b21fd0dad912841d231072389c551b072879e"
+    }
+  ],
+  "original_decoder_core_sha256": "1964f6b42d555b39816a3510d0064c0f0b8a099295adb0efa37080b3ee432443",
+  "original_decoder_refusals": [
+    {
+      "actual_decoder_refusal": 4294967292,
+      "downstream_invoked": false,
+      "wire_sha256": "1c53ee0df7b12fd4d65b976120c7fa6b847dc41dffd7f0331c3237a1ceab1756"
+    },
+    {
+      "actual_decoder_refusal": 4294967292,
+      "downstream_invoked": false,
+      "wire_sha256": "c95ba945b310a34906bbfc28ce1346b87741d5a2b3066d1d3ecfa0acbd86392c"
+    },
+    {
+      "actual_decoder_refusal": 4294967295,
+      "downstream_invoked": false,
+      "wire_sha256": "9f29a130438b81170b92a42650f9a94291ecad60bd47af2a3886e75f7f728725"
+    },
+    {
+      "actual_decoder_refusal": 4294967295,
+      "downstream_invoked": false,
+      "wire_sha256": "fe2455455c572accc6851003097003ec29687e5b2e414825e5fcf97d9fba4872"
+    },
+    {
+      "actual_decoder_refusal": 4294967295,
+      "downstream_invoked": false,
+      "wire_sha256": "886ad6246ed150b2930495926ba07d579307bc7fecaf4b391650dca8bae7bc66"
+    },
+    {
+      "actual_decoder_refusal": 4294967295,
+      "downstream_invoked": false,
+      "wire_sha256": "8c0c59dd0d275aadcd462a5fe12eb352cbdfeaf961eae4f85a4660521df7d2f5"
+    },
+    {
+      "actual_decoder_refusal": 4294967295,
+      "downstream_invoked": false,
+      "wire_sha256": "2c1ba6ac713bfc21e74f3429be952fca3e7a796734394fd18a48eb6713880d89"
+    },
+    {
+      "actual_decoder_refusal": 4294967295,
+      "downstream_invoked": false,
+      "wire_sha256": "938db8c9f82c8cb58d3f3ef4fd250036a48d26a712753d2fde5abd03a85cabf4"
+    }
+  ],
+  "original_decoder_source_sha256": "326431ee0a9ab279ff95a4ac811d3e41e274bcfb8a55da85dd6e5afae94c171a",
+  "production_activated": false,
+  "proof": [
+    {
+      "name": "complete_row_within_arena_extent",
+      "result": "unsat",
+      "smt_sha256": "2a4a8cecabd65bba5f18a49a7132694278087cc74add191b43d20e997cafbb20"
+    },
+    {
+      "name": "earlier_parent_row_within_arena_extent",
+      "result": "unsat",
+      "smt_sha256": "6a632c6b4b56656295d4d7d81e4da1045b8b91dc5d5a9dc3eff919b3947a149c"
+    },
+    {
+      "name": "bounded_string_range_no_wrap",
+      "result": "unsat",
+      "smt_sha256": "e226e3bb922c726d3bc0cb6cf916633a1f5237573af90e676c4922cfdf4624b5"
+    },
+    {
+      "name": "decimal_accumulator_stays_in_limit_9223372036854775808",
+      "result": "unsat",
+      "smt_sha256": "34c0efd29609af5b7c226649d42e105588e4f7efb7f241ff09eadb0484fc4636"
+    },
+    {
+      "name": "decimal_accumulator_stays_in_limit_18446744073709551615",
+      "result": "unsat",
+      "smt_sha256": "b15f9308f5b770c55f964bb114ec48bc7f97a75bb5efa46c20c7f275e730b943"
+    },
+    {
+      "name": "total_u64_no_wrap_before_guard",
+      "result": "unsat",
+      "smt_sha256": "773bfb76f42574a9b7249614b011f9fe089492ff1e0036f434f35ea3f1fa391f"
+    }
+  ],
+  "rust_ref_sha256": "111f346d0c61661fac942ff8c11a47beb7b837a3295976ca72c3325d191de681",
+  "schema": "hepta.runtime.audit.actual-native-json-arena-size.v1",
+  "scope": "stock direct native HIA decoder emits arena; independent existing materialize range/tree validation retained before actual native HIA read-only sizer consumes exact arena+wire; integer-only original decoder, u64/i64 numeric range and -0.0 canonical size. No replacement of materializer admission, no owner/install.",
+  "size_linked_sha256": "43ee906760de619be95c1b960e4997c623913503c51b4c5c00cb329c8b73c2ea",
+  "size_object_sha256": "b0c3fb401e5bac40b989ee72a208b8623e16c10f9b3391e72a19b2399844d58e",
+  "source_sha256": "594d8d0ff963a371c895fa3e408a5722d9e16f3a039ebc19717dcaac28abd1b8",
+  "whole_machine_isa_proved": false
+}
