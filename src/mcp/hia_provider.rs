@@ -22,6 +22,9 @@ use super::runtime::jobs::ProcessStartParams;
 mod legacy_observation;
 pub use legacy_observation::LegacyObservationProfile;
 
+#[path = "hia_original_observation.rs"]
+pub(super) mod original_observation;
+
 #[path = "hia_module_source_registry.rs"]
 mod module_source_registry;
 

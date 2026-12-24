@@ -153,7 +153,7 @@ where
 	.await
 }
 
-async fn observe_terminal_output_with_initial<'host, H, O, OF, R, RF>(
+pub(crate) async fn observe_terminal_output_with_initial<'host, H, O, OF, R, RF>(
 	original: &ProcessStartParams,
 	max_output_bytes: usize,
 	observed: Option<&Value>,

@@ -1730,3 +1730,41 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 		.unwrap();
 	assert!(jobs.next_entry().await.unwrap().is_none());
 }
+
+#[test]
+fn explicit_hia_observer_is_runtime_only_readonly_and_outside_core_catalog() {
+	let router = OctofsServer::tool_router();
+	let tool = router.get("process_observe_hia").unwrap();
+	assert!(super::RUNTIME_TOOL_NAMES.contains(&"process_observe_hia"));
+	assert!(!super::hia_contract::TOOLS.contains(&"process_observe_hia"));
+	let hints = tool.annotations.as_ref().unwrap();
+	assert_eq!(hints.read_only_hint, Some(true));
+	assert_eq!(hints.destructive_hint, Some(false));
+	assert_eq!(hints.idempotent_hint, Some(true));
+	let schema = serde_json::to_value(&tool.input_schema).unwrap();
+	assert_eq!(schema["additionalProperties"], false);
+	let required = schema["required"].as_array().unwrap();
+	for key in ["tool", "arguments", "original", "timeout_seconds"] {
+		assert!(required.contains(&json!(key)));
+	}
+	assert!(tool
+		.description
+		.as_deref()
+		.unwrap()
+		.contains("cannot start"));
+	assert!(tool
+		.description
+		.as_deref()
+		.unwrap()
+		.contains("remaining deadline"));
+}
+
+#[tokio::test]
+async fn explicit_hia_observer_is_not_exposed_without_runtime_policy() {
+	let (client, _server_task, _unsolicited) = connect_legacy().await;
+	let tools = client.list_tools(None).await.unwrap();
+	assert!(!tools
+		.tools
+		.iter()
+		.any(|tool| tool.name == "process_observe_hia"));
+}

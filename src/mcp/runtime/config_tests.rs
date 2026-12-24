@@ -602,3 +602,179 @@ fn controller_state_identity_requires_the_actual_filesystem_owner() {
 	);
 	assert_eq!(std::fs::read_dir(&state).unwrap().count(), 0);
 }
+
+#[cfg(unix)]
+#[test]
+fn repeated_initialization_preserves_private_store_identity_and_job_bytes() {
+	use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+	let root = tempfile::tempdir().unwrap();
+	let state = root.path().join("state");
+	std::fs::DirBuilder::new()
+		.mode(0o700)
+		.create(&state)
+		.unwrap();
+	let mut observed = Vec::new();
+	for name in ["jobs", "audit"] {
+		let dir = state.join(name);
+		std::fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
+		observed.push(dir);
+	}
+	let files = [
+		(
+			"jobs/first.json",
+			b"{\"job_id\":\"first\",\"state\":\"succeeded\"}\n".as_slice(),
+		),
+		(
+			"jobs/second.json",
+			b"{\"job_id\":\"second\",\"state\":\"failed\"}\n".as_slice(),
+		),
+		(
+			"audit/original.jsonl",
+			b"{\"action\":\"original\"}\n".as_slice(),
+		),
+	];
+	for (name, bytes) in files {
+		let path = state.join(name);
+		std::fs::write(&path, bytes).unwrap();
+		std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600)).unwrap();
+		observed.push(path);
+	}
+	let identity = |path: &Path| {
+		let m = std::fs::symlink_metadata(path).unwrap();
+		(
+			m.dev(),
+			m.ino(),
+			m.mode(),
+			m.nlink(),
+			m.uid(),
+			m.gid(),
+			m.len(),
+			m.mtime(),
+			m.mtime_nsec(),
+			m.ctime(),
+			m.ctime_nsec(),
+		)
+	};
+	let before: Vec<_> = observed.iter().map(|p| identity(p)).collect();
+	for _ in 0..2 {
+		// Separate the calls so a needless chmod has an observable ctime change.
+		std::thread::sleep(std::time::Duration::from_millis(5));
+		let runtime = OnceLock::new();
+		let controller_owner = OnceLock::new();
+		let mut config = digest_fixture();
+		config.state_dir = state.clone();
+		init_runtime_at(config, None, &runtime, &controller_owner).unwrap();
+		assert_eq!(
+			runtime.get().unwrap().config.state_dir,
+			state.canonicalize().unwrap()
+		);
+		assert!(controller_owner.get().is_some());
+		assert_eq!(
+			observed.iter().map(|p| identity(p)).collect::<Vec<_>>(),
+			before
+		);
+		for (name, bytes) in files {
+			assert_eq!(std::fs::read(state.join(name)).unwrap(), bytes);
+		}
+		assert_eq!(std::fs::read_dir(state.join("jobs")).unwrap().count(), 2);
+		assert_eq!(std::fs::read_dir(state.join("audit")).unwrap().count(), 1);
+	}
+}
+
+#[cfg(unix)]
+#[test]
+fn initialization_still_tightens_nonprivate_and_special_store_modes() {
+	use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
+	let root = tempfile::tempdir().unwrap();
+	for target in ["jobs", "audit"] {
+		for mode in [0o755, 0o1700, 0o2700, 0o4700] {
+			let state = root.path().join(format!("{target}-{mode:04o}"));
+			std::fs::DirBuilder::new()
+				.mode(0o700)
+				.create(&state)
+				.unwrap();
+			for name in ["jobs", "audit"] {
+				std::fs::DirBuilder::new()
+					.mode(0o700)
+					.create(state.join(name))
+					.unwrap();
+			}
+			let path = state.join(target);
+			std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
+			let before = std::fs::symlink_metadata(&path).unwrap();
+			assert_eq!(before.mode() & 0o7777, mode);
+			let sentinel = path.join("retained.json");
+			std::fs::write(&sentinel, b"retained original job").unwrap();
+			let runtime = OnceLock::new();
+			let controller_owner = OnceLock::new();
+			let mut config = digest_fixture();
+			config.state_dir = state;
+			init_runtime_at(config, None, &runtime, &controller_owner).unwrap();
+			let after = std::fs::symlink_metadata(&path).unwrap();
+			assert_eq!(after.mode() & 0o7777, 0o700);
+			assert_eq!(after.uid(), unsafe { libc::geteuid() });
+			assert_eq!((after.dev(), after.ino()), (before.dev(), before.ino()));
+			assert_eq!(std::fs::read(sentinel).unwrap(), b"retained original job");
+		}
+	}
+}
+
+#[cfg(unix)]
+#[test]
+fn initialization_refuses_symlinked_or_regular_file_stores_without_touching_targets() {
+	use std::os::unix::fs::{DirBuilderExt, MetadataExt};
+	let root = tempfile::tempdir().unwrap();
+	for name in ["jobs", "audit"] {
+		for kind in ["symlink", "dangling", "file"] {
+			let state = root.path().join(format!("{name}-{kind}"));
+			std::fs::DirBuilder::new()
+				.mode(0o700)
+				.create(&state)
+				.unwrap();
+			let outside = root.path().join(format!("outside-{name}-{kind}"));
+			std::fs::DirBuilder::new()
+				.mode(0o700)
+				.create(&outside)
+				.unwrap();
+			let sentinel = outside.join("sentinel");
+			std::fs::write(&sentinel, b"outside unchanged").unwrap();
+			let path = state.join(name);
+			match kind {
+				"symlink" => std::os::unix::fs::symlink(&outside, &path).unwrap(),
+				"dangling" => std::os::unix::fs::symlink(outside.join("absent"), &path).unwrap(),
+				"file" => std::fs::write(&path, b"not a directory").unwrap(),
+				_ => unreachable!(),
+			}
+			let identity = |p: &Path| {
+				let m = std::fs::symlink_metadata(p).unwrap();
+				(
+					m.dev(),
+					m.ino(),
+					m.mode(),
+					m.nlink(),
+					m.uid(),
+					m.gid(),
+					m.len(),
+					m.mtime(),
+					m.mtime_nsec(),
+					m.ctime(),
+					m.ctime_nsec(),
+				)
+			};
+			let before = (identity(&path), identity(&outside), identity(&sentinel));
+			let runtime = OnceLock::new();
+			let controller_owner = OnceLock::new();
+			let mut config = digest_fixture();
+			config.state_dir = state;
+			assert!(init_runtime_at(config, None, &runtime, &controller_owner).is_err());
+			assert!(runtime.get().is_none());
+			assert!(controller_owner.get().is_none());
+			assert_eq!(
+				(identity(&path), identity(&outside), identity(&sentinel)),
+				before
+			);
+			assert_eq!(std::fs::read(&sentinel).unwrap(), b"outside unchanged");
+			assert_eq!(std::fs::read_dir(&outside).unwrap().count(), 1);
+		}
+	}
+}

@@ -249,6 +249,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"host_list",
 	"process_start",
 	"process_status",
+	"process_observe_hia",
 	"process_read",
 	"process_wait",
 	"process_cancel",
@@ -3159,6 +3160,45 @@ impl OctofsServer {
 		runtime::jobs::status_job(params)
 			.await
 			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Observe Original HIA Operation",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Explicitly read one completed original ordinary HIA Worker operation. Supply the complete original HIA tool input and exact host, job ID, request SHA256 and launch nonce from its authoritative process status. Missing, changed, incomplete, failed or invalid bindings are refused; this route cannot start, repair, reconcile or relaunch a job and never consumes a release lease. Current ordinary Worker profiles only; selected release and NativeRead profiles are refused. timeout_seconds bounds this read attempt only (1..30); callers must deduct it from their original remaining deadline, never restart that deadline. The response wraps the original fully validated HIA response and original identity; the Core HIA catalog remains unchanged."
+	)]
+	async fn process_observe_hia(
+		&self,
+		Parameters(params): Parameters<hia_provider::original_observation::Params>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.ensure_session_workdir(&context);
+		self.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|_| {
+				ErrorData::internal_error(
+					"HIA operator authority unavailable; observation refused",
+					None,
+				)
+			})?;
+		let response = hia_provider::original_observation::execute(
+			params, &self.workdir.get_current(), context.ct.clone()
+		).await.map_err(|_| ErrorData::internal_error(
+			"Original HIA observation refused; no execution was attempted. Preserve the original operation and complete input.",
+			Some(serde_json::json!({"code":"HIA_ORIGINAL_OBSERVATION_REFUSED",
+				"phase":"runtime_observation","retry_action":"observe_original"}))
+		))?;
+		hia_contract::wire(response).map_err(|_| {
+			ErrorData::internal_error(
+				"Original HIA observation exceeds the bounded response limit",
+				None,
+			)
+		})
 	}
 
 	#[tool(

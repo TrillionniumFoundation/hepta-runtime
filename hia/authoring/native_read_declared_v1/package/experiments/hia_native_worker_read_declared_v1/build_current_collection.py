@@ -149,9 +149,18 @@ def system_tool_snapshot(path):
             chunks.append(chunk)
             remaining -= len(chunk)
         raw = b''.join(chunks)
+        # Filesystem timestamp ticks can repeat while same-inode bytes change.
+        # Verify the complete bounded content again through this descriptor.
+        verified = 0
+        while verified <= before.st_size:
+            chunk = os.pread(fd, min(before.st_size + 1 - verified, 1 << 20), verified)
+            if not chunk:
+                break
+            require(chunk == raw[verified:verified + len(chunk)], 'installed tool content changed while reading')
+            verified += len(chunk)
         after = os.fstat(fd)
         named_after = os.stat(path.name, dir_fd=directory, follow_symlinks=False)
-        require(admission.identity(before) == admission.identity(after) == admission.identity(named_after) and len(raw) == before.st_size, 'installed tool changed while reading')
+        require(admission.identity(before) == admission.identity(after) == admission.identity(named_after) and verified == len(raw) == before.st_size, 'installed tool changed while reading')
         identity = {'device': before.st_dev, 'inode': before.st_ino, 'mode': before.st_mode, 'uid': before.st_uid, 'gid': before.st_gid, 'links': before.st_nlink, 'bytes': before.st_size, 'mtime_ns': before.st_mtime_ns, 'ctime_ns': before.st_ctime_ns}
         return (raw, identity)
     except OSError as exc:
