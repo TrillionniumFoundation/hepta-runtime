@@ -1,7 +1,7 @@
 {
   "complete_cold_qualified": false,
   "current_product_qualified": false,
-  "current_source_count": 3787,
+  "current_source_count": 3788,
   "frozen_source_successor": {
     "current": {
       "commit": "03b2e88c5c4b512d72331cc9870909ef59ea5556",
@@ -40,6 +40,7 @@
     "authoring/current_registry_source_v2/integrate_source.py",
     "authoring/current_registry_source_v2/retained/.github/scripts/hia_native_prepare.py",
     "authoring/current_registry_source_v2/retained/.github/scripts/hia_runtime_public_source_relation.json",
+    "authoring/current_registry_source_v2/retained/authoring/current_component_custody/run_source_controls.py",
     "authoring/current_registry_source_v2/retained/authoring/current_service_helper_g3/SOURCE_INVERSE.json",
     "authoring/current_registry_source_v2/retained/authoring/current_service_helper_g3/qualify_service_helper_images_g3.py",
     "authoring/current_registry_source_v2/retained/authoring/current_service_helper_g3/run_source_controls.py",
@@ -516,6 +517,23 @@
   "predecessor_tree": "111b43fc5f689d7039b4b7b090b186fd35cdf072",
   "production_activated": false,
   "programs": {
+    "authoring/current_component_custody/run_source_controls.py": {
+      "changes": [
+        [
+          "# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0\n\"\"\"Run strict source-only controls and retain their exact scope and input pins.\"\"\"\nimport hashlib\nimport json\nfrom pathlib import Path\nimport sys\nimport time\nimport unittest\n\nHERE = Path(__file__).resolve().parent\nHIA = HERE.parents[1]\nREPOSITORY = HIA.parent\nMODULES = (\n    'test_hia_current_component_custody',\n    'test_hia_current_build_custody',\n    'test_hia_current_public_g3_entry',\n    'test_hia_current_public_build_entry',\n    'test_hia_current_public_g3',\n    'test_hia_current_compiler_profiles',\n)\nsys.dont_write_bytecode = True\nsys.path[:0] = [str(HIA / 'tests'), str(HIA / 'scripts')]\n\n\ndef pin(raw):\n    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}\n\n\ndef main():\n    paths = set((HIA / 'scripts').rglob('*.py'))\n    paths.update(HIA / 'tests' / (name + '.py') for name in MODULES)\n    paths.update(HERE.glob('original/*.py'))\n    paths.update((Path(__file__).resolve(), HERE / 'SOURCE_INVERSE.json',\n        HIA / 'native/runtime_mcp_sources.json', HIA / 'native/public_hia_service_compiler.json',\n        HIA / 'scripts/PUBLIC_CURRENT_COMPONENT_CUSTODY.md'))\n    before = {str(path.relative_to(REPOSITORY)): pin(path.read_bytes()) for path in sorted(paths)}\n    inverse = json.loads((HERE / 'SOURCE_INVERSE.json').read_bytes())\n    for relative, row in inverse['files'].items():\n        old = (REPOSITORY / row['original_retained_path']).read_bytes()\n        raw = (REPOSITORY / relative).read_bytes()\n        assert pin(old) == row['original'] and pin(raw) == row['current']\n        restored = raw.decode('utf-8')\n        for edit in reversed(row['edits']):\n            assert restored.count(edit['after']) == 1\n            restored = restored.replace(edit['after'], edit['before'], 1)\n        assert restored.encode('utf-8') == old\n        forward = old.decode('utf-8')\n        for edit in row['edits']:\n            assert forward.count(edit['before']) == 1\n            forward = forward.replace(edit['before'], edit['after'], 1)\n        assert forward.encode('utf-8') == raw\n    started = time.monotonic()\n    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromName(name) for name in MODULES)\n    log = HERE / 'source-controls.stderr'\n    with log.open('w') as stream:\n        result = unittest.TextTestRunner(stream=stream, verbosity=2).run(suite)\n    after = {str(path.relative_to(REPOSITORY)): pin(path.read_bytes()) for path in sorted(paths)}\n    strict = (result.wasSuccessful() and result.testsRun == 84 and not result.skipped\n        and not result.expectedFailures and not result.unexpectedSuccesses and before == after)\n    report = {'schema': 'hepta.runtime.current-component-custody-source-controls.v1',\n        'status': 'PASS' if strict else 'FAIL', 'modules': list(MODULES),\n        'tests_run': result.testsRun, 'failures': len(result.failures), 'errors': len(result.errors),\n        'skips': len(result.skipped), 'expected_failures': len(result.expectedFailures),\n        'unexpected_successes': len(result.unexpectedSuccesses),\n        'seconds': time.monotonic() - started, 'source_inputs': before,\n        'all_source_inputs_terminal_reread': before == after,\n        'whole_original_inverse_count': len(inverse['files']), 'whole_original_inverse_exact': True,\n        'stderr': pin(log.read_bytes()), 'python_version': sys.version,\n        'native_compiler_calls': 0, 'native_target_calls': 0, 'actual_assembler_calls': 0,\n        'synthetic_producer_and_elf_observations': True, 'public_route_qualified': False,\n        'whole_runtime_qualified': False, 'production_activated': False}\n    (HERE / 'SOURCE_CONTROLS.json').write_text(json.dumps(report, indent=2, sort_keys=True) + '\\n')\n    print(json.dumps({key: value for key, value in report.items() if key != 'source_inputs'}, sort_keys=True))\n    return 0 if strict else 1\n\n\nif __name__ == '__main__':\n    raise SystemExit(main())\n",
+          "# Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0\n\"\"\"Run strict source-only controls and retain their exact scope and input pins.\"\"\"\nimport argparse\nimport ast\nimport hashlib\nimport json\nfrom pathlib import Path\nimport sys\nimport tempfile\nimport time\nimport unittest\n\nHERE = Path(__file__).resolve().parent\nHIA = HERE.parents[1]\nREPOSITORY = HIA.parent\nMODULES = {\n    'test_hia_current_component_custody': 13,\n    'test_hia_current_build_custody': 12,\n    'test_hia_current_public_g3_entry': 12,\n    'test_hia_current_public_build_entry': 30,\n    'test_hia_current_public_g3': 15,\n    'test_hia_current_compiler_profiles': 6,\n}\nHISTORICAL_INVERSE_SHA256 = '2b9d32f6b359c4d33cca9e7092da6a66a1611d1e9c5187763b9a9006e72de598'\nHISTORICAL_RUNNER = HIA / 'authoring/current_registry_source_v2/retained/authoring/current_component_custody/run_source_controls.py'\nHISTORICAL_RUNNER_SHA256 = '00f0b376cdf99b9c4229ae6df1990ec4e75fb3db1e663b01a97e6464ff633fdc'\nREVIEWED_INVERSE = HIA / 'authoring/current_service_helper_g3/SOURCE_INVERSE.json'\nREVIEWED_EXTENSION_SHA256 = 'd80843819898ed3d6541a258c11a69d7be8a32915c3daa351c5a4668856ce261'\nPUBLIC_TEST = 'hia/tests/test_hia_current_public_build_entry.py'\nHISTORICAL_PUBLIC_TEST = HIA / 'authoring/current_registry_source_v2/retained/tests/test_hia_current_public_build_entry.py'\nADDED_PUBLIC_BUILD_TESTS = {\n    'test_actual_original_process_copy_extent_is_parsed',\n    'test_wrong_service_extent_refuses_before_helper_or_public_report',\n    'test_same_extent_wrong_hash_still_refuses_before_helper',\n    'test_changed_process_extent_or_source_binding_cannot_follow_a_new_image',\n}\nsys.dont_write_bytecode = True\nsys.path[:0] = [str(HIA / 'tests'), str(HIA / 'scripts')]\n\n\ndef pin(raw):\n    return {'bytes': len(raw), 'sha256': hashlib.sha256(raw).hexdigest()}\n\n\ndef control_methods(raw):\n    names = [node.name for node in ast.walk(ast.parse(raw))\n             if isinstance(node, ast.FunctionDef) and node.name.startswith('test_')]\n    assert len(names) == len(set(names))\n    return set(names)\n\n\ndef reviewed_test_transition():\n    assert pin(HISTORICAL_RUNNER.read_bytes())['sha256'] == HISTORICAL_RUNNER_SHA256\n    value = json.loads(REVIEWED_INVERSE.read_bytes())['reviewed_copy_extent_extension']\n    digest = pin(json.dumps(value, sort_keys=True, separators=(',', ':'),\n                           ensure_ascii=True, allow_nan=False).encode())['sha256']\n    assert digest == REVIEWED_EXTENSION_SHA256\n    assert value['reviewed_runtime_commit'] == 'ca5fabbcf9d67b3c6affc6553b1d98ae56c1b885'\n    assert value['reviewed_runtime_parent'] == 'cf779f4dc0e862adcce853f3e94778cc71d6a454'\n    assert set(value['added_public_build_controls']) == ADDED_PUBLIC_BUILD_TESTS\n    row = value['files'][PUBLIC_TEST]\n    assert row['retained_original_current'] == {\n        'kind': 'original_registry_retained_exact_file',\n        'path': str(HISTORICAL_PUBLIC_TEST.relative_to(REPOSITORY)),\n    }\n    old = HISTORICAL_PUBLIC_TEST.read_bytes()\n    raw = (REPOSITORY / PUBLIC_TEST).read_bytes()\n    assert pin(old) == row['original_current'] and pin(raw) == row['current']\n    # Keep the complete historical public-build source and every test method;\n    # admit only the exact reviewed four added fixed-copy controls.\n    forward, restored = old.decode('utf-8'), raw.decode('utf-8')\n    for edit in row['edits']:\n        assert forward.count(edit['before']) == 1\n        forward = forward.replace(edit['before'], edit['after'], 1)\n    for edit in reversed(row['edits']):\n        assert restored.count(edit['after']) == 1\n        restored = restored.replace(edit['after'], edit['before'], 1)\n    assert forward.encode('utf-8') == raw and restored.encode('utf-8') == old\n    assert len(control_methods(old)) == 26\n    assert control_methods(raw) == control_methods(old) | ADDED_PUBLIC_BUILD_TESTS\n    assert len(control_methods(raw)) == 30\n\n\ndef main():\n    if sys.flags.optimize:\n        raise RuntimeError('strict source controls require all original assertions')\n    parser = argparse.ArgumentParser(description=__doc__)\n    parser.add_argument('--output', type=Path,\n                        help='fresh private evidence directory outside source repository')\n    args = parser.parse_args()\n    if args.output is None:\n        output = Path(tempfile.mkdtemp(prefix='current-component-source-controls-',\n                                       dir=REPOSITORY.parent))\n    else:\n        output = args.output.absolute()\n        if (output.parent.resolve(strict=True) != output.parent or output.exists()\n                or output.is_relative_to(REPOSITORY)):\n            raise ValueError('fresh canonical evidence outside source repository required')\n        output.mkdir(mode=0o700)\n    paths = set((HIA / 'scripts').rglob('*.py'))\n    paths.update(HIA / 'tests' / (name + '.py') for name in MODULES)\n    paths.update(HERE.glob('original/*.py'))\n    paths.update((Path(__file__).resolve(), HERE / 'SOURCE_INVERSE.json',\n        HERE / 'SOURCE_CONTROLS.json', HERE / 'source-controls.stderr',\n        HISTORICAL_RUNNER, HISTORICAL_PUBLIC_TEST, REVIEWED_INVERSE,\n        HIA / 'native/runtime_mcp_sources.json', HIA / 'native/public_hia_service_compiler.json',\n        HIA / 'scripts/PUBLIC_CURRENT_COMPONENT_CUSTODY.md'))\n    before = {str(path.relative_to(REPOSITORY)): pin(path.read_bytes()) for path in sorted(paths)}\n    inverse_raw = (HERE / 'SOURCE_INVERSE.json').read_bytes()\n    assert pin(inverse_raw)['sha256'] == HISTORICAL_INVERSE_SHA256\n    inverse = json.loads(inverse_raw)\n    reviewed_test_transition()\n    for relative, row in inverse['files'].items():\n        old = (REPOSITORY / row['original_retained_path']).read_bytes()\n        raw = (REPOSITORY / relative).read_bytes()\n        assert pin(old) == row['original'] and pin(raw) == row['current']\n        restored = raw.decode('utf-8')\n        for edit in reversed(row['edits']):\n            assert restored.count(edit['after']) == 1\n            restored = restored.replace(edit['after'], edit['before'], 1)\n        assert restored.encode('utf-8') == old\n        forward = old.decode('utf-8')\n        for edit in row['edits']:\n            assert forward.count(edit['before']) == 1\n            forward = forward.replace(edit['before'], edit['after'], 1)\n        assert forward.encode('utf-8') == raw\n    started = time.monotonic()\n    suites = {name: unittest.defaultTestLoader.loadTestsFromName(name) for name in MODULES}\n    counts = {name: suite.countTestCases() for name, suite in suites.items()}\n    log = output / 'source-controls.stderr'\n    with log.open('x') as stream:\n        result = unittest.TextTestRunner(stream=stream, verbosity=2).run(unittest.TestSuite(suites.values()))\n    after = {str(path.relative_to(REPOSITORY)): pin(path.read_bytes()) for path in sorted(paths)}\n    reviewed_test_transition()\n    strict = (result.wasSuccessful() and counts == MODULES and result.testsRun == 88 and not result.skipped\n        and not result.expectedFailures and not result.unexpectedSuccesses and before == after)\n    report = {'schema': 'hepta.runtime.current-component-custody-source-controls.v1',\n        'status': 'PASS' if strict else 'FAIL', 'modules': counts,\n        'tests_run': result.testsRun, 'failures': len(result.failures), 'errors': len(result.errors),\n        'skips': len(result.skipped), 'expected_failures': len(result.expectedFailures),\n        'unexpected_successes': len(result.unexpectedSuccesses),\n        'seconds': time.monotonic() - started, 'source_inputs': before,\n        'all_source_inputs_terminal_reread': before == after,\n        'whole_original_inverse_count': len(inverse['files']), 'whole_original_inverse_exact': True,\n        'stderr': pin(log.read_bytes()), 'python_version': sys.version,\n        'native_compiler_calls': 0, 'native_target_calls': 0, 'actual_assembler_calls': 0,\n        'synthetic_producer_and_elf_observations': True, 'public_route_qualified': False,\n        'whole_runtime_qualified': False, 'production_activated': False}\n    report['reviewed_copy_extent_test_transition_exact'] = True\n    report['reviewed_added_public_build_controls'] = sorted(ADDED_PUBLIC_BUILD_TESTS)\n    with (output / 'SOURCE_CONTROLS.json').open('x') as stream:\n        stream.write(json.dumps(report, indent=2, sort_keys=True) + '\\n')\n    print(json.dumps({**{key: value for key, value in report.items() if key != 'source_inputs'},\n                      'output_directory': str(output)}, sort_keys=True))\n    return 0 if strict else 1\n\n\nif __name__ == '__main__':\n    raise SystemExit(main())\n"
+        ]
+      ],
+      "current": {
+        "bytes": 8558,
+        "sha256": "e59fc741d72dcad1d370eb0cf900c754cde7c7a8f2e70ff27b516ca58dfadcc1"
+      },
+      "prior": {
+        "bytes": 3945,
+        "sha256": "00f0b376cdf99b9c4229ae6df1990ec4e75fb3db1e663b01a97e6464ff633fdc"
+      },
+      "whole_original_source_inverse_exact": true
+    },
     "authoring/current_service_helper_g3/SOURCE_INVERSE.json": {
       "changes": [
         [
@@ -828,8 +846,8 @@
     "sha256": "2fa4c4947d1a79658654f70ab512f09e00087f771c27df7d21dbf45f353fb82d"
   },
   "reviewed_inputs": {
-    "bytes": 130431,
-    "sha256": "9afd31be9a27887eeafff13811bd7a9186b29d3a6f0b87b21ca0809ec29102a3"
+    "bytes": 130757,
+    "sha256": "81f54709f5cef3a715f1f5edaf102999a857443b47da00922ff168578b249475"
   },
   "schema": "hepta.runtime.current-registry-source-successor.v2",
   "source_inputs": {
@@ -840,10 +858,10 @@
       "sha256": "2fa4c4947d1a79658654f70ab512f09e00087f771c27df7d21dbf45f353fb82d"
     },
     "authoring/current_registry_source_v2/INPUTS.json": {
-      "bytes": 130431,
-      "git_blob": "c190dee2e7e4c14a2e405372a6b228bbe8129cc8",
+      "bytes": 130757,
+      "git_blob": "df7316ae702e1dc49760902c385c20baa44cba44",
       "mode": 420,
-      "sha256": "9afd31be9a27887eeafff13811bd7a9186b29d3a6f0b87b21ca0809ec29102a3"
+      "sha256": "81f54709f5cef3a715f1f5edaf102999a857443b47da00922ff168578b249475"
     },
     "authoring/current_registry_source_v2/README.md": {
       "bytes": 17951,
@@ -852,10 +870,10 @@
       "sha256": "cb785b16d0ee46954328f36f7c80a56b36385a984f13840830d40981329ac24e"
     },
     "authoring/current_registry_source_v2/integrate_source.py": {
-      "bytes": 24261,
-      "git_blob": "a65b38e882ea029d1bb27bc4373f13638591d401",
+      "bytes": 24385,
+      "git_blob": "369b43049e8de66cadf6daec76e8039309a85425",
       "mode": 420,
-      "sha256": "3063f375b84dc51397d5471d6222c1703ca4b6d7d5bfb5f0b01208769ca5c26e"
+      "sha256": "861657850749d3611f23c20d61dfc62ea6c31fe158213a766d71e8cbe7712b84"
     },
     "authoring/current_registry_source_v2/retained/.github/scripts/hia_native_prepare.py": {
       "bytes": 112851,
@@ -868,6 +886,12 @@
       "git_blob": "b4575b588b96257205780e0dea80d36d23aeb93a",
       "mode": 420,
       "sha256": "ecaed667b124fdf014ba61a97eb8302a0f89ae262fda065ceaea8df05963e781"
+    },
+    "authoring/current_registry_source_v2/retained/authoring/current_component_custody/run_source_controls.py": {
+      "bytes": 3945,
+      "git_blob": "a37c2e72c105bb78da53b56ee06f7b49171c07e2",
+      "mode": 420,
+      "sha256": "00f0b376cdf99b9c4229ae6df1990ec4e75fb3db1e663b01a97e6464ff633fdc"
     },
     "authoring/current_registry_source_v2/retained/authoring/current_service_helper_g3/SOURCE_INVERSE.json": {
       "bytes": 79244,
