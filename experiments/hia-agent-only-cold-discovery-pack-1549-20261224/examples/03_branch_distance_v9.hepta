@@ -1,0 +1,13 @@
+hia-asm.v1 hepta.hia.program.v9 branch_distance
+exports(distance)
+fn distance(a:u32,b:u32) -> (u32) effects() entry(start)
+block start(a:u32,b:u32)
+  smaller:bool = compare.lt(a,b)
+  branch smaller left(a,b) right(a,b)
+block left(x:u32,y:u32)
+  difference_left:u32 = int.sub.wrap(y,x)
+  ret(difference_left)
+block right(i:u32,j:u32)
+  difference_right:u32 = int.sub.wrap(i,j)
+  ret(difference_right)
+end

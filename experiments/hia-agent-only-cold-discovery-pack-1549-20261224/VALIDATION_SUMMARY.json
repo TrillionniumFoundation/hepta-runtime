@@ -1,0 +1,226 @@
+{
+  "MCP_or_business_owner_called": false,
+  "MCP_schema_projection_live_exact": true,
+  "actual_compressed_report": {
+    "bytes": 12516,
+    "sha256": "abc32e2e98d9cbb71df2864e793d1025a9400f7912df089780b15b875d42b11f"
+  },
+  "actual_example_details": [
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 181,
+        "sha256": "29d2caf65695722a112e4e71d3f2ad9bcd653d4229894da1f4cf215b8f2a398e"
+      },
+      "core": {
+        "bytes": 435,
+        "sha256": "cd8afd688761507c22cb88d4742a501147c4972dcb518a810b931eb307fe924e"
+      },
+      "entry": "add",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/01_add_u32_v8.hepta",
+      "source": {
+        "bytes": 181,
+        "sha256": "29d2caf65695722a112e4e71d3f2ad9bcd653d4229894da1f4cf215b8f2a398e"
+      },
+      "source_map_nodes": 14,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 279,
+        "sha256": "82ff732ab2c5fb468454fb58dcdf09092c7ddd1286b75f4dbc9c587ca102702c"
+      },
+      "core": {
+        "bytes": 638,
+        "sha256": "55210823838b9fd58bbf2baece4fb9f0c42d8f1ee885a91b89d487e4891e2beb"
+      },
+      "entry": "affine",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/02_affine_u64_v8.hepta",
+      "source": {
+        "bytes": 320,
+        "sha256": "80514b3953207f8be3f2919a624d92c63ed5bdab6086dd87dd68ca5f0e383178"
+      },
+      "source_map_nodes": 21,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 404,
+        "sha256": "38cd81d051f10b02beb09dd418fd903e293e7252f714bb00081e717574ddc0df"
+      },
+      "core": {
+        "bytes": 1005,
+        "sha256": "512d177759d399b4116457ac453420e57df7a2554e7d873a6751bdf60da48e00"
+      },
+      "entry": "distance",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/03_branch_distance_v9.hepta",
+      "source": {
+        "bytes": 404,
+        "sha256": "38cd81d051f10b02beb09dd418fd903e293e7252f714bb00081e717574ddc0df"
+      },
+      "source_map_nodes": 38,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 407,
+        "sha256": "f5262ae9d00ef60ed2afa596eb37a24b268a26ea9c7e5c99c32b6449114ac481"
+      },
+      "core": {
+        "bytes": 944,
+        "sha256": "f48b1c76789b895a7dd8ac585a9c2b85b6a5736b21d940b6454f027ed2784926"
+      },
+      "entry": "transform",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/04_call_helper_v9.hepta",
+      "source": {
+        "bytes": 423,
+        "sha256": "8ad0237d033e2c65176cd83605510164668acac1f9a3e7e9a33012be3102c580"
+      },
+      "source_map_nodes": 32,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 201,
+        "sha256": "9c3a6488f0f3441210c7ad39606fc781f5a7b13c04fc576077ce393acd89df38"
+      },
+      "core": {
+        "bytes": 457,
+        "sha256": "b0ae2562bbfd2d29696e89b8f6e14bce1d729384d541a335b9aac97a544c6878"
+      },
+      "entry": "checked_add",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/05_checked_u8_v9.hepta",
+      "source": {
+        "bytes": 201,
+        "sha256": "9c3a6488f0f3441210c7ad39606fc781f5a7b13c04fc576077ce393acd89df38"
+      },
+      "source_map_nodes": 14,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "stock_canonical_core_equal": true
+    }
+  ],
+  "actual_expected_checked_traps": 23,
+  "actual_negative_parser_or_typed_vm_controls": [
+    {
+      "actual_refusal_type": "HIAAssemblyRejected",
+      "case": "noncanonical_const",
+      "reason": "E_HIA_ASSEMBLY: line 6: attributes require bounded strict JSON",
+      "source": {
+        "bytes": 424,
+        "sha256": "72b0a361b5779444943005b979d044bcf71a57b73cd06d42484b0d72e896cd96"
+      }
+    },
+    {
+      "actual_refusal_type": "HIAAssemblyRejected",
+      "case": "missing_effects",
+      "reason": "E_HIA_ASSEMBLY: line 4: expected explicit function header",
+      "source": {
+        "bytes": 413,
+        "sha256": "fbd386e8233a8fafa6f45c1841be9843a9526e635cde95e1d25ee0622d319cce"
+      }
+    },
+    {
+      "actual_refusal_type": "HIAAssemblyRejected",
+      "case": "unknown_callee",
+      "reason": "E_HIA_CALL: unknown callee",
+      "source": {
+        "bytes": 423,
+        "sha256": "7ee445ef8ddf0bd277d07ba48e939999f2b309abd225dbd90a65f6f354573a93"
+      }
+    },
+    {
+      "actual_refusal_type": "HIAAssemblyRejected",
+      "case": "bare_terminal_cr",
+      "reason": "E_HIA_ASSEMBLY: line 15: carriage return must be part of CRLF",
+      "source": {
+        "bytes": 423,
+        "sha256": "3eb58e1b23858bf47351356daffa2da5fc7604470752124927bf59ad4da3e0ed"
+      }
+    },
+    {
+      "actual_refusal_type": "HIAAssemblyRejected",
+      "case": "unknown_opcode",
+      "reason": "E_HIA_OPCODE: unsupported opcode compare.unsupported",
+      "source": {
+        "bytes": 413,
+        "sha256": "0ead4d6928b064a52ce5e40b6d2d4e79fab3d329495931fa4db79d8de9d29e81"
+      }
+    },
+    {
+      "actual_refusal_type": "HIAAssemblyRejected",
+      "case": "wrong_branch_arity",
+      "reason": "E_HIA_CFG: edge arity differs from block parameters",
+      "source": {
+        "bytes": 402,
+        "sha256": "4ab43ef4232ab316d4c5378039d06ef42da945a96911bab547279e53eb194a4a"
+      }
+    },
+    {
+      "actual_refusal_type": "HIAAssemblyRejected",
+      "case": "missing_trap_effect",
+      "reason": "E_HIA_EFFECT: missing effects ['trap']",
+      "source": {
+        "bytes": 197,
+        "sha256": "f7d7c7af4a06a393125edeae0a77efbad0dd0e41aaf760f3241ab3b10224f9c7"
+      }
+    },
+    {
+      "actual_refusal_type": "HIAProgramRejected",
+      "arguments": [
+        true,
+        1
+      ],
+      "case": "wrong_machine_type",
+      "reason": "E_HIA_INPUT: entry arguments are not exactly typed machine values"
+    },
+    {
+      "actual_refusal_type": "HIAProgramRejected",
+      "arguments": [
+        -1,
+        0
+      ],
+      "case": "unsigned_underflow",
+      "reason": "E_HIA_INPUT: entry arguments are not exactly typed machine values"
+    },
+    {
+      "actual_refusal_type": "HIAProgramRejected",
+      "arguments": [
+        1
+      ],
+      "case": "wrong_arity",
+      "reason": "E_HIA_INPUT: unknown entry/wrong argument count"
+    }
+  ],
+  "actual_portable_fixture_hosted_schema_checks": 19,
+  "actual_public_catalog_12_HIA_match": true,
+  "actual_pure_vm_calls": 320,
+  "actual_raw_report": {
+    "bytes": 499406,
+    "sha256": "a98446a66dd3560ba2670323b3fbb7a12639754241578b2d547f4a0504a2c219"
+  },
+  "actual_returned_scalar_cases": 297,
+  "current_catalog_same_as_664": true,
+  "exact_core": "50fa70272c8f5528172b644b21d3d5630890e451",
+  "exact_core_tree": "7525e5bbc2edd81efe5c127950244954aa06df04",
+  "exact_runtime_evidence": "1874f5f2991ada82b18bb0f233ab8bdf410d4664",
+  "exact_runtime_source": "4544be62643af7116c2a59a588f685dd0dfafa7e",
+  "native_machine_code_generated": false,
+  "native_target_executed": false,
+  "production_activated": false,
+  "registry_live_exact": true,
+  "schema": "hepta.audit.agent-only-discovery-pack-stock-source-validation.v1",
+  "status": "ACTUAL_CURRENT_OFFICIAL_REGISTRY_AND_STOCK_SOURCE_VM_PASS"
+}

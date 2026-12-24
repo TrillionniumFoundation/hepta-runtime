@@ -1,0 +1,2220 @@
+{
+  "actual_native_target_or_service_qualified": false,
+  "authority": {
+    "core_admission": "hepta.hia_program.verify_program",
+    "opcode_rules": "hepta.hia_opcodes.OPCODES",
+    "proof_acceptance": "the explicitly selected checker and its exact subject",
+    "registry_grants_admission": false,
+    "registry_grants_execution": false,
+    "schema_implies_backend_or_proof_support": false,
+    "target_admission": "the selected build profile's own checks"
+  },
+  "build_profiles": {
+    "aarch64-direct": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "backend": "aarch64-direct",
+      "backend_refinement_proved": false,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v1",
+        "hepta.hia.program.v2",
+        "hepta.hia.program.v3",
+        "hepta.hia.program.v4",
+        "hepta.hia.program.v5",
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "format": "ELF64",
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "bit.and",
+        "bit.not",
+        "bit.or",
+        "bit.xor",
+        "bool.and",
+        "bool.not",
+        "bool.or",
+        "borrow.mut",
+        "borrow.read",
+        "buffer.copy",
+        "buffer.copy_range",
+        "buffer.fill",
+        "buffer.fill_range",
+        "buffer.len",
+        "buffer.load",
+        "buffer.load.u64.be",
+        "buffer.load.u64.le",
+        "buffer.move_within",
+        "buffer.new",
+        "buffer.store",
+        "buffer.store.u64.be",
+        "buffer.store.u64.le",
+        "buffer.swap",
+        "buffer.try_new",
+        "call",
+        "chain.empty",
+        "chain.head_mut",
+        "chain.head_read",
+        "chain.is_empty",
+        "chain.pop",
+        "chain.try_push",
+        "compare.eq",
+        "compare.ge",
+        "compare.gt",
+        "compare.le",
+        "compare.lt",
+        "compare.ne",
+        "const",
+        "int.add.checked",
+        "int.add.wrap",
+        "int.cast",
+        "int.div.checked",
+        "int.mul.checked",
+        "int.mul.wrap",
+        "int.neg.checked",
+        "int.rem.checked",
+        "int.shl.checked",
+        "int.shr.checked",
+        "int.sub.checked",
+        "int.sub.wrap",
+        "loan.end",
+        "owner.drop",
+        "owner.move",
+        "select"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.direct-linux-aarch64-main-reference.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "self_hosted_compiler": false,
+      "target": "aarch64-unknown-linux-gnu",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "android-arm64-scalar-module-object-hosted": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "backend": "android-arm64-scalar-module-object-hosted",
+      "backend_refinement_proved": false,
+      "bionic_jni_or_app_delivery_qualified": false,
+      "blocks": 1,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "effects": [],
+      "exact_all_public_exports": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "external_linker_used": false,
+      "format": "ELF64",
+      "functions": 8,
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "limits_per_function": true,
+      "llvm_codegen_used": false,
+      "max_operations": 64,
+      "max_parameters": 6,
+      "mcp_producer_available": false,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "const",
+        "int.add.wrap",
+        "int.cast",
+        "int.mul.wrap",
+        "int.sub.wrap"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.android-arm64-scalar-module-object-hosted.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "results": 1,
+      "scalar_types": [
+        "u32",
+        "u64",
+        "u8",
+        "usize"
+      ],
+      "self_hosted_compiler": false,
+      "target": "aarch64-linux-android",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "android-arm64-scalar-object-hosted": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "backend": "android-arm64-scalar-object-hosted",
+      "backend_refinement_proved": false,
+      "blocks": 1,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "effects": [],
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "format": "ELF64",
+      "functions": 1,
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "max_operations": 64,
+      "max_parameters": 6,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "const",
+        "int.add.wrap",
+        "int.mul.wrap",
+        "int.sub.wrap"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.android-arm64-scalar-object-hosted.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "results": 1,
+      "scalar_types": [
+        "u32",
+        "u64",
+        "u8"
+      ],
+      "self_hosted_compiler": false,
+      "target": "aarch64-linux-android",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "complete-pipeline-source-object": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "backend": "complete-pipeline-source-object",
+      "backend_refinement_proved": false,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "format": "ELF64",
+      "hosted_admission_and_publication": true,
+      "input_scope": "primitive Core v8; closed workspace; preserved private functions",
+      "isa": "x86-64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "mcp_producer_available": false,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "producer": "hia-native-complete-pipeline",
+      "profile": "hepta.hia.core.complete-pipeline-source-object.v1",
+      "required_api_options": [
+        "manifest",
+        "manifest_sha256"
+      ],
+      "required_cli_options": [
+        "--selfhost-manifest",
+        "--selfhost-manifest-sha256"
+      ],
+      "self_hosted_compiler": true,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "macos-arm64-scalar-module-object-hosted": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "backend": "macos-arm64-scalar-module-object-hosted",
+      "backend_refinement_proved": false,
+      "bionic_jni_or_app_delivery_qualified": false,
+      "blocks": 1,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "effects": [],
+      "exact_all_public_exports": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "external_linker_used": false,
+      "format": "MACHO64",
+      "functions": 8,
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "limits_per_function": true,
+      "llvm_codegen_used": false,
+      "max_operations": 64,
+      "max_parameters": 6,
+      "mcp_producer_available": false,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "const",
+        "int.add.wrap",
+        "int.cast",
+        "int.mul.wrap",
+        "int.sub.wrap"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "results": 1,
+      "scalar_types": [
+        "u32",
+        "u64",
+        "u8",
+        "usize"
+      ],
+      "self_hosted_compiler": false,
+      "target": "arm64-apple-macos13",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "macos-arm64-scalar-object-hosted": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "backend": "macos-arm64-scalar-object-hosted",
+      "backend_refinement_proved": false,
+      "blocks": 1,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v8"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "effects": [],
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "format": "MACHO64",
+      "functions": 1,
+      "hosted_admission_and_publication": true,
+      "isa": "AArch64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "max_operations": 64,
+      "max_parameters": 6,
+      "native_execution_qualified": false,
+      "native_helper_selection": "rejected",
+      "opcodes": [
+        "const",
+        "int.add.wrap",
+        "int.mul.wrap",
+        "int.sub.wrap"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "results": 1,
+      "scalar_types": [
+        "u32",
+        "u64",
+        "u8"
+      ],
+      "self_hosted_compiler": false,
+      "target": "arm64-apple-macos13",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "native": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "backend": "native",
+      "backend_refinement_proved": false,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v1",
+        "hepta.hia.program.v2",
+        "hepta.hia.program.v3",
+        "hepta.hia.program.v4",
+        "hepta.hia.program.v5",
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_kind": "object",
+      "default_selected": true,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [
+        "shared"
+      ],
+      "format": "ELF64",
+      "hosted_admission_and_publication": true,
+      "isa": "x86-64",
+      "kinds": [
+        "object",
+        "shared"
+      ],
+      "llvm_codegen_used": false,
+      "native_execution_qualified": false,
+      "native_helper_selection": "explicit existing operator selection",
+      "opcodes": [
+        "bit.and",
+        "bit.not",
+        "bit.or",
+        "bit.xor",
+        "bool.and",
+        "bool.not",
+        "bool.or",
+        "borrow.mut",
+        "borrow.read",
+        "buffer.copy",
+        "buffer.copy_range",
+        "buffer.fill",
+        "buffer.fill_range",
+        "buffer.len",
+        "buffer.load",
+        "buffer.load.u64.be",
+        "buffer.load.u64.le",
+        "buffer.move_within",
+        "buffer.new",
+        "buffer.store",
+        "buffer.store.u64.be",
+        "buffer.store.u64.le",
+        "buffer.swap",
+        "buffer.try_new",
+        "call",
+        "chain.empty",
+        "chain.head_mut",
+        "chain.head_read",
+        "chain.is_empty",
+        "chain.pop",
+        "chain.try_push",
+        "compare.eq",
+        "compare.ge",
+        "compare.gt",
+        "compare.le",
+        "compare.lt",
+        "compare.ne",
+        "const",
+        "int.add.checked",
+        "int.add.wrap",
+        "int.cast",
+        "int.div.checked",
+        "int.mul.checked",
+        "int.mul.wrap",
+        "int.neg.checked",
+        "int.rem.checked",
+        "int.shl.checked",
+        "int.shr.checked",
+        "int.sub.checked",
+        "int.sub.wrap",
+        "loan.end",
+        "owner.drop",
+        "owner.move",
+        "select"
+      ],
+      "producer": "hosted-python",
+      "profile": "hepta.hia.program.direct-linux-x86_64.v1",
+      "required_api_options": [],
+      "required_cli_options": [],
+      "self_hosted_compiler": false,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    },
+    "selfhost": {
+      "assembly_core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "backend": "selfhost",
+      "backend_refinement_proved": false,
+      "cli_kinds": [
+        "object"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_kind": "object",
+      "default_selected": false,
+      "direct_machine_code": true,
+      "external_assembler_used": false,
+      "external_linker_kinds": [],
+      "format": "ELF64",
+      "hosted_admission_and_publication": true,
+      "input_scope": "bounded primitive Core v8/v9 with scalar exports",
+      "isa": "x86-64",
+      "kinds": [
+        "object"
+      ],
+      "llvm_codegen_used": false,
+      "native_execution_qualified": false,
+      "producer": "hia-native",
+      "profile": "hepta.hia.program.selfhost-elf-linux-x86_64.v1",
+      "required_api_options": [
+        "manifest",
+        "manifest_sha256"
+      ],
+      "required_cli_options": [
+        "--selfhost-manifest",
+        "--selfhost-manifest-sha256"
+      ],
+      "self_hosted_compiler": true,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_language_self_hosted": false,
+      "whole_native_delivery_qualified": false
+    }
+  },
+  "catalog": {
+    "bytes": 679909,
+    "sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171"
+  },
+  "core_commit": "50fa70272c8f5528172b644b21d3d5630890e451",
+  "core_tree": "7525e5bbc2edd81efe5c127950244954aa06df04",
+  "core_versions": {
+    "canonical": "hepta.hia.program.v6",
+    "composite_versions": [
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.borrow",
+          "record.get",
+          "record.make",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v6",
+        "profile": "nominal-products-enums-cooperative-tasks-over-closed-ssa-v6",
+        "schema": "hepta.hia.composite.v1"
+      },
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.borrow",
+          "record.get",
+          "record.make",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v7",
+        "profile": "nominal-products-enums-cooperative-tasks-over-closed-ssa-v7",
+        "schema": "hepta.hia.composite.v2"
+      },
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.abandon",
+          "record.begin",
+          "record.borrow",
+          "record.finish",
+          "record.get",
+          "record.insert",
+          "record.make",
+          "record.take",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v7",
+        "profile": "nominal-partial-records-enums-cooperative-tasks-over-closed-ssa-v7",
+        "schema": "hepta.hia.composite.v3"
+      },
+      {
+        "nominal_operations": [
+          "enum.make",
+          "enum.tag",
+          "record.abandon",
+          "record.begin",
+          "record.borrow",
+          "record.finish",
+          "record.get",
+          "record.insert",
+          "record.make",
+          "record.take",
+          "record.unpack",
+          "task.cancel",
+          "task.close",
+          "task.create",
+          "task.join",
+          "task.poll",
+          "task.start",
+          "task.state"
+        ],
+        "normalizes_to": "hepta.hia.program.v8",
+        "profile": "nominal-partial-records-parameter-field-loan-returns-over-closed-ssa-v8",
+        "schema": "hepta.hia.composite.v4"
+      }
+    ],
+    "latest": "hepta.hia.program.v9",
+    "primitive": [
+      {
+        "features": [],
+        "profile": "closed-ssa-integer-byte-resources-64-v1",
+        "schema": "hepta.hia.program.v1"
+      },
+      {
+        "features": [
+          "bulk_memory"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-bulk-64-v2",
+        "schema": "hepta.hia.program.v2"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "inplace_memory"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-overlap-64-v3",
+        "schema": "hepta.hia.program.v3"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-swap-64-v4",
+        "schema": "hepta.hia.program.v4"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-offset-copy-64-v5",
+        "schema": "hepta.hia.program.v5"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy",
+          "range_fill"
+        ],
+        "profile": "closed-ssa-integer-byte-resources-range-fill-64-v6",
+        "schema": "hepta.hia.program.v6"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy",
+          "range_fill",
+          "recursive_chain"
+        ],
+        "profile": "closed-ssa-integer-recursive-buffer-chain-64-v7",
+        "schema": "hepta.hia.program.v7"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "inplace_memory",
+          "offset_copy",
+          "parameter_loan_returns",
+          "range_fill",
+          "recursive_chain"
+        ],
+        "profile": "closed-ssa-parameter-loan-returns-64-v8",
+        "schema": "hepta.hia.program.v8"
+      },
+      {
+        "features": [
+          "bulk_memory",
+          "byte_swap",
+          "fixed_width_byte_memory",
+          "inplace_memory",
+          "offset_copy",
+          "parameter_loan_returns",
+          "range_fill",
+          "recursive_chain"
+        ],
+        "profile": "closed-ssa-fixed-width-byte-memory-64-v9",
+        "schema": "hepta.hia.program.v9"
+      }
+    ],
+    "schemas_are_not_safety_receipts": true
+  },
+  "frontend": {
+    "assembly": {
+      "api": "hepta.hia_agent_assembly.assemble_program_with_map",
+      "canonical_output_format": "hia-asm.v1",
+      "core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "native_compiler_text_contract": "canonical hia-asm.v1 after public frontend admission",
+      "parser_owner": "hosted-python",
+      "source_formats": [
+        "hia-asm.v1",
+        "hia-asm.v2"
+      ]
+    },
+    "native_assembly_core": {
+      "all_input_refinement_proved": false,
+      "core_output_byte_limit": 8388608,
+      "core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_selected": false,
+      "host_position_presentation": true,
+      "host_target": "x86_64-unknown-linux-gnu",
+      "normalization_provenance_schema": "hepta.hia.assembly-normalization-provenance.v1",
+      "position_record_bytes": 128,
+      "position_record_schema": "hepta.hia.assembly-position-record.v2",
+      "position_workspace_bytes": "65536 + 128 * (source_bytes + 1)",
+      "schema": "hepta.hia.assembly-core-profile.v1",
+      "selection": "operator-pinned native helper bundle",
+      "selector": "HEPTA_HIA_ASSEMBLY_CORE_MANIFEST",
+      "semantic_authority": "existing independent whole-program Core verifier",
+      "source": "examples/hia_bootstrap/assembly_core_frontend.hepta",
+      "source_byte_limit": 1048576,
+      "source_formats": [
+        "hia-asm.v1",
+        "hia-asm.v2"
+      ],
+      "source_positions_owner": "hia-native",
+      "source_text": {
+        "attribute_json_uses_separate_lexing": true,
+        "encoding": "UTF-8",
+        "line_edge_whitespace": "ASCII space/tab",
+        "physical_lines": "LF or CRLF; unterminated final line without CR",
+        "token_whitespace": "Unicode whitespace at grammar-defined separators"
+      },
+      "syntax_limits": {
+        "attribute_depth": 16,
+        "attribute_nodes": 2048,
+        "blocks": 4096,
+        "functions": 256,
+        "line_bytes": 16384,
+        "lines": 16384,
+        "list_items": 256,
+        "operations": 16384,
+        "source_bytes": 1048576
+      },
+      "syntax_owner": "hia-native",
+      "whole_worker_self_hosted": false,
+      "workspace_bytes": 65536
+    },
+    "native_assembly_renderer": {
+      "all_input_refinement_proved": false,
+      "assembly_output_byte_limit": 1048576,
+      "core_input_byte_limit": 8388608,
+      "core_schemas": [
+        "hepta.hia.program.v6",
+        "hepta.hia.program.v7",
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_selected": false,
+      "host_target": "x86_64-unknown-linux-gnu",
+      "machine_output_abi_granted": false,
+      "output_format": "hia-asm.v1",
+      "renderer_owner": "hia-native",
+      "schema": "hepta.hia.assembly-renderer-profile.v1",
+      "selection": "operator-pinned native helper bundle",
+      "selector": "HEPTA_HIA_ASSEMBLY_RENDERER_MANIFEST",
+      "semantic_authority": "independent whole-program Core admission and exact round trip",
+      "source": "examples/hia_bootstrap/assembly_renderer.hepta",
+      "whole_worker_self_hosted": false
+    },
+    "native_stdio": {
+      "build_api": "tools.build_hia_agent_stdio.build",
+      "commands": [
+        "assemble",
+        "check-assembly"
+      ],
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_mcp_selected": false,
+      "expanded_bytes_max": 1048576,
+      "frame_magic": "HIAAGNT2",
+      "host": "linux-x86_64",
+      "image_count": 4,
+      "installed_worker_handler": false,
+      "lowering": "explicit v2 conveniences to v1; no inferred semantics",
+      "parser_owner": "hia-native-separate-image",
+      "profile": "hepta.hia.assembly-v2-native.v1",
+      "runtime_python_required": false,
+      "selection": "explicit source build with completed matching cold receipt",
+      "semantic_admission": "mandatory bounded primitive v8/v9 native compiler",
+      "semantic_compiler_limits": {
+        "blocks_per_function": 256,
+        "blocks_total": 1536,
+        "functions": 128,
+        "instructions": 8192,
+        "parameters_or_arguments": 16
+      },
+      "semantic_compiler_support_contract": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+      "source": "examples/hia_bootstrap/assembly_v2_frontend.hepta",
+      "source_bytes_max": 1048576,
+      "source_formats": [
+        "hia-asm.v1",
+        "hia-asm.v2"
+      ],
+      "source_tree_build_required": true,
+      "v1_downstream_whitespace": "ASCII space and LF; shared assembly adjacency rules",
+      "v1_passthrough_grants_admission": false,
+      "v1_path": "unchanged bytes to existing native compiler",
+      "v2_line_bytes_max": 16384,
+      "v2_lines_max": 16384,
+      "v2_terminal_cr_at_eof_accepted": false,
+      "v2_text": "valid UTF-8; no BOM or unsupported controls",
+      "v2_whitespace": "ASCII space/tab and LF/CRLF",
+      "whole_native_delivery_qualified": false
+    }
+  },
+  "grammar": {
+    "accepted_headers": [
+      "hia-asm.v1",
+      "hia-asm.v2"
+    ],
+    "canonical_header": "hia-asm.v1",
+    "convenience_lowering": "deterministic syntax expansion to the same explicit Core",
+    "core_schemas": [
+      "hepta.hia.program.v6",
+      "hepta.hia.program.v7",
+      "hepta.hia.program.v8",
+      "hepta.hia.program.v9"
+    ],
+    "effects": "explicit function declaration and checked call propagation",
+    "integer_overflow": "explicit opcode or cast mode",
+    "normalization_provenance_api": "hepta.hia_agent_assembly.canonicalize_assembly(include_provenance=True)",
+    "normalization_provenance_schema": "hepta.hia.assembly-normalization-provenance.v1",
+    "ownership_and_release": "explicit operations",
+    "parameter_types": "explicit",
+    "return_loans": "explicit formal-name/null origins in v8/v9",
+    "selfhost_compiler_text_input": "canonical hia-asm.v1 after public frontend admission",
+    "semantic_context_inference": false,
+    "source_map_api": "hepta.hia_agent_assembly.assemble_program_with_map",
+    "source_text": {
+      "attribute_json_uses_separate_lexing": true,
+      "encoding": "UTF-8",
+      "line_edge_whitespace": "ASCII space/tab",
+      "physical_lines": "LF or CRLF; unterminated final line without CR",
+      "token_whitespace": "Unicode whitespace at grammar-defined separators",
+      "unsupported_control_pattern": "[\\x00-\\x08\\x0b\\x0c\\x0e-\\x1f\\ufeff]"
+    },
+    "syntax_limits": {
+      "attribute_depth": 16,
+      "attribute_nodes": 2048,
+      "blocks": 4096,
+      "functions": 256,
+      "line_bytes": 16384,
+      "lines": 16384,
+      "list_items": 256,
+      "operations": 16384,
+      "source_bytes": 1048576
+    },
+    "v1_grammar_preserved": true,
+    "v2_conveniences": [
+      "hash comments outside strings",
+      "entry block (*)",
+      "typed const literal",
+      "typed call callee(arguments)"
+    ]
+  },
+  "instruction_subset_from_exact_registry": {
+    "call": {
+      "attributes": [
+        "function"
+      ],
+      "effects": [],
+      "guards": [
+        "callee_interface"
+      ],
+      "name": "call",
+      "operands": null,
+      "resource_transition": "call",
+      "results": null,
+      "semantic_rule": "checked_callee_and_parameter_loan_contract",
+      "since": 1,
+      "traps": []
+    },
+    "compare.lt": {
+      "attributes": [],
+      "effects": [],
+      "guards": [],
+      "name": "compare.lt",
+      "operands": [
+        "integer",
+        "=0"
+      ],
+      "resource_transition": "none",
+      "results": [
+        "bool"
+      ],
+      "semantic_rule": "compare_lt",
+      "since": 1,
+      "traps": []
+    },
+    "const": {
+      "attributes": [
+        "value"
+      ],
+      "effects": [],
+      "guards": [],
+      "name": "const",
+      "operands": [],
+      "resource_transition": "none",
+      "results": [
+        "declared:scalar"
+      ],
+      "semantic_rule": "exact_scalar_literal",
+      "since": 1,
+      "traps": []
+    },
+    "int.add.checked": {
+      "attributes": [],
+      "effects": [
+        "trap"
+      ],
+      "guards": [],
+      "name": "int.add.checked",
+      "operands": [
+        "integer",
+        "=0"
+      ],
+      "resource_transition": "none",
+      "results": [
+        "=0"
+      ],
+      "semantic_rule": "integer_add_checked",
+      "since": 1,
+      "traps": [
+        "overflow"
+      ]
+    },
+    "int.add.wrap": {
+      "attributes": [],
+      "effects": [],
+      "guards": [],
+      "name": "int.add.wrap",
+      "operands": [
+        "integer",
+        "=0"
+      ],
+      "resource_transition": "none",
+      "results": [
+        "=0"
+      ],
+      "semantic_rule": "integer_add_wrap",
+      "since": 1,
+      "traps": []
+    },
+    "int.mul.wrap": {
+      "attributes": [],
+      "effects": [],
+      "guards": [],
+      "name": "int.mul.wrap",
+      "operands": [
+        "integer",
+        "=0"
+      ],
+      "resource_transition": "none",
+      "results": [
+        "=0"
+      ],
+      "semantic_rule": "integer_mul_wrap",
+      "since": 1,
+      "traps": []
+    },
+    "int.sub.wrap": {
+      "attributes": [],
+      "effects": [],
+      "guards": [],
+      "name": "int.sub.wrap",
+      "operands": [
+        "integer",
+        "=0"
+      ],
+      "resource_transition": "none",
+      "results": [
+        "=0"
+      ],
+      "semantic_rule": "integer_sub_wrap",
+      "since": 1,
+      "traps": []
+    }
+  },
+  "machine_plans": {
+    "arm_register_plans_supported": false,
+    "core_changes_implied": false,
+    "schemas": [
+      "hepta.hia.agent.block-layout.v1",
+      "hepta.hia.agent.machine-plan.v2",
+      "hepta.hia.agent.machine-plan.v3",
+      "hepta.hia.agent.machine-plan.v4",
+      "hepta.hia.agent.machine-plan.v5"
+    ],
+    "selector": "explicit machine_plan build option",
+    "separate_from_portable_core": true,
+    "target": "x86_64-unknown-linux-gnu"
+  },
+  "machine_proof_profiles": [
+    {
+      "artifact_profile": "hia.safe-core.unsigned-straight-line-acyclic-calls.supplied-elf.x86_64.v1",
+      "assumptions": [
+        "The caller obeys SysV AMD64, provides a live nonwrapping stack with 16 KiB available below RSP, and uses a conforming return address.",
+        "For ABI-admitted nonempty borrowed ranges the caller supplies a live initialized allocation disjoint from the active stack; mutable ranges are exclusive for the synchronous call.",
+        "The loader maps the inspected file bytes with the checked permissions and resolves the immediately bound abort slot to a nonreturning libc abort; hostile interposition is outside the contract.",
+        "The independent Python Core/x86/ELF models, canonical Core verifier and the identified Z3 implementation are trusted; their refinement to the complete hardware ISA is not kernel-proved.",
+        "Native traps are observed as nonreturning abort, with preceding caller-memory effects retained; distinct HIA trap codes are not promised by the existing native ABI.",
+        "No concurrency, signals, hardware faults, stack exhaustion, timing, side-channel or arbitrary native-caller safety claim is made."
+      ],
+      "available_via_hia_verify": false,
+      "available_via_python_api": true,
+      "available_via_source_tree_cli": true,
+      "checker": {
+        "name": "hepta.hia_safe_core.validate_safe_core_artifact",
+        "producer_reemission_used": false,
+        "required_solver": {
+          "name": "Z3",
+          "version": "4.15.4"
+        },
+        "source_identity": {
+          "elf_shared_abi.py": "f9afbaa95a3aa5a9163546da42b601d3ac98648d8da68e6122008e381177ed02",
+          "hia_arm64_encoding_native.py": "bad86486c93a93fc5b6840a1bb289abec74b3ea04adf52fee8da0b3e329d1ec3",
+          "hia_arm64_object_container_native.py": "3a9e63c7e008ee151f445a33f94bbbe2c5361b0da7196e3007545121b8dc46ee",
+          "hia_arm64_scalar_lowering_native.py": "32e335c6bff858d68398ca0a6d3a3ad5eaff9617dba6809012ab96a380b75689",
+          "hia_arm64_scalar_packet_native.py": "bf90ddd16fbc5d6b8d14583123b0ca5d13f5a9a1858b3a59296c6007b9325a42",
+          "hia_capability_flow.py": "305b5f747761f72c57dd5ff726ef6ef1350242cbdd5524931b7548eb5d7a5587",
+          "hia_capability_renaming_native.py": "ada73917685e0076a65e0015d21508677f529bdbac1a0e2375ef110ef70a51cb",
+          "hia_composite_constructor_errors.py": "d19bd1da6a08a4e78994fb97005061279569c2bb865486f8707927b281a583db",
+          "hia_composite_constructor_native.py": "30dfbd3d89466b102512e8d9ef547eddb5982dff3f8a1da6f0b2f56b26db889d",
+          "hia_composite_function_tokens.py": "d60f6e87242d85adbf752d7a3fdebc84bfb3949b0c0d11fb338ddfae679b6906",
+          "hia_composite_functions_errors.py": "64324171706dc1f8646b124653327bd2d84b6d1ba5f110e7f4d356993a05f604",
+          "hia_composite_functions_native.py": "5937cfc67acb33e74775bb5bb96ed4d735cc282a0dbd8afdcb178fdd83de8d1d",
+          "hia_composite_origin.py": "2388b658025d4ccfc626825e05ddecc9230968b53920db4ea2527596a0df0554",
+          "hia_composite_outer_native.py": "acd0e3907035abf0df884746a06c0998a361182a54edc100de2f743b55f0fe37",
+          "hia_composite_types_native.py": "18a7ad425674355559db78186a7bf4d993e0aff6a6e3fc45e4988ee4847905fb",
+          "hia_core_admission_native.py": "1278a3a506fde3a14a0253817367dd70812989d4facd4be909985d4721b9fc02",
+          "hia_core_admission_sources.py": "493ba6a0d65cbb50b62831af7437eeeecbde18bb3c9824d401b283da9e550490",
+          "hia_core_diagnostic_protocol.py": "fbd59070cf7fe5742e2833067641b8e1fff4e3467cca6635af270c590dd393c9",
+          "hia_core_json_decode_positions_native.py": "cf4078859a4ce0c91179a67078015f7cc4885af0ed500080555449600512e7fc",
+          "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
+          "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
+          "hia_core_json_source_map.py": "e3b15173683f393c92b7a9ee836acfb0153ed470e657927f685bd568649384ce",
+          "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+          "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
+          "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
+          "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
+          "hia_json_canonical_native.py": "002480a3af657bc6d28668d742a2f94425686db294b724ccbd9fe283b503357d",
+          "hia_json_decode.py": "0f122e34ed779ed7eb1e2ed43e3cba18c0e6ff342c47a2d7c83cab5e8aec2e7e",
+          "hia_json_decode_native.py": "5ed167e86808547e48e0d4cf75b97d678e421dda7f388adb2bdf82b7e7e4dbca",
+          "hia_json_preflight.py": "636369873df4314eabc4247904a915f6d8e30e4d3a4b95c5f39957e0afbc7b77",
+          "hia_json_preflight_native.py": "1e7815a10f6e9318240def68b03a53fc01a43ceea410d840b369073475f462e0",
+          "hia_json_source_positions.py": "8f2b15846da6a81efa3d5a4d4eeec4668f5702c82f2f0933b037d4aef377f767",
+          "hia_json_source_positions_native.py": "9fcd1f6e68cf14b4c6ea25ec06292807d7663f6a35958cce2d73ef74cc6e767d",
+          "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
+          "hia_module_core_json_intake.py": "448b593687842d27fcf3c2449ba097f2e9e1b5648b95616c63b022c262f595fd",
+          "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
+          "hia_native_helpers.py": "6c5d106eddac5a703b8e1ad68e93449c564a964767902d58b22c19233e9eba15",
+          "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
+          "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
+          "hia_program.py": "67c71705496427272407f63549798963b74ac8d32ec2251e04f146859aa34ddd",
+          "hia_program_composite.py": "937e76e8c77622120cb0851a1535198e04e28eb91dbb9d53a0650dc073d50a8c",
+          "hia_program_shape_native.py": "65931e7865e007a0785be2cfaf009a75f046f794482d14f77b19f017bea77feb",
+          "hia_safe_core.py": "fbe0eaafdbfb7a7e17d0460105d8db07f55dbeb7d594a320dcb6b824f9e51b78",
+          "hia_safe_core_elf.py": "f3388eb091a0d8bc15caac3eed450d4aa57dc787c04dae6d0119662124b5f257",
+          "hia_safe_core_leaf_elf.py": "57e177e703756efbe72d02f197c74625d28ac50347e04e29b90a5a59226ea657",
+          "hia_safe_core_partitions.py": "402e96f818070b4851875636a0c2282047e333bfea474c00051ad7ecb9e12f8a",
+          "hia_safe_core_selfhost_elf.py": "77ee378ef0ae40c5e92c9dea59692625683eb34be9e40f23894069262822c0a9",
+          "hia_safe_core_source_calls_elf.py": "fb175d5cdcdbd7c212a3cc7e84543fa8d77887a12093ad22953871eeb25820b5",
+          "hia_safe_core_static_elf.py": "d02a5bb5f7e33b44701b972c13ebfd4711bd8757cefcd64c744e8f069b1c225f",
+          "hia_safe_core_x64.py": "dc28de7fed8e351147e6d976f93faebb14ac105b585b81ee96094a907a0058d9",
+          "hia_scalar_helper_module_frontend_native.py": "3693d597006e122c011aaf7d038b8b7be7255a771dcdd784a8a2102edd2e17f4",
+          "hia_scalar_module_object_native.py": "f99dda3a5b4c0a9f62f5e8ff6a4db254a97a844f6b855c89afcad1a7e395d39a",
+          "hia_schema.py": "5fcd97ac08de8ab618f047a47388e15c543c0ec7ac109cb9666eedae670e067d",
+          "hia_sha256_native.py": "0f7fd574dfcc886e559c594eccb8f2aec163154a3c61080aabe9a93332a02013",
+          "hia_sha256_stream_native.py": "95557ec0f9fb9d027290213d9b7e269a4feef7c2f5c8e90348e83db5b060b2ab",
+          "hia_source_map.py": "2b44c4a124289d7bc8f6bf1c6107b4515680a8361a4f11c5dfdd06f3f4997ddd",
+          "hia_task_helpers_native.py": "9dc0223190e45f08f93eb01c914eed3e73d2c4d2fb2a79f4efde1b19b72f9da7",
+          "hia_worker_artifact_bundle.py": "614108bb085405e266d2df3dbd097b1f92101c48b3966dc1053f383bf4131440",
+          "hia_worker_bundle.py": "a32cee8164ac6b3cd9062fa6e637a37dcb3a34e11b0047015c3d6af3098384dc",
+          "hia_worker_scheduling_bundle.py": "112e10ed38deb987743103e5e6d2807df6a4db6b84009b0406fe9cd97890db3c",
+          "object_structure.py": "4fb0b3d962e4b7f6ba508257bf605f4403d402e4f3d7e05cffa084b91651f5a8"
+        }
+      },
+      "excluded": [
+        "source branches",
+        "loops",
+        "recursive calls",
+        "multiple results",
+        "borrowed or owned memory",
+        "signed integers",
+        "floating point",
+        "SIMD",
+        "concurrency"
+      ],
+      "execution_authority_granted": false,
+      "limits": {
+        "abi_argument_words": 6,
+        "blocks": 4,
+        "borrowed_ranges": 0,
+        "core_paths": 1024,
+        "expanded_calls": 128,
+        "expanded_operations": 256,
+        "foreign_extent": 1048576,
+        "functions": 4,
+        "machine_paths": 4096,
+        "machine_steps_across_paths": 65536,
+        "machine_text_bytes": 65536,
+        "operations": 64,
+        "source_call_sites": 32,
+        "stack_bytes": 16384
+      },
+      "obligations": [
+        {
+          "expected": "sat",
+          "name": "caller_contract_nonvacuous"
+        },
+        {
+          "expected": "unsat",
+          "name": "machine_memory_access_bounds"
+        },
+        {
+          "expected": "unsat",
+          "name": "sysv_stack_alignment_and_preservation"
+        },
+        {
+          "expected": "unsat",
+          "name": "all_inputs_reach_a_terminal_model_outcome"
+        },
+        {
+          "expected": "unsat",
+          "name": "core_to_final_image_return_abort_and_caller_bytes"
+        }
+      ],
+      "proof_receipt_consumable_via_hia_evaluate_or_hia_adopt": false,
+      "property": "all-input Core-to-final-image return/abort/caller-bytes refinement, memory bounds and SysV preservation",
+      "python_api": {
+        "callable": "validate_safe_core_artifact",
+        "inputs": "exact original primitive Core and supplied object/final ELF bytes",
+        "module": "hepta.hia_safe_core",
+        "positional_inputs": [
+          "original_core",
+          "object_bytes",
+          "final_bytes"
+        ],
+        "required_keyword_arguments": {
+          "artifact_layout": "hia.scalar-calls.elf.v1",
+          "profile_version": 2
+        }
+      },
+      "remaining_tool_integration": "A distinct explicit Agent selection, true exported-entry binding and independent receipt consumer are still required. The existing hia_verify single-function profile and its receipt boundary remain unchanged.",
+      "schema": "hepta.hia.safe-core.scalar-calls.discovery.v1",
+      "scope": {
+        "acyclic_call_graph_required": true,
+        "all_functions_reachable": true,
+        "allowed_declared_effects": [
+          "trap"
+        ],
+        "blocks_per_function": 1,
+        "core_schemas": [
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "explicit_exported_entries": 1,
+        "minimum_functions": 2,
+        "operations": [
+          "bit.and",
+          "bit.not",
+          "bit.or",
+          "bit.xor",
+          "bool.and",
+          "bool.not",
+          "bool.or",
+          "call",
+          "compare.eq",
+          "compare.ge",
+          "compare.gt",
+          "compare.le",
+          "compare.lt",
+          "compare.ne",
+          "const",
+          "int.add.checked",
+          "int.add.wrap",
+          "int.cast",
+          "int.mul.wrap",
+          "int.sub.checked",
+          "int.sub.wrap",
+          "select"
+        ],
+        "primitive_core_required": true,
+        "proved_subject": "complete exported invocation; no reusable external callee contract",
+        "returns_per_function": 1,
+        "terminators": [
+          "ret",
+          "trap"
+        ],
+        "value_types": [
+          "bool",
+          "u16",
+          "u32",
+          "u64",
+          "u8",
+          "usize"
+        ]
+      },
+      "selection": {
+        "artifact_layout": "hia.scalar-calls.elf.v1",
+        "profile_version": 2
+      },
+      "source_tree_cli": {
+        "argv_template": [
+          "python3",
+          "-B",
+          "tools/check_hia_safe_core.py",
+          "--source",
+          "<source.hepta>",
+          "--object",
+          "<candidate.o>",
+          "--image",
+          "<candidate.so>",
+          "--profile-version",
+          "2",
+          "--artifact-layout",
+          "hia.scalar-calls.elf.v1",
+          "--output",
+          "<new-output-directory>"
+        ],
+        "requires_source_checkout": true,
+        "successful_status": "smt_validated_not_executed"
+      },
+      "unproved_obligations": [
+        {
+          "property": "complete_x86_hardware_refinement",
+          "reason": "The independent instruction semantics and ELF/loader model are trusted Python implementations.",
+          "status": "unproved"
+        },
+        {
+          "property": "whole_HIA_language_refinement",
+          "reason": "Only the declared finite Safe Core profile is admitted.",
+          "status": "unproved"
+        },
+        {
+          "property": "foreign_pointer_provenance_and_liveness",
+          "reason": "The synchronous caller supplies the live private allocation and stack.",
+          "status": "assumed"
+        },
+        {
+          "property": "concurrency_signals_faults_and_side_channels",
+          "reason": "These observations lie outside the sequential return/abort/byte model.",
+          "status": "unproved"
+        },
+        {
+          "property": "execution_authorization",
+          "reason": "A mathematical validation receipt does not authorize loading, execution or adoption.",
+          "status": "not_granted"
+        }
+      ],
+      "whole_language_soundness_proved": false
+    }
+  ],
+  "mcp": {
+    "active_profile_selection": "read the issued hia_describe manifest",
+    "candidate_import_formats": [
+      "hia-asm.v1",
+      "hia-asm.v2",
+      "core-json",
+      "core-workspace-json.v1",
+      "module-workspace-json.v1"
+    ],
+    "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
+    "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+    "schema_projection": "hepta.hia_language_registry.mcp_schema_projection",
+    "tool_names": [
+      "hia_describe",
+      "hia_artifact",
+      "hia_read",
+      "hia_context",
+      "hia_inspect",
+      "hia_candidate",
+      "hia_verify",
+      "hia_emit",
+      "hia_evaluate",
+      "hia_adopt",
+      "hia_rollback",
+      "hia_slot_status"
+    ],
+    "transport": "MCP, negotiated by existing hepta-runtime rmcp transport"
+  },
+  "module_build_profiles": [
+    {
+      "available_in_current_source": true,
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_selected": false,
+      "execution_authority": false,
+      "installed_identity_verified": false,
+      "key": "classic-v9",
+      "kinds": [
+        "object"
+      ],
+      "native_core_admission": false,
+      "native_json_intake": false,
+      "profile": "module-built-classic-v9-object-development-v1",
+      "release_qualified": false,
+      "requires_operator_manifest": true,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_worker_self_hosted": false
+    },
+    {
+      "available_in_current_source": true,
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_selected": false,
+      "execution_authority": false,
+      "installed_identity_verified": false,
+      "key": "classic-v9-native-core",
+      "kinds": [
+        "object"
+      ],
+      "native_core_admission": true,
+      "native_json_intake": false,
+      "profile": "module-built-classic-v9-native-core-object-development-v1",
+      "release_qualified": false,
+      "requires_operator_manifest": true,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_worker_self_hosted": false
+    },
+    {
+      "available_in_current_source": true,
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_selected": false,
+      "execution_authority": false,
+      "installed_identity_verified": false,
+      "key": "classic-v9-generational",
+      "kinds": [
+        "object"
+      ],
+      "native_core_admission": false,
+      "native_json_intake": false,
+      "profile": "module-built-classic-v9-generational-object-development-v1",
+      "release_qualified": false,
+      "requires_operator_manifest": true,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_worker_self_hosted": false
+    },
+    {
+      "available_in_current_source": true,
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_selected": false,
+      "execution_authority": false,
+      "installed_identity_verified": false,
+      "key": "classic-v9-generational-native-core",
+      "kinds": [
+        "object"
+      ],
+      "native_core_admission": true,
+      "native_json_intake": false,
+      "profile": "module-built-classic-v9-generational-native-core-object-development-v1",
+      "release_qualified": false,
+      "requires_operator_manifest": true,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_worker_self_hosted": false
+    },
+    {
+      "available_in_current_source": true,
+      "core_schemas": [
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
+      ],
+      "default_selected": false,
+      "execution_authority": false,
+      "installed_identity_verified": false,
+      "key": "classic-v9-generational-native-json-core",
+      "kinds": [
+        "object"
+      ],
+      "native_core_admission": true,
+      "native_json_intake": true,
+      "profile": "module-built-classic-v9-generational-native-json-core-object-development-v1",
+      "release_qualified": false,
+      "requires_operator_manifest": true,
+      "target": "x86_64-unknown-linux-gnu",
+      "whole_worker_self_hosted": false
+    }
+  ],
+  "module_import": {
+    "compile_only": true,
+    "format": "module-workspace-json.v1",
+    "max_modules": 64,
+    "native_entries_per_build": "one graph, one object per module, one linker",
+    "operator_selection_required": true,
+    "outer_wrapper_and_legacy_projection_retained": true,
+    "producer_profile": "hepta.hia.agent.typed-scalar-workspace-elf.v1",
+    "target": "x86_64-unknown-linux-gnu",
+    "whole_native_delivery_qualified": false
+  },
+  "module_package_scope": {
+    "MCP_import_format": null,
+    "automatic_dependency_selection": false,
+    "lock_schema": "hepta.hia.module-package-lock.v1",
+    "max_modules": 64,
+    "max_total_input_bytes": 8388608,
+    "native_graph_required": true,
+    "network_resolution": false,
+    "package_schema": "hepta.hia.module-package.v1"
+  },
+  "official_mcp_projection": {
+    "bytes": 679509,
+    "sha256": "128f509d975e7dcca6a338ebc05bdb0a5f911d0cc71bc9c6bf19fc010489e1bc"
+  },
+  "optimized_direct_build_scope": {
+    "backend_refinement_proved": false,
+    "core_equivalence_required_before_emission": true,
+    "default": "none",
+    "fallback_used": false,
+    "loaded_bytes_bound": false,
+    "native_execution_qualified": false
+  },
+  "portable_examples": [
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 181,
+        "sha256": "29d2caf65695722a112e4e71d3f2ad9bcd653d4229894da1f4cf215b8f2a398e"
+      },
+      "core": {
+        "bytes": 435,
+        "sha256": "cd8afd688761507c22cb88d4742a501147c4972dcb518a810b931eb307fe924e"
+      },
+      "entry": "add",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/01_add_u32_v8.hepta",
+      "source": {
+        "bytes": 181,
+        "sha256": "29d2caf65695722a112e4e71d3f2ad9bcd653d4229894da1f4cf215b8f2a398e"
+      },
+      "source_map_nodes": 14,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "source_shape": {
+        "blocks": 1,
+        "core_schema": "hepta.hia.program.v8",
+        "effects": [],
+        "functions": 1,
+        "instructions": 1,
+        "opcodes": [
+          "int.add.wrap"
+        ],
+        "target_shape_screen": {
+          "aarch64-direct": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "android-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "android-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "complete-pipeline-source-object": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "macos-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "macos-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "native": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "selfhost": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          }
+        },
+        "types": [
+          "u32"
+        ]
+      },
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 279,
+        "sha256": "82ff732ab2c5fb468454fb58dcdf09092c7ddd1286b75f4dbc9c587ca102702c"
+      },
+      "core": {
+        "bytes": 638,
+        "sha256": "55210823838b9fd58bbf2baece4fb9f0c42d8f1ee885a91b89d487e4891e2beb"
+      },
+      "entry": "affine",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/02_affine_u64_v8.hepta",
+      "source": {
+        "bytes": 320,
+        "sha256": "80514b3953207f8be3f2919a624d92c63ed5bdab6086dd87dd68ca5f0e383178"
+      },
+      "source_map_nodes": 21,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "source_shape": {
+        "blocks": 1,
+        "core_schema": "hepta.hia.program.v8",
+        "effects": [],
+        "functions": 1,
+        "instructions": 3,
+        "opcodes": [
+          "const",
+          "int.add.wrap",
+          "int.mul.wrap"
+        ],
+        "target_shape_screen": {
+          "aarch64-direct": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "android-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "android-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "complete-pipeline-source-object": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "macos-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "macos-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "native": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "selfhost": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          }
+        },
+        "types": [
+          "u64"
+        ]
+      },
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 404,
+        "sha256": "38cd81d051f10b02beb09dd418fd903e293e7252f714bb00081e717574ddc0df"
+      },
+      "core": {
+        "bytes": 1005,
+        "sha256": "512d177759d399b4116457ac453420e57df7a2554e7d873a6751bdf60da48e00"
+      },
+      "entry": "distance",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/03_branch_distance_v9.hepta",
+      "source": {
+        "bytes": 404,
+        "sha256": "38cd81d051f10b02beb09dd418fd903e293e7252f714bb00081e717574ddc0df"
+      },
+      "source_map_nodes": 38,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "source_shape": {
+        "blocks": 3,
+        "core_schema": "hepta.hia.program.v9",
+        "effects": [],
+        "functions": 1,
+        "instructions": 3,
+        "opcodes": [
+          "compare.lt",
+          "int.sub.wrap"
+        ],
+        "target_shape_screen": {
+          "aarch64-direct": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "android-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "scalar type set outside declared subset",
+              "block count outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "android-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "scalar type set outside declared subset",
+              "block count outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "complete-pipeline-source-object": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "macos-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "scalar type set outside declared subset",
+              "block count outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "macos-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "scalar type set outside declared subset",
+              "block count outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "native": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "selfhost": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          }
+        },
+        "types": [
+          "bool",
+          "u32"
+        ]
+      },
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 407,
+        "sha256": "f5262ae9d00ef60ed2afa596eb37a24b268a26ea9c7e5c99c32b6449114ac481"
+      },
+      "core": {
+        "bytes": 944,
+        "sha256": "f48b1c76789b895a7dd8ac585a9c2b85b6a5736b21d940b6454f027ed2784926"
+      },
+      "entry": "transform",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/04_call_helper_v9.hepta",
+      "source": {
+        "bytes": 423,
+        "sha256": "8ad0237d033e2c65176cd83605510164668acac1f9a3e7e9a33012be3102c580"
+      },
+      "source_map_nodes": 32,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "source_shape": {
+        "blocks": 2,
+        "core_schema": "hepta.hia.program.v9",
+        "effects": [],
+        "functions": 2,
+        "instructions": 4,
+        "opcodes": [
+          "call",
+          "const",
+          "int.add.wrap",
+          "int.mul.wrap"
+        ],
+        "target_shape_screen": {
+          "aarch64-direct": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "android-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "android-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "function count outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "complete-pipeline-source-object": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "macos-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "macos-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "function count outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "native": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "selfhost": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          }
+        },
+        "types": [
+          "u8"
+        ]
+      },
+      "stock_canonical_core_equal": true
+    },
+    {
+      "actual_public_vm_calls": 64,
+      "canonical_source": {
+        "bytes": 201,
+        "sha256": "9c3a6488f0f3441210c7ad39606fc781f5a7b13c04fc576077ce393acd89df38"
+      },
+      "core": {
+        "bytes": 457,
+        "sha256": "b0ae2562bbfd2d29696e89b8f6e14bce1d729384d541a335b9aac97a544c6878"
+      },
+      "entry": "checked_add",
+      "normalization_schema": "hepta.hia.assembly-migration.v1",
+      "path": "examples/05_checked_u8_v9.hepta",
+      "source": {
+        "bytes": 201,
+        "sha256": "9c3a6488f0f3441210c7ad39606fc781f5a7b13c04fc576077ce393acd89df38"
+      },
+      "source_map_nodes": 14,
+      "source_map_schema": "hepta.hia.assembly-source-map.v1",
+      "source_shape": {
+        "blocks": 1,
+        "core_schema": "hepta.hia.program.v9",
+        "effects": [
+          "trap"
+        ],
+        "functions": 1,
+        "instructions": 1,
+        "opcodes": [
+          "int.add.checked"
+        ],
+        "target_shape_screen": {
+          "aarch64-direct": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "android-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "effect set outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "android-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "effect set outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "complete-pipeline-source-object": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "macos-arm64-scalar-module-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "effect set outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "macos-arm64-scalar-object-hosted": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [
+              "Core schema not admitted by profile declaration",
+              "opcode set outside declared subset",
+              "effect set outside declared subset"
+            ],
+            "status": "outside_declared_subset"
+          },
+          "native": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          },
+          "selfhost": {
+            "actual_target_compile_or_execution": false,
+            "reasons": [],
+            "status": "structural_screen_only_not_target_admission"
+          }
+        },
+        "types": [
+          "u8"
+        ]
+      },
+      "stock_canonical_core_equal": true
+    }
+  ],
+  "registry": {
+    "bytes": 144269,
+    "sha256": "8c99a129fd1b87ed2f210c9bf5c31cc9d3651e85c41411fcb52de623c5c40313"
+  },
+  "registry_internal_sha256": "c85278e531877b65f46a753af26fac81738d9c7d617f68a0003c65f80f20ab00",
+  "runtime_verified_catalog_wire": {
+    "bytes": 208347,
+    "sha256": "2639ef7bbd57d6466224c7a111b3409cf393ab0ee853373f354a9a7e5d32cdb1"
+  },
+  "schema": "hepta.hia.agent-only-discovery-pack-capabilities.v1",
+  "source_scope": "exact official registry declaration; no installation or execution authority",
+  "terminators": [
+    {
+      "fields": [
+        "op",
+        "values"
+      ],
+      "name": "ret"
+    },
+    {
+      "fields": [
+        "op",
+        "target",
+        "args"
+      ],
+      "name": "jump"
+    },
+    {
+      "fields": [
+        "op",
+        "cond",
+        "then",
+        "else"
+      ],
+      "name": "branch"
+    },
+    {
+      "fields": [
+        "op",
+        "code"
+      ],
+      "name": "trap"
+    }
+  ],
+  "tools": {
+    "hia_adopt": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/9",
+      "input_schema_sha256": "c676f7bc927a18b91c2a2fd339b12a1eb8f62c225e308f889ebb9a79c7253234",
+      "optional_input_fields": [],
+      "output_schema_sha256": "be0c8db917f02ab88b4223b23201b9f4758711ebadd04a729081e33c0366f821",
+      "required_input_fields": [
+        "catalog_sha256",
+        "context",
+        "request_key",
+        "target_slot",
+        "expected_current",
+        "candidate_artifact",
+        "evaluation_receipt",
+        "verification_receipts"
+      ]
+    },
+    "hia_artifact": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/1",
+      "input_schema_sha256": "10c0f78d488411ae22c31a3d86b17b5bf09660ad19d0db3ba4fc5916784654b7",
+      "optional_input_fields": [],
+      "output_schema_sha256": "a001bc65db071b5b39621361dea545932bc7c2b7b19776681679fbce558b2c10",
+      "required_input_fields": [
+        "catalog_sha256",
+        "request_key",
+        "artifact_profile",
+        "source"
+      ]
+    },
+    "hia_candidate": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/5",
+      "input_schema_sha256": "a2306098815604b5b7b3812e3bab58ec6f89af3d3e8219919716c2823d06d5b4",
+      "optional_input_fields": [],
+      "output_schema_sha256": "9aff8aae16fd7a0a78e88675524bc44be6aab6d96d151de6e131cc34024652c4",
+      "required_input_fields": [
+        "catalog_sha256",
+        "context",
+        "request_key",
+        "change"
+      ]
+    },
+    "hia_context": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/3",
+      "input_schema_sha256": "f102b0383bef0c4ebb0cba9e2b4fd866772b8474e052a704bb619000c3301394",
+      "optional_input_fields": [],
+      "output_schema_sha256": "7305da7527644d0b9990e79ac81d9078a72f09402a351d5ffa9de2c182d58bdc",
+      "required_input_fields": [
+        "catalog_sha256",
+        "request_key",
+        "compiler_profile",
+        "target_profile",
+        "baseline_program",
+        "workload",
+        "objective",
+        "budget"
+      ]
+    },
+    "hia_describe": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/0",
+      "input_schema_sha256": "d85ed3133def151bab14e0d816676686b7f342e33bea1c751cccb92da2577d41",
+      "optional_input_fields": [
+        "backend_profile",
+        "cursor",
+        "language_schema",
+        "max_bytes",
+        "observation_key"
+      ],
+      "output_schema_sha256": "a9341329814d6c5887854eed0a2d2fa8874dd9fd48fa436b69e7e75f9c76da08",
+      "required_input_fields": [
+        "section"
+      ]
+    },
+    "hia_emit": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/7",
+      "input_schema_sha256": "ef033594fa2b7e7076909ac8625ec01e07600bcaf7909a7cc4f1e2edf14431a8",
+      "optional_input_fields": [],
+      "output_schema_sha256": "812157997489cc1ce106c1e4eed62b9766cda68f02ac63375f5bb5cfe2ad1e88",
+      "required_input_fields": [
+        "catalog_sha256",
+        "context",
+        "request_key",
+        "candidate",
+        "backend_profile",
+        "output_kind",
+        "codegen",
+        "verification_receipts"
+      ]
+    },
+    "hia_evaluate": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/8",
+      "input_schema_sha256": "3226ab70b495436709f6d4530bd566c77b213223f64995249826bbf4e7641444",
+      "optional_input_fields": [],
+      "output_schema_sha256": "1810af0c6a3f854c2fc687a50f28d81431d8b2f8a543c289545118c7b61b5630",
+      "required_input_fields": [
+        "catalog_sha256",
+        "context",
+        "request_key",
+        "baseline_artifact",
+        "candidate_artifact",
+        "build_receipt",
+        "verification_receipts"
+      ]
+    },
+    "hia_inspect": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/4",
+      "input_schema_sha256": "6a43531d475b5fc0da513a186aa5a31f61639c3a3c04d83f4716626911aec95e",
+      "optional_input_fields": [
+        "cursor",
+        "max_bytes",
+        "selector"
+      ],
+      "output_schema_sha256": "73fc3dd0945b146c25550edc3df0c2df5213d81f5d4919807af15656f579b84c",
+      "required_input_fields": [
+        "catalog_sha256",
+        "context",
+        "program",
+        "view"
+      ]
+    },
+    "hia_read": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/2",
+      "input_schema_sha256": "89735a6dc5587e6888bb42fd47cc9d8c8485090dae12b0a19c3b476c8ae5ddd5",
+      "optional_input_fields": [
+        "cursor",
+        "max_bytes"
+      ],
+      "output_schema_sha256": "63ee056238d5b210cb8eb7d1c79581b12cb8e25717cb81da0bcda1a4b4f7cd70",
+      "required_input_fields": [
+        "catalog_sha256",
+        "artifact"
+      ]
+    },
+    "hia_rollback": {
+      "annotations": {
+        "destructiveHint": true,
+        "idempotentHint": true,
+        "openWorldHint": true,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/10",
+      "input_schema_sha256": "dc7309bfd297a86518bcf177ed8b8112144899bcdd2ed02504438d51ccb18377",
+      "optional_input_fields": [],
+      "output_schema_sha256": "a99ac03de18a6826e2cba3041f2909dd2878210c00b9475043070d322328a1d2",
+      "required_input_fields": [
+        "catalog_sha256",
+        "context",
+        "request_key",
+        "target_slot",
+        "expected_current",
+        "retained_generation",
+        "reason"
+      ]
+    },
+    "hia_slot_status": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": true
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/11",
+      "input_schema_sha256": "d6ea7683a44a13391240a69831dea556bdac4b48603a0dc371ba62a9304633f2",
+      "optional_input_fields": [],
+      "output_schema_sha256": "98e5b58fdec4bd2c3cf03778d38c33e605c871956b5d2362c51e6496bcb8b824",
+      "required_input_fields": [
+        "catalog_sha256",
+        "request_key",
+        "target_slot"
+      ]
+    },
+    "hia_verify": {
+      "annotations": {
+        "destructiveHint": false,
+        "idempotentHint": true,
+        "openWorldHint": false,
+        "readOnlyHint": false
+      },
+      "fixture_reference": "PORTABLE_TOOL_FIXTURES.json#/tool_examples/6",
+      "input_schema_sha256": "445f544641a6b516a098efee7ceae1d281c850d141dd06a201f01996c8114c34",
+      "optional_input_fields": [],
+      "output_schema_sha256": "ec3c2e9e822e3a6ffce68ec5ca063dec8ee3fd3bce672599964b1f6efc14846f",
+      "required_input_fields": [
+        "catalog_sha256",
+        "context",
+        "request_key",
+        "candidate",
+        "base_program",
+        "validation_profile",
+        "subject",
+        "claims"
+      ]
+    }
+  },
+  "unsupported_inferences": [
+    "registry/profile is installed authority",
+    "schema grants backend/proof support",
+    "one binary runs all LAN devices",
+    "general absolute safety or universal Rust/C++ performance",
+    "Windows native loader, Bionic/JNI/APK, GPU/NPU inferred from this finite source guide"
+  ]
+}
