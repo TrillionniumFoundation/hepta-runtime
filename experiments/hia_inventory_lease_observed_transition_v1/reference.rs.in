@@ -1,0 +1,124 @@
+// Exact original lease state methods on real disposable mutex/atomic state.
+// Instant is an observation-only wrapper delegating to actual std monotonic time.
+// Physical gate results are explicit projected fixture seams, never real source custody.
+use serde::Deserialize;
+use serde_json::{json,Value};
+use std::{cell::{Cell,RefCell},io::{self,BufRead,BufWriter,Write},path::{Path,PathBuf},sync::{Arc,Mutex,atomic::{AtomicBool,Ordering}},time::{Instant as RealInstant,Duration},panic::{catch_unwind,AssertUnwindSafe}};
+extern crate self as anyhow;
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+#[macro_export] macro_rules! anyhow { ($message:expr)=>{Box::<dyn std::error::Error>::from($message)}; }
+macro_rules! bail {($message:expr)=>{return Err(anyhow!($message))};}
+trait Context<T>{fn context(self,msg:&str)->Result<T>;}
+impl<T> Context<T> for Option<T>{fn context(self,msg:&str)->Result<T>{self.ok_or_else(||anyhow!(msg))}}
+impl<T,E> Context<T> for std::result::Result<T,E>{fn context(self,msg:&str)->Result<T>{self.map_err(|_|anyhow!(msg))}}
+thread_local! {
+ static EPOCH:RefCell<RealInstant>=RefCell::new(RealInstant::now());
+ static NOWS:RefCell<Vec<u64>>=RefCell::new(Vec::new());
+ static ELAPSED:RefCell<Vec<u64>>=RefCell::new(Vec::new());
+ static GATE:Cell<u64>=Cell::new(0);
+ static POISON_INNER:Cell<bool>=Cell::new(false);
+ static INVALIDATE_INNER:Cell<bool>=Cell::new(false);
+ static SOURCE_INVALIDATE_INNER:Cell<bool>=Cell::new(false);
+ static INNER:RefCell<Option<[bool;3]>>=RefCell::new(None);
+}
+#[derive(Clone,Copy,PartialEq,Eq,PartialOrd,Ord)]
+struct Instant(RealInstant);
+impl Instant{
+ fn ns(self)->u64{EPOCH.with(|e|self.0.duration_since(*e.borrow()).as_nanos().try_into().unwrap())}
+ fn now()->Self{let v=Self(RealInstant::now());NOWS.with(|b|b.borrow_mut().push(v.ns()));v}
+ fn saturating_duration_since(self,anchor:Self)->Duration{self.0.saturating_duration_since(anchor.0)}
+ fn elapsed(self)->Duration{let d=self.0.elapsed();ELAPSED.with(|b|b.borrow_mut().push(d.as_nanos().try_into().unwrap()));d}
+}
+fn make_age(base:RealInstant,ms:i64)->Instant{if ms>=0{Instant(base-Duration::from_millis(ms as u64))}else{Instant(base+Duration::from_millis((-ms)as u64))}}
+fn poison(lease:&Mutex<Lease>){let _=catch_unwind(AssertUnwindSafe(||{let _held=lease.lock().unwrap();panic!("private fixture lock poisoning");}));}
+const SNAPSHOT_TTL:Duration=Duration::from_secs(300);
+const MAX_INVENTORY_RETAINED_BYTES:usize=32*1024*1024;
+const MIN_INVENTORY_NAME_ENTRY_BYTES:usize=2;
+#[derive(Clone,Copy)]
+__INVENTORY_LIMITS__
+__INVENTORY_DEFAULT__
+#[derive(Clone,Copy)]
+__LEASE__
+#[derive(Clone,Copy)]
+__OBSERVATION__
+struct Capture{invalidated:AtomicBool,lease:Arc<Mutex<Lease>>,snapshot_invalidated:Arc<AtomicBool>}
+impl Capture{
+ fn invalidated(&self)->bool{self.invalidated.load(Ordering::Acquire)}
+ fn interval(&self)->(){()}
+ fn check(&self,_:&Path,_:&Budget)->Result<()>{
+  if GATE.with(Cell::get)==3{bail!("fixture capture refused");}
+  if POISON_INNER.with(Cell::get){poison(&self.lease);}
+  if INVALIDATE_INNER.with(Cell::get){self.snapshot_invalidated.store(true,Ordering::Release);}
+  if SOURCE_INVALIDATE_INNER.with(Cell::get){self.invalidated.store(true,Ordering::Release);}
+  INNER.with(|v|*v.borrow_mut()=Some([self.lease.is_poisoned(),self.snapshot_invalidated.load(Ordering::Acquire),self.invalidated()]));
+  Ok(())
+ }
+}
+struct Directories;
+impl Directories{fn finish(&self,_:&Path)->Result<()>{if GATE.with(Cell::get)==2{bail!("fixture directory refused");}Ok(())}}
+mod capture{use super::*;pub type CaptureInterval=();pub fn read_gate(_:&Budget)->Result<()>{if GATE.with(Cell::get)==1{bail!("fixture read gate refused");}Ok(())}}
+struct SourceProof{capture:Option<Arc<Capture>>,directories:Directories}
+impl SourceProof{
+__SOURCE_INVALIDATED__
+__MEMBERSHIP_CAPTURE__
+__WITH_LEASE_FENCE__
+}
+__BUDGET_STRUCT__
+#[derive(Debug)]
+struct SourceTimeBudgetExceeded;
+__BUDGET_DISPLAY__
+impl std::error::Error for SourceTimeBudgetExceeded {}
+impl Budget{
+__BUDGET_CHECK__
+}
+struct Snapshot{root:PathBuf,source:SourceProof,created:Instant,invalidated:Arc<AtomicBool>,lease:Arc<Mutex<Lease>>}
+impl Snapshot{
+__EXPIRED__
+__LEASE_STATUS__
+__LEASE_VALUE__
+__CONSUME__
+}
+#[derive(Clone,Deserialize)]
+struct Action{validated_age:i64,completed_unix:u64,gate:u64,poison_inner:bool,invalidated_inner:bool,source_invalidated_inner:bool,finish_fail:bool,finish_delay_ms:u64,budget_ms:u64,response_age_ms:u64}
+#[derive(Deserialize)]
+struct Input{captured:bool,created_age:i64,old_age:i64,old_anchor:u64,old_renewals:u64,invalidated:bool,source_invalidated:bool,poison_initial:bool,actions:Vec<Action>}
+fn step(snapshot:&Snapshot,base:RealInstant,action:Action)->Value{
+ let old=*snapshot.lease.lock().unwrap_or_else(|e|e.into_inner());
+ let initial_poison=snapshot.lease.is_poisoned();let initial_invalidated=snapshot.invalidated.load(Ordering::Acquire);let initial_source=snapshot.source.invalidated();
+ let validated=make_age(base,action.validated_age);
+ let response_started=Instant(RealInstant::now()-Duration::from_millis(action.response_age_ms));let remaining=Duration::from_millis(action.budget_ms);
+ GATE.with(|v|v.set(action.gate));POISON_INNER.with(|v|v.set(action.poison_inner));INVALIDATE_INNER.with(|v|v.set(action.invalidated_inner));SOURCE_INVALIDATE_INNER.with(|v|v.set(action.source_invalidated_inner));
+ INNER.with(|v|*v.borrow_mut()=None);NOWS.with(|v|v.borrow_mut().clear());ELAPSED.with(|v|v.borrow_mut().clear());
+ let mut finish_value=None;
+ let result=snapshot.consume_validation(validated,ObservationInterval{started_unix_ms:0,completed_unix_ms:action.completed_unix,elapsed_ms:0},response_started,remaining,|lease|{
+  finish_value=Some(lease.clone());
+  if action.finish_delay_ms!=0{std::thread::sleep(Duration::from_millis(action.finish_delay_ms));}
+  if action.finish_fail{bail!("fixture bounded response refused");}Ok(lease)
+ });
+ let now=NOWS.with(|v|v.borrow().clone());let elapsed=ELAPSED.with(|v|v.borrow().clone());let inner=INNER.with(|v|*v.borrow());
+ let after=*snapshot.lease.lock().unwrap_or_else(|e|e.into_inner());
+ let captured=snapshot.source.membership_capture().is_some();let status=match result{Ok(_)=>0,Err(e)=>match e.to_string().as_str(){
+  "inventory lease unavailable"=>1,"inventory lease expired or invalidated; restart from the first page"=>2,
+  "fixture read gate refused"=>3,"fixture directory refused"=>4,"fixture capture refused"=>5,
+  "durable inventory source time budget exceeded; no partial inventory returned"=>6,"fixture bounded response refused"=>7,
+  "inventory lease counter exhausted"=>8,_=>panic!("unexpected original error {e}")}};
+ let inner=inner.unwrap_or([false,false,false]);
+ assert!(!now.is_empty());assert!(now.len()<=3);assert!(elapsed.len()<=2);
+ let input=vec![captured as u64,initial_poison as u64,initial_invalidated as u64,initial_source as u64,snapshot.created.ns(),old.validated.ns(),old.validated_unix_ms,old.renewals,validated.ns(),action.completed_unix,now[0],action.gate,*elapsed.first().unwrap_or(&0),remaining.min(Duration::from_secs(5)).as_nanos()as u64,inner[0]as u64,inner[1]as u64,inner[2]as u64,*now.get(1).unwrap_or(&0),action.finish_fail as u64,*elapsed.get(1).unwrap_or(&0),*now.get(2).unwrap_or(&0),0];
+ let output=json!({"status":status,"invalidated":snapshot.invalidated.load(Ordering::Acquire),"committed":captured&&status==0,"validated":after.validated.ns(),"anchor":after.validated_unix_ms,"renewals":after.renewals,"finish_lease":finish_value});
+ json!({"input":input,"actual":output,"observed_now_count":now.len(),"observed_budget_count":elapsed.len(),"real_monotonic":true})
+}
+fn main(){
+ std::panic::set_hook(Box::new(|_|{}));
+ let mut stdout=BufWriter::new(io::stdout().lock());
+ for line in io::stdin().lock().lines(){
+  let input:Input=serde_json::from_str(&line.unwrap()).unwrap();
+  let base=RealInstant::now();EPOCH.with(|e|*e.borrow_mut()=base-Duration::from_secs(3600));
+  let lease=Arc::new(Mutex::new(Lease{validated:make_age(base,input.old_age),validated_unix_ms:input.old_anchor,renewals:input.old_renewals}));
+  let invalidated=Arc::new(AtomicBool::new(input.invalidated));
+  let snapshot=Snapshot{root:PathBuf::from("/private/explicit-projected-fixture"),source:SourceProof{capture:if input.captured{Some(Arc::new(Capture{invalidated:AtomicBool::new(input.source_invalidated),lease:lease.clone(),snapshot_invalidated:invalidated.clone()}))}else{None},directories:Directories},created:make_age(base,input.created_age),invalidated,lease};
+  if input.poison_initial{poison(&snapshot.lease);}
+  let result:Vec<Value>=input.actions.into_iter().map(|a|step(&snapshot,base,a)).collect();
+  serde_json::to_writer(&mut stdout,&result).unwrap();writeln!(stdout).unwrap();
+ }
+}
