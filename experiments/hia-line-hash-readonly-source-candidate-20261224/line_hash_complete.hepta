@@ -1,0 +1,45 @@
+hia-asm.v1 hepta.hia.program.v8 line_hash_scalar
+fn line_hash_init() -> (u32) effects() entry(entry)
+block entry()
+  v:u32 = const() {"value":2166136261}
+  ret(v)
+end
+fn line_hash_step(hash:u32,byte:u8) -> (u32) effects() entry(entry)
+block entry(hash:u32,byte:u8)
+  wide:u32 = int.cast(byte) {"mode":"wrap"}
+  mixed:u32 = bit.xor(hash,wide)
+  prime:u32 = const() {"value":16777619}
+  next:u32 = int.mul.wrap(mixed,prime)
+  ret(next)
+end
+fn line_hash_fold(hash:u32) -> (u8) effects(trap) entry(entry)
+block entry(hash:u32)
+  s16:u32 = const() {"value":16}
+  high:u32 = int.shr.checked(hash,s16)
+  first:u32 = bit.xor(hash,high)
+  s8:u32 = const() {"value":8}
+  high8:u32 = int.shr.checked(first,s8)
+  folded:u32 = bit.xor(first,high8)
+  out:u8 = int.cast(folded) {"mode":"wrap"}
+  ret(out)
+end
+fn line_hash_bytes(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  initial:u32 = call() {"function":"line_hash_init"}
+  zero:usize = const() {"value":0}
+  jump loop(content,length,zero,initial)
+block loop(view:readbuf,n:usize,i:usize,hash:u32)
+  more:bool = compare.lt(i,n)
+  branch more body(view,n,i,hash) done(view,hash)
+block body(bview:readbuf,bn:usize,bi:usize,bhash:u32)
+  byte:u8 = buffer.load(bview,bi)
+  next_hash:u32 = call(bhash,byte) {"function":"line_hash_step"}
+  one:usize = const() {"value":1}
+  next_i:usize = int.add.wrap(bi,one)
+  jump loop(bview,bn,next_i,next_hash)
+block done(dview:readbuf,dhash:u32)
+  folded_byte:u8 = call(dhash) {"function":"line_hash_fold"}
+  result:u32 = int.cast(folded_byte) {"mode":"wrap"}
+  ret(result)
+end

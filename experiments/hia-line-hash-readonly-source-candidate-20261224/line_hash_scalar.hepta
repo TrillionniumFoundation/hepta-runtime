@@ -1,0 +1,26 @@
+hia-asm.v1 hepta.hia.program.v8 line_hash_scalar
+exports(line_hash_init,line_hash_step,line_hash_fold)
+fn line_hash_init() -> (u32) effects() entry(entry)
+block entry()
+  v:u32 = const() {"value":2166136261}
+  ret(v)
+end
+fn line_hash_step(hash:u32,byte:u8) -> (u32) effects() entry(entry)
+block entry(hash:u32,byte:u8)
+  wide:u32 = int.cast(byte) {"mode":"wrap"}
+  mixed:u32 = bit.xor(hash,wide)
+  prime:u32 = const() {"value":16777619}
+  next:u32 = int.mul.wrap(mixed,prime)
+  ret(next)
+end
+fn line_hash_fold(hash:u32) -> (u8) effects(trap) entry(entry)
+block entry(hash:u32)
+  s16:u32 = const() {"value":16}
+  high:u32 = int.shr.checked(hash,s16)
+  first:u32 = bit.xor(hash,high)
+  s8:u32 = const() {"value":8}
+  high8:u32 = int.shr.checked(first,s8)
+  folded:u32 = bit.xor(first,high8)
+  out:u8 = int.cast(folded) {"mode":"wrap"}
+  ret(out)
+end
