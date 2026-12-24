@@ -1,0 +1,140 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SMALL
+    if length(s)<64 or length(s)>65536 or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,16)>2147483647 or load(s,24)>2147483647 or load(s,16)==load(s,24) or load(s,32)>128 or load(s,40)>128 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if length(w)<2048:
+        return WORK_SMALL
+    if get(w,1280)==0:
+        i=0
+        while i<2048:
+            if byte(w,i)!=0:
+                return INVALID
+            i=i+1
+        if table(s)==0:
+            return INVALID
+        put(w,1280,STATE)
+        put(w,1288,1)
+        return effect(o,w,1,load(s,24),0,0,0)
+    if get(w,1280)!=STATE or get(w,1296)==0 or get(w,1576)!=get(w,1296) or get(w,1584)>255 or get(w,1592)>4095:
+        return INVALID
+    phase=get(w,1288)
+    status=get(w,1584)
+    err=get(w,1592)
+    if phase==1:
+        if status!=0:
+            return terminal(o,w,2,err)
+        if load(s,32)!=load(s,40):
+            return terminal(o,w,3,0)
+        return next_named(s,o,w)
+    if phase==2:
+        if status!=0:
+            return terminal(o,w,4,err)
+        row=64+get(w,1304)*48
+        sha_init(w)
+        domain(w)
+        i=0
+        while i<72:
+            push(w,byte(w,1608+i))
+            i=i+1
+        sha_final(w)
+        sha_render(w,o,32)
+        i=0
+        while i<32:
+            if byte(o,i)!=byte(s,row+16+i):
+                return terminal(o,w,5,0)
+            i=i+1
+        put(w,1304,get(w,1304)+1)
+        return next_named(s,o,w)
+    if phase==3:
+        if status!=0:
+            return terminal(o,w,6,err)
+        put(w,1288,4)
+        return effect(o,w,4,load(s,16),load(s,24),0,0)
+    if phase==4:
+        if status!=0:
+            return terminal(o,w,7,err)
+        return terminal(o,w,0,0)
+    return INVALID
+
+def table(s:readbuf) -> u64:
+    count=load(s,32)
+    if count>(length(s)-64)//48:
+        return 0
+    at=64+count*48
+    i=0
+    while i<count:
+        row=64+i*48
+        start=load(s,row)
+        n=load(s,row+8)
+        if start!=at or n<6 or n>133 or n>length(s)-at:
+            return 0
+        if byte(s,at+n-5)!=46 or byte(s,at+n-4)!=106 or byte(s,at+n-3)!=115 or byte(s,at+n-2)!=111 or byte(s,at+n-1)!=110:
+            return 0
+        j=at
+        while j<at+n-5:
+            b=byte(s,j)
+            if (b<48 or b>57) and (b<65 or b>90) and (b<97 or b>122) and b!=46 and b!=95 and b!=45 and b!=64:
+                return 0
+            j=j+1
+        at=at+n
+        i=i+1
+    if at!=length(s):
+        return 0
+    return 1
+
+def next_named(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    index=get(w,1304)
+    if index==load(s,32):
+        put(w,1288,3)
+        return effect(o,w,3,load(s,24),0,0,0)
+    row=64+index*48
+    put(w,1288,2)
+    return effect(o,w,2,load(s,24),load(s,row),load(s,row+8),index)
+
+def terminal(o:mutbuf,w:mutbuf,status:u64,err:u64) -> u32:
+    fill_range(o,0,64,0)
+    put(o,0,RESULT)
+    put(o,8,status)
+    put(o,16,err)
+    put(o,24,get(w,1304))
+    put(o,32,get(w,1296))
+    put(w,1288,99)
+    return 64
+
+def effect(o:mutbuf,w:mutbuf,kind:u64,fd:u64,at:u64,n:u64,index:u64) -> u32:
+    seq=get(w,1296)+1
+    put(w,1296,seq)
+    fill_range(w,1576,104,0)
+    put(o,0,EFFECT)
+    put(o,8,seq)
+    put(o,16,kind)
+    put(o,24,fd)
+    put(o,32,at)
+    put(o,40,n)
+    put(o,48,index)
+    put(o,56,0)
+    return CALL
+def push(w:mutbuf,value:u64) -> u64:
+    used=sha_get(w,1096)
+    store(w,1112+used,value)
+    used=used+1
+    if used==64:
+        sha_compress(w)
+        used=0
+    sha_put(w,1096,used)
+    sha_put(w,1088,sha_get(w,1088)+1)
+    return 0
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def get(s:mutbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def put(o:mutbuf,at:u64,v:u64) -> u64:
+    i=0
+    while i<8:
+        store(o,at+i,(v>>(i*8))&255)
+        i=i+1
+    return 0
