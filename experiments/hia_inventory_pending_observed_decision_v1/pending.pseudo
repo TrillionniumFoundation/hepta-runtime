@@ -1,0 +1,35 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<56:
+        return SMALL
+    if length(s)!=64 or load(s,0)!=REQUEST or load(s,16)>1 or load(s,24)>1 or load(s,32)>1 or load(s,40)>4 or load(s,48)>1 or load(s,56)>1:
+        return INVALID
+    state=load(s,40)
+    if load(s,8)!=0:
+        return result(o,1,0,0,0,0,state)
+    if load(s,56)==1:
+        return result(o,7,0,0,0,0,state)
+    if load(s,16)==0:
+        return result(o,2,0,0,0,0,state)
+    if load(s,24)==0:
+        return result(o,0,1,0,0,0,state)
+    if load(s,32)==1:
+        return result(o,3,0,0,0,0,state)
+    if state==1:
+        return result(o,0,2,1,1,0,4)
+    if state==2:
+        return result(o,0,3,1,1,0,4)
+    if state==3:
+        return result(o,6,4,1,1,0,4)
+    if state==0:
+        return result(o,4,5,1,1,load(s,48),4)
+    return result(o,5,6,1,0,0,4)
+
+def result(o:mutbuf,status:u64,action:u64,claim:u64,retire:u64,invalidate:u64,state:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,action)
+    put(o,24,claim)
+    put(o,32,retire)
+    put(o,40,invalidate)
+    put(o,48,state)
+    return 56
