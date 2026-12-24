@@ -233,7 +233,7 @@ class CurrentRequestIsolatedImportSourceControls(unittest.TestCase):
                 schema_modules.prepare_owners(Path(temporary) / 'schema-modules', Path('/unexecuted-compiler'), boundary, baseline)
             self.assertEqual(boundary.calls, 1)
         self.assertEqual(report['native_target_entries'], 0)
-        self.assertEqual(report['complete_core_source_files'], 4765)
+        self.assertEqual(report['complete_core_source_files'], 4781)
         self.assertEqual(set(report['role_programs']), set(build.author.ROLE_PROGRAMS))
         loaded = report['loaded_repository_sources']
         for path in ('hepta/__init__.py', 'hepta/hia_module_compiler_v9_producer.py', 'experiments/hia_native_worker_read_recovery_v1/__init__.py', 'experiments/hia_native_worker_release_recovery_v1/__init__.py', 'experiments/hia_native_worker_read_recovery_v1/request_controls.py', 'experiments/hia_native_worker_read_declared_v1/__init__.py', 'experiments/hia_native_worker_read_declared_v1/request_controls.py', 'experiments/hia_native_worker_read_declared_v1/request_imports.py', 'experiments/hia_native_worker_read_declared_v1/schema_modules.py', 'experiments/hia_compiler_modules_v5/native_transport_v5.py'):

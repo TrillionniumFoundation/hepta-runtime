@@ -140,7 +140,7 @@ class LauncherWordIoSourceTests(unittest.TestCase):
         result = subprocess.run(_package_context.current().test_python_argv([sys.executable, '-I', '-B', '-c', script, str(root)]), cwd=root, env={'PATH': '', 'PYTHONDONTWRITEBYTECODE': '1'}, capture_output=True, timeout=30, check=False)
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         value = json.loads(result.stdout)
-        self.assertEqual(value['files'], 4765)
+        self.assertEqual(value['files'], 4781)
         self.assertEqual(value['vectors'], 25)
         for name in ('derive_launcher_word_io.py', 'build_word_launcher.py'):
             self.assertIn('experiments/hia_native_worker_read_declared_v1/' + name, value['extensions'])

@@ -23,8 +23,8 @@ from experiments.hia_native_worker_release_recovery_v1 import source_admission a
 from hia_native_worker_read_declared_v1 import current_profile as profile
 HERE = Path(__file__).resolve().parent
 SCHEMA = 'hepta.hia.declared-native-read-generated-sources.v1'
-UNION_TREE = 'faeef7be357e82266abcccf92058d463ad46eb5e'
-UNION_FILES = 4765
+UNION_TREE = '3ff1ad07a5a9665ce055f954b0fa3cc12295d8e1'
+UNION_FILES = 4781
 RETAINED_COMMITS = ()
 SOURCE_NAMES = ('__init__.py', 'current_profile.py', 'CURRENT_CORE_PINS.json', 'CURRENT_REQUEST_SOURCE_PINS.json', 'RETAINED_SOURCE_PINS.json', 'current_request_author.py', 'current_business_author.py', 'refresh_sources.py')
 SOURCE_TIMEOUT = 180.0
