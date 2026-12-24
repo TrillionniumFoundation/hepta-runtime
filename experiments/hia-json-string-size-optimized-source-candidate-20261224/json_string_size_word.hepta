@@ -1,0 +1,149 @@
+hia-asm.v1 hepta.hia.program.v9 json_string_size_word
+fn encoded_byte_size(byte:u8) -> (u32) effects() entry(entry)
+block entry(byte:u8)
+  c8:u8 = const() {"value":8}
+  c9:u8 = const() {"value":9}
+  c10:u8 = const() {"value":10}
+  c12:u8 = const() {"value":12}
+  c13:u8 = const() {"value":13}
+  cq:u8 = const() {"value":34}
+  cb:u8 = const() {"value":92}
+  limit:u8 = const() {"value":32}
+  eq8:bool = compare.eq(byte,c8)
+  eq9:bool = compare.eq(byte,c9)
+  eq10:bool = compare.eq(byte,c10)
+  eq12:bool = compare.eq(byte,c12)
+  eq13:bool = compare.eq(byte,c13)
+  eqq:bool = compare.eq(byte,cq)
+  eqb:bool = compare.eq(byte,cb)
+  s0:bool = bool.or(eq8,eq9)
+  s1:bool = bool.or(eq10,eq12)
+  s2:bool = bool.or(eq13,eqq)
+  s3:bool = bool.or(s0,s1)
+  s4:bool = bool.or(s2,eqb)
+  short_escape:bool = bool.or(s3,s4)
+  control:bool = compare.lt(byte,limit)
+  one:u32 = const() {"value":1}
+  two:u32 = const() {"value":2}
+  six:u32 = const() {"value":6}
+  raw_or_long:u32 = select(control,six,one)
+  result:u32 = select(short_escape,two,raw_or_long)
+  ret(result)
+end
+fn has_zero_byte(word:u64) -> (u64) effects() entry(entry)
+block entry(word:u64)
+  ones:u64 = const() {"value":72340172838076673}
+  highs:u64 = const() {"value":9259542123273814144}
+  sub:u64 = int.sub.wrap(word,ones)
+  inv:u64 = bit.not(word)
+  both:u64 = bit.and(sub,inv)
+  result:u64 = bit.and(both,highs)
+  ret(result)
+end
+fn word_needs_escape(word:u64) -> (bool) effects() entry(entry)
+block entry(word:u64)
+  highbits:u64 = const() {"value":16204198715729174752}
+  quote:u64 = const() {"value":2459565876494606882}
+  slash:u64 = const() {"value":6655295901103053916}
+  high:u64 = bit.and(word,highbits)
+  q:u64 = bit.xor(word,quote)
+  s:u64 = bit.xor(word,slash)
+  c0:u64 = call(high) {"function":"has_zero_byte"}
+  c1:u64 = call(q) {"function":"has_zero_byte"}
+  c2:u64 = call(s) {"function":"has_zero_byte"}
+  c01:u64 = bit.or(c0,c1)
+  c012:u64 = bit.or(c01,c2)
+  zero:u64 = const() {"value":0}
+  need:bool = compare.ne(c012,zero)
+  ret(need)
+end
+fn slow_word_cost(word:u64) -> (u32) effects(trap) entry(entry)
+block entry(word:u64)
+  mask:u64 = const() {"value":255}
+  initial:u32 = const() {"value":0}
+  u0:u64 = bit.and(word,mask)
+  b0:u8 = int.cast(u0) {"mode":"wrap"}
+  cost0:u32 = call(b0) {"function":"encoded_byte_size"}
+  sum0:u32 = int.add.wrap(initial,cost0)
+  sh1:u64 = const() {"value":8}
+  chunk1:u64 = int.shr.checked(word,sh1)
+  u1:u64 = bit.and(chunk1,mask)
+  b1:u8 = int.cast(u1) {"mode":"wrap"}
+  cost1:u32 = call(b1) {"function":"encoded_byte_size"}
+  sum1:u32 = int.add.wrap(sum0,cost1)
+  sh2:u64 = const() {"value":16}
+  chunk2:u64 = int.shr.checked(word,sh2)
+  u2:u64 = bit.and(chunk2,mask)
+  b2:u8 = int.cast(u2) {"mode":"wrap"}
+  cost2:u32 = call(b2) {"function":"encoded_byte_size"}
+  sum2:u32 = int.add.wrap(sum1,cost2)
+  sh3:u64 = const() {"value":24}
+  chunk3:u64 = int.shr.checked(word,sh3)
+  u3:u64 = bit.and(chunk3,mask)
+  b3:u8 = int.cast(u3) {"mode":"wrap"}
+  cost3:u32 = call(b3) {"function":"encoded_byte_size"}
+  sum3:u32 = int.add.wrap(sum2,cost3)
+  sh4:u64 = const() {"value":32}
+  chunk4:u64 = int.shr.checked(word,sh4)
+  u4:u64 = bit.and(chunk4,mask)
+  b4:u8 = int.cast(u4) {"mode":"wrap"}
+  cost4:u32 = call(b4) {"function":"encoded_byte_size"}
+  sum4:u32 = int.add.wrap(sum3,cost4)
+  sh5:u64 = const() {"value":40}
+  chunk5:u64 = int.shr.checked(word,sh5)
+  u5:u64 = bit.and(chunk5,mask)
+  b5:u8 = int.cast(u5) {"mode":"wrap"}
+  cost5:u32 = call(b5) {"function":"encoded_byte_size"}
+  sum5:u32 = int.add.wrap(sum4,cost5)
+  sh6:u64 = const() {"value":48}
+  chunk6:u64 = int.shr.checked(word,sh6)
+  u6:u64 = bit.and(chunk6,mask)
+  b6:u8 = int.cast(u6) {"mode":"wrap"}
+  cost6:u32 = call(b6) {"function":"encoded_byte_size"}
+  sum6:u32 = int.add.wrap(sum5,cost6)
+  sh7:u64 = const() {"value":56}
+  chunk7:u64 = int.shr.checked(word,sh7)
+  u7:u64 = bit.and(chunk7,mask)
+  b7:u8 = int.cast(u7) {"mode":"wrap"}
+  cost7:u32 = call(b7) {"function":"encoded_byte_size"}
+  sum7:u32 = int.add.wrap(sum6,cost7)
+  ret(sum7)
+end
+fn json_string_size(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  zero:usize = const() {"value":0}
+  initial_size:u32 = const() {"value":2}
+  jump wide_check(content,length,zero,initial_size)
+block wide_check(v:readbuf,n:usize,i:usize,size:u32)
+  remaining:usize = int.sub.wrap(n,i)
+  eight:usize = const() {"value":8}
+  full:bool = compare.ge(remaining,eight)
+  branch full wide_body(v,n,i,size) tail_check(v,n,i,size)
+block wide_body(wv:readbuf,wn:usize,wi:usize,ws:u32)
+  word:u64 = buffer.load.u64.le(wv,wi)
+  escape:bool = call(word) {"function":"word_needs_escape"}
+  eight_i:usize = const() {"value":8}
+  next_i:usize = int.add.wrap(wi,eight_i)
+  branch escape slow(wv,wn,next_i,ws,word) fast(wv,wn,next_i,ws)
+block slow(sv:readbuf,sn:usize,si:usize,ss:u32,sw:u64)
+  cost:u32 = call(sw) {"function":"slow_word_cost"}
+  next_s:u32 = int.add.wrap(ss,cost)
+  jump wide_check(sv,sn,si,next_s)
+block fast(fv:readbuf,fn:usize,fi:usize,fs:u32)
+  eight_u:u32 = const() {"value":8}
+  fast_size:u32 = int.add.wrap(fs,eight_u)
+  jump wide_check(fv,fn,fi,fast_size)
+block tail_check(tv:readbuf,tn:usize,ti:usize,ts:u32)
+  more:bool = compare.lt(ti,tn)
+  branch more tail_body(tv,tn,ti,ts) done(tv,ts)
+block tail_body(bv:readbuf,bn:usize,bi:usize,bs:u32)
+  byte:u8 = buffer.load(bv,bi)
+  cost_byte:u32 = call(byte) {"function":"encoded_byte_size"}
+  next_size:u32 = int.add.wrap(bs,cost_byte)
+  one:usize = const() {"value":1}
+  next_byte:usize = int.add.wrap(bi,one)
+  jump tail_check(bv,bn,next_byte,next_size)
+block done(dv:readbuf,ds:u32)
+  ret(ds)
+end
