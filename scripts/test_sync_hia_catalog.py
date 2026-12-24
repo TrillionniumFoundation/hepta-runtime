@@ -161,6 +161,73 @@ class CatalogSynchronizationTests(unittest.TestCase):
             synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha="0" * 40)
         self.assertEqual(self.snapshot(), before)
 
+    def after_source_inspection(self, mutate):
+        """Interleave after a real successful isolated source-byte inspector."""
+        original_run = subprocess.run
+
+        def run(command, *args, **kwargs):
+            result = original_run(command, *args, **kwargs)
+            if (isinstance(command, list) and len(command) > 5
+                    and command[1:5] == ["-I", "-B", "-S", "-c"]
+                    and "hia-source-byte-inspection-" in command[5]
+                    and result.returncode == 0):
+                mutate()
+            return result
+
+        return patch("sync_hia_catalog.subprocess.run", side_effect=run)
+
+    def test_pinned_write_refuses_catalog_changed_after_source_inspector(self):
+        pin = self.pin_source()
+        before = self.snapshot()
+        with self.after_source_inspection(lambda: self.source.write_bytes(self.raw + b"\n")):
+            with self.assertRaisesRegex(ValueError, "catalog changed after pinned source inspection"):
+                synchronize(self.runtime, hepta_root=self.hepta,
+                            expected_hepta_sha=pin, write=True)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_pinned_check_cannot_bind_changed_catalog_matching_runtime(self):
+        pin = self.pin_source()
+        changed = self.raw + b"\n"
+        self.catalog.write_bytes(changed)
+        self.contract.write_bytes(deployment_bytes(changed))
+        before = self.snapshot()
+        with self.after_source_inspection(lambda: self.source.write_bytes(changed)):
+            with self.assertRaisesRegex(ValueError, "catalog changed after pinned source inspection"):
+                synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_pinned_check_refuses_post_inspection_same_byte_symlink(self):
+        pin = self.pin_source()
+        outside = self.root / "outside-catalog.json"
+        outside.write_bytes(self.raw)
+        before = self.snapshot()
+
+        def replace():
+            self.source.unlink()
+            self.source.symlink_to(outside)
+
+        with self.after_source_inspection(replace):
+            with self.assertRaises((OSError, ValueError)):
+                synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_pinned_check_refuses_post_inspection_mode_change(self):
+        pin = self.pin_source()
+        before = self.snapshot()
+        with self.after_source_inspection(lambda: self.source.chmod(0o755)):
+            with self.assertRaisesRegex(ValueError, "catalog changed after pinned source inspection"):
+                synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_pinned_check_refuses_post_inspection_same_byte_hardlink(self):
+        pin = self.pin_source()
+        before = self.snapshot()
+        outside = self.root / "outside-catalog.json"
+        with self.after_source_inspection(lambda: os.link(self.source, outside)):
+            with self.assertRaisesRegex(ValueError, "unreviewed hard links"):
+                synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+        self.assertEqual(self.snapshot(), before)
+
     def test_pinned_tracked_and_untracked_source_changes_are_refused(self):
         pin = self.pin_source()
         self.source.write_bytes(self.raw + b"\n")

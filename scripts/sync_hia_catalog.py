@@ -144,6 +144,7 @@ def _tracked_source_bytes(root, expected_sha):
 
 
 _SOURCE_INSPECTION = r"""
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -168,7 +169,7 @@ with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
         if actual != expected:
             raise ValueError(
                 f"Hepta source revision differs: expected {expected}, found {actual}")
-        catalog, _ = read_indexed_file(root, SOURCE_CATALOG.as_posix().encode("utf-8"))
+        catalog, catalog_mode = read_indexed_file(root, SOURCE_CATALOG.as_posix().encode("utf-8"))
         if catalog != _git_bytes(root, "show", expected + ":" + SOURCE_CATALOG.as_posix()):
             raise ValueError("Hepta catalog bytes differ from the pinned source blob")
         files = _tracked_source_bytes(root, expected)
@@ -176,14 +177,16 @@ with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
             raise ValueError("Hepta source revision changed during byte observation")
         print(json.dumps({"hepta_source_sha": actual,
                           "object_format": _git(root, "rev-parse", "--show-object-format"),
-                          "source_files": files}))
+                          "source_files": files,
+                          "catalog_sha256": hashlib.sha256(catalog).hexdigest(),
+                          "catalog_mode": catalog_mode}))
     except Exception as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1)
 """
 
 
-def check_source_revision(hepta_root, expected_sha):
+def _inspect_source_revision(hepta_root, expected_sha):
     if not isinstance(expected_sha, str) or re.fullmatch(r"[0-9a-f]{40}", expected_sha) is None:
         raise ValueError("expected Hepta source SHA must be 40 lowercase hexadecimal characters")
     # CI's build and compiler selections remain in the caller. Only this
@@ -201,9 +204,18 @@ def check_source_revision(hepta_root, expected_sha):
                            parse_constant=_invalid_constant)
     if (not isinstance(inspected, dict) or inspected.get("hepta_source_sha") != expected_sha
             or inspected.get("object_format") not in ("sha1", "sha256")
-            or type(inspected.get("source_files")) is not int or inspected["source_files"] <= 0):
+            or type(inspected.get("source_files")) is not int or inspected["source_files"] <= 0
+            or not isinstance(inspected.get("catalog_sha256"), str)
+            or re.fullmatch(r"[0-9a-f]{64}", inspected["catalog_sha256"]) is None
+            or type(inspected.get("catalog_mode")) is not int
+            or not stat.S_ISREG(inspected["catalog_mode"])):
         raise ValueError("Hepta source inspector did not return its complete source identity")
-    return inspected["hepta_source_sha"]
+    return inspected
+
+
+def check_source_revision(hepta_root, expected_sha):
+    """Observe the exact complete source; keep the existing SHA-only API."""
+    return _inspect_source_revision(hepta_root, expected_sha)["hepta_source_sha"]
 
 
 def _replace_if_different(path, payload):
@@ -230,8 +242,19 @@ def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, 
     if hepta_root is not None:
         hepta_root = Path(hepta_root)
         if expected_hepta_sha is not None:
-            source_sha = check_source_revision(hepta_root, expected_hepta_sha)
-        raw = (hepta_root / SOURCE_CATALOG).read_bytes()
+            # Consume only the exact catalog bytes authenticated by the isolated
+            # whole-source inspection. A second path read must not allow a later
+            # modification or symlink replacement to acquire that source identity.
+            from source_byte_boundary import read_indexed_file
+
+            inspected = _inspect_source_revision(hepta_root, expected_hepta_sha)
+            source_sha = inspected["hepta_source_sha"]
+            raw, mode = read_indexed_file(hepta_root, SOURCE_CATALOG.as_posix().encode("utf-8"))
+            if (hashlib.sha256(raw).hexdigest() != inspected["catalog_sha256"]
+                    or mode != inspected["catalog_mode"]):
+                raise ValueError("catalog changed after pinned source inspection")
+        else:
+            raw = (hepta_root / SOURCE_CATALOG).read_bytes()
     else:
         raw = (runtime_root / RUNTIME_CATALOG).read_bytes()
     generated = deployment_bytes(raw)
