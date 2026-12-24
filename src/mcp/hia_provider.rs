@@ -108,6 +108,21 @@ impl HostedScalarModuleObjectProfile {
 	}
 }
 
+/// Exact operator-only x86-64 register plan object profile.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum HostedX64LeafModulePlanProfile {
+    #[serde(rename = "hepta.hia.program.x86_64-scalar-leaf-module-hosted.v1")]
+    X64ScalarLeafModuleV1,
+}
+impl HostedX64LeafModulePlanProfile {
+    fn as_str(self) -> &'static str {
+        match self { Self::X64ScalarLeafModuleV1 => "hepta.hia.program.x86_64-scalar-leaf-module-hosted.v1" }
+    }
+}
+const HOSTED_X64_LEAF_PLAN_KIND: &str = "explicit_x64_scalar_leaf_module_plan";
+const HOSTED_X64_LEAF_VALIDATION_PROFILE: &str =
+    "hepta.hia.x86_64-scalar-leaf-module-supplied-object-semantics.v1";
+
 const HOSTED_SCALAR_MODULE_VALIDATION_PROFILE: &str =
 	"hepta.hia.arm64-scalar-module-supplied-object-semantics.v1";
 
@@ -372,6 +387,9 @@ pub struct HiaWorkerProfile {
 	/// Explicit multi-export ARM object-only selector. Omission preserves all old owner bytes.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_module_object_profile: Option<HostedScalarModuleObjectProfile>,
+    /// Explicit x64 physical plan object selector; omitted legacy owner bytes are unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub hosted_x64_scalar_leaf_module_plan_profile: Option<HostedX64LeafModulePlanProfile>,
 	/// Optional HIA native lowering/container pair; omitted fields preserve legacy selection shape.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_owner_profile: Option<HostedScalarObjectOwnerProfile>,
@@ -517,7 +535,8 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
 	}
 	validate_hosted_scalar_module_selection(ContractView::current(), profile)?;
-	if profile.hosted_scalar_module_object_profile.is_some()
+    validate_hosted_x64_leaf_module_plan_selection(ContractView::current(), profile)?;
+    if (profile.hosted_scalar_module_object_profile.is_some() || profile.hosted_x64_scalar_leaf_module_plan_profile.is_some())
 		&& (config.hia_native_read.is_some() || config.hia_worker_terminal.is_some())
 	{
 		bail!("HIA scalar module objects require the ordinary hosted provider; selected native Worker transports do not carry this selector");
@@ -832,10 +851,26 @@ fn validate_hosted_scalar_module_selection(contract: ContractView, profile: &Hia
 		key.starts_with("worker_release_") || key.starts_with("native_helpers_")
 		|| key.starts_with("selfhost_") || key.starts_with("scalar_call_execution_")
 		|| key.starts_with("typed_scalar_workspace_") || key.starts_with("complete_pipeline_source_")
-		|| key.starts_with("hosted_scalar_object_")) {
+		|| key.starts_with("hosted_scalar_object_") || key.starts_with("hosted_x64_scalar_leaf_module_")) {
 		bail!("HIA scalar module object selection excludes other producers, helpers, proofs, execution and release overrides");
 	}
 	Ok(())
+}
+
+fn validate_hosted_x64_leaf_module_plan_selection(contract: ContractView, profile: &HiaWorkerProfile) -> Result<()> {
+    if profile.hosted_x64_scalar_leaf_module_plan_profile.is_none() { return Ok(()); }
+    if !contract.permits_hosted_x64_leaf_module_plan() {
+        bail!("HIA explicit x64 leaf plan absent from exact reviewed catalogue");
+    }
+    let selected = serde_json::to_value(profile)?;
+    if selected.as_object().context("HIA profile is not an object")?.keys().any(|key|
+        key.starts_with("worker_release_") || key.starts_with("native_helpers_") ||
+        key.starts_with("selfhost_") || key.starts_with("scalar_call_execution_") ||
+        key.starts_with("typed_scalar_workspace_") || key.starts_with("complete_pipeline_source_") ||
+        key.starts_with("hosted_scalar_object_") || key.starts_with("hosted_scalar_module_")) {
+        bail!("HIA explicit x64 leaf plan excludes every other producer, helper, proof, release and execution override");
+    }
+    Ok(())
 }
 
 /// Resolve the internal Core helper and the legacy helper as distinct selections.
@@ -1348,6 +1383,39 @@ fn validate_hosted_scalar_module_request_scope(tool: &str, arguments: &Value, pr
 	Ok(())
 }
 
+#[derive(Debug)]
+struct HostedX64LeafModulePlanScopeError(&'static str);
+impl std::fmt::Display for HostedX64LeafModulePlanScopeError {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result { formatter.write_str(self.0) }
+}
+impl std::error::Error for HostedX64LeafModulePlanScopeError {}
+
+fn validate_hosted_x64_leaf_module_plan_request_scope(tool: &str, arguments: &Value, profile: &HiaWorkerProfile) -> Result<()> {
+    if profile.hosted_x64_scalar_leaf_module_plan_profile.is_none() {
+        if tool == "hia_emit" && arguments["codegen"]["kind"] == HOSTED_X64_LEAF_PLAN_KIND {
+            bail!(HostedX64LeafModulePlanScopeError("explicit x64 leaf module plan requires its administrator-selected provider"));
+        }
+        return Ok(());
+    }
+    match tool {
+        "hia_evaluate" | "hia_adopt" | "hia_rollback" | "hia_slot_status" =>
+            bail!(HostedX64LeafModulePlanScopeError("x64 leaf module objects grant no execution, activation or slot authority")),
+        "hia_context" if !arguments["baseline_program"].is_null() =>
+            bail!(HostedX64LeafModulePlanScopeError("x64 leaf plan context requires no baseline")),
+        "hia_inspect" if arguments["view"] == "lowering" =>
+            bail!(HostedX64LeafModulePlanScopeError("x64 leaf plan does not admit direct-emitter lowering inspection")),
+        "hia_verify" if arguments["subject"] != json!({"kind":"core"}) ||
+            arguments["claims"] != json!(["core_admission"]) || !arguments["base_program"].is_null() =>
+            bail!(HostedX64LeafModulePlanScopeError("x64 leaf plan verification admits only Core without base or machine claims")),
+        "hia_emit" if arguments["output_kind"] != "object" ||
+            arguments["codegen"]["kind"] != HOSTED_X64_LEAF_PLAN_KIND ||
+            arguments["verification_receipts"].as_array().is_none_or(|items| items.len() != 1) =>
+            bail!(HostedX64LeafModulePlanScopeError("x64 leaf plan emission requires explicit object plan and exactly one Core receipt")),
+        _ => {}
+    }
+    Ok(())
+}
+
 pub(super) fn prepare_request(
 	config: &RuntimeConfig,
 	tool: &str,
@@ -1375,6 +1443,7 @@ pub(super) fn prepare_request(
 		bail!("HIA catalog changed; discover the current contract before creating a request");
 	}
 	validate_hosted_scalar_module_request_scope(tool, &arguments, &profile)?;
+    validate_hosted_x64_leaf_module_plan_request_scope(tool, &arguments, &profile)?;
 	validate_typed_request_scope(tool, &arguments, &profile)?;
 	validate_complete_pipeline_request_scope(tool, &arguments, &profile)?;
 	if tool == "hia_artifact" {
@@ -1512,6 +1581,9 @@ fn process_params(
 			execution.as_str().into(),
 		]);
 	}
+    if let Some(plan) = profile.hosted_x64_scalar_leaf_module_plan_profile {
+        args.extend(["--hosted-x64-scalar-leaf-module-plan-profile".into(), plan.as_str().into()]);
+    }
 	if let Some(module) = profile.hosted_scalar_module_object_profile {
 		args.extend(["--hosted-scalar-module-object-profile".into(), module.as_str().into()]);
 	}
@@ -1682,6 +1754,7 @@ impl PreparedRequest {
 		contract.validate_input(tool, &self.worker.arguments)?;
 		validate_retained_native_profile_scope(contract, &self.profile)?;
 		validate_hosted_scalar_module_request_scope(tool, original, &self.profile)?;
+        validate_hosted_x64_leaf_module_plan_request_scope(tool, original, &self.profile)?;
 		if !contract.permits_scalar_call_profiles()
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
@@ -1767,6 +1840,7 @@ fn validate_retained_native_profile_scope(
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
 	validate_hosted_scalar_module_selection(contract, profile)?;
+    validate_hosted_x64_leaf_module_plan_selection(contract, profile)?;
 	if profile.selfhost_module_profile.is_some() && !contract.permits_module_profiles() {
 		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");
 	}
@@ -1831,6 +1905,36 @@ fn validate_hosted_scalar_module_result(tool: &str, result: &Value, profile: &Hi
 	Ok(())
 }
 
+fn validate_hosted_x64_leaf_module_plan_result(tool: &str, result: &Value, profile: &HiaWorkerProfile) -> Result<()> {
+    let marker = "hosted_x64_scalar_leaf_module_plan_profile";
+    let validation = "hosted_x64_scalar_leaf_module_validation_profile";
+    match (profile.hosted_x64_scalar_leaf_module_plan_profile, tool) {
+        (Some(selected), "hia_emit" | "hia_verify") => {
+            if result[marker] != selected.as_str() || result["target_triple"] != "x86_64-unknown-linux-gnu" ||
+                result["object_format"] != "ELF64" ||
+                ["hosted_scalar_object_profile", "hosted_scalar_object_proof_profile", "hosted_scalar_object_owner_profile",
+                 "hosted_scalar_module_object_profile", "hosted_scalar_module_object_validation_profile",
+                 "selfhost_delivery_profile", "typed_scalar_workspace_profile", "complete_pipeline_source_profile",
+                 "scalar_call_execution_profile"].iter().any(|name| result.get(*name).is_some()) {
+                bail!("HIA x64 result differs from selected exact leaf plan scope and target");
+            }
+            if tool == "hia_emit" {
+                if result[validation] != HOSTED_X64_LEAF_VALIDATION_PROFILE || result["codegen_backend"] != "hia-direct" ||
+                    ["linker_used", "native_execution_observed", "adopted", "llvm_codegen_used", "external_assembler_used"]
+                    .iter().any(|field| result[*field] != false) {
+                    bail!("HIA x64 leaf plan result lacks mandatory supplied-object validation or claims execution");
+                }
+            } else if result.get(validation).is_some() {
+                bail!("HIA x64 Core verification must not assert supplied object validation");
+            }
+        }
+        _ if result.get(marker).is_some() || result.get(validation).is_some() =>
+            bail!("HIA introduced an unselected x64 leaf plan result marker"),
+        _ => {}
+    }
+    Ok(())
+}
+
 fn validate_result_bindings_with_contract(
 	contract: ContractView,
 	tool: &str,
@@ -1860,9 +1964,11 @@ fn validate_result_bindings_with_contract(
 		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
 	}
 	validate_hosted_scalar_module_request_scope(tool, arguments, profile)?;
+    validate_hosted_x64_leaf_module_plan_request_scope(tool, arguments, profile)?;
 	validate_complete_pipeline_request_scope(tool, arguments, profile)?;
 	let result = &response["result"];
 	validate_hosted_scalar_module_result(tool, result, profile)?;
+    validate_hosted_x64_leaf_module_plan_result(tool, result, profile)?;
 	if matches!(tool, "hia_evaluate" | "hia_adopt") {
 		match profile.scalar_call_execution_profile {
 			Some(selected)
@@ -1955,6 +2061,7 @@ fn validate_result_bindings_with_contract(
 				&& profile.typed_scalar_workspace_profile.is_none()
 				&& profile.complete_pipeline_source_profile.is_none()
 				&& profile.hosted_scalar_module_object_profile.is_none()
+                && profile.hosted_x64_scalar_leaf_module_plan_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -2147,6 +2254,7 @@ fn validate_result_bindings_with_contract(
 			|| (profile.typed_scalar_workspace_profile.is_none()
 				&& profile.complete_pipeline_source_profile.is_none()
 				&& profile.hosted_scalar_module_object_profile.is_none()
+                && profile.hosted_x64_scalar_leaf_module_plan_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -2582,7 +2690,8 @@ fn admission_failure(
 	let response = json!({"contract_version":hia_contract::CONTRACT_VERSION,
 		"request_id":format!("hia_{digest}"),"status":"rejected",
 		"error":{"code":if catalog_changed { "HIA_CATALOG_CHANGED" }
-			else if error.downcast_ref::<HostedScalarModuleScopeError>().is_some() { "E_HIA_HOSTED_SCALAR_MODULE_PROFILE" }
+			else if error.downcast_ref::<HostedX64LeafModulePlanScopeError>().is_some() { "E_HIA_X64_LEAF_MODULE_PLAN" }
+            else if error.downcast_ref::<HostedScalarModuleScopeError>().is_some() { "E_HIA_HOSTED_SCALAR_MODULE_PROFILE" }
 			else if error.downcast_ref::<TypedWorkspaceScopeError>().is_some() { "E_HIA_TYPED_WORKSPACE_PROFILE" }
 			else if error.downcast_ref::<CompletePipelineScopeError>().is_some() { "E_HIA_COMPLETE_PIPELINE_PROFILE" }
 			else { "HIA_ADMISSION_REFUSED" },

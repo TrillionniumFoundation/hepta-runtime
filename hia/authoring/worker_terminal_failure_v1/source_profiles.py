@@ -22,7 +22,7 @@ SOURCE_PROFILES = {
         "compiler_image_sha256": "515c38463d19e40c88f136b70386902d5dfc9b6cc7ca8ddd2f18bee7a702aa3a",
     },
     CURRENT: {
-        "core": "804e19ddb20f96d9b4bcc5eac35ea0e561ba8701",
+        "core": "8cae6ed78abe9363252892582f172be37dda6163",
         "terminal_profile": "same-boot-native-terminal-development-v2",
         "compiler_source_bytes": 468872,
         "compiler_source_sha256": "30381e13a4a993d78d118169f4d5b91e6a6ac1dee4dc3adacc1d59b43a69da35",

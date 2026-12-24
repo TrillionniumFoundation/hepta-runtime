@@ -10,7 +10,7 @@ use std::sync::OnceLock;
 use super::config::{runtime_config, ExecutionMode, Platform, RuntimeConfig};
 use super::hia_release_terminal_profile::{ManagerScope, Profile as TerminalProfile};
 use crate::mcp::hia_provider::{
-	CompletePipelineSourceProfile, HostedScalarModuleObjectProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
+	CompletePipelineSourceProfile, HostedScalarModuleObjectProfile, HostedX64LeafModulePlanProfile, HostedScalarObjectOwnerProfile, HostedScalarObjectProfile,
 	HostedScalarObjectProofProfile, ModuleSourceCapabilities, ScalarCallExecutionProfile,
 	SelfhostModuleProfile, TypedScalarWorkspaceProfile,
 };
@@ -129,6 +129,8 @@ struct HiaProfileSummary {
 	hosted_scalar_object: Option<HostedScalarObjectProfile>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	hosted_scalar_module_object: Option<HostedScalarModuleObjectProfile>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    hosted_x64_scalar_leaf_module_plan: Option<HostedX64LeafModulePlanProfile>,
 	hosted_scalar_object_owner: Option<HostedScalarObjectOwnerProfile>,
 	hosted_scalar_object_proof: Option<HostedScalarObjectProofProfile>,
 }
@@ -233,6 +235,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			complete_pipeline_source: profile.complete_pipeline_source_profile,
 			hosted_scalar_object: profile.hosted_scalar_object_profile,
 			hosted_scalar_module_object: profile.hosted_scalar_module_object_profile,
+            hosted_x64_scalar_leaf_module_plan: profile.hosted_x64_scalar_leaf_module_plan_profile,
 			hosted_scalar_object_owner: profile.hosted_scalar_object_owner_profile,
 			hosted_scalar_object_proof: profile.hosted_scalar_object_proof_profile,
 		},
