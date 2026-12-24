@@ -1679,3 +1679,33 @@ fn first_audit_record_publication_refuses_an_existing_id_before_replacement() {
 	);
 	assert_eq!(std::fs::read_dir(temporary.path()).unwrap().count(), 1);
 }
+
+
+#[test]
+fn metadata_history_and_archive_reject_unrepresentable_timestamp_without_panic() {
+	let mut record = Record {
+		request_id: "a".repeat(64),
+		owner: "b".repeat(64),
+		tool_name: "host_list".into(),
+		state: DurableState::Completed,
+		accepted_unix_ms: u64::MAX as u128,
+		elapsed_ms: Some(u64::MAX),
+	};
+	let valid = metadata_page_row(&record, "completed").unwrap();
+	assert_eq!(valid["accepted_unix_ms"], u64::MAX);
+	assert_eq!(valid["elapsed_ms"], u64::MAX);
+	let first = record.clone();
+	for timestamp in [u64::MAX as u128 + 1, u128::MAX] {
+		record.accepted_unix_ms = timestamp;
+		let row = std::panic::catch_unwind(|| metadata_page_row(&record, "completed"))
+			.expect("metadata row must not panic");
+		assert_eq!(row.unwrap_err().to_string(), "archive accepted time out of wire range");
+		let result = std::panic::catch_unwind(|| archive_page_output(
+			vec![first.clone(), record.clone()],
+			2,
+			2,
+			Instant::now() + std::time::Duration::from_secs(10),
+		)).expect("archive page must not panic");
+		assert_eq!(result.unwrap_err().to_string(), "archive accepted time out of wire range");
+	}
+}
