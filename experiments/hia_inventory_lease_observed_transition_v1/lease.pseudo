@@ -1,0 +1,87 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<96:
+        return SMALL
+    if length(s)!=184:
+        return INVALID
+    if load(s,0)!=REQUEST or load(s,176)!=0 or load(s,8)>1 or load(s,16)>1 or load(s,24)>1 or load(s,32)>1 or load(s,96)>3 or load(s,120)>1 or load(s,128)>1 or load(s,136)>1 or load(s,152)>1:
+        return INVALID
+    old=load(s,48)
+    anchor=load(s,56)
+    renewals=load(s,64)
+    invalidated=load(s,24)
+    if load(s,8)==0:
+        if load(s,16)==1:
+            return no_response(o,1,invalidated,old,anchor,renewals)
+        return response(o,choose(load(s,152)==1,7,0),invalidated,0,old,anchor,renewals,0,remaining(load(s,88),load(s,40)),anchor,renewals)
+    initial_expired=expired(load(s,88),old)
+    if load(s,16)==1 or invalidated==1 or load(s,32)==1 or initial_expired==1 or load(s,72)>load(s,88) or load(s,72)<load(s,40):
+        return no_response(o,2,invalidated,old,anchor,renewals)
+    if load(s,96)!=0:
+        return no_response(o,2+load(s,96),1,old,anchor,renewals)
+    if load(s,104)>=load(s,112):
+        return no_response(o,6,1,old,anchor,renewals)
+    if load(s,120)==1:
+        return no_response(o,1,1,old,anchor,renewals)
+    now=load(s,144)
+    if expired(now,old)==1 or load(s,128)==1 or load(s,136)==1:
+        return no_response(o,2,1,old,anchor,renewals)
+    validated=old
+    proposed_anchor=anchor
+    proposed_renewals=renewals
+    if load(s,72)>old:
+        if renewals==MAX_U64:
+            return no_response(o,8,1,old,anchor,renewals)
+        validated=load(s,72)
+        proposed_anchor=load(s,80)
+        proposed_renewals=renewals+1
+    rem=remaining(now,validated)
+    if load(s,152)==1:
+        return response(o,7,1,0,old,anchor,renewals,1,rem,proposed_anchor,proposed_renewals)
+    if load(s,160)>=load(s,112):
+        return response(o,6,1,0,old,anchor,renewals,1,rem,proposed_anchor,proposed_renewals)
+    if expired(load(s,168),old)==1:
+        return response(o,2,1,0,old,anchor,renewals,1,rem,proposed_anchor,proposed_renewals)
+    return response(o,0,load(s,128),1,validated,proposed_anchor,proposed_renewals,1,rem,proposed_anchor,proposed_renewals)
+
+def expired(now:u64,anchor:u64) -> u64:
+    if now<anchor:
+        return 0
+    return choose(now-anchor>=TTL,1,0)
+
+def remaining(now:u64,anchor:u64) -> u64:
+    if now<anchor:
+        return 300000
+    delta=now-anchor
+    if delta>=TTL:
+        return 0
+    return (TTL-delta)//1000000
+
+def no_response(o:mutbuf,status:u64,invalidated:u64,validated:u64,anchor:u64,renewals:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,invalidated)
+    put(o,24,0)
+    put(o,32,validated)
+    put(o,40,anchor)
+    put(o,48,renewals)
+    put(o,56,0)
+    put(o,64,0)
+    put(o,72,0)
+    put(o,80,0)
+    put(o,88,0)
+    return 96
+
+def response(o:mutbuf,status:u64,invalidated:u64,committed:u64,validated:u64,anchor:u64,renewals:u64,policy:u64,rem:u64,lease_anchor:u64,lease_renewals:u64) -> u32:
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,invalidated)
+    put(o,24,committed)
+    put(o,32,validated)
+    put(o,40,anchor)
+    put(o,48,renewals)
+    put(o,56,1)
+    put(o,64,policy)
+    put(o,72,rem)
+    put(o,80,lease_anchor)
+    put(o,88,lease_renewals)
+    return 96
