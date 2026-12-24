@@ -99,6 +99,12 @@ jobs:
           /usr/bin/python3 -I -S -B \
             "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/test_export_ci_evidence.py" -v \
             2>&1 | tee "$RUNNER_TEMP/hia-native-read-ci-setup/evidence-export-controls.log"
+      - name: Check the actual complete pipeline plan
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/test_original_pipeline_plan.py" -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-native-read-ci-setup/pipeline-plan-controls.log"
       - name: Build original release command under its 1800/3 owner
         run: |
           set -euo pipefail

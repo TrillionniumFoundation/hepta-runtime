@@ -49,7 +49,7 @@ class Pipeline:
         self.assets=cfg["original_assets"];self.compiler=self.assets["B3.image.bin"]
         captures.reference(self.compiler,cap=1<<20)
         self.plan=C.decode(captures.reference(self.assets["PIPELINE_PLAN.json"],cap=65536))
-        C.require(self.plan["schema"]=="hepta.audit.native-read-word-cache-fresh-pipeline-plan.v1"
+        C.require(self.plan["schema"]=="hepta.audit.native-read-word-inline-fresh-pipeline-plan.v1"
           and self.plan["source_controls"]["all_methods"]==234
           and self.plan["source_controls"]["all_modules"]==17,"original complete pipeline plan")
         self.specs={x["phase"]:x for x in self.plan["phases"]}
