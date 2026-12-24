@@ -62,7 +62,7 @@ class CurrentSourceTests(unittest.TestCase):
     def test_complete_current_and_retained_git_trees(self):
         baseline, retained = self.manifests()
         rows = replay.admit_union(baseline, retained)
-        self.assertEqual(len(rows), 4788)
+        self.assertEqual(len(rows), 4800)
         self.assertEqual(profile.git_tree(baseline['core_files']), profile.CORE['tree'])
         self.assertEqual(profile.git_tree(rows), replay.UNION_TREE)
         self.assertEqual(len(retained['retained_files']), 0)
@@ -148,7 +148,7 @@ class CurrentSourceTests(unittest.TestCase):
 
     def test_actual_source_snapshot_covers_every_original_union_member(self):
         before = replay.input_snapshot()
-        self.assertEqual(len(before['union']), 4788)
+        self.assertEqual(len(before['union']), 4800)
         self.assertEqual(set(before['drivers']), set(replay.SOURCE_NAMES))
         self.assertEqual(before['union']['docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'], profile.CATALOG)
         self.assertEqual(replay.input_snapshot(), before)
