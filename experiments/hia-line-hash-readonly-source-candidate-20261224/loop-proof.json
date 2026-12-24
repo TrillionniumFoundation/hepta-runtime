@@ -1,0 +1,33 @@
+{
+  "caller_valid_live_buffer_required": true,
+  "core_sha256": "683cf64886f8eb6fd56d8f206a5f962f2f32e28d6a3bc8a3a8cdd6e884ebc8f0",
+  "exact_cfg_and_read_call_order": true,
+  "induction": "initial FNV offset; one byte per bounded iteration using identical scalar step, then identical fold at length",
+  "input_extent_upper_bound": 1048576,
+  "proof": [
+    {
+      "name": "initial_invariant",
+      "result": "unsat",
+      "smt_sha256": "be401e24fb4cf63131263bc827688d5a1c1908c64f0162a80e228ece3eaa8401"
+    },
+    {
+      "name": "body_no_wrap",
+      "result": "unsat",
+      "smt_sha256": "6153ec2b5296340b3f5e8970bfff3c776339fc442d900fa3682ae55bbd14f4e7"
+    },
+    {
+      "name": "body_preserves_bound",
+      "result": "unsat",
+      "smt_sha256": "da136f2355fa74617054a634cb6d1279c31b4a706e755e0aba52f686a5401c62"
+    },
+    {
+      "name": "exit_at_length",
+      "result": "unsat",
+      "smt_sha256": "b096145d86a9b3a818684e2a0081813cae39a5cc02394f109a72534b99719904"
+    }
+  ],
+  "same_scalar_source_functions": true,
+  "schema": "hepta.audit.line-hash-readonly-source-induction.v1",
+  "source_sha256": "f2ccc55ab9c61e31783bde8be8dc367b16557b342e36a9a10bf6f86186568af6",
+  "whole_machine_isa_proved": false
+}
