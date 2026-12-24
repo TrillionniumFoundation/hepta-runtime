@@ -1,0 +1,612 @@
+{
+  "authority": {
+    "bytes": 305,
+    "path": "/home/qq/hia-native-read-rust-mcp-a79e-r1/authority-preparation-r1/authority.json",
+    "sha256": "5be89e98ab0c492f8358a60f549aa6faef546152c2fc99d5c33e3390527e1ac7"
+  },
+  "base_and_phases_preparer": {
+    "bytes": 14220,
+    "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/prepare_execution_inputs.py",
+    "sha256": "919ae1400208cba617a854595c7bd3c4449a083c12760764712209c736d5b75b"
+  },
+  "core": {
+    "commit": "c55348220e0195db2ba6c14cf171e3a92dbe392d",
+    "source_bytes": 147949023,
+    "source_files": 4781,
+    "tree": "3ff1ad07a5a9665ce055f954b0fa3cc12295d8e1"
+  },
+  "data_authors": {
+    "capsule": {
+      "author_output": "fresh directory, complete original author revalidates selected source and predecessor bytes",
+      "cleanup_seconds": 3,
+      "command_seconds": 90,
+      "contracts": [],
+      "predecessors": [
+        "install"
+      ],
+      "producer_evidence": [
+        "report",
+        "terminal",
+        "terminal_read"
+      ],
+      "slots": [
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json"
+      ]
+    },
+    "inventory": {
+      "author_output": "fresh directory, complete original author revalidates selected source and predecessor bytes",
+      "cleanup_seconds": 3,
+      "command_seconds": 90,
+      "contracts": [],
+      "predecessors": [
+        "request",
+        "business",
+        "store",
+        "artifact",
+        "carrier"
+      ],
+      "producer_evidence": [
+        "report",
+        "terminal",
+        "terminal_read"
+      ],
+      "slots": []
+    },
+    "read_set": {
+      "author_output": "fresh directory, complete original author revalidates selected source and predecessor bytes",
+      "cleanup_seconds": 3,
+      "command_seconds": 90,
+      "contracts": [],
+      "predecessors": [
+        "inventory",
+        "launcher",
+        "collection"
+      ],
+      "producer_evidence": [
+        "report",
+        "terminal",
+        "terminal_read"
+      ],
+      "slots": [
+        "CURRENT_INVENTORY_INPUTS.json"
+      ]
+    },
+    "word_capsule": {
+      "author_output": "fresh directory, complete original author revalidates selected source and predecessor bytes",
+      "cleanup_seconds": 3,
+      "command_seconds": 90,
+      "contracts": [],
+      "predecessors": [
+        "install",
+        "capsule",
+        "word_launcher",
+        "word_install"
+      ],
+      "producer_evidence": [
+        "report",
+        "terminal",
+        "terminal_read"
+      ],
+      "slots": [
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json",
+        "WORD_READ_SET_INPUTS.json",
+        "WORD_LAUNCHER_INSTALL_FIXTURES.json"
+      ]
+    },
+    "word_set": {
+      "author_output": "fresh directory, complete original author revalidates selected source and predecessor bytes",
+      "cleanup_seconds": 3,
+      "command_seconds": 90,
+      "contracts": [
+        "word_source"
+      ],
+      "predecessors": [
+        "install",
+        "capsule",
+        "word_launcher"
+      ],
+      "producer_evidence": [
+        "report",
+        "terminal",
+        "terminal_read"
+      ],
+      "slots": [
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json"
+      ]
+    },
+    "worker": {
+      "author_output": "fresh directory, complete original author revalidates selected source and predecessor bytes",
+      "cleanup_seconds": 3,
+      "command_seconds": 90,
+      "contracts": [
+        "file_resource"
+      ],
+      "predecessors": [
+        "install",
+        "capsule",
+        "word_launcher",
+        "word_install",
+        "word_capsule"
+      ],
+      "producer_evidence": [
+        "report",
+        "terminal",
+        "terminal_read"
+      ],
+      "slots": [
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json",
+        "WORD_READ_SET_INPUTS.json",
+        "WORD_LAUNCHER_INSTALL_FIXTURES.json",
+        "WORD_CAPSULE_INPUTS.json"
+      ]
+    }
+  },
+  "execution_started": false,
+  "first_seven_source_driver": {
+    "bytes": 10241,
+    "path": "/home/qq/hia-native-read-word-cache-pipeline-a79e-r1/source/RUN_FIRST_SEVEN_SOURCE.py",
+    "sha256": "51dd9a1648100f336e99630093686700fdf3b662d9c6aad17fff8a027bd2cf3f"
+  },
+  "io_materializer": {
+    "bytes": 12949,
+    "path": "/home/qq/hia-native-read-current-oracle-runtime-a79e-r1/preparation-r1/prepare_io_plan.py",
+    "sha256": "2e94840e4ed16117e33462ec0d23996cd116a59b5451c76bf08be7e9cc812bc4"
+  },
+  "io_outer_reference": {
+    "bytes": 19918,
+    "path": "/home/qq/hia-native-read-current-oracle-runtime-a79e-r1/RUN_IO_AUTHOR.py",
+    "sha256": "574d622926ff4cd9166d8d3595a8874af76d16fb029905b5ff75b8a4fe354b0a"
+  },
+  "ledger_initializer": {
+    "bytes": 47687,
+    "path": "/home/qq/hia-native-read-word-cache-pipeline-a79e-r1/source/initialize_declared_ledger.py",
+    "sha256": "7f9222a581eecb55b3994f31df17b641265df70d8ca91db44b8008b42df3dd29"
+  },
+  "old_ad7_inputs_used_as_new_producers": false,
+  "ordinary_reader_algorithms_unchanged": true,
+  "pending_exact_rebinding": [
+    "RUN_IO_AUTHOR ROOT/CONFIG after actual new base/G and Root rebound authors",
+    "RUN_SUBJECT_AUTHOR ROOT/IO_REF after new IO wrapper pin",
+    "fixed Store child RUNTIME/HELPER/PROJECTION/ordinary-reader pins; outer RUNTIME/CHILD_PIN"
+  ],
+  "phases": [
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 18,
+      "original_outer_seconds": 150,
+      "phase": "request",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json"
+      ],
+      "reader": {
+        "bytes": 31285,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_component.py",
+        "sha256": "486dd42c3d4753f7f621d71d881546a787ce7dcc9221d4531b38a36ae274269c"
+      },
+      "required_slot_author_kinds": [],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_request_build_source",
+          7
+        ],
+        [
+          "test_request_evidence_source",
+          8
+        ],
+        [
+          "test_request_import_source",
+          11
+        ],
+        [
+          "test_schema_source",
+          7
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 15,
+      "original_outer_seconds": 150,
+      "phase": "business",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json"
+      ],
+      "reader": {
+        "bytes": 31285,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_component.py",
+        "sha256": "486dd42c3d4753f7f621d71d881546a787ce7dcc9221d4531b38a36ae274269c"
+      },
+      "required_slot_author_kinds": [],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_business_source",
+          11
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 49,
+      "original_outer_seconds": 150,
+      "phase": "store",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json"
+      ],
+      "reader": {
+        "bytes": 31285,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_component.py",
+        "sha256": "486dd42c3d4753f7f621d71d881546a787ce7dcc9221d4531b38a36ae274269c"
+      },
+      "required_slot_author_kinds": [],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_store_source",
+          6
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 4,
+      "original_outer_seconds": 150,
+      "phase": "artifact",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json"
+      ],
+      "reader": {
+        "bytes": 31285,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_component.py",
+        "sha256": "486dd42c3d4753f7f621d71d881546a787ce7dcc9221d4531b38a36ae274269c"
+      },
+      "required_slot_author_kinds": [],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_artifact_source",
+          10
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 14,
+      "original_outer_seconds": 150,
+      "phase": "carrier",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json"
+      ],
+      "reader": {
+        "bytes": 31285,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_component.py",
+        "sha256": "486dd42c3d4753f7f621d71d881546a787ce7dcc9221d4531b38a36ae274269c"
+      },
+      "required_slot_author_kinds": [],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_carrier_source",
+          9
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 13,
+      "original_outer_seconds": 150,
+      "phase": "collection",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json"
+      ],
+      "reader": {
+        "bytes": 31285,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_component.py",
+        "sha256": "486dd42c3d4753f7f621d71d881546a787ce7dcc9221d4531b38a36ae274269c"
+      },
+      "required_slot_author_kinds": [],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_current_collection_source",
+          20
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 3,
+      "original_outer_seconds": 150,
+      "phase": "launcher",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json"
+      ],
+      "reader": {
+        "bytes": 31285,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_component.py",
+        "sha256": "486dd42c3d4753f7f621d71d881546a787ce7dcc9221d4531b38a36ae274269c"
+      },
+      "required_slot_author_kinds": [],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_current_launcher_source",
+          8
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 0,
+      "original_outer_seconds": 150,
+      "phase": "inventory",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json",
+        "CURRENT_INVENTORY_INPUTS.json"
+      ],
+      "reader": {
+        "bytes": 39343,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_inventory_install.py",
+        "sha256": "289a33ede1cbea759ad2e7639fa2e5b01d6ad1998c21a069e9f7aa9bdc6c86b5"
+      },
+      "required_slot_author_kinds": [
+        "inventory"
+      ],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_current_inventory_source",
+          18
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 4,
+      "original_outer_seconds": 150,
+      "phase": "install",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json",
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json"
+      ],
+      "reader": {
+        "bytes": 39343,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_inventory_install.py",
+        "sha256": "289a33ede1cbea759ad2e7639fa2e5b01d6ad1998c21a069e9f7aa9bdc6c86b5"
+      },
+      "required_slot_author_kinds": [
+        "inventory",
+        "read_set"
+      ],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_current_read_set_source",
+          14
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 31,
+      "original_outer_seconds": 150,
+      "phase": "capsule",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json",
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json"
+      ],
+      "reader": {
+        "bytes": 45987,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_capsule.py",
+        "sha256": "8b2fc917b4cf148aad3f40a828700d66851b6c21694aa7350e132ffefb99ce82"
+      },
+      "required_slot_author_kinds": [
+        "inventory",
+        "read_set",
+        "capsule"
+      ],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_current_capsule_source",
+          11
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": {
+        "compile_pack": 4,
+        "functional": [
+          31,
+          31,
+          25
+        ],
+        "packer_refusals": 5,
+        "startup_refusals": 7
+      },
+      "original_outer_seconds": 150,
+      "phase": "word_launcher",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json",
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json"
+      ],
+      "reader": {
+        "bytes": 43231,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_word_launcher.py",
+        "sha256": "17668545d9a89b8e20281644c024796863768bfff98deb06f913b5c8b70a2ba2"
+      },
+      "required_slot_author_kinds": [
+        "inventory",
+        "read_set",
+        "capsule"
+      ],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_launcher_word_io_source",
+          20
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 4,
+      "original_outer_seconds": 150,
+      "phase": "word_install",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json",
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json",
+        "WORD_LAUNCHER_INSTALL_FIXTURES.json",
+        "WORD_READ_SET_INPUTS.json"
+      ],
+      "reader": {
+        "bytes": 51976,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_word_install.py",
+        "sha256": "242a2feae7bc39bbf11adc40df28fb7fedc1fd04f5fb84b8aa6e97db7f83fb81"
+      },
+      "required_slot_author_kinds": [
+        "inventory",
+        "read_set",
+        "capsule",
+        "word_set"
+      ],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_word_read_set_source",
+          20
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": 31,
+      "original_outer_seconds": 150,
+      "phase": "word_capsule",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json",
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json",
+        "WORD_LAUNCHER_INSTALL_FIXTURES.json",
+        "WORD_READ_SET_INPUTS.json",
+        "WORD_CAPSULE_INPUTS.json"
+      ],
+      "reader": {
+        "bytes": 51753,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_word_capsule.py",
+        "sha256": "438b7f8c6d9d4d6bdbd61c9ade359895f870b7643962d39142c89ef16d47ed55"
+      },
+      "required_slot_author_kinds": [
+        "inventory",
+        "read_set",
+        "capsule",
+        "word_set",
+        "word_capsule"
+      ],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_word_capsule_source",
+          14
+        ]
+      ]
+    },
+    {
+      "cleanup_seconds": 3,
+      "expected_native": "complete original finite process sequence; eight semantic controls; actual owner count independently checked",
+      "original_outer_seconds": 150,
+      "phase": "ordinary",
+      "phase_files": [
+        "GENERATED_PROGRAMS.json",
+        "CURRENT_INVENTORY_INPUTS.json",
+        "READ_SET_INPUTS.json",
+        "CAPSULE_SOURCE_PINS.json",
+        "WORD_LAUNCHER_INSTALL_FIXTURES.json",
+        "WORD_READ_SET_INPUTS.json",
+        "WORD_CAPSULE_INPUTS.json",
+        "WORD_READ_WORKER_INPUTS.json",
+        "WORD_READ_WORKER_ORIGINAL_FIXTURES.json"
+      ],
+      "reader": {
+        "bytes": 61923,
+        "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_word_worker.py",
+        "sha256": "e4c180e654fe6a2b5ce4fe7444e9b7ee93c2ea028e53dfd803eed42a194a3fdf"
+      },
+      "required_slot_author_kinds": [
+        "inventory",
+        "read_set",
+        "capsule",
+        "word_set",
+        "word_capsule",
+        "worker"
+      ],
+      "source_command_seconds": 90,
+      "source_suites": [
+        [
+          "test_word_read_worker_source",
+          35
+        ]
+      ]
+    }
+  ],
+  "post_ordinary_order": [
+    "independent declared domain",
+    "subject from exact ordinary and installation/capsule reports",
+    "original policy build20+3",
+    "declared v3 helper initialize20+3, inner15",
+    "fixed Store original7 native calls and2 checks, no handwritten DB",
+    "handoff raw subject/domain/LEDGER_CONFIG, reports/H triples, installed27 and fixed Store outputs to Root actual Rust MCP"
+  ],
+  "qualification_inherited": false,
+  "reader_manifest": {
+    "bytes": 21444,
+    "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/READER_MANIFEST.json",
+    "sha256": "23135e586bff410d0674ad6f324ca341d1d6d423f9ae296eedc0fcfcf9513484"
+  },
+  "release_qualified": false,
+  "runtime": null,
+  "runtime_pending": "final published union of the reviewed cache successor plus installed-success product changes; require actual Git/raw commit/full rows, and do not run the isolated cache head as the final pipeline",
+  "runtime_workspace": "/home/qq/hia-native-read-word-cache-final-runtime-a79e-r1",
+  "same_head_scope_required": true,
+  "schema": "hepta.audit.native-read-word-cache-fresh-pipeline-plan.v1",
+  "source_controls": {
+    "all_methods": 229,
+    "all_modules": 17,
+    "author_command_seconds": 90,
+    "author_controls": 21,
+    "cleanup_seconds": 3,
+    "complete_source_before_and_after": true,
+    "first_seven_methods": 97,
+    "first_seven_modules": 10,
+    "write_and_check_command_seconds": 180
+  },
+  "source_gate": {
+    "bytes": 29786,
+    "path": "/home/qq/hia-native-read-word-cache-readers-a79e-r1/source/run_original_source_gate.py",
+    "sha256": "f7dfbb32f24b75aeeea6c14e6ce8b09ba965fb01e7b9fa71ed0c7f82aa0dd543"
+  },
+  "store_namespace": "store/store",
+  "store_root": "/home/qq/hia-native-read-rust-mcp-a79e-r1/store",
+  "subject_outer_reference": {
+    "bytes": 16975,
+    "path": "/home/qq/hia-native-read-current-oracle-runtime-a79e-r1/RUN_SUBJECT_AUTHOR.py",
+    "sha256": "64ddd3e6eb2a99591558e329d387e8dfb6d06fe267819cb2908ce8bacc2de645"
+  }
+}
