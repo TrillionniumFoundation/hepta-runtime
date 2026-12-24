@@ -1,0 +1,140 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SMALL
+    if valid_frame(s)==0:
+        return INVALID
+    if length(w)<1184:
+        return WORK_SMALL
+    sha_init(w)
+    lit_host(w)
+    if load(s,16)==0:
+        lit_null(w)
+    else:
+        quoted(s,w,load(s,24),load(s,32))
+    lit_namespace(w)
+    quoted(s,w,load(s,40),load(s,48))
+    lit_rows(w)
+    n=load(s,8)
+    i=0
+    while i<n:
+        if i!=0:
+            push(w,44)
+        row(s,w,HEADER+i*ROW)
+        i=i+1
+    lit_end(w)
+    sha_final(w)
+    return sha_render(w,o,64)
+
+def valid_frame(s:readbuf) -> u64:
+    if length(s)<HEADER or length(s)>MAX_FRAME:
+        return 0
+    if load(s,0)!=REQUEST or load(s,16)>1 or load(s,56)!=0:
+        return 0
+    n=load(s,8)
+    if n>MAX_ROWS or n>(length(s)-HEADER)//ROW:
+        return 0
+    minimum=HEADER+n*ROW
+    if span(s,load(s,24),load(s,32),minimum)==0 or span(s,load(s,40),load(s,48),minimum)==0:
+        return 0
+    if load(s,16)==0 and (load(s,24)!=0 or load(s,32)!=0):
+        return 0
+    i=0
+    while i<n:
+        at=HEADER+i*ROW
+        if load(s,at+8)>1 or span(s,load(s,at+16),load(s,at+24),minimum)==0 or span(s,load(s,at+32),load(s,at+40),minimum)==0 or span(s,load(s,at+48),load(s,at+56),minimum)==0:
+            return 0
+        i=i+1
+    return 1
+
+def span(s:readbuf,offset:u64,size:u64,minimum:u64) -> u64:
+    if offset>length(s) or size>length(s)-offset:
+        return 0
+    if size>0 and offset<minimum:
+        return 0
+    return 1
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def push(w:mutbuf,value:u64) -> u64:
+    used=sha_get(w,1096)
+    store(w,1112+used,value)
+    used=used+1
+    if used==64:
+        sha_compress(w)
+        used=0
+    sha_put(w,1096,used)
+    sha_put(w,1088,sha_get(w,1088)+1)
+    return 0
+
+def quoted(s:readbuf,w:mutbuf,start:u64,size:u64) -> u64:
+    push(w,34)
+    i=0
+    raw=0
+    while i<size:
+        value=byte(s,start+i)
+        if value<32 or value==34 or value==92:
+            if i>raw:
+                sha_feed(s,w,start+raw,i-raw)
+            escaped(w,value)
+            raw=i+1
+        i=i+1
+    if i>raw:
+        sha_feed(s,w,start+raw,i-raw)
+    push(w,34)
+    return 0
+
+def escaped(w:mutbuf,value:u64) -> u64:
+    push(w,92)
+    if value==34 or value==92:
+        push(w,value)
+    else:
+        if value==8:
+            push(w,98)
+        else:
+            if value==9:
+                push(w,116)
+            else:
+                if value==10:
+                    push(w,110)
+                else:
+                    if value==12:
+                        push(w,102)
+                    else:
+                        if value==13:
+                            push(w,114)
+                        else:
+                            push(w,117)
+                            push(w,48)
+                            push(w,48)
+                            push(w,sha_hex(value//16))
+                            push(w,sha_hex(value%16))
+    return 0
+
+def decimal(w:mutbuf,value:u64) -> u64:
+    remaining=value
+    divisor=1
+    while remaining>=10:
+        remaining=remaining//10
+        divisor=divisor*10
+    while divisor>0:
+        push(w,48+(value//divisor)%10)
+        divisor=divisor//10
+    return 0
+
+def row(s:readbuf,w:mutbuf,at:u64) -> u64:
+    lit_created(w)
+    decimal(w,load(s,at))
+    lit_mode(w)
+    if load(s,at+8)==0:
+        lit_isolated(w)
+    else:
+        lit_operator(w)
+    lit_row_host(w)
+    quoted(s,w,load(s,at+32),load(s,at+40))
+    lit_id(w)
+    quoted(s,w,load(s,at+16),load(s,at+24))
+    lit_launch(w)
+    quoted(s,w,load(s,at+48),load(s,at+56))
+    push(w,125)
+    return 0
