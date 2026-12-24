@@ -975,6 +975,21 @@ class FullSourceControls(unittest.TestCase):
                         export.full_source_manifest(Path("/metadata-only-unused-source"), selected)
                     git.assert_called_once()
 
+    def test_selected_core_cannot_consume_previous_or_truncated_checkout(self):
+        runtime = Path(__file__).resolve().parents[1]
+        current = export.document((runtime / "config/hia-source-pair.json").read_bytes())["hepta_source_sha"]
+        previous = "c55348220e0195db2ba6c14cf171e3a92dbe392d"
+        self.assertNotEqual(current, previous)
+        self.assertEqual(export.selected_hepta_source(current), current)
+        for selected, actual in ((current, previous), (previous, current)):
+            with self.subTest(selected=selected, actual=actual):
+                with patch.object(export.subprocess, "check_output", return_value=actual + "\n") as git:
+                    with self.assertRaisesRegex(RuntimeError, "source commit differs"):
+                        export.full_source_manifest(Path("/metadata-only-unused-source"), selected)
+                    git.assert_called_once()
+        with self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
+            export.selected_hepta_source(current[:8])
+
     def test_current_c553_requires_its_complete_canonical_identity(self):
         current = "c55348220e0195db2ba6c14cf171e3a92dbe392d"
         self.assertEqual(export.selected_hepta_source(current), current)

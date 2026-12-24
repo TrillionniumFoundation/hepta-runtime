@@ -23,6 +23,8 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
+# The direct -I CLI intentionally excludes the script directory from sys.path.
+sys.path.insert(0, str(ROOT / "scripts"))
 from hia_mcp_catalog import freeze_catalog  # noqa: E402
 from mcp_tool_contract import ToolContract  # noqa: E402
 
