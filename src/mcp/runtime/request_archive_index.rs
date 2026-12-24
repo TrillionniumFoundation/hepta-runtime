@@ -2904,13 +2904,39 @@ fn usage_for_owner(
 			last = Some(last.map_or(time, |before| before.max(time)));
 		}
 	}
-	let unknown = values[0]
-		.checked_sub(active)
-		.ok_or_else(|| anyhow!("archive active count changed"))?;
-	let value = json!({"schema":"hepta-private-usage-v1","total_requests":values.iter().sum::<u64>(),"completed":values[1],"failed":values[2],"unknown":unknown,"active":active,"tool_counts":tools,"first_accepted_unix_ms":first,"last_accepted_unix_ms":last,"retention":"archive_metadata_not_evicted_with_hot_cache","coverage":"metadata_retained_at_archive_introduction_and_subsequent_admitted_requests","semantics":"dispatch_observation_not_transport_delivery_or_business_success","contains_parameters_or_output":false,"scope":"same_verified_credential_or_native_session"});
+	let value = usage_projection_value(values, active, tools, first, last)?;
 	if wire_size(&value)? > MAX_PAGE_BYTES {
 		bail!("usage statistics wire budget exceeded");
 	}
+	Ok(value)
+}
+
+fn usage_projection_value(
+	values: [u64; 3],
+	active: u64,
+	tools: BTreeMap<String, u64>,
+	first: Option<u128>,
+	last: Option<u128>,
+) -> Result<Value> {
+	let unknown = values[0]
+		.checked_sub(active)
+		.ok_or_else(|| anyhow!("archive active count changed"))?;
+	// Keep the public JSON numeric domain explicit. Original archive timestamps
+	// are u128 and may exceed serde_json::Value's finite u64 domain. A
+	// malformed/nonrepresentable projection must not panic or wrap.
+	let total_requests = values
+		.iter()
+		.try_fold(0u64, |sum, value| sum.checked_add(*value))
+		.ok_or_else(|| anyhow!("archive usage total count overflow"))?;
+	let first = first
+		.map(u64::try_from)
+		.transpose()
+		.map_err(|_| anyhow!("archive accepted time out of wire range"))?;
+	let last = last
+		.map(u64::try_from)
+		.transpose()
+		.map_err(|_| anyhow!("archive accepted time out of wire range"))?;
+	let value = json!({"schema":"hepta-private-usage-v1","total_requests":total_requests,"completed":values[1],"failed":values[2],"unknown":unknown,"active":active,"tool_counts":tools,"first_accepted_unix_ms":first,"last_accepted_unix_ms":last,"retention":"archive_metadata_not_evicted_with_hot_cache","coverage":"metadata_retained_at_archive_introduction_and_subsequent_admitted_requests","semantics":"dispatch_observation_not_transport_delivery_or_business_success","contains_parameters_or_output":false,"scope":"same_verified_credential_or_native_session"});
 	Ok(value)
 }
 
