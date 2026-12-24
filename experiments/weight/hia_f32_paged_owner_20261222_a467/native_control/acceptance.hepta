@@ -1,0 +1,31 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_q32_acceptance_v1
+exports(wsp_acceptance)
+fn wsp_acceptance(q_new_code:u64,b_new_raw:u64,q_old_code:u64,b_old_raw:u64,margin_raw:u64,evidence_mask:u64) -> (u64) effects(trap) entry(entry)
+block entry(q_new_code:u64,b_new_raw:u64,q_old_code:u64,b_old_raw:u64,margin_raw:u64,evidence_mask:u64)
+  all_evidence:u64 = const() {"value":31}
+  zero:u64 = const() {"value":0}
+  evidence_complete:bool = compare.eq(evidence_mask,all_evidence)
+  center_order:bool = compare.ge(q_new_code,q_old_code)
+  positive_margin:bool = compare.gt(margin_raw,zero)
+  evidence_and_order:bool = bool.and(evidence_complete,center_order)
+  can_compare:bool = bool.and(evidence_and_order,positive_margin)
+  branch can_compare gap_check(q_new_code,b_new_raw,q_old_code,b_old_raw,margin_raw) reject()
+block gap_check(new_code:u64,new_bound:u64,old_code:u64,old_bound:u64,margin:u64)
+  gap:u64 = int.sub.checked(new_code,old_code)
+  bound_fits:bool = compare.ge(gap,new_bound)
+  branch bound_fits old_bound_check(gap,new_bound,old_bound,margin) reject()
+block old_bound_check(gap_in:u64,new_bound_in:u64,old_bound_in:u64,margin_in:u64)
+  after_new:u64 = int.sub.checked(gap_in,new_bound_in)
+  old_bound_fits:bool = compare.ge(after_new,old_bound_in)
+  branch old_bound_fits margin_check(after_new,old_bound_in,margin_in) reject()
+block margin_check(remaining:u64,old_error:u64,required_margin:u64)
+  after_bounds:u64 = int.sub.checked(remaining,old_error)
+  enough:bool = compare.ge(after_bounds,required_margin)
+  yes:u64 = const() {"value":1}
+  no:u64 = const() {"value":0}
+  answer:u64 = select(enough,yes,no)
+  ret(answer)
+block reject()
+  rejected:u64 = const() {"value":0}
+  ret(rejected)
+end
