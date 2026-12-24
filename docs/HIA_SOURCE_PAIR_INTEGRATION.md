@@ -192,8 +192,13 @@ python3 -I -B scripts/check_hia_source_pair.py \
 ```
 
 The command executes actual default Worker discovery after checking the source
-pair. It neither installs a service nor qualifies a native/MCP run. Alternative
-worker selections must retain their own emitted installation pins.
+pair. Catalog, SUPPORT and language-registry bytes are consumed through the no-follow
+descriptor boundary. The Worker uses its ordinary module and manifest argument in
+a fresh Python cache namespace: `-B` alone does not prevent consuming ignored
+checkout bytecode. A second exact source inspection must succeed after the
+Worker observation before reporting success. It neither installs a service nor
+qualifies a native/MCP run. Alternative worker selections must retain their own
+emitted installation pins.
 
 An exact source check reads the complete Hepta HEAD/index/worktree through the
 existing bounded, no-follow source-byte boundary. Every tracked file is compared

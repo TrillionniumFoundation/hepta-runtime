@@ -15,9 +15,11 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from sync_hia_catalog import synchronize, _unique_object, _invalid_constant
+from source_byte_boundary import read_indexed_file
+from sync_hia_catalog import synchronize, check_source_revision, _unique_object, _invalid_constant
 from sync_hia_module_sources import check_projection
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,24 +64,37 @@ def check_pair(hepta_root, *, runtime_root=ROOT, observe_default_worker=False):
                          expected_hepta_sha=pair["hepta_source_sha"])
     if result["catalog_sha256"] != pair["catalog_sha256"]:
         raise ValueError("selected source-pair catalog differs from the exact cross-repository catalog")
-    if (hepta_root / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").stat().st_size != pair["catalog_bytes"]:
+    catalog, _ = read_indexed_file(hepta_root, b"docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
+    if len(catalog) != pair["catalog_bytes"]:
         raise ValueError("selected source-pair catalog length differs")
+    if hashlib.sha256(catalog).hexdigest() != pair["catalog_sha256"]:
+        raise ValueError("selected source-pair catalog changed after source inspection")
+    documents = {}
     for field, name in (("selfhost_support_sha256", "HIA_SELFHOST_CORE_SUPPORT.json"),
                         ("language_registry_sha256", "HIA_LANGUAGE_REGISTRY.json")):
-        if hashlib.sha256((hepta_root / "docs" / name).read_bytes()).hexdigest() != pair[field]:
+        raw, _ = read_indexed_file(hepta_root, ("docs/" + name).encode("utf-8"))
+        if hashlib.sha256(raw).hexdigest() != pair[field]:
             raise ValueError("selected source-pair document differs: " + name)
-    check_projection(runtime_root, expected_registry=(hepta_root / "docs/HIA_LANGUAGE_REGISTRY.json").read_bytes())
+        documents[name] = raw
+    check_projection(runtime_root, expected_registry=documents["HIA_LANGUAGE_REGISTRY.json"])
     observed = None
     if observe_default_worker:
         if any(key.startswith("HEPTA_HIA_") for key in os.environ):
             raise ValueError("default Worker observation refuses inherited HIA selections")
-        command = [sys.executable, "-B", "-E", "-s", "-m", "hepta.hia_agent_worker",
-                   "--installation-manifest"]
-        worker = subprocess.run(command, cwd=hepta_root, capture_output=True,
-                                check=False, timeout=45)
+        # -B prevents bytecode writes, not reads. Ignored checkout caches are
+        # outside the tracked source identity; observe the actual source Worker
+        # in a fresh cache namespace using its unchanged module/arguments.
+        with tempfile.TemporaryDirectory(prefix="hia-default-worker-source-cache-") as cache:
+            command = [sys.executable, "-B", "-E", "-s", "-X", "pycache_prefix=" + cache,
+                       "-m", "hepta.hia_agent_worker", "--installation-manifest"]
+            worker = subprocess.run(command, cwd=hepta_root, capture_output=True,
+                                    check=False, timeout=45)
         if worker.returncode != 0:
             raise ValueError("actual default Worker discovery failed: " + worker.stderr.decode("utf-8", "replace"))
         observed = validate_worker_identity(worker.stdout, pair)
+        # Do not promote a matching receipt from a checkout whose tracked
+        # sources or mode changed during the observation.
+        check_source_revision(hepta_root, pair["hepta_source_sha"])
     return {"schema": "hepta.runtime.source-pair-check.v1", "status": "SOURCE_PAIR_CHECKED",
             **result, "default_worker_observed": observe_default_worker,
             "default_worker_installation": observed, "native_or_mcp_qualified": False,
