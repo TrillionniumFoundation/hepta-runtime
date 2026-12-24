@@ -1,0 +1,40 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SMALL
+    if length(s)!=80 or load(s,0)!=REQUEST or load(s,8)>7 or load(s,16)>2 or load(s,40)>2 or load(s,64)!=1 or load(s,72)!=0:
+        return INVALID
+    before=load(s,16)
+    after=load(s,40)
+    if before==0 and (load(s,24)!=0 or load(s,32)!=0):
+        return INVALID
+    if after==0 and (load(s,48)!=0 or load(s,56)!=0):
+        return INVALID
+    if before==1 and (load(s,24)==0 or load(s,32)<load(s,24) or load(s,32)>=LIMIT):
+        return INVALID
+    if after==1 and (load(s,48)==0 or load(s,56)<load(s,48) or load(s,56)>=LIMIT):
+        return INVALID
+    prior=load(s,8)
+    if prior!=0:
+        return result(o,prior,0)
+    if before==0:
+        return result(o,0,1)
+    if before!=1 or after!=1 or load(s,24)!=load(s,48) or load(s,32)!=load(s,56):
+        return result(o,8,2)
+    return result(o,0,3)
+
+def result(o:mutbuf,status:u64,path:u64) -> u32:
+    put(o,0,RESULT)
+    put(o,8,status)
+    put(o,16,path)
+    put(o,24,0)
+    return 32
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def put(o:mutbuf,at:u64,v:u64) -> u64:
+    i=0
+    while i<8:
+        store(o,at+i,(v>>(i*8))&255)
+        i=i+1
+    return 0
