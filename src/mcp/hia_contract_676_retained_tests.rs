@@ -1,6 +1,6 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Exact original 676 owner observation and its description-only successor.
+//! Exact retained catalog transitions and the current bounded observation key.
 use super::*;
 
 #[test]
@@ -40,7 +40,7 @@ fn retained_676_is_explicit_observation_and_never_a_caller_selector() {
 		assert_eq!(catalog_sha256(), current_sha);
 		assert_eq!(
 			current_sha,
-			"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd"
+			"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
 		);
 		assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 	}
@@ -48,12 +48,14 @@ fn retained_676_is_explicit_observation_and_never_a_caller_selector() {
 
 #[cfg(not(hia_c703_native_contract))]
 #[test]
-fn current_catalog_recovers_exact_676_by_only_the_reviewed_candidate_description() {
+fn retained_12d_recovers_exact_676_by_only_the_reviewed_candidate_description() {
 	let original: Value = serde_json::from_slice(RETAINED_676_BYTES).unwrap();
-	let mut current: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// Keep the original description-only transition on its complete retained bytes.
+	let successor = include_bytes!("hia_tool_catalog_retained_12d_v1.json");
+	let mut current: Value = serde_json::from_slice(successor).unwrap();
 	assert_eq!(sha256(RETAINED_676_BYTES), RETAINED_676_SHA256);
 	assert_eq!(
-		sha256(CATALOG_BYTES),
+		sha256(successor),
 		"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd"
 	);
 	let original_tools = original["tools"].as_array().unwrap();
@@ -75,4 +77,139 @@ fn current_catalog_recovers_exact_676_by_only_the_reviewed_candidate_description
 	}
 	assert_eq!(changed, 1);
 	assert_eq!(current, original);
+}
+
+fn restore_current_describe_observation(mut current: Value) -> Value {
+	let suffix = " Use a new observation_key for an explicit current observation; retry the same key with identical arguments to observe its original result. Omitting the key preserves legacy discovery replay.";
+	let tools = current["tools"].as_array_mut().unwrap();
+	assert_eq!(tools.len(), 12);
+	assert_eq!(
+		tools
+			.iter()
+			.filter(|tool| tool["name"] == "hia_describe")
+			.count(),
+		1
+	);
+	let tool = tools
+		.iter_mut()
+		.find(|tool| tool["name"] == "hia_describe")
+		.unwrap();
+	let description = tool["description"].as_str().unwrap().to_owned();
+	assert_eq!(description.matches(suffix).count(), 1);
+	assert!(description.ends_with(suffix));
+	for schema in [
+		&tool["inputSchema"],
+		&tool["outputSchema"]["properties"]["result"],
+	] {
+		if let Some(required) = schema.get("required") {
+			assert!(required
+				.as_array()
+				.unwrap()
+				.iter()
+				.all(|field| field != "observation_key"));
+		}
+	}
+	assert_eq!(
+		tool["inputSchema"]["properties"]
+			.as_object_mut()
+			.unwrap()
+			.remove("observation_key"),
+		Some(json!({
+			"type": "string",
+			"pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+			"description": "One explicit read-only observation. ASCII identifier, 1-192 characters; no whitespace. Reuse only for an identical retry."
+		}))
+	);
+	assert_eq!(
+		tool["outputSchema"]["properties"]["result"]["properties"]
+			.as_object_mut()
+			.unwrap()
+			.remove("observation_key"),
+		Some(json!({
+			"type": "string",
+			"pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+		}))
+	);
+	tool["description"] = json!(description.strip_suffix(suffix).unwrap());
+	let original: Value =
+		serde_json::from_slice(include_bytes!("hia_tool_catalog_retained_12d_v1.json")).unwrap();
+	assert_eq!(current, original);
+	current
+}
+
+#[test]
+fn current_describe_observation_extension_recovers_exact_12d_catalog() {
+	let current = include_bytes!("hia_tool_catalog.json");
+	let original = include_bytes!("hia_tool_catalog_retained_12d_v1.json");
+	assert_eq!(current.len(), 452436);
+	assert_eq!(
+		sha256(current),
+		"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
+	);
+	assert_eq!(original.len(), 451805);
+	assert_eq!(
+		sha256(original),
+		"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd"
+	);
+	restore_current_describe_observation(serde_json::from_slice(current).unwrap());
+}
+
+#[test]
+fn current_describe_observation_extension_refuses_unreviewed_changes() {
+	for mutation in [
+		"missing_input",
+		"input_type",
+		"input_pattern",
+		"required_input",
+		"missing_output",
+		"output_type",
+		"required_output",
+		"description",
+		"other_tool",
+	] {
+		let mut current: Value =
+			serde_json::from_slice(include_bytes!("hia_tool_catalog.json")).unwrap();
+		let tool = current["tools"]
+			.as_array_mut()
+			.unwrap()
+			.iter_mut()
+			.find(|tool| tool["name"] == "hia_describe")
+			.unwrap();
+		match mutation {
+			"missing_input" => {
+				tool["inputSchema"]["properties"]
+					.as_object_mut()
+					.unwrap()
+					.remove("observation_key");
+			}
+			"input_type" => {
+				tool["inputSchema"]["properties"]["observation_key"]["type"] = json!("integer")
+			}
+			"input_pattern" => {
+				tool["inputSchema"]["properties"]["observation_key"]["pattern"] = json!(".*")
+			}
+			"required_input" => tool["inputSchema"]["required"] = json!(["observation_key"]),
+			"missing_output" => {
+				tool["outputSchema"]["properties"]["result"]["properties"]
+					.as_object_mut()
+					.unwrap()
+					.remove("observation_key");
+			}
+			"output_type" => {
+				tool["outputSchema"]["properties"]["result"]["properties"]["observation_key"]
+					["type"] = json!("integer")
+			}
+			"required_output" => {
+				tool["outputSchema"]["properties"]["result"]["required"] =
+					json!(["observation_key"])
+			}
+			"description" => tool["description"] = json!("changed"),
+			"other_tool" => current["tools"][1]["description"] = json!("changed unrelated tool"),
+			_ => unreachable!(),
+		}
+		assert!(
+			std::panic::catch_unwind(|| restore_current_describe_observation(current)).is_err(),
+			"unreviewed catalog change was admitted: {mutation}"
+		);
+	}
 }

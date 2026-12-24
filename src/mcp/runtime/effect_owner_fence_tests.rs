@@ -1195,6 +1195,92 @@ fn hia_internal_observation_source_gate_rejects_replaced_requests_and_policy_exp
 	}
 }
 
+fn assert_original_hia_frozen_job_binding_gate(provider_source: &str) -> usize {
+	let binding = compact_owner_body(provider_source, "bind_frozen_observation(");
+	assert_eq!(
+		binding,
+		concat!(
+			"{ifraw[\"job\"][\"id\"]!=owner.job_id{",
+			"bail!(\"retainedoriginalownerhasadifferentnativejobidentity\");}",
+			"super::runtime::hia_release_binding::validate_observed_execution_protocols(",
+			"owner,&raw[\"job\"])}"
+		),
+		"the extracted binding must reject a different job and retain both execution protocols"
+	);
+	let frozen = compact_owner_body(provider_source, "observe_frozen(");
+	let gate = "ifbind_frozen_observation(&owner,&raw).is_err(){";
+	let bound = frozen
+		.find(gate)
+		.expect("the exact frozen owner and observation must pass the extracted binding");
+	assert_eq!(frozen.matches("bind_frozen_observation(").count(), 1);
+	let guarded = owner_fence_tool_body(&frozen, bound + gate.len() - 1);
+	assert_eq!(
+		guarded,
+		concat!(
+			"{returnpending_with_contract(contract,&owner.prepared,operation,Some((",
+			"\"HIA_OWNER_BINDING_MISMATCH\",",
+			"\"Theretainedoriginalownerhasadifferentnativejobidentityorexecutionprotocol;",
+			"donotexecuteorallocateanotherowner.\")));}"
+		),
+		"a binding failure must return the retained pending observation"
+	);
+	let request = frozen
+		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
+		.unwrap();
+	let prepared = frozen
+		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
+		.or_else(|| {
+			frozen
+				.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw,).await?")
+		})
+		.unwrap();
+	assert!(request < bound && bound < prepared);
+	bound
+}
+
+#[test]
+fn hia_frozen_binding_source_gate_rejects_lost_job_protocol_or_refusal() {
+	let source = include_str!("../hia_provider.rs");
+	let original = format!(
+		"fn bind_frozen_observation() {}\nasync fn observe_frozen() {}",
+		owner_fence_named_body(source, "bind_frozen_observation("),
+		owner_fence_named_body(source, "observe_frozen(")
+	);
+	assert_original_hia_frozen_job_binding_gate(&original);
+	for (reason, before, after) in [
+		("job comparison", "raw[\"job\"][\"id\"] != owner.job_id", "raw[\"job\"][\"id\"] == owner.job_id"),
+		("job coordinate", "raw[\"job\"][\"id\"]", "raw[\"id\"]"),
+		("original owner", "!= owner.job_id", "!= replacement.job_id"),
+		("job refusal", "bail!(\"retained original owner has a different native job identity\");", ""),
+		("retained protocols", "super::runtime::hia_release_binding::validate_observed_execution_protocols(owner, &raw[\"job\"])", "Ok(())"),
+		("same observation", "bind_frozen_observation(&owner, &raw).is_err()", "bind_frozen_observation(&owner, &replacement).is_err()"),
+		("binding failure", "bind_frozen_observation(&owner, &raw).is_err()", "bind_frozen_observation(&owner, &raw).is_ok()"),
+		("early refusal", "return pending_with_contract(contract, &owner.prepared, operation, Some((\"HIA_OWNER_BINDING_MISMATCH\",", "pending_with_contract(contract, &owner.prepared, operation, Some((\"HIA_OWNER_BINDING_MISMATCH\","),
+		("binding call", "if bind_frozen_observation(&owner, &raw).is_err()", "if false"),
+		("single binding", "if bind_frozen_observation(&owner, &raw).is_err()", "let _ = bind_frozen_observation(&owner, &raw); if bind_frozen_observation(&owner, &raw).is_err()"),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{reason}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_original_hia_frozen_job_binding_gate(&changed)).is_err(),
+			"source audit admitted loss of {reason}"
+		);
+	}
+	let call = "if bind_frozen_observation(&owner, &raw).is_err() ";
+	let start = original.find(call).unwrap();
+	let body = owner_fence_tool_body(&original, start + call.len());
+	let guarded = &original[start..start + call.len() + body.len()];
+	let moved = original.replacen(guarded, "", 1).replacen(
+		"observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;",
+		&format!("observe_prepared_with_contract(contract, owner.prepared.clone(), raw).await?;{guarded}"),
+		1,
+	);
+	assert!(
+		std::panic::catch_unwind(|| assert_original_hia_frozen_job_binding_gate(&moved)).is_err(),
+		"source audit admitted binding after result consumption"
+	);
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
@@ -1255,9 +1341,7 @@ fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_bindi
 	let original_request = frozen
 		.find("crate::native::observe_request(owner.prepared.params.clone()).await")
 		.expect("frozen observation must use the complete original process request");
-	let original_job = frozen
-		.find("ifraw[\"job\"][\"id\"]!=owner.job_id{")
-		.expect("the native observation must retain the exact original job");
+	let original_job = assert_original_hia_frozen_job_binding_gate(provider_source);
 	let original_prepared = frozen
 		.find("observe_prepared_with_contract(contract,owner.prepared.clone(),raw).await?")
 		.or_else(|| {

@@ -954,6 +954,36 @@ class FullSourceControls(unittest.TestCase):
                                                     export.selected_hepta_source(selected))
                     git.assert_called_once()
 
+    def test_current_runtime_manifest_selects_an_explicit_reviewed_core(self):
+        runtime = Path(__file__).resolve().parents[1]
+        pair = export.document((runtime / "config/hia-source-pair.json").read_bytes())
+        selected = pair["hepta_source_sha"]
+        self.assertEqual(export.selected_hepta_source(selected), selected)
+        self.assertEqual(export.selected_hepta_source(
+            "b0a7ad3ff2c01f1f68e4b03461c470bca355343b"),
+            "b0a7ad3ff2c01f1f68e4b03461c470bca355343b")
+
+    def test_current_c553_cannot_consume_another_reviewed_checkout(self):
+        current = "c55348220e0195db2ba6c14cf171e3a92dbe392d"
+        previous = "b0a7ad3ff2c01f1f68e4b03461c470bca355343b"
+        for selected, actual in ((current, previous), (previous, current)):
+            with self.subTest(selected=selected, actual=actual):
+                self.assertEqual(export.selected_hepta_source(selected), selected)
+                with patch.object(export.subprocess, "check_output",
+                                  return_value=actual + "\n") as git:
+                    with self.assertRaisesRegex(RuntimeError, "source commit differs"):
+                        export.full_source_manifest(Path("/metadata-only-unused-source"), selected)
+                    git.assert_called_once()
+
+    def test_current_c553_requires_its_complete_canonical_identity(self):
+        current = "c55348220e0195db2ba6c14cf171e3a92dbe392d"
+        self.assertEqual(export.selected_hepta_source(current), current)
+        for value in (current[:8], current.upper(), " " + current, current + "\n",
+                      current.encode("ascii"), current[:-1] + "0"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
+                    export.selected_hepta_source(value)
+
     def check_snapshot(self, root, content):
         commit, tree = "1" * 40, "2" * 40
         blob = sha1(b"blob " + str(len(content)).encode() + b"\0" + content).hexdigest()

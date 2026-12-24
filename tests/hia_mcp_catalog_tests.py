@@ -195,8 +195,77 @@ class BuildContractProfileTests(unittest.TestCase):
         formats.remove("hia-asm.v2")
         self.assertEqual(canonical(current), canonical(prior))
 
-    def _without_current_candidate_description(self, actual):
+    def _without_current_observation_key(self, actual):
         actual = copy.deepcopy(actual)
+        if actual["name"] == "hia_describe":
+            suffix = (" Use a new observation_key for an explicit current observation; retry the same key "
+                      "with identical arguments to observe its original result. Omitting the key preserves legacy discovery replay.")
+            self.assertEqual(actual["description"].count(suffix), 1)
+            self.assertTrue(actual["description"].endswith(suffix))
+            schema = actual["inputSchema"]
+            self.assertNotIn("observation_key", schema.get("required", []))
+            self.assertIn("observation_key", schema["properties"])
+            self.assertEqual(schema["properties"].pop("observation_key"), {
+                "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                "description": "One explicit read-only observation. ASCII identifier, 1-192 characters; no whitespace. Reuse only for an identical retry.",
+            })
+            result = actual["outputSchema"]["properties"]["result"]
+            self.assertNotIn("observation_key", result.get("required", []))
+            self.assertIn("observation_key", result["properties"])
+            self.assertEqual(result["properties"].pop("observation_key"), {
+                "type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+            })
+            actual["description"] = actual["description"][:-len(suffix)]
+        return actual
+
+    def test_current_observation_key_changes_only_three_describe_declarations(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        prior_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_12d_v1.json").read_bytes()
+        self.assertEqual(len(prior_raw), 451805)
+        self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
+                         "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd")
+        current_raw = catalog_path("default").read_bytes()
+        self.assertEqual(len(current_raw), 452436)
+        self.assertEqual(hashlib.sha256(current_raw).hexdigest(),
+                         "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394")
+        current = json.loads(current_raw)
+        current["tools"] = [self._without_current_observation_key(tool) for tool in current["tools"]]
+        restored = (json.dumps(current, ensure_ascii=False, indent=2) + "\n").encode()
+        self.assertEqual(restored, prior_raw)
+
+    def test_current_observation_key_drift_is_refused_before_inverse_and_registration(self):
+        for mutation in ("missing_input", "input_type", "input_pattern", "required_input",
+                         "missing_output", "output_type", "required_output", "description"):
+            rows = registered_tools()
+            tool = next(tool for tool in rows if tool["name"] == "hia_describe")
+            schema = tool["inputSchema"]
+            result = tool["outputSchema"]["properties"]["result"]
+            if mutation == "missing_input":
+                schema["properties"].pop("observation_key")
+            elif mutation == "input_type":
+                schema["properties"]["observation_key"]["type"] = "integer"
+            elif mutation == "input_pattern":
+                schema["properties"]["observation_key"]["pattern"] = ".*"
+            elif mutation == "required_input":
+                schema.setdefault("required", []).append("observation_key")
+            elif mutation == "missing_output":
+                result["properties"].pop("observation_key")
+            elif mutation == "output_type":
+                result["properties"]["observation_key"]["type"] = "integer"
+            elif mutation == "required_output":
+                result.setdefault("required", []).append("observation_key")
+            else:
+                tool["description"] += " changed"
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(AssertionError):
+                    self._without_current_observation_key(tool)
+                with self.assertRaisesRegex(ValueError, "hia_describe"):
+                    verify_native({"tools": rows})
+
+    def _without_current_candidate_description(self, actual):
+        # Restore the newer observation layer before each retained catalog delta.
+        actual = self._without_current_observation_key(actual)
         if actual["name"] == "hia_candidate":
             self.assertEqual(actual["description"], "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.")
             actual["description"] = "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. Module contracts are checked against the same selected native graph and admitted Core. The original wrapper, deterministic old-wire projection and contract receipt remain separately bound. The producer retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject that format; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority."
@@ -259,8 +328,8 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(len(current), 12)
         for actual, original in zip(current, prior, strict=True):
             with self.subTest(tool=actual["name"]):
-                self.assertEqual(canonical(actual["inputSchema"]), canonical(original["inputSchema"]))
                 restored = self._without_arm64_v4_owner(actual)
+                self.assertEqual(canonical(restored["inputSchema"]), canonical(original["inputSchema"]))
                 restored.pop("title")
                 self.assertEqual(canonical(restored), canonical(original))
 
@@ -483,7 +552,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # The current output admits the explicit v4 ARM64 owner profile.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd",
+            "default": "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -739,7 +808,7 @@ class HistoricalObservationCatalogTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
                          "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957")
         prior = json.loads(prior_raw)
-        # Exact main historical domain; the current source remains b0.
+        # Exact retained historical domain; the current default is checked separately.
         historical_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_e2f_v1.json").read_bytes()
         self.assertEqual(len(historical_raw), 451950)
         self.assertEqual(hashlib.sha256(historical_raw).hexdigest(),
@@ -828,9 +897,11 @@ class HistoricalObservationCatalogTests(unittest.TestCase):
                 verify_native(historical, build)
             current = json.loads(catalog_path(build).read_bytes())
             describe = next(tool for tool in current["tools"] if tool["name"] == "hia_describe")
-            self.assertNotIn("observation_key", describe["inputSchema"]["properties"])
-            self.assertNotIn("observation_key",
-                describe["outputSchema"]["properties"]["result"]["properties"])
+            self.assertEqual("observation_key" in describe["inputSchema"]["properties"],
+                             build == "default")
+            self.assertEqual("observation_key" in
+                describe["outputSchema"]["properties"]["result"]["properties"],
+                build == "default")
 
 
 if __name__ == "__main__":

@@ -14,16 +14,39 @@ from hia_native_worker_read_declared_v1 import install_word_read_set as subject
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 WORD_FIXTURE_PIN = _package_context.current().bound_value('test_word_read_set_source.py', 'WORD_FIXTURE_PIN')
 
+def _independent_phase_input(name):
+    context = _package_context.current()
+    raw, _ = _package_context.regular(context.phase_path(name))
+    _package_context.require(_package_context.pin(raw) == context.phase_pin(name),
+                             'independent predecessor bytes differ')
+    value = json.loads(raw, object_pairs_hook=_package_context.unique)
+    catalog = {key: context.core_rows['docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'][key]
+               for key in ('bytes', 'sha256')}
+    _package_context.require(type(value) is dict and value.get('core') == context.core
+                             and value.get('catalog') == catalog,
+                             'independent predecessor source identity differs')
+    return value
+
 class WordReadSetSourceTests(unittest.TestCase):
 
     def test_exact_inventory_extends_twenty_six_with_real_launcher(self):
         value, raw = subject.load_inputs()
         original, _ = subject.inventory.load_inputs()
         self.assertEqual(len(value['physical_files']), 27)
-        self.assertEqual(sum((row['bytes'] for row in value['physical_files'].values())), 13638124)
+        predecessor = _independent_phase_input('CURRENT_INVENTORY_INPUTS.json')
+        expected = _independent_phase_input('WORD_READ_SET_INPUTS.json')
+        expected_files = {name: {key: row[key] for key in ('bytes', 'sha256', 'mode', 'kind')}
+                          for name, row in predecessor['physical_files'].items()}
+        expected_files['hia-agent-read-launcher'] = expected['physical_files']['hia-agent-read-launcher']
+        self.assertEqual(value['physical_files'], expected_files)
+        self.assertEqual(sum((row['bytes'] for row in value['physical_files'].values())),
+                         sum((row['bytes'] for row in expected_files.values())))
         self.assertEqual(value['role_names'], original['role_names'])
         self.assertEqual(len(value['role_names']), 19)
-        self.assertEqual(value['physical_files']['hia-agent-read-launcher'], {'bytes': 51978, 'sha256': 'd545ec09745d4db0c6928b56a798e62e81a48fb6b00e8f991f7f20a87ea0ed16', 'mode': '0500', 'kind': 'ELF'})
+        self.assertEqual(value['physical_files']['hia-agent-read-launcher'],
+                         expected_files['hia-agent-read-launcher'])
+        self.assertEqual({key: value['physical_files']['hia-agent-read-launcher'][key]
+                          for key in ('mode', 'kind')}, {'mode': '0500', 'kind': 'ELF'})
         self.assertEqual(value['components']['collection']['commit'], _package_context.current().runtime['commit'])
         self.assertEqual(set(value['components']), {'inventory', 'launcher', 'collection'})
         for name, component in value['components'].items():

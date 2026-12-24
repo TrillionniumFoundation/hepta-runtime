@@ -15,6 +15,20 @@ from hia_native_worker_read_declared_v1 import current_profile as current
 from hia_native_worker_read_declared_v1 import schema_contract, schema_modules as native
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 
+def _independent_schema_counts():
+    from hepta.hia_agent_assembly import assemble_program
+    context = _package_context.current()
+    result = {}
+    for name in ('agent_schema', 'agent_response_schema'):
+        source = context.capture_source('examples/hia_bootstrap/' + name + '.hepta')
+        functions = assemble_program(source).as_dict()['functions']
+        blocks = [block for function in functions for block in function['blocks']]
+        operations = [operation for block in blocks for operation in block['ops']]
+        result[name] = {'functions': len(functions), 'blocks': len(blocks),
+                        'ops': len(operations),
+                        'calls': sum(operation['op'] == 'call' for operation in operations)}
+    return result
+
 class CurrentSchemaSourceTests(unittest.TestCase):
 
     def policy(self):
@@ -33,8 +47,10 @@ class CurrentSchemaSourceTests(unittest.TestCase):
         manifest = schema_contract.load()
         schemas = schema_contract.schemas()
         self.assertEqual(schemas, native.SCHEMAS)
-        self.assertEqual(schemas['agent_schema']['counts'], {'functions': 126, 'blocks': 1588, 'ops': 6373, 'calls': 783})
-        self.assertEqual(schemas['agent_response_schema']['counts'], {'functions': 186, 'blocks': 2401, 'ops': 9453, 'calls': 1254})
+        expected_counts = _independent_schema_counts()
+        self.assertEqual(schemas['agent_schema']['counts'], expected_counts['agent_schema'])
+        self.assertEqual(schemas['agent_response_schema']['counts'],
+                         expected_counts['agent_response_schema'])
         for name, row in schemas.items():
             self.assertEqual(row['workspace'], manifest['schema_partitions'][name]['workspace'])
             self.assertEqual(row['partition'], manifest['schema_partitions'][name]['partition'])

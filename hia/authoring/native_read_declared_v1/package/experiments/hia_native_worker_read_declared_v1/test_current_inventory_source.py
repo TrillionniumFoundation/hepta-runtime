@@ -11,6 +11,19 @@ import unittest
 from unittest import mock
 from hia_native_worker_read_declared_v1 import current_inventory as build
 
+def _independent_phase_input(name):
+    context = _package_context.current()
+    raw, _ = _package_context.regular(context.phase_path(name))
+    _package_context.require(_package_context.pin(raw) == context.phase_pin(name),
+                             'independent predecessor bytes differ')
+    value = json.loads(raw, object_pairs_hook=_package_context.unique)
+    catalog = {key: context.core_rows['docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'][key]
+               for key in ('bytes', 'sha256')}
+    _package_context.require(type(value) is dict and value.get('core') == context.core
+                             and value.get('catalog') == catalog,
+                             'independent predecessor source identity differs')
+    return value
+
 class InventorySourceControls(unittest.TestCase):
 
     def test_public_preflight_has_complete_current_source_and_no_native_side_effects(self):
@@ -150,7 +163,13 @@ class InventorySourceControls(unittest.TestCase):
         self.assertEqual(len(record['role_names']), 19)
         self.assertEqual(len(record['files']), 26)
         self.assertEqual(record['physical_files'], 26)
-        self.assertEqual(sum((row['bytes'] for row in record['files'].values())), 13586146)
+        expected = _independent_phase_input('CURRENT_INVENTORY_INPUTS.json')
+        expected_files = {name: {key: row[key] for key in
+                                ('bytes', 'sha256', 'mode', 'kind', 'component')}
+                          for name, row in expected['physical_files'].items()}
+        self.assertEqual(record['files'], expected_files)
+        self.assertEqual(sum((row['bytes'] for row in record['files'].values())),
+                         sum((row['bytes'] for row in expected_files.values())))
         extras = set(record['files']) - set(record['role_names'])
         self.assertEqual(extras, {'module-0.bin', 'module-1.bin', 'module-2.bin', 'module-3.bin', 'hia-agent-store-init', 'hia-agent-batch-commit', 'hia-sqlite-agent-cost-sequence'})
         self.assertEqual(record['components'], manifest['components'])

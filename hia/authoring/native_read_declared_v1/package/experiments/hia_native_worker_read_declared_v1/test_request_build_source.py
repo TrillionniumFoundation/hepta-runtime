@@ -10,6 +10,19 @@ from experiments.hia_native_worker_read_recovery_v1 import request_author as tem
 from experiments.hia_native_worker_read_recovery_v1 import request_controls as controls
 HERE = build.RETAINED
 
+def _independent_schema_program_pins():
+    context = _package_context.current()
+    result = {}
+    for name in ('agent_schema', 'agent_response_schema'):
+        source = 'examples/hia_bootstrap/' + name + '.hepta'
+        row = context.core_rows[source]
+        expected = {key: row[key] for key in ('bytes', 'sha256')}
+        raw = context.capture_source(source)
+        _package_context.require(build.admission.pin(raw) == expected,
+                                 'independent current schema source differs')
+        result[name] = expected
+    return result
+
 class CurrentRequestBuildSourceControls(unittest.TestCase):
 
     def prefixes(self):
@@ -36,8 +49,10 @@ class CurrentRequestBuildSourceControls(unittest.TestCase):
     def test_current_schema_sources_and_every_role_have_a_bound_author(self):
         report, drivers = self.report()
         build.admit_author(report, drivers)
-        self.assertEqual(build.PROGRAM_PINS['agent_schema']['bytes'], 384175)
-        self.assertEqual(build.PROGRAM_PINS['agent_response_schema']['bytes'], 569508)
+        expected = _independent_schema_program_pins()
+        self.assertEqual({name: {key: build.PROGRAM_PINS[name][key]
+                                for key in ('bytes', 'sha256')}
+                          for name in expected}, expected)
         self.assertEqual(len(report['programs']), 5)
         self.assertEqual(len(report['role_programs']), 8)
         changed = copy.deepcopy(report)

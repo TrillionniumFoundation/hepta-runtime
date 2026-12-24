@@ -746,7 +746,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd"
+		"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
 	);
 	assert_eq!(
 		sha256(c703),
@@ -1022,7 +1022,7 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 }
 
 #[test]
-fn describe_observation_keys_are_bounded_in_the_retained_e2f_view_only() {
+fn describe_observation_keys_preserve_current_retained_and_c703_bounds() {
 	let request = json!({"section":"manifest"});
 	let response = json!({"contract_version":CONTRACT_VERSION,"request_id":"describe-control","status":"completed",
 		"result":{"catalog_sha256":catalog_sha256(),"manifest":reference(),"language_catalogs":[],
@@ -1032,10 +1032,16 @@ fn describe_observation_keys_are_bounded_in_the_retained_e2f_view_only() {
 	for key in ["a".to_owned(), "0-._:/Z9".to_owned(), "x".repeat(192)] {
 		let mut explicit = request.clone();
 		explicit["observation_key"] = json!(key);
-		assert!(validate_input("hia_describe", &explicit).is_err());
+		assert_eq!(
+			validate_input("hia_describe", &explicit).is_ok(),
+			!C703_CONTRACT_SELECTED
+		);
 		let mut completed = response.clone();
 		completed["result"]["observation_key"] = json!(key);
-		assert!(validate_output("hia_describe", &completed).is_err());
+		assert_eq!(
+			validate_output("hia_describe", &completed).is_ok(),
+			!C703_CONTRACT_SELECTED
+		);
 		#[cfg(not(hia_c703_native_contract))]
 		{
 			let retained = ContractView::for_retained_owner(RETAINED_E2F_SHA256).unwrap();
