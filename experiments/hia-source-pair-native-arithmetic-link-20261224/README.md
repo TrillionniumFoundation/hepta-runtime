@@ -1,0 +1,3 @@
+# Exact current source-only discovery pair
+
+Hepta #1637 exact 1b22cb008535be36461c43a21dec92100635ed11, Runtime #704 exact af5e09f3d73d9bf1d83ca39a7fec89966ffffbb7. Actual reference service returns 12 tools, 9 manifest pages, 5 descriptor pages. Independent exact Git source/canonical catalog and 11 negative controls passed using unchanged deploy/hia_source_plan_discovery.py and experiments/hia-source-plan-reference-pair-20261224/test_source_discovery_observation.py. The source-pair qualification is not installed MCP, default runtime dispatch, production or broader native execution qualification.

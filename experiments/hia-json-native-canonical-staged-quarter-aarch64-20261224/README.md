@@ -1,0 +1,5 @@
+# Exact #704 canonical staged quarter application, Linux AArch64 emulation
+
+The same canonical Core 611addf8ed760f93b9a8643380ed0feac2358de123cf2adaa5ff91e9f96cc005 from #704 was emitted with the stock `emit_program_aarch64_direct` explicit target API and original 1MiB foreign-buffer export bound. The x86-only emitter had correctly refused the AArch64 target; no changes to either emitter. The independent static linker/observer used pinned GNU cross tools. Exact 549012 text bytes,105 function spans,475 CALL26 relocations; all nonrelocation bytes match. The observer compares every loaded text byte in 64KiB chunks before and after calls, with the exact original six resource limits verified both on host QEMU and guest.
+
+1,148 actual AArch64 guest native calls: 1,116 finite exact Rust canonical byte outputs, 32 refusals (including additional private-stage boundary controls); 1,120 actual x86 Rust reference calls generated fixture bytes independently. Original inputs and external-output canaries intact; success also checks stage output/tail. No physical ARM hardware, installed Runtime or production claims. Explicit source experiment only.
