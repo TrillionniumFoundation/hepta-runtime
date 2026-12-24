@@ -693,7 +693,7 @@ class CurrentSourcePairControls(unittest.TestCase):
         spec = importlib.util.spec_from_file_location("arm_current_pair_export_controls", path)
         exporter = importlib.util.module_from_spec(spec)
         exec(compile(path.read_bytes(), str(path), "exec"), exporter.__dict__)
-        current = ("cd85c33a962808363a094ab2e7e6b353e2db8b6d", "03cb33b5ed079fc55fe0238a878557bfc2c5793f", "b0a7ad3ff2c01f1f68e4b03461c470bca355343b", "c55348220e0195db2ba6c14cf171e3a92dbe392d", "413712f873977aa8aa8fa5309c40ca6664c9f621", "4ba019a06df249b8dbe0968d09d0ff1dc79c3291", "1df0c41da797a47f6c62732482bec9052414620f", "804e19ddb20f96d9b4bcc5eac35ea0e561ba8701", "8cae6ed78abe9363252892582f172be37dda6163", "94929879cc198ea2be2e011944dfa471cdd30a37")
+        current = ("cd85c33a962808363a094ab2e7e6b353e2db8b6d", "03cb33b5ed079fc55fe0238a878557bfc2c5793f", "b0a7ad3ff2c01f1f68e4b03461c470bca355343b", "c55348220e0195db2ba6c14cf171e3a92dbe392d", "413712f873977aa8aa8fa5309c40ca6664c9f621", "4ba019a06df249b8dbe0968d09d0ff1dc79c3291", "1df0c41da797a47f6c62732482bec9052414620f", "804e19ddb20f96d9b4bcc5eac35ea0e561ba8701", "8cae6ed78abe9363252892582f172be37dda6163", "94929879cc198ea2be2e011944dfa471cdd30a37", "9a82b6d732ea3458b25f44ca1c5e7a611d092e07")
         for selected in current:
             self.assertEqual(exporter.selected_hepta_source(selected), selected)
             for actual in current + ("82624c4070a947982595e49b49d1a428675f6dd0",):
