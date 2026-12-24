@@ -14,6 +14,8 @@ import os
 import re
 import runpy
 from pathlib import Path
+from types import SimpleNamespace
+from unittest.mock import patch
 import shutil
 import subprocess
 import sys
@@ -106,6 +108,56 @@ def selected_arm_source(runtime: Path, expected: str, *, source: str | None = No
     return chosen
 
 
+def selected_scalar_pair(runtime: Path, expected_core: str, expected_catalog: str,
+                         *, source: str | None = None) -> dict:
+    """Check both current selections before executing the captured scalar module."""
+    path = runtime / "tests/hia_scalar_call_mcp_integration.py"
+    captured = path.read_text() if source is None else source
+    tree = ast.parse(captured, filename=str(path))
+    assignments = {
+        "ROOT": "ROOT = Path(__file__).resolve().parents[1]",
+        "SOURCE_PAIR_PATH": 'SOURCE_PAIR_PATH = "config/hia-source-pair.json"',
+        "SELECTED_SOURCE_PAIR": "SELECTED_SOURCE_PAIR = selected_source_pair(ROOT)",
+        "HEPTA_SOURCE": 'HEPTA_SOURCE = SELECTED_SOURCE_PAIR["hepta_source_sha"]',
+        "CATALOG_SHA256": 'CATALOG_SHA256 = SELECTED_SOURCE_PAIR["catalog_sha256"]',
+    }
+    for name, expression in assignments.items():
+        definitions = [node for node in tree.body
+                       if isinstance(node, ast.Assign) and len(node.targets) == 1
+                       and isinstance(node.targets[0], ast.Name)
+                       and node.targets[0].id == name]
+        stores = [node for node in ast.walk(tree)
+                  if isinstance(node, ast.Name) and node.id == name
+                  and isinstance(node.ctx, (ast.Store, ast.Del))]
+        if (len(definitions) != 1 or len(stores) != 1
+                or ast.dump(definitions[0]) != ast.dump(ast.parse(expression).body[0])):
+            raise ValueError("scalar source selection binding differs: " + name)
+    for selector in ("selected_source_pair", "require_source_pair"):
+        definitions = [node for node in ast.walk(tree)
+                       if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                       and node.name == selector]
+        if len(definitions) != 1 or not isinstance(definitions[0], ast.FunctionDef):
+            raise ValueError("one original scalar source selector is required: " + selector)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Name) and node.id == selector and isinstance(node.ctx, (ast.Store, ast.Del)):
+                raise ValueError("scalar source selector was rebound")
+            if isinstance(node, ast.alias) and (node.asname or node.name.split(".")[0]) in {
+                    *assignments, "selected_source_pair", "require_source_pair"}:
+                raise ValueError("scalar source selection import was rebound")
+    namespace = {"__name__": "_hia_scalar_source_selection_control", "__file__": str(path)}
+    exec(compile(tree, str(path), "exec"), namespace)
+    chosen = namespace["SELECTED_SOURCE_PAIR"]
+    if (namespace["ROOT"] != runtime.resolve(strict=True)
+            or type(expected_core) is not str or re.fullmatch("[0-9a-f]{40}", expected_core) is None
+            or type(expected_catalog) is not str or re.fullmatch("[0-9a-f]{64}", expected_catalog) is None
+            or namespace["HEPTA_SOURCE"] != expected_core
+            or namespace["CATALOG_SHA256"] != expected_catalog
+            or chosen != namespace["selected_source_pair"](runtime)):
+        raise ValueError("scalar source selection differs from the independent active pair")
+    namespace["require_source_pair"](runtime, expected_core)
+    return chosen
+
+
 class ActivePairControls(unittest.TestCase):
     def test_current_worker_profile_matches_the_active_pair_and_keeps_historical_selection(self):
         profiles = runpy.run_path(str(
@@ -113,11 +165,9 @@ class ActivePairControls(unittest.TestCase):
         selected = profiles["selected"](profiles["CURRENT"])
         historical = profiles["selected"](profiles["HISTORICAL"])
         manager = profiles["selected"](profiles["SYSTEM_MANAGER_SUDO_N"])
-        assignments = [node for node in ast.parse(
-            (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()).body
-            if isinstance(node, ast.Assign) and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "HEPTA_SOURCE"]
-        self.assertEqual(selected["core"], ast.literal_eval(assignments[0].value))
+        declared = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
+        scalar = selected_scalar_pair(ROOT, declared["hepta_source_sha"], declared["catalog_sha256"])
+        self.assertEqual(selected["core"], scalar["hepta_source_sha"])
         self.assertNotEqual(selected["core"], historical["core"])
         self.assertEqual(manager["core"], selected["core"])
         for name, owners in (
@@ -184,12 +234,9 @@ class ActivePairControls(unittest.TestCase):
         self.assertIn("--worker-config config/hia-worker*.example.json", controls)
 
     def test_current_agent_documentation_uses_the_active_source(self):
-        assignments = [node for node in ast.parse(
-            (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()).body
-            if isinstance(node, ast.Assign) and len(node.targets) == 1
-            and isinstance(node.targets[0], ast.Name) and node.targets[0].id == "HEPTA_SOURCE"]
-        self.assertEqual(len(assignments), 1)
-        selected = ast.literal_eval(assignments[0].value)
+        declared = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
+        selected = selected_scalar_pair(ROOT, declared["hepta_source_sha"],
+                                        declared["catalog_sha256"])["hepta_source_sha"]
         for path in ("docs/HIA_SOURCE_PAIR_INTEGRATION.md", "docs/HIA_AGENT_NATIVE_MCP.md",
                      "docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md", "docs/HIA_ARM64_GITHUB_QUALIFICATION.md"):
             with self.subTest(path=path):
@@ -232,12 +279,10 @@ class ActivePairControls(unittest.TestCase):
                 self.assertIn("      - '" + dependency + "'\n", events["pull_request"])
 
     def test_active_workflows_and_scalar_driver_select_one_exact_source_and_catalog(self):
-        driver = ROOT / "tests/hia_scalar_call_mcp_integration.py"
-        assignments = {}
-        for node in ast.parse(driver.read_text()).body:
-            if isinstance(node, ast.Assign) and len(node.targets) == 1 and isinstance(node.targets[0], ast.Name):
-                if node.targets[0].id in {"HEPTA_SOURCE", "CATALOG_SHA256"}:
-                    assignments[node.targets[0].id] = ast.literal_eval(node.value)
+        declared = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
+        scalar = selected_scalar_pair(ROOT, declared["hepta_source_sha"], declared["catalog_sha256"])
+        assignments = {"HEPTA_SOURCE": scalar["hepta_source_sha"],
+                       "CATALOG_SHA256": scalar["catalog_sha256"]}
         selected = assignments["HEPTA_SOURCE"]
         self.assertRegex(selected, r"^[0-9a-f]{40}$")
         for name, marker in (
@@ -679,6 +724,197 @@ class DeclaredArmSourceSelectionControls(unittest.TestCase):
         self.write_pair(dict(self.pair, hepta_source_sha=other))
         with self.assertRaisesRegex(ValueError, "independent active pair"):
             selected_arm_source(self.runtime, self.expected, source=self.source)
+
+
+class DeclaredScalarSourceSelectionControls(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory(prefix="hia-scalar-current-pair-")
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve()
+        (self.root / "tests").mkdir()
+        (self.root / "config").mkdir()
+        self.path = self.root / "tests/hia_scalar_call_mcp_integration.py"
+        self.source = (ROOT / "tests/hia_scalar_call_mcp_integration.py").read_text()
+        self.path.write_text(self.source)
+        self.value = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
+        self.pair_path = self.root / "config/hia-source-pair.json"
+        self.write_pair(self.value)
+
+    def write_pair(self, value):
+        self.pair_path.write_text(json.dumps(value))
+
+    def module(self):
+        namespace = {"__name__": "_hia_scalar_current_pair_case", "__file__": str(self.path)}
+        exec(compile(self.source, str(self.path), "exec"), namespace)
+        return namespace
+
+    def test_current_core_and_catalog_come_from_the_same_complete_declaration(self):
+        actual = selected_scalar_pair(self.root, self.value["hepta_source_sha"], self.value["catalog_sha256"])
+        self.assertEqual(actual, self.value)
+        namespace = self.module()
+        self.assertEqual(namespace["SELECTED_SOURCE_PAIR"], self.value)
+        self.assertEqual(namespace["HEPTA_SOURCE"], self.value["hepta_source_sha"])
+        self.assertEqual(namespace["CATALOG_SHA256"], self.value["catalog_sha256"])
+
+    def test_independent_valid_source_and_catalog_are_read_without_hardcoded_heads(self):
+        for core, catalog in (("1" * 40, "2" * 64), ("3" * 40, "4" * 64)):
+            value = json.loads(json.dumps(self.value))
+            value.update(hepta_source_sha=core, catalog_sha256=catalog)
+            value["default_worker_installation"]["catalog_sha256"] = catalog
+            self.write_pair(value)
+            self.assertEqual(selected_scalar_pair(self.root, core, catalog), value)
+            with self.assertRaisesRegex(ValueError, "independent active pair"):
+                selected_scalar_pair(self.root, self.value["hepta_source_sha"], self.value["catalog_sha256"])
+
+    def test_missing_and_invalid_core_catalog_and_scope_fields_are_refused(self):
+        mutations = (("schema", "unknown"), ("hepta_repository", "other/Core"),
+            ("hepta_source_sha", "main"), ("hepta_source_sha", "A" * 40),
+            ("hepta_source_sha", True), ("catalog_sha256", "short"),
+            ("catalog_sha256", "A" * 64), ("catalog_sha256", False),
+            ("catalog_bytes", True), ("catalog_bytes", 0), ("catalog_bytes", (8 << 20) + 1),
+            ("tool_count", True), ("tool_count", 11), ("production_activated", True),
+            ("production_activated", 0))
+        for field, value in mutations:
+            changed = dict(self.value, **{field: value})
+            self.write_pair(changed)
+            with self.subTest(field=field, value=value), self.assertRaises(RuntimeError):
+                self.module()
+        for field in ("schema", "hepta_repository", "hepta_source_sha", "catalog_sha256",
+                      "catalog_bytes", "tool_count", "production_activated", "default_worker_installation"):
+            changed = dict(self.value)
+            changed.pop(field)
+            self.write_pair(changed)
+            with self.subTest(missing=field), self.assertRaises(RuntimeError):
+                self.module()
+
+    def test_default_installation_keeps_the_exact_three_pins_and_catalog(self):
+        original = self.value["default_worker_installation"]
+        variants = (None, {}, dict(original, extra="0" * 64),
+            dict(original, catalog_sha256="0" * 64), dict(original, worker_sha256=True),
+            dict(original, backend_sha256="A" * 64),
+            {key: value for key, value in original.items() if key != "worker_sha256"})
+        for installation in variants:
+            self.write_pair(dict(self.value, default_worker_installation=installation))
+            with self.subTest(installation=installation), self.assertRaises(RuntimeError):
+                self.module()
+
+    def test_duplicate_nonfinite_and_unsafe_pair_files_are_refused(self):
+        for raw in (b'{"schema":"one","schema":"two"}', b'{"value":NaN}', b" " * 65537, b""):
+            self.pair_path.write_bytes(raw)
+            with self.subTest(raw=raw[:40]), self.assertRaises((RuntimeError, ValueError)):
+                self.module()
+        self.write_pair(self.value)
+        self.pair_path.chmod(0o666)
+        with self.assertRaisesRegex(RuntimeError, "bounded owned"):
+            self.module()
+        self.pair_path.chmod(0o600)
+        held = self.root / "held-pair.json"
+        self.pair_path.rename(held)
+        self.pair_path.symlink_to(held)
+        with self.assertRaisesRegex(RuntimeError, "canonical nonsymlink"):
+            self.module()
+        self.pair_path.unlink()
+        os.link(held, self.pair_path)
+        with self.assertRaisesRegex(RuntimeError, "bounded owned"):
+            self.module()
+
+    def test_declaration_drift_is_refused_before_git_or_support_import(self):
+        namespace = self.module()
+        changed = dict(self.value, qualification="another complete declaration")
+        self.write_pair(changed)
+        with patch.object(namespace["subprocess"], "check_output") as command:
+            with self.assertRaisesRegex(RuntimeError, "unchanged exact paired"):
+                namespace["load_reviewed_support"](self.root, "a" * 40)
+            command.assert_not_called()
+
+    def test_main_and_consumer_refuse_drift_or_wrong_core_before_project_import(self):
+        namespace = self.module()
+        main_args = ["--runtime", str(self.root / "unused-runtime"),
+            "--runtime-source", str(self.root), "--hepta", str(self.root),
+            "--output", str(self.root / "unused-output"), "--expected-runtime-source", "a" * 40,
+            "--expected-runtime-binary-sha256", "b" * 64]
+        consumer_args = ["--runtime-source", str(self.root), "--hepta", str(self.root),
+            "--state-root", str(self.root), "--artifact-root", str(self.root),
+            "--import-cache", str(self.root / "unused-cache"), "--expected-runtime-source", "a" * 40]
+        original_flags = namespace["sys"].flags
+        class IsolatedFlags:
+            isolated = 1
+            def __getattr__(self, name):
+                return getattr(original_flags, name)
+        for expected, changed in (("0" * 40, self.value),
+                (self.value["hepta_source_sha"], dict(self.value, qualification="changed after module capture"))):
+            self.write_pair(changed)
+            with patch.dict(namespace, {"load_reviewed_support": unittest.mock.Mock()}):
+                with patch.object(namespace["sys"], "flags", IsolatedFlags()), \
+                     patch.object(namespace["sys"], "dont_write_bytecode", True), \
+                     patch.object(namespace["sys"], "platform", "linux"), \
+                     patch.object(namespace["os"], "uname", return_value=SimpleNamespace(machine="x86_64")), \
+                     patch.dict(os.environ, {"HEPTA_RUNTIME_JOB_ID": "scalar-current-pair-control"}):
+                    with self.subTest(entry="main", expected=expected), self.assertRaisesRegex(
+                            RuntimeError, "unchanged exact paired"):
+                        namespace["main"](main_args + ["--expected-hepta-source", expected])
+                    with self.subTest(entry="consumer", expected=expected), self.assertRaisesRegex(
+                            RuntimeError, "unchanged exact paired"):
+                        namespace["consumer_main"](consumer_args + ["--expected-hepta-source", expected])
+                namespace["load_reviewed_support"].assert_not_called()
+
+    def test_scalar_binding_mutations_are_refused_before_module_execution(self):
+        marker = self.root / "must-not-exist"
+        changes = (
+            ('HEPTA_SOURCE = SELECTED_SOURCE_PAIR["hepta_source_sha"]', 'HEPTA_SOURCE = "0" * 40'),
+            ('CATALOG_SHA256 = SELECTED_SOURCE_PAIR["catalog_sha256"]', 'CATALOG_SHA256 = "0" * 64'),
+            ("SELECTED_SOURCE_PAIR = selected_source_pair(ROOT)",
+             "SELECTED_SOURCE_PAIR = unknown_source_selector(ROOT)"),
+            ("def selected_source_pair(runtime_source):", "def replaced_source_pair(runtime_source):"),
+        )
+        for before, after in changes:
+            self.assertEqual(self.source.count(before), 1)
+            source = self.source.replace(before, after) + "\nPath(" + repr(str(marker)) + ").write_text('executed')\n"
+            with self.subTest(before=before), self.assertRaises(ValueError):
+                selected_scalar_pair(self.root, self.value["hepta_source_sha"],
+                                     self.value["catalog_sha256"], source=source)
+            self.assertFalse(marker.exists())
+        for suffix in ("\nHEPTA_SOURCE = '0' * 40\n", "\nselected_source_pair = None\n",
+                       "\nfrom pathlib import Path as CATALOG_SHA256\n"):
+            with self.subTest(suffix=suffix), self.assertRaises(ValueError):
+                selected_scalar_pair(self.root, self.value["hepta_source_sha"],
+                                     self.value["catalog_sha256"], source=self.source + suffix)
+
+    def test_actual_complete_catalog_bytes_and_twelve_tools_remain_mandatory(self):
+        raw = json.dumps({"tools": [{"name": "inert-" + str(index)} for index in range(12)]}).encode()
+        selected = json.loads(json.dumps(self.value))
+        selected.update(catalog_sha256=hashlib.sha256(raw).hexdigest(), catalog_bytes=len(raw))
+        selected["default_worker_installation"]["catalog_sha256"] = selected["catalog_sha256"]
+        self.write_pair(selected)
+        namespace = self.module()
+        core = self.root / "core"
+        runtime = self.root / "runtime"
+        (core / "docs").mkdir(parents=True)
+        (runtime / "src/mcp").mkdir(parents=True)
+        left = core / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"
+        right = runtime / "src/mcp/hia_tool_catalog.json"
+        left.write_bytes(raw)
+        right.write_bytes(raw)
+        pins = dict(selected["default_worker_installation"])
+        namespace["validate_pins"](pins, core, runtime)
+        right.write_bytes(raw + b" ")
+        with self.assertRaises(RuntimeError):
+            namespace["validate_pins"](pins, core, runtime)
+        right.write_bytes(raw)
+        for change in (dict(pins, catalog_sha256="0" * 64), dict(pins, worker_sha256=True)):
+            with self.subTest(change=change), self.assertRaises(RuntimeError):
+                namespace["validate_pins"](change, core, runtime)
+        namespace["SELECTED_SOURCE_PAIR"]["catalog_bytes"] += 1
+        with self.assertRaises(RuntimeError):
+            namespace["validate_pins"](pins, core, runtime)
+        eleven = json.dumps({"tools": list(range(11))}).encode()
+        left.write_bytes(eleven)
+        right.write_bytes(eleven)
+        namespace["CATALOG_SHA256"] = hashlib.sha256(eleven).hexdigest()
+        namespace["SELECTED_SOURCE_PAIR"]["catalog_bytes"] = len(eleven)
+        pins["catalog_sha256"] = namespace["CATALOG_SHA256"]
+        with self.assertRaises(RuntimeError):
+            namespace["validate_pins"](pins, core, runtime)
 
 
 if __name__ == "__main__":

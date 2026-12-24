@@ -17,6 +17,7 @@ import subprocess
 import tempfile
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -500,14 +501,15 @@ class SourceAdmissionControls(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-scalar-mcp-source-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        for name in (qualification.DRIVER, qualification.SUPPORT, qualification.COMMON):
+        for name in (qualification.DRIVER, qualification.SUPPORT, qualification.COMMON,
+                     qualification.SOURCE_PAIR_PATH):
             source = ROOT / name
             self.assertTrue(source.is_file(), "control requires the existing real support source: " + name)
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        subprocess.run(["git", "-C", str(self.root), "add", "tests"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", "tests", "config"], check=True)
         subprocess.run(["git", "-C", str(self.root), "-c", "user.name=HIA source controls",
                         "-c", "user.email=source-controls@invalid.example", "commit", "-qm", "source fixture"], check=True)
         self.head = subprocess.check_output(["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True).strip()
@@ -518,9 +520,44 @@ class SourceAdmissionControls(unittest.TestCase):
 
     def test_exact_driver_and_two_real_helpers_are_admitted(self):
         support, common, identities = self.module.load_reviewed_support(self.root, self.head)
-        self.assertEqual(set(identities), {qualification.DRIVER, qualification.SUPPORT, qualification.COMMON})
+        self.assertEqual(set(identities), {qualification.DRIVER, qualification.SUPPORT,
+                                          qualification.COMMON, qualification.SOURCE_PAIR_PATH})
+        self.assertEqual(identities[qualification.SOURCE_PAIR_PATH],
+                         qualification.digest((self.root / qualification.SOURCE_PAIR_PATH).read_bytes()))
         self.assertTrue(callable(support.retain_selected_worker_report))
         self.assertTrue(callable(common.ToolReadback))
+
+    def test_assume_unchanged_current_pair_bytes_are_rejected_before_helper_import(self):
+        path = self.root / qualification.SOURCE_PAIR_PATH
+        subprocess.run(["git", "-C", str(self.root), "update-index", "--assume-unchanged",
+                        qualification.SOURCE_PAIR_PATH], check=True)
+        value = json.loads(path.read_bytes())
+        value["qualification"] = "locally changed current declaration"
+        path.write_text(json.dumps(value))
+        self.assertEqual(subprocess.check_output(
+            ["git", "-C", str(self.root), "status", "--porcelain"]), b"")
+        driver = self.root / qualification.DRIVER
+        selected = importlib.util.module_from_spec(
+            importlib.util.spec_from_file_location("scalar_reopened_pair_bytes_control", driver))
+        exec(compile(driver.read_bytes(), str(driver), "exec"), selected.__dict__)
+        with patch.object(selected.importlib.util, "module_from_spec",
+                          wraps=selected.importlib.util.module_from_spec) as imported:
+            with self.assertRaisesRegex(RuntimeError, "qualification source differs from Git: config/hia-source-pair.json"):
+                selected.load_reviewed_support(self.root, self.head)
+            imported.assert_not_called()
+
+    def test_assume_unchanged_current_pair_mode_is_rejected_before_helper_import(self):
+        path = self.root / qualification.SOURCE_PAIR_PATH
+        subprocess.run(["git", "-C", str(self.root), "update-index", "--assume-unchanged",
+                        qualification.SOURCE_PAIR_PATH], check=True)
+        path.chmod(0o755)
+        self.assertEqual(subprocess.check_output(
+            ["git", "-C", str(self.root), "status", "--porcelain"]), b"")
+        with patch.object(self.module.importlib.util, "module_from_spec",
+                          wraps=self.module.importlib.util.module_from_spec) as imported:
+            with self.assertRaisesRegex(RuntimeError, "qualification source differs from Git: config/hia-source-pair.json"):
+                self.module.load_reviewed_support(self.root, self.head)
+            imported.assert_not_called()
 
     def test_changed_helper_is_refused_before_import(self):
         path = self.root / qualification.SUPPORT

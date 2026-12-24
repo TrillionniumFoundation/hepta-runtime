@@ -17,7 +17,7 @@ and finishes with the original strict `RetainedScalarSubjects` consumer.
 ## Current source selection
 
 The active ARM workflow and driver select Hepta
-`b0a7ad3ff2c01f1f68e4b03461c470bca355343b`, together with the exact Runtime
+`c55348220e0195db2ba6c14cf171e3a92dbe392d`, together with the exact Runtime
 candidate commit recorded by the run. This matches the common, audited and
 explicit product routes described in
 [current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
