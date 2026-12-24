@@ -1,0 +1,13 @@
+# Component custody strict source gate repaired for reviewed fixed-copy tests
+
+Exact Runtime #641 5b80af87fca512ed668e96debb7b12ab0229cef6/treeab7af8c90d3c945e03863961c86926b8fbf18b9d paired Core #1420 9a82b6d732ea3458b25f44ca1c5e7a611d092e07/tree2db532e7d7aeb2adb1ca565801fc9e9afc00a695. The original unchanged component strict gate actually ran 88 tests successfully but returned exit1 because it required stale total84. All four historical source inverses and terminal source reread passed. Its original in-source receipt outputs are historical bound bytes and were written only inside a disposable copy for that reproduction.
+
+The repaired component gate independently reopens the exact reviewed #581 original public-build test source transition, retains the exact original test names and four precise added guard methods, and strictly requires all six exact module counts (13,12,12,30,15,6), total88, no skips or expected failures. Historical four-file inverse source record and original receipts unchanged; complete old runner retained under the original predecessor source owner, explicitly one new reviewed previously bound path. Current selected source author write/check exact 3788/455, original 3321 predecessor and unchanged original registry. Separate actual 11 source mutation/ownership and output-refusal tests pass; prior helper strict183 independently passes again on this source.
+
+The actual unchanged original nested registry source controls completed 18 top-level and 16 retained historical methods (exit0, top255.938 seconds, nested74.928 seconds); raw successful output enclosed.
+
+The current source gate writes fresh canonical evidence to a private area outside the source repository. Example run against selected exact paired Core source (in an environment where Hepta source is available):
+
+    python3 -I -B -c 'import runpy,sys; sys.path.insert(0,sys.argv.pop(1)); p=sys.argv.pop(1); sys.argv=[p,*sys.argv[1:]]; runpy.run_path(p,run_name="__main__")' /absolute/exact/Hepta /absolute/exact/runtime/hia/authoring/current_component_custody/run_source_controls.py --output /absolute/private/fresh-component-evidence
+
+Omitting --output chooses a fresh private sibling area; existing output, inside-source output, symlinked parent and optimized asserts refuse. The original historical output blobs are captured and terminal-reread, never re-labeled or overwritten. No original source inverse, compiler/target source, dispatch registration or production default changed. Native service/package/installed owner remain separate unqualified gates; no actual compiler, target or assembler execution here.
