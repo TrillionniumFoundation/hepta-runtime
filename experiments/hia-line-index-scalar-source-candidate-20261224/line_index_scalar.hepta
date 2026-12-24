@@ -1,0 +1,118 @@
+hia-asm.v1 hepta.hia.program.v8 line_index_scalar
+exports(strict_status,strict_value,clamped_status,clamped_value)
+fn strict_status(index:i64,total:u64) -> (u32) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  positive_status:u32 = select(pos_over,two_status,zstatus)
+  negative_status:u32 = select(neg_over,three_status,zstatus)
+  nonzero_status:u32 = select(positive,positive_status,negative_status)
+  result:u32 = select(is_zero,one_status,nonzero_status)
+  ret(result)
+end
+fn strict_value(index:i64,total:u64) -> (u64) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  in_range:u64 = select(beyond,zero,resolved)
+  result:u64 = select(is_zero,zero,in_range)
+  ret(result)
+end
+fn clamped_status(index:i64,total:u64) -> (u32) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  nonzero_status:u32 = select(beyond,two_status,zstatus)
+  result:u32 = select(is_zero,one_status,nonzero_status)
+  ret(result)
+end
+fn clamped_value(index:i64,total:u64) -> (u64) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  positive_value:u64 = select(pos_over,total,pos)
+  negative_value:u64 = select(neg_over,one,end)
+  nonzero_value:u64 = select(positive,positive_value,negative_value)
+  result:u64 = select(is_zero,zero,nonzero_value)
+  ret(result)
+end
