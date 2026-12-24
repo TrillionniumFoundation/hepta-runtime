@@ -236,5 +236,126 @@ class IndependentRecoveryTests(unittest.TestCase):
                 recovery.recheck_recovery(first, controller_pid=21)
 
 
+class ObservationProcessOwnershipTests(unittest.TestCase):
+    def _inert_child(self):
+        from contextlib import ExitStack
+        from unittest.mock import MagicMock, Mock
+        child = SimpleNamespace(pid=987654321, returncode=None,
+                                stdout=Mock(), stderr=Mock(), wait=Mock())
+        selector = MagicMock()
+        selector.__enter__.return_value = selector
+        selector.get_map.return_value = {}
+        stack = ExitStack()
+        self.addCleanup(stack.close)
+        stack.enter_context(patch.object(recovery.subprocess, "Popen", return_value=child))
+        stack.enter_context(patch.object(recovery.selectors, "DefaultSelector", return_value=selector))
+        stack.enter_context(patch.object(recovery.os, "set_blocking"))
+        kill = stack.enter_context(patch.object(recovery.os, "killpg"))
+        return child, kill
+
+    def test_reaped_nonzero_child_is_never_signalled_again(self):
+        with patch.object(recovery.os, "killpg") as kill:
+            with self.assertRaisesRegex(RuntimeError, "exited 7"):
+                recovery._run([sys.executable, "-c", "raise SystemExit(7)"], 3)
+            kill.assert_not_called()
+
+    def test_reaped_child_with_invalid_utf8_is_never_signalled_again(self):
+        with patch.object(recovery.os, "killpg") as kill:
+            with self.assertRaises(UnicodeDecodeError):
+                recovery._run([sys.executable, "-c", "import os; os.write(1, bytes([255]))"], 3)
+            kill.assert_not_called()
+
+    def test_cleanup_wait_failure_preserves_original_timeout(self):
+        child, kill = self._inert_child()
+        primary = subprocess.TimeoutExpired(["inert"], .1)
+        cleanup = RuntimeError("inert cleanup wait failed")
+        child.wait.side_effect = [primary, cleanup]
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            recovery._run(["inert"], .1)
+        self.assertIs(caught.exception, primary)
+        kill.assert_called_once_with(child.pid, recovery.signal.SIGKILL)
+        self.assertEqual(child.wait.call_count, 2)
+        self.assertEqual(child.wait.call_args.kwargs, {"timeout": 3})
+        self.assertEqual(primary.recovery_cleanup_errors,
+                         (("wait", "RuntimeError", "inert cleanup wait failed"),))
+        child.stdout.close.assert_called_once_with()
+        child.stderr.close.assert_called_once_with()
+
+    def test_cleanup_signal_failure_still_attempts_bounded_reap(self):
+        child, kill = self._inert_child()
+        primary = subprocess.TimeoutExpired(["inert"], .1)
+        child.wait.side_effect = [primary, -9]
+        kill.side_effect = PermissionError("inert signal denied")
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            recovery._run(["inert"], .1)
+        self.assertIs(caught.exception, primary)
+        self.assertEqual(child.wait.call_count, 2)
+        self.assertEqual(child.wait.call_args.kwargs, {"timeout": 3})
+        self.assertEqual(primary.recovery_cleanup_errors,
+                         (("killpg", "PermissionError", "inert signal denied"),))
+
+    def test_wait_that_reaps_before_interrupt_does_not_signal_recycled_pid(self):
+        child, kill = self._inert_child()
+        primary = KeyboardInterrupt("inert interruption after reap")
+        def interrupted_wait(**kwargs):
+            child.returncode = 0
+            raise primary
+        child.wait.side_effect = interrupted_wait
+        with self.assertRaises(KeyboardInterrupt) as caught:
+            recovery._run(["inert"], .1)
+        self.assertIs(caught.exception, primary)
+        kill.assert_not_called()
+        self.assertEqual(child.wait.call_count, 1)
+        child.stdout.close.assert_called_once_with()
+        child.stderr.close.assert_called_once_with()
+
+    def test_close_failure_preserves_primary_and_closes_other_pipe(self):
+        child, kill = self._inert_child()
+        primary = subprocess.TimeoutExpired(["inert"], .1)
+        child.wait.side_effect = [primary, -9]
+        child.stdout.close.side_effect = OSError("inert stdout close failed")
+        with self.assertRaises(subprocess.TimeoutExpired) as caught:
+            recovery._run(["inert"], .1)
+        self.assertIs(caught.exception, primary)
+        kill.assert_called_once_with(child.pid, recovery.signal.SIGKILL)
+        child.stderr.close.assert_called_once_with()
+        self.assertEqual(primary.recovery_cleanup_errors,
+                         (("stdout.close", "OSError", "inert stdout close failed"),))
+
+    def test_close_failure_after_reap_closes_both_pipes_without_signalling(self):
+        child, kill = self._inert_child()
+        def completed_wait(**kwargs):
+            child.returncode = 0
+            return 0
+        child.wait.side_effect = completed_wait
+        first = OSError("inert stdout close failed")
+        child.stdout.close.side_effect = first
+        child.stderr.close.side_effect = OSError("inert stderr close failed")
+        with self.assertRaises(OSError) as caught:
+            recovery._run(["inert"], .1)
+        self.assertIs(caught.exception, first)
+        kill.assert_not_called()
+        self.assertEqual(child.wait.call_count, 1)
+        child.stdout.close.assert_called_once_with()
+        child.stderr.close.assert_called_once_with()
+        self.assertEqual(first.recovery_cleanup_errors,
+                         (("stderr.close", "OSError", "inert stderr close failed"),))
+
+    def test_nondefault_sigchld_is_refused_before_spawn_without_signal_changes(self):
+        def reaper(signum, frame):
+            raise AssertionError("inert handler must never be installed or called")
+        for disposition in (recovery.signal.SIG_IGN, reaper):
+            with self.subTest(disposition=disposition), \
+                    patch.object(recovery.signal, "getsignal", return_value=disposition) as current, \
+                    patch.object(recovery.signal, "signal") as change, \
+                    patch.object(recovery.subprocess, "Popen",
+                                 side_effect=AssertionError("inert spawn forbidden")) as launch:
+                with self.assertRaisesRegex(RuntimeError, "default SIGCHLD disposition"):
+                    recovery._run(["inert"], .1)
+                current.assert_called_once_with(recovery.signal.SIGCHLD)
+                launch.assert_not_called()
+                change.assert_not_called()
+
+
 if __name__ == "__main__":
     unittest.main()

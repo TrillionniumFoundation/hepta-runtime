@@ -275,7 +275,8 @@ class DefaultProfile(unittest.TestCase):
     def test_upgrade_identity_binds_all_seven_helpers_before_any_entry_action(self):
         expected={"mac_runtime_upgrade.py","mac_private_config_observer.py","mcp_tool_contract.py",
                   "mac_runtime_upgrade_policy.py","mac_default_hia_policy.py",
-                  "mac_default_hia_source_observer.py","mac_default_hia_probe.py"}
+                  "mac_default_hia_source_observer.py","mac_default_hia_probe.py",
+                  "hia_worker_source_evidence.py"}
         self.assertEqual(set(U.identity()),expected)
         for name,digest in U.identity().items():
             self.assertEqual(hashlib.sha256((ROOT/"deploy"/name).read_bytes()).hexdigest(),digest)
@@ -519,6 +520,142 @@ class DefaultProfile(unittest.TestCase):
             self.f.refresh_source(doc,custodies)
             with self.subTest(field=field),self.assertRaises(ValueError):
                 D.source_observations(doc,candidate,meta,probe,{},E,helpers)
+
+
+class UnifiedProfileRoutes(unittest.TestCase):
+    """Route-prefix controls only; empty source pairs cannot qualify a product."""
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory(prefix="unified-profile-", dir=ROOT / "tests")
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.root.chmod(0o700)
+        self.fixture = Fixtures(self.root)
+
+    def profiles(self, default):
+        old, new = self.fixture.profiles()
+        if not default:
+            new = copy.deepcopy(old)
+            new["hia_worker"].update({
+                "working_directory": "/owned/current",
+                "python_executable": "/owned/current-python",
+                "worker_sha256": "d" * 64, "backend_sha256": "e" * 64,
+                "catalog_sha256": "f" * 64,
+                "complete_pipeline_source_profile": Q.PROFILE,
+                "complete_pipeline_source_root": "/owned/current",
+                "complete_pipeline_source_manifest": "/owned/current-manifest.json",
+                "complete_pipeline_source_manifest_sha256": "1" * 64,
+                "complete_pipeline_source_cold_report": "/owned/current-cold.json",
+                "complete_pipeline_source_cold_report_sha256": "2" * 64})
+        return old, new
+
+    def route(self, default, schema, *, cross_host=False, extra=(), remove=(),
+              source_qualified=True, worker_matches_commit=True):
+        old, new = self.profiles(default)
+        names = {"candidate", "probe_config", "preflight", "whole_contract",
+                 "baseline_whole_contract", "native_build_review", "hia_catalog", "captures"}
+        if default:
+            names.add("default12")
+        if cross_host:
+            names.add("cross_host")
+        names.update(extra)
+        names.difference_update(remove)
+        refs = {name: {"fixture_name": name} for name in names}
+        candidate = {"schema": schema, "source_qualified": source_qualified,
+                     "worker_matches_commit": worker_matches_commit, "source_pair": {}}
+        request = {"hia_upgrade_profile": D.PROFILE if default else Q.PROFILE,
+                   "qualification": refs}
+        def captured_value(ref):
+            return (candidate if ref["fixture_name"] == "candidate" else {}), {"sha256": "a" * 64}
+        return old, new, request, captured_value
+
+    def refuse_at(self, default, schema, reason, **options):
+        old, new, request, reader = self.route(default, schema, **options)
+        with patch.object(Q, "value", side_effect=reader) as read, \
+             patch.object(Q, "reference", side_effect=AssertionError("unexpected external read")), \
+             self.assertRaisesRegex(ValueError, reason):
+            Q.qualify(request, encode(old), encode(new), {"sha256": "b" * 64})
+        return read.call_count
+
+    def test_three_explicit_routes_reach_the_independent_source_pair_boundary(self):
+        for default, schema, cross in (
+            (True, "hepta.hia.unified-candidate.v2", False),
+            (False, "hepta.hia.unified-candidate.v3", False),
+            (False, "hepta.hia.unified-candidate.v4", True)):
+            with self.subTest(default=default, schema=schema):
+                count = self.refuse_at(default, schema, "exact source commits required",
+                                      cross_host=cross)
+                self.assertEqual(count, 8 if default else 7)
+
+    def test_candidate_versions_cannot_cross_profile_boundaries(self):
+        for default, schema in (
+            (True, "hepta.hia.unified-candidate.v3"),
+            (True, "hepta.hia.unified-candidate.v4"),
+            (False, "hepta.hia.unified-candidate.v2")):
+            with self.subTest(default=default, schema=schema):
+                self.refuse_at(default, schema, "source-qualified versioned candidate required")
+
+    def test_default_route_rejects_cross_host_records_before_any_capture_read(self):
+        count = self.refuse_at(True, "hepta.hia.unified-candidate.v2",
+                               "qualification input set differs", cross_host=True)
+        self.assertEqual(count, 0)
+
+    def test_pipeline_route_cannot_acquire_default12_records(self):
+        for schema, cross in (("hepta.hia.unified-candidate.v3", False),
+                              ("hepta.hia.unified-candidate.v4", True)):
+            with self.subTest(schema=schema):
+                count = self.refuse_at(False, schema, "qualification input set differs",
+                                       cross_host=cross, extra=("default12",))
+                self.assertEqual(count, 0)
+
+    def test_v4_requires_cross_host_and_v3_refuses_it(self):
+        for schema, cross in (("hepta.hia.unified-candidate.v4", False),
+                              ("hepta.hia.unified-candidate.v3", True)):
+            with self.subTest(schema=schema):
+                self.refuse_at(False, schema, "v4 requires explicit remote source evidence",
+                               cross_host=cross)
+
+    def test_unknown_profiles_refuse_before_configuration_or_reference_read(self):
+        for selected in (None, False, 1, [], {}, "unregistered-profile"):
+            with self.subTest(selected=selected), \
+                 patch.object(Q, "profile_delta", side_effect=AssertionError("wrong pipeline route")), \
+                 patch.object(D, "profile_delta", side_effect=AssertionError("wrong default route")), \
+                 patch.object(Q, "value", side_effect=AssertionError("unexpected reference read")), \
+                 self.assertRaisesRegex(ValueError, "unknown HIA upgrade qualification profile"):
+                Q.qualify({"hia_upgrade_profile": selected}, b"", b"", {})
+
+    def test_missing_or_non_string_candidate_schema_fails_closed(self):
+        for schema in (None, False, 1, [], {}, "hepta.hia.unified-candidate.v5"):
+            for default in (True, False):
+                with self.subTest(schema=schema, default=default):
+                    self.refuse_at(default, schema, "source-qualified versioned candidate required")
+
+    def test_unqualified_candidate_cannot_reach_source_pair_validation(self):
+        for flag in ("source_qualified", "worker_matches_commit"):
+            for value in (False, None, 1):
+                with self.subTest(flag=flag, value=value):
+                    self.refuse_at(False, "hepta.hia.unified-candidate.v3",
+                                   "source-qualified versioned candidate required", **{flag: value})
+
+    def test_legacy_cross_host_and_default_owner_sources_remain_distinct(self):
+        self.assertEqual(U.PINS["hia_worker_source_evidence"], Q.CROSS_HOST_EVIDENCE_SHA256)
+        self.assertEqual(U.sha(Path(U.E.__file__).read_bytes()), Q.CROSS_HOST_EVIDENCE_SHA256)
+        self.assertEqual(ORIGINALS["files"]["hia_worker_source_evidence.py"]["sha256"],
+                         D.OWNER_EVIDENCE_SHA256)
+        self.assertNotEqual(Q.CROSS_HOST_EVIDENCE_SHA256, D.OWNER_EVIDENCE_SHA256)
+        self.assertNotEqual(U.E.TRANSPORT_SHA256, D.TRANSPORT_SHA256)
+
+    def test_replacing_old_captured_owner_with_default_owner_refuses_before_entry(self):
+        copied = self.root / "different-owner"
+        copied.mkdir(mode=0o700)
+        for name in U.identity():
+            path = copied / name
+            path.write_bytes((ROOT / "deploy" / name).read_bytes())
+            path.chmod(0o644)
+        raw = base64.b64decode(
+            ORIGINALS["files"]["hia_worker_source_evidence.py"]["content_base64"], validate=True)
+        (copied / "hia_worker_source_evidence.py").write_bytes(raw)
+        with self.assertRaisesRegex(ValueError, "helper source pin differs"):
+            module(copied / "mac_runtime_upgrade.py")
 
 if __name__=="__main__":
     unittest.main(verbosity=2)

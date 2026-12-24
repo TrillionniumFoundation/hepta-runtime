@@ -4,7 +4,10 @@ These offline assertions check workflow configuration, not a GitHub runner or
 native-runtime execution result. Runtime behavior has its own Rust regressions.
 """
 
+import ast
 from pathlib import Path
+import sys
+import textwrap
 import re
 import unittest
 
@@ -64,7 +67,28 @@ class RuntimeCiContractTests(unittest.TestCase):
         identity = 'test "$(git rev-parse HEAD)" = "$EXPECTED_MERGE_SHA"'
         self.assertIn(identity, source)
         self.assertIn('test "$EXPECTED_MERGE_SHA" != "$EXPECTED_HEAD_SHA"', source)
+        self.assertIn("needs: runtime-merge-source-binding", source)
+        self.assertIn('test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"', source)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"', source)
+        self.assertIn('test "$(git rev-parse HEAD^{tree})" = "$EXPECTED_TREE_SHA"', source)
         self.assertLess(source.index(identity), source.index("- name: Install pinned Rust toolchain"))
+
+    def test_merge_binding_freezes_raw_commit_before_each_independent_lane(self):
+        match = re.search(r"^  runtime-merge-source-binding:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                          self.source, re.MULTILINE | re.DOTALL)
+        self.assertIsNotNone(match)
+        source = match.group(1)
+        for value in ("ref: ${{ github.sha }}", "fetch-depth: 2", "persist-credentials: false",
+                      "EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}",
+                      "scripts/runtime_ci_source_binding.py", "merge-source-binding.json",
+                      "if-no-files-found: error"):
+            self.assertIn(value, source)
+        self.assertNotIn("cargo check", source)
+        for name in ("runtime-pending-native-merge-ci", "runtime-pending-native-v2-merge-ci"):
+            lane = re.search(rf"^  {name}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                             self.source, re.MULTILINE | re.DOTALL).group(1)
+            self.assertIn("needs: runtime-merge-source-binding", lane)
+            self.assertIn("base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}", lane)
 
     def test_each_lane_keeps_locked_feature_matrix_and_isolated_tests(self):
         self.assertEqual(RUST_VERSION, "1.95.0")
@@ -113,12 +137,263 @@ class RuntimeCiContractTests(unittest.TestCase):
             )
         self.assertFalse(any(command[:2] == ("cargo", "test") for command in commands))
 
+    def test_native_pending_candidate_has_independent_full_source_lanes(self):
+        reusable = WORKFLOW.with_name("hia-pending-native.yml").read_text(encoding="utf-8")
+        for name in ("runtime-pending-native-head-ci", "runtime-pending-native-merge-ci"):
+            match = re.search(
+                rf"^  {name}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                self.source, re.MULTILINE | re.DOTALL,
+            )
+            self.assertIsNotNone(match, name)
+            source = match.group(1)
+            self.assertIn("uses: ./.github/workflows/hia-pending-native.yml", source)
+            if name.endswith("head-ci"):
+                self.assertIn("source_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+            else:
+                self.assertIn("if: github.event_name == 'pull_request'", source)
+                self.assertIn("source_sha: ${{ github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha }}", source)
+                self.assertIn("base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}", source)
+                self.assertIn("prospective_merge: true", source)
+        self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v1", reusable)
+        self.assertIn("persist-credentials: false", reusable)
+        self.assertIn("ref: ${{ inputs.source_sha }}", reusable)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"', reusable)
+        commands = " ".join(reusable.replace("\\\n", " ").split())
+        for required in (
+            "runs-on: ubuntu-24.04", "timeout-minutes: 150",
+            f"rustup toolchain install {RUST_VERSION} --profile minimal",
+            f"rustup component add rustfmt clippy --toolchain {RUST_VERSION}",
+            f"cargo install --locked --version '={NEXTEST_VERSION}' cargo-nextest",
+            "/usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v",
+            "cargo fmt --all -- --check",
+            "cargo build --locked --all-features --release --bins --examples",
+        ):
+            self.assertIn(required, commands)
+        for feature in ("--all-features", "--no-default-features"):
+            self.assertIn(f"cargo check --locked --all-targets {feature}", commands)
+            self.assertIn(f"cargo clippy --locked --all-targets {feature} -- -D warnings", commands)
+            self.assertIn(
+                f"cargo nextest run --locked --all-targets {feature} "
+                "--test-threads 1 --retries 0 --no-fail-fast", commands,
+            )
+        for name in GUARD_SUITES:
+            self.assertIn(f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v", commands)
+        self.assertNotIn("continue-on-error:", reusable)
+        self.assertNotRegex(commands, r"cargo nextest run[^\n]* (?:-E|--filter-expr) ")
+
+
+    def test_native_pending_v2_candidate_has_independent_full_source_lanes(self):
+        reusable = WORKFLOW.with_name("hia-pending-native-v2.yml").read_text(encoding="utf-8")
+        for name in ("runtime-pending-native-v2-head-ci", "runtime-pending-native-v2-merge-ci"):
+            match = re.search(
+                rf"^  {name}:\n(.*?)(?=^  [a-zA-Z0-9_-]+:\n|\Z)",
+                self.source, re.MULTILINE | re.DOTALL,
+            )
+            self.assertIsNotNone(match, name)
+            source = match.group(1)
+            self.assertIn("uses: ./.github/workflows/hia-pending-native-v2.yml", source)
+            if name.endswith("head-ci"):
+                self.assertIn("source_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha || github.sha }}", source)
+            else:
+                self.assertIn("if: github.event_name == 'pull_request'", source)
+                self.assertIn("source_sha: ${{ github.sha }}", source)
+                self.assertIn("head_sha: ${{ github.event.pull_request.head.sha }}", source)
+                self.assertIn("base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}", source)
+                self.assertIn("prospective_merge: true", source)
+        self.assertIn("HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v2", reusable)
+        self.assertIn("persist-credentials: false", reusable)
+        self.assertIn("ref: ${{ inputs.source_sha }}", reusable)
+        self.assertIn('test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"', reusable)
+        self.assertIn('test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"', reusable)
+        commands = " ".join(reusable.replace("\\\n", " ").split())
+        for required in (
+            "runs-on: ubuntu-24.04", "timeout-minutes: 150",
+            f"rustup toolchain install {RUST_VERSION} --profile minimal",
+            f"rustup component add rustfmt clippy --toolchain {RUST_VERSION}",
+            f"cargo install --locked --version '={NEXTEST_VERSION}' cargo-nextest",
+            "/usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v",
+            "cargo fmt --all -- --check",
+            "cargo build --locked --all-features --release --bins --examples",
+        ):
+            self.assertIn(required, commands)
+        for feature in ("--all-features", "--no-default-features"):
+            self.assertIn(f"cargo check --locked --all-targets {feature}", commands)
+            self.assertIn(f"cargo clippy --locked --all-targets {feature} -- -D warnings", commands)
+            self.assertIn(
+                f"cargo nextest run --locked --all-targets {feature} "
+                "--test-threads 1 --retries 0 --no-fail-fast", commands,
+            )
+        for name in GUARD_SUITES:
+            self.assertIn(f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v", commands)
+        self.assertNotIn("continue-on-error:", reusable)
+        self.assertNotRegex(commands, r"cargo nextest run[^\n]* (?:-E|--filter-expr) ")
+
     def test_current_coverage_inputs_cannot_be_omitted(self):
         root = WORKFLOW.parents[2]
         for name in ("scripts/check_hia_rewrite_coverage.py", "scripts/test_hia_rewrite_coverage.py"):
             with self.subTest(source=name):
                 self.assertIn(name, REQUIRED_QUALIFICATION_FILES)
                 self.assertTrue((root / name).is_file())
+
+
+class NativeReadLaunchCiContractTests(unittest.TestCase):
+    TEST = "tests/test_hia_native_read_launch_transport.py"
+    DECODER = "src/mcp/runtime/hia_native_read_launch_transport.py"
+    LINUX = "/usr/bin/python3 -I -S -B " + TEST + " -v"
+    MAC = "python -I -S -B " + TEST + " -v"
+
+    @classmethod
+    def setUpClass(cls):
+        cls.main = WORKFLOW.read_text(encoding="utf-8")
+        cls.pending = {name: WORKFLOW.with_name(name).read_text(encoding="utf-8")
+                       for name in ("hia-pending-native.yml", "hia-pending-native-v2.yml")}
+        cls.mac = WORKFLOW.with_name("hia-macos-runtime-ci.yml").read_text(encoding="utf-8")
+
+    def _block(self, source, name, step=False):
+        prefix = "      - name: " if step else "  "
+        suffix = "" if step else ":"
+        end = r"^      - name:" if step else r"^  [a-zA-Z0-9_-]+:"
+        found = re.findall(rf"^{re.escape(prefix + name + suffix)}\n(.*?)(?={end}|\Z)",
+                           source, re.MULTILINE | re.DOTALL)
+        self.assertEqual(len(found), 1, name)
+        return found[0]
+
+    def _linux(self, source):
+        self.assertEqual(source.count(self.LINUX), 1)
+        self.assertEqual(len(re.findall(rf"^[ \t]+{re.escape(self.LINUX)}[ \t]*$",
+                                        source, re.MULTILINE)), 1)
+        self.assertLess(source.index(self.LINUX), source.index("- name: Format"))
+        blocks = re.findall(r"^      - name: [^\n]+\n(.*?)(?=^      - name:|\Z)",
+                            source, re.MULTILINE | re.DOTALL)
+        selected = [block for block in blocks if self.LINUX in block]
+        self.assertEqual(len(selected), 1)
+        self.assertIn("run: |", selected[0])
+        self.assertIn("set -euo pipefail", selected[0])
+        self.assertNotRegex(selected[0], r"(?m)^\s+(?:if|continue-on-error):")
+
+    def _assignment(self, tree, name):
+        values = [node.value for node in ast.walk(tree) if isinstance(node, ast.Assign)
+                  and any(isinstance(t, ast.Name) and t.id == name for t in node.targets)]
+        self.assertEqual(len(values), 1, name)
+        return ast.dump(values[0], include_attributes=False)
+
+    def _expression(self, text):
+        return ast.dump(ast.parse(text, mode="eval").body, include_attributes=False)
+
+    def _mac(self, source):
+        for event in ("push", "pull_request"):
+            trigger = self._block(source, event)
+            self.assertIn("    paths:\n", trigger)
+            self.assertEqual(trigger.count("      - '" + self.TEST + "'"), 1)
+        rust = self._block(source, "rust")
+        self.assertIn("features: [all-features, no-default-features]", rust)
+        step = self._block(rust, "Validate NativeRead launch decoding boundaries", True)
+        self.assertEqual(rust.count(self.MAC), 1)
+        self.assertIn("        id: native_launch_controls\n", step)
+        self.assertIn("set -euo pipefail", step)
+        self.assertIn(self.MAC + ' 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/native-read-launch-controls.log"', step)
+        self.assertNotRegex(step, r"(?m)^\s+(?:if|continue-on-error):")
+        self.assertLess(rust.index(self.MAC), rust.index("- name: Check original Rust formatting"))
+        final = self._block(rust, "Recheck every tracked source byte and original stage outcome", True)
+        self.assertIn("        if: always()\n", final)
+        binding = "NATIVE_LAUNCH_CONTROLS: $" + "{{ steps.native_launch_controls.outcome }}"
+        self.assertEqual(final.count(binding), 1)
+        scripts = re.findall(r"python -I -B - <<'PY'\n(.*?)^\s*PY\s*$",
+                             final, re.MULTILINE | re.DOTALL)
+        self.assertEqual(len(scripts), 1)
+        tree = ast.parse(textwrap.dedent(scripts[0]))
+        expected = "{name.lower(): os.environ[name] for name in ('SOURCE_BEFORE', 'TOOLCHAIN', 'NATIVE_LAUNCH_CONTROLS', 'FMT', 'CHECK', 'CLIPPY', 'NEXTEST', 'RELEASE')}"
+        self.assertEqual(self._assignment(tree, "outcomes"), self._expression(expected))
+        self.assertEqual(self._assignment(tree, "required"),
+                         self._expression("{name: 'success' for name in outcomes}"))
+        self.assertEqual(self._assignment(tree, "passed"),
+                         self._expression("before == after and outcomes == required"))
+        overrides = [node for node in ast.walk(tree) if isinstance(node, ast.Assign)
+                     and any(isinstance(t, ast.Subscript) and isinstance(t.value, ast.Name)
+                             and t.value.id == "required" for t in node.targets)]
+        expected_override = ast.parse("required['release'] = 'skipped'").body[0]
+        self.assertEqual([ast.dump(node, include_attributes=False) for node in overrides],
+                         [ast.dump(expected_override, include_attributes=False)])
+
+        guard = ast.parse("if features == 'no-default-features':\n    required['release'] = 'skipped'\n").body[0]
+        self.assertIn(ast.dump(guard, include_attributes=False),
+                      [ast.dump(node, include_attributes=False) for node in tree.body])
+        exit_node = ast.parse("raise SystemExit(0 if passed else 1)").body[0]
+        self.assertEqual(ast.dump(tree.body[-1], include_attributes=False),
+                         ast.dump(exit_node, include_attributes=False))
+        retained = self._block(rust, "Retain complete original logs and source inventories", True)
+        self.assertIn("        if: always()\n", retained)
+        self.assertIn("path: $" + "{{ runner.temp }}/hia-macos-rust/", retained)
+
+    def test_decoder_runs_once_before_format_in_each_linux_lane(self):
+        for name in ("runtime-head-ci", "runtime-merge-ci"):
+            with self.subTest(lane=name):
+                self._linux(self._block(self.main, name))
+        for name, source in self.pending.items():
+            with self.subTest(lane=name):
+                self._linux(self._block(source, "pending-native"))
+
+    def test_local_runner_schedules_same_decoder_and_requires_both_sources(self):
+        entry = (sys.executable, "-I", "-S", "-B", self.TEST, "-v")
+        commands = [command for _name, command in CHECKS]
+        self.assertEqual(commands.count(entry), 1)
+        self.assertLess(commands.index(entry),
+                        commands.index(("cargo", "fmt", "--all", "--", "--check")))
+        root = WORKFLOW.parents[2]
+        for name in (self.TEST, self.DECODER):
+            with self.subTest(source=name):
+                self.assertEqual(REQUIRED_QUALIFICATION_FILES.count(name), 1)
+                self.assertTrue((root / name).is_file())
+
+    def test_mac_matrix_requires_decoder_outcome_and_retains_log(self):
+        self._mac(self.mac)
+
+    def test_linux_missing_duplicate_late_or_optional_decoder_is_rejected(self):
+        original = self._block(self.main, "runtime-head-ci")
+        line = "          " + self.LINUX + "\n"
+        self.assertEqual(original.count(line), 1)
+        variants = [
+            original.replace(line, "", 1),
+            original.replace(line, line + line, 1),
+            original.replace(line, "", 1) + "\n" + line,
+            original.replace(line, line.replace(" -S ", " "), 1),
+            original.replace("      - name: Local qualification guard regressions\n",
+                             "      - name: Local qualification guard regressions\n        if: success()\n", 1),
+        ]
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, original)
+                with self.assertRaises(AssertionError):
+                    self._linux(changed)
+
+    def test_mac_missing_trigger_or_outcome_and_success_bypass_are_rejected(self):
+        original = self.mac
+        binding = "          NATIVE_LAUNCH_CONTROLS: $" + "{{ steps.native_launch_controls.outcome }}\n"
+        variants = [
+            original.replace("      - '" + self.TEST + "'\n", "", 1),
+            original.replace(self.MAC, self.MAC.replace(" -S ", " "), 1),
+            original.replace(binding, "", 1),
+            original.replace("'NATIVE_LAUNCH_CONTROLS', ", "", 1),
+            original.replace("passed = before == after and outcomes == required",
+                             "required['native_launch_controls'] = 'skipped'\n          passed = before == after and outcomes == required", 1),
+            original.replace("passed = before == after and outcomes == required",
+                             "passed = before == after", 1),
+            original.replace("raise SystemExit(0 if passed else 1)", "raise SystemExit(0)", 1),
+            original.replace("path: $" + "{{ runner.temp }}/hia-macos-rust/",
+                             "path: $" + "{{ runner.temp }}/unrelated/", 1),
+        ]
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, original)
+                with self.assertRaises(AssertionError):
+                    self._mac(changed)
+
 
 
 if __name__ == "__main__":

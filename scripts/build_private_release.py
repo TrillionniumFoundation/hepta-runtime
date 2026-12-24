@@ -27,7 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "scripts"), str(ROOT / "deploy")]
 from source_byte_boundary import read_indexed_file
 from sync_hia_catalog import _git_bytes, _tracked_source_bytes
-import release_package as package
+import release_package_v2 as package
 
 BUILD_COMMAND = "cargo +1.95.0 build --locked --release"
 
@@ -168,12 +168,12 @@ def build_release(root, output, *, rustc_version, cargo_version):
     before = source_identity(root)
     entries = source_members(root, before["commit"])
     for name, executing in (("scripts/build_private_release.py", Path(__file__)),
-                            ("deploy/release_package.py", Path(package.__file__))):
+                            ("deploy/release_package_v2.py", Path(package.__file__))):
         raw, _ = tracked_bytes(root, name, entries)
         package.require(raw == executing.read_bytes(), "packaging owner differs from selected source: " + name)
     deploy = sorted(name for name in entries if name.startswith("deploy/"))
     package.require(deploy, "tracked deployment payload is empty")
-    selected = sorted(set(deploy) | set(package.SOURCE_PAYLOAD))
+    selected = sorted(set(deploy) | set(package.SOURCE_PAYLOAD) | set(package.MODULE_SOURCE_PAYLOAD))
     # Read all source inputs before publishing the output directory, then match
     # each exact blob again when staging. Hidden Git index flags cannot omit one.
     for name in selected:

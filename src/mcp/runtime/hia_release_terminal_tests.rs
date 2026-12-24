@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 #[cfg(target_os = "linux")]
@@ -42,6 +43,8 @@ fn owner() -> FrozenOwner {
 	};
 	let value = FrozenOwner {
 		terminal: None,
+		manager_scope: None,
+		execution_protocol: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: prepared.params.idempotency_key.clone().unwrap(),
 		job_id: "original-job".into(),

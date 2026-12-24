@@ -66,6 +66,23 @@ NATIVE_PUBLIC_MAP_PIN = {'bytes': 103309, 'sha256': 'fb1791459187e1ef200a4cfc418
 # The frozen preceding graph remains accepted; independently mixing otherwise
 # reviewed members never supplies a historical admission input.
 NATIVE_PUBLIC_PROFILES = {
+    "public-current-registry-source-v2": {
+        "binding": {
+            "bytes": 734053,
+            "sha256": "999cefced892402bd474dd65d51fd83b4e78b6a1a1e648cad6abd547b355c910",
+            "git_blob": "acd8f795a7a0718c6f801d18e4d04f8038b8f74b"
+        },
+        "map": {
+            "bytes": 1034500,
+            "sha256": "6f836420038bdd550de6cfb3759924a0d7cad5906c77834b17e8c82956ae77f6",
+            "git_blob": "29bac10d2b3d5cf783772819b473cd86522ee496"
+        },
+        "helper": {
+            "bytes": 21520,
+            "sha256": "75674c5acb86243b17842a9e480b4a099da0f88d2e740e1a9f01f3456a7d5f0e",
+            "git_blob": "abca4b01657fc6ecc63790ad28f5b80f5bdd18f2"
+        }
+    },
     "public-current-source-closure-v1": {
         "binding": {
             "bytes": 690561,
@@ -81,6 +98,23 @@ NATIVE_PUBLIC_PROFILES = {
             "bytes": 21519,
             "sha256": "81ecea236b7450ebb33763812d059f290fe4ebaed087b0c94d3b03f64382a284",
             "git_blob": "fe6426315abfdda90fc22547450916b845de9fbe"
+        }
+    },
+    "public-current-registry-source-v1": {
+        "binding": {
+            "bytes": 686058,
+            "sha256": "9b5d3b26a6fb61e34e0b6d80cfe1c338bdfbb321f3dc9fce398936511c09dee5",
+            "git_blob": "fbf877583c27e23f5424c0526a51e397e8304ab5"
+        },
+        "map": {
+            "bytes": 967320,
+            "sha256": "ecaed667b124fdf014ba61a97eb8302a0f89ae262fda065ceaea8df05963e781",
+            "git_blob": "b4575b588b96257205780e0dea80d36d23aeb93a"
+        },
+        "helper": {
+            "bytes": 21519,
+            "sha256": "0aaca54fcb9a5acdbd9a4ef42c2eae0616fcc1922693973c1d4db69e87908a9c",
+            "git_blob": "1313323d868312f1d668216c76305d44438a5c21"
         }
     },
     "public-current-service-source-a205-v3": {

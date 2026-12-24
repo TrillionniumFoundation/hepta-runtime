@@ -384,6 +384,7 @@ fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v1",
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v2",
 					"hepta.hia.program.arm64-scalar-hia-lowering-object.v3",
+					"hepta.hia.program.arm64-scalar-hia-lowering-object.v4",
 				])
 			);
 		} else {
@@ -403,7 +404,7 @@ fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 			"ELF64",
 		),
 	] {
-		for version in [1, 2, 3] {
+		for version in [1, 2, 3, 4] {
 			let response = json!({
 				"contract_version":CONTRACT_VERSION, "request_id":"versioned-object", "status":"completed",
 				"result":{
@@ -466,7 +467,7 @@ fn versioned_arm_owner_catalog_retains_closed_caller_schemas() {
 				for (field, value) in [
 					(
 						"hosted_scalar_object_owner_profile",
-						json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v4"),
+						json!("hepta.hia.program.arm64-scalar-hia-lowering-object.v5"),
 					),
 					(
 						"object_format",
@@ -745,7 +746,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9"
+		"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
 	);
 	assert_eq!(
 		sha256(c703),
@@ -778,12 +779,14 @@ fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
 	for format in [
 		"hia-asm.v1",
 		"hia-asm.v2",
+		"hia-asm.v3",
 		"core-json",
 		"typed-workspace-json.v3",
 		"typed-workspace-json.v6",
 		"typed-workspace-json.v7",
 		"core-workspace-json.v1",
 		"module-workspace-json.v1",
+		"module-workspace-json.v2",
 	] {
 		let request = json!({"catalog_sha256":catalog_sha256(),"context":profile(),"request_key":"workspace",
 			"change":{"kind":"import","format":format,"source":reference()}});
@@ -1019,7 +1022,7 @@ fn typed_workspace_result_contract_is_unexecuted_elf_or_core_admission_only() {
 }
 
 #[test]
-fn describe_observation_keys_are_optional_bounded_and_default_only() {
+fn describe_observation_keys_preserve_current_retained_and_c703_bounds() {
 	let request = json!({"section":"manifest"});
 	let response = json!({"contract_version":CONTRACT_VERSION,"request_id":"describe-control","status":"completed",
 		"result":{"catalog_sha256":catalog_sha256(),"manifest":reference(),"language_catalogs":[],
@@ -1039,6 +1042,15 @@ fn describe_observation_keys_are_optional_bounded_and_default_only() {
 			validate_output("hia_describe", &completed).is_ok(),
 			!C703_CONTRACT_SELECTED
 		);
+		#[cfg(not(hia_c703_native_contract))]
+		{
+			let retained = ContractView::for_retained_owner(RETAINED_E2F_SHA256).unwrap();
+			completed["result"]["catalog_sha256"] = json!(RETAINED_E2F_SHA256);
+			retained.validate_input("hia_describe", &explicit).unwrap();
+			retained
+				.validate_output("hia_describe", &completed)
+				.unwrap();
+		}
 	}
 	for key in [
 		json!(""),
@@ -1064,5 +1076,20 @@ fn describe_observation_keys_are_optional_bounded_and_default_only() {
 			validate_output("hia_describe", &completed).is_err(),
 			"{key}"
 		);
+		#[cfg(not(hia_c703_native_contract))]
+		{
+			let retained = ContractView::for_retained_owner(RETAINED_E2F_SHA256).unwrap();
+			completed["result"]["catalog_sha256"] = json!(RETAINED_E2F_SHA256);
+			assert!(
+				retained.validate_input("hia_describe", &explicit).is_err(),
+				"{key}"
+			);
+			assert!(
+				retained
+					.validate_output("hia_describe", &completed)
+					.is_err(),
+				"{key}"
+			);
+		}
 	}
 }

@@ -17,20 +17,21 @@ import json
 import os
 from pathlib import Path
 import re
+import stat
 import subprocess
 import sys
 import time
 import traceback
 
 
+ROOT = Path(__file__).resolve().parents[1]
+SOURCE_PAIR_PATH = "config/hia-source-pair.json"
 PROFILE = "scalar-call-loaded-execution-v1"
 FIELD = "scalar_call_execution_profile"
 DRIVER = "tests/hia_scalar_call_mcp_integration.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
 PRODUCT_BASE = "e4f87155d28e06759d2331fe0a597df30d4bfce2"
-HEPTA_SOURCE = "17a779bd834e64f50acdef296e2813e9d23daea1"
-CATALOG_SHA256 = "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9"
 CASES = ("repeated", "depth4")
 CONTEXT_WALL_MS = 600000
 NATIVE_WALL_MS = 10000
@@ -80,6 +81,79 @@ def decode_json(raw):
     return json.loads(raw, object_pairs_hook=pairs, parse_constant=constant)
 
 
+def _capture_source_pair(runtime_source):
+    """Capture the exact committed current pair before importing or executing code."""
+    path = Path(runtime_source) / SOURCE_PAIR_PATH
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "current source pair must be a canonical nonsymlink file")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_uid == os.geteuid()
+            and before.st_nlink == 1 and not before.st_mode & 0o022
+            and 0 < before.st_size <= 65536, "bounded owned current source pair required")
+    fields = ("st_dev", "st_ino", "st_mode", "st_uid", "st_nlink", "st_size", "st_mtime_ns", "st_ctime_ns")
+    signature = lambda item: tuple(getattr(item, key) for key in fields)
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    primary = None
+    try:
+        require(signature(os.fstat(descriptor)) == signature(before),
+                "current source pair changed before read")
+        parts, length = [], 0
+        while True:
+            part = os.read(descriptor, 65537 - length)
+            if not part:
+                break
+            parts.append(part)
+            length += len(part)
+            require(length <= 65536, "current source pair exceeds its byte bound")
+        raw = b"".join(parts)
+        require(len(raw) == before.st_size and signature(os.fstat(descriptor)) == signature(before)
+                and signature(path.lstat()) == signature(before), "current source pair changed during read")
+    except BaseException as error:
+        primary = error
+        raise
+    finally:
+        try:
+            os.close(descriptor)
+        except BaseException as error:
+            if primary is None:
+                raise
+            primary.add_note("current source pair close: " + repr(error))
+    value = decode_json(raw)
+    require(type(value) is dict and value.get("schema") == "hepta.runtime.source-pair.v1"
+            and value.get("hepta_repository") == "TrillionniumFoundation/Hepta"
+            and type(value.get("hepta_source_sha")) is str
+            and re.fullmatch("[0-9a-f]{40}", value["hepta_source_sha"]) is not None
+            and type(value.get("catalog_sha256")) is str
+            and re.fullmatch("[0-9a-f]{64}", value["catalog_sha256"]) is not None
+            and type(value.get("catalog_bytes")) is int and 0 < value["catalog_bytes"] <= 8 << 20
+            and type(value.get("tool_count")) is int and value["tool_count"] == 12
+            and value.get("production_activated") is False,
+            "exact declared Core/catalog pair and original scope required")
+    installation = value.get("default_worker_installation")
+    require(type(installation) is dict
+            and set(installation) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
+            and all(type(pin) is str and re.fullmatch("[0-9a-f]{64}", pin) is not None
+                    for pin in installation.values())
+            and installation["catalog_sha256"] == value["catalog_sha256"],
+            "declared default installation must retain the same complete catalog")
+    return value, raw, "100755" if before.st_mode & 0o111 else "100644"
+
+
+def selected_source_pair(runtime_source):
+    return _capture_source_pair(runtime_source)[0]
+
+
+SELECTED_SOURCE_PAIR = selected_source_pair(ROOT)
+HEPTA_SOURCE = SELECTED_SOURCE_PAIR["hepta_source_sha"]
+CATALOG_SHA256 = SELECTED_SOURCE_PAIR["catalog_sha256"]
+
+
+def require_source_pair(runtime_source, expected_hepta_source):
+    require(expected_hepta_source == HEPTA_SOURCE
+            and selected_source_pair(runtime_source) == SELECTED_SOURCE_PAIR,
+            "this qualification requires the unchanged exact paired Core and catalog")
+
+
 def write_json(path, value):
     with Path(path).open("w", encoding="utf-8") as stream:
         json.dump(value, stream, sort_keys=True, indent=2, ensure_ascii=False, allow_nan=False)
@@ -97,6 +171,7 @@ def retain_bytes(path, raw):
 
 def load_reviewed_support(runtime_source, expected):
     """Compile only tracked exact-head bytes, before permitting repository imports."""
+    require_source_pair(runtime_source, HEPTA_SOURCE)
     require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
     actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
         "rev-parse", "HEAD"], text=True, timeout=10).strip()
@@ -104,15 +179,20 @@ def load_reviewed_support(runtime_source, expected):
     require(Path(__file__).resolve() == runtime_source / DRIVER,
             "qualification driver must be the selected Runtime source file")
     admitted = {}
-    for name in (DRIVER, SUPPORT, COMMON):
+    for name in (DRIVER, SUPPORT, COMMON, SOURCE_PAIR_PATH):
         path = runtime_source / name
         require(not path.is_symlink() and path.is_file(), "qualification source must be an ordinary file")
-        raw = path.read_bytes()
+        if name == SOURCE_PAIR_PATH:
+            selected, raw, actual_mode = _capture_source_pair(runtime_source)
+            require(selected == SELECTED_SOURCE_PAIR, "current source pair changed before Git admission")
+        else:
+            raw = path.read_bytes()
         blob = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
         tree = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
             "ls-tree", "-z", "HEAD", "--", name], timeout=10)
+        modes = (actual_mode,) if name == SOURCE_PAIR_PATH else ("100644", "100755")
         require(tree in {(mode + " blob " + blob + "\t" + name + "\0").encode()
-                         for mode in ("100644", "100755")}, "qualification source differs from Git: " + name)
+                         for mode in modes}, "qualification source differs from Git: " + name)
         admitted[name] = raw
     modules = []
     for name, module_name in ((SUPPORT, "hia_scalar_owner_support"), (COMMON, "hia_scalar_common_support")):
@@ -144,7 +224,8 @@ def validate_pins(pins, hepta, runtime_source):
             and all(type(value) is str and re.fullmatch("[0-9a-f]{64}", value) for value in pins.values()),
             "installation requires the original three complete identities")
     raw = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
-    require(pins["catalog_sha256"] == CATALOG_SHA256 == digest(raw)
+    require(len(raw) == SELECTED_SOURCE_PAIR["catalog_bytes"]
+            and pins["catalog_sha256"] == CATALOG_SHA256 == digest(raw)
             == digest((runtime_source / "src/mcp/hia_tool_catalog.json").read_bytes())
             and len(decode_json(raw)["tools"]) == 12,
             "Hepta and Runtime do not share the selected complete twelve-tool catalog")
@@ -1043,6 +1124,7 @@ def consumer_main(argv):
     for path in (args.runtime_source, args.hepta, args.state_root, args.artifact_root):
         require(path.is_absolute() and path.resolve(strict=True) == path,
                 "consumer source and state paths must be original canonical paths")
+    require_source_pair(runtime_source, args.expected_hepta_source)
     support, common, sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
     common.preserved_environment(os.environ)
     before = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
@@ -1332,7 +1414,7 @@ def main(argv=None):
     args = argument_parser().parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
-    require(args.expected_hepta_source == HEPTA_SOURCE, "this qualification requires the exact paired Hepta source")
+    require_source_pair(args.runtime_source, args.expected_hepta_source)
     require(re.fullmatch("[0-9a-f]{64}", args.expected_runtime_binary_sha256) is not None,
             "the operator must freeze the actual Runtime binary SHA256")
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()

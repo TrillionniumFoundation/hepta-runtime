@@ -71,6 +71,52 @@ def report_fixture():
     }
 
 
+def manager_report_fixture(scope="system-manager-owned-parent-sudo-n-v1"):
+    """Accounting fixture only; never an execution or descriptor receipt."""
+    value = report_fixture()
+    value.update(manager_scope=scope,source_sha256={"manager":"1"*64},source_closure_sha256="2"*64)
+    for row in value["cases"]:
+        parent = "hiaworker" + "3" * 32 + ".slice"
+        invocation = "4" * 32
+        initial = {"directory":{"device":1,"inode":2,"mode":0o40755,"mount_id":5,
+            "link":"/sys/fs/cgroup/"+parent},
+            "events_fd":{"device":1,"inode":3,"mode":0o100444,"mount_id":5,
+                "link":"/sys/fs/cgroup/"+parent+"/cgroup.events"},
+            "events":{"populated":"0"}}
+        row["origin"]["supervisor_uid"] = 1001
+        row["unit_loaded"]["origin"] = deepcopy(row["origin"])
+        row["manager_scope"] = scope
+        row["manager_owner"] = {"scope":scope,"uid":1001,"gid":1002,"parent_unit":parent,
+            "authority":{"schema":"hepta.hia.worker-existing-sudo-authority.v1",
+                "manager_source_sha256":"1"*64,"source_closure_sha256":"2"*64,
+                "sudo":{"path":"/usr/bin/sudo","uid":0,"gid":0,"mode":0o4755,"bytes":17}}}
+        row["original_parent_created"] = {"manager":{"Id":parent,"InvocationID":invocation},
+            "initial":deepcopy(initial)}
+        row["cleanup"] = {"lease_release_authorized":False,"test_teardown_performed":False}
+        if row["case"] in gate.CASES[:3]:
+            observed = {"manager":{"InvocationID":invocation},
+                "kernel":{**deepcopy(initial),"state":"retained_empty_original"}}
+            removed = {**deepcopy(initial),"state":"removed_original_kernel_object",
+                "events_read_errno":19,"original_path_errno":2}
+            removed["directory"]["link"] += " (deleted)"
+            cleanup = {"schema":"hepta.hia.worker-owned-parent-cleanup.v1","manager_scope":scope,
+                "cleanup_complete":True,"cleanup_errors":[],"parent_unit":parent,
+                "parent_invocation":invocation,"unit_invocation":row["origin"]["invocation_id"],
+                "initial":initial,"terminal_zero":[deepcopy(observed),deepcopy(observed)],
+                "before_cleanup_zero":deepcopy(observed),"removed":{"kernel":removed}}
+            proof = {"manager_scope":scope,"owned_parent_cleanup":cleanup}
+            raw = json.dumps(proof,sort_keys=True,separators=(",",":"))+"\n"
+            row["release"].update(manager_scope=scope,proof_json=raw,proof_sha256=gate.digest(raw.encode()),
+                owned_parent_cleanup=deepcopy(cleanup))
+            row["same_owner_readback"] = deepcopy(row["release"])
+            row["same_owner_readback"]["changed"] = False
+        else:
+            row["retained_after_test_teardown"] = True
+            row["cleanup"].update(test_teardown_performed=True,test_teardown_confirmed=True,
+                held_descriptor_removal_proved=False)
+    return value
+
+
 def git_fixture(root):
     repository = root / "source"
     repository.mkdir()
@@ -110,6 +156,92 @@ def loaded_unit_wait_fixture(directory):
 
 
 class HostedWorkerQualificationTests(unittest.TestCase):
+    def test_source_profiles_keep_historical_and_current_compilers_explicit(self):
+        profiles = gate.source_profiles
+        current = profiles.selected(profiles.CURRENT)
+        historical = profiles.selected(profiles.HISTORICAL)
+        self.assertNotEqual(current["core"], historical["core"])
+        self.assertNotEqual(current["terminal_profile"], historical["terminal_profile"])
+        self.assertNotEqual(current["compiler_image_sha256"], historical["compiler_image_sha256"])
+        for name in (profiles.CURRENT, profiles.HISTORICAL):
+            selected = profiles.selected(name)
+            self.assertEqual(profiles.compiler_profile(selected["compiler_image_sha256"]),
+                             (name, selected))
+            selected["core"] = "mutated accounting fixture"
+            self.assertNotEqual(profiles.selected(name)["core"], selected["core"])
+        for unknown in ("main", "", None, [], "same-boot-native-terminal-production-v1"):
+            with self.subTest(unknown=unknown), self.assertRaises(ValueError):
+                profiles.selected(unknown)
+        with self.assertRaises(ValueError):
+            profiles.compiler_profile("a" * 64)
+
+    def test_bridge_capture_refuses_changed_original_helper_bytes(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            rows = {}
+            for index, relative in enumerate(gate.source_profiles.BRIDGE_PATHS):
+                path = root / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                raw = ("inert bridge capture fixture " + str(index)).encode()
+                path.write_bytes(raw)
+                rows[relative] = {"bytes": len(raw), "sha256": gate.digest(raw)}
+            manifest = root / "docs/HIA_INSTALLED_RELEASE_SOURCE_RESTORATION_A205.json"
+            manifest.parent.mkdir()
+            manifest.write_text(json.dumps({"files": rows}))
+            captured = gate.bridge_sources(root)
+            self.assertEqual(captured["files"], rows)
+            self.assertFalse(captured["execution_qualified"])
+            for relative in gate.source_profiles.BRIDGE_PATHS:
+                path = root / relative
+                original = path.read_bytes()
+                path.write_bytes(b"x" + original[1:])
+                with self.subTest(relative=relative), self.assertRaisesRegex(
+                        ValueError, "complete restored capture closure differs"):
+                    gate.bridge_sources(root)
+                path.write_bytes(original)
+            self.assertEqual(gate.bridge_sources(root), captured)
+
+    def test_native_image_receipt_is_bound_to_the_selected_compiler(self):
+        runtime = Path(__file__).resolve().parents[3]
+        spec = importlib.util.spec_from_file_location(
+            "versioned_native_terminal_fixture",
+            runtime / "src/mcp/runtime/hia_worker_terminal_native.py")
+        native = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(native)
+        source, image = b"inert policy source fixture", b"inert image fixture"
+        output = image + bytes((1 << 20) - len(image))
+        row = {"source": "source", "source_sha256": gate.digest(source),
+               "image": "image", "image_sha256": gate.digest(image),
+               "compile_receipt": "receipt", "compile_input": "input",
+               "compile_output": "output"}
+        for compiler in native.COMPILER_PROFILES.values():
+            receipt = {
+                "input_sha256": gate.digest(source), "produced_sha256": gate.digest(image),
+                "status": "returned", "abi_status": 0, "artifact_sha256": compiler,
+                "image_sha256": compiler, "core_u32": len(image), "result_u64": len(image),
+                "produced_bytes": len(image), "source_unchanged": True,
+                "forbidden_compiler_modules_loaded": [],
+                "limits": {"output_capacity": 1 << 20, "workspace_bytes": 1 << 20},
+                "output_sha256": gate.digest(output),
+            }
+            files = {"source": source, "image": image, "receipt": json.dumps(receipt).encode(),
+                     "input": source, "output": output}
+            inputs = types.SimpleNamespace(read=lambda path: files[str(path)])
+            with patch.object(native.os, "memfd_create",
+                              side_effect=RuntimeError("admitted image reached sealing")) as create:
+                with self.assertRaisesRegex(RuntimeError, "admitted image reached sealing"):
+                    native.Image(row, inputs, compiler)
+                create.assert_called_once()
+                create.reset_mock()
+                for other in native.COMPILER_PROFILES.values():
+                    if other == compiler:
+                        continue
+                    with self.assertRaises(AssertionError):
+                        native.Image(row, inputs, other)
+                with self.assertRaisesRegex(ValueError, "unsupported fixed compiler"):
+                    native.Image(row, inputs, "a" * 64)
+                create.assert_not_called()
+
     def test_failed_loaded_unit_retains_original_files_without_granting_qualification(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
@@ -893,8 +1025,414 @@ raise SystemExit(1)
             self.assertEqual((output / "formal-worker.log").read_bytes(), b"original timeout\n")
 
 
+class ManagerQualificationTests(unittest.TestCase):
+    def manager_cleanup(self, unit, *, must_not_stop=False):
+        import qualify_worker as worker
+        runtime = Path(__file__).resolve().parents[3]
+        manager = worker.manager_namespace(
+            (runtime/"src/mcp/runtime/hia_worker_system_manager.py").read_text())
+        parent = "hiaworker" + "3" * 32 + ".slice"
+        request = {"system_manager_owner":{"parent_unit":parent},
+            "unit":"hepta-runtime-job-fixture-incomplete_cleanup",
+            "job_id":"fixture-incomplete_cleanup","launch_nonce":"e"*32}
+        before = {"Id":parent,"LoadState":"loaded","ActiveState":"active",
+            "SubState":"active","ControlGroup":"/"+parent,"InvocationID":"4"*32,
+            "StopWhenUnneeded":"no","FragmentPath":"","SourcePath":"",
+            "DropInPaths":"","Transient":"no"}
+        after = {**before,"ActiveState":"inactive","SubState":"dead",
+            "ControlGroup":"","InvocationID":""}
+        stopped = []
+        def stop(operation, name, deadline, *, request):
+            self.assertFalse(must_not_stop,"unbound observation reached a management command")
+            self.assertEqual(operation,"stop")
+            stopped.append(name)
+        with patch.object(manager,"show",side_effect=[before,unit,before,after]) as show, \
+            patch.object(manager,"control",side_effect=stop), \
+            patch.object(manager,"open_cgroup",side_effect=FileNotFoundError(2,"absent fixture")):
+            result = worker.cleanup_manager_fixture(manager,request,{"manager":before},
+                {"invocation_id":"d"*32},None)
+        self.assertEqual([call.args[0] for call in show.call_args_list],
+            [parent,request["unit"]+".service",parent,parent])
+        self.assertTrue(all(call.kwargs["request"] is request for call in show.call_args_list))
+        return result,stopped
+
+    def test_absent_service_teardown_supplies_original_incomplete_cleanup_evidence(self):
+        for scope in ("system-manager-owned-parent-v1","system-manager-owned-parent-sudo-n-v1"):
+            value = manager_report_fixture(scope)
+            row = value["cases"][4]
+            absent = {**row["unit_after"],"LoadState":"not-found","InvocationID":"",
+                "ActiveState":"inactive","MainPID":"0","ControlGroup":""}
+            cleanup,stopped = self.manager_cleanup(absent)
+            self.assertEqual(stopped,["hiaworker"+"3"*32+".slice"])
+            self.assertTrue(cleanup["unit_absent"])
+            self.assertTrue(cleanup["no_replacement_cleanup"])
+            self.assertFalse(cleanup["service_stopped"])
+            self.assertEqual(cleanup["service_before"],absent)
+            self.assertFalse(cleanup["lease_release_authorized"])
+            self.assertFalse(cleanup["held_descriptor_removal_proved"])
+            row.update(unit_after=deepcopy(absent),cleanup=cleanup,
+                terminal={"child_spawned":True,"output_complete":False,"status_authoritative":False})
+            self.assertEqual(gate.assess_formal(value)["retained_negative_leases"],5)
+            self.assertEqual(gate.assess_manager_formal(value,scope)["retained_negative_leases"],5)
+
+    def test_loaded_service_teardown_cannot_claim_absence_from_missing_cgroup_paths(self):
+        row = manager_report_fixture()["cases"][4]
+        for original_invocation in (True,False):
+            unit = {**row["unit_after"],"MainPID":"0","ActiveState":"inactive","ControlGroup":""}
+            if not original_invocation:unit["InvocationID"] = ""
+            cleanup,stopped = self.manager_cleanup(unit)
+            expected = ([row["unit"]] if original_invocation else [])+["hiaworker"+"3"*32+".slice"]
+            self.assertEqual(stopped,expected)
+            self.assertFalse(cleanup["unit_absent"])
+            self.assertFalse(cleanup["no_replacement_cleanup"])
+            self.assertEqual(cleanup["service_before"],unit)
+            self.assertEqual(cleanup["service_stopped"],original_invocation)
+            self.assertFalse(cleanup["lease_release_authorized"])
+            self.assertFalse(cleanup["held_descriptor_removal_proved"])
+
+    def test_absent_service_teardown_rejects_foreign_or_live_unit_observations(self):
+        row = manager_report_fixture()["cases"][4]
+        absent = {**row["unit_after"],"LoadState":"not-found","InvocationID":"",
+            "ActiveState":"inactive","MainPID":"0","ControlGroup":""}
+        for field,changed in (("InvocationID","f"*32),("ActiveState","active"),
+            ("MainPID","123"),("ControlGroup","/replacement")):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                self.manager_cleanup({**absent,field:changed},must_not_stop=True)
+
+    def test_same_original_eight_controls_are_required_for_each_explicit_manager(self):
+        for scope in ("system-manager-owned-parent-v1","system-manager-owned-parent-sudo-n-v1"):
+            value = manager_report_fixture(scope)
+            original = deepcopy(value)
+            result = gate.assess_manager_formal(value,scope)
+            self.assertEqual(value,original)
+            self.assertEqual(result["actual_sealed_fixture_worker_exec_cases"],8)
+            self.assertEqual(result["same_original_keeper_terminal_releases"],3)
+            self.assertEqual(result["retained_negative_leases"],5)
+            self.assertEqual(result["owned_parent_cleanup_before_release_cases"],3)
+            self.assertFalse(result["full_hia_business_worker_qualified"])
+            for changed in (dict(value,cases=value["cases"][:-1]),
+                dict(value,cases=list(reversed(value["cases"]))),
+                dict(value,expected_exec_refusal_cases=["exec_refused"])):
+                with self.assertRaises(ValueError):gate.assess_manager_formal(changed,scope)
+
+    def test_held_descriptor_and_three_zero_boundaries_survive_self_consistent_proof_bytes(self):
+        changes = (
+            lambda x:x.update(cleanup_complete=False),
+            lambda x:x["cleanup_errors"].append("stop failed"),
+            lambda x:x["terminal_zero"].pop(),
+            lambda x:x["terminal_zero"][0]["kernel"]["events"].update(populated="1"),
+            lambda x:x["before_cleanup_zero"]["kernel"]["events"].update(populated="1"),
+            lambda x:x["terminal_zero"][1]["kernel"]["events_fd"].update(inode=99),
+            lambda x:x["removed"]["kernel"].update(events_read_errno=13),
+            lambda x:x["removed"]["kernel"].update(original_path_errno=13),
+            lambda x:x["removed"]["kernel"]["directory"].update(inode=99),
+            lambda x:x.update(parent_invocation="5"*32),
+        )
+        for change in changes:
+            value = manager_report_fixture()
+            row = value["cases"][0]
+            cleanup = deepcopy(row["release"]["owned_parent_cleanup"])
+            change(cleanup)
+            proof = {"manager_scope":value["manager_scope"],"owned_parent_cleanup":cleanup}
+            raw = json.dumps(proof,sort_keys=True,separators=(",",":"))+"\n"
+            for name in ("release","same_owner_readback"):
+                row[name].update(owned_parent_cleanup=deepcopy(cleanup),proof_json=raw,
+                    proof_sha256=gate.digest(raw.encode()))
+            with self.subTest(change=change), self.assertRaises(ValueError):
+                gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_scope_source_executable_and_worker_identity_cannot_drift(self):
+        for target,field,changed in (("row","manager_scope","system-manager-owned-parent-v1"),
+            ("owner","uid",0),("owner","scope","system-manager-owned-parent-v1"),
+            ("authority","manager_source_sha256","7"*64),
+            ("authority","source_closure_sha256","8"*64),
+            ("sudo","uid",1001),("sudo","mode",0o4777),("sudo","path","/other/sudo")):
+            value = manager_report_fixture()
+            row = value["cases"][0]
+            targets = {"row":row,"owner":row["manager_owner"],
+                "authority":row["manager_owner"]["authority"],"sudo":row["manager_owner"]["authority"]["sudo"]}
+            targets[target][field] = changed
+            with self.subTest(target=target,field=field), self.assertRaises(ValueError):
+                gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_test_teardown_never_substitutes_for_positive_release_or_retained_negative(self):
+        for positive in (True,False):
+            value = manager_report_fixture()
+            row = value["cases"][0 if positive else 3]
+            if positive:row["cleanup"]["test_teardown_performed"] = True
+            else:row["retained_after_test_teardown"] = False
+            with self.assertRaises(ValueError):gate.assess_manager_formal(value,value["manager_scope"])
+        value = manager_report_fixture()
+        value["cases"][3]["cleanup"]["held_descriptor_removal_proved"] = True
+        with self.assertRaises(ValueError):gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_root_environment_refuses_before_source_or_manager_probe(self):
+        with patch.object(gate.os,"getuid",return_value=0), patch.object(gate.os,"geteuid",return_value=0), \
+            patch.object(gate.subprocess,"run") as run:
+            value = gate.manager_environment_probe(Path("/never-read"),gate.source_profiles.SYSTEM_MANAGER_SUDO_N)
+        self.assertEqual(value["status"],"ENVIRONMENT_UNAVAILABLE")
+        self.assertFalse(value["management_authority_verified"])
+        self.assertFalse(value["security_policy_changed"])
+        run.assert_not_called()
+
+    def test_source_closure_keeps_original_six_and_bounds_new_actual_launcher(self):
+        import qualify_worker as worker
+        runtime = Path(__file__).resolve().parents[3]
+        original,old_launcher = worker.source_closure(runtime)
+        self.assertEqual(len(original),6)
+        for profile in (gate.source_profiles.SYSTEM_MANAGER,gate.source_profiles.SYSTEM_MANAGER_SUDO_N):
+            sources,launcher = worker.source_closure(runtime,profile)
+            self.assertEqual(len(sources),7)
+            self.assertLessEqual(len(launcher.encode())+1,128*1024)
+            self.assertNotEqual(launcher,old_launcher)
+            for name in ("native","protocol","directory","capture","terminal"):
+                self.assertEqual(sources[name],original[name])
+            manager = worker.manager_namespace(sources["manager"])
+            self.assertEqual(manager.SOURCE_SHA256,gate.digest(sources["manager"].encode()))
+            self.assertEqual(manager.PROFILE_SCOPES[gate.source_profiles.selected(profile)["terminal_profile"]],
+                gate.source_profiles.manager_scope(profile))
+        self.assertEqual(worker.source_closure(runtime),(original,old_launcher))
+
+    def test_workflow_selects_new_scope_separately_and_keeps_both_original_os_routes(self):
+        runtime = Path(__file__).resolve().parents[3]
+        workflow = (runtime/".github/workflows/hia-worker-terminal-native.yml").read_text()
+        original,selected = workflow.split("  owned-parent-system-manager:\n")
+        self.assertIn("runner: ubuntu-24.04",original)
+        self.assertIn("runner: ubuntu-22.04",original)
+        self.assertIn("--source-profile current \\",original)
+        self.assertIn("--source-profile current-system-manager-owned-parent-sudo-n \\",selected)
+        pair = json.loads((runtime/"config/hia-source-pair.json").read_bytes())
+        release = json.loads((runtime/"deploy/contracts/hia-release-pair.json").read_bytes())
+        core = pair["hepta_source_sha"]
+        self.assertRegex(core,r"^[0-9a-f]{40}$")
+        self.assertEqual(release["core"]["commit"],core)
+        self.assertEqual(gate.source_profiles.selected()["core"],core)
+        for profile in (gate.source_profiles.SYSTEM_MANAGER,gate.source_profiles.SYSTEM_MANAGER_SUDO_N,
+                        gate.source_profiles.SYSTEM_MANAGER_INSTALLED):
+            self.assertEqual(gate.source_profiles.selected(profile)["core"],core)
+        installed = (runtime/".github/workflows/hia-worker-installed-manager.yml").read_text()
+        self.assertIn("ref: "+core,installed)
+        self.assertIn("EXPECTED_CORE: "+core,installed)
+        self.assertIn("runtime/deploy/worker-manager-gateway/qualify_installation.py",installed)
+        self.assertIn("ref: "+core,original)
+        self.assertIn("ref: "+core,selected)
+        self.assertIn("Execute all eight original Worker cases",selected)
+        self.assertNotIn("--case ",selected)
+        self.assertNotIn("sudoers",selected)
+        self.assertNotIn("polkit",selected)
+
+
+    def readiness_observation(self, code, stdout, stderr=b""):
+        report = {"commands": [], "management_authority_verified": False}
+        environment = {"LC_ALL": "C", "PATH": "/usr/bin:/bin"}
+        done = subprocess.CompletedProcess([], code, stdout, stderr)
+        with patch.object(gate.subprocess, "run", return_value=done) as query:
+            try:
+                gate.wait_existing_system_manager(environment, report)
+            finally:
+                query.assert_called_once_with(
+                    ["/usr/bin/systemctl", "--system", "--no-ask-password", "is-system-running", "--wait"],
+                    env=environment, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                    stderr=subprocess.PIPE, timeout=60)
+        return report
+
+    def test_readiness_keeps_original_closed_ready_states_and_no_authority(self):
+        for code, stdout in ((0, b"running\n"), (1, b"degraded\n"), (255, b"degraded\n")):
+            with self.subTest(code=code, stdout=stdout):
+                report = self.readiness_observation(code, stdout)
+                record = report["system_manager_readiness"]
+                self.assertEqual(record["status"], "READY_FOR_ORIGINAL_QUALIFICATION")
+                self.assertEqual(record["observed_state"], stdout.decode().strip())
+                self.assertEqual(record["observation_limit_seconds"], 60)
+                self.assertEqual(len(report["commands"]), 1)
+                self.assertEqual(record["stdout_hex"], stdout.hex())
+                self.assertIs(report["management_authority_verified"], False)
+                for key in ("automatic_retry", "manager_started", "security_policy_changed", "worker_execution_qualified"):
+                    self.assertIs(record[key], False)
+
+    def test_readiness_refuses_booting_shutdown_and_ambiguous_results(self):
+        cases = [(1, value + b"\n", b"") for value in
+                 (b"starting", b"initializing", b"stopping", b"maintenance", b"offline", b"unknown")]
+        cases += [(1, b"running\n", b""), (0, b"degraded\n", b""),
+                  (-9, b"degraded\n", b""), (256, b"degraded\n", b""),
+                  (True, b"degraded\n", b""), (0.0, b"running\n", b""),
+                  (0, b"running\nstarting\n", b""), (0, b"running\n", b"warning"),
+                  (0, b"running", b""), (0, b"\xff\n", b"")]
+        for code, stdout, stderr in cases:
+            with self.subTest(code=code, stdout=stdout, stderr=stderr), self.assertRaisesRegex(
+                    ValueError, "original ready state"):
+                self.readiness_observation(code, stdout, stderr)
+
+    def test_readiness_deadline_and_query_error_are_retained_without_retry(self):
+        for error in (subprocess.TimeoutExpired(["/usr/bin/systemctl"], 60),
+                      PermissionError("original manager query denied")):
+            report = {"commands": []}
+            with self.subTest(error=type(error).__name__), patch.object(
+                    gate.subprocess, "run", side_effect=error) as query, self.assertRaises(type(error)) as found:
+                gate.wait_existing_system_manager({}, report)
+            self.assertIs(found.exception, error)
+            query.assert_called_once()
+            record = report["system_manager_readiness"]
+            self.assertEqual(record["status"], "UNAVAILABLE")
+            self.assertEqual(record["error"], type(error).__name__ + ": " + str(error))
+            self.assertNotIn("observed_state", record)
+            self.assertIs(record["automatic_retry"], False)
+            self.assertIs(record["worker_execution_qualified"], False)
+
+    def test_readiness_rejects_oversize_streams_before_decoding(self):
+        for stdout, stderr in ((b"x" * 16385, b""), (b"running\n", b"x" * 4097)):
+            report = {"commands": []}
+            done = subprocess.CompletedProcess([], 0, stdout, stderr)
+            with self.subTest(stdout=len(stdout), stderr=len(stderr)), patch.object(
+                    gate.subprocess, "run", return_value=done) as query, self.assertRaisesRegex(
+                    ValueError, "exceeds its bound"):
+                gate.wait_existing_system_manager({}, report)
+            query.assert_called_once()
+            record = report["system_manager_readiness"]
+            self.assertEqual(record["status"], "UNAVAILABLE")
+            self.assertNotIn("observed_state", record)
+            self.assertNotIn("stdout_hex", record)
+
+    def readiness_probe_fixture(self, results, *, sudo_error=None):
+        environment = {"LC_ALL": "C", "PATH": "/usr/bin:/bin"}
+        sudo_calls = []
+        def sudo_identity(deadline):
+            sudo_calls.append(deadline)
+            if sudo_error is not None:
+                raise sudo_error
+            return {"source_only_fixture": True}
+        manager = types.SimpleNamespace(
+            SUDO_SCOPE="system-manager-owned-parent-sudo-n-v1",
+            INSTALLED_SCOPE="system-manager-installed-gateway-v1",
+            canonical=lambda value: json.dumps(value, sort_keys=True).encode(),
+            environment=lambda: environment, sudo_identity=sudo_identity)
+        worker = types.SimpleNamespace(
+            source_closure=lambda root, profile: ({"manager": "source-only accounted fixture"}, "unused"),
+            manager_namespace=lambda raw: manager)
+        with patch.dict(sys.modules, {"qualify_worker": worker}), \
+                patch.object(gate.os, "getuid", return_value=1001), \
+                patch.object(gate.os, "geteuid", return_value=1001), \
+                patch.object(gate.os, "getgid", return_value=1002), \
+                patch.object(gate.os, "getegid", return_value=1002), \
+                patch.object(gate.os, "uname", return_value=types.SimpleNamespace(release="fixture", machine="x86_64")), \
+                patch.object(gate.sys, "platform", "linux"), \
+                patch.object(gate.sys, "version_info", (3, 12, 0)), \
+                patch.object(gate.os, "memfd_create", create=True), \
+                patch.object(gate.os, "pidfd_open", create=True), \
+                patch.object(gate.Path, "is_file", return_value=True), \
+                patch.object(gate.Path, "read_bytes", side_effect=PermissionError("source-only kernel observation")), \
+                patch.object(gate.subprocess, "run", side_effect=results) as query:
+            report = gate.manager_environment_probe(
+                Path("/unexecuted-source-fixture"), gate.source_profiles.SYSTEM_MANAGER_SUDO_N)
+        return report, query, sudo_calls
+
+    def test_system_probe_waits_once_then_keeps_original_property_query(self):
+        for code, state in ((0, b"running"), (1, b"degraded")):
+            with self.subTest(state=state):
+                report, query, sudo_calls = self.readiness_probe_fixture([
+                    subprocess.CompletedProcess([], code, state + b"\n", b""),
+                    subprocess.CompletedProcess([], 0, b"Version=255\nSystemState=" + state + b"\n", b"")])
+                self.assertEqual(report["status"], "EXISTING_SYSTEM_MANAGER_OBSERVATION_READY")
+                self.assertEqual(report["manager"], {"Version": "255", "SystemState": state.decode()})
+                self.assertEqual(len(sudo_calls), 1)
+                self.assertEqual(query.call_count, 2)
+                self.assertEqual(query.call_args_list[0].args[0],
+                    ["/usr/bin/systemctl", "--system", "--no-ask-password", "is-system-running", "--wait"])
+                self.assertEqual(query.call_args_list[0].kwargs["timeout"], 60)
+                self.assertEqual(query.call_args_list[1].args[0],
+                    ["/usr/bin/systemctl", "--system", "--no-ask-password", "show", "--no-pager", "--property=Version,SystemState"])
+                self.assertEqual(query.call_args_list[1].kwargs["timeout"], 5)
+                self.assertEqual(len(report["commands"]), 2)
+                for key in ("management_authority_verified", "security_policy_changed", "user_manager_started", "other_identity_selected", "sealed_worker_execution_proved"):
+                    self.assertIs(report[key], False)
+
+    def test_system_probe_unready_manager_refuses_before_show_or_native_stage(self):
+        for result in (subprocess.CompletedProcess([], 1, b"starting\n", b""),
+                       subprocess.TimeoutExpired(["/usr/bin/systemctl"], 60)):
+            with self.subTest(result=repr(result)):
+                report, query, sudo_calls = self.readiness_probe_fixture([result])
+                self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+                self.assertEqual(query.call_count, 1)
+                self.assertEqual(len(sudo_calls), 1)
+                self.assertNotIn("manager", report)
+                self.assertEqual(report["system_manager_readiness"]["status"], "UNAVAILABLE")
+                self.assertIs(report["management_authority_verified"], False)
+
+    def test_system_probe_original_show_still_rejects_state_change(self):
+        report, query, _ = self.readiness_probe_fixture([
+            subprocess.CompletedProcess([], 0, b"running\n", b""),
+            subprocess.CompletedProcess([], 0, b"Version=255\nSystemState=starting\n", b"")])
+        self.assertEqual(query.call_count, 2)
+        self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(report["system_manager_readiness"]["status"], "READY_FOR_ORIGINAL_QUALIFICATION")
+        self.assertNotIn("manager", report)
+        self.assertIs(report["management_authority_verified"], False)
+
+    def test_system_probe_authority_refusal_still_precedes_readiness(self):
+        report, query, sudo_calls = self.readiness_probe_fixture(
+            [], sudo_error=PermissionError("existing sudo identity refused"))
+        self.assertEqual(len(sudo_calls), 1)
+        query.assert_not_called()
+        self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(report["commands"], [])
+        self.assertNotIn("system_manager_readiness", report)
+        self.assertIs(report["management_authority_verified"], False)
+
+
+class InstalledManagerQualificationTests(unittest.TestCase):
+    def fixture(self):
+        scope="system-manager-installed-gateway-v1"
+        value=manager_report_fixture(scope)
+        configuration={"schema":"hepta.hia.worker-manager-installation.v1",
+            "profile":"same-boot-system-manager-installed-gateway-development-v1",
+            "operator_uid":1001,"operator_gid":1002}
+        raw=(json.dumps(configuration,sort_keys=True,separators=(",",":"))+"\n").encode()
+        pin={"path":"/usr/local/libexec/hepta-worker-manager/u1001/"+"f"*64+"/INSTALLATION.json",
+            "sha256":gate.digest(raw)}
+        value["manager_installation"]=pin
+        for row in value["cases"]:
+            row["manager_owner"]["authority"].update(schema="hepta.hia.worker-installed-manager-authority.v1",
+                installation=deepcopy(pin),configuration=deepcopy(configuration))
+        return value
+
+    def test_exact_explicit_installation_keeps_all_original_eight_case_requirements(self):
+        value=self.fixture()
+        result=gate.assess_manager_formal(value,value["manager_scope"])
+        self.assertEqual(result["actual_sealed_fixture_worker_exec_cases"],8)
+        for field in ("actual_sealed_worker_exec","actual_sealed_entry_capture","actual_production_start_source"):
+            changed=deepcopy(value);changed["cases"][0][field]=False
+            with self.subTest(field=field),self.assertRaises(ValueError):
+                gate.assess_manager_formal(changed,changed["manager_scope"])
+
+    def test_installed_scope_pin_account_and_configuration_cannot_be_substituted(self):
+        for mutation in ("scope","schema","path","pin","uid","gid","configuration","profile"):
+            value=self.fixture();row=value["cases"][0];authority=row["manager_owner"]["authority"]
+            if mutation=="scope":row["manager_owner"]["scope"]="system-manager-owned-parent-sudo-n-v1"
+            elif mutation=="schema":authority["schema"]="hepta.hia.worker-existing-sudo-authority.v1"
+            elif mutation=="path":authority["installation"]["path"]+=".replacement"
+            elif mutation=="pin":authority["installation"]["sha256"]="0"*64
+            elif mutation in ("uid","gid"):authority["configuration"]["operator_"+mutation]=0
+            elif mutation=="configuration":authority["configuration"]["extra"]="unbound change"
+            else:authority["configuration"]["profile"]="same-boot-system-manager-owned-parent-sudo-n-development-v1"
+            with self.subTest(mutation=mutation),self.assertRaises(ValueError):
+                gate.assess_manager_formal(value,value["manager_scope"])
+
+    def test_profile_and_both_cli_pins_are_required_before_any_source_or_probe(self):
+        base=["qualify_ci.py","--runtime","/must-not-read","--expected-runtime","0"*40,"--output","/must-not-create"]
+        path=["--manager-installation","/exact/INSTALLATION.json"]
+        digest=["--manager-installation-sha256","a"*64]
+        for selected,pins in ((gate.source_profiles.SYSTEM_MANAGER_INSTALLED,[]),
+            (gate.source_profiles.SYSTEM_MANAGER_INSTALLED,path),(gate.source_profiles.SYSTEM_MANAGER_INSTALLED,digest),
+            (gate.source_profiles.CURRENT,path+digest),(gate.source_profiles.SYSTEM_MANAGER_SUDO_N,path+digest)):
+            with self.subTest(selected=selected,pins=pins),patch.object(sys,"argv",base+["--source-profile",selected]+pins),\
+                patch.object(gate,"checkout") as checkout,patch.object(gate,"manager_environment_probe") as probe:
+                with self.assertRaisesRegex(ValueError,"explicit profile"):gate.main()
+                checkout.assert_not_called();probe.assert_not_called()
+
+
 if __name__ == "__main__":
-    suite = unittest.defaultTestLoader.loadTestsFromTestCase(HostedWorkerQualificationTests)
+    suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls)
+        for cls in (HostedWorkerQualificationTests,ManagerQualificationTests,InstalledManagerQualificationTests))
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     complete = expected > 0 and result.testsRun == expected

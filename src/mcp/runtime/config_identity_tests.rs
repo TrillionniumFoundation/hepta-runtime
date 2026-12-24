@@ -502,3 +502,135 @@ fn private_file_guard_rejects_foreign_owner_permissions_and_multiple_links() {
 	fs::hard_link(&file, root.path().join("alias")).unwrap();
 	assert!(unix::validate_private_file(&fs::metadata(&file).unwrap(), uid).is_err());
 }
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[test]
+fn android_rename_publication_preserves_the_complete_synced_held_file() {
+	use std::io::{Read, Seek, SeekFrom, Write};
+	use std::os::unix::fs::OpenOptionsExt;
+	let root = tempfile::tempdir().unwrap();
+	let directory = fs::File::open(root.path()).unwrap();
+	let mut pending = fs::OpenOptions::new()
+		.read(true)
+		.write(true)
+		.create_new(true)
+		.mode(0o600)
+		.open(root.path().join("complete.pending"))
+		.unwrap();
+	let bytes = b"complete original private receipt\n";
+	pending.write_all(bytes).unwrap();
+	pending.sync_all().unwrap();
+	let before = pending.metadata().unwrap();
+	unix::rename_without_replacement(&directory, c"complete.pending", c"complete.json").unwrap();
+	assert!(!root.path().join("complete.pending").exists());
+	let named = fs::symlink_metadata(root.path().join("complete.json")).unwrap();
+	let held = pending.metadata().unwrap();
+	assert_eq!((named.dev(), named.ino()), (before.dev(), before.ino()));
+	assert_eq!((held.dev(), held.ino()), (before.dev(), before.ino()));
+	assert_eq!(
+		(named.mode() & 0o7777, named.nlink(), named.uid()),
+		(0o600, 1, before.uid())
+	);
+	assert_eq!(fs::read(root.path().join("complete.json")).unwrap(), bytes);
+	pending.seek(SeekFrom::Start(0)).unwrap();
+	let mut held_bytes = Vec::new();
+	pending.read_to_end(&mut held_bytes).unwrap();
+	assert_eq!(held_bytes, bytes);
+	directory.sync_all().unwrap();
+	assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[test]
+fn android_rename_publication_never_replaces_any_existing_entry() {
+	use std::io::Write;
+	use std::os::unix::fs::OpenOptionsExt;
+	for kind in ["file", "symlink", "directory"] {
+		let root = tempfile::tempdir().unwrap();
+		let directory = fs::File::open(root.path()).unwrap();
+		let source_path = root.path().join("pending");
+		let target = root.path().join("final");
+		let protected = root.path().join("protected");
+		let mut pending = fs::OpenOptions::new()
+			.write(true)
+			.create_new(true)
+			.mode(0o600)
+			.open(&source_path)
+			.unwrap();
+		pending.write_all(b"complete original").unwrap();
+		pending.sync_all().unwrap();
+		let source_before = pending.metadata().unwrap();
+		match kind {
+			"file" => fs::write(&target, b"existing final").unwrap(),
+			"symlink" => {
+				fs::write(&protected, b"protected contents").unwrap();
+				symlink(&protected, &target).unwrap();
+			}
+			"directory" => fs::create_dir(&target).unwrap(),
+			_ => unreachable!(),
+		}
+		let target_before = fs::symlink_metadata(&target).unwrap();
+		let error = unix::rename_without_replacement(&directory, c"pending", c"final").unwrap_err();
+		assert_eq!(error.raw_os_error(), Some(libc::EEXIST));
+		let source_after = fs::symlink_metadata(&source_path).unwrap();
+		assert_eq!(
+			(source_after.dev(), source_after.ino()),
+			(source_before.dev(), source_before.ino())
+		);
+		assert_eq!(
+			(source_after.mode() & 0o7777, source_after.nlink()),
+			(0o600, 1)
+		);
+		assert_eq!(pending.metadata().unwrap().ino(), source_before.ino());
+		assert_eq!(fs::read(&source_path).unwrap(), b"complete original");
+		let target_after = fs::symlink_metadata(&target).unwrap();
+		assert_eq!(
+			(
+				target_after.dev(),
+				target_after.ino(),
+				target_after.mode(),
+				target_after.nlink(),
+				target_after.len()
+			),
+			(
+				target_before.dev(),
+				target_before.ino(),
+				target_before.mode(),
+				target_before.nlink(),
+				target_before.len()
+			)
+		);
+		match kind {
+			"file" => assert_eq!(fs::read(&target).unwrap(), b"existing final"),
+			"symlink" => {
+				assert_eq!(fs::read_link(&target).unwrap(), protected);
+				assert_eq!(fs::read(&protected).unwrap(), b"protected contents");
+			}
+			"directory" => assert_eq!(fs::read_dir(&target).unwrap().count(), 0),
+			_ => unreachable!(),
+		}
+		directory.sync_all().unwrap();
+	}
+}
+
+#[cfg(any(target_os = "linux", target_os = "android"))]
+#[test]
+fn android_rename_publication_returns_original_errors_without_fallback_effects() {
+	let root = tempfile::tempdir().unwrap();
+	let directory = fs::File::open(root.path()).unwrap();
+	let missing =
+		unix::rename_without_replacement(&directory, c"absent.pending", c"final").unwrap_err();
+	assert_eq!(missing.raw_os_error(), Some(libc::ENOENT));
+	assert_eq!(fs::read_dir(root.path()).unwrap().count(), 0);
+	let ordinary = root.path().join("ordinary");
+	fs::write(&ordinary, b"unchanged non-directory").unwrap();
+	let wrong_directory = fs::File::open(&ordinary).unwrap();
+	let before = wrong_directory.metadata().unwrap();
+	let wrong =
+		unix::rename_without_replacement(&wrong_directory, c"pending", c"final").unwrap_err();
+	assert_eq!(wrong.raw_os_error(), Some(libc::ENOTDIR));
+	let after = fs::metadata(&ordinary).unwrap();
+	assert_eq!((after.dev(), after.ino()), (before.dev(), before.ino()));
+	assert_eq!(fs::read(&ordinary).unwrap(), b"unchanged non-directory");
+	assert_eq!(fs::read_dir(root.path()).unwrap().count(), 1);
+}

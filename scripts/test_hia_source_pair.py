@@ -3,9 +3,11 @@
 """Source-pair refusal controls; synthetic observations grant no qualification."""
 from copy import deepcopy
 import json
+import re
 from pathlib import Path
 import sys
 import tempfile
+import types
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -66,6 +68,80 @@ class SourcePairControls(unittest.TestCase):
             validate_worker_identity('{"worker_sha256":"a","worker_sha256":"b"}', self.pair)
         with self.assertRaisesRegex(ValueError, "non-JSON"):
             validate_worker_identity('{"worker_sha256":NaN}', self.pair)
+
+    def assert_worker_source_bindings(self, runtime_root):
+        pair = read_pair(runtime_root / PAIR)
+        core = pair["hepta_source_sha"]
+        release = json.loads((runtime_root / "deploy/contracts/hia-release-pair.json").read_bytes())
+        self.assertEqual(release["core"]["repository"], pair["hepta_repository"])
+        self.assertEqual(release["core"]["commit"], core)
+        profile_path = runtime_root / "hia/authoring/worker_terminal_failure_v1/source_profiles.py"
+        profiles = types.ModuleType("_worker_source_pair_controls")
+        profiles.__file__ = str(profile_path)
+        exec(compile(profile_path.read_bytes(), str(profile_path), "exec"), profiles.__dict__)
+        for name in (profiles.CURRENT, profiles.SYSTEM_MANAGER,
+                     profiles.SYSTEM_MANAGER_SUDO_N, profiles.SYSTEM_MANAGER_INSTALLED):
+            self.assertEqual(profiles.selected(name)["core"], core, name)
+        for name, count in (("hia-worker-terminal-native.yml", 2),
+                            ("hia-worker-installed-manager.yml", 1)):
+            workflow = (runtime_root / ".github/workflows" / name).read_text()
+            refs = re.findall(
+                r"(?m)^[ \t]+repository: TrillionniumFoundation/Hepta\n"
+                r"[ \t]+ref: ([0-9a-f]{40})[ \t]*$", workflow)
+            self.assertEqual(refs, [core] * count, name)
+            if name == "hia-worker-installed-manager.yml":
+                expected = re.findall(r"(?m)^[ \t]+EXPECTED_CORE: ([0-9a-f]{40})[ \t]*$", workflow)
+                self.assertEqual(expected, [core], name + " installation input")
+
+    def test_worker_profiles_and_both_original_workflows_share_the_selected_pair(self):
+        self.assert_worker_source_bindings(ROOT)
+
+    def test_worker_binding_drift_cannot_relabel_a_different_source_as_current(self):
+        names = (
+            PAIR.as_posix(),
+            "deploy/contracts/hia-release-pair.json",
+            "hia/authoring/worker_terminal_failure_v1/source_profiles.py",
+            ".github/workflows/hia-worker-terminal-native.yml",
+            ".github/workflows/hia-worker-installed-manager.yml",
+        )
+        originals = {name: (ROOT / name).read_bytes() for name in names}
+        core = self.pair["hepta_source_sha"]
+        for mutation in ("pair", "release", "current-profile", "installed-profile",
+                         "ordinary-workflow", "installed-workflow", "installed-environment",
+                         "self-repinned-dependents"):
+            with self.subTest(mutation=mutation), tempfile.TemporaryDirectory(
+                    prefix="hia-worker-pair-drift-") as directory:
+                root = Path(directory)
+                changed = dict(originals)
+                if mutation == "pair":
+                    value = json.loads(changed[names[0]])
+                    value["hepta_source_sha"] = "0" * 40
+                    changed[names[0]] = json.dumps(value).encode()
+                if mutation in ("release", "self-repinned-dependents"):
+                    value = json.loads(changed[names[1]])
+                    value["core"]["commit"] = "0" * 40
+                    changed[names[1]] = json.dumps(value).encode()
+                if mutation in ("current-profile", "self-repinned-dependents"):
+                    self.assertEqual(changed[names[2]].count(core.encode()), 1)
+                    changed[names[2]] = changed[names[2]].replace(core.encode(), b"0" * 40)
+                if mutation == "installed-profile":
+                    changed[names[2]] += (
+                        '\nSOURCE_PROFILES[SYSTEM_MANAGER_INSTALLED]["core"] = "' +
+                        "0" * 40 + '"\n').encode()
+                for name, selected in ((names[3], "ordinary-workflow"),
+                                       (names[4], "installed-workflow")):
+                    if mutation in (selected, "self-repinned-dependents"):
+                        changed[name] = changed[name].replace(
+                            ("ref: " + core).encode(), ("ref: " + "0" * 40).encode(), 1)
+                if mutation == "installed-environment":
+                    changed[names[4]] = changed[names[4]].replace(
+                        ("EXPECTED_CORE: " + core).encode(), ("EXPECTED_CORE: " + "0" * 40).encode(), 1)
+                for name, raw in changed.items():
+                    path = root / name
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(raw)
+                with self.assertRaises(AssertionError):
+                    self.assert_worker_source_bindings(root)
 
 
 if __name__ == "__main__":

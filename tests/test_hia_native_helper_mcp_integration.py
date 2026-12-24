@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Source-custody controls for joint qualification; no process or native execution."""
+"""Source-custody and report controls; no production or native worker execution."""
 from __future__ import annotations
 
 import ast
@@ -9,8 +9,10 @@ import copy
 from hashlib import sha256
 import importlib.util
 import json
+import os
 from pathlib import Path
 import py_compile
+import select
 import sqlite3
 import struct
 import subprocess
@@ -31,6 +33,253 @@ def written(path, value):
     raw = json.dumps(value, sort_keys=True, separators=(",", ":")).encode()
     path.write_bytes(raw)
     return sha256(raw).hexdigest()
+
+
+class ReportCheckpointTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve(strict=True)
+        self.path = self.root / "report.json"
+        self.previous = {"status": "STARTED", "calls": [{"owner": "original", "bytes_hex": "00ff"}]}
+        integration.write_json(self.path, self.previous)
+        self.previous_bytes = self.path.read_bytes()
+
+    def pending(self):
+        return sorted(self.root.glob("report.json.pending-*"))
+
+    def test_complete_values_and_artifact_strings_are_preserved(self):
+        value = {"calls": [{"arguments": {"max_bytes": 16384},
+                            "response": {"encoding": "utf8", "content": "原件\n\u0000😀"}}],
+                 "owners": [{"job_id": "same-owner", "output_durable": True}],
+                 "checks": {"complete": True}, "number": 1.25, "nothing": None}
+        before = copy.deepcopy(value)
+        integration.write_report_checkpoint(self.path, value)
+        self.assertEqual(self.path.read_bytes(), integration.encoded(value) + b"\n")
+        self.assertEqual(json.loads(self.path.read_bytes()), value)
+        self.assertEqual(value, before)
+        self.assertEqual(self.pending(), [])
+
+    def test_non_report_json_keeps_original_pretty_bytes(self):
+        value = {"core": {"block": [1, 2]}, "source": "原始 source"}
+        path = self.root / "core.json"
+        integration.write_json(path, value)
+        expected = (json.dumps(value, sort_keys=True, indent=2, ensure_ascii=False) + "\n").encode()
+        self.assertEqual(path.read_bytes(), expected)
+
+    def test_report_is_private_even_with_permissive_caller_umask(self):
+        self.path.chmod(0o600)
+        fresh = self.root / "fresh-report.json"
+        previous_umask = os.umask(0)
+        try:
+            integration.write_report_checkpoint(self.path, {"status": "REPLACED"})
+            integration.write_report_checkpoint(fresh, {"status": "CREATED"})
+        finally:
+            os.umask(previous_umask)
+        self.assertEqual(integration.stat.S_IMODE(self.path.stat().st_mode), 0o600)
+        self.assertEqual(integration.stat.S_IMODE(fresh.stat().st_mode), 0o600)
+        self.assertEqual(json.loads(self.path.read_bytes()), {"status": "REPLACED"})
+
+    def test_report_does_not_broaden_existing_stricter_owner_permissions(self):
+        self.path.chmod(0o400)
+        previous_umask = os.umask(0)
+        try:
+            integration.write_report_checkpoint(self.path, {"status": "REPLACED"})
+        finally:
+            os.umask(previous_umask)
+        self.assertEqual(integration.stat.S_IMODE(self.path.stat().st_mode), 0o400)
+        self.assertEqual(json.loads(self.path.read_bytes()), {"status": "REPLACED"})
+
+    def test_repeated_checkpoints_keep_every_prior_call(self):
+        report = {"status": "STARTED", "calls": [], "owners": []}
+        for index in range(5):
+            report["calls"].append({"sequence": index, "bytes_hex": "00ff" * (index + 1)})
+            report["owners"].append({"job_id": "owner-" + str(index), "output_durable": True})
+            integration.write_report_checkpoint(self.path, report)
+            self.assertEqual(json.loads(self.path.read_bytes()), report)
+        self.assertEqual(self.pending(), [])
+
+    def test_serialization_failure_preserves_previous_complete_report(self):
+        circular = []
+        circular.append(circular)
+        with self.assertRaises(ValueError):
+            integration.write_report_checkpoint(self.path, {"calls": circular})
+        self.assertEqual(self.path.read_bytes(), self.previous_bytes)
+        self.assertEqual(self.pending(), [])
+
+    def test_failed_publish_retains_complete_pending_and_previous_report(self):
+        value = {"status": "NEW", "calls": [{"owner": "same-original", "bytes_hex": "0102"}]}
+        with mock.patch.object(integration.os, "replace", side_effect=OSError("controlled replace failure")):
+            with self.assertRaisesRegex(OSError, "controlled replace failure"):
+                integration.write_report_checkpoint(self.path, value)
+        self.assertEqual(self.path.read_bytes(), self.previous_bytes)
+        self.assertEqual(len(self.pending()), 1)
+        self.assertEqual(self.pending()[0].read_bytes(), integration.encoded(value) + b"\n")
+
+    def test_stream_constructor_failure_closes_descriptor_and_keeps_previous_report(self):
+        descriptors = []
+        opened = integration.os.open
+
+        def retained(*args, **kwargs):
+            descriptor = opened(*args, **kwargs)
+            descriptors.append(descriptor)
+            return descriptor
+
+        with mock.patch.object(integration.os, "open", side_effect=retained), \
+                mock.patch.object(integration.os, "fdopen", side_effect=OSError("controlled constructor failure")):
+            with self.assertRaisesRegex(OSError, "controlled constructor failure"):
+                integration.write_report_checkpoint(self.path, {"status": "NEW"})
+        self.assertEqual(self.path.read_bytes(), self.previous_bytes)
+        self.assertEqual(len(descriptors), 1)
+        with self.assertRaises(OSError):
+            os.fstat(descriptors[0])
+        self.assertEqual(len(self.pending()), 1)
+        self.assertEqual(self.pending()[0].read_bytes(), b"")
+
+    def test_publish_orders_file_sync_replace_directory_sync_and_closes_descriptors(self):
+        events = []
+        descriptors = []
+        fsync, replace = integration.os.fsync, integration.os.replace
+
+        def synced(descriptor):
+            descriptors.append(descriptor)
+            kind = "directory" if integration.stat.S_ISDIR(os.fstat(descriptor).st_mode) else "file"
+            events.append("sync-" + kind)
+            return fsync(descriptor)
+
+        def replaced(source, target):
+            events.append("replace")
+            self.assertEqual(self.path.read_bytes(), self.previous_bytes)
+            self.assertEqual(json.loads(Path(source).read_bytes()), {"status": "NEW"})
+            return replace(source, target)
+
+        with mock.patch.object(integration.os, "fsync", side_effect=synced), \
+                mock.patch.object(integration.os, "replace", side_effect=replaced):
+            integration.write_report_checkpoint(self.path, {"status": "NEW"})
+        self.assertEqual(events, ["sync-file", "replace", "sync-directory"])
+        for descriptor in descriptors:
+            with self.assertRaises(OSError):
+                os.fstat(descriptor)
+
+    def test_directory_sync_error_is_reported_after_complete_publish(self):
+        fsync = integration.os.fsync
+
+        def synced(descriptor):
+            if integration.stat.S_ISDIR(os.fstat(descriptor).st_mode):
+                raise OSError("controlled directory sync failure")
+            return fsync(descriptor)
+
+        with mock.patch.object(integration.os, "fsync", side_effect=synced):
+            with self.assertRaisesRegex(OSError, "controlled directory sync failure"):
+                integration.write_report_checkpoint(self.path, {"status": "NEW"})
+        self.assertEqual(json.loads(self.path.read_bytes()), {"status": "NEW"})
+        self.assertEqual(self.pending(), [])
+
+    def interrupted(self, writer, barrier):
+        # Only this test's own Popen child is interrupted, after a witnessed
+        # barrier. No existing owner, worker or unknown process is signalled.
+        value = {"calls": self.previous["calls"], "padding": "x" * 8192, "status": "NEW"}
+        ready_read, ready_write = os.pipe()
+        release_read, release_write = os.pipe()
+        descriptors = {ready_read, ready_write, release_read, release_write}
+        child = None
+        script = r'''
+import ast, hashlib, json, os, sys, time
+from pathlib import Path
+source, expected, destination, writer, barrier, ready, release, document = sys.argv[1:]
+raw = Path(source).read_bytes()
+assert hashlib.sha256(raw).hexdigest() == expected
+tree = ast.parse(raw)
+names = {"encoded", "write_json", "write_report_checkpoint"}
+body = [node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name in names]
+assert {node.name for node in body} == names
+scope = {"json": json, "os": os, "time": time, "Path": Path}
+exec(compile(ast.Module(body=body, type_ignores=[]), source, "exec"), scope)
+ready, release = int(ready), int(release)
+def pause():
+    assert os.write(ready, b"R") == 1
+    os.read(release, 1)
+    raise RuntimeError("controlled child was unexpectedly released")
+original_open, original_fdopen, original_replace = Path.open, os.fdopen, os.replace
+class PausedStream:
+    def __init__(self, stream): self.stream = stream
+    def __enter__(self): return self
+    def __exit__(self, *args): return self.stream.__exit__(*args)
+    def write(self, data):
+        self.stream.write(data[:64])
+        self.stream.flush()
+        os.fsync(self.stream.fileno())
+        pause()
+    def flush(self): return self.stream.flush()
+    def fileno(self): return self.stream.fileno()
+def opened(path, *args, **kwargs):
+    stream = original_open(path, *args, **kwargs)
+    return PausedStream(stream) if Path(path) == Path(destination) and args and args[0] == "w" else stream
+if barrier == "write":
+    Path.open = opened
+    os.fdopen = lambda *args, **kwargs: PausedStream(original_fdopen(*args, **kwargs))
+else:
+    def replaced(source, target):
+        if barrier == "before_replace": pause()
+        original_replace(source, target)
+        if barrier == "after_replace": pause()
+    os.replace = replaced
+scope[writer](Path(destination), json.loads(document))
+raise RuntimeError("controlled checkpoint did not reach its barrier")
+'''
+        try:
+            source = Path(integration.__file__).resolve(strict=True)
+            child = subprocess.Popen(
+                [sys.executable, "-I", "-B", "-c", script, str(source), sha256(source.read_bytes()).hexdigest(),
+                 str(self.path), writer, barrier, str(ready_write), str(release_read), json.dumps(value)],
+                pass_fds=(ready_write, release_read), stdin=subprocess.DEVNULL,
+                stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+            for descriptor in (ready_write, release_read):
+                os.close(descriptor)
+                descriptors.remove(descriptor)
+            self.assertTrue(select.select([ready_read], [], [], 10)[0], "owned checkpoint child did not reach barrier")
+            self.assertEqual(os.read(ready_read, 1), b"R")
+            self.assertIsNone(child.poll())
+            child.kill()
+            stdout, stderr = child.communicate(timeout=10)
+            self.assertLess(child.returncode, 0)
+            self.assertEqual(stdout, b"")
+            self.assertEqual(stderr, b"")
+        finally:
+            if child is not None and child.poll() is None:
+                child.kill()
+                child.communicate(timeout=10)
+            for descriptor in descriptors:
+                os.close(descriptor)
+        return value
+
+    @unittest.skipUnless(os.name == "posix", "owned pipe interruption control requires POSIX")
+    def test_original_writer_interruption_exposes_partial_report_negative_control(self):
+        self.interrupted("write_json", "write")
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(self.path.read_bytes())
+        self.assertEqual(self.pending(), [])
+
+    @unittest.skipUnless(os.name == "posix", "owned pipe interruption control requires POSIX")
+    def test_interrupted_pending_write_preserves_previous_complete_report(self):
+        self.interrupted("write_report_checkpoint", "write")
+        self.assertEqual(self.path.read_bytes(), self.previous_bytes)
+        self.assertEqual(len(self.pending()), 1)
+        with self.assertRaises(json.JSONDecodeError):
+            json.loads(self.pending()[0].read_bytes())
+
+    @unittest.skipUnless(os.name == "posix", "owned pipe interruption control requires POSIX")
+    def test_interruption_before_replace_retains_both_complete_reports(self):
+        value = self.interrupted("write_report_checkpoint", "before_replace")
+        self.assertEqual(self.path.read_bytes(), self.previous_bytes)
+        self.assertEqual(len(self.pending()), 1)
+        self.assertEqual(self.pending()[0].read_bytes(), integration.encoded(value) + b"\n")
+
+    @unittest.skipUnless(os.name == "posix", "owned pipe interruption control requires POSIX")
+    def test_interruption_after_replace_exposes_complete_new_report(self):
+        value = self.interrupted("write_report_checkpoint", "after_replace")
+        self.assertEqual(self.path.read_bytes(), integration.encoded(value) + b"\n")
+        self.assertEqual(self.pending(), [])
 
 
 class ColdSourceBindingTests(unittest.TestCase):

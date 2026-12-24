@@ -86,6 +86,62 @@ fn typed_python_observations_preserve_scripts_payload_and_deadlines() {
 }
 
 #[test]
+fn internal_hia_wait_keeps_original_status_identity_and_zero_wait_transport_deadline() {
+	let original = || JobObservation::PythonStatus {
+		job_id: "original-hia",
+		job_dir: "/original/jobs/original-hia",
+		unit: "original-unit",
+		request_digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		wait_seconds: 0,
+	};
+	let (old_command, old_bytes, old_deadline, old_system) =
+		prepare_observation(original()).unwrap();
+	let (command, bytes, deadline, system) =
+		prepare_observation(JobObservation::PythonHiaRequestStatus {
+			job_id: "original-hia",
+			job_dir: "/original/jobs/original-hia",
+			unit: "original-unit",
+			request_digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		})
+		.unwrap();
+	assert_eq!(command, old_command);
+	assert_eq!(deadline, old_deadline);
+	assert_eq!(deadline, Duration::from_secs(10));
+	assert_eq!(system, old_system);
+	assert!(!system);
+	let mut old: Value = serde_json::from_slice(&old_bytes).unwrap();
+	let actual: Value = serde_json::from_slice(&bytes).unwrap();
+	assert_eq!(old["wait_seconds"], 0);
+	assert_eq!(actual["wait_seconds"], 1);
+	old["wait_seconds"] = json!(1);
+	assert_eq!(actual, old);
+	// The unchanged public observer remains immediate after private preparation.
+	let (_, after, after_deadline, _) = prepare_observation(original()).unwrap();
+	assert_eq!(after, old_bytes);
+	assert_eq!(after_deadline, old_deadline);
+}
+
+#[test]
+fn internal_hia_wait_keeps_original_field_and_encoded_command_limits() {
+	for original in [
+		"x".repeat(MAX_OBSERVATION_BYTES + 1),
+		"\n".repeat(MAX_OBSERVATION_BYTES / 2),
+		"x".repeat(MAX_OBSERVATION_BYTES - 100),
+	] {
+		let error = prepare_observation(JobObservation::PythonHiaRequestStatus {
+			job_id: "original-hia",
+			job_dir: &original,
+			unit: "original-unit",
+			request_digest: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+		})
+		.unwrap_err();
+		assert!(error
+			.to_string()
+			.contains("observation_pool_payload_unsupported"));
+	}
+}
+
+#[test]
 fn observation_identity_data_never_becomes_remote_code() {
 	let injected = "job'; touch SHOULD_NEVER_BE_COMMAND; #";
 	let (command, input, _, _) = prepare_observation(JobObservation::PythonRead {

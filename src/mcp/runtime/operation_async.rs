@@ -723,12 +723,14 @@ fn for_each_name(dir: &File, root: bool, mut visit: impl FnMut(&str) -> Result<(
 		let errno = unsafe { libc::__errno_location() };
 		#[cfg(target_os = "macos")]
 		let errno = unsafe { libc::__error() };
-		#[cfg(not(any(target_os = "linux", target_os = "macos")))]
+		#[cfg(target_os = "android")]
+		let errno = unsafe { libc::__errno() };
+		#[cfg(not(any(target_os = "linux", target_os = "macos", target_os = "android")))]
 		{
 			let _ = &guard;
 			bail!("async directory scan unsupported");
 		}
-		#[cfg(any(target_os = "linux", target_os = "macos"))]
+		#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
 		{
 			unsafe {
 				*errno = 0;
