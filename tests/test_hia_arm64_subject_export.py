@@ -978,7 +978,7 @@ class FullSourceControls(unittest.TestCase):
     def test_selected_core_cannot_consume_previous_or_truncated_checkout(self):
         runtime = Path(__file__).resolve().parents[1]
         current = export.document((runtime / "config/hia-source-pair.json").read_bytes())["hepta_source_sha"]
-        previous = "94929879cc198ea2be2e011944dfa471cdd30a37"
+        previous = "9a82b6d732ea3458b25f44ca1c5e7a611d092e07"
         self.assertNotEqual(current, previous)
         self.assertEqual(export.selected_hepta_source(current), current)
         for selected, actual in ((current, previous), (previous, current)):
