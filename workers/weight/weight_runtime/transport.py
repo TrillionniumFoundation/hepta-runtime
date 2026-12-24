@@ -83,6 +83,7 @@ class Dispatcher:
         self.session = Session(session_id)
         self.ledger = None
         self.unknown_pending = []
+        self.completed_close = False
 
     def _prepare_ledger(self, request):
         if self.ledger is None:
@@ -91,6 +92,12 @@ class Dispatcher:
             policy = PathPolicy(params["input_roots"], params["output_root"])
             self.ledger = policy.output / "requests"
             self.ledger.mkdir(exist_ok=True, mode=0o700)
+            try:
+                self._restore_counts()
+            except BaseException:
+                # Invalid retained lifecycle evidence cannot leave a new session open.
+                self.session.closed = True
+                raise
 
     def _abort_open(self):
         """Failed admission cannot leave a callable model, even if cleanup also fails."""
@@ -119,6 +126,21 @@ class Dispatcher:
             for name in ("forward_examples", "patch_candidates"):
                 value = integer(counts.get(name, 0), "retained " + name)
                 setattr(self.session, name, max(getattr(self.session, name), value))
+            response = entry.get("response", {})
+            if (response.get("ok") is True and isinstance(response.get("result"), dict)
+                    and response["result"].get("closed") is True):
+                pending_path = path.with_name(path.name.replace(".done.json", ".pending.json"))
+                pending = loads(pending_path.read_bytes())
+                request = pending.get("request", {})
+                need(isinstance(request, dict) and request.get("op") == "close"
+                     and request.get("session_id", self.session.session_id) == self.session.session_id
+                     and isinstance(request.get("id"), str)
+                     and path.name == digest(request["id"]) + ".done.json"
+                     and pending.get("request_sha256") == entry.get("request_sha256") == digest(request)
+                     and response.get("id") == request["id"]
+                     and response["result"].get("session_id") == self.session.session_id,
+                     "INVALID_LEDGER", "Completed close has inconsistent retained request identity")
+                self.completed_close = True
         self.unknown_pending = [p.name for p in self.ledger.glob("*.pending.json")
                                 if not p.with_name(p.name.replace(".pending.json", ".done.json")).exists()]
 
@@ -140,9 +162,15 @@ class Dispatcher:
             if done.exists():
                 saved = loads(done.read_bytes())
                 need(saved["request_sha256"] == request_hash, "IDEMPOTENCY_CONFLICT", "Request id was used with different content")
+                if self.completed_close:
+                    # Return historical completions byte-for-byte without rebuilding
+                    # a closed provider. Replayed close also ends this read-only worker.
+                    if (request["op"] == "close" and saved["response"].get("ok") is True
+                            and saved["response"].get("result", {}).get("closed") is True):
+                        self.session.closed = True
+                    return saved["response"]
                 if request["op"] == "open" and self.session.provider is None and not self.session.closed:
                     opening = True
-                    self._restore_counts()
                     if saved["response"]["ok"]:
                         with model_logs_to_stderr():
                             result = self.session.open(request["params"])
@@ -155,6 +183,8 @@ class Dispatcher:
                 saved = loads(pending.read_bytes())
                 need(saved["request_sha256"] == request_hash, "IDEMPOTENCY_CONFLICT", "Pending request id has different content")
                 raise WeightError("UNKNOWN_OPERATION_STATE", "An earlier attempt has no completion receipt; it will not be rerun", {"request_id": request_id})
+            need(not self.completed_close, "SESSION_CLOSED",
+                 "A completed close permits historical response replay only; use a new experiment")
             need(not self.unknown_pending or request["op"] in ("inspect", "query", "close"),
                  "UNKNOWN_OPERATION_STATE", "Recovered session has unresolved operations; use a new experiment for computation")
             atomic_create(pending, canonical({"request_sha256": request_hash, "request": request,
