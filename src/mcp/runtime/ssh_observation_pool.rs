@@ -886,7 +886,19 @@ impl Core {
 			(identity, terminal)
 		};
 		if owned.pidfd.is_some() && terminal.as_ref().is_ok_and(|done| !*done) {
-			if let Some(anchor) = identity.as_ref().filter(|value| {
+			if identity.is_none() {
+				match postspawn::wait_terminal_after_identity_loss(
+					&owned, deadline, cancel, &self.stop,
+				)
+				.await
+				{
+					Ok(ready) => {
+						identity = ready.identity;
+						terminal = Ok(ready.terminal);
+					}
+					Err(error) => terminal = Err(error),
+				}
+			} else if let Some(anchor) = identity.as_ref().filter(|value| {
 				value.argv.is_empty()
 					&& value.uid == unsafe { libc::geteuid() }
 					&& (value.dev, value.ino) == self.profile.ssh_inode

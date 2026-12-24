@@ -97,6 +97,7 @@ pub use observation::{
 };
 pub(crate) use observation::{
 	observation_failure_diagnostic, observe_terminal_output_after_observation,
+	observe_terminal_output_with_initial,
 };
 
 /// Internal HIA entry with its complete private immutable release binding.

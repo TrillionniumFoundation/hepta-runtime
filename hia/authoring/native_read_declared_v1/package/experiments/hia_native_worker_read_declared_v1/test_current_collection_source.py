@@ -365,5 +365,133 @@ class CurrentCollectionSourceTests(unittest.TestCase):
             with mock.patch.object(build.os, 'read', side_effect=mutate):
                 with self.assertRaises(build.admission.SourceRefused):
                     build.system_tool_snapshot(path)
+
+class InstalledToolReadConsistencyTests(unittest.TestCase):
+
+    def fixed_tick_identity(self, path):
+        original = build.admission.identity
+        before = original(path.stat())
+
+        def identity(value):
+            actual = original(value)
+            self.assertEqual(actual[:7], before[:7])
+            return actual[:7] + before[7:]
+        return identity
+
+    def test_same_inode_content_change_is_refused_with_identical_metadata(self):
+        with tempfile.TemporaryDirectory(prefix='hia-tool-fixed-tick-') as temporary:
+            path = Path(temporary) / 'tool'
+            path.write_bytes(b'original')
+            original_read = os.read
+            changed = False
+
+            def mutate(fd, size):
+                nonlocal changed
+                raw = original_read(fd, size)
+                if raw and not changed:
+                    changed = True
+                    path.write_bytes(b'mutation')
+                return raw
+            identity = self.fixed_tick_identity(path)
+            with mock.patch.object(build.admission, 'identity', side_effect=identity), mock.patch.object(build.os, 'read', side_effect=mutate):
+                with self.assertRaises(build.admission.SourceRefused):
+                    build.system_tool_snapshot(path)
+            self.assertTrue(changed)
+            self.assertEqual(path.read_bytes(), b'mutation')
+
+    def test_last_byte_change_after_first_eof_is_refused_with_identical_metadata(self):
+        with tempfile.TemporaryDirectory(prefix='hia-tool-tail-change-') as temporary:
+            path = Path(temporary) / 'tool'
+            content = b'A' * ((1 << 20) + 17)
+            path.write_bytes(content)
+            original_read = os.read
+            changed = False
+
+            def mutate(fd, size):
+                nonlocal changed
+                raw = original_read(fd, size)
+                if not raw and not changed:
+                    changed = True
+                    with path.open('r+b') as stream:
+                        stream.seek(-1, os.SEEK_END)
+                        stream.write(b'B')
+                return raw
+            identity = self.fixed_tick_identity(path)
+            with mock.patch.object(build.admission, 'identity', side_effect=identity), mock.patch.object(build.os, 'read', side_effect=mutate):
+                with self.assertRaises(build.admission.SourceRefused):
+                    build.system_tool_snapshot(path)
+            self.assertTrue(changed)
+            self.assertEqual(path.read_bytes(), content[:-1] + b'B')
+
+    def test_partial_second_reads_cover_complete_stable_hardlinked_tool(self):
+        with tempfile.TemporaryDirectory(prefix='hia-tool-partial-reread-') as temporary:
+            path = Path(temporary) / 'tool'
+            content = b'complete non-executable tool fixture'
+            path.write_bytes(content)
+            os.link(path, path.with_name('alias'))
+            original_pread = os.pread
+            offsets = []
+
+            def partial(fd, size, offset):
+                self.assertGreater(size, 0)
+                self.assertLessEqual(size, 1 << 20)
+                offsets.append(offset)
+                return original_pread(fd, min(size, 3), offset)
+            with mock.patch.object(build.os, 'pread', side_effect=partial):
+                observed, identity = build.system_tool_snapshot(path)
+            self.assertEqual(observed, content)
+            self.assertEqual(identity['links'], 2)
+            self.assertEqual(offsets, list(range(0, len(content), 3)) + [len(content)])
+            self.assertEqual(path.stat().st_nlink, 2)
+
+    def test_second_read_early_eof_refuses_instead_of_publishing_a_prefix(self):
+        with tempfile.TemporaryDirectory(prefix='hia-tool-reread-eof-') as temporary:
+            path = Path(temporary) / 'tool'
+            path.write_bytes(b'complete fixture')
+            original_pread = os.pread
+
+            def truncate(fd, size, offset):
+                return original_pread(fd, 1, offset) if offset == 0 else b''
+            with mock.patch.object(build.os, 'pread', side_effect=truncate):
+                with self.assertRaises(build.admission.SourceRefused):
+                    build.system_tool_snapshot(path)
+
+    def test_second_read_extra_byte_refuses_before_publication(self):
+        with tempfile.TemporaryDirectory(prefix='hia-tool-reread-growth-') as temporary:
+            path = Path(temporary) / 'tool'
+            content = b'complete fixture'
+            path.write_bytes(content)
+            original_pread = os.pread
+
+            def extra(fd, size, offset):
+                return b'X' if offset == len(content) else original_pread(fd, size, offset)
+            with mock.patch.object(build.os, 'pread', side_effect=extra):
+                with self.assertRaises(build.admission.SourceRefused):
+                    build.system_tool_snapshot(path)
+
+    def test_second_read_error_preserves_primary_and_attempts_both_closes(self):
+        with tempfile.TemporaryDirectory(prefix='hia-tool-reread-cleanup-') as temporary:
+            path = Path(temporary) / 'tool'
+            path.write_bytes(b'complete fixture')
+            original_close = os.close
+            closed = []
+            failure = OSError(5, 'injected complete reread failure')
+
+            def close(fd):
+                closed.append(fd)
+                original_close(fd)
+                raise OSError(5, 'injected close diagnostic')
+            with mock.patch.object(build.os, 'pread', side_effect=failure), mock.patch.object(build.os, 'close', side_effect=close):
+                with self.assertRaises(build.admission.SourceRefused) as caught:
+                    build.system_tool_snapshot(path)
+            self.assertIs(caught.exception.__cause__, failure)
+            self.assertIn('injected complete reread failure', str(caught.exception))
+            self.assertTrue(any('installed tool descriptor cleanup' in note for note in caught.exception.__notes__))
+            self.assertEqual(len(closed), 2)
+            self.assertNotEqual(closed[0], closed[1])
+            for fd in closed:
+                with self.assertRaises(OSError):
+                    os.fstat(fd)
+
 if __name__ == '__main__':
     unittest.main()

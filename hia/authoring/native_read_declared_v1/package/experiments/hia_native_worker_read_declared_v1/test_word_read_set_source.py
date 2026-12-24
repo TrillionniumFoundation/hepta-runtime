@@ -2,6 +2,7 @@
 from __future__ import annotations
 import hia_native_read_package_context as _package_context
 from copy import deepcopy
+from contextlib import contextmanager
 import json
 import os
 from pathlib import Path
@@ -403,5 +404,260 @@ class WordReadSetSourceTests(unittest.TestCase):
             with self.subTest(case=label), patch.object(subject, 'load_inputs', return_value=(changed, raw)):
                 with self.assertRaises(AssertionError):
                     self.test_exact_inventory_extends_twenty_six_with_real_launcher()
+
+class WordSourceContractPlanReuseTests(unittest.TestCase):
+
+    @contextmanager
+    def prepared(self, *, selected=False):
+        build = subject.word_launcher
+        sources = {build.original.PACKER: b'packer input',
+                   build.original.AUTHORITY: b'authority input',
+                   build.original.ROLE_AUTHOR: b'role input'}
+        programs = {name: {'schema': 'inert-program', 'functions': 1,
+                           'blocks': 1, 'max_function_blocks': 1,
+                           'canonical_core_sha256': 'a' * 64}
+                    for name in (build.original.PACKER, build.original.AUTHORITY)}
+        plan = (({'schema': 'inert-manifest'}, b'manifest input', sources, programs),
+                b'derived input', {'schema': 'inert-relation',
+                                   'original': admission.pin(sources[build.original.AUTHORITY]),
+                                   'nested': {'checked': True}}, 'b' * 64)
+        identity = (object(),)
+        token = subject._WORD_SOURCE_CACHE.set(None)
+        try:
+            with patch.object(build, 'source_plan', side_effect=lambda: deepcopy(plan)) as admit, \
+                    patch.object(build, '_unselected_plan_domain', return_value=not selected) as domain, \
+                    patch.object(build, '_plan_functions', return_value=identity) as functions, \
+                    patch.object(build.original, 'capture_source_inputs',
+                                 side_effect=lambda: deepcopy(plan[0][:3])) as capture, \
+                    patch.object(build.author, 'derive_candidate', return_value=plan[1]) as derive, \
+                    patch.object(build.author, 'verify_candidate_relation',
+                                 side_effect=lambda *args: deepcopy(plan[2])) as relation, \
+                    patch.object(build.author, 'digest_control_source', return_value=b'digest input') as digest:
+                yield build, plan, admit, domain, functions, capture, derive, relation, digest
+        finally:
+            subject._WORD_SOURCE_CACHE.reset(token)
+
+    def test_repeated_contracts_recapture_all_inputs_after_one_full_admission(self):
+        with self.prepared() as values:
+            build, plan, admit, domain, functions, capture, derive, relation, digest = values
+            first = subject.word_source_contract()
+            cache = subject._WORD_SOURCE_CACHE.get()
+            self.assertEqual(subject.word_source_contract(), first)
+            self.assertEqual(subject.word_source_contract(), first)
+            self.assertIs(subject._WORD_SOURCE_CACHE.get(), cache)
+            self.assertEqual(admit.call_count, 1)
+            self.assertEqual((capture.call_count, derive.call_count, relation.call_count), (2, 2, 2))
+            self.assertEqual((domain.call_count, functions.call_count, digest.call_count), (3, 3, 3))
+            self.assertEqual(cache._owner, (os.getpid(), subject.threading.get_ident()))
+            self.assertIs(cache._context, _package_context.current())
+
+    def test_returned_contract_and_plan_are_detached_from_private_admission(self):
+        with self.prepared() as values:
+            build, plan, admit, domain, functions, capture, derive, relation, digest = values
+            expected = subject.word_source_contract()
+            returned = subject.word_source_contract()
+            returned['source_relation']['nested']['checked'] = False
+            returned['source_relation']['original']['sha256'] = '0' * 64
+            returned['role_names'].clear()
+            returned['outer_argv'].append('foreign')
+            exposed = subject._word_source_plan()
+            exposed[0][0]['schema'] = 'caller changed manifest'
+            exposed[0][2][build.original.AUTHORITY] = b'caller changed source'
+            exposed[0][3][build.original.PACKER]['functions'] = 0
+            exposed[2]['nested']['checked'] = False
+            self.assertEqual(subject.word_source_contract(), expected)
+            self.assertEqual(subject._WORD_SOURCE_CACHE.get().plan, plan)
+            self.assertEqual(admit.call_count, 1)
+
+    def test_same_context_manifest_and_every_source_change_are_refused(self):
+        with self.prepared() as values:
+            build, plan, admit, domain, functions, capture, derive, relation, digest = values
+            subject.word_source_contract()
+            cache = subject._WORD_SOURCE_CACHE.get()
+            baseline = deepcopy(plan[0][:3])
+            cases = []
+            changed = deepcopy(baseline); changed[0]['schema'] = 'changed'; cases.append(changed)
+            cases.append((baseline[0], baseline[1] + b'!', baseline[2]))
+            for name in sorted(baseline[2]):
+                changed = deepcopy(baseline); changed[2][name] += b'!'; cases.append(changed)
+            changed = deepcopy(baseline); changed[2]['extra'] = b'unknown'; cases.append(changed)
+            for changed in cases:
+                with self.subTest(capture=changed):
+                    capture.side_effect = None
+                    capture.return_value = changed
+                    with self.assertRaises(admission.SourceRefused):
+                        subject.word_source_contract()
+                    self.assertIs(subject._WORD_SOURCE_CACHE.get(), cache)
+            self.assertEqual((admit.call_count, derive.call_count, relation.call_count), (1, 0, 0))
+            primary = OSError('original capture failure')
+            capture.side_effect = primary
+            with self.assertRaises(OSError) as caught:
+                subject.word_source_contract()
+            self.assertIs(caught.exception, primary)
+
+    def test_changed_functions_and_selected_domain_keep_original_refusal(self):
+        for changed in ('function', 'selection'):
+            with self.subTest(changed=changed), self.prepared() as values:
+                build, plan, admit, domain, functions, capture, derive, relation, digest = values
+                subject.word_source_contract()
+                if changed == 'function':
+                    functions.return_value = (object(),)
+                else:
+                    domain.return_value = False
+                primary = admission.SourceRefused('original selected or changed-function refusal')
+                admit.side_effect = primary
+                with self.assertRaises(admission.SourceRefused) as caught:
+                    subject.word_source_contract()
+                self.assertIs(caught.exception, primary)
+                self.assertEqual((admit.call_count, capture.call_count), (2, 0))
+        with self.prepared(selected=True) as values:
+            build, plan, admit, domain, functions, capture, derive, relation, digest = values
+            first = subject.word_source_contract()
+            self.assertEqual(subject.word_source_contract(), first)
+            self.assertEqual((admit.call_count, capture.call_count), (2, 0))
+        with self.prepared() as values:
+            build, plan, admit, domain, functions, capture, derive, relation, digest = values
+            subject.word_source_contract()
+            derive.return_value = b'changed derivation'
+            with self.assertRaises(admission.SourceRefused):
+                subject.word_source_contract()
+
+    def test_new_process_thread_or_context_cannot_inherit_verified_cache(self):
+        for kind in ('pid', 'thread', 'context'):
+            with self.subTest(kind=kind), self.prepared() as values:
+                build, plan, admit, domain, functions, capture, derive, relation, digest = values
+                first = subject.word_source_contract()
+                original = subject._WORD_SOURCE_CACHE.get()
+                target, name, replacement = {
+                    'pid': (subject.os, 'getpid', original._owner[0] + 1),
+                    'thread': (subject.threading, 'get_ident', original._owner[1] + 1),
+                    'context': (subject._package_context, 'current', object()),
+                }[kind]
+                with patch.object(target, name, return_value=replacement):
+                    self.assertEqual(subject.word_source_contract(), first)
+                    fresh = subject._WORD_SOURCE_CACHE.get()
+                    self.assertIsNot(fresh, original)
+                    self.assertEqual(admit.call_count, 2)
+                    self.assertEqual(capture.call_count, 0)
+                self.assertEqual(subject.word_source_contract(), first)
+                self.assertIsNot(subject._WORD_SOURCE_CACHE.get(), fresh)
+                self.assertEqual(admit.call_count, 3)
+
+    def test_real_fork_child_performs_fresh_admission_and_parent_keeps_cache(self):
+        import signal
+        import time
+        with self.prepared() as values:
+            build, plan, admit, domain, functions, capture, derive, relation, digest = values
+            expected = subject.word_source_contract()
+            parent_cache = subject._WORD_SOURCE_CACHE.get()
+            read_fd, write_fd = os.pipe()
+            pid = None
+            status = None
+            try:
+                pid = os.fork()
+                if pid == 0:
+                    os.close(read_fd)
+                    code = 1
+                    try:
+                        observed = subject.word_source_contract()
+                        cache = subject._WORD_SOURCE_CACHE.get()
+                        row = {'admissions': admit.call_count, 'pid': cache._owner[0],
+                               'fresh': cache is not parent_cache, 'same': observed == expected}
+                        raw = json.dumps(row, sort_keys=True).encode()
+                        if os.write(write_fd, raw) != len(raw):
+                            raise OSError('short inert fork receipt')
+                        code = 0
+                    except BaseException:
+                        code = 1
+                    finally:
+                        os.close(write_fd)
+                        os._exit(code)
+                os.close(write_fd)
+                write_fd = None
+                deadline = time.monotonic() + 3
+                while time.monotonic() < deadline:
+                    waited, observed_status = os.waitpid(pid, os.WNOHANG)
+                    if waited == pid:
+                        status = observed_status
+                        break
+                    time.sleep(.001)
+                self.assertIsNotNone(status, 'inert fork control exceeded three seconds')
+                self.assertEqual(status, 0)
+                raw = os.read(read_fd, 4097)
+                self.assertLessEqual(len(raw), 4096)
+                self.assertEqual(json.loads(raw), {'admissions': 2, 'pid': pid,
+                                                  'fresh': True, 'same': True})
+                self.assertIs(subject._WORD_SOURCE_CACHE.get(), parent_cache)
+                self.assertEqual(subject.word_source_contract(), expected)
+                self.assertEqual(admit.call_count, 1)
+            finally:
+                if pid not in (None, 0) and status is None:
+                    try:
+                        os.kill(pid, signal.SIGKILL)
+                    except ProcessLookupError:
+                        pass
+                    os.waitpid(pid, 0)
+                os.close(read_fd)
+                if write_fd is not None:
+                    os.close(write_fd)
+
+    def test_foreign_cache_is_refused_before_source_plan_or_capture(self):
+        with self.prepared() as values:
+            build, plan, admit, domain, functions, capture, derive, relation, digest = values
+            for foreign in (object(), {}, (), build._SourcePlanCache):
+                with self.subTest(cache_type=type(foreign).__name__):
+                    subject._WORD_SOURCE_CACHE.set(foreign)
+                    with self.assertRaises(admission.SourceRefused):
+                        subject.word_source_contract()
+            self.assertEqual((admit.call_count, capture.call_count), (0, 0))
+
+    def test_real_contract_reuse_keeps_complete_capture_and_semantic_refusals(self):
+        from hepta import hia_agent_assembly as assembly
+        from hepta import hia_core_admission_native as core_admission
+        build = subject.word_launcher
+        token = subject._WORD_SOURCE_CACHE.set(None)
+        try:
+            with patch.object(assembly, 'assemble_program', wraps=assembly.assemble_program) as assemble, \
+                    patch.object(build.original, 'capture_source_inputs',
+                                 wraps=build.original.capture_source_inputs) as capture:
+                self.assertTrue(build._unselected_plan_domain())
+                first = subject.word_source_contract()
+                self.assertEqual((assemble.call_count, capture.call_count), (3, 1))
+                self.assertEqual(subject.word_source_contract(), first)
+                self.assertEqual((assemble.call_count, capture.call_count), (3, 2))
+                for module, name in ((assembly, 'verify_program'),
+                                     (core_admission, 'selected_core_structure')):
+                    primary = RuntimeError('original semantic function refusal: ' + name)
+                    with patch.object(module, name, side_effect=primary):
+                        with self.assertRaises(RuntimeError) as caught:
+                            subject.word_source_contract()
+                        self.assertIs(caught.exception, primary)
+                self.assertEqual((assemble.call_count, capture.call_count), (5, 4))
+        finally:
+            subject._WORD_SOURCE_CACHE.reset(token)
+
+    def test_real_capsule_admission_rechecks_full_plan_without_repeated_assembly(self):
+        from hepta import hia_agent_assembly as assembly
+        from hia_native_worker_read_declared_v1 import build_word_capsule as capsule
+        build = subject.word_launcher
+        token = subject._WORD_SOURCE_CACHE.set(None)
+        try:
+            with patch.object(assembly, 'assemble_program', wraps=assembly.assemble_program) as assemble, \
+                    patch.object(build.original, 'capture_source_inputs',
+                                 wraps=build.original.capture_source_inputs) as capture:
+                first = subject.word_source_contract()
+                self.assertEqual((assemble.call_count, capture.call_count), (3, 1))
+                value, raw = capsule.load_inputs()
+                self.assertEqual(value['launcher_source_contract'], first)
+                self.assertEqual(admission.pin(raw), capsule.MANIFEST_PIN)
+                self.assertEqual((assemble.call_count, capture.call_count), (3, 4))
+                primary = OSError('original complete source capture refusal')
+                with patch.object(build.original, 'capture_source_inputs', side_effect=primary):
+                    with self.assertRaises(OSError) as caught:
+                        capsule.load_inputs()
+                    self.assertIs(caught.exception, primary)
+        finally:
+            subject._WORD_SOURCE_CACHE.reset(token)
+
 if __name__ == '__main__':
     unittest.main()

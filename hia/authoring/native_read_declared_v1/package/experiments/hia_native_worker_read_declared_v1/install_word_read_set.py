@@ -7,12 +7,15 @@ whole Worker, cold, ordinary MCP, subject or recovery qualification.
 from __future__ import annotations
 import hia_native_read_package_context as _package_context
 import argparse
+from contextvars import ContextVar
+from copy import deepcopy
 import json
 import os
 from pathlib import Path
 import resource
 import stat
 import sys
+import threading
 ROOT = _package_context.current().core_root
 if __package__ in (None, ''):
     sys.path.insert(0, str(ROOT))
@@ -33,8 +36,29 @@ EXTRA_FILES = ('install_word_read_set.py', 'WORD_READ_SET_INPUTS.json', 'WORD_LA
 EXTENSIONS = tuple(sorted(set(inventory.EXTENSIONS) | set(word_launcher.EXTENSIONS) | {str(Path('experiments/hia_native_worker_read_declared_v1') / n) for n in EXTRA_FILES}))
 require, canonical = (current.require, current.canonical)
 
+_WORD_SOURCE_CACHE = ContextVar('native_read_word_source_plan', default=None)
+
+def _word_source_plan():
+    """Recapture one verified plan within the exact process, thread and context."""
+    cache = _WORD_SOURCE_CACHE.get()
+    require(cache is None or type(cache) is word_launcher._SourcePlanCache,
+            'exact word source contract cache required')
+    owner = (os.getpid(), threading.get_ident())
+    context = _package_context.current()
+    if cache is None or cache._owner != owner or cache._context is not context:
+        # A fork, another thread or a new PackageContext performs full admission.
+        cache = word_launcher._SourcePlanCache()
+        require(cache._owner == owner and cache._context is context,
+                'word source contract owner changed during admission')
+        _WORD_SOURCE_CACHE.set(cache)
+        plan = cache.plan
+    else:
+        plan = cache.recheck(cache.plan)
+    # The caller owns its result; it cannot mutate the cache's admitted facts.
+    return deepcopy(plan)
+
 def word_source_contract():
-    plan, derived, relation, canonical_core = word_launcher.source_plan()
+    plan, derived, relation, canonical_core = _word_source_plan()
     return {'schema': 'hepta.hia.declared-word-launcher-install-contract.v1', 'producer_schema': word_launcher.SCHEMA, 'producer_profile': word_launcher.PROFILE, 'source_relation': relation, 'canonical_core_sha256': canonical_core, 'authority_source': admission.pin(derived), 'packer_source': admission.pin(plan[2][word_launcher.original.PACKER]), 'digest_control_source': admission.pin(word_launcher.author.digest_control_source(derived)), 'stage_order': ['word-io-authority', 'original-launcher-packer', 'word-io-launcher-pack', 'word-io-digest-control'], 'native_compile_or_pack_calls': 4, 'original_authority_controls': 31, 'candidate_authority_controls': 31, 'digest_controls': 25, 'platform': word_launcher.original.PLATFORM, 'outer_argv': list(word_launcher.original.OUTER_ARGV), 'role_names': list(word_launcher.original.ROLE_NAMES)}
 
 def admit_word_launcher(report, manifest, binary):

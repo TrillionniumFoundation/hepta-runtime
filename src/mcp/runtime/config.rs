@@ -539,13 +539,18 @@ fn init_runtime_at(
 	for name in ["jobs", "audit"] {
 		let dir = config.state_dir.join(name);
 		std::fs::create_dir_all(&dir)?;
-		if !std::fs::symlink_metadata(&dir)?.file_type().is_dir() {
+		let metadata = std::fs::symlink_metadata(&dir)?;
+		if !metadata.file_type().is_dir() {
 			bail!("controller state subdirectory {name} must not be a symlink");
 		}
 		#[cfg(unix)]
 		{
-			use std::os::unix::fs::PermissionsExt;
-			std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+			use std::os::unix::fs::{MetadataExt, PermissionsExt};
+			// Reopening an already private owned store must not change its identity.
+			// Other owners still take the original chmod/error path.
+			if metadata.mode() & 0o7777 != 0o700 || metadata.uid() != unsafe { libc::geteuid() } {
+				std::fs::set_permissions(&dir, std::fs::Permissions::from_mode(0o700))?;
+			}
 		}
 	}
 	let mut installed = InstalledRuntimeConfig::new(config);
