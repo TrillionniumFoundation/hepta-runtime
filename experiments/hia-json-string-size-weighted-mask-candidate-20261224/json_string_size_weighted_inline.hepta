@@ -1,0 +1,123 @@
+hia-asm.v1 hepta.hia.program.v9 json_word_count_inline
+fn json_string_size(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  zero:usize = const() {"value":0}
+  initial_size:u32 = const() {"value":2}
+  jump wide_check(content,length,zero,initial_size)
+block wide_check(v:readbuf,n:usize,i:usize,size:u32)
+  remaining:usize = int.sub.wrap(n,i)
+  eight:usize = const() {"value":8}
+  full:bool = compare.ge(remaining,eight)
+  branch full wide_body(v,n,i,size) tail_check(v,n,i,size)
+block wide_body(wv:readbuf,wn:usize,wi:usize,ws:u32)
+  word:u64 = buffer.load.u64.le(wv,wi)
+  eight_i:usize = const() {"value":8}
+  inline_1:u64 = const() {"value":9259542123273814144}
+  inline_2:u64 = const() {"value":1}
+  inline_3:u64 = const() {"value":2}
+  inline_4:u64 = int.shl.checked(word,inline_2)
+  inline_5:u64 = int.shl.checked(word,inline_3)
+  inline_6:u64 = bit.or(word,inline_4)
+  inline_7:u64 = bit.or(inline_6,inline_5)
+  inline_8:u64 = bit.not(inline_7)
+  inline_9:u64 = bit.and(inline_8,inline_1)
+  inline_10:u64 = const() {"value":4}
+  inline_11:u64 = const() {"value":3}
+  inline_12:u64 = const() {"value":6}
+  inline_13:u64 = const() {"value":7}
+  inline_14:u64 = const() {"value":5}
+  inline_15:u64 = int.shl.checked(word,inline_10)
+  inline_16:u64 = int.shl.checked(word,inline_11)
+  inline_17:u64 = int.shl.checked(word,inline_12)
+  inline_18:u64 = int.shl.checked(word,inline_13)
+  inline_19:u64 = int.shl.checked(word,inline_14)
+  inline_20:u64 = bit.and(inline_15,inline_1)
+  inline_21:u64 = bit.and(inline_16,inline_1)
+  inline_22:u64 = bit.and(inline_17,inline_1)
+  inline_23:u64 = bit.and(inline_18,inline_1)
+  inline_24:u64 = bit.and(inline_19,inline_1)
+  inline_25:u64 = bit.not(inline_21)
+  inline_26:u64 = bit.not(inline_22)
+  inline_27:u64 = bit.not(inline_23)
+  inline_28:u64 = bit.not(inline_24)
+  inline_29:u64 = bit.and(inline_27,inline_28)
+  inline_30:u64 = bit.or(inline_26,inline_29)
+  inline_31:u64 = bit.and(inline_20,inline_25)
+  inline_32:u64 = bit.and(inline_31,inline_30)
+  inline_33:u64 = bit.and(inline_9,inline_32)
+  inline_34:u64 = const() {"value":2459565876494606882}
+  inline_35:u64 = const() {"value":9331882296111890817}
+  inline_36:u64 = const() {"value":8970181431921507452}
+  inline_37:u64 = bit.xor(word,inline_34)
+  inline_38:u64 = bit.and(inline_37,inline_35)
+  inline_39:u64 = int.shl.checked(inline_37,inline_2)
+  inline_40:u64 = bit.xor(inline_37,inline_39)
+  inline_41:u64 = bit.and(inline_40,inline_36)
+  inline_42:u64 = bit.or(inline_38,inline_41)
+  inline_43:u64 = int.shl.checked(inline_42,inline_10)
+  inline_44:u64 = bit.or(inline_42,inline_43)
+  inline_45:u64 = int.shl.checked(inline_44,inline_3)
+  inline_46:u64 = bit.or(inline_44,inline_45)
+  inline_47:u64 = int.shl.checked(inline_46,inline_2)
+  inline_48:u64 = bit.or(inline_46,inline_47)
+  inline_49:u64 = bit.not(inline_48)
+  inline_50:u64 = bit.and(inline_49,inline_1)
+  inline_51:u64 = bit.or(inline_50,inline_33)
+  inline_52:u64 = bit.not(inline_33)
+  inline_53:u64 = bit.and(inline_9,inline_52)
+  inline_54:u64 = const() {"value":56}
+  inline_55:u64 = const() {"value":72340172838076673}
+  inline_56:u32 = const() {"value":8}
+  inline_57:u64 = bit.and(inline_51,inline_1)
+  inline_58:u64 = bit.and(inline_53,inline_1)
+  inline_59:u64 = int.shr.checked(inline_57,inline_13)
+  inline_60:u64 = int.shr.checked(inline_58,inline_13)
+  inline_61:u64 = int.mul.wrap(inline_60,inline_14)
+  inline_62:u64 = int.add.wrap(inline_59,inline_61)
+  inline_63:u64 = int.mul.wrap(inline_62,inline_55)
+  inline_64:u64 = int.shr.checked(inline_63,inline_54)
+  inline_65:u32 = int.cast(inline_64) {"mode":"wrap"}
+  inline_66:u32 = int.add.wrap(inline_65,inline_56)
+  next_i:usize = int.add.wrap(wi,eight_i)
+  next_size:u32 = int.add.wrap(ws,inline_66)
+  jump wide_check(wv,wn,next_i,next_size)
+block tail_check(tv:readbuf,tn:usize,ti:usize,ts:u32)
+  more:bool = compare.lt(ti,tn)
+  branch more tail_body(tv,tn,ti,ts) done(tv,ts)
+block tail_body(bv:readbuf,bn:usize,bi:usize,bs:u32)
+  byte:u8 = buffer.load(bv,bi)
+  inline_67:u8 = const() {"value":8}
+  inline_68:u8 = const() {"value":9}
+  inline_69:u8 = const() {"value":10}
+  inline_70:u8 = const() {"value":12}
+  inline_71:u8 = const() {"value":13}
+  inline_72:u8 = const() {"value":34}
+  inline_73:u8 = const() {"value":92}
+  inline_74:u8 = const() {"value":32}
+  inline_75:bool = compare.eq(byte,inline_67)
+  inline_76:bool = compare.eq(byte,inline_68)
+  inline_77:bool = compare.eq(byte,inline_69)
+  inline_78:bool = compare.eq(byte,inline_70)
+  inline_79:bool = compare.eq(byte,inline_71)
+  inline_80:bool = compare.eq(byte,inline_72)
+  inline_81:bool = compare.eq(byte,inline_73)
+  inline_82:bool = bool.or(inline_75,inline_76)
+  inline_83:bool = bool.or(inline_77,inline_78)
+  inline_84:bool = bool.or(inline_79,inline_80)
+  inline_85:bool = bool.or(inline_82,inline_83)
+  inline_86:bool = bool.or(inline_84,inline_81)
+  inline_87:bool = bool.or(inline_85,inline_86)
+  inline_88:bool = compare.lt(byte,inline_74)
+  inline_89:u32 = const() {"value":1}
+  inline_90:u32 = const() {"value":2}
+  inline_91:u32 = const() {"value":6}
+  inline_92:u32 = select(inline_88,inline_91,inline_89)
+  inline_93:u32 = select(inline_87,inline_90,inline_92)
+  next_tail_size:u32 = int.add.wrap(bs,inline_93)
+  one:usize = const() {"value":1}
+  next_byte:usize = int.add.wrap(bi,one)
+  jump tail_check(bv,bn,next_byte,next_tail_size)
+block done(dv:readbuf,ds:u32)
+  ret(ds)
+end
