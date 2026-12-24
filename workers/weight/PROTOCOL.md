@@ -48,9 +48,51 @@ accept `timeout_ms`, capped by `--max-request-ms` (at most 600000). The daemon's
 `--lifetime-s` is at most 7200. Persistent model/cache memory counts while idle.
 
 Completed operation IDs replay their exact durable response; changed payloads
-conflict. Pending operations are never automatically rerun. Recovery reloads and
-verifies the same base and restores recorded budgets. Unresolved operations block
-new computation; evidence inspection and closing remain possible.
+conflict. Pending operations are never automatically rerun. Recovery restores
+recorded budgets before admission. A new request ID does not reset an existing
+ledger's counters or unresolved-operation hold. While the ledger has no completed
+close, replaying a successful open reloads and verifies the same base. Unresolved
+operations block new computation; evidence inspection and closing remain possible.
+
+### Completed close and recovery
+
+A successful retained `close` completion is terminal for that ledger. Recovery
+checks its corresponding pending request, complete request hash, request ID,
+filename, session ID and successful response before using it as a closed fence.
+A malformed retained close fails admission; recovery does not invent missing
+requests or completions.
+
+Startup still requires an `open` request to select the ledger. After restarting
+on a closed ledger, replaying an old completed request returns its original
+response without loading a provider or repeating effects. In particular, an old
+successful `open` response describes a historical admission, not a newly opened
+model. Replaying the completed `close` also ends the current wire worker. New
+valid requests, including fresh inspection and artifact queries, return
+`SESSION_CLOSED` without
+creating a pending record. Use the original retained responses or the existing
+owner's retained-file access to inspect a closed experiment.
+
+Request identity checks keep their precedence: a changed body for an existing ID
+still conflicts, and a pending-only request still returns
+`UNKNOWN_OPERATION_STATE`, even if another request has completed close. A failed
+close or a close with no durable completion is not upgraded to a successful close.
+EOF, idle cleanup and owner cancellation do not themselves persist a successful
+worker JSON close. This preserves uncertainty across the pending/effect/completion
+boundary; it does not prove that every possible physical interruption has been recovered.
+
+This behavior belongs to the shared dispatcher used by the debug stdio and Unix
+socket transports. It does not replace the existing owner's closed marker, job
+ownership, cancellation or admission checks. Retained request hashes bind ledger
+contents; they are not an external authentication mechanism. Top-level
+`closed: true` is reserved for lifecycle responses, not ordinary provider business
+data.
+
+The worker package identity is part of every provider backend identity. A source
+upgrade therefore requires the existing owner to admit the new package identity.
+Do not rewrite an unfinished experiment's identities or receipts to migrate it to
+another package. Use the same admitted source to recover that experiment, or open
+a fresh experiment for the new version. Historical replay from a closed ledger
+provides no new model, execution or production-activation approval.
 
 ## Model providers
 

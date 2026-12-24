@@ -18,6 +18,9 @@ import struct
 from word_patch import MAX_EDITS, MAX_WORDS, TARGET, finite, pack
 
 
+WSP_FINISH_GUARD_HOOK = 1
+
+
 def wire(value):
     return json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
 
@@ -130,9 +133,17 @@ class SnapshotOwner:
                 self.db.execute("ROLLBACK")
             raise
 
+    def _guard_finish_locked(self, key, original, result, updated):
+        """Optional recovery guard inside this owner's ORIGINAL transaction."""
+        return None
+
     def _finish(self, key, original, result, updated=None):
         self.db.execute("BEGIN IMMEDIATE")
         try:
+            completed = self._guard_finish_locked(key, original, result, updated)
+            if completed is not None:
+                self.db.execute("COMMIT")
+                return completed
             if wire(self.inspect()) != wire({**original, "reservation": key}):
                 raise OwnerRejected("E_WSP_RESERVATION", "reserved parameter object changed")
             head = updated or original
@@ -151,7 +162,8 @@ class SnapshotOwner:
             raise
 
     def _unknown(self, key):
-        self.db.execute("UPDATE operations SET phase='unknown' WHERE request_key=?", (key,))
+        self.db.execute("UPDATE operations SET phase='unknown' WHERE request_key=? "
+                        "AND phase IN ('intent','unknown')", (key,))
 
     def _invoke(self, lease, before, edits):
         words = list(struct.unpack("<%dQ" % (len(before)//8), before))
