@@ -1,0 +1,45 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SMALL
+    if length(s)!=240 or load(s,0)!=REQUEST or load(s,8)>4294967295:
+        return INVALID
+    if length(w)<1184:
+        return WORK_SMALL
+    mode=load32(s,44)
+    size=load(s,56)
+    if (mode&61440)!=32768 or load32(s,40)!=load(s,8) or (mode&4095)!=384 or load(s,48)!=1 or size==0 or size>4259840:
+        return INODE
+    if load(s,16)!=size or same(s,24,96)==0:
+        return CHANGED
+    if same(s,24,168)==0:
+        return NAMED_CHANGED
+    sha_init(w)
+    domain(w)
+    sha_feed(s,w,24,72)
+    sha_final(w)
+    return sha_render(w,o,32)
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def load32(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)
+
+def same(s:readbuf,x:u64,y:u64) -> u64:
+    i=0
+    while i<72:
+        if byte(s,x+i)!=byte(s,y+i):
+            return 0
+        i=i+1
+    return 1
+
+def push(w:mutbuf,value:u64) -> u64:
+    used=sha_get(w,1096)
+    store(w,1112+used,value)
+    used=used+1
+    if used==64:
+        sha_compress(w)
+        used=0
+    sha_put(w,1096,used)
+    sha_put(w,1088,sha_get(w,1088)+1)
+    return 0

@@ -1,0 +1,99 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if valid_frame(s)==0:
+        return INVALID
+    needed=measure(s)
+    if length(o)<needed:
+        return SMALL
+    if length(w)<1024:
+        return WORK_SMALL
+    put(w,0,0)
+    lit_begin(w)
+    if load(s,24)==0:
+        lit_null(w)
+    else:
+        lit_anchor(w)
+        decimal(w,load(s,40))
+        lit_policy(w)
+        if load(s,32)==1:
+            lit_idle(w)
+        else:
+            lit_absolute(w)
+        lit_remaining(w)
+        decimal(w,load(s,48))
+        lit_renewals(w)
+        decimal(w,load(s,56))
+        lit_ttl_end(w)
+    lit_cursor(w)
+    i=80
+    while i<144:
+        append(w,byte(s,i))
+        i=i+1
+    lit_observation(w)
+    if load(s,8)==0:
+        lit_null(w)
+    else:
+        decimal(w,load(s,16))
+    lit_end(w)
+    size=load(w,0)
+    if size!=needed:
+        return INVALID
+    copy_range(o,w,0,8,size)
+    return size
+
+def measure(s:readbuf) -> u64:
+    n=BASE
+    if load(s,24)==0:
+        n=n+NULL_LEN
+    else:
+        n=n+LEASE_BASE+digits(load(s,40))+digits(load(s,48))+digits(load(s,56))
+        n=n+choose(load(s,32)==1,IDLE_LEN,ABSOLUTE_LEN)
+    if load(s,8)==0:
+        n=n+NULL_LEN
+    else:
+        n=n+digits(load(s,16))
+    return n
+
+def digits(v:u64) -> u64:
+    n=1
+    while v>=10:
+        v=v//10
+        n=n+1
+    return n
+
+def valid_frame(s:readbuf) -> u64:
+    if length(s)!=144:
+        return 0
+    if load(s,0)!=REQUEST or load(s,8)>1 or load(s,24)>1 or load(s,32)>1 or load(s,72)!=0:
+        return 0
+    if load(s,8)==0 and load(s,16)!=0:
+        return 0
+    if load(s,24)==0:
+        if load(s,32)!=0 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0 or load(s,64)!=0:
+            return 0
+    else:
+        if load(s,48)>300000 or load(s,64)!=300:
+            return 0
+    i=80
+    while i<144:
+        b=byte(s,i)
+        if (b<48 or b>57) and (b<97 or b>102):
+            return 0
+        i=i+1
+    return 1
+
+def append(w:mutbuf,value:u64) -> u64:
+    i=load(w,0)
+    store(w,8+i,value)
+    put(w,0,i+1)
+    return 0
+
+def decimal(w:mutbuf,value:u64) -> u64:
+    remaining=value
+    divisor=1
+    while remaining>=10:
+        remaining=remaining//10
+        divisor=divisor*10
+    while divisor>0:
+        append(w,48+(value//divisor)%10)
+        divisor=divisor//10
+    return 0

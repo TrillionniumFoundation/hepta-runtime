@@ -1,0 +1,255 @@
+// Exact original pending start/worker_body/resume on actual private thread,
+// cache, mutex and lease state; physical run_work is a projected fixture seam.
+// Rendering delegates to the separately built actual original Rust SDK oracle.
+use serde::{Serialize,Deserialize};use serde_json::{json,Value};use sha2::{Digest,Sha256};use ring::rand::SecureRandom;
+use std::{collections::VecDeque,io::{self,BufRead,BufWriter,Write},path::{Path,PathBuf},sync::{Arc,Barrier,Mutex,OnceLock,atomic::{AtomicBool,AtomicUsize,Ordering}},thread::{JoinHandle},time::{Instant,Duration,SystemTime,UNIX_EPOCH},process::{Command,Stdio},marker::PhantomData,panic::{catch_unwind,AssertUnwindSafe}};
+extern crate self as anyhow;
+type Result<T> = std::result::Result<T, Box<dyn std::error::Error>>;
+#[macro_export]macro_rules! anyhow{($m:expr)=>{Box::<dyn std::error::Error>::from($m)};}
+macro_rules! bail{($m:expr)=>{return Err(anyhow!($m))};}
+trait Context<T>{fn context(self,m:&str)->Result<T>;}
+impl<T> Context<T> for Option<T>{fn context(self,m:&str)->Result<T>{self.ok_or_else(||anyhow!(m))}}
+impl<T,E> Context<T> for std::result::Result<T,E>{fn context(self,m:&str)->Result<T>{self.map_err(|_|anyhow!(m))}}
+const SNAPSHOT_TTL:Duration=Duration::from_secs(300);
+const MAX_INVENTORY_RETAINED_BYTES:usize=32*1024*1024;
+const MIN_INVENTORY_NAME_ENTRY_BYTES:usize=2;
+const MAX_SNAPSHOT_BYTES:usize=MAX_INVENTORY_RETAINED_BYTES;
+const MAX_OBSERVATION_TIME:Duration=Duration::from_secs(30);
+const MAX_ERROR_BYTES:usize=2048;
+const IDLE_SNAPSHOT_TARGET:usize=4;
+#[derive(Clone,Copy)]
+__INVENTORY_LIMITS__
+__INVENTORY_DEFAULT__
+#[derive(Debug,Clone,Copy,Default,Serialize)]
+#[serde(rename_all="snake_case")]
+__EXECUTION_MODE__
+#[derive(Serialize)]
+__INVENTORY_ROW__
+#[derive(Clone,Copy,Serialize)]
+__OBSERVATION__
+impl ObservationInterval{
+__OBSERVATION_FINISH__
+}
+#[derive(Clone,Copy,Serialize)]
+__CONTENT_OBSERVATION__
+#[derive(Clone,Copy,Serialize)]
+__CAPTURE_INTERVAL__
+#[derive(Clone,Copy)]
+__LEASE__
+struct FixtureCapture{interval:CaptureInterval,invalidated:AtomicBool}
+impl FixtureCapture{fn interval(&self)->CaptureInterval{self.interval}fn invalidated(&self)->bool{self.invalidated.load(Ordering::Acquire)}fn check(&self,_:&Path,_:&Budget)->Result<()>{Ok(())}}
+struct Directories;
+impl Directories{fn finish(&self,_:&Path)->Result<()>{Ok(())}}
+mod capture{use super::*;pub type CaptureInterval=super::CaptureInterval;pub fn read_gate(_:&Budget)->Result<()>{Ok(())}}
+struct SourceProof{capture:Option<Arc<FixtureCapture>>,directories:Directories,names:Vec<()>,content_observation:ContentObservation}
+impl SourceProof{
+ fn retained_bytes(&self)->usize{128} // explicit projected source proof size, not physical owner.
+__SOURCE_INVALIDATED__
+__MEMBERSHIP_CAPTURE__
+__CONTENT_METHOD__
+__RECORD_COUNT__
+__WITH_LEASE_FENCE__
+}
+__BUDGET_STRUCT__
+#[derive(Debug)]
+struct SourceTimeBudgetExceeded;
+__BUDGET_DISPLAY__
+impl std::error::Error for SourceTimeBudgetExceeded{}
+impl Budget{
+__BUDGET_CHECK__
+}
+__SNAPSHOT__
+impl Snapshot{
+__EXPIRED__
+__LEASE_STATUS__
+__LEASE_VALUE__
+__CONSUME_VALIDATION__
+__SNAPSHOT_BYTES__
+}
+#[derive(Default)]
+__SNAPSHOT_CACHE__
+impl SnapshotCache{
+__PRUNE__
+__LOOKUP__
+__INSERT__
+}
+mod pending{use super::*;pub(super) fn remove_idle_entry(state:&mut SnapshotCache)->bool{super::remove_idle_entry(state)}}
+struct Progress<T>(PhantomData<T>); // Unused projected source work avoids physical scan.
+__WORK__
+__COMPLETED__
+impl Completed{
+__DEADLINE__
+}
+__STATE__
+__PENDING__
+impl Pending{
+__FINISHED__
+__PENDING_EXPIRED__
+__RESERVED_BYTES__
+__PENDING_NEW__
+__PENDING_RESPONSE__
+}
+#[derive(Clone)]
+struct ProcessListPageParams{host:Option<String>,limit:Option<u16>}
+__NOW_MS__
+__INVENTORY_DIGEST__
+__RANDOM_TOKEN__
+__SNAPSHOT_FROM_ROWS__
+__RENDER__
+__PREPARE_VALIDATION__
+__REMOVE_IDLE__
+__ADMIT__
+__RESERVE__
+__SHRINK__
+__RETIRE__
+__WORKER_BODY__
+__START__
+__START_OBSERVATION__
+__START_VALIDATION__
+__CONSUME_OBSERVATION__
+__RESUME__
+// Explicit source/render adapters:
+// - run_work returns typed already-observed fixture data, after a real
+//   barrier; the actual original worker_body owns publication and reservation.
+// - render_with_lease invokes the independently compiled actual original SDK
+//   reference; no manufactured page response.
+#[derive(Clone)]
+struct FixtureWork{gate:Arc<Barrier>,captured:bool,count:usize,fail:bool}
+static WORK_FACTS:OnceLock<Mutex<Option<FixtureWork>>>=OnceLock::new();
+static SDK:OnceLock<PathBuf>=OnceLock::new();
+#[derive(Clone)]
+struct RenderGate{entered:Arc<Barrier>,release:Arc<Barrier>}
+static RENDER_GATE:OnceLock<Mutex<Option<RenderGate>>>=OnceLock::new();
+fn make_snapshot(root:&Path,host:Option<&str>,count:usize,captured:bool)->Result<Snapshot>{
+ let now=now_ms() as u64;let rows=(0..count).rev().map(|i|InventoryRow{id:format!("job-{i:04}"),host:"rog".into(),created_unix_ms:i as u128,execution_mode:ExecutionMode::Isolated,launch_state:"fixture".into()}).collect();
+ let source=SourceProof{capture:if captured{Some(Arc::new(FixtureCapture{interval:CaptureInterval{started_unix_ms:now,completed_unix_ms:now,elapsed_ms:0,publication_gate_wait_ms:0,publication_gate_held_ms:0},invalidated:AtomicBool::new(false)}))}else{None},directories:Directories,names:vec![();count],content_observation:ContentObservation{started_unix_ms:now,completed_unix_ms:now,elapsed_ms:0}};
+ snapshot_from_rows(root,host,rows,source,ObservationInterval{started_unix_ms:now,completed_unix_ms:now,elapsed_ms:0})
+}
+fn run_work(work:Work,pending:&Pending,_:&Mutex<SnapshotCache>,_:InventoryLimits)->Result<Completed>{
+__WORK_PREFIX__
+ let facts=WORK_FACTS.get().unwrap().lock().unwrap().as_ref().unwrap().clone();
+ facts.gate.wait();
+ if facts.fail{bail!("projected original full-source work refusal");}
+ match work{
+ Work::Observe(_)=>Ok(Completed::Observe{snapshot:Box::new(make_snapshot(&pending.root,pending.host.as_deref(),facts.count,facts.captured)?),deadline,remaining:deadline.saturating_duration_since(Instant::now())}),
+ Work::Validate{snapshot,after,..}=>{let validated=Instant::now();Ok(Completed::Validate{snapshot,after,interval:ObservationInterval::finish(unix,started)?,validated,deadline,remaining:deadline.saturating_duration_since(validated)})}
+ }
+}
+fn render_with_lease(snapshot:&Snapshot,params:&ProcessListPageParams,after:Option<&str>,validation:Option<ObservationInterval>,lease:Value)->Result<(String,bool,usize)>{
+ let gate=RENDER_GATE.get().unwrap().lock().unwrap().take();
+ if let Some(gate)=gate{gate.entered.wait();gate.release.wait();}
+ let o=snapshot.observation;let c=snapshot.source.content_observation();
+ let v=json!({"rows":snapshot.rows,"source_records":snapshot.source.record_count(),"token":snapshot.token,"fingerprint":snapshot.fingerprint,
+ "observation":[o.started_unix_ms,o.completed_unix_ms,o.elapsed_ms],"content":[c.started_unix_ms,c.completed_unix_ms,c.elapsed_ms],
+ "capture":snapshot.source.membership_capture().map(|x|[x.started_unix_ms,x.completed_unix_ms,x.elapsed_ms,x.publication_gate_wait_ms,x.publication_gate_held_ms]),
+ "validation":validation.map(|x|[x.started_unix_ms,x.completed_unix_ms,x.elapsed_ms]),"lease":[0,0,0,0],"lease_projected":true,"lease_json":lease,"limit":params.limit,"after":after});
+ let mut child=Command::new(SDK.get().unwrap()).stdin(Stdio::piped()).stdout(Stdio::piped()).spawn()?;
+ {let mut stdin=child.stdin.take().unwrap();serde_json::to_writer(&mut stdin,&v)?;writeln!(stdin)?;}
+ let output=child.wait_with_output()?;if !output.status.success(){bail!("actual original SDK reference failed");}
+ let answer:Value=serde_json::from_slice(&output.stdout)?;
+ if answer["status"]!="ok"{bail!(answer["error"].as_str().unwrap());}
+ Ok((answer["text"].as_str().unwrap().to_owned(),answer["more"].as_bool().unwrap(),answer["count"].as_u64().unwrap() as usize))
+}
+fn set_work(captured:bool,count:usize,fail:bool)->Arc<Barrier>{
+ let gate=Arc::new(Barrier::new(2));*WORK_FACTS.get_or_init(||Mutex::new(None)).lock().unwrap()=Some(FixtureWork{gate:gate.clone(),captured,count,fail});gate
+}
+fn wait_started(p:&Pending){let start=Instant::now();while p.started.get().is_none(){assert!(start.elapsed()<Duration::from_secs(3));std::thread::yield_now();}}
+fn wait_finished(p:&Pending){let start=Instant::now();while !p.finished(){assert!(start.elapsed()<Duration::from_secs(3));std::thread::yield_now();}}
+fn state_tag(p:&Pending)->u64{
+ let s=p.state.lock().unwrap_or_else(|e|e.into_inner());match &*s{State::Working=>0,State::Ready(Completed::Observe{..})=>1,State::Ready(Completed::Validate{..})=>2,State::Failed(_)=>3,State::Claimed=>4}
+}
+fn before(p:&Pending,cache:&Arc<Mutex<SnapshotCache>>,root:&Path,params:&ProcessListPageParams,token:&str,step:u64)->Value{
+ let state=cache.lock().unwrap_or_else(|e|e.into_inner());
+ let found=state.pending.iter().any(|e|e.root==root&&e.host==params.host&&e.token==token&&!e.expired(Instant::now()));
+ let own=p.original.as_ref();
+ json!({"input":[step,found as u64,p.finished() as u64,p.state.is_poisoned() as u64,state_tag(p),own.is_some() as u64,cache.is_poisoned() as u64],
+ "bytes":state.bytes,"entries":state.entries.len(),"pending":state.pending.len(),"pending_invalidated":p.invalidated.load(Ordering::Acquire),
+ "original_invalidated":own.map(|x|x.invalidated.load(Ordering::Acquire)),"original_renewals":own.map(|x|x.lease.lock().unwrap().renewals)})
+}
+fn after(p:&Pending,cache:&Arc<Mutex<SnapshotCache>>,result:Result<String>)->Value{
+ let state=cache.lock().unwrap_or_else(|e|e.into_inner());let own=p.original.as_ref();
+ let text=match result{Ok(s)=>json!({"ok":true,"response":serde_json::from_str::<Value>(&s).unwrap(),"response_text":s}),Err(e)=>json!({"ok":false,"error":e.to_string()})};
+ json!({"result":text,"state":state_tag(p),"bytes":state.bytes,"entries":state.entries.len(),"pending":state.pending.len(),"pending_invalidated":p.invalidated.load(Ordering::Acquire),"original_invalidated":own.map(|x|x.invalidated.load(Ordering::Acquire)),"original_renewals":own.map(|x|x.lease.lock().unwrap().renewals)})
+}
+fn observed(p:&Pending,cache:&Arc<Mutex<SnapshotCache>>,root:&Path,params:&ProcessListPageParams,token:&str,step:u64,label:&str)->Value{
+ let pre=before(p,cache,root,params,token,step);let post=after(p,cache,resume(root,params,cache,token,step));
+ json!({"label":label,"before":pre,"after":post})
+}
+fn run_cases()->Result<Vec<Value>>{
+ let root=PathBuf::from("/private/projected-inventory-fixture");let limit=InventoryLimits::default();let pms=ProcessListPageParams{host:Some("rog".into()),limit:Some(1)};
+ let mut records=Vec::new();
+ // Original real spawned worker; physically complete source rows are projected
+ // as blocked adapter result only. Poll does not start/advance/reissue work.
+ let cache=Arc::new(Mutex::new(SnapshotCache::default()));let gate=set_work(true,3,false);
+ let initial=start_observation(&root,&pms,limit,&cache)?;let p=cache.lock().unwrap().pending[0].clone();wait_started(&p);
+ records.push(observed(&p,&cache,&root,&pms,&p.token,1,"invalid-step-before-lookup"));
+ records.push(observed(&p,&cache,&PathBuf::from("/other"),&pms,&p.token,0,"wrong-root"));
+ records.push(observed(&p,&cache,&root,&ProcessListPageParams{host:Some("other".into()),limit:Some(1)},&p.token,0,"wrong-host"));
+ records.push(observed(&p,&cache,&root,&pms,&random_token()?,0,"wrong-authentic-token"));
+ records.push(observed(&p,&cache,&root,&pms,&p.token,0,"real-working-poll-one"));
+ records.push(observed(&p,&cache,&root,&pms,&p.token,0,"real-working-poll-two"));
+ gate.wait();wait_finished(&p);
+ let first=observed(&p,&cache,&root,&pms,&p.token,0,"ready-observation-original-publish");let first_response=&first["after"]["result"]["response"];
+ let next=first_response["next_cursor"].as_str().unwrap().to_string();records.push(first);
+ records.push(observed(&p,&cache,&root,&pms,&p.token,0,"retired-pending-replay"));
+ let snapshot=cache.lock().unwrap().entries[0].clone();assert!(next.contains(&snapshot.token));
+ let after_id=next.rsplit_once(':').unwrap().1.to_owned();
+ let gate=set_work(true,3,false);start_validation(&root,&pms,limit,&cache,snapshot.clone(),&after_id)?;
+ let p=cache.lock().unwrap().pending[0].clone();wait_started(&p);
+ records.push(observed(&p,&cache,&root,&pms,&p.token,0,"validation-working-poll-no-renew"));
+ gate.wait();wait_finished(&p);
+ // Actual competing claimant: first original resume blocks during original
+ // preparation renderer invocation; second sees actual State::Claimed.
+ let entered=Arc::new(Barrier::new(2));let release=Arc::new(Barrier::new(2));*RENDER_GATE.get_or_init(||Mutex::new(None)).lock().unwrap()=Some(RenderGate{entered:entered.clone(),release:release.clone()});
+ let p0=p.clone();let c0=cache.clone();let r0=root.clone();let m0=pms.clone();
+ let t=std::thread::spawn(move||observed(&p0,&c0,&r0,&m0,&p0.token,0,"first-claim-real-validation"));
+ entered.wait();
+ records.push(observed(&p,&cache,&root,&pms,&p.token,0,"second-claim-real-concurrent-refusal"));
+ release.wait();records.push(t.join().unwrap());
+ records.push(observed(&p,&cache,&root,&pms,&p.token,0,"consumed-validation-replay"));
+ assert_eq!(snapshot.lease.lock().unwrap().renewals,1);
+ // Completed first page without continuation releases all projected reservation.
+ let cache2=Arc::new(Mutex::new(SnapshotCache::default()));let gate=set_work(false,1,false);start_observation(&root,&pms,limit,&cache2)?;
+ let p=cache2.lock().unwrap().pending[0].clone();wait_started(&p);gate.wait();wait_finished(&p);
+ records.push(observed(&p,&cache2,&root,&pms,&p.token,0,"ready-observation-no-more"));
+ // Actual original worker body failure and original retirement, no response.
+ let cache3=Arc::new(Mutex::new(SnapshotCache::default()));let gate=set_work(false,1,true);start_observation(&root,&pms,limit,&cache3)?;
+ let p=cache3.lock().unwrap().pending[0].clone();wait_started(&p);gate.wait();wait_finished(&p);
+ records.push(observed(&p,&cache3,&root,&pms,&p.token,0,"original-worker-failed-retire"));
+ // Genuine failed continuation invalidates retained original at worker body.
+ let gate=set_work(true,3,true);start_validation(&root,&pms,limit,&cache,snapshot.clone(),&after_id)?;
+ let p=cache.lock().unwrap().pending[0].clone();wait_started(&p);gate.wait();wait_finished(&p);
+ records.push(observed(&p,&cache,&root,&pms,&p.token,0,"original-validation-worker-failed"));
+ assert!(snapshot.invalidated.load(Ordering::Acquire));
+ // Explicit observed worker exit without complete result. The original
+ // Pending::new/admit custody and real JoinHandle are used. We deliberately
+ // do not run worker_body in this defective completion negative control.
+ let cache4=Arc::new(Mutex::new(SnapshotCache::default()));let snap=Arc::new(make_snapshot(&root,Some("rog"),2,true)?);
+ let work=Work::Validate{scan:None,snapshot:snap.clone(),after:"job-0000".into()};
+ let p=admit(&cache4,Pending::new(&root,Some("rog"),&work)?)?;
+ *p.worker.lock().unwrap()=Some(std::thread::spawn(||{}));wait_finished(&p);
+ records.push(observed(&p,&cache4,&root,&pms,&p.token,0,"real-thread-exit-working-no-completion"));
+ assert!(snap.invalidated.load(Ordering::Acquire));
+ // Actual poisoned result lock on a real completed projected fixture.
+ let cache5=Arc::new(Mutex::new(SnapshotCache::default()));let gate=set_work(false,1,false);start_observation(&root,&pms,limit,&cache5)?;
+ let p=cache5.lock().unwrap().pending[0].clone();wait_started(&p);gate.wait();wait_finished(&p);
+ let _=catch_unwind(AssertUnwindSafe(||{let _guard=p.state.lock().unwrap();panic!("private projected poisoned state");}));
+ records.push(observed(&p,&cache5,&root,&pms,&p.token,0,"actual-result-lock-poison"));
+ // Actual cache lock poison; step still precedes owner lookup.
+ let _=catch_unwind(AssertUnwindSafe(||{let _guard=cache5.lock().unwrap();panic!("private projected poisoned cache");}));
+ records.push(observed(&p,&cache5,&root,&pms,&p.token,1,"invalid-step-before-cache-poison"));
+ records.push(observed(&p,&cache5,&root,&pms,&p.token,0,"actual-cache-lock-poison"));
+ records.push(json!({"label":"response-only-initial-original-start","response_text":initial}));
+ // These are exact original response() calls before or after the original
+ // started OnceLock is populated, not fake background completion.
+ let strict=Arc::new(make_snapshot(&root,Some("rog"),2,false)?);
+ let work=Work::Validate{scan:None,snapshot:strict,after:"job-0000".into()};
+ let pristine=Pending::new(&root,Some("rog"),&work)?;
+ records.push(json!({"label":"response-only-strict-unstarted","response_text":pristine.response()?}));
+ assert!(pristine.started.set((Instant::now(),now_ms().try_into().unwrap())).is_ok());
+ records.push(json!({"label":"response-only-strict-started","response_text":pristine.response()?}));
+ let pristine=Pending::new(&root,Some("rog"),&Work::Observe(None))?;
+ records.push(json!({"label":"response-only-no-lease-unstarted","response_text":pristine.response()?}));
+ Ok(records)
+}
+fn main(){std::panic::set_hook(Box::new(|_|{}));SDK.set(PathBuf::from(std::env::args().nth(1).unwrap())).unwrap();WORK_FACTS.set(Mutex::new(None)).unwrap_or_else(|_|panic!("facts"));RENDER_GATE.set(Mutex::new(None)).unwrap_or_else(|_|panic!("render gate"));let records=run_cases().unwrap();println!("{}",serde_json::to_string(&records).unwrap());}
