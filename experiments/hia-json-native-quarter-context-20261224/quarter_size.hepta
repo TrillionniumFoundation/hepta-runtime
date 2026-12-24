@@ -1,0 +1,118 @@
+hia-asm.v1 hepta.hia.program.v9 json_quarter_decimal_size
+fn fast_quarter_size(wire:readbuf,start:u64,length:u64) -> (u32) effects(read,trap) entry(entry)
+block entry(wire:readbuf,start:u64,length:u64)
+  bytes:usize = buffer.len(wire)
+  total:u64 = int.cast(bytes) {"mode":"wrap"}
+  low:bool = compare.le(start,total)
+  min:u64 = const() {"value":3}
+  max:u64 = const() {"value":10}
+  nonempty:bool = compare.ge(length,min)
+  short:bool = compare.le(length,max)
+  size_ok:bool = bool.and(nonempty,short)
+  begin_ok:bool = bool.and(low,size_ok)
+  branch begin_ok extent(wire,start,length,total) unsupported(wire)
+block extent(q1_e:readbuf,q1_es:u64,q1_el:u64,q1_et:u64)
+  q1_left:u64 = int.sub.wrap(q1_et,q1_es)
+  q1_fits:bool = compare.le(q1_el,q1_left)
+  branch q1_fits sign(q1_e,q1_es,q1_el) unsupported(q1_e)
+block sign(q2_s:readbuf,q2_ss:u64,q2_sl:u64)
+  q2_si:usize = int.cast(q2_ss) {"mode":"wrap"}
+  q2_sb:u8 = buffer.load(q2_s,q2_si)
+  q2_minus:u8 = const() {"value":45}
+  q2_neg:bool = compare.eq(q2_sb,q2_minus)
+  q2_one:u64 = const() {"value":1}
+  q2_zero:u64 = const() {"value":0}
+  q2_sign_len:u64 = select(q2_neg,q2_one,q2_zero)
+  q2_digits_start:u64 = int.add.wrap(q2_ss,q2_sign_len)
+  q2_end_pos:u64 = int.add.wrap(q2_ss,q2_sl)
+  jump first(q2_s,q2_digits_start,q2_end_pos,q2_sign_len)
+block first(q3_f:readbuf,q3_fi:u64,q3_fe:u64,q3_fs:u64)
+  q3_fpos:usize = int.cast(q3_fi) {"mode":"wrap"}
+  q3_fb:u8 = buffer.load(q3_f,q3_fpos)
+  q3_low_d:u8 = const() {"value":48}
+  q3_high_d:u8 = const() {"value":57}
+  q3_lo_ok:bool = compare.ge(q3_fb,q3_low_d)
+  q3_hi_ok:bool = compare.le(q3_fb,q3_high_d)
+  q3_digit:bool = bool.and(q3_lo_ok,q3_hi_ok)
+  q3_zero_start:bool = compare.eq(q3_fb,q3_low_d)
+  q3_one_f:u64 = const() {"value":1}
+  q3_fnext:u64 = int.add.wrap(q3_fi,q3_one_f)
+  branch q3_digit integer_loop(q3_f,q3_fnext,q3_fe,q3_fs,q3_one_f,q3_zero_start) unsupported(q3_f)
+block integer_loop(q4_l:readbuf,q4_li:u64,q4_le:u64,q4_ls:u64,q4_lc:u64,q4_lz:bool)
+  q4_more:bool = compare.lt(q4_li,q4_le)
+  branch q4_more integer_body(q4_l,q4_li,q4_le,q4_ls,q4_lc,q4_lz) unsupported(q4_l)
+block integer_body(q5_b:readbuf,q5_bi:u64,q5_be:u64,q5_bs:u64,q5_bc:u64,q5_bz:bool)
+  q5_bpos:usize = int.cast(q5_bi) {"mode":"wrap"}
+  q5_bb:u8 = buffer.load(q5_b,q5_bpos)
+  q5_dot:u8 = const() {"value":46}
+  q5_is_dot:bool = compare.eq(q5_bb,q5_dot)
+  q5_one_b:u64 = const() {"value":1}
+  q5_bnext:u64 = int.add.wrap(q5_bi,q5_one_b)
+  branch q5_is_dot fraction(q5_b,q5_bnext,q5_be,q5_bs,q5_bc) another_digit(q5_b,q5_bnext,q5_be,q5_bs,q5_bc,q5_bz,q5_bb)
+block another_digit(q6_a:readbuf,q6_ai:u64,q6_ae:u64,q6_as_:u64,q6_ac:u64,q6_az:bool,q6_ab:u8)
+  q6_alo:u8 = const() {"value":48}
+  q6_ahi:u8 = const() {"value":57}
+  q6_ge:bool = compare.ge(q6_ab,q6_alo)
+  q6_adigit_le:bool = compare.le(q6_ab,q6_ahi)
+  q6_a_digit:bool = bool.and(q6_ge,q6_adigit_le)
+  q6_six:u64 = const() {"value":6}
+  q6_count_ok:bool = compare.lt(q6_ac,q6_six)
+  q6_not_leading_zero:bool = bool.not(q6_az)
+  q6_ok1:bool = bool.and(q6_a_digit,q6_count_ok)
+  q6_all_ok:bool = bool.and(q6_ok1,q6_not_leading_zero)
+  q6_aone:u64 = const() {"value":1}
+  q6_count_next:u64 = int.add.wrap(q6_ac,q6_aone)
+  branch q6_all_ok integer_loop(q6_a,q6_ai,q6_ae,q6_as_,q6_count_next,q6_az) unsupported(q6_a)
+block fraction(q7_g:readbuf,q7_gi:u64,q7_ge_:u64,q7_gs:u64,q7_gc:u64)
+  q7_remain:u64 = int.sub.wrap(q7_ge_,q7_gi)
+  q7_gone:u64 = const() {"value":1}
+  q7_gtwo:u64 = const() {"value":2}
+  q7_one_digit:bool = compare.eq(q7_remain,q7_gone)
+  q7_two_digits:bool = compare.eq(q7_remain,q7_gtwo)
+  branch q7_one_digit tenths(q7_g,q7_gi,q7_gs,q7_gc) hundredths_check(q7_g,q7_gi,q7_gs,q7_gc,q7_two_digits)
+block tenths(q8_t:readbuf,q8_ti:u64,q8_ts:u64,q8_tc:u64)
+  q8_tpos:usize = int.cast(q8_ti) {"mode":"wrap"}
+  q8_tb:u8 = buffer.load(q8_t,q8_tpos)
+  q8_tz:u8 = const() {"value":48}
+  q8_tf:u8 = const() {"value":53}
+  q8_m0:bool = compare.eq(q8_tb,q8_tz)
+  q8_m5:bool = compare.eq(q8_tb,q8_tf)
+  q8_applicable:bool = bool.or(q8_m0,q8_m5)
+  q8_extra:u64 = const() {"value":2}
+  branch q8_applicable result(q8_t,q8_ts,q8_tc,q8_extra) unsupported(q8_t)
+block hundredths_check(q9_h:readbuf,q9_hi:u64,q9_hs:u64,q9_hc:u64,q9_valid:bool)
+  branch q9_valid hundredths(q9_h,q9_hi,q9_hs,q9_hc) unsupported(q9_h)
+block hundredths(q10_j:readbuf,q10_ji:u64,q10_js:u64,q10_jc:u64)
+  q10_jpos:usize = int.cast(q10_ji) {"mode":"wrap"}
+  q10_jone:usize = const() {"value":1}
+  q10_jnext:usize = int.add.wrap(q10_jpos,q10_jone)
+  q10_jfirst:u8 = buffer.load(q10_j,q10_jpos)
+  q10_jlast:u8 = buffer.load(q10_j,q10_jnext)
+  q10_zc:u8 = const() {"value":48}
+  q10_fc:u8 = const() {"value":53}
+  q10_tc:u8 = const() {"value":50}
+  q10_sc:u8 = const() {"value":55}
+  q10_a0:bool = compare.eq(q10_jfirst,q10_zc)
+  q10_a5:bool = compare.eq(q10_jfirst,q10_fc)
+  q10_a2:bool = compare.eq(q10_jfirst,q10_tc)
+  q10_a7:bool = compare.eq(q10_jfirst,q10_sc)
+  q10_b0:bool = compare.eq(q10_jlast,q10_zc)
+  q10_b5:bool = compare.eq(q10_jlast,q10_fc)
+  q10_a05:bool = bool.or(q10_a0,q10_a5)
+  q10_a27:bool = bool.or(q10_a2,q10_a7)
+  q10_short_frac:bool = bool.and(q10_a05,q10_b0)
+  q10_long_frac:bool = bool.and(q10_a27,q10_b5)
+  q10_valid_frac:bool = bool.or(q10_short_frac,q10_long_frac)
+  q10_two_extra:u64 = const() {"value":2}
+  q10_three_extra:u64 = const() {"value":3}
+  q10_result_extra:u64 = select(q10_short_frac,q10_two_extra,q10_three_extra)
+  branch q10_valid_frac result(q10_j,q10_js,q10_jc,q10_result_extra) unsupported(q10_j)
+block result(q11_r:readbuf,q11_rs:u64,q11_rc:u64,q11_re:u64)
+  q11_partial:u64 = int.add.wrap(q11_rs,q11_rc)
+  q11_end:u64 = int.add.wrap(q11_partial,q11_re)
+  q11_final:u32 = int.cast(q11_end) {"mode":"wrap"}
+  ret(q11_final)
+block unsupported(q12_x:readbuf)
+  q12_unsupported_result:u32 = const() {"value":0}
+  ret(q12_unsupported_result)
+end
