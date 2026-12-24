@@ -138,6 +138,7 @@ fn installed_success_python_controls_use_the_actual_rust_source_bundle() {
 		"selected": source_bundle().unwrap(),
 		"original": super::super::hia_native_read_success_contract::source_bundle(),
 		"declaration": serde_json::from_str::<serde_json::Value>(DECLARATION).unwrap(),
+		"jobs": include_str!("jobs.rs"),
 	});
 	let mut child = Command::new("python3")
 		.args([
@@ -167,6 +168,6 @@ fn installed_success_python_controls_use_the_actual_rust_source_bundle() {
 		String::from_utf8_lossy(&output.stderr)
 	);
 	let stderr = String::from_utf8(output.stderr).unwrap();
-	assert!(stderr.contains("Ran 12 tests"), "{stderr}");
+	assert!(stderr.contains("Ran 13 tests"), "{stderr}");
 	assert!(!stderr.contains("skipped"), "{stderr}");
 }

@@ -99,10 +99,13 @@ def payload():
         selected = dict(original)
         for key, declared in declaration["sources"].items():
             selected[key] = project(original[key], declared)
-        _CAPTURED = {"original": original, "selected": selected, "declaration": declaration}
+        _CAPTURED = {"original": original, "selected": selected,
+                     "declaration": declaration, "jobs": jobs}
     value = _CAPTURED
-    if type(value) is not dict or set(value) != {"original", "selected", "declaration"}:
+    if type(value) is not dict or set(value) != {"original", "selected", "declaration", "jobs"}:
         raise ValueError("closed finite control payload required")
+    if type(value["jobs"]) is not str or not 0 < len(value["jobs"].encode()) <= 1 << 20:
+        raise ValueError("complete captured Rust observation source required")
     for kind in ("original", "selected"):
         sources = value[kind]
         if type(sources) is not dict or set(sources) != KEYS or not all(
@@ -258,7 +261,7 @@ class InstalledSuccessSourceControls(unittest.TestCase):
 
         # Current Rust observation helpers are admitted by both the original
         # success manager and its installed projection, with no source fallback.
-        jobs = (Path(__file__).resolve().parent / "jobs.rs").read_text(encoding="utf-8")
+        jobs = value["jobs"]
         for selection in ("original", "selected"):
             manager = module(value[selection]["manager"], "observation_" + selection)
             for kind in ("status", "read", "cancel"):
@@ -279,6 +282,24 @@ class InstalledSuccessSourceControls(unittest.TestCase):
                                          ast.dump(identity(expanded), include_attributes=False))
                     with self.assertRaises(ValueError):
                         manager.observation_source(source + "\n", kind)
+
+    def test_captured_bundle_requires_observation_sources_without_filesystem_fallback(self):
+        value = payload()
+        rejected = [
+            {key: raw for key, raw in value.items() if key != "jobs"},
+            dict(value, jobs_path="/unread-finite-control/jobs.rs"),
+        ]
+        rejected.extend(dict(value, jobs=raw) for raw in
+                        (None, b"inert bytes", "", "x" * ((1 << 20) + 1)))
+        with mock.patch.object(Path, "read_text", side_effect=AssertionError("filesystem fallback")):
+            with mock.patch.dict(globals(), {"_CAPTURED": value}):
+                self.assertIs(payload(), value)
+            for changed in rejected:
+                with self.subTest(jobs_type=type(changed.get("jobs")).__name__,
+                                  keys=sorted(changed)), \
+                        mock.patch.dict(globals(), {"_CAPTURED": changed}), \
+                        self.assertRaises(ValueError):
+                    payload()
 
     def test_actual_seven_source_setup_requires_the_new_policy_manager_and_wire(self):
         custody = module(self.sources["custody"], "installed_custody_control")
