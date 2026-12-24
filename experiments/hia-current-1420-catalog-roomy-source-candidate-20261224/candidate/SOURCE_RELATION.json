@@ -1,0 +1,56 @@
+{
+  "added": [
+    "f29"
+  ],
+  "all_original_function_bodies_except_f0_retained_exact": true,
+  "blocks": 543,
+  "bounded_source_arithmetic": {
+    "capacity_subtraction_guard": "subtract only after amount <= remaining; no capacity sum overflow",
+    "no_write_count_bound": "increment target at most extent-1 times; source access body+1 .. body+extent-1 is in bounds; emit=False never calls store",
+    "raw_extent_guard": "1 <= extent <= len(s) - body; strictly nonoverlap; body < len(s)",
+    "source_maximum_original": 8388608,
+    "title_width_guard": 192
+  },
+  "candidate_pseudo": {
+    "bytes": 28820,
+    "sha256": "5462cac51c8d248e5a475a4fa19f861c7e5bc08a70b519bb48dcbc3f6181d8fb"
+  },
+  "candidate_source": {
+    "bytes": 146221,
+    "sha256": "23a2aceeec08a73c0ca89fb4df7ab3299aef9f0b9cc723206a22b0615773cae9"
+  },
+  "changed": [
+    "f0"
+  ],
+  "complete_core_inverse_exact": true,
+  "functions": 30,
+  "old_pseudo": {
+    "bytes": 27641,
+    "sha256": "c67e1330b4c83a5e7038985d8db65a9960e9791595003c62609b69f5fa58e9fc"
+  },
+  "old_source": {
+    "bytes": 140569,
+    "sha256": "ac37402323cc1ff67db14db206eadf9109adec3f1a60e479f78b124479d12709"
+  },
+  "ops": 2402,
+  "original_compact_calls": [
+    "byte",
+    "store"
+  ],
+  "original_compact_store_only_under_emit_true": true,
+  "original_compact_unique_return_target": true,
+  "original_first_pass_exact_inverse": true,
+  "original_limits_changed": false,
+  "production_activated": false,
+  "read_only_call_closure": [
+    "entry_valid",
+    "get",
+    "key_id",
+    "kind_is",
+    "lookup",
+    "match_word",
+    "roomy_bound",
+    "tool_id"
+  ],
+  "schema": "hepta.audit.current1420-catalog-roomy-source-candidate.v1"
+}
