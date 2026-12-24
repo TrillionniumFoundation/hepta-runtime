@@ -1,0 +1,169 @@
+name: HIA pending native candidate
+
+on:
+  workflow_call:
+    inputs:
+      source_sha:
+        required: true
+        type: string
+      head_sha:
+        required: true
+        type: string
+      base_sha:
+        required: false
+        default: ''
+        type: string
+      prospective_merge:
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+env:
+  CARGO_INCREMENTAL: '0'
+  CARGO_BUILD_JOBS: '1'
+  HEPTA_HIA_PENDING_VIEW_PROFILE: native-pending-v1
+
+jobs:
+  pending-native:
+    name: HIA pending native Rust validation
+    runs-on: ubuntu-24.04
+    # Keep the existing full-matrix budget in this separate candidate job.
+    timeout-minutes: 150
+    steps:
+      - name: Checkout exact candidate source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ inputs.source_sha }}
+          fetch-depth: 2
+
+      - name: Verify candidate source and prospective merge parents
+        env:
+          EXPECTED_SOURCE_SHA: ${{ inputs.source_sha }}
+          EXPECTED_HEAD_SHA: ${{ inputs.head_sha }}
+          EXPECTED_BASE_SHA: ${{ inputs.base_sha }}
+          PROSPECTIVE_MERGE: ${{ inputs.prospective_merge }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SOURCE_SHA"
+          if [ "$PROSPECTIVE_MERGE" = true ]; then
+            test "$EXPECTED_SOURCE_SHA" != "$EXPECTED_HEAD_SHA"
+            test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"
+            test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"
+          else
+            test "$EXPECTED_SOURCE_SHA" = "$EXPECTED_HEAD_SHA"
+          fi
+          printf 'SOURCE_SHA=%s HEAD_SHA=%s\n' "$EXPECTED_SOURCE_SHA" "$EXPECTED_HEAD_SHA"
+
+      - name: Install pinned Rust toolchain
+        run: |
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup component add rustfmt clippy --toolchain 1.95.0
+          rustup default 1.95.0
+          rustc --version
+          cargo --version
+
+      - name: Candidate build admission and qualification guard regressions
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B scripts/test_hia_pending_native_build.py -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_runtime_ci_contract.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_source_byte_boundary.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_qualification_path_fence.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_local_qualification.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_sync_hia_catalog.py' -v
+          /usr/bin/python3 -B -m unittest discover -s scripts -p 'test_hia_rewrite_coverage.py' -v
+          /usr/bin/python3 -B scripts/check_hia_rewrite_coverage.py
+          /usr/bin/python3 -B scripts/test_hia_source_pair.py -v
+          /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v
+          /usr/bin/python3 -B scripts/sync_hia_catalog.py --check
+          /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
+          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v
+
+      - name: Current HIA source registration consistency
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
+          /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
+
+      - name: Format
+        run: cargo fmt --all -- --check
+
+      - name: Check all targets
+        run: cargo check --locked --all-targets --all-features
+
+      - name: Check all targets without remote filesystem
+        run: cargo check --locked --all-targets --no-default-features
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets --all-features -- -D warnings
+
+      - name: Clippy without remote filesystem
+        run: cargo clippy --locked --all-targets --no-default-features -- -D warnings
+
+      - name: Install pinned nextest
+        run: |
+          cargo install --locked --version '=0.9.137' cargo-nextest
+          cargo nextest --version
+
+      - name: Install integration test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install --no-install-recommends -y ripgrep python3-jsonschema
+          rg --version
+
+      - name: Test in isolated processes
+        run: |
+          umask 022
+          cargo nextest run --locked --all-targets --all-features \
+            --test-threads 1 --retries 0 --no-fail-fast
+
+      - name: Test without remote filesystem in isolated processes
+        run: |
+          umask 022
+          cargo nextest run --locked --all-targets --no-default-features \
+            --test-threads 1 --retries 0 --no-fail-fast
+
+      - name: Descriptor-relative file safety
+        run: /usr/bin/python3 -B tests/file_capabilities.py
+
+      - name: Frozen REA mapping and original evidence regressions
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping
+          /usr/bin/python3 -B -m unittest discover -s tests -p 'rea_*tests.py' -v
+
+      - name: Build candidate release binaries and examples
+        run: cargo build --locked --all-features --release --bins --examples
+
+      - name: Verify source crate retains pending fixtures
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          cargo +1.95.0 package --list --locked --offline | tee "$RUNNER_TEMP/hia-pending-source-package.list"
+          /usr/bin/python3 -I -B - "$RUNNER_TEMP/hia-pending-source-package.list" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path, PurePosixPath
+          raw = Path(sys.argv[1]).read_bytes()
+          if not raw.endswith(b"\n") or b"\r" in raw or b"\0" in raw:
+              raise SystemExit("invalid source crate inventory bytes")
+          members = raw.decode("utf-8").splitlines()
+          if not members or len(members) != len(set(members)):
+              raise SystemExit("empty or duplicate source crate inventory")
+          if any(not name or PurePosixPath(name).is_absolute() or ".." in PurePosixPath(name).parts
+                 or PurePosixPath(name).as_posix() != name for name in members):
+              raise SystemExit("invalid source crate inventory path")
+          prefix = "src/mcp/runtime/fixtures/hia_pending_transition_v1/"
+          required = {prefix + "README.txt", prefix + "oracle-input.bin", prefix + "oracle-output.bin"}
+          missing = sorted(required.difference(members))
+          if missing or prefix + "README.md" in members:
+              raise SystemExit("pending fixture source package differs: " + repr(missing))
+          print(json.dumps({"source_crate_inventory": "PASS", "members": len(members),
+                            "sha256": hashlib.sha256(raw).hexdigest(), "pending_fixtures": sorted(required)}))
+          PY

@@ -46,6 +46,78 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  runtime-merge-source-binding:
+    name: Freeze immutable prospective merge source
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      source_sha: ${{ steps.binding.outputs.source_sha }}
+      head_sha: ${{ steps.binding.outputs.head_sha }}
+      base_sha: ${{ steps.binding.outputs.base_sha }}
+      tree_sha: ${{ steps.binding.outputs.tree_sha }}
+    steps:
+      - name: Checkout immutable GitHub merge observation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.sha }}
+          fetch-depth: 2
+      - name: Bind actual parents and preserve event base observation
+        id: binding
+        env:
+          SOURCE_SHA: ${{ github.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EVENT_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          env -u CARGO_INCREMENTAL -u CARGO_BUILD_JOBS /usr/bin/python3 -B scripts/runtime_ci_source_binding.py \
+            --source-sha "$SOURCE_SHA" --head-sha "$HEAD_SHA" --event-base-sha "$EVENT_BASE_SHA" \
+            --output "$RUNNER_TEMP/merge-source-binding.json" --github-output "$GITHUB_OUTPUT"
+      - name: Retain original merge source observation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: runtime-merge-source-binding-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/merge-source-binding.json
+          if-no-files-found: error
+
+  runtime-pending-native-v2-head-ci:
+    name: HIA full-string pending native exact-head candidate
+    uses: ./.github/workflows/hia-pending-native-v2.yml
+    with:
+      source_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  runtime-pending-native-v2-merge-ci:
+    name: HIA full-string pending native prospective-merge candidate
+    if: github.event_name == 'pull_request'
+    needs: runtime-merge-source-binding
+    uses: ./.github/workflows/hia-pending-native-v2.yml
+    with:
+      source_sha: ${{ github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha }}
+      base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}
+      prospective_merge: true
+
+  runtime-pending-native-head-ci:
+    name: HIA pending native exact-head candidate
+    uses: ./.github/workflows/hia-pending-native.yml
+    with:
+      source_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha || github.sha }}
+
+  runtime-pending-native-merge-ci:
+    name: HIA pending native prospective-merge candidate
+    if: github.event_name == 'pull_request'
+    needs: runtime-merge-source-binding
+    uses: ./.github/workflows/hia-pending-native.yml
+    with:
+      source_sha: ${{ github.sha }}
+      head_sha: ${{ github.event.pull_request.head.sha }}
+      base_sha: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}
+      prospective_merge: true
+
   runtime-head-ci:
     name: Rust exact-head validation
     runs-on: ubuntu-24.04
@@ -91,9 +163,17 @@ jobs:
           /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v
           /usr/bin/python3 -B scripts/sync_hia_catalog.py --check
           /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
+          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v
           /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v
           /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v
           /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
+
+      - name: Current HIA source registration consistency
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
+          /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
 
       - name: Format
         run: cargo fmt --all -- --check
@@ -351,6 +431,7 @@ jobs:
   runtime-merge-ci:
     name: Rust prospective-merge validation
     if: github.event_name == 'pull_request'
+    needs: runtime-merge-source-binding
     runs-on: ubuntu-24.04
     # Budget both feature-mode test builds and the release link without dropping checks.
     timeout-minutes: 150
@@ -360,14 +441,21 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.sha }}
+          fetch-depth: 2
 
       - name: Verify checked-out merge identity
         env:
           EXPECTED_MERGE_SHA: ${{ github.sha }}
           EXPECTED_HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          EXPECTED_BASE_SHA: ${{ needs.runtime-merge-source-binding.outputs.base_sha }}
+          EXPECTED_TREE_SHA: ${{ needs.runtime-merge-source-binding.outputs.tree_sha }}
         run: |
+          set -euo pipefail
           test "$(git rev-parse HEAD)" = "$EXPECTED_MERGE_SHA"
           test "$EXPECTED_MERGE_SHA" != "$EXPECTED_HEAD_SHA"
+          test "$(git rev-parse HEAD^1)" = "$EXPECTED_BASE_SHA"
+          test "$(git rev-parse HEAD^2)" = "$EXPECTED_HEAD_SHA"
+          test "$(git rev-parse HEAD^{tree})" = "$EXPECTED_TREE_SHA"
           printf 'PROSPECTIVE_MERGE_SHA=%s SOURCE_HEAD_SHA=%s\n' "$EXPECTED_MERGE_SHA" "$EXPECTED_HEAD_SHA"
 
       - name: Install pinned Rust toolchain
@@ -395,9 +483,17 @@ jobs:
           /usr/bin/python3 -B scripts/test_hia_current_module_core_ci.py -v
           /usr/bin/python3 -B scripts/sync_hia_catalog.py --check
           /usr/bin/python3 -B tests/hia_mcp_catalog_tests.py -v
+          /usr/bin/python3 -I -S -B tests/test_hia_native_read_launch_transport.py -v
           /usr/bin/python3 -I -B tests/mac_runtime_upgrade_tests.py -v
           /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v
           /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
+
+      - name: Current HIA source registration consistency
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
+          /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
 
       - name: Format
         run: cargo fmt --all -- --check

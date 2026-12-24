@@ -1442,3 +1442,240 @@ fn shared_hot_preflight_never_creates_recovers_or_hides_unsafe_storage() {
 		b"PRESERVE_STAGING"
 	);
 }
+
+#[test]
+#[cfg(any(target_os = "linux", target_os = "macos", target_os = "android"))]
+fn directory_errno_reads_and_resets_the_native_thread_error() {
+	assert_eq!(scan_errno(true).unwrap(), 0);
+	assert_eq!(unsafe { libc::close(-1) }, -1);
+	assert_eq!(scan_errno(false).unwrap(), libc::EBADF);
+	assert_eq!(scan_errno(false).unwrap(), libc::EBADF);
+	assert!(directory_scan_result(false, scan_errno(false).unwrap()).is_err());
+	assert_eq!(scan_errno(true).unwrap(), 0);
+	assert_eq!(scan_errno(false).unwrap(), 0);
+	assert!(!directory_scan_result(false, scan_errno(false).unwrap()).unwrap());
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_create_only_publication_keeps_synced_bytes_and_the_held_inode() {
+	use std::os::unix::fs::{FileExt, MetadataExt};
+	let temporary = root();
+	let directory = File::open(temporary.path()).unwrap();
+	let mut held = open_at(
+		&directory,
+		"pending",
+		libc::O_RDWR | libc::O_CREAT | libc::O_EXCL,
+		0o600,
+	)
+	.unwrap();
+	let bytes = b"complete private audit metadata\n";
+	held.write_all(bytes).unwrap();
+	held.sync_all().unwrap();
+	let before = held.metadata().unwrap();
+	publish_create_only_android(
+		&directory,
+		&name("pending").unwrap(),
+		&name("final").unwrap(),
+	)
+	.unwrap();
+	directory.sync_all().unwrap();
+	let published = open_at(&directory, "final", libc::O_RDONLY, 0).unwrap();
+	validate_file(&published).unwrap();
+	let after = published.metadata().unwrap();
+	assert_eq!((before.dev(), before.ino()), (after.dev(), after.ino()));
+	assert_eq!((after.mode() & 0o7777, after.nlink()), (0o600, 1));
+	assert_eq!(
+		(
+			held.metadata().unwrap().dev(),
+			held.metadata().unwrap().ino()
+		),
+		(after.dev(), after.ino())
+	);
+	let mut observed = vec![0; bytes.len()];
+	held.read_exact_at(&mut observed, 0).unwrap();
+	assert_eq!(observed, bytes);
+	assert_eq!(
+		std::fs::read(temporary.path().join("final")).unwrap(),
+		bytes
+	);
+	assert_eq!(
+		std::fs::symlink_metadata(temporary.path().join("pending"))
+			.unwrap_err()
+			.kind(),
+		std::io::ErrorKind::NotFound
+	);
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_create_only_publication_never_replaces_a_regular_symlink_or_directory() {
+	use std::os::unix::fs::MetadataExt;
+	for kind in ["regular", "symlink", "directory"] {
+		let temporary = root();
+		let directory = File::open(temporary.path()).unwrap();
+		let mut held = open_at(
+			&directory,
+			"pending",
+			libc::O_RDWR | libc::O_CREAT | libc::O_EXCL,
+			0o600,
+		)
+		.unwrap();
+		held.write_all(b"new metadata").unwrap();
+		held.sync_all().unwrap();
+		let destination = temporary.path().join("existing");
+		let witness = temporary.path().join("witness");
+		std::fs::write(&witness, b"untouched original").unwrap();
+		match kind {
+			"regular" => std::fs::write(&destination, b"original metadata").unwrap(),
+			"symlink" => symlink(&witness, &destination).unwrap(),
+			"directory" => std::fs::create_dir(&destination).unwrap(),
+			_ => unreachable!(),
+		}
+		let stamp = |m: &std::fs::Metadata| {
+			(
+				m.dev(),
+				m.ino(),
+				m.mode(),
+				m.nlink(),
+				m.len(),
+				m.mtime(),
+				m.mtime_nsec(),
+				m.ctime(),
+				m.ctime_nsec(),
+			)
+		};
+		let before = stamp(&std::fs::symlink_metadata(&destination).unwrap());
+		let held_before = stamp(&held.metadata().unwrap());
+		let error = publish_create_only_android(
+			&directory,
+			&name("pending").unwrap(),
+			&name("existing").unwrap(),
+		)
+		.unwrap_err();
+		assert_eq!(error.raw_os_error(), Some(libc::EEXIST));
+		assert_eq!(
+			stamp(&std::fs::symlink_metadata(&destination).unwrap()),
+			before
+		);
+		assert_eq!(stamp(&held.metadata().unwrap()), held_before);
+		assert_eq!(
+			std::fs::read(temporary.path().join("pending")).unwrap(),
+			b"new metadata"
+		);
+		assert_eq!(std::fs::read(&witness).unwrap(), b"untouched original");
+		if kind == "regular" {
+			assert_eq!(std::fs::read(&destination).unwrap(), b"original metadata");
+		}
+		if kind == "symlink" {
+			assert_eq!(std::fs::read_link(&destination).unwrap(), witness);
+		}
+	}
+}
+
+#[cfg(any(target_os = "android", target_os = "linux"))]
+#[test]
+fn android_create_only_publication_preserves_missing_source_and_invalid_directory_errors() {
+	let temporary = root();
+	let directory = File::open(temporary.path()).unwrap();
+	let error = publish_create_only_android(
+		&directory,
+		&name("missing").unwrap(),
+		&name("final").unwrap(),
+	)
+	.unwrap_err();
+	assert_eq!(error.raw_os_error(), Some(libc::ENOENT));
+	assert_eq!(std::fs::read_dir(temporary.path()).unwrap().count(), 0);
+	let regular = open_at(
+		&directory,
+		"not-a-directory",
+		libc::O_RDWR | libc::O_CREAT | libc::O_EXCL,
+		0o600,
+	)
+	.unwrap();
+	let error =
+		publish_create_only_android(&regular, &name("missing").unwrap(), &name("final").unwrap())
+			.unwrap_err();
+	assert_eq!(error.raw_os_error(), Some(libc::ENOTDIR));
+	assert_eq!(regular.metadata().unwrap().len(), 0);
+	assert_eq!(std::fs::read_dir(temporary.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn first_audit_anchor_publication_refuses_a_second_identity_without_touching_the_first() {
+	use std::os::unix::fs::MetadataExt;
+	let temporary = root();
+	let directory = File::open(temporary.path()).unwrap();
+	let metadata = directory.metadata().unwrap();
+	let first = ArchiveAnchor {
+		root_device: metadata.dev(),
+		root_inode: metadata.ino(),
+		archive_device: metadata.dev(),
+		archive_inode: metadata.ino(),
+	};
+	publish_archive_anchor(&directory, &first).unwrap();
+	let held = open_at(&directory, ARCHIVE_ANCHOR, libc::O_RDONLY, 0).unwrap();
+	let before = held.metadata().unwrap();
+	let raw = std::fs::read(temporary.path().join(ARCHIVE_ANCHOR)).unwrap();
+	let other = ArchiveAnchor {
+		archive_inode: first.archive_inode + 1,
+		..first
+	};
+	let error = publish_archive_anchor(&directory, &other).unwrap_err();
+	assert_eq!(
+		error
+			.downcast_ref::<std::io::Error>()
+			.unwrap()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert_eq!(
+		std::fs::read(temporary.path().join(ARCHIVE_ANCHOR)).unwrap(),
+		raw
+	);
+	let after = open_at(&directory, ARCHIVE_ANCHOR, libc::O_RDONLY, 0)
+		.unwrap()
+		.metadata()
+		.unwrap();
+	assert_eq!(
+		(after.dev(), after.ino(), after.nlink()),
+		(before.dev(), before.ino(), 1)
+	);
+	assert_eq!(std::fs::read_dir(temporary.path()).unwrap().count(), 1);
+}
+
+#[test]
+fn first_audit_record_publication_refuses_an_existing_id_before_replacement() {
+	use std::os::unix::fs::MetadataExt;
+	let temporary = root();
+	let directory = File::open(temporary.path()).unwrap();
+	let mut record = Record {
+		request_id: "9".repeat(64),
+		owner: owner('b'),
+		tool_name: "view".into(),
+		state: DurableState::Unknown,
+		accepted_unix_ms: 12345,
+		elapsed_ms: None,
+	};
+	save_raw_with_sync(&directory, &record, false, true).unwrap();
+	let path = temporary.path().join(format!("{}.json", record.request_id));
+	let raw = std::fs::read(&path).unwrap();
+	let held = File::open(&path).unwrap();
+	let before = held.metadata().unwrap();
+	record.owner = owner('c');
+	let error = save_raw_with_sync(&directory, &record, false, true).unwrap_err();
+	assert_eq!(
+		error
+			.downcast_ref::<std::io::Error>()
+			.unwrap()
+			.raw_os_error(),
+		Some(libc::EEXIST)
+	);
+	assert_eq!(std::fs::read(&path).unwrap(), raw);
+	let after = std::fs::metadata(&path).unwrap();
+	assert_eq!(
+		(after.dev(), after.ino(), after.nlink()),
+		(before.dev(), before.ino(), 1)
+	);
+	assert_eq!(std::fs::read_dir(temporary.path()).unwrap().count(), 1);
+}

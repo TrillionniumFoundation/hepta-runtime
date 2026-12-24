@@ -1,0 +1,40 @@
+{
+  "build": {
+    "binaries": [
+      "hepta-runtime",
+      "hepta-runtime-jobctl"
+    ],
+    "build_contract_profile": "default",
+    "command": [
+      "cargo",
+      "+1.95.0",
+      "build",
+      "--locked",
+      "--release"
+    ],
+    "features": "default",
+    "pending_view_profile": "reference"
+  },
+  "core": {
+    "commit": "c55348220e0195db2ba6c14cf171e3a92dbe392d",
+    "repository": "TrillionniumFoundation/Hepta",
+    "tree": "3ff1ad07a5a9665ce055f954b0fa3cc12295d8e1"
+  },
+  "profile": "linux-x86_64-core-runtime.v1",
+  "qualification": {
+    "cold_cleanup_seconds": 3,
+    "cold_seconds": 180,
+    "language_native_assertions": 10,
+    "mcp_provider_flags": [
+      "--selfhost-object-producer",
+      "--selfhost-scalar-shared-producer",
+      "--selfhost-scalar-shared-execution",
+      "--selfhost-scalar-leaf-execution"
+    ]
+  },
+  "runtime": {
+    "repository": "TrillionniumFoundation/hepta-runtime",
+    "revision": "workflow-source"
+  },
+  "schema": "hepta.runtime.release-pair.v1"
+}

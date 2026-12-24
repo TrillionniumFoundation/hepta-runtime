@@ -1,3 +1,4 @@
+// Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Offline-tested administrator primitive: freeze or resume the SAME owner.
@@ -371,7 +372,8 @@ mod tests {
 	// creating an OS process excludes other fixtures for its subprocess scope.
 	static PROCESS_SPAWN_ISOLATION: std::sync::RwLock<()> = std::sync::RwLock::new(());
 	struct Fixture {
-		t: TempDir,
+		_t: TempDir,
+		directory: std::path::PathBuf,
 		root: std::path::PathBuf,
 		state: std::path::PathBuf,
 		_spawn_lease: Option<std::sync::RwLockReadGuard<'static, ()>>,
@@ -390,8 +392,11 @@ mod tests {
 
 		fn create(lease: Option<std::sync::RwLockReadGuard<'static, ()>>) -> Self {
 			let t = tempfile::tempdir().unwrap();
-			let root = t.path().join("authority");
-			let state = t.path().join("v4");
+			// Darwin's temporary directory may have a symlinked /var ancestor.
+			// Resolve only this fixture's owned directory before testing no-follow paths.
+			let directory = t.path().canonicalize().unwrap();
+			let root = directory.join("authority");
+			let state = directory.join("v4");
 			for d in [&root, &state] {
 				fs::create_dir(d).unwrap();
 				fs::set_permissions(d, fs::Permissions::from_mode(0o700)).unwrap();
@@ -410,7 +415,8 @@ mod tests {
 			let d = open_directory(&root).unwrap();
 			atomic_publish(&d, &doc, false).unwrap();
 			Self {
-				t,
+				_t: t,
+				directory,
 				root,
 				state,
 				_spawn_lease: lease,
@@ -418,7 +424,7 @@ mod tests {
 		}
 	}
 	fn successor_fixture(f: &Fixture) -> std::path::PathBuf {
-		let path = f.t.path().join("successor");
+		let path = f.directory.join("successor");
 		fs::create_dir(&path).unwrap();
 		fs::set_permissions(&path, fs::Permissions::from_mode(0o700)).unwrap();
 		path
@@ -479,7 +485,7 @@ mod tests {
 		freeze_fixture(&f);
 		assert!(promote_frozen_v4_to_v11(&f.root, 10, &f.state, false).is_err());
 		let target = successor_fixture(&f);
-		let alias = f.t.path().join("v11-alias");
+		let alias = f.directory.join("v11-alias");
 		symlink(&target, &alias).unwrap();
 		assert!(promote_frozen_v4_to_v11(&f.root, 10, &alias, false).is_err());
 		fs::set_permissions(&target, fs::Permissions::from_mode(0o755)).unwrap();
@@ -735,7 +741,7 @@ mod tests {
 	#[test]
 	fn root_rebinding_fails_without_touching_old_inode() {
 		let f = Fixture::new();
-		let alias = f.t.path().join("alias");
+		let alias = f.directory.join("alias");
 		symlink(&f.root, &alias).unwrap();
 		assert!(operate(&alias, "freeze", "v4", 9, false).is_err());
 		assert_eq!(inspect(&f.root).unwrap().phase, "admitting");

@@ -18,6 +18,7 @@ import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sync_hia_catalog import synchronize, _unique_object, _invalid_constant
+from sync_hia_module_sources import check_projection
 
 ROOT = Path(__file__).resolve().parents[1]
 PAIR = Path("config/hia-source-pair.json")
@@ -67,6 +68,7 @@ def check_pair(hepta_root, *, runtime_root=ROOT, observe_default_worker=False):
                         ("language_registry_sha256", "HIA_LANGUAGE_REGISTRY.json")):
         if hashlib.sha256((hepta_root / "docs" / name).read_bytes()).hexdigest() != pair[field]:
             raise ValueError("selected source-pair document differs: " + name)
+    check_projection(runtime_root, expected_registry=(hepta_root / "docs/HIA_LANGUAGE_REGISTRY.json").read_bytes())
     observed = None
     if observe_default_worker:
         if any(key.startswith("HEPTA_HIA_") for key in os.environ):

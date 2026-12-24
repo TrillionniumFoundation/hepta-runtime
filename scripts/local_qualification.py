@@ -30,6 +30,8 @@ from qualification_path_fence import UnsafeCommandPath, check_command_search_pat
 RUST_VERSION = "1.95.0"
 NEXTEST_VERSION = "0.9.137"
 REQUIRED_QUALIFICATION_FILES = (
+    "tests/test_hia_native_read_launch_transport.py",
+    "src/mcp/runtime/hia_native_read_launch_transport.py",
     "scripts/check_hia_rewrite_coverage.py",
     "scripts/test_hia_rewrite_coverage.py",
     "scripts/test_runtime_ci_contract.py",
@@ -45,6 +47,7 @@ CHECKS = (
     ("local_receipt_regressions", (sys.executable, "-m", "unittest", "discover", "-s", "scripts", "-p", "test_local_qualification.py", "-v")),
     ("hia_rewrite_coverage_controls", (sys.executable, "-B", "-m", "unittest", "discover", "-s", "scripts", "-p", "test_hia_rewrite_coverage.py", "-v")),
     ("hia_rewrite_coverage", (sys.executable, "-B", "scripts/check_hia_rewrite_coverage.py")),
+    ("native_read_launch_transport", (sys.executable, "-I", "-S", "-B", "tests/test_hia_native_read_launch_transport.py", "-v")),
     ("format", ("cargo", "fmt", "--all", "--", "--check")),
     ("check_all_features", ("cargo", "check", "--locked", "--all-targets", "--all-features")),
     ("check_no_default_features", ("cargo", "check", "--locked", "--all-targets", "--no-default-features")),

@@ -340,18 +340,50 @@ fn keys(value: &Value, expected: &[&str]) -> bool {
 		m.len() == expected.len() && expected.iter().all(|key| m.contains_key(*key))
 	})
 }
+fn safe_configured_module_capabilities(value: &Value) -> bool {
+	use crate::mcp::hia_provider::SelfhostModuleProfile;
+	value.as_array().is_some_and(|profiles| {
+		profiles.iter().all(|profile| {
+			keys(
+				profile,
+				&[
+					"profile",
+					"available_in_current_source_pair",
+					"unavailable_reason",
+					"installed_identity_verified",
+					"target_probe_performed",
+				],
+			)
+		}) && serde_json::to_value(SelfhostModuleProfile::source_capabilities())
+			.is_ok_and(|expected| value == &expected)
+	})
+}
+
 fn safe_configured_hia_shape(hia: &Value) -> bool {
-	keys(
-		hia,
-		&[
-			"scope",
-			"host",
-			"registered_contract",
-			"worker_probe_performed",
-			"installed_identity_verified",
-			"selected_profiles",
-		],
-	) && hia["scope"] == "configured_profile_only"
+	use crate::mcp::hia_provider::SelfhostModuleProfile;
+	let terminal = hia.get("terminal_deployment");
+	let mut allowed = vec![
+		"scope",
+		"host",
+		"registered_contract",
+		"worker_probe_performed",
+		"installed_identity_verified",
+		"selected_profiles",
+		"module_profiles",
+	];
+	if terminal.is_some() {
+		allowed.push("terminal_deployment");
+	}
+	keys(hia, &allowed)
+		&& safe_configured_module_capabilities(&hia["module_profiles"])
+		&& serde_json::from_value::<Option<SelfhostModuleProfile>>(
+			hia["selected_profiles"]["selfhost_module"].clone(),
+		)
+		.is_ok()
+		&& terminal.is_none_or(|selection| {
+			hia["selected_profiles"]["worker_release"] == true
+				&& safe_configured_terminal_shape(selection)
+		}) && hia["scope"] == "configured_profile_only"
 		&& hia["worker_probe_performed"] == false
 		&& hia["installed_identity_verified"] == false
 		&& matches!(
@@ -363,6 +395,7 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 			"worker_release",
 			"native_helpers",
 			"selfhost_compiler",
+			"selfhost_module",
 			"selfhost_delivery",
 			"selfhost_execution",
 			"scalar_call_execution",
@@ -375,10 +408,88 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 	)
 }
 
+fn safe_configured_native_read_shape(value: &Value) -> bool {
+	use crate::mcp::hia_native_read_contract::ReadLimits;
+	let terminal = value.get("terminal_deployment");
+	let limits = ReadLimits::original();
+	let mut allowed = vec![
+		"scope",
+		"host",
+		"implementation",
+		"subject_schema",
+		"tools",
+		"artifact_resource_read",
+		"request_bytes",
+		"native_process_seconds",
+		"worker_probe_performed",
+		"installed_identity_verified",
+	];
+	if terminal.is_some() {
+		allowed.push("terminal_deployment");
+	}
+	keys(value, &allowed)
+		&& value["scope"] == "configured_profile_only"
+		&& value["host"]
+			.as_str()
+			.is_some_and(super::config::valid_name)
+		&& value["implementation"] == "native-hia-read"
+		&& value["subject_schema"] == "hepta.hia.worker-release-subject.v2"
+		&& value["tools"] == json!(["hia_read"])
+		&& value["artifact_resource_read"] == true
+		&& value["request_bytes"] == limits.request_bytes
+		&& value["native_process_seconds"] == limits.native_process_seconds
+		&& value["worker_probe_performed"] == false
+		&& value["installed_identity_verified"] == false
+		&& terminal.is_none_or(safe_configured_terminal_shape)
+}
+
+fn safe_configured_terminal_shape(value: &Value) -> bool {
+	use super::hia_release_terminal_profile::Profile;
+	let Ok(profile) = serde_json::from_value::<Profile>(value["profile"].clone()) else {
+		return false;
+	};
+	let scope = profile.manager_scope();
+	keys(
+		value,
+		&[
+			"scope",
+			"profile",
+			"manager_scope",
+			"required_platform",
+			"required_architecture",
+			"required_execution_mode",
+			"immutable_worker_release_required",
+			"original_release_ledger_required",
+			"same_boot_only",
+			"installed_gateway_required",
+			"job_observation_pool_compatible",
+			"lsm_execution_permission_required",
+			"target_prerequisites_observed",
+			"sealed_execution_qualified",
+			"whole_business_worker_qualified",
+		],
+	) && value["scope"] == "configured_terminal_requirements_only"
+		&& serde_json::to_value(scope).is_ok_and(|expected| value["manager_scope"] == expected)
+		&& value["required_platform"] == "linux"
+		&& value["required_architecture"] == "x86_64"
+		&& value["required_execution_mode"] == "operator"
+		&& value["immutable_worker_release_required"] == true
+		&& value["original_release_ledger_required"] == true
+		&& value["same_boot_only"] == true
+		&& value["installed_gateway_required"]
+			== (profile == Profile::SameBootSystemManagerInstalledGatewayV1)
+		&& value["job_observation_pool_compatible"] == scope.is_none()
+		&& value["lsm_execution_permission_required"] == true
+		&& value["target_prerequisites_observed"] == false
+		&& value["sealed_execution_qualified"] == false
+		&& value["whole_business_worker_qualified"] == false
+}
+
 // Retention compares the full result with the production projection before shape checks.
 // A configured profile never proves a worker probe, deployment, or installed identity.
 pub(super) fn safe_effective_config_summary(parsed: &Value, expected: &Value) -> bool {
 	let hia = parsed.get("hia_worker");
+	let native_read = parsed.get("hia_native_read");
 	let mut summary_keys = vec![
 		"schema",
 		"scope",
@@ -393,8 +504,13 @@ pub(super) fn safe_effective_config_summary(parsed: &Value, expected: &Value) ->
 	if hia.is_some() {
 		summary_keys.push("hia_worker");
 	}
+	if native_read.is_some() {
+		summary_keys.push("hia_native_read");
+	}
 	if parsed != expected
+		|| (hia.is_some() && native_read.is_some())
 		|| !hia.is_none_or(safe_configured_hia_shape)
+		|| !native_read.is_none_or(safe_configured_native_read_shape)
 		|| !keys(parsed, &summary_keys)
 		|| !keys(
 			&parsed["controller"],
@@ -689,7 +805,7 @@ fn private_directory(directory: &File) -> Result<()> {
 	Ok(())
 }
 
-#[cfg(unix)]
+#[cfg(all(unix, not(target_os = "android")))]
 fn open_root(root: &Path) -> Result<File> {
 	use std::os::fd::FromRawFd;
 	let raw = root
@@ -713,6 +829,74 @@ fn open_root(root: &Path) -> Result<File> {
 		base = open_at(&base, component, libc::O_RDONLY | libc::O_DIRECTORY, 0)?;
 	}
 	Ok(base)
+}
+
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+fn android_open_root(root: &Path) -> Result<File> {
+	use std::os::fd::FromRawFd;
+	let raw = root
+		.to_str()
+		.ok_or_else(|| anyhow!("request audit root is not UTF-8"))?;
+	if !root.is_absolute() || raw.split('/').any(|part| part == "." || part == "..") {
+		bail!("invalid request audit root");
+	}
+	let mut components = raw.split('/').filter(|part| !part.is_empty()).peekable();
+	// Ancestors need search permission; the final directory still needs read access.
+	let flags = if components.peek().is_some() {
+		libc::O_PATH
+	} else {
+		libc::O_RDONLY
+	};
+	let slash = std::ffi::CString::new("/")?;
+	let descriptor = unsafe {
+		libc::open(
+			slash.as_ptr(),
+			flags | libc::O_DIRECTORY | libc::O_NOFOLLOW | libc::O_CLOEXEC,
+		)
+	};
+	if descriptor < 0 {
+		return Err(std::io::Error::last_os_error().into());
+	}
+	let mut base = unsafe { File::from_raw_fd(descriptor) };
+	while let Some(component) = components.next() {
+		let flags = if components.peek().is_some() {
+			libc::O_PATH
+		} else {
+			libc::O_RDONLY
+		};
+		base = open_at(&base, component, flags | libc::O_DIRECTORY, 0)?;
+	}
+	Ok(base)
+}
+
+#[cfg(target_os = "android")]
+fn open_root(root: &Path) -> Result<File> {
+	android_open_root(root)
+}
+
+#[cfg(any(target_os = "android", all(test, target_os = "linux")))]
+fn rename_without_replacement(
+	directory: &File,
+	pending_name: &std::ffi::CStr,
+	final_name: &std::ffi::CStr,
+) -> std::io::Result<()> {
+	use std::os::fd::AsRawFd;
+	let result = unsafe {
+		libc::syscall(
+			libc::SYS_renameat2,
+			directory.as_raw_fd(),
+			pending_name.as_ptr(),
+			directory.as_raw_fd(),
+			final_name.as_ptr(),
+			libc::RENAME_NOREPLACE,
+		)
+	};
+	if result == 0 {
+		Ok(())
+	} else {
+		// Preserve refusal on ENOSYS/EACCES; no link, overwrite, or copy fallback.
+		Err(std::io::Error::last_os_error())
+	}
 }
 
 #[cfg(unix)]
@@ -919,20 +1103,25 @@ fn publish_anchor(root: &File, anchor: &ArchiveAnchor) -> Result<()> {
 		file.sync_all()?;
 		let source = name(&temporary)?;
 		let target = name(ARCHIVE_ANCHOR)?;
-		if unsafe {
-			libc::linkat(
-				root.as_raw_fd(),
-				source.as_ptr(),
-				root.as_raw_fd(),
-				target.as_ptr(),
-				0,
-			)
-		} < 0
+		#[cfg(target_os = "android")]
+		rename_without_replacement(root, &source, &target)?;
+		#[cfg(not(target_os = "android"))]
 		{
-			return Err(std::io::Error::last_os_error().into());
-		}
-		if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
-			return Err(std::io::Error::last_os_error().into());
+			if unsafe {
+				libc::linkat(
+					root.as_raw_fd(),
+					source.as_ptr(),
+					root.as_raw_fd(),
+					target.as_ptr(),
+					0,
+				)
+			} < 0
+			{
+				return Err(std::io::Error::last_os_error().into());
+			}
+			if unsafe { libc::unlinkat(root.as_raw_fd(), source.as_ptr(), 0) } < 0 {
+				return Err(std::io::Error::last_os_error().into());
+			}
 		}
 		root.sync_all()?;
 		Ok(())
@@ -1351,20 +1540,25 @@ fn save_inner(directory: &File, record: &Record, replacing: bool) -> Result<()> 
 				return Err(std::io::Error::last_os_error().into());
 			}
 		} else {
-			if unsafe {
-				libc::linkat(
-					directory.as_raw_fd(),
-					temp.as_ptr(),
-					directory.as_raw_fd(),
-					target.as_ptr(),
-					0,
-				)
-			} < 0
+			#[cfg(target_os = "android")]
+			rename_without_replacement(directory, &temp, &target)?;
+			#[cfg(not(target_os = "android"))]
 			{
-				return Err(std::io::Error::last_os_error().into());
-			}
-			if unsafe { libc::unlinkat(directory.as_raw_fd(), temp.as_ptr(), 0) } < 0 {
-				return Err(std::io::Error::last_os_error().into());
+				if unsafe {
+					libc::linkat(
+						directory.as_raw_fd(),
+						temp.as_ptr(),
+						directory.as_raw_fd(),
+						target.as_ptr(),
+						0,
+					)
+				} < 0
+				{
+					return Err(std::io::Error::last_os_error().into());
+				}
+				if unsafe { libc::unlinkat(directory.as_raw_fd(), temp.as_ptr(), 0) } < 0 {
+					return Err(std::io::Error::last_os_error().into());
+				}
 			}
 		}
 		publication.record(None);

@@ -51,6 +51,7 @@ fn record(id: &str) -> JobRecord {
 	JobRecord {
 		execution_mode: ExecutionMode::Operator,
 		system_jobctl: false,
+		manager_scope: None,
 		id: id.into(),
 		host: "rog".into(),
 		ssh_target: "rog".into(),
@@ -66,6 +67,8 @@ fn record(id: &str) -> JobRecord {
 		request_digest: Some("test-digest".into()),
 		launch_state: "pending".into(),
 		launch_error: None,
+		hia_worker_execution_protocol: None,
+		hia_native_read_execution_protocol: None,
 	}
 }
 
@@ -986,4 +989,73 @@ fn remote_cancel_denies_unknown_launch_and_missing_supervisor_identity_without_r
 		String::from_utf8_lossy(&unowned.stderr).contains("frozen supervisor binding unavailable")
 	);
 	assert!(!job.join("cancel-request.json").exists());
+}
+
+#[test]
+fn connected_job_record_is_explicit_closed_and_refuses_old_retirement_before_remote_work() {
+	let mut old = record("connected-retirement-control");
+	old.launch_state = "launch_unknown".into();
+	old.request_digest = Some("a".repeat(64));
+	let authorization = ProcessRetireUnobservedParams {
+		host: old.host.clone(),
+		job_id: old.id.clone(),
+		expected_request_digest: "a".repeat(64),
+		acknowledge_historical_unknown: true,
+	};
+	validate_retirement_authorization(&old, &authorization).unwrap();
+	let before = serde_json::to_vec(&old).unwrap();
+	assert!(!std::str::from_utf8(&before)
+		.unwrap()
+		.contains("hia_worker_execution_protocol"));
+	old.hia_worker_execution_protocol =
+		crate::mcp::runtime::hia_release_selection::connected::first_admission(None).unwrap();
+	let raw = serde_json::to_vec(&old).unwrap();
+	let restored: JobRecord = serde_json::from_slice(&raw).unwrap();
+	assert_eq!(
+		restored.hia_worker_execution_protocol,
+		old.hia_worker_execution_protocol
+	);
+	assert!(validate_retirement_authorization(&restored, &authorization).is_err());
+	validate_retirement_compiled_sources(&retirement_compiled_sources()).unwrap();
+	let mut explicit_null = serde_json::to_value(&old).unwrap();
+	explicit_null["hia_worker_execution_protocol"] = serde_json::Value::Null;
+	assert!(serde_json::from_value::<JobRecord>(explicit_null).is_err());
+}
+
+#[test]
+fn native_connected_job_record_is_explicit_and_refuses_original_retirement() {
+	let mut old = record("native-connected-retirement-control");
+	old.launch_state = "launch_unknown".into();
+	old.request_digest = Some("a".repeat(64));
+	let authorization = ProcessRetireUnobservedParams {
+		host: old.host.clone(),
+		job_id: old.id.clone(),
+		expected_request_digest: "a".repeat(64),
+		acknowledge_historical_unknown: true,
+	};
+	validate_retirement_authorization(&old, &authorization).unwrap();
+	let unselected = serde_json::to_value(&old).unwrap();
+	assert!(unselected
+		.get("hia_native_read_execution_protocol")
+		.is_none());
+	assert!(unselected.get("hia_worker_execution_protocol").is_none());
+	old.hia_native_read_execution_protocol =
+		crate::mcp::runtime::hia_native_read_sources::connected::first_admission(None).unwrap();
+	let raw = serde_json::to_vec(&old).unwrap();
+	let restored: JobRecord = serde_json::from_slice(&raw).unwrap();
+	assert_eq!(
+		restored.hia_native_read_execution_protocol,
+		old.hia_native_read_execution_protocol
+	);
+	assert!(restored.hia_worker_execution_protocol.is_none());
+	assert!(validate_retirement_authorization(&restored, &authorization).is_err());
+	let mut explicit_null = serde_json::to_value(&old).unwrap();
+	explicit_null["hia_native_read_execution_protocol"] = serde_json::Value::Null;
+	assert!(serde_json::from_value::<JobRecord>(explicit_null).is_err());
+	let mut changed = serde_json::to_value(&old).unwrap();
+	changed
+		.as_object_mut()
+		.unwrap()
+		.remove("hia_native_read_execution_protocol");
+	assert_eq!(changed, unselected);
 }

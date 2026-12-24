@@ -17,6 +17,7 @@ pub(crate) fn fixture_capture(
 		sha256: "7".repeat(64),
 	};
 	let data = HelperConfig {
+		evidence_domain: None,
 		schema: CONFIG_SCHEMA.into(),
 		subject: PinnedFile {
 			path: p.worker_release_manifest.clone().unwrap(),
@@ -78,6 +79,8 @@ pub(crate) fn owner() -> FrozenOwner {
 	};
 	let value = FrozenOwner {
 		terminal: None,
+		manager_scope: None,
+		execution_protocol: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: prepared.params.idempotency_key.clone().unwrap(),
 		job_id: "original-job".into(),
@@ -95,6 +98,7 @@ pub(crate) fn owner() -> FrozenOwner {
 fn success(owner: &FrozenOwner, r: &HelperRequest) -> HelperResult {
 	let c = owner.ledger.configuration().unwrap();
 	HelperResult {
+		evidence_domain: None,
 		schema: RESULT_SCHEMA.into(),
 		operation: "bind_first_owner".into(),
 		status: "BOUND".into(),

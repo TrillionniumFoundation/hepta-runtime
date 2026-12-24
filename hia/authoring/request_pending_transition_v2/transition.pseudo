@@ -1,0 +1,240 @@
+# Unqualified v2 candidate. No deployed profile or v1 image is changed.
+# Three-buffer borrowed ABI; complete strings are canonical variable payloads.
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<176:
+        return SHORT
+    if length(s)<32 or load(s,8)!=2:
+        return INVALID
+    magic=load(s,0)
+    if magic==KEY_REQUEST:
+        return validate_key(s,o)
+    if magic==COUNT_REQUEST:
+        if length(s)!=32:
+            return INVALID
+        return changed_count(s,o)
+    if magic!=TRANSITION_REQUEST:
+        return INVALID
+    if valid_envelope(s)==0:
+        return INVALID
+    error=id_error(s,64)
+    if error!=0:
+        return reply(o,error,0,0)
+    at=0
+    start=load(s,64)
+    while at<32:
+        value=digit(byte(s,start+at*2))*16+digit(byte(s,start+at*2+1))
+        if value!=byte(s,32+at):
+            return reply(o,1,0,0)
+        at=at+1
+    present=load(s,16)
+    if present!=0:
+        same=same_record(s)
+        if same!=0 and equal(s,152,320,80)!=0:
+            return reply(o,0,0,0)
+        if same_string(s,80,248)==0 or same_string(s,96,264)==0 or equal(s,120,288,16)==0:
+            return reply(o,2,0,0)
+        old_state=load(s,280)
+        new_state=load(s,112)
+        if old_state!=0 and new_state==0:
+            return reply(o,0,1,0)
+        if old_state!=0 and same==0:
+            return reply(o,3,0,0)
+        error=id_error(s,248)
+        if error!=0:
+            return reply(o,error,0,0)
+        if valid_tool(s,264)==0:
+            return reply(o,7,0,0)
+    error=id_error(s,80)
+    if error!=0:
+        return reply(o,error,0,0)
+    if valid_tool(s,96)==0:
+        return reply(o,7,0,0)
+    if present==0:
+        reply(o,0,2,0)
+    else:
+        reply(o,0,3,0)
+        put(o,24+load(s,280)*8,MAXIMUM)
+    at=24+load(s,112)*8
+    put(o,at,get(o,at)+1)
+    put(o,48,1-present)
+    at=0
+    start=load(s,80)
+    while at<32:
+        store(o,64+at,digit(byte(s,start+at*2))*16+digit(byte(s,start+at*2+1)))
+        at=at+1
+    put(o,96,load(s,104))
+    copy_range(o,s,104,load(s,96),load(s,104))
+    mask=8|(1<<load(s,112))
+    if present!=0:
+        mask=mask|(1<<load(s,280))
+    put(o,168,mask)
+    return 176
+
+def validate_key(s:readbuf,o:mutbuf) -> u32:
+    if length(s)!=128 or load(s,24)!=0:
+        return INVALID
+    if load(s,16)!=64:
+        at=64
+        while at<128:
+            if byte(s,at)!=0:
+                return INVALID
+            at=at+1
+        return reply(o,5,0,0)
+    at=64
+    while at<128:
+        value=byte(s,at)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return reply(o,6,0,0)
+        at=at+1
+    at=0
+    while at<32:
+        value=digit(byte(s,64+at*2))*16+digit(byte(s,65+at*2))
+        if value!=byte(s,32+at):
+            return reply(o,1,0,0)
+        at=at+1
+    return reply(o,0,5,0)
+
+def valid_envelope(s:readbuf) -> u64:
+    if length(s)<400 or load(s,16)>1 or load(s,24)!=length(s):
+        return 0
+    records=1+load(s,16)
+    record=0
+    cursor=400
+    while record<records:
+        base=64+record*168
+        if load(s,base+48)>2 or load(s,base+72)>1:
+            return 0
+        if load(s,base+72)==0 and load(s,base+80)!=0:
+            return 0
+        if load(s,base+104)>4294967295 or load(s,base+112)>4294967295:
+            return 0
+        field=0
+        while field<3:
+            at=base+field*16
+            size=load(s,at+8)
+            if load(s,at)!=cursor or size>length(s)-cursor:
+                return 0
+            if valid_utf8(s,cursor,size)==0:
+                return 0
+            cursor=cursor+size
+            field=field+1
+        record=record+1
+    if records==1:
+        at=232
+        while at<400:
+            if byte(s,at)!=0:
+                return 0
+            at=at+1
+    if cursor!=length(s):
+        return 0
+    return 1
+
+def valid_utf8(s:readbuf,start:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        first=byte(s,start+at)
+        if first<128:
+            at=at+1
+        elif first>=194 and first<=223:
+            if size-at<2 or continuation(byte(s,start+at+1))==0:
+                return 0
+            at=at+2
+        elif first>=224 and first<=239:
+            if size-at<3:
+                return 0
+            second=byte(s,start+at+1)
+            if continuation(second)==0 or continuation(byte(s,start+at+2))==0:
+                return 0
+            if first==224 and second<160:
+                return 0
+            if first==237 and second>=160:
+                return 0
+            at=at+3
+        elif first>=240 and first<=244:
+            if size-at<4:
+                return 0
+            second=byte(s,start+at+1)
+            if continuation(second)==0 or continuation(byte(s,start+at+2))==0 or continuation(byte(s,start+at+3))==0:
+                return 0
+            if first==240 and second<144:
+                return 0
+            if first==244 and second>=144:
+                return 0
+            at=at+4
+        else:
+            return 0
+    return 1
+
+def continuation(value:u64) -> u64:
+    if value>=128 and value<=191:
+        return 1
+    return 0
+
+def digit(value:u64) -> u64:
+    if value>=48 and value<=57:
+        return value-48
+    return value-97+10
+
+def id_error(s:readbuf,descriptor:u64) -> u64:
+    if load(s,descriptor+8)!=64:
+        return 5
+    at=0
+    start=load(s,descriptor)
+    while at<64:
+        value=byte(s,start+at)
+        if (value<48 or value>57) and (value<97 or value>102):
+            return 6
+        at=at+1
+    return 0
+
+def valid_tool(s:readbuf,descriptor:u64) -> u64:
+    size=load(s,descriptor+8)
+    if size==0 or size>64:
+        return 0
+    at=0
+    start=load(s,descriptor)
+    while at<size:
+        value=byte(s,start+at)
+        if value!=95 and (value<97 or value>122):
+            return 0
+        at=at+1
+    return 1
+
+def same_record(s:readbuf) -> u64:
+    if same_string(s,64,232)==0 or same_string(s,80,248)==0 or same_string(s,96,264)==0:
+        return 0
+    return equal(s,112,280,40)
+
+def same_string(s:readbuf,left:u64,right:u64) -> u64:
+    size=load(s,left+8)
+    if size!=load(s,right+8):
+        return 0
+    return equal(s,load(s,left),load(s,right),size)
+
+def equal(s:readbuf,left:u64,right:u64,size:u64) -> u64:
+    at=0
+    while at<size:
+        if byte(s,left+at)!=byte(s,right+at):
+            return 0
+        at=at+1
+    return 1
+
+def changed_count(s:readbuf,o:mutbuf) -> u32:
+    prior=load(s,16)
+    change=load(s,24)
+    if change<SIGN:
+        if prior>MAXIMUM-change:
+            return reply(o,4,0,0)
+        return reply(o,0,4,prior+change)
+    amount=0-change
+    if prior<amount:
+        return reply(o,4,0,0)
+    return reply(o,0,4,prior-amount)
+
+def reply(o:mutbuf,status:u64,action:u64,value:u64) -> u32:
+    fill_range(o,0,176,0)
+    put(o,0,RESPONSE)
+    put(o,8,status)
+    put(o,16,action)
+    put(o,56,value)
+    return 176

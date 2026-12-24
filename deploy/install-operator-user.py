@@ -5,7 +5,6 @@ Never alters Desktop Commander, sudoers, existing runtime units or SSH credentia
 Refuses to overwrite an existing installation; preserve it for explicit upgrades.
 """
 import argparse
-import atexit
 import fcntl
 import hashlib
 import json
@@ -19,15 +18,15 @@ import socket
 import subprocess
 import sys
 import time
-import tempfile
+import types
 
-sys.dont_write_bytecode = True
-_SOURCE_CACHE = tempfile.TemporaryDirectory(prefix='hepta-operator-source-import-')
-atexit.register(_SOURCE_CACHE.cleanup)
-sys.pycache_prefix = _SOURCE_CACHE.name
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / 'deploy'))
-from release_package import add_selection_arguments, select_for_installer, recheck_selection
+# Consume the selected source bytes, never an adjacent or cached .pyc module.
+_release_package = types.ModuleType("_operator_release_package")
+_release_package.__file__ = str(ROOT / "deploy/release_package.py")
+exec(compile((ROOT / "deploy/release_package.py").read_bytes(),
+             _release_package.__file__, "exec", dont_inherit=True),
+     _release_package.__dict__)
 SERVICE = 'hepta-runtime-operator.service'
 
 # Read-only remote intake. The runtime still owns all directory creation and
@@ -118,12 +117,17 @@ def digest(path):
 def atomic_write(path, content, mode=0o600):
     path = pathlib.Path(path)
     tmp = path.with_name(path.name + '.new-' + secrets.token_hex(6))
-    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL, mode)
-    with os.fdopen(fd, 'w') as f:
-        f.write(content)
-        f.flush()
-        os.fsync(f.fileno())
-    os.replace(tmp, path)
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, mode)
+    try:
+        with os.fdopen(fd, 'w') as f:
+            f.write(content)
+            f.flush()
+            os.fsync(f.fileno())
+        # A first installation never replaces a named object, including a
+        # dangling link or one created after the initial lock-protected check.
+        os.link(tmp, path, follow_symlinks=False)
+    finally:
+        tmp.unlink()
 
 
 def unit_quote(value):
@@ -138,11 +142,12 @@ def main():
     ap.add_argument('--remote-state-namespace', help='Optional stable suffix for a dedicated remote state directory; existing permissions are never repaired')
     ap.add_argument('--check-only', action='store_true')
     ap.add_argument('--out', required=True, help='Non-secret installation/inspection report')
-    add_selection_arguments(ap)
+    _release_package.add_selection_arguments(ap)
     a = ap.parse_args()
     if a.remote_state_namespace is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]{0,63}', a.remote_state_namespace):
         ap.error('remote state namespace must be one simple component of 1..64 characters')
-    release_selection = select_for_installer(a, ROOT)
+    release_selection = _release_package.select_for_installer(a, ROOT)
+    Client = _release_package.load_http_client(ROOT, release_selection)
     if not a.check_only and os.geteuid() == 0:
         raise RuntimeError("install this controller as the normal desktop login, not root")
     os.environ.setdefault('XDG_RUNTIME_DIR', f'/run/user/{os.getuid()}')
@@ -194,6 +199,8 @@ def main():
     else:
         revision = release_selection['source_commit']
     sha = digest(binary)
+    if release_selection is not None and sha != release_selection['binary_sha256']:
+        raise RuntimeError('selected package runtime binary changed')
     home = pathlib.Path.home()
     conf = home / '.config/hepta-runtime-operator'
     state = home / '.local/state/hepta-runtime-operator'
@@ -204,7 +211,7 @@ def main():
         folder.mkdir(parents=True, exist_ok=True, mode=0o700)
     with (conf / 'install.lock').open('a') as lock:
         fcntl.flock(lock.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        if unit.exists() or (conf / 'runtime.json').exists() or (conf / 'token').exists():
+        if any(os.path.lexists(path) for path in (unit, conf / 'runtime.json', conf / 'token')):
             raise RuntimeError('operator installation already exists; nothing overwritten; use a reviewed explicit upgrade')
         with socket.socket() as sock:
             sock.bind(('127.0.0.1', a.port))
@@ -218,7 +225,7 @@ def main():
             installed.chmod(0o755)
         if digest(installed) != sha:
             raise RuntimeError('installed binary verification failed')
-        recheck_selection(release_selection)
+        _release_package.recheck_selection(release_selection)
         token = secrets.token_hex(32)
         atomic_write(conf / 'token', token + '\n', 0o600)
         cfg = {'state_dir': str(state), 'controller_workspace_roots': ['/'], 'hosts': hosts}
@@ -232,8 +239,6 @@ def main():
             run(['systemd-analyze', '--user', 'verify', str(unit)])
             run(['systemctl', '--user', 'daemon-reload'])
             run(['systemctl', '--user', 'enable', '--now', SERVICE])
-            sys.path.insert(0, str(ROOT / 'tests'))
-            from runtime_http_acceptance import Client
             client = None
             for _ in range(60):
                 try:
@@ -255,7 +260,7 @@ def main():
                 value = client.call('process_read', {'host': name, 'job_id': j})['stdout']['text'].strip()
                 assert value == str(meta[name]['uid']), (name, value)
             run(['systemctl', '--user', 'is-active', SERVICE])
-            recheck_selection(release_selection)
+            _release_package.recheck_selection(release_selection)
             report.update({'installed': True, 'source_revision': revision, 'binary_sha256': sha,
                            'binary': str(installed), 'service': SERVICE, 'endpoint': url,
                            'token_file': str(conf / 'token'), 'config_file': str(conf / 'runtime.json'),

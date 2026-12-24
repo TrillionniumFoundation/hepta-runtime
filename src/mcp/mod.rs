@@ -22,6 +22,9 @@ use std::sync::OnceLock;
 
 pub mod fs;
 mod hia_contract;
+pub mod hia_native_read_contract;
+mod hia_native_read_provider;
+pub(crate) mod hia_native_read_request;
 pub mod hia_provider;
 mod hia_worker_release;
 pub mod rea;
