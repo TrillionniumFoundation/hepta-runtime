@@ -1,0 +1,100 @@
+// Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+use anyhow::{Result,Context,bail};
+use std::{fs::{File,Metadata},path::Path,os::unix::fs::MetadataExt,os::fd::{AsRawFd,FromRawFd},time::{Duration,Instant},io::{Read,Write}};
+#[path="names.rs"]
+mod names;
+use names::Names;
+const MAX_INVENTORY_RETAINED_BYTES:usize=32*1024*1024;
+const MIN_INVENTORY_NAME_ENTRY_BYTES:usize=2;
+#[derive(Clone,Copy)]
+__LIMITS__
+__LIMITS_DEFAULT__
+__BUDGET__
+#[derive(Debug)]
+struct SourceTimeBudgetExceeded;
+__BUDGET_DISPLAY__
+impl std::error::Error for SourceTimeBudgetExceeded {}
+__BUDGET_IMPL__
+__OPEN_AT__
+__VISIT__
+__ENTRIES__
+__MATCH__
+type DirectoryIdentity=(u64,u64,u32,u32);
+type Stamp=(u64,u64,u32,u32,u64,u64,i64,i64,i64,i64);
+use sha2::{Digest,Sha256};
+__STRUCT__
+__OPEN_ROOT__
+__IDENTITY__
+__DIRECTORIES__
+__NAMED_STAMP__
+__STAMP_DIGEST__
+fn error(e:anyhow::Error){
+ if let Some(v)=e.downcast_ref::<std::io::Error>(){println!("ERR\t5\t{}",v.raw_os_error().unwrap_or(-1));}
+ else if e.downcast_ref::<std::str::Utf8Error>().is_some(){println!("ERR\t1\t0");}
+ else{
+  let code=match e.to_string().as_str(){
+   "durable inventory membership changed; restart from the first page"=>2,
+   "durable inventory duplicate directory entry"=>3,
+   "durable inventory source row bound exceeded"=>4,
+   "durable inventory source time budget exceeded; no partial inventory returned"=>6,
+   _=>99
+  };println!("ERR\t{}\t0",code);
+ }
+}
+fn snapshot(base:&File,budget:&Budget)->Result<()>{
+ let names=entries(base,budget,MAX_INVENTORY_RETAINED_BYTES,|_|Ok(()))?;
+ let mut r=names.reader();let mut out=std::io::stdout().lock();out.write_all(b"OKSN")?;out.write_all(&(names.len() as u64).to_le_bytes())?;
+ for i in 0..names.len(){let n=r.get(i)?.as_bytes();out.write_all(&(n.len() as u64).to_le_bytes())?;out.write_all(n)?;}Ok(())
+}
+fn mutate(d:&Directories,root:&Path,label:&str,kind:u64,index:usize)->Result<()> {
+ let jobs=root.join("jobs");let a=jobs.join("a.json");let c=jobs.join("c.json");
+ match (label,kind,index) {
+  ("before-add",1,0)=>std::fs::write(jobs.join("new.json"),b"new")?,
+  ("before-delete",1,0)=>std::fs::remove_file(&a)?,
+  ("before-replace",1,0)=>{std::fs::rename(&a,jobs.join("backup"))?;std::fs::write(&a,b"private-A")?;},
+  ("before-mode",1,0)=>{use std::os::unix::fs::PermissionsExt;std::fs::set_permissions(&a,std::fs::Permissions::from_mode(0o644))?;},
+  ("before-symlink",1,0)=>{std::fs::rename(&a,jobs.join("backup"))?;std::os::unix::fs::symlink("backup",&a)?;},
+  ("before-hardlink",1,0)=>std::fs::hard_link(&a,jobs.join("backup"))?,
+  ("later-mutation",2,0)=>std::fs::write(&c,b"mutated-C")?,
+  ("after-membership-add",2,2)=>std::fs::write(jobs.join("new.json"),b"new")?,
+  ("after-membership-remove",2,2)=>std::fs::remove_file(&a)?,
+  ("late-same-name",2,2)=>{std::fs::rename(&a,jobs.join("backup"))?;std::fs::write(&a,b"private-A")?;},
+  ("final-ancestor-replace",2,2)=>{let parent=root.parent().unwrap();let old=parent.with_file_name("old-parent");std::fs::rename(parent,&old)?;std::fs::create_dir(parent)?;std::fs::create_dir(root)?;std::fs::create_dir(root.join("jobs"))?;},
+  ("final-jobs-replace",2,2)=>{std::fs::rename(&jobs,root.join("old-jobs"))?;std::fs::create_dir(&jobs)?;},
+  ("named-missing",2,0)=>std::fs::remove_file(&c)?,
+  _=>{}
+ }
+ let _=d;
+ Ok(())
+}
+fn final_original(d:&Directories,root:&Path,budget:&Budget,names:&Names,proofs:&[[u8;32]],label:&str)->Result<()> {
+ mutate(d,root,label,1,0)?;
+ if let Err(e)=entries_match(&d.jobs,budget,names){println!("R 2 0 0");return Ok(())}
+ if proofs.len()!=names.len(){println!("R 3 0 0");return Ok(())}
+ let mut name_reader=names.reader();
+ for (index,record) in proofs.iter().enumerate() {
+  let name=name_reader.get(index)?;budget.check()?;
+  match named_stamp(&d.jobs,name) {
+   Err(e)=>{let err=e.downcast_ref::<std::io::Error>().and_then(|v|v.raw_os_error()).unwrap_or(0);println!("R 4 {err} {index}");return Ok(())}
+   Ok(v) if stamp_digest(v)!=*record=>{println!("R 5 0 {index}");return Ok(())}
+   Ok(_)=>{}
+  }
+  mutate(d,root,label,2,index)?;
+ }
+ if let Err(_e)=entries_match(&d.jobs,budget,names){println!("R 6 0 {}",names.len());return Ok(())}
+ if let Err(e)=d.finish(root){let err=e.downcast_ref::<std::io::Error>().and_then(|v|v.raw_os_error()).unwrap_or(0);println!("R 7 {err} {}",names.len());return Ok(())}
+ println!("R 0 0 {}",names.len());Ok(())
+}
+pub fn run()->Result<()> {
+ let args:Vec<String>=std::env::args().collect();
+ let root=unsafe{File::from_raw_fd(args[1].parse()?)};let jobs=unsafe{File::from_raw_fd(args[2].parse()?)};
+ let root_identity=directory_identity(&root.metadata()?);let jobs_identity=directory_identity(&jobs.metadata()?);
+ let d=Directories{root,jobs,root_identity,jobs_identity};let path=Path::new(&args[3]);let label=&args[4];
+ let budget=Budget{started:Instant::now(),limits:InventoryLimits::default()};let mut raw=Vec::new();std::io::stdin().read_to_end(&mut raw)?;
+ assert!(raw.len()>=16);let count=u64::from_le_bytes(raw[..8].try_into()?) as usize;let pcount=u64::from_le_bytes(raw[8..16].try_into()?) as usize;assert!(count<=128 && pcount<=128);
+ let mut at=16;let mut ss=Vec::new();let mut all=Vec::new();
+ for _ in 0..count {let n=u64::from_le_bytes(raw[at..at+8].try_into()?) as usize;at+=8;ss.push(std::str::from_utf8(&raw[at..at+n])?.to_string());at+=n;all.push(raw[at..at+32].try_into()?);at+=32;}
+ assert_eq!(at,raw.len());assert!(pcount<=all.len());all.truncate(pcount);
+ let names=Names::from_sorted(ss,&budget,MAX_INVENTORY_RETAINED_BYTES,|_|Ok(()))?;
+ final_original(&d,path,&budget,&names,&all,label)
+}
