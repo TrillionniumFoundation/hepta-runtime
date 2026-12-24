@@ -59,7 +59,10 @@ class CurrentHelperDispatchControls(unittest.TestCase):
         self.cold = self.folder / "cold.json"
         self.cold.write_bytes(b"{}")
         self.service = self.folder / "service.elf"
-        self.service.write_bytes(b"\x7fELFunit-dispatch-service")
+        # Explicit unit-only sparse artifact, never executed as a service.
+        with self.service.open("wb") as stream:
+            stream.write(b"\x7fELFunit-dispatch-not-a-service")
+            stream.truncate(9128893)
         self.helper = self.folder / "helper.elf"
         self.helper.write_bytes(b"\x7fELFunit-dispatch-helper")
         self.owner = object.__new__(current.CurrentPublicCompiler)

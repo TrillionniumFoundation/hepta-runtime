@@ -41,6 +41,16 @@ def put(path, raw=b"test source\n"):
     return path
 
 
+def unit_extent_fixture(path, *, size=9128893):
+    # Nonexecutable sparse unit artifact, never a built or packed service image.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("wb") as stream:
+        stream.write(b"\x7fELFunit-only-not-a-service")
+        stream.truncate(size)
+    path.chmod(0o644)
+    return path
+
+
 class SelectionControls(unittest.TestCase):
     def arguments(self, *extra):
         parser = argparse.ArgumentParser()
@@ -120,6 +130,10 @@ class ServicePropagationControls(unittest.TestCase):
         for name in (service.SELF, service.BUILDER, service.PROFILE, PROFILE, EXTERNAL,
                      "native/public_hia_service_external_sources.json"):
             put(root / name, (name + "\n").encode())
+        process = (ROOT / service_build.SERVICE_PROCESS_SOURCE).read_bytes()
+        put(root / service_build.SERVICE_PROCESS_SOURCE, process)
+        put(root / "native/runtime_mcp_sources.json", json.dumps({"sources": {
+            service_build.SERVICE_PROCESS_SOURCE: pin(process)}}).encode())
         return root, folder
 
     def completed_construction(self, command, **kwargs):
@@ -155,7 +169,7 @@ class ServicePropagationControls(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root, folder = self.prepare(temporary)
             cold = put(root / "cold.json", b"{}")
-            binary = put(folder / "service.elf", b"\x7fELFtest service")
+            binary = unit_extent_fixture(folder / "unit-service-extent.fixture")
             helper = put(folder / "helper.elf", b"\x7fELFtest helper")
             report = {"status": "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS", "fresh_role_count": 24,
                 "fresh_compile_count": 64, "reused_native_images": 0, "runtime_hia_image_instances": 61,
@@ -178,7 +192,7 @@ class ServicePropagationControls(unittest.TestCase):
             cold = put(root / 'cold.json', b'{}')
             baseline = put(root / 'baseline.json', b'{}')
             generations = put(root / 'generations.json', b'{}')
-            binary = put(folder / 'service.elf', b'\x7fELFtest service')
+            binary = unit_extent_fixture(folder / 'unit-service-extent.fixture')
             helper = put(folder / 'helper.elf', b'\x7fELFtest helper')
             report = {'status': 'ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', 'fresh_role_count': 24,
                 'fresh_compile_count': 64, 'reused_native_images': 0, 'runtime_hia_image_instances': 61,
@@ -195,6 +209,64 @@ class ServicePropagationControls(unittest.TestCase):
                 g3_baseline=baseline, g3_generations=generations)
             self.assertEqual(result['service_g3_sources'],
                 {'g3_baseline': str(baseline), 'g3_generations': str(generations)})
+
+    def test_actual_original_process_copy_extent_is_parsed(self):
+        self.assertEqual(service_build.embedded_service_copy_extent(ROOT), 9128893)
+
+    def test_wrong_service_extent_refuses_before_helper_or_public_report(self):
+        for size in (13, 9128892, 9128894):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as temporary:
+                root, folder = self.prepare(temporary)
+                cold = put(root / "cold.json", b"{}")
+                binary = unit_extent_fixture(folder / "unit-wrong-size.fixture", size=size)
+                report = {"status": "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS", "fresh_role_count": 24,
+                    "fresh_compile_count": 64, "reused_native_images": 0,
+                    "runtime_hia_image_instances": 61, "executable": pin(binary.read_bytes())}
+                compiler = types.SimpleNamespace(build_fresh_service=mock.Mock(return_value=(binary, report)))
+                with mock.patch.object(service_build, "module_at", return_value=compiler), \
+                     mock.patch.object(service_build, "build_linux_helper") as helper:
+                    with self.assertRaisesRegex(ValueError, "length differs from original fixed-copy extent"):
+                        service_build.build_dependencies(root, object(), folder,
+                            service_hepta=root, service_cold=cold)
+                    compiler.build_fresh_service.assert_called_once()
+                    helper.assert_not_called()
+                self.assertFalse((folder / "service-helper-images.bin").exists())
+                self.assertFalse((folder / "PUBLIC_HIA_SERVICE_BUILD.json").exists())
+
+    def test_same_extent_wrong_hash_still_refuses_before_helper(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root, folder = self.prepare(temporary)
+            cold = put(root / "cold.json", b"{}")
+            binary = unit_extent_fixture(folder / "unit-same-size.fixture")
+            report = {"status": "ACTUAL_COMPLETE_SOURCE_NATIVE_PASS", "fresh_role_count": 24,
+                "fresh_compile_count": 64, "reused_native_images": 0,
+                "runtime_hia_image_instances": 61, "executable": pin(binary.read_bytes())}
+            with binary.open("r+b") as stream:
+                stream.seek(-1, 2)
+                stream.write(b"!")
+            compiler = types.SimpleNamespace(build_fresh_service=mock.Mock(return_value=(binary, report)))
+            with mock.patch.object(service_build, "module_at", return_value=compiler), \
+                 mock.patch.object(service_build, "build_linux_helper") as helper:
+                with self.assertRaisesRegex(ValueError, "fresh embedded HIA service image differs"):
+                    service_build.build_dependencies(root, object(), folder,
+                        service_hepta=root, service_cold=cold)
+                helper.assert_not_called()
+            self.assertFalse((folder / "service-helper-images.bin").exists())
+            self.assertFalse((folder / "PUBLIC_HIA_SERVICE_BUILD.json").exists())
+
+    def test_changed_process_extent_or_source_binding_cannot_follow_a_new_image(self):
+        for rehash in (False, True):
+            with self.subTest(rehash=rehash), tempfile.TemporaryDirectory() as temporary:
+                root, folder = self.prepare(temporary)
+                path = root / service_build.SERVICE_PROCESS_SOURCE
+                raw = path.read_bytes().replace(b".equ HIP_SERVICE_BYTES,9128893",
+                                                 b".equ HIP_SERVICE_BYTES,9128894")
+                path.write_bytes(raw)
+                if rehash:
+                    put(root / "native/runtime_mcp_sources.json", json.dumps({"sources": {
+                        service_build.SERVICE_PROCESS_SOURCE: pin(raw)}}).encode())
+                with self.assertRaisesRegex(ValueError, "fixed-copy extent differs" if rehash else "process source identity differs"):
+                    service_build.embedded_service_copy_extent(root)
 
     def test_partial_g3_inputs_refuse_before_constructing_a_compiler(self):
         with tempfile.TemporaryDirectory() as temporary:
