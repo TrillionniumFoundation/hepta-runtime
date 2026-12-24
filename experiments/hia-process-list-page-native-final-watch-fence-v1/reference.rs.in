@@ -1,0 +1,33 @@
+use anyhow::Result;
+use std::{fs::File,os::fd::FromRawFd,io::{BufRead,Write}};
+mod namespace_version;
+__WATCH__
+__SAME__
+fn as_words(v:Option<namespace_version::Version>)->(u64,u64,u64) {
+ match v { None=>(0,0,0),Some(namespace_version::Version::Watch(id,g))=>(1,id,g),Some(namespace_version::Version::Fingerprint(_))=>(2,0,0) }
+}
+fn typed(kind:u64,id:u64,g:u64)->Option<namespace_version::Version> {
+ match kind { 0=>None,1=>Some(namespace_version::Version::Watch(id,g)),2=>Some(namespace_version::Version::Fingerprint([0;32])),_=>panic!("invalid modeled typed watch") }
+}
+fn print_result(before:Option<namespace_version::Version>,after:Option<namespace_version::Version>,prior:u64) {
+ let status=if prior!=0 {prior} else if before.is_some() && !same_content_watch(before,after) {8} else {0};
+ let b=as_words(before);let a=as_words(after);
+ println!("R {} {} {} {} {} {} {}",status,b.0,b.1,b.2,a.0,a.1,a.2);std::io::stdout().flush().unwrap();
+}
+fn main()->Result<()> {
+ let args:Vec<_>=std::env::args().collect();
+ if args[1]=="typed" {
+  let p:Vec<u64>=args[2..].iter().map(|s|s.parse().unwrap()).collect();print_result(typed(p[1],p[2],p[3]),typed(p[4],p[5],p[6]),p[0]);return Ok(())
+ }
+ let directory=unsafe{File::from_raw_fd(args[1].parse()?)};
+ let fallback=args[2]=="fallback";
+ let before=if fallback {
+  let mut limits=libc::rlimit{rlim_cur:0,rlim_max:0};assert_eq!(unsafe{libc::getrlimit(libc::RLIMIT_NOFILE,&mut limits)},0);
+  let limited=libc::rlimit{rlim_cur:3,rlim_max:limits.rlim_max};assert_eq!(unsafe{libc::setrlimit(libc::RLIMIT_NOFILE,&limited)},0);
+  let v=content_watch(&directory);assert_eq!(unsafe{libc::setrlimit(libc::RLIMIT_NOFILE,&limits)},0);assert!(v.is_none());v
+ } else {let v=content_watch(&directory);assert!(matches!(v,Some(namespace_version::Version::Watch(_, _))));v};
+ let w=as_words(before);println!("W {} {} {}",w.0,w.1,w.2);std::io::stdout().flush()?;
+ let mut input=std::io::stdin().lock().lines();let command=input.next().transpose()?.unwrap_or_else(||"Q".into());
+ if command!="Q" {assert_eq!(command,"D");let after=content_watch(&directory);print_result(before,after,0);}
+ Ok(())
+}
