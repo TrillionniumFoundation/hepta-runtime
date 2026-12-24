@@ -8,9 +8,9 @@ process boundaries.
 
 The exact selected source, byte size and digest are recorded in the
 [current source-pair manifest](../config/hia-source-pair.json). At this revision
-the source pair selects Core `4ba019a06df249b8dbe0968d09d0ff1dc79c3291`
-and its 452,436-byte default catalog, SHA-256
-`a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394`.
+the source pair selects Core `1df0c41da797a47f6c62732482bec9052414620f`
+and its 560,412-byte default catalog, SHA-256
+`6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe`.
 It retains the closed five-format import list and the original explicit Typed
 producer requirement. The current `hia_describe` contract admits an optional
 ASCII `observation_key` of 1–192 characters and echoes it in the result. Use a

@@ -78,6 +78,39 @@ impl HostedScalarObjectProfile {
 	}
 }
 
+/// Finite multi-export object producer selected by the administrator only.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum HostedScalarModuleObjectProfile {
+	#[serde(rename = "hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1")]
+	MacosArm64ScalarModuleV1,
+	#[serde(rename = "hepta.hia.program.android-arm64-scalar-module-object-hosted.v1")]
+	AndroidArm64ScalarModuleV1,
+}
+
+impl HostedScalarModuleObjectProfile {
+	fn as_str(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarModuleV1 => "hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1",
+			Self::AndroidArm64ScalarModuleV1 => "hepta.hia.program.android-arm64-scalar-module-object-hosted.v1",
+		}
+	}
+	fn target_triple(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarModuleV1 => "arm64-apple-macos13",
+			Self::AndroidArm64ScalarModuleV1 => "aarch64-linux-android",
+		}
+	}
+	fn object_format(self) -> &'static str {
+		match self {
+			Self::MacosArm64ScalarModuleV1 => "MACHO64",
+			Self::AndroidArm64ScalarModuleV1 => "ELF64",
+		}
+	}
+}
+
+const HOSTED_SCALAR_MODULE_VALIDATION_PROFILE: &str =
+	"hepta.hia.arm64-scalar-module-supplied-object-semantics.v1";
+
 /// Versioned HIA component owners, selected only by the operator.
 /// The v3 raw-intake path is distinct from already hosted dict/Program snapshots.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -336,6 +369,9 @@ pub struct HiaWorkerProfile {
 	/// Hosted, object-only cross-target delivery. Absence preserves existing identities.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_profile: Option<HostedScalarObjectProfile>,
+	/// Explicit multi-export ARM object-only selector. Omission preserves all old owner bytes.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hosted_scalar_module_object_profile: Option<HostedScalarModuleObjectProfile>,
 	/// Optional HIA native lowering/container pair; omitted fields preserve legacy selection shape.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hosted_scalar_object_owner_profile: Option<HostedScalarObjectOwnerProfile>,
@@ -479,6 +515,12 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 				== Some(SELFHOST_SCALAR_LEAF_EXECUTION))
 	{
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
+	}
+	validate_hosted_scalar_module_selection(ContractView::current(), profile)?;
+	if profile.hosted_scalar_module_object_profile.is_some()
+		&& (config.hia_native_read.is_some() || config.hia_worker_terminal.is_some())
+	{
+		bail!("HIA scalar module objects require the ordinary hosted provider; selected native Worker transports do not carry this selector");
 	}
 	validate_module_selection(config, profile)?;
 	validate_scalar_call_execution_selection(config, profile)?;
@@ -772,6 +814,26 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 		&& !inside(&profile.working_directory, &host.allowed_cwd_prefixes)
 	{
 		bail!("HIA installation exceeds its host execution roots");
+	}
+	Ok(())
+}
+
+/// No other helper, release, proof, workspace or execution selector may share
+/// this profile. Also apply this check to the frozen owner before observation.
+fn validate_hosted_scalar_module_selection(contract: ContractView, profile: &HiaWorkerProfile) -> Result<()> {
+	if profile.hosted_scalar_module_object_profile.is_none() {
+		return Ok(());
+	}
+	if !contract.permits_hosted_scalar_module_profiles() {
+		bail!("HIA scalar module object selection is absent from the reviewed catalogue");
+	}
+	let selected = serde_json::to_value(profile)?;
+	if selected.as_object().context("HIA profile is not an object")?.keys().any(|key|
+		key.starts_with("worker_release_") || key.starts_with("native_helpers_")
+		|| key.starts_with("selfhost_") || key.starts_with("scalar_call_execution_")
+		|| key.starts_with("typed_scalar_workspace_") || key.starts_with("complete_pipeline_source_")
+		|| key.starts_with("hosted_scalar_object_")) {
+		bail!("HIA scalar module object selection excludes other producers, helpers, proofs, execution and release overrides");
 	}
 	Ok(())
 }
@@ -1252,6 +1314,40 @@ fn validate_complete_pipeline_request_scope(
 	Ok(())
 }
 
+#[derive(Debug)]
+struct HostedScalarModuleScopeError(&'static str);
+impl std::fmt::Display for HostedScalarModuleScopeError {
+	fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		formatter.write_str(self.0)
+	}
+}
+impl std::error::Error for HostedScalarModuleScopeError {}
+
+/// Reject unsupported caller-visible operations before admitting a new job.
+/// The Worker alone reads the referenced objective, compile-only workload and proof.
+fn validate_hosted_scalar_module_request_scope(tool: &str, arguments: &Value, profile: &HiaWorkerProfile) -> Result<()> {
+	if profile.hosted_scalar_module_object_profile.is_none() {
+		return Ok(());
+	}
+	match tool {
+		"hia_evaluate" | "hia_adopt" | "hia_rollback" | "hia_slot_status" =>
+			bail!(HostedScalarModuleScopeError("HIA scalar module objects grant no execution, activation or slot authority")),
+		"hia_context" if !arguments["baseline_program"].is_null() =>
+			bail!(HostedScalarModuleScopeError("HIA scalar module object context requires no baseline")),
+		"hia_inspect" if arguments["view"] == "lowering" =>
+			bail!(HostedScalarModuleScopeError("HIA scalar module objects do not admit direct-emitter lowering inspection")),
+		"hia_verify" if arguments["subject"] != json!({"kind":"core"})
+			|| arguments["claims"] != json!(["core_admission"]) || !arguments["base_program"].is_null() =>
+			bail!(HostedScalarModuleScopeError("HIA scalar module verification admits only Core without base or machine claims")),
+		"hia_emit" if arguments["output_kind"] != "object"
+			|| arguments["codegen"]["kind"] != "canonical"
+			|| arguments["verification_receipts"].as_array().is_none_or(|items| items.is_empty()) =>
+			bail!(HostedScalarModuleScopeError("HIA scalar module emission requires canonical object and verification receipts")),
+		_ => {}
+	}
+	Ok(())
+}
+
 pub(super) fn prepare_request(
 	config: &RuntimeConfig,
 	tool: &str,
@@ -1278,6 +1374,7 @@ pub(super) fn prepare_request(
 	{
 		bail!("HIA catalog changed; discover the current contract before creating a request");
 	}
+	validate_hosted_scalar_module_request_scope(tool, &arguments, &profile)?;
 	validate_typed_request_scope(tool, &arguments, &profile)?;
 	validate_complete_pipeline_request_scope(tool, &arguments, &profile)?;
 	if tool == "hia_artifact" {
@@ -1414,6 +1511,9 @@ fn process_params(
 			"--scalar-call-execution-profile".into(),
 			execution.as_str().into(),
 		]);
+	}
+	if let Some(module) = profile.hosted_scalar_module_object_profile {
+		args.extend(["--hosted-scalar-module-object-profile".into(), module.as_str().into()]);
 	}
 	if let Some(hosted) = profile.hosted_scalar_object_profile {
 		args.extend([
@@ -1581,6 +1681,7 @@ impl PreparedRequest {
 		contract.validate_input(tool, original)?;
 		contract.validate_input(tool, &self.worker.arguments)?;
 		validate_retained_native_profile_scope(contract, &self.profile)?;
+		validate_hosted_scalar_module_request_scope(tool, original, &self.profile)?;
 		if !contract.permits_scalar_call_profiles()
 			&& self.profile.scalar_call_execution_profile.is_some()
 		{
@@ -1665,6 +1766,7 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	validate_hosted_scalar_module_selection(contract, profile)?;
 	if profile.selfhost_module_profile.is_some() && !contract.permits_module_profiles() {
 		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");
 	}
@@ -1696,6 +1798,39 @@ fn validate_result_bindings(
 	)
 }
 
+/// A new result marker is valid only for the exact externally selected profile.
+fn validate_hosted_scalar_module_result(tool: &str, result: &Value, profile: &HiaWorkerProfile) -> Result<()> {
+	let marker = "hosted_scalar_module_object_profile";
+	let validation = "hosted_scalar_module_object_validation_profile";
+	match (profile.hosted_scalar_module_object_profile, tool) {
+		(Some(selected), "hia_emit" | "hia_verify") => {
+			if result[marker] != selected.as_str()
+				|| result["target_triple"] != selected.target_triple()
+				|| result["object_format"] != selected.object_format()
+				|| ["hosted_scalar_object_profile", "hosted_scalar_object_proof_profile",
+					"hosted_scalar_object_owner_profile", "selfhost_delivery_profile",
+					"typed_scalar_workspace_profile", "complete_pipeline_source_profile", "scalar_call_execution_profile"]
+					.iter().any(|name| result.get(*name).is_some()) {
+				bail!("HIA result differs from the administrator-selected scalar module object target and scope");
+			}
+			if tool == "hia_emit" {
+				if result[validation] != HOSTED_SCALAR_MODULE_VALIDATION_PROFILE
+					|| result["codegen_backend"] != "hia-direct"
+					|| ["linker_used","native_execution_observed","adopted","llvm_codegen_used","external_assembler_used"]
+						.iter().any(|field| result[*field] != false) {
+					bail!("HIA module object result lacks mandatory supplied-object validation or claims execution");
+				}
+			} else if result.get(validation).is_some() {
+				bail!("HIA module Core verification must not assert the supplied-object validation profile");
+			}
+		}
+		_ if result.get(marker).is_some() || result.get(validation).is_some() =>
+			bail!("HIA introduced an unselected scalar module object result marker"),
+		_ => {},
+	}
+	Ok(())
+}
+
 fn validate_result_bindings_with_contract(
 	contract: ContractView,
 	tool: &str,
@@ -1724,8 +1859,10 @@ fn validate_result_bindings_with_contract(
 	{
 		bail!("HIA Typed workspace delivery does not admit completed execution or activation");
 	}
+	validate_hosted_scalar_module_request_scope(tool, arguments, profile)?;
 	validate_complete_pipeline_request_scope(tool, arguments, profile)?;
 	let result = &response["result"];
+	validate_hosted_scalar_module_result(tool, result, profile)?;
 	if matches!(tool, "hia_evaluate" | "hia_adopt") {
 		match profile.scalar_call_execution_profile {
 			Some(selected)
@@ -1817,6 +1954,7 @@ fn validate_result_bindings_with_contract(
 				&& profile.hosted_scalar_object_owner_profile.is_none()
 				&& profile.typed_scalar_workspace_profile.is_none()
 				&& profile.complete_pipeline_source_profile.is_none()
+				&& profile.hosted_scalar_module_object_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -2008,6 +2146,7 @@ fn validate_result_bindings_with_contract(
 		} else if result.get("hosted_scalar_object_profile").is_some()
 			|| (profile.typed_scalar_workspace_profile.is_none()
 				&& profile.complete_pipeline_source_profile.is_none()
+				&& profile.hosted_scalar_module_object_profile.is_none()
 				&& ["target_triple", "object_format"]
 					.iter()
 					.any(|field| result.get(*field).is_some()))
@@ -2443,6 +2582,7 @@ fn admission_failure(
 	let response = json!({"contract_version":hia_contract::CONTRACT_VERSION,
 		"request_id":format!("hia_{digest}"),"status":"rejected",
 		"error":{"code":if catalog_changed { "HIA_CATALOG_CHANGED" }
+			else if error.downcast_ref::<HostedScalarModuleScopeError>().is_some() { "E_HIA_HOSTED_SCALAR_MODULE_PROFILE" }
 			else if error.downcast_ref::<TypedWorkspaceScopeError>().is_some() { "E_HIA_TYPED_WORKSPACE_PROFILE" }
 			else if error.downcast_ref::<CompletePipelineScopeError>().is_some() { "E_HIA_COMPLETE_PIPELINE_PROFILE" }
 			else { "HIA_ADMISSION_REFUSED" },

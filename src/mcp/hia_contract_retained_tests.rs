@@ -1106,7 +1106,7 @@ fn current_catalog_adds_only_the_reviewed_observation_to_retained_12d() {
 	assert_eq!(RETAINED_12D_BYTES.len(), 451805);
 	assert_eq!(sha256(RETAINED_12D_BYTES), RETAINED_12D_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_12D_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	let mut restored: Value = serde_json::from_slice(RETAINED_A052_BYTES).unwrap();
 	let original = previous["tools"]
 		.as_array()
 		.unwrap()
@@ -1195,4 +1195,29 @@ fn retained_12d_complete_owner_is_observation_only_and_keeps_all_bindings() {
 		}
 		assert!(changed.validate_retained().is_err(), "binding {variation}");
 	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hosted_scalar_module_retains_complete_a052_owner_as_observation_only() {
+	use crate::mcp::hia_provider::{prepare_request, retained_tests::fixture_with_catalog};
+	use crate::mcp::hia_worker_release::WorkerReleaseSubject;
+	use std::path::Path;
+	let (config,owner)=fixture_with_catalog(Path::new("/synthetic/controller"),
+		"original a052 bytes", RETAINED_A052_SHA256);
+	let view=owner.observe_retained("hia_artifact",&owner.transport_arguments,&config).unwrap();
+	assert_eq!(view.sha256(),RETAINED_A052_SHA256);
+	assert!(!view.is_current());
+	assert!(view.permits_module_profiles());
+	assert!(view.permits_scalar_call_profiles());
+	assert!(view.permits_typed_workspace_profiles());
+	assert!(view.permits_complete_pipeline_profiles());
+	assert!(!view.permits_hosted_scalar_module_profiles());
+	assert!(owner.validate().is_err());
+	assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+	assert!(prepare_request(&config,"hia_artifact",owner.transport_arguments.clone(),Path::new("/controller")).is_err());
+	assert!(WorkerReleaseSubject::parse(&owner.capture.subject_json,&owner.capture.subject_sha256).is_err());
+	let mut changed=owner.clone();
+	changed.prepared.profile.hosted_scalar_module_object_profile=Some(crate::mcp::hia_provider::HostedScalarModuleObjectProfile::MacosArm64ScalarModuleV1);
+	assert!(changed.validate_retained().is_err());
 }
