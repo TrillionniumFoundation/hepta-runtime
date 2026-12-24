@@ -51,7 +51,7 @@ class CapsuleSourceControls(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr.decode())
         row = json.loads(result.stdout)
         self.assertTrue(row['passed'] and row['source_after'])
-        self.assertEqual(row['complete_core_source_files'], 4802)
+        self.assertEqual(row['complete_core_source_files'], 4840)
         self.assertEqual(row['physical_files'], 27)
         self.assertEqual(row['native_target_entries'], 0)
         self.assertEqual(row['role_names'], list(build.ROLE_NAMES))

@@ -4,7 +4,7 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`8cae6ed78abe9363252892582f172be37dda6163`. This exact source contains the default 679,909-byte catalog
+`94929879cc198ea2be2e011944dfa471cdd30a37`. This exact source contains the default 679,909-byte catalog
 `f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
