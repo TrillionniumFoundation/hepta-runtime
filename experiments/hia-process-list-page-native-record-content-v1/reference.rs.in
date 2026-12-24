@@ -1,0 +1,35 @@
+// Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+use anyhow::{Result,Context,bail};
+use sha2::{Sha256,Digest};
+use std::{fs::{File,Metadata},os::{fd::{AsRawFd,FromRawFd},unix::fs::MetadataExt},path::Path,io::{Read,Write}};
+type Stamp=(u64,u64,u32,u32,u64,u64,i64,i64,i64,i64);
+__OPEN_AT__
+__OPEN_ROOT__
+__STAMP__
+__STAMP_DIGEST__
+fn stamp_bytes(s:Stamp)->Vec<u8>{
+ let mut b=Vec::new();
+ b.extend(s.0.to_le_bytes());b.extend(s.1.to_le_bytes());b.extend(s.2.to_le_bytes());b.extend(s.3.to_le_bytes());b.extend(s.4.to_le_bytes());b.extend(s.5.to_le_bytes());b.extend(s.6.to_le_bytes());b.extend(s.7.to_le_bytes());b.extend(s.8.to_le_bytes());b.extend(s.9.to_le_bytes());b
+}
+fn binary(status:u64,before:Stamp,after:Stamp,raw:&[u8])->Result<()>{
+ let mut o=std::io::stdout().lock();o.write_all(&status.to_le_bytes())?;o.write_all(&stamp_bytes(before))?;o.write_all(&stamp_bytes(after))?;
+ let sha:[u8;32]=Sha256::digest(raw).into();o.write_all(&sha)?;o.write_all(&stamp_digest(before))?;o.write_all(&(raw.len() as u64).to_le_bytes())?;o.write_all(raw)?;Ok(())
+}
+fn main()->Result<()>{
+ let args:Vec<String>=std::env::args().collect();
+ if args[1]=="root"{
+  match open_root(Path::new(&args[2])){
+   Ok(_)=>println!("OK"),Err(e)=>println!("ERR\t{}",e.downcast_ref::<std::io::Error>().and_then(|v|v.raw_os_error()).unwrap_or(-1))
+  }
+  return Ok(())
+ }
+ assert_eq!(args[1],"read");
+ let fd=args[2].parse::<i32>()?;assert!(fd>=3);let mut file=unsafe{File::from_raw_fd(fd)};
+ let before=file.metadata()?;
+ __INODE__
+ let mut raw=Vec::new();
+ __READ__
+ let before=stamp(&before);let after=stamp(&file.metadata()?);
+ if raw.len() as u64!=before.5 || before!=after{return binary(0xfffffffa,before,after,&[]);}
+ binary(0,before,after,&raw)
+}
