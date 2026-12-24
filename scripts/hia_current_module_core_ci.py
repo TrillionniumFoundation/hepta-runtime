@@ -64,6 +64,27 @@ GENERATION_PLAN = (("m0-interruption", 1), ("m0-slot", 14), ("m0-flat-1", 10),
     (f"m{generation}-{kind}", count) for generation in (1, 2, 3)
     for kind, count in (("owners", 8), ("modules", 10), ("slot", 14), ("flat-1", 10), ("flat-2", 6)))
 
+# The explicit v3 wire contract mirrors the paired Core declaration. The
+# current workflow checks it against that checkout before running any build.
+CORE_SOURCE_COUNT_V3 = {
+    "selection": "module-and-cold-source-domains-v3",
+    "schema": "hepta.audit.native-core-source-count.v3",
+    "module_maximum_files": 2048, "maximum_source_file_bytes": 4 << 20,
+    "maximum_source_map_bytes": 1 << 20, "maximum_manifest_bytes": 65536,
+    "generated_contract_path": "docs/HIA_SELFHOST_CORE_SUPPORT.json",
+    "generated_contract_files": 1, "complete_cold_capture_required": True,
+    "source_declaration_is_qualification": False,
+    "module_membership": "current_module_source_paths",
+    "cold_membership": "same_validated_selfhost_source_identity",
+    "cold_bound": "complete_capture_files_and_single_source_map_bytes",
+    "module_and_cold_overlap": "exact_current_module_members_in_complete_capture",
+    "generated_contract_outside_cold_member_set": True,
+    "complete_capture_maximum_files": 4096,
+    "generated_contract_included_in_complete_capture_count": True,
+}
+CORE_V3_PROFILE = "hia.current-v9-module-native-core-compiler-linux-x86_64.v3"
+CORE_V3_SCHEMA = "hepta.audit.current-v9-module-native-core-installation.v3"
+
 
 def require(condition, message):
     if not condition:
@@ -107,7 +128,9 @@ def select_source(path):
 
 
 def select_manifest(kind, path, build_report, *, generation_selection=None, interruption_selection=None,
-                    generation_manifest_selection=None):
+                    generation_manifest_selection=None, source_count_contract=None):
+    require(source_count_contract is None or kind == "core",
+            "source-count selection is only valid for native Core composition")
     if kind == "generation":
         return select_generation_manifest(path, build_report, generation_selection, interruption_selection)
     if kind == "generation_core":
@@ -115,13 +138,19 @@ def select_manifest(kind, path, build_report, *, generation_selection=None, inte
                                                interruption_selection)
     manifest, observation = record(path)
     build, report_observation = record(build_report, 64 << 20)
-    status, profile = BUILD_STATUSES[kind]
+    status = BUILD_STATUSES[kind][0]
+    profile = selected_build_profile(kind, path, manifest, observation, source_count_contract)
     require(build.get("status") == status and build.get("source_unchanged") is True
             and manifest.get("profile") == profile and manifest.get("qualification") == "development",
             "manifest must come from the completed matching current build")
     if kind == "core":
         require(build.get("result", {}).get("manifest_sha256") == observation["sha256"],
                 "composition build does not bind these exact manifest bytes")
+        if source_count_contract is not None:
+            require(build.get("schema") == "hepta.audit.current-v9-module-native-core-build.v3"
+                    and same_bound_value(build.get("scope", {}).get("source_count_contract"), CORE_SOURCE_COUNT_V3),
+                    "current v3 composition build declaration differs")
+            require_current_core_identity(build["result"].get("composition"), manifest, observation)
     else:
         # The module builder publishes the complete original report as a pinned
         # installation member; unlike the composition report it has no result.
@@ -352,6 +381,89 @@ def same_bound_value(left, right):
     return json.dumps(left, sort_keys=True, allow_nan=False) == json.dumps(right, sort_keys=True, allow_nan=False)
 
 
+
+def selected_build_profile(kind, path, manifest, observation, source_count_contract):
+    if source_count_contract is None:
+        return BUILD_STATUSES[kind][1]
+    declaration = CORE_SOURCE_COUNT_V3
+    require(kind == "core" and source_count_contract == declaration["selection"],
+            "only an explicit current native Core source-count contract is supported")
+    require(set(manifest) == {"schema", "profile", "target", "qualification",
+                              "source_map_sha256", "files", "source_count_contract"}
+            and manifest["schema"] == CORE_V3_SCHEMA and manifest["profile"] == CORE_V3_PROFILE
+            and manifest["target"] == "x86_64-unknown-linux-gnu"
+            and manifest["qualification"] == "development"
+            and observation["bytes"] <= declaration["maximum_manifest_bytes"]
+            and same_bound_value(manifest["source_count_contract"], declaration)
+            and type(manifest["files"]) is dict,
+            "closed current v3 native Core installation required")
+    maps = {}
+    for filename in ("core-source-map.json", "source-map.json"):
+        value, pin = record(Path(path).parent / filename, declaration["maximum_source_map_bytes"])
+        require(same_bound_value(manifest["files"].get(filename),
+                                 {field: pin[field] for field in ("bytes", "sha256")}),
+                "current Core source-map bytes differ from their installation binding")
+        maps[filename] = value, pin
+    source_map, source_pin = maps["core-source-map.json"]
+    require(manifest["source_map_sha256"] == source_pin["sha256"]
+            and set(source_map) == {"schema", "source_count_contract", "source_domains", "files"}
+            and source_map["schema"] == "hepta.audit.current-v9-module-native-core-source-map.v3"
+            and same_bound_value(source_map["source_count_contract"], declaration),
+            "current Core complete source-map schema or declaration differs")
+    files, domains = source_map["files"], source_map["source_domains"]
+    require(type(files) is dict and 0 < len(files) <= declaration["complete_capture_maximum_files"]
+            and type(domains) is dict
+            and set(domains) == {"module", "cold", "generated_contract", "complete_capture"},
+            "current Core source domains must be complete and bounded")
+    for name, row in files.items():
+        require(type(name) is str and name and not Path(name).is_absolute()
+                and ".." not in Path(name).parts and Path(name).as_posix() == name
+                and type(row) is dict and set(row) == {"bytes", "sha256"}
+                and type(row["bytes"]) is int and 0 <= row["bytes"] <= declaration["maximum_source_file_bytes"]
+                and type(row["sha256"]) is str and re.fullmatch(r"[0-9a-f]{64}", row["sha256"]) is not None,
+                "current Core source members require exact bounded byte pins")
+    members = {}
+    for name in ("module", "cold"):
+        domain = domains[name]
+        require(type(domain) is dict and set(domain) == {"members", "files", "bytes"}
+                and type(domain["members"]) is list and domain["members"]
+                and all(type(member) is str for member in domain["members"]),
+                "current Core source domain membership required")
+        names = domain["members"]
+        require(names == sorted(set(names)) and set(names) <= set(files)
+                and same_bound_value(domain, {"members": names, "files": len(names),
+                    "bytes": sum(files[member]["bytes"] for member in names)}),
+                "current Core source domain totals or membership differ")
+        members[name] = names
+    contract = declaration["generated_contract_path"]
+    require(contract in files and contract not in members["cold"]
+            and set(files) == set(members["cold"]) | {contract}
+            and contract in members["module"]
+            and len(members["module"]) <= declaration["module_maximum_files"]
+            and "examples/hia_bootstrap/core_admission.hepta" in members["cold"]
+            and same_bound_value(domains["generated_contract"], {"path": contract, **files[contract]})
+            and same_bound_value(domains["complete_capture"],
+                                 {"files": len(files), "bytes": sum(row["bytes"] for row in files.values())}),
+            "current Core must retain its complete cold capture and one generated contract")
+    module_map, _ = maps["source-map.json"]
+    require(set(module_map) == {"schema", "files"}
+            and module_map["schema"] == "hepta.audit.current-v9-module-source-map.v1"
+            and same_bound_value(module_map["files"], {name: files[name] for name in members["module"]}),
+            "current Core module domain differs from the original module source map")
+    return CORE_V3_PROFILE
+
+
+def require_current_core_identity(identity, manifest, observation):
+    require(type(identity) is dict and identity.get("schema") == CORE_V3_SCHEMA
+            and identity.get("profile") == CORE_V3_PROFILE
+            and identity.get("qualification") == "development"
+            and identity.get("manifest_sha256") == observation["sha256"]
+            and identity.get("source_map_sha256") == manifest["source_map_sha256"]
+            and same_bound_value(identity.get("source_count_contract"), CORE_SOURCE_COUNT_V3)
+            and same_bound_value(identity.get("scope", {}).get("source_count_contract"), CORE_SOURCE_COUNT_V3),
+            "current v3 producer identity must bind this complete installation and source map")
+
+
 def generation_manifest_selection_from_file(path):
     selected, observation = record(path)
     require(selected.get("schema") == "hepta.runtime.current-module-core-manifest-selection.v1"
@@ -550,9 +662,10 @@ def select_generation_core_manifest(path, build_report, selection_path, interrup
         "selection_only": True, "mcp_qualification_inherited": False}
 
 
-def select_objects(kind, manifest_path, worker_root):
+def select_objects(kind, manifest_path, worker_root, *, source_count_contract=None):
     manifest_value, manifest = record(manifest_path, 1 << 20)
-    require(manifest_value.get("profile") == BUILD_STATUSES[kind][1]
+    profile = selected_build_profile(kind, manifest_path, manifest_value, manifest, source_count_contract)
+    require(manifest_value.get("profile") == profile
             and manifest_value.get("qualification") == "development",
             "object selection requires the matching development installation")
     root = Path(worker_root)
@@ -585,6 +698,8 @@ def select_objects(kind, manifest_path, worker_root):
                 and produced.get("artifact_bytes") == observation["bytes"]
                 and produced.get(installation, {}).get("manifest_sha256") == manifest["sha256"],
                 "actual object bytes differ from their original producer receipt")
+        if source_count_contract is not None:
+            require_current_core_identity(produced[installation], manifest_value, manifest)
         if kind in ("generation", "generation_core"):
             require(produced[installation].get("profile") == BUILD_STATUSES[kind][1],
                     "M3 objects require the explicit generational producer identity")
@@ -689,6 +804,7 @@ def main(argv=None):
     manifest.add_argument("--generation-selection", type=Path)
     manifest.add_argument("--interruption-selection", type=Path)
     manifest.add_argument("--generation-manifest-selection", type=Path)
+    manifest.add_argument("--source-count-contract", choices=(CORE_SOURCE_COUNT_V3["selection"],))
     generations = sub.add_parser("generation-inputs")
     generations.add_argument("--root", type=Path, required=True)
     generations.add_argument("--module-manifest", type=Path, required=True)
@@ -707,6 +823,7 @@ def main(argv=None):
     objects.add_argument("--kind", choices=tuple(PROFILES), required=True)
     objects.add_argument("--manifest", type=Path, required=True)
     objects.add_argument("--worker-root", type=Path, required=True)
+    objects.add_argument("--source-count-contract", choices=(CORE_SOURCE_COUNT_V3["selection"],))
     outcomes = sub.add_parser("outcomes")
     outcomes.add_argument("--module-mcp-report", type=Path, required=True)
     outcomes.add_argument("--core-mcp-report", type=Path, required=True)
@@ -731,7 +848,8 @@ def main(argv=None):
         value = select_manifest(args.kind, args.path, args.build_report,
                                 generation_selection=args.generation_selection,
                                 interruption_selection=args.interruption_selection,
-                                generation_manifest_selection=args.generation_manifest_selection)
+                                generation_manifest_selection=args.generation_manifest_selection,
+                                source_count_contract=args.source_count_contract)
         outputs = {"manifest_sha256": value["manifest"]["sha256"]}
     elif args.command == "generation-inputs":
         value = select_generations(args.root, args.module_manifest, args.hepta_root,
@@ -746,7 +864,8 @@ def main(argv=None):
                                                     args.observed_exit_code)
         outputs = {}
     elif args.command == "objects":
-        value = select_objects(args.kind, args.manifest, args.worker_root)
+        value = select_objects(args.kind, args.manifest, args.worker_root,
+                               source_count_contract=args.source_count_contract)
         outputs = {f"{name}_object_{field}": row[field]
                    for name, row in value["objects"].items() for field in ("sha256", "bytes")}
     else:
