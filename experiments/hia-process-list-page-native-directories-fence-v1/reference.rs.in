@@ -1,0 +1,46 @@
+// Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+use anyhow::{Result,bail};
+use std::{fs::{File,Metadata},os::{fd::{AsRawFd,FromRawFd},unix::{fs::MetadataExt,ffi::OsStringExt}},path::Path,io::Read};
+type DirectoryIdentity=(u64,u64,u32,u32);
+__STRUCT__
+__OPEN_AT__
+__OPEN_ROOT__
+__IDENTITY__
+__DIRECTORIES__
+fn id(v:DirectoryIdentity)->String{
+ format!("{}\t{}\t{}\t{}",v.0,v.1,v.2,v.3)
+}
+fn err(e:anyhow::Error){
+ let msg=e.to_string();
+ if let Some(v)=e.downcast_ref::<std::io::Error>(){println!("ERR\t4\t{}\t0",v.raw_os_error().unwrap_or(-1));}
+ else if e.downcast_ref::<std::ffi::NulError>().is_some(){println!("ERR\t8\t0\t3");}
+ else{
+  match msg.as_str(){
+   "durable inventory directory must be account-owned and non-writable by others"=>println!("ERR\t5\t0\t0"),
+   "durable inventory root or directory changed"=>println!("ERR\t7\t0\t0"),
+   "inventory root must be UTF-8"=>println!("ERR\t8\t0\t1"),
+   "inventory root must be an explicit absolute path"=>println!("ERR\t8\t0\t2"),
+   "durable inventory root must be private and account-owned"=>println!("ERR\t8\t0\t5"),
+   _=>println!("ERR\t99\t0\t0")
+  }
+ }
+}
+fn main()->Result<()> {
+ let args:Vec<String>=std::env::args().collect();let mut raw=Vec::new();std::io::stdin().read_to_end(&mut raw)?;
+ let os=std::ffi::OsString::from_vec(raw);let path=Path::new(&os);
+ if args[1]=="open"{
+  match Directories::open(path){
+   Ok(a)=>{let b=Directories::open(path)?;assert!(a.same_scope(&b));println!("OK\t{}\t{}",id(a.root_identity),id(a.jobs_identity));}
+   Err(e)=>err(e)
+  }
+ }else{
+  assert_eq!(args[1],"finish");
+  let root=args[2].parse::<i32>()?;let jobs=args[3].parse::<i32>()?;assert!(root>=3 && jobs>=3 && root!=jobs);
+  let a=(args[4].parse()?,args[5].parse()?,args[6].parse()?,args[7].parse()?);
+  let b=(args[8].parse()?,args[9].parse()?,args[10].parse()?,args[11].parse()?);
+  // Only inherited live private descriptors and actual original open identities.
+  let d=Directories{root:unsafe{File::from_raw_fd(root)},jobs:unsafe{File::from_raw_fd(jobs)},root_identity:a,jobs_identity:b};
+  match d.finish(path){Ok(())=>println!("OK"),Err(e)=>err(e)}
+ }
+ Ok(())
+}
