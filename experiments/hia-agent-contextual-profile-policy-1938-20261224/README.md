@@ -1,0 +1,9 @@
+# Additive agent-native HIA context policy example
+
+This is an offline companion to the existing cold-discovery and direct-machine agent example packs. It does not add a thirteenth MCP tool, change the ordinary tool catalog, dispatch, install, owner, or production configuration. It conveys the exact portable HIA source and object for a finite explicit agent plan-ranking workflow.
+
+Pinned Hepta source #1939, policy #1938, and public-deidentified Runtime candidate #724. The checked stock Runtime 12-tool catalog wire matches the Hepta registry exactly, including hia_slot_status. The separate compiled HIA choose_profile accepts byte cap, packed context weights, and three packed measured size/time candidates; it returns stable candidate index or sentinel 3 for no fit. Agent supplies the context and measured evidence; choosing a profile is not an admission, proof, service, deployment, or permission decision.
+
+PORTABLE_CONTEXT_INPUTS.json contains eight concrete inputs from the actual preceding profile calibration. Both repeated local offline checks reproduce the exact original HIA Core and stock Direct x86-64 object byte hash and return the expected scalar in all eight ordinary source VM cases. QUALIFY.json and ACTUAL_POLICY.json are exact immutable prior Hepta results, including the finite native ranker tests and new timed context decision/negative holdout evidence. No new Runtime native target execution or MCP/business owner call occurred.
+
+Use check_pack.py <exact-clean-Hepta-1939> <Runtime-repo-with-724-object> <this-pack>. The checker reads exact pinned source/tree IDs and hash-checks the unchanged catalog and receipt files. It uses the stock source verifier, VM and direct emitter only. A deployed agent should separately discover actual available tool capabilities and obey the ordinary route and proof requirements; this fixture grants no service authority and cannot demonstrate installed runtime readiness.
