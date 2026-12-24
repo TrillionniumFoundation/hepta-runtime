@@ -1,0 +1,15 @@
+# Call and helper have explicit types and empty effects.
+hia-asm.v2 hepta.hia.program.v9 call_helper
+exports(transform)
+fn helper(x:u8) -> (u8) effects() entry(start)
+block start(*)
+  factor:u8 = const 3
+  product:u8 = int.mul.wrap(x,factor)
+  ret(product)
+end
+fn transform(x:u8,bias:u8) -> (u8) effects() entry(start)
+block start(*)
+  product:u8 = call helper(x)
+  result:u8 = int.add.wrap(product,bias)
+  ret(result)
+end
