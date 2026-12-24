@@ -598,13 +598,6 @@ class FormalSourceControls(unittest.TestCase):
         self.assertFalse(report['full_language_formally_proved'])
         self.admit(output,profile)
 
-    def test_repository_formal_selection_matches_the_active_release_pair(self):
-        selected, _ = release.contract(ROOT)
-        current = release.decode(release.regular(ROOT / "config/hia-source-pair.json", 65536))
-        declared = release.decode(release.regular(ROOT / formal.CONTRACT, 65536))
-        self.assertEqual(declared["core_commit"], selected["core"]["commit"])
-        self.assertEqual(declared["core_commit"], current["hepta_source_sha"])
-
     def test_six_job_workflow_cannot_package_before_original_formal_completion(self):
         value=formal.parse_workflow((ROOT/'.github/workflows/release.yml').read_bytes())
         jobs=value['jobs'];matrix=jobs['formal-replay']
@@ -618,6 +611,16 @@ class FormalSourceControls(unittest.TestCase):
         downloads=[s for s in jobs['qualify-and-package']['steps'] if s.get('with',{}).get('pattern','').startswith('hia-release-formal-')]
         self.assertEqual(len(downloads),1);self.assertFalse(downloads[0]['with']['merge-multiple'])
         self.assertIn('${{ github.run_id }}-${{ github.run_attempt }}',downloads[0]['with']['pattern'])
+
+
+class RepositoryFormalPairControls(unittest.TestCase):
+    def test_repository_formal_selection_matches_the_active_release_pair(self):
+        selected, _ = release.contract(ROOT)
+        current = release.decode(release.regular(ROOT / "config/hia-source-pair.json", 65536))
+        declared = release.decode(release.regular(ROOT / formal.CONTRACT, 65536))
+        self.assertEqual(declared["core_commit"], selected["core"]["commit"])
+        self.assertEqual(declared["core_commit"], current["hepta_source_sha"])
+
 
 
 if __name__=='__main__':
