@@ -1,0 +1,105 @@
+hia-asm.v1 hepta.hia.program.v9 line_hash_scalar
+fn line_hash_init() -> (u32) effects() entry(entry)
+block entry()
+  v:u32 = const() {"value":2166136261}
+  ret(v)
+end
+fn line_hash_step(hash:u32,byte:u8) -> (u32) effects() entry(entry)
+block entry(hash:u32,byte:u8)
+  wide:u32 = int.cast(byte) {"mode":"wrap"}
+  mixed:u32 = bit.xor(hash,wide)
+  prime:u32 = const() {"value":16777619}
+  next:u32 = int.mul.wrap(mixed,prime)
+  ret(next)
+end
+fn line_hash_fold(hash:u32) -> (u8) effects(trap) entry(entry)
+block entry(hash:u32)
+  s16:u32 = const() {"value":16}
+  high:u32 = int.shr.checked(hash,s16)
+  first:u32 = bit.xor(hash,high)
+  s8:u32 = const() {"value":8}
+  high8:u32 = int.shr.checked(first,s8)
+  folded:u32 = bit.xor(first,high8)
+  out:u8 = int.cast(folded) {"mode":"wrap"}
+  ret(out)
+end
+fn line_hash_bytes(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  initial:u64 = const() {"value":2166136261}
+  zero:usize = const() {"value":0}
+  jump wide_check(content,length,zero,initial)
+block wide_check(v:readbuf,n:usize,i:usize,h:u64)
+  remaining:usize = int.sub.wrap(n,i)
+  eight:usize = const() {"value":8}
+  full:bool = compare.ge(remaining,eight)
+  branch full wide_body(v,n,i,h) tail_check(v,n,i,h)
+block wide_body(wv:readbuf,wn:usize,wi:usize,wh:u64)
+  load:u64 = buffer.load.u64.le(wv,wi)
+  prime:u64 = const() {"value":16777619}
+  mask:u64 = const() {"value":255}
+  byte0:u64 = bit.and(load,mask)
+  mix0:u64 = bit.xor(wh,byte0)
+  h0:u64 = int.mul.wrap(mix0,prime)
+  sh1:u64 = const() {"value":8}
+  chunk1:u64 = int.shr.checked(load,sh1)
+  byte1:u64 = bit.and(chunk1,mask)
+  mix1:u64 = bit.xor(h0,byte1)
+  h1:u64 = int.mul.wrap(mix1,prime)
+  sh2:u64 = const() {"value":16}
+  chunk2:u64 = int.shr.checked(load,sh2)
+  byte2:u64 = bit.and(chunk2,mask)
+  mix2:u64 = bit.xor(h1,byte2)
+  h2:u64 = int.mul.wrap(mix2,prime)
+  sh3:u64 = const() {"value":24}
+  chunk3:u64 = int.shr.checked(load,sh3)
+  byte3:u64 = bit.and(chunk3,mask)
+  mix3:u64 = bit.xor(h2,byte3)
+  h3:u64 = int.mul.wrap(mix3,prime)
+  sh4:u64 = const() {"value":32}
+  chunk4:u64 = int.shr.checked(load,sh4)
+  byte4:u64 = bit.and(chunk4,mask)
+  mix4:u64 = bit.xor(h3,byte4)
+  h4:u64 = int.mul.wrap(mix4,prime)
+  sh5:u64 = const() {"value":40}
+  chunk5:u64 = int.shr.checked(load,sh5)
+  byte5:u64 = bit.and(chunk5,mask)
+  mix5:u64 = bit.xor(h4,byte5)
+  h5:u64 = int.mul.wrap(mix5,prime)
+  sh6:u64 = const() {"value":48}
+  chunk6:u64 = int.shr.checked(load,sh6)
+  byte6:u64 = bit.and(chunk6,mask)
+  mix6:u64 = bit.xor(h5,byte6)
+  h6:u64 = int.mul.wrap(mix6,prime)
+  sh7:u64 = const() {"value":56}
+  chunk7:u64 = int.shr.checked(load,sh7)
+  byte7:u64 = bit.and(chunk7,mask)
+  mix7:u64 = bit.xor(h6,byte7)
+  h7:u64 = int.mul.wrap(mix7,prime)
+  stride:usize = const() {"value":8}
+  next_w:usize = int.add.wrap(wi,stride)
+  jump wide_check(wv,wn,next_w,h7)
+block tail_check(tv:readbuf,tn:usize,ti:usize,th:u64)
+  more:bool = compare.lt(ti,tn)
+  branch more tail_body(tv,tn,ti,th) done(tv,th)
+block tail_body(bv:readbuf,bn:usize,bi:usize,bh:u64)
+  b:u8 = buffer.load(bv,bi)
+  bw:u64 = int.cast(b) {"mode":"wrap"}
+  bm:u64 = bit.xor(bh,bw)
+  bp:u64 = const() {"value":16777619}
+  bh_next:u64 = int.mul.wrap(bm,bp)
+  one:usize = const() {"value":1}
+  next_i:usize = int.add.wrap(bi,one)
+  jump tail_check(bv,bn,next_i,bh_next)
+block done(dview:readbuf,dhash:u64)
+  narrow:u32 = int.cast(dhash) {"mode":"wrap"}
+  s16:u32 = const() {"value":16}
+  high:u32 = int.shr.checked(narrow,s16)
+  first:u32 = bit.xor(narrow,high)
+  s8:u32 = const() {"value":8}
+  high8:u32 = int.shr.checked(first,s8)
+  folded:u32 = bit.xor(first,high8)
+  folded_byte:u8 = int.cast(folded) {"mode":"wrap"}
+  result:u32 = int.cast(folded_byte) {"mode":"wrap"}
+  ret(result)
+end
