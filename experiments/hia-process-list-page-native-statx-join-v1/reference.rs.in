@@ -1,0 +1,36 @@
+// Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+use anyhow::{Result,bail};
+use sha2::{Sha256,Digest};
+use std::{fs::{File,Metadata},os::{fd::{AsRawFd,FromRawFd},unix::fs::MetadataExt}};
+type Stamp=(u64,u64,u32,u32,u64,u64,i64,i64,i64,i64);
+__OPEN_AT__
+__STAMP__
+__STAMP_DIGEST__
+__NAMED_STAMP__
+fn bytes(s:Stamp)->Vec<u8>{
+ let mut b=Vec::new();
+ b.extend(s.0.to_le_bytes());b.extend(s.1.to_le_bytes());b.extend(s.2.to_le_bytes());b.extend(s.3.to_le_bytes());b.extend(s.4.to_le_bytes());b.extend(s.5.to_le_bytes());b.extend(s.6.to_le_bytes());b.extend(s.7.to_le_bytes());b.extend(s.8.to_le_bytes());b.extend(s.9.to_le_bytes());b
+}
+fn hex(x:&[u8])->String{x.iter().map(|v|format!("{v:02x}")).collect()}
+fn emit(value:Stamp,admit:bool){println!("OK\t{}\t{}\t{}\t{}",hex(&bytes(value)),hex(&stamp_digest(value)),admit as u8,value.5);}
+fn error(e:anyhow::Error){if let Some(io)=e.downcast_ref::<std::io::Error>(){println!("ERR\t{}",io.raw_os_error().unwrap_or(-1));}else{println!("ERR\t-1");}}
+fn file_row(file:&File)->Result<()>{
+ let info=file.metadata()?;
+ let mut admitted=true;
+ __INODE__
+ emit(stamp(&info),admitted);Ok(())
+}
+fn main()->Result<()>{
+ let args:Vec<String>=std::env::args().collect();
+ // The parent passes an explicitly owned, live descriptor. Child closes its
+ // inherited duplicate only. No uncontrolled path or borrowed user process.
+ let fd=args[2].parse::<i32>()?;assert!(fd>=3);
+ let base=unsafe{File::from_raw_fd(fd)};
+ match args[1].as_str(){
+ "fd"=>file_row(&base)?,
+ "named"=>match named_stamp(&base,&args[3]){Ok(s)=>emit(s,false),Err(e)=>error(e)},
+ "open"=>match open_at(Some(&base),&args[3],libc::O_RDONLY){Ok(f)=>file_row(&f)?,Err(e)=>error(e)},
+ _=>bail!("unsupported fixture mode")
+ }
+ Ok(())
+}
