@@ -1,0 +1,7 @@
+hia-asm.v1 hepta.hia.program.v8 add_u32
+exports(add)
+fn add(a:u32,b:u32) -> (u32) effects() entry(start)
+block start(a:u32,b:u32)
+  result:u32 = int.add.wrap(a,b)
+  ret(result)
+end

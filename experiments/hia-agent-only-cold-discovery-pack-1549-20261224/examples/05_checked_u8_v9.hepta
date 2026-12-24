@@ -1,0 +1,7 @@
+hia-asm.v1 hepta.hia.program.v9 checked_u8
+exports(checked_add)
+fn checked_add(a:u8,b:u8) -> (u8) effects(trap) entry(start)
+block start(a:u8,b:u8)
+  result:u8 = int.add.checked(a,b)
+  ret(result)
+end
