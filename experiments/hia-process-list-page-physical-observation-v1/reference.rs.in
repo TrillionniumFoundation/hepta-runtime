@@ -1,0 +1,57 @@
+use anyhow::{Result,bail};
+use sha2::{Sha256,Digest};
+use std::{fs::{self,File,Metadata,OpenOptions},os::{fd::{AsRawFd,FromRawFd},unix::fs::{MetadataExt,PermissionsExt,symlink}},path::Path,io::{Read,Write}};
+type Stamp=(u64,u64,u32,u32,u64,u64,i64,i64,i64,i64);
+__OPEN_AT__
+__STAMP__
+__STAMP_DIGEST__
+__NAMED_STAMP__
+fn bytes(s:Stamp)->Vec<u8>{
+ let mut b=Vec::new();
+ b.extend(s.0.to_le_bytes());b.extend(s.1.to_le_bytes());b.extend(s.2.to_le_bytes());b.extend(s.3.to_le_bytes());b.extend(s.4.to_le_bytes());b.extend(s.5.to_le_bytes());b.extend(s.6.to_le_bytes());b.extend(s.7.to_le_bytes());b.extend(s.8.to_le_bytes());b.extend(s.9.to_le_bytes());b
+}
+fn hex(b:&[u8])->String {b.iter().map(|x|format!("{x:02x}")).collect()}
+fn main()->Result<()> {
+ let root=std::env::args().nth(1).unwrap();let root=Path::new(&root);assert!(root.is_dir());
+ let base=open_at(None,root.to_str().unwrap(),libc::O_RDONLY|libc::O_DIRECTORY)?;
+ for label in ["stable","mode","hardlink","empty","large","fifo","directory","write-during","truncate-during","replace-named","symlink-named","fifo-named","hardlink-named"] {
+  let p=root.join("record");let extra=root.join("extra");
+  match label {
+   "fifo"=>{let c=std::ffi::CString::new(p.to_str().unwrap())?;assert_eq!(unsafe{libc::mkfifo(c.as_ptr(),0o600)},0);},
+   "directory"=>{fs::create_dir(&p)?;fs::set_permissions(&p,fs::Permissions::from_mode(0o700))?;},
+   _=>{let mut f=File::create(&p)?;fs::set_permissions(&p,fs::Permissions::from_mode(if label=="mode"{0o644}else{0o600}))?;
+    if label!="empty" {f.write_all(b"private-fixed-content-A")?;}
+    if label=="large"{f.set_len(4259841)?;}
+    if label=="hardlink"{fs::hard_link(&p,&extra)?;}
+   }
+  }
+  let mut file=open_at(Some(&base),"record",libc::O_RDONLY)?;
+  let info=file.metadata()?;let before=stamp(&info);let mut raw=Vec::new();
+  // Only admitted records read bytes, matching actual original metadata predicate.
+  let mut status=0u32;
+  __INODE__
+  if status==0 {
+    if label=="write-during"{let mut w=OpenOptions::new().write(true).open(&p)?;w.write_all(b"private-fixed-content-B")?;w.sync_all()?;}
+    if label=="truncate-during"{OpenOptions::new().write(true).open(&p)?.set_len(3)?;}
+    Read::by_ref(&mut file).take(before.5+1).read_to_end(&mut raw)?;
+  }
+  let after=stamp(&file.metadata()?);
+  __POST__
+  if status==0 {
+   match label{
+    "replace-named"=>{fs::rename(&p,&extra)?;fs::write(&p,b"private-fixed-content-A")?;fs::set_permissions(&p,fs::Permissions::from_mode(0o600))?;},
+    "symlink-named"=>{fs::rename(&p,&extra)?;symlink("extra",&p)?;},
+    "fifo-named"=>{fs::rename(&p,&extra)?;let c=std::ffi::CString::new(p.to_str().unwrap())?;assert_eq!(unsafe{libc::mkfifo(c.as_ptr(),0o600)},0);},
+    "hardlink-named"=>{fs::hard_link(&p,&extra)?;},
+    _=>{}
+   }
+  }
+  let named=named_stamp(&base,"record")?;
+  if status==0 && stamp_digest(named)!=stamp_digest(before){status=0xfffffff9;}
+  let mut frame=b"PJSDQ001".to_vec();frame.extend((unsafe{libc::geteuid()} as u64).to_le_bytes());frame.extend((raw.len() as u64).to_le_bytes());frame.extend(bytes(before));frame.extend(bytes(after));frame.extend(bytes(named));
+  println!("{}\t{}\t{}\t{}",label,status,hex(&frame),hex(&stamp_digest(before)));
+  if p.is_dir(){fs::remove_dir(&p)?;}else{fs::remove_file(&p)?;}
+  if extra.exists(){fs::remove_file(&extra)?;}
+ }
+ Ok(())
+}
