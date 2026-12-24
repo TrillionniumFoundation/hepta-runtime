@@ -1,0 +1,239 @@
+{
+  "functions": {
+    "line_hash_bytes": {
+      "callee_saved_registers": [
+        "rbx",
+        "r12",
+        "r13",
+        "r14",
+        "r15"
+      ],
+      "caller_clobbered_leaf_registers": [
+        "r8",
+        "r9"
+      ],
+      "intervals": [
+        {
+          "block": "entry",
+          "first": 2,
+          "last": 4,
+          "register": "r13",
+          "type": "u32",
+          "value": "initial"
+        },
+        {
+          "block": "entry",
+          "first": 1,
+          "last": 4,
+          "register": "r12",
+          "type": "usize",
+          "value": "length"
+        },
+        {
+          "block": "entry",
+          "first": 3,
+          "last": 4,
+          "register": "r14",
+          "type": "usize",
+          "value": "zero"
+        },
+        {
+          "block": "loop",
+          "first": 0,
+          "last": 2,
+          "register": "r13",
+          "type": "u32",
+          "value": "hash"
+        },
+        {
+          "block": "loop",
+          "first": 0,
+          "last": 2,
+          "register": "r14",
+          "type": "usize",
+          "value": "i"
+        },
+        {
+          "block": "loop",
+          "first": 1,
+          "last": 2,
+          "register": "r15",
+          "type": "bool",
+          "value": "more"
+        },
+        {
+          "block": "loop",
+          "first": 0,
+          "last": 2,
+          "register": "r12",
+          "type": "usize",
+          "value": "n"
+        },
+        {
+          "block": "body",
+          "first": 0,
+          "last": 3,
+          "register": "r13",
+          "type": "u32",
+          "value": "bhash"
+        },
+        {
+          "block": "body",
+          "first": 0,
+          "last": 7,
+          "register": "r14",
+          "type": "usize",
+          "value": "bi"
+        },
+        {
+          "block": "body",
+          "first": 0,
+          "last": 8,
+          "register": "r12",
+          "type": "usize",
+          "value": "bn"
+        },
+        {
+          "block": "body",
+          "first": 1,
+          "last": 2,
+          "register": "r8",
+          "type": "u8",
+          "value": "byte"
+        },
+        {
+          "block": "body",
+          "first": 3,
+          "last": 5,
+          "register": "r15",
+          "type": "u32",
+          "value": "mixed"
+        },
+        {
+          "block": "body",
+          "first": 5,
+          "last": 8,
+          "register": "r13",
+          "type": "u32",
+          "value": "next_hash"
+        },
+        {
+          "block": "body",
+          "first": 7,
+          "last": 8,
+          "register": "r8",
+          "type": "usize",
+          "value": "next_i"
+        },
+        {
+          "block": "body",
+          "first": 6,
+          "last": 7,
+          "register": "rbx",
+          "type": "usize",
+          "value": "one"
+        },
+        {
+          "block": "body",
+          "first": 4,
+          "last": 5,
+          "register": "rbx",
+          "type": "u32",
+          "value": "prime"
+        },
+        {
+          "block": "body",
+          "first": 2,
+          "last": 3,
+          "register": "r9",
+          "type": "u32",
+          "value": "wide"
+        },
+        {
+          "block": "done",
+          "first": 0,
+          "last": 3,
+          "register": "r13",
+          "type": "u32",
+          "value": "dhash"
+        },
+        {
+          "block": "done",
+          "first": 3,
+          "last": 6,
+          "register": "rbx",
+          "type": "u32",
+          "value": "first"
+        },
+        {
+          "block": "done",
+          "first": 6,
+          "last": 7,
+          "register": "r13",
+          "type": "u32",
+          "value": "folded"
+        },
+        {
+          "block": "done",
+          "first": 7,
+          "last": 8,
+          "register": "r14",
+          "type": "u8",
+          "value": "folded_byte"
+        },
+        {
+          "block": "done",
+          "first": 2,
+          "last": 3,
+          "register": "r15",
+          "type": "u32",
+          "value": "high"
+        },
+        {
+          "block": "done",
+          "first": 5,
+          "last": 6,
+          "register": "r15",
+          "type": "u32",
+          "value": "high8"
+        },
+        {
+          "block": "done",
+          "first": 8,
+          "last": 9,
+          "register": "r8",
+          "type": "u32",
+          "value": "result"
+        },
+        {
+          "block": "done",
+          "first": 1,
+          "last": 2,
+          "register": "r14",
+          "type": "u32",
+          "value": "s16"
+        },
+        {
+          "block": "done",
+          "first": 4,
+          "last": 5,
+          "register": "r14",
+          "type": "u32",
+          "value": "s8"
+        }
+      ],
+      "leaf_opcode_inventory": [
+        "bit.xor",
+        "buffer.len",
+        "buffer.load",
+        "compare.lt",
+        "const",
+        "int.add.wrap",
+        "int.cast",
+        "int.mul.wrap",
+        "int.shr.checked"
+      ]
+    }
+  },
+  "rule": "closed-block inclusive lifetimes; all edge sources staged before target writes"
+}
