@@ -8,7 +8,7 @@ process boundaries.
 
 The exact selected source, byte size and digest are recorded in the
 [current source-pair manifest](../config/hia-source-pair.json). At this revision
-the source pair selects Core `413712f873977aa8aa8fa5309c40ca6664c9f621`
+the source pair selects Core `4ba019a06df249b8dbe0968d09d0ff1dc79c3291`
 and its 452,436-byte default catalog, SHA-256
 `a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394`.
 It retains the closed five-format import list and the original explicit Typed
