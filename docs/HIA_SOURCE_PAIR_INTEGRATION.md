@@ -40,11 +40,11 @@ The response catalogue and `observation_key` must match those original inputs.
 The reviewed 82f8 and E2f predecessors also retain their original five module
 profiles for these frozen observations.
 
-The current b0a7 source pair and its 12d7 catalogue reject `observation_key` in
-new requests. The keyed discovery logic from Runtime main c6eaadc is preserved
-for retained records; enabling it for a new current source pair remains a P1
-follow-up with a matching Core catalogue and its own original qualification.
-Restoring a predecessor does not create a new Worker admission.
+The retained b0a7 source pair and its 12d7 catalogue reject `observation_key`
+in new requests. The current c553 catalogue and matching Runtime source admit
+that optional read-only discovery key; its original owner/identity and actual
+Worker qualification remain separate requirements. Restoring a predecessor
+does not create a new Worker admission.
 
 ## Current Worker custody qualification
 
