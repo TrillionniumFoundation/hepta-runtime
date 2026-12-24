@@ -9,6 +9,7 @@ on:
       - 'src/mcp/hia_tool_catalog*'
       - 'config/hia-source-pair.json'
       - 'tests/hia_hosted_scalar_module_mcp_integration.py'
+      - 'tests/test_hia_hosted_scalar_module_mcp_integration.py'
   workflow_dispatch:
 
 permissions:
@@ -62,6 +63,7 @@ jobs:
           sudo apt-get install -y openssh-server
           python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
           python -I -B scripts/check_hia_source_pair.py --hepta-root "$PWD/hia-source" --observe-default-worker
+          python -I -B tests/test_hia_hosted_scalar_module_mcp_integration.py -v
 
       - name: Build pinned Runtime and focused provider controls
         run: |
