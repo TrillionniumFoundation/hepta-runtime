@@ -135,7 +135,7 @@ jobs:
         id: ci_controls
         run: |
           set -euo pipefail
-          python -I -B scripts/test_hia_current_module_core_ci.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/ci-controls.log"
+          python -I -B scripts/test_hia_current_module_core_ci.py --current-core-root hia-source -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/ci-controls.log"
           python -I -B scripts/test_hia_source_pair.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/source-pair-controls.log"
           python -I -B tests/test_hia_private_local_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/private-ssh-controls.log"
           python -I -B tests/test_hia_existing_dev_ssh.py -v 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/existing-ssh-controls.log"
@@ -243,6 +243,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B experiments/hia_compiler_modules_v9_worker/build_core_profile.py \
+            --source-count-contract module-and-cold-source-domains-v3 \
             --module-manifest "$RUNNER_TEMP/hia-current-module-core/module-build/installation-files/module-manifest.json" \
             --module-manifest-sha256 "$MODULE_SHA256" --expected-head "$HEPTA_SOURCE_SHA" \
             --output "$RUNNER_TEMP/hia-current-module-core/core-build" \
@@ -254,6 +255,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py manifest --kind core \
+            --source-count-contract module-and-cold-source-domains-v3 \
             --path "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
             --build-report "$RUNNER_TEMP/hia-current-module-core/core-build/report.json" \
             --output "$RUNNER_TEMP/hia-current-module-core/core-manifest-selection.json"
@@ -268,6 +270,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B experiments/hia_compiler_modules_v9_worker/run_core_controls.py \
+            --source-count-contract module-and-cold-source-domains-v3 \
             --manifest "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
             --manifest-sha256 "$CORE_SHA256" --expected-head "$HEPTA_SOURCE_SHA" \
             --output "$RUNNER_TEMP/hia-current-module-core/core-controls" \
@@ -292,6 +295,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B scripts/hia_current_module_core_ci.py objects --kind core \
+            --source-count-contract module-and-cold-source-domains-v3 \
             --manifest "$RUNNER_TEMP/hia-current-module-core/core-build/installation-files/module-core-manifest.json" \
             --worker-root "$RUNNER_TEMP/hia-current-module-core/core-worker" \
             --output "$RUNNER_TEMP/hia-current-module-core/core-object-selection.json"

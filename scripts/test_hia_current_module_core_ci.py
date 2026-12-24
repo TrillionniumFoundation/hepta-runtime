@@ -3,6 +3,7 @@
 # SPDX-License-Identifier: Apache-2.0
 """Selection/summary boundary controls, never simulated native or MCP success."""
 from contextlib import redirect_stdout
+import argparse
 from copy import deepcopy
 from hashlib import sha256
 import importlib.util
@@ -11,6 +12,8 @@ import json
 import os
 from pathlib import Path
 import re
+import shlex
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -792,10 +795,257 @@ class SelectionControls(unittest.TestCase):
             "generation": 175, "interruption": 16, "recovery": 16, "core_interruption": 1, "core_recovery": 1})
 
 
+
+    def current_core_records(self):
+        """Record-consumer fixtures; their bytes grant no native qualification."""
+        contract = deepcopy(ci.CORE_SOURCE_COUNT_V3)
+        names = ("docs/HIA_SELFHOST_CORE_SUPPORT.json",
+                 "examples/hia_bootstrap/core_admission.hepta", "tools/source.py")
+        files = {name: {"bytes": index + 1, "sha256": sha256(name.encode()).hexdigest()}
+                 for index, name in enumerate(names)}
+        module_names = [names[0], names[2]]
+        cold_names = [names[1], names[2]]
+        graph = {"schema": "hepta.audit.current-v9-module-native-core-source-map.v3",
+            "source_count_contract": contract, "files": files,
+            "source_domains": {
+                "module": {"members": module_names, "files": len(module_names),
+                           "bytes": sum(files[name]["bytes"] for name in module_names)},
+                "cold": {"members": cold_names, "files": len(cold_names),
+                         "bytes": sum(files[name]["bytes"] for name in cold_names)},
+                "generated_contract": {"path": names[0], **files[names[0]]},
+                "complete_capture": {"files": len(files), "bytes": sum(row["bytes"] for row in files.values())}}}
+        paths = {}
+        for name, value in (("core-source-map.json", graph), ("source-map.json", {
+                "schema": "hepta.audit.current-v9-module-source-map.v1",
+                "files": {name: files[name] for name in module_names}})):
+            path = self.write("current-core/" + name, value)
+            raw = path.read_bytes()
+            paths[name] = {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+        manifest_value = {"schema": ci.CORE_V3_SCHEMA, "profile": ci.CORE_V3_PROFILE,
+            "target": "x86_64-unknown-linux-gnu", "qualification": "development",
+            "source_count_contract": contract,
+            "source_map_sha256": paths["core-source-map.json"]["sha256"], "files": paths}
+        manifest = self.write("current-core/module-core-manifest.json", manifest_value)
+        identity = {"schema": ci.CORE_V3_SCHEMA, "profile": ci.CORE_V3_PROFILE,
+            "qualification": "development", "manifest_sha256": sha256(manifest.read_bytes()).hexdigest(),
+            "source_map_sha256": manifest_value["source_map_sha256"],
+            "source_count_contract": contract, "scope": {"source_count_contract": contract}}
+        build_value = {"schema": "hepta.audit.current-v9-module-native-core-build.v3",
+            "status": ci.BUILD_STATUSES["core"][0], "source_unchanged": True,
+            "scope": {"source_count_contract": contract},
+            "result": {"manifest_sha256": identity["manifest_sha256"], "composition": identity}}
+        report = self.write("current-core/build.json", build_value)
+        return manifest, report, manifest_value, build_value, graph
+
+    def rebind_current_core_report(self, manifest, report):
+        """Keep unrelated outer pins valid when testing a specific inner guard."""
+        value = json.loads(manifest.read_bytes())
+        build = json.loads(report.read_bytes())
+        pin = sha256(manifest.read_bytes()).hexdigest()
+        build["result"]["manifest_sha256"] = pin
+        build["result"]["composition"]["manifest_sha256"] = pin
+        build["result"]["composition"]["source_map_sha256"] = value["source_map_sha256"]
+        self.write(report, build)
+
+    def test_current_v3_requires_explicit_selection_and_preserves_legacy_default(self):
+        manifest, report, _, _, _ = self.current_core_records()
+        with self.assertRaises(ValueError):
+            ci.select_manifest("core", manifest, report)
+        selected = ci.select_manifest("core", manifest, report,
+                                      source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+        self.assertTrue(selected["selection_only"])
+        self.assertFalse(selected["mcp_qualification_inherited"])
+        for kind in ("module", "generation", "generation_core"):
+            with self.subTest(kind=kind), self.assertRaises(ValueError):
+                ci.select_manifest(kind, manifest, report,
+                                   source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def test_current_v3_rejects_schema_profile_target_and_extra_manifest_fields(self):
+        for field, value in (("schema", "other"), ("profile", ci.BUILD_STATUSES["core"][1]),
+                             ("target", "aarch64-unknown-linux-gnu"), ("qualification", "release"),
+                             ("unexpected", True)):
+            manifest, report, original, _, _ = self.current_core_records()
+            self.write(manifest, {**original, field: value})
+            self.rebind_current_core_report(manifest, report)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                ci.select_manifest("core", manifest, report,
+                                   source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def test_current_v3_contract_is_closed_and_every_field_and_type_is_bound(self):
+        for field in ci.CORE_SOURCE_COUNT_V3:
+            manifest, report, original, _, _ = self.current_core_records()
+            value = deepcopy(original)
+            del value["source_count_contract"][field]
+            self.write(manifest, value)
+            self.rebind_current_core_report(manifest, report)
+            with self.subTest(field=field, change="missing"), self.assertRaises(ValueError):
+                ci.select_manifest("core", manifest, report,
+                                   source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+            value = deepcopy(original)
+            old = value["source_count_contract"][field]
+            value["source_count_contract"][field] = (int(old) if type(old) is bool else
+                                                    float(old) if type(old) is int else "other")
+            self.write(manifest, value)
+            self.rebind_current_core_report(manifest, report)
+            with self.subTest(field=field, change="type-or-value"), self.assertRaises(ValueError):
+                ci.select_manifest("core", manifest, report,
+                                   source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+        value = deepcopy(original)
+        value["source_count_contract"]["unknown"] = True
+        self.write(manifest, value)
+        self.rebind_current_core_report(manifest, report)
+        with self.assertRaises(ValueError):
+            ci.select_manifest("core", manifest, report,
+                               source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def test_current_v3_binds_both_source_map_files_and_refuses_replacement(self):
+        for name in ("core-source-map.json", "source-map.json"):
+            for change in ("remove", "same-length-replace"):
+                manifest, report, _, _, _ = self.current_core_records()
+                path = manifest.parent / name
+                raw = path.read_bytes()
+                if change == "remove":
+                    path.unlink()
+                else:
+                    at = raw.index(b"sha256") + len(b"sha256")
+                    self.write(path, raw[:at] + raw[at:].replace(b"a", b"b", 1))
+                    if path.read_bytes() == raw:
+                        self.write(path, b" " + raw[1:])
+                with self.subTest(name=name, change=change), self.assertRaises((ValueError, OSError)):
+                    ci.select_manifest("core", manifest, report,
+                                       source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def test_current_v3_rejects_rebound_incomplete_or_mismatched_source_domains(self):
+        mutations = (
+            lambda v: v["files"].pop("tools/source.py"),
+            lambda v: v["source_domains"]["module"].update(files=True),
+            lambda v: v["source_domains"]["cold"]["members"].append("docs/HIA_SELFHOST_CORE_SUPPORT.json"),
+            lambda v: v["source_domains"]["complete_capture"].update(bytes=0),
+            lambda v: v["source_domains"]["generated_contract"].update(path="other"),
+            lambda v: v["source_domains"]["module"].update(members=["docs/HIA_SELFHOST_CORE_SUPPORT.json"]),
+            lambda v: v["source_count_contract"].update(complete_capture_maximum_files=4097),
+            lambda v: v.update(schema="hepta.audit.current-v9-module-native-core-source-map.v2"),
+            lambda v: v.update(extra=True),
+        )
+        for number, mutate in enumerate(mutations):
+            manifest, report, value, _, graph = self.current_core_records()
+            mutate(graph)
+            path = self.write(manifest.parent / "core-source-map.json", graph)
+            raw = path.read_bytes()
+            value["files"]["core-source-map.json"] = {"bytes": len(raw), "sha256": sha256(raw).hexdigest()}
+            value["source_map_sha256"] = sha256(raw).hexdigest()
+            self.write(manifest, value)
+            self.rebind_current_core_report(manifest, report)
+            with self.subTest(number=number), self.assertRaises(ValueError):
+                ci.select_manifest("core", manifest, report,
+                                   source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def test_current_v3_build_requires_matching_schema_scope_and_composition(self):
+        for field, changed in (("schema", "other"), ("scope", {}), ("composition", {}),
+                               ("source_map_sha256", "0" * 64)):
+            manifest, report, _, build, _ = self.current_core_records()
+            if field == "composition":
+                build["result"]["composition"] = changed
+            elif field == "source_map_sha256":
+                build["result"]["composition"][field] = changed
+            else:
+                build[field] = changed
+            self.write(report, build)
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                ci.select_manifest("core", manifest, report,
+                                   source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def current_core_objects(self):
+        _, root, worker = self.objects("core")
+        manifest, report, _, build, _ = self.current_core_records()
+        worker["manifest_sha256"] = sha256(manifest.read_bytes()).hexdigest()
+        self.write(root / "report.json", worker)
+        for name in ("build-receipt.json", "complete-compiler-build.json"):
+            value = json.loads((root / name).read_bytes())
+            value["native_build"]["producer_receipt"]["native_core_installation"] = deepcopy(build["result"]["composition"])
+            self.write(root / name, value)
+        return manifest, root, report
+
+    def test_current_v3_objects_retain_both_receipts_and_object_only_authority(self):
+        manifest, root, _ = self.current_core_objects()
+        value = ci.select_objects("core", manifest, root,
+                                  source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+        self.assertEqual(set(value["objects"]), {"word", "complete"})
+        self.assertTrue(value["object_only"])
+        self.assertEqual(value["generated_object_invocations"], 0)
+        self.assertTrue(value["object_pins_are_not_mcp_qualification"])
+        with self.assertRaises(ValueError):
+            ci.select_objects("core", manifest, root)
+
+    def test_current_v3_object_identity_cannot_substitute_contract_or_source_map(self):
+        for filename in ("build-receipt.json", "complete-compiler-build.json"):
+            for field, changed in (("schema", "other"), ("profile", ci.BUILD_STATUSES["core"][1]),
+                                   ("source_count_contract", {}), ("source_map_sha256", "0" * 64),
+                                   ("manifest_sha256", "0" * 64), ("scope", {})):
+                manifest, root, _ = self.current_core_objects()
+                value = json.loads((root / filename).read_bytes())
+                value["native_build"]["producer_receipt"]["native_core_installation"][field] = changed
+                self.write(root / filename, value)
+                with self.subTest(filename=filename, field=field), self.assertRaises(ValueError):
+                    ci.select_objects("core", manifest, root,
+                                      source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def test_current_v3_object_bytes_still_require_the_original_producer_receipt(self):
+        for filename in ("candidate.o", "complete-compiler.o"):
+            manifest, root, _ = self.current_core_objects()
+            self.write(root / filename, b"substituted object")
+            with self.subTest(filename=filename), self.assertRaisesRegex(ValueError, "original producer receipt"):
+                ci.select_objects("core", manifest, root,
+                                  source_count_contract=ci.CORE_SOURCE_COUNT_V3["selection"])
+
+    def test_current_v3_cli_passes_only_the_explicit_contract_to_both_selectors(self):
+        manifest, root, report = self.current_core_objects()
+        with patch.dict(os.environ, {}, clear=True), redirect_stdout(io.StringIO()):
+            for command, arguments in (
+                    ("manifest", ["--path", str(manifest), "--build-report", str(report)]),
+                    ("objects", ["--manifest", str(manifest), "--worker-root", str(root)])):
+                with self.subTest(command=command):
+                    self.assertEqual(ci.main([command, "--kind", "core",
+                        "--source-count-contract", ci.CORE_SOURCE_COUNT_V3["selection"],
+                        *arguments, "--output", str(self.root / (command + "-selected.json"))]), 0)
+
+
 class WorkflowControls(unittest.TestCase):
     def workflow(self):
         return (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
 
+
+    def require_current_registry_gate(self, workflow):
+        blocks = {}
+        for block in workflow.split("      - name: "):
+            found = re.search(r"^        id: ([a-z_]+)$", block, re.MULTILINE)
+            if found:
+                blocks[found[1]] = block
+        commands = [shlex.split(line.strip()) for line in blocks["ci_controls"].splitlines()
+                    if line.lstrip().startswith("python ")
+                    and "scripts/test_hia_current_module_core_ci.py" in line]
+        self.assertEqual(len(commands), 1)
+        argv = commands[0]
+        self.assertEqual(argv[:4], ["python", "-I", "-B", "scripts/test_hia_current_module_core_ci.py"])
+        self.assertEqual(argv.count("--current-core-root"), 1)
+        at = argv.index("--current-core-root")
+        self.assertEqual(argv[at:at + 2], ["--current-core-root", "hia-source"])
+
+    def test_current_core_registry_gate_cannot_be_silently_omitted(self):
+        workflow = self.workflow()
+        self.require_current_registry_gate(workflow)
+        removed = workflow.replace(" --current-core-root hia-source", "")
+        changed = workflow.replace("--current-core-root hia-source", "--current-core-root ../other")
+        duplicated = workflow.replace("--current-core-root hia-source",
+                                      "--current-core-root hia-source --current-core-root hia-source")
+        commented = removed.replace("python -I -B scripts/test_hia_current_module_core_ci.py",
+            "# python -I -B scripts/test_hia_current_module_core_ci.py --current-core-root hia-source\n"
+            "          python -I -B scripts/test_hia_current_module_core_ci.py")
+        for label, value in (("removed", removed), ("changed", changed),
+                             ("duplicated", duplicated), ("comment-only", commented)):
+            self.assertNotEqual(value, workflow)
+            with self.subTest(label=label), self.assertRaises(AssertionError):
+                self.require_current_registry_gate(value)
 
     def test_retained_independent_source_pair_keeps_only_its_original_profiles(self):
         workflow = (ROOT / ".github/workflows/hia-m3-native-core-source-pair.yml").read_text()
@@ -977,5 +1227,62 @@ class WorkflowControls(unittest.TestCase):
         self.assertNotIn("-I -S", blocks["generation_core_worker"])
 
 
+
+def current_core_registry_controls(core_root):
+    """Opt-in cross-repository checks for the workflow's actual paired checkout."""
+    class CurrentCoreRegistryControls(unittest.TestCase):
+        @classmethod
+        def setUpClass(cls):
+            cls.core_root = Path(core_root).resolve(strict=True)
+            path = cls.core_root / "hepta/hia_current_module_sources.py"
+            raw, _ = ci.snapshot(path, 65536)
+            spec = importlib.util.spec_from_file_location("paired_core_source_declaration", path)
+            cls.declaration = importlib.util.module_from_spec(spec)
+            exec(compile(raw, str(path), "exec"), cls.declaration.__dict__)
+            cls.profile = cls.declaration.module_profile_for_producer("hia_module_compiler_v9_core_producer")
+            cls.workflow = (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+
+        def test_current_workflow_matches_declared_build_arguments(self):
+            declared = self.profile["current_native_core_build_arguments"]
+            self.assertEqual(len(declared), 2)
+            self.assertEqual(declared[0], "--source-count-contract")
+            self.assertEqual(declared[1], self.profile["current_native_core_build_source_count_contract"])
+            blocks = {}
+            for block in self.workflow.split("      - name: "):
+                found = re.search(r"^        id: ([a-z_]+)$", block, re.MULTILINE)
+                if found:
+                    blocks[found[1]] = block
+            for identity in ("core_build", "core_controls", "core_pin", "core_objects"):
+                lines = blocks[identity].splitlines()
+                start = next(i for i, line in enumerate(lines) if line.lstrip().startswith("python -I -B "))
+                command = []
+                for line in lines[start:]:
+                    command.append(line.rstrip().removesuffix("\\"))
+                    if not line.rstrip().endswith("\\"):
+                        break
+                argv = shlex.split(" ".join(command))
+                with self.subTest(step=identity):
+                    self.assertEqual(argv.count(declared[0]), 1)
+                    at = argv.index(declared[0])
+                    self.assertEqual(argv[at:at + 2], declared)
+            controls = blocks["ci_controls"]
+            self.assertIn("test_hia_current_module_core_ci.py --current-core-root hia-source", controls)
+
+        def test_runtime_intake_matches_the_complete_paired_core_declaration(self):
+            selected = self.profile["current_native_core_build_source_count_contract"]
+            actual = self.declaration.module_native_core_source_count_contract(selected)
+            self.assertEqual(json.dumps(ci.CORE_SOURCE_COUNT_V3, sort_keys=True),
+                             json.dumps(actual, sort_keys=True))
+            self.assertIn(actual, self.profile["native_core_source_count_contracts"])
+            self.assertFalse(actual["source_declaration_is_qualification"])
+
+    return CurrentCoreRegistryControls
+
+
 if __name__ == "__main__":
-    unittest.main()
+    parser = argparse.ArgumentParser(add_help=False)
+    parser.add_argument("--current-core-root", type=Path)
+    known, remaining = parser.parse_known_args()
+    if known.current_core_root is not None:
+        CurrentCoreRegistryControls = current_core_registry_controls(known.current_core_root)
+    unittest.main(argv=[sys.argv[0], *remaining])

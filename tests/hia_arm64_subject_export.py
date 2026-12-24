@@ -1209,7 +1209,7 @@ def produce_target(argv):
                 listing = transport.list_tools()
                 verify_native(listing)
                 if deadline_ns is not None:
-                    require(any(tool.get("name") == "process_observe_hia" for tool in listing["tools"]),
+                    require(any(tool.get("name") == "process_observe_hia" for tool in listing),
                             "current producer requires the explicit original-operation observer")
                     observer = OriginalOperationObserver(transport, lane_config["hia_worker"], deadline_ns,
                         lambda event: support.record(observation_journal, event))
