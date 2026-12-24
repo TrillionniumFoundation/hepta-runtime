@@ -1,0 +1,135 @@
+hia-asm.v1 hepta.hia.program.v9 json_word_count_inline
+fn json_string_size(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  zero:usize = const() {"value":0}
+  initial_size:u32 = const() {"value":2}
+  jump wide_check(content,length,zero,initial_size)
+block wide_check(v:readbuf,n:usize,i:usize,size:u32)
+  remaining:usize = int.sub.wrap(n,i)
+  eight:usize = const() {"value":8}
+  full:bool = compare.ge(remaining,eight)
+  branch full wide_body(v,n,i,size) tail_check(v,n,i,size)
+block wide_body(wv:readbuf,wn:usize,wi:usize,ws:u32)
+  word:u64 = buffer.load.u64.le(wv,wi)
+  eight_i:usize = const() {"value":8}
+  inline_1:u64 = const() {"value":16204198715729174752}
+  inline_2:u64 = bit.and(word,inline_1)
+  inline_3:u64 = const() {"value":4}
+  inline_4:u64 = const() {"value":2}
+  inline_5:u64 = const() {"value":1}
+  inline_6:u64 = const() {"value":9259542123273814144}
+  inline_7:u64 = int.shl.checked(inline_2,inline_3)
+  inline_8:u64 = bit.or(inline_2,inline_7)
+  inline_9:u64 = int.shl.checked(inline_8,inline_4)
+  inline_10:u64 = bit.or(inline_8,inline_9)
+  inline_11:u64 = int.shl.checked(inline_10,inline_5)
+  inline_12:u64 = bit.or(inline_10,inline_11)
+  inline_13:u64 = bit.not(inline_12)
+  inline_14:u64 = bit.and(inline_13,inline_6)
+  inline_15:u64 = const() {"value":3}
+  inline_16:u64 = const() {"value":6}
+  inline_17:u64 = const() {"value":7}
+  inline_18:u64 = const() {"value":5}
+  inline_19:u64 = int.shl.checked(word,inline_3)
+  inline_20:u64 = int.shl.checked(word,inline_15)
+  inline_21:u64 = int.shl.checked(word,inline_16)
+  inline_22:u64 = int.shl.checked(word,inline_17)
+  inline_23:u64 = int.shl.checked(word,inline_18)
+  inline_24:u64 = bit.and(inline_19,inline_6)
+  inline_25:u64 = bit.and(inline_20,inline_6)
+  inline_26:u64 = bit.and(inline_21,inline_6)
+  inline_27:u64 = bit.and(inline_22,inline_6)
+  inline_28:u64 = bit.and(inline_23,inline_6)
+  inline_29:u64 = bit.not(inline_25)
+  inline_30:u64 = bit.not(inline_26)
+  inline_31:u64 = bit.not(inline_27)
+  inline_32:u64 = bit.not(inline_28)
+  inline_33:u64 = bit.and(inline_31,inline_32)
+  inline_34:u64 = bit.or(inline_30,inline_33)
+  inline_35:u64 = bit.and(inline_24,inline_29)
+  inline_36:u64 = bit.and(inline_35,inline_34)
+  inline_37:u64 = bit.and(inline_14,inline_36)
+  inline_38:u64 = const() {"value":2459565876494606882}
+  inline_39:u64 = const() {"value":6655295901103053916}
+  inline_40:u64 = bit.xor(word,inline_38)
+  inline_41:u64 = bit.xor(word,inline_39)
+  inline_42:u64 = int.shl.checked(inline_40,inline_3)
+  inline_43:u64 = bit.or(inline_40,inline_42)
+  inline_44:u64 = int.shl.checked(inline_43,inline_4)
+  inline_45:u64 = bit.or(inline_43,inline_44)
+  inline_46:u64 = int.shl.checked(inline_45,inline_5)
+  inline_47:u64 = bit.or(inline_45,inline_46)
+  inline_48:u64 = bit.not(inline_47)
+  inline_49:u64 = bit.and(inline_48,inline_6)
+  inline_50:u64 = int.shl.checked(inline_41,inline_3)
+  inline_51:u64 = bit.or(inline_41,inline_50)
+  inline_52:u64 = int.shl.checked(inline_51,inline_4)
+  inline_53:u64 = bit.or(inline_51,inline_52)
+  inline_54:u64 = int.shl.checked(inline_53,inline_5)
+  inline_55:u64 = bit.or(inline_53,inline_54)
+  inline_56:u64 = bit.not(inline_55)
+  inline_57:u64 = bit.and(inline_56,inline_6)
+  inline_58:u64 = bit.or(inline_49,inline_57)
+  inline_59:u64 = bit.or(inline_58,inline_37)
+  inline_60:u64 = bit.not(inline_37)
+  inline_61:u64 = bit.and(inline_14,inline_60)
+  inline_62:u64 = const() {"value":56}
+  inline_63:u64 = const() {"value":72340172838076673}
+  inline_64:u64 = bit.and(inline_59,inline_6)
+  inline_65:u64 = int.shr.checked(inline_64,inline_17)
+  inline_66:u64 = int.mul.wrap(inline_65,inline_63)
+  inline_67:u64 = int.shr.checked(inline_66,inline_62)
+  inline_68:u32 = int.cast(inline_67) {"mode":"wrap"}
+  inline_69:u64 = bit.and(inline_61,inline_6)
+  inline_70:u64 = int.shr.checked(inline_69,inline_17)
+  inline_71:u64 = int.mul.wrap(inline_70,inline_63)
+  inline_72:u64 = int.shr.checked(inline_71,inline_62)
+  inline_73:u32 = int.cast(inline_72) {"mode":"wrap"}
+  inline_74:u32 = const() {"value":5}
+  inline_75:u32 = const() {"value":8}
+  inline_76:u32 = int.mul.wrap(inline_73,inline_74)
+  inline_77:u32 = int.add.wrap(inline_75,inline_68)
+  inline_78:u32 = int.add.wrap(inline_77,inline_76)
+  next_i:usize = int.add.wrap(wi,eight_i)
+  next_size:u32 = int.add.wrap(ws,inline_78)
+  jump wide_check(wv,wn,next_i,next_size)
+block tail_check(tv:readbuf,tn:usize,ti:usize,ts:u32)
+  more:bool = compare.lt(ti,tn)
+  branch more tail_body(tv,tn,ti,ts) done(tv,ts)
+block tail_body(bv:readbuf,bn:usize,bi:usize,bs:u32)
+  byte:u8 = buffer.load(bv,bi)
+  inline_79:u8 = const() {"value":8}
+  inline_80:u8 = const() {"value":9}
+  inline_81:u8 = const() {"value":10}
+  inline_82:u8 = const() {"value":12}
+  inline_83:u8 = const() {"value":13}
+  inline_84:u8 = const() {"value":34}
+  inline_85:u8 = const() {"value":92}
+  inline_86:u8 = const() {"value":32}
+  inline_87:bool = compare.eq(byte,inline_79)
+  inline_88:bool = compare.eq(byte,inline_80)
+  inline_89:bool = compare.eq(byte,inline_81)
+  inline_90:bool = compare.eq(byte,inline_82)
+  inline_91:bool = compare.eq(byte,inline_83)
+  inline_92:bool = compare.eq(byte,inline_84)
+  inline_93:bool = compare.eq(byte,inline_85)
+  inline_94:bool = bool.or(inline_87,inline_88)
+  inline_95:bool = bool.or(inline_89,inline_90)
+  inline_96:bool = bool.or(inline_91,inline_92)
+  inline_97:bool = bool.or(inline_94,inline_95)
+  inline_98:bool = bool.or(inline_96,inline_93)
+  inline_99:bool = bool.or(inline_97,inline_98)
+  inline_100:bool = compare.lt(byte,inline_86)
+  inline_101:u32 = const() {"value":1}
+  inline_102:u32 = const() {"value":2}
+  inline_103:u32 = const() {"value":6}
+  inline_104:u32 = select(inline_100,inline_103,inline_101)
+  inline_105:u32 = select(inline_99,inline_102,inline_104)
+  next_tail_size:u32 = int.add.wrap(bs,inline_105)
+  one:usize = const() {"value":1}
+  next_byte:usize = int.add.wrap(bi,one)
+  jump tail_check(bv,bn,next_byte,next_tail_size)
+block done(dv:readbuf,ds:u32)
+  ret(ds)
+end

@@ -1,0 +1,158 @@
+hia-asm.v1 hepta.hia.program.v9 json_string_size_word_count
+fn encoded_byte_size(byte:u8) -> (u32) effects() entry(entry)
+block entry(byte:u8)
+  c8:u8 = const() {"value":8}
+  c9:u8 = const() {"value":9}
+  c10:u8 = const() {"value":10}
+  c12:u8 = const() {"value":12}
+  c13:u8 = const() {"value":13}
+  cq:u8 = const() {"value":34}
+  cb:u8 = const() {"value":92}
+  limit:u8 = const() {"value":32}
+  eq8:bool = compare.eq(byte,c8)
+  eq9:bool = compare.eq(byte,c9)
+  eq10:bool = compare.eq(byte,c10)
+  eq12:bool = compare.eq(byte,c12)
+  eq13:bool = compare.eq(byte,c13)
+  eqq:bool = compare.eq(byte,cq)
+  eqb:bool = compare.eq(byte,cb)
+  s0:bool = bool.or(eq8,eq9)
+  s1:bool = bool.or(eq10,eq12)
+  s2:bool = bool.or(eq13,eqq)
+  s3:bool = bool.or(s0,s1)
+  s4:bool = bool.or(s2,eqb)
+  short_escape:bool = bool.or(s3,s4)
+  control:bool = compare.lt(byte,limit)
+  one:u32 = const() {"value":1}
+  two:u32 = const() {"value":2}
+  six:u32 = const() {"value":6}
+  raw_or_long:u32 = select(control,six,one)
+  result:u32 = select(short_escape,two,raw_or_long)
+  ret(result)
+end
+fn zero_lane_mask(word:u64) -> (u64) effects(trap) entry(entry)
+block entry(word:u64)
+  four:u64 = const() {"value":4}
+  two:u64 = const() {"value":2}
+  one:u64 = const() {"value":1}
+  highs:u64 = const() {"value":9259542123273814144}
+  s4:u64 = int.shl.checked(word,four)
+  a4:u64 = bit.or(word,s4)
+  s2:u64 = int.shl.checked(a4,two)
+  a2:u64 = bit.or(a4,s2)
+  s1:u64 = int.shl.checked(a2,one)
+  a1:u64 = bit.or(a2,s1)
+  inv:u64 = bit.not(a1)
+  result:u64 = bit.and(inv,highs)
+  ret(result)
+end
+fn count_high_flags(flags:u64) -> (u32) effects(trap) entry(entry)
+block entry(flags:u64)
+  seven:u64 = const() {"value":7}
+  fiftysix:u64 = const() {"value":56}
+  ones:u64 = const() {"value":72340172838076673}
+  highs:u64 = const() {"value":9259542123273814144}
+  just_high:u64 = bit.and(flags,highs)
+  lanes:u64 = int.shr.checked(just_high,seven)
+  product:u64 = int.mul.wrap(lanes,ones)
+  reduced:u64 = int.shr.checked(product,fiftysix)
+  result:u32 = int.cast(reduced) {"mode":"wrap"}
+  ret(result)
+end
+fn word_control_flags(word:u64) -> (u64) effects(trap) entry(entry)
+block entry(word:u64)
+  mask:u64 = const() {"value":16204198715729174752}
+  top:u64 = bit.and(word,mask)
+  control:u64 = call(top) {"function":"zero_lane_mask"}
+  ret(control)
+end
+fn word_short_control_flags(word:u64) -> (u64) effects(trap) entry(entry)
+block entry(word:u64)
+  highs:u64 = const() {"value":9259542123273814144}
+  s4:u64 = const() {"value":4}
+  s3:u64 = const() {"value":3}
+  s6:u64 = const() {"value":6}
+  s7:u64 = const() {"value":7}
+  s5:u64 = const() {"value":5}
+  raw3:u64 = int.shl.checked(word,s4)
+  raw4:u64 = int.shl.checked(word,s3)
+  raw1:u64 = int.shl.checked(word,s6)
+  raw0:u64 = int.shl.checked(word,s7)
+  raw2:u64 = int.shl.checked(word,s5)
+  b3:u64 = bit.and(raw3,highs)
+  b4:u64 = bit.and(raw4,highs)
+  b1:u64 = bit.and(raw1,highs)
+  b0:u64 = bit.and(raw0,highs)
+  b2:u64 = bit.and(raw2,highs)
+  nb4:u64 = bit.not(b4)
+  nb1:u64 = bit.not(b1)
+  nb0:u64 = bit.not(b0)
+  nb2:u64 = bit.not(b2)
+  simple:u64 = bit.and(nb0,nb2)
+  allowed:u64 = bit.or(nb1,simple)
+  low_nibble:u64 = bit.and(b3,nb4)
+  base_allowed:u64 = bit.and(low_nibble,allowed)
+  ctrl:u64 = call(word) {"function":"word_control_flags"}
+  result:u64 = bit.and(ctrl,base_allowed)
+  ret(result)
+end
+fn word_short_flags(word:u64) -> (u64) effects(trap) entry(entry)
+block entry(word:u64)
+  quote:u64 = const() {"value":2459565876494606882}
+  slash:u64 = const() {"value":6655295901103053916}
+  q:u64 = bit.xor(word,quote)
+  s:u64 = bit.xor(word,slash)
+  qmask:u64 = call(q) {"function":"zero_lane_mask"}
+  smask:u64 = call(s) {"function":"zero_lane_mask"}
+  cmask:u64 = call(word) {"function":"word_short_control_flags"}
+  qs:u64 = bit.or(qmask,smask)
+  result:u64 = bit.or(qs,cmask)
+  ret(result)
+end
+fn word_count_cost(word:u64) -> (u32) effects(trap) entry(entry)
+block entry(word:u64)
+  ctrl:u64 = call(word) {"function":"word_control_flags"}
+  short_ctrl:u64 = call(word) {"function":"word_short_control_flags"}
+  short:u64 = call(word) {"function":"word_short_flags"}
+  inv:u64 = bit.not(short_ctrl)
+  long:u64 = bit.and(ctrl,inv)
+  short_count:u32 = call(short) {"function":"count_high_flags"}
+  long_count:u32 = call(long) {"function":"count_high_flags"}
+  five:u32 = const() {"value":5}
+  eight:u32 = const() {"value":8}
+  long_cost:u32 = int.mul.wrap(long_count,five)
+  base_cost:u32 = int.add.wrap(eight,short_count)
+  result:u32 = int.add.wrap(base_cost,long_cost)
+  ret(result)
+end
+fn json_string_size(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  zero:usize = const() {"value":0}
+  initial_size:u32 = const() {"value":2}
+  jump wide_check(content,length,zero,initial_size)
+block wide_check(v:readbuf,n:usize,i:usize,size:u32)
+  remaining:usize = int.sub.wrap(n,i)
+  eight:usize = const() {"value":8}
+  full:bool = compare.ge(remaining,eight)
+  branch full wide_body(v,n,i,size) tail_check(v,n,i,size)
+block wide_body(wv:readbuf,wn:usize,wi:usize,ws:u32)
+  word:u64 = buffer.load.u64.le(wv,wi)
+  eight_i:usize = const() {"value":8}
+  cost:u32 = call(word) {"function":"word_count_cost"}
+  next_i:usize = int.add.wrap(wi,eight_i)
+  next_size:u32 = int.add.wrap(ws,cost)
+  jump wide_check(wv,wn,next_i,next_size)
+block tail_check(tv:readbuf,tn:usize,ti:usize,ts:u32)
+  more:bool = compare.lt(ti,tn)
+  branch more tail_body(tv,tn,ti,ts) done(tv,ts)
+block tail_body(bv:readbuf,bn:usize,bi:usize,bs:u32)
+  byte:u8 = buffer.load(bv,bi)
+  cost_byte:u32 = call(byte) {"function":"encoded_byte_size"}
+  next_tail_size:u32 = int.add.wrap(bs,cost_byte)
+  one:usize = const() {"value":1}
+  next_byte:usize = int.add.wrap(bi,one)
+  jump tail_check(bv,bn,next_byte,next_tail_size)
+block done(dv:readbuf,ds:u32)
+  ret(ds)
+end
