@@ -1,0 +1,10 @@
+# A single-block scalar leaf; v2 expands deterministically to v1.
+hia-asm.v2 hepta.hia.program.v8 affine_u64
+exports(affine)
+fn affine(x:u64,bias:u64) -> (u64) effects() entry(start)
+block start(*)
+  factor:u64 = const 3
+  product:u64 = int.mul.wrap(x,factor)
+  result:u64 = int.add.wrap(product,bias)
+  ret(result)
+end
