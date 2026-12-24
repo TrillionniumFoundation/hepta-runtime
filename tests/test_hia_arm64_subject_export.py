@@ -12,11 +12,13 @@ from __future__ import annotations
 from copy import deepcopy
 from concurrent.futures import ThreadPoolExecutor
 from hashlib import sha1
+import ast
 import importlib.util
 import os
 from pathlib import Path
 import pwd
 import socket
+import sys
 import tempfile
 from threading import Barrier, Event, Lock
 from types import SimpleNamespace
@@ -1341,6 +1343,124 @@ class OriginalOperationObservationControls(unittest.TestCase):
                     export.full_source_manifest(Path("/metadata-only-unused-source"), selected)
                 git.assert_called_once()
 
+
+
+class OriginalToolDiscoveryShapeControls(unittest.TestCase):
+    """Exercise the unmodified nested discovery body with inert transport data."""
+
+    @classmethod
+    def setUpClass(cls):
+        deploy = PATH.parents[1] / "deploy"
+        contract_spec = importlib.util.spec_from_file_location(
+            "mcp_tool_contract", deploy / "mcp_tool_contract.py")
+        contract = importlib.util.module_from_spec(contract_spec)
+        with patch.dict(sys.modules, {"mcp_tool_contract": contract}):
+            contract_spec.loader.exec_module(contract)
+            catalog_spec = importlib.util.spec_from_file_location(
+                "_arm_discovery_catalog_control", deploy / "hia_mcp_catalog.py")
+            cls.catalog = importlib.util.module_from_spec(catalog_spec)
+            catalog_spec.loader.exec_module(cls.catalog)
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve(strict=True)
+        self.counter = 0
+        self.opened = []
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def listing(self, *, observer=True):
+        tools = self.catalog.registered_tools()
+        if observer:
+            tools.append({"name": "process_observe_hia"})
+        return tools
+
+    def transport(self, listing):
+        selected = SimpleNamespace(initialized={}, protocol_records=[], closed=False,
+            process=SimpleNamespace(returncode=0))
+        selected.list_tools = lambda: listing
+        selected.call = lambda *args, **kwargs: self.fail("discovery control dispatched a tool")
+        selected.stderr = lambda: ""
+        selected.close = lambda: setattr(selected, "closed", True)
+        self.opened.append(selected)
+        return selected
+
+    def run_lane(self, listing, *, deadline=True):
+        # Compile the complete original nested lane; no statement is removed,
+        # rewritten, or replaced by a separately reimplemented guard.
+        tree = ast.parse(PATH.read_bytes(), filename=str(PATH))
+        producer = [node for node in tree.body
+                    if isinstance(node, ast.FunctionDef) and node.name == "produce_target"]
+        self.assertEqual(len(producer), 1)
+        lanes = [node for node in producer[0].body
+                 if isinstance(node, ast.FunctionDef) and node.name == "lane"]
+        self.assertEqual(len(lanes), 1)
+        selected = self.transport(listing)
+        self.counter += 1
+        output = self.root / ("lane-%d" % self.counter)
+        output.mkdir(mode=0o700)
+        events = []
+        deadline_ns = export.time.monotonic_ns() + 180 * 1000000000 if deadline else None
+        scope = dict(export.__dict__)
+        scope.update(
+            progress=SimpleNamespace(record=lambda *args, **kwargs: events.append((args, kwargs))),
+            lanes=[{"output": output, "config": {
+                "state_dir": str(output / "inert-controller"),
+                "hia_worker": {"control": "no-worker-operation"}},
+                "config_path": output / "inert-config.json", "config_raw": b"{}\n"}],
+            selection={"target": "arm64-apple-macos13", "label": "macos"}, deadline_ns=deadline_ns,
+            open_transport=lambda index: selected,
+            verify_native=self.catalog.verify_native,
+            support=SimpleNamespace(record=lambda stream, event: stream.write(export.wire(event))),
+            ToolClient=lambda call, **kwargs: SimpleNamespace(records=[]),
+            discovery=SimpleNamespace(session=lambda *args, **kwargs: object()),
+            Session=object(), validate_discovery=lambda *args: None, pins={},
+            pending_fixtures=SimpleNamespace(take=lambda: None), fixture_bytes={},
+            bundle=output / "unused-bundle", hepta=output / "unused-core")
+        exec(compile(ast.Module(body=[deepcopy(lanes[0])], type_ignores=[]),
+                     str(PATH), "exec"), scope)
+        try:
+            result = scope["lane"](0)
+        finally:
+            self.last_capture = export.document((output / "capture.json").read_bytes())
+        return result, selected, events
+
+    def test_complete_flat_tool_list_reaches_original_observer_and_discovery(self):
+        listing = self.listing()
+        result, transport, events = self.run_lane(listing)
+        self.assertEqual(result, ([], [], []))
+        self.assertTrue(transport.closed)
+        self.assertEqual(self.last_capture["status"], "CAPTURED")
+        self.assertEqual(self.last_capture["tools_list"], listing)
+        self.assertEqual(self.last_capture["original_observations"], [])
+        self.assertIsNotNone(self.last_capture["qualification_deadline_monotonic_ns"])
+        self.assertEqual([event[0][0] for event in events],
+                         ["lane_started", "discovery_complete", "lane_complete"])
+
+    def test_complete_flat_list_without_original_observer_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "explicit original-operation observer"):
+            self.run_lane(self.listing(observer=False))
+        self.assertTrue(self.opened[-1].closed)
+        self.assertEqual(self.last_capture["status"], "HOLD")
+        self.assertEqual(self.last_capture["subjects"], [])
+        self.assertEqual(self.last_capture["original_business_workers"], [])
+
+    def test_native_catalog_drift_remains_refused_before_original_observer(self):
+        listing = self.listing()
+        listing[0]["title"] += " changed"
+        with self.assertRaisesRegex(ValueError, "reviewed definition"):
+            self.run_lane(listing)
+        self.assertTrue(self.opened[-1].closed)
+        self.assertEqual(self.last_capture["status"], "HOLD")
+        self.assertEqual(self.last_capture["original_observations"], [])
+
+    def test_absent_parent_deadline_keeps_existing_flat_discovery_contract(self):
+        listing = self.listing(observer=False)
+        result, transport, _ = self.run_lane(listing, deadline=False)
+        self.assertEqual(result, ([], [], []))
+        self.assertTrue(transport.closed)
+        self.assertIsNone(self.last_capture["qualification_deadline_monotonic_ns"])
 
 if __name__ == "__main__":
     unittest.main()
