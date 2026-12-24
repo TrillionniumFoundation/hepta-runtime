@@ -19,6 +19,17 @@ use std::time::Duration;
 #[path = "request_archive_content.rs"]
 mod content;
 
+#[cfg(hia_pending_view_native)]
+#[path = "request_pending_native.rs"]
+mod pending_native;
+
+#[cfg(hia_pending_view_native_v2)]
+#[path = "request_pending_native_v2.rs"]
+mod pending_native_v2;
+
+#[cfg(all(hia_pending_view_native, hia_pending_view_native_v2))]
+compile_error!("pending HIA v1 and v2 image profiles are mutually exclusive");
+
 const CACHE_NAME: &str = ".request-archive-index-v2.redb";
 const CACHE_BYTES: usize = 16 * 1024 * 1024;
 // This bounds a transient write queue, never the number of retained records.
@@ -791,6 +802,11 @@ fn open_database(file: File, deadline: Instant) -> Result<(Database, bool)> {
 			session.abort();
 		}
 	});
+	#[cfg(target_os = "android")]
+	let database = builder.create_with_backend(
+		crate::mcp::runtime::android_file_backend::AndroidFileBackend::new(file),
+	)?;
+	#[cfg(not(target_os = "android"))]
 	let database = builder.create_file(file)?;
 	Ok((database, repaired.load(Ordering::Relaxed)))
 }
@@ -1089,7 +1105,7 @@ fn lock_cache_for_validation(file: &File) -> Result<()> {
 	}
 	#[cfg(not(target_os = "macos"))]
 	{
-		match file.try_lock() {
+		match crate::mcp::runtime::file_lock::try_lock_exclusive(file) {
 			Ok(()) => Ok(()),
 			Err(std::fs::TryLockError::WouldBlock) => {
 				Err(redb::DatabaseError::DatabaseAlreadyOpen.into())
@@ -1900,6 +1916,9 @@ impl PendingView {
 			if Instant::now() >= deadline {
 				bail!("archive metadata query total deadline exceeded");
 			}
+			#[cfg(hia_pending_view_native_v2)]
+			pending_native_v2::validate_key(key, entry)?;
+			#[cfg(not(hia_pending_view_native_v2))]
 			if *key != id(&entry.record.request_id)? {
 				bail!("archive pending identity changed");
 			}
@@ -1907,42 +1926,66 @@ impl PendingView {
 				.get(key.as_slice())?
 				.map(|raw| codec::decode(raw.value()))
 				.transpose()?;
-			if let Some(old) = old {
-				// Match apply's immutable identity and terminal-state rules before
-				// computing any counters or replacing an ORDER candidate.
-				if old.record == entry.record && old.stamp == entry.stamp {
-					continue;
-				}
-				if old.record.owner != entry.record.owner
-					|| old.record.tool_name != entry.record.tool_name
-					|| old.record.accepted_unix_ms != entry.record.accepted_unix_ms
-				{
-					return Err(OriginalRecordConflict::Identity.into());
-				}
-				if old.record.state != DurableState::Unknown
-					&& entry.record.state == DurableState::Unknown
-				{
-					continue;
-				}
-				if old.record.state != DurableState::Unknown && old.record != entry.record {
-					return Err(OriginalRecordConflict::Terminal.into());
-				}
-				*view.delta.entry(state_key(&old.record)?).or_default() -= 1;
-				*view.delta.entry(tool_key(&old.record)?).or_default() -= 1;
+			#[cfg(hia_pending_view_native_v2)]
+			{
+				pending_native_v2::apply(&mut view, key, entry, old.as_ref())?;
+				continue;
 			}
-			*view.delta.entry(state_key(&entry.record)?).or_default() += 1;
-			*view.delta.entry(tool_key(&entry.record)?).or_default() += 1;
-			view.entries.insert(*key, entry.clone());
+			#[cfg(not(hia_pending_view_native_v2))]
+			{
+				#[cfg(hia_pending_view_native)]
+				if pending_native::supports(entry, old.as_ref()) {
+					pending_native::apply(&mut view, key, entry, old.as_ref())?;
+					continue;
+				}
+				if let Some(old) = old {
+					// Match apply's immutable identity and terminal-state rules before
+					// computing any counters or replacing an ORDER candidate.
+					if old.record == entry.record && old.stamp == entry.stamp {
+						continue;
+					}
+					if old.record.owner != entry.record.owner
+						|| old.record.tool_name != entry.record.tool_name
+						|| old.record.accepted_unix_ms != entry.record.accepted_unix_ms
+					{
+						return Err(OriginalRecordConflict::Identity.into());
+					}
+					if old.record.state != DurableState::Unknown
+						&& entry.record.state == DurableState::Unknown
+					{
+						continue;
+					}
+					if old.record.state != DurableState::Unknown && old.record != entry.record {
+						return Err(OriginalRecordConflict::Terminal.into());
+					}
+					*view.delta.entry(state_key(&old.record)?).or_default() -= 1;
+					*view.delta.entry(tool_key(&old.record)?).or_default() -= 1;
+				}
+				*view.delta.entry(state_key(&entry.record)?).or_default() += 1;
+				*view.delta.entry(tool_key(&entry.record)?).or_default() += 1;
+				view.entries.insert(*key, entry.clone());
+			}
 		}
 		Ok(view)
 	}
 	fn changed_count(prior: u64, change: i64) -> Result<u64> {
-		let next = if change >= 0 {
-			prior.checked_add(change as u64)
-		} else {
-			prior.checked_sub(change.unsigned_abs())
-		};
-		next.ok_or_else(|| anyhow!("archive index count overflow"))
+		#[cfg(hia_pending_view_native_v2)]
+		{
+			pending_native_v2::changed_count(prior, change)
+		}
+		#[cfg(hia_pending_view_native)]
+		{
+			pending_native::changed_count(prior, change)
+		}
+		#[cfg(not(any(hia_pending_view_native, hia_pending_view_native_v2)))]
+		{
+			let next = if change >= 0 {
+				prior.checked_add(change as u64)
+			} else {
+				prior.checked_sub(change.unsigned_abs())
+			};
+			next.ok_or_else(|| anyhow!("archive index count overflow"))
+		}
 	}
 	fn totals(
 		&self,

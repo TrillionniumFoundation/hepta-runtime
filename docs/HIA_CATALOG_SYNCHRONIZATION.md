@@ -6,16 +6,25 @@ matching list of tool names is insufficient: an input enum, result schema,
 description, or metadata change changes the raw catalog identity used by both
 process boundaries.
 
-The current default wire contract retains the closed five-format import list,
-including `hia-asm.v2` and `module-workspace-json.v1`. The module form requires
-an explicitly selected Typed workspace producer; other producers still reject
-workspace imports. `hia_describe` now accepts an optional `observation_key` for
-an explicit current observation and returns that same optional field. Keys are
-ASCII identifiers of 1–192 characters. An identical retry uses the same key;
-omitting it preserves the original discovery replay. The exact default catalog
-SHA-256 is
+The current source pair selects Core
+`b0a7ad3ff2c01f1f68e4b03461c470bca355343b`. Its complete 451,805-byte catalog is
+`12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd`.
+It retains the closed five-format import list and the original explicit Typed
+producer requirement. Current `hia_describe` input and output reject
+`observation_key`.
+
+The complete 451,950-byte main catalog from Core
+`349f0ad9f32931773cd39cd2d19b9b390abae6bf` is retained independently as
+`src/mcp/hia_tool_catalog_retained_e2f_v1.json`, SHA-256
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
-The existing runtime and worker digest checks remain mandatory.
+That historical contract includes the optional ASCII observation key of 1–192
+characters and its original retry semantics. Only an existing complete owner
+can select its original private observation view. This does not add the field
+to the b0 or C703 catalog, admit a new request under e2f, or activate 349f.
+
+The 349f current-observation feature remains separate, unfinished P1 work. It
+requires its matching Core implementation and all original product gates before
+it can become current. Existing runtime and worker digest checks remain mandatory.
 
 ## Check an exact source pair
 
@@ -70,16 +79,16 @@ must use the exact commit check after those changes are committed.
 A deliberate catalog transition must also review its existing worker
 configuration pins, installation identity, live MCP integration, and retained
 owner compatibility. The generator does not silently rewrite those independent
-assertions. Current examples and the scalar-call integration driver must bind
-the exact new default catalog. Rust tests keep the module format and the
-observation key outside the C703 contract and reject malformed keys at both
-boundaries. Python controls check the exact observation description and both
-optional field schemas, then undo only those three changes to recover all
-451,319 predecessor bytes and their original SHA-256. The complete ordered
-five-format list and the two earlier description changes are still checked
-before restoring the 451,075-byte predecessor. Removing the earlier `hia-asm.v2`
-addition still recovers the complete older catalog. A later change must update
-these controls deliberately.
+assertions. Current examples and the scalar-call driver bind the exact b0
+catalog. Rust controls retain the original observation-key cases against the
+exact e2f historical view and require current and C703 to reject that field.
+Python controls check the exact historical description and both optional
+schemas, then undo only those changes to recover all 451,319 predecessor bytes.
+The full ordered format list and two earlier description changes are checked
+before restoring the 451,075-byte predecessor. Removing `hia-asm.v2` recovers
+the older catalog. Independent controls preserve the b0-to-676 inverse and all
+original ARM-owner and scalar-proof boundaries. These source checks do not
+establish native, installation, or retained-operation qualification.
 
 ## Preserve earlier owners and the explicit C703 build
 
@@ -116,8 +125,10 @@ The earlier eleven-tool catalog observed on the existing connector is retained
 as `src/mcp/hia_tool_catalog_retained_61325_v1.json`. It is the exact 226,542-byte
 [Hepta catalog at `171788fde7f3089b5bffb64ddfc4b7a8fcfcc019`](https://github.com/TrillionniumFoundation/Hepta/blob/171788fde7f3089b5bffb64ddfc4b7a8fcfcc019/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json),
 SHA-256 `61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8`.
-This is a private, closed observation view for complete persisted original
-owners, not an additional public build profile. It accepts only the old
+This is a private, closed observation view for original ordinary native jobs,
+selected through the explicit legacy request path. It predates complete release
+owners and is refused by FrozenOwner and lease admission. It is not an
+additional public build profile. It accepts only the old
 `hia-asm.v1` and `core-json` import forms and the original result schemas. It
 does not gain `hia_slot_status`, `hia-asm.v2`, typed workspaces, complete-source
 delivery, scalar-call execution, or selfhost/ARM producer selections.
@@ -125,9 +136,10 @@ delivery, scalar-call execution, or selfhost/ARM producer selections.
 That historical proof checker reported only its worker, backend and catalog
 installation identities. Its schema did not contain `native_selection_sha256`
 or a checker-level helper digest. Observation keeps that exact original proof
-shape. A complete owner's helper package remains bound by its captured release
-subject, profile, request and worker-report envelope. Those bindings are still
-checked byte-for-byte or by their original digests; the controller does not
+shape. The legacy request keeps its original profile, request and report bindings.
+Complete release-owner domains keep their captured subject, profile, request
+and report bindings separately. Original byte and digest checks remain; the
+controller does not
 insert later fields into the old report. Every other contract keeps its native
 selection checks. Missing or changed original identities, a new proof field,
 or an expanded result scope are refused.

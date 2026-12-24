@@ -19,6 +19,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'scripts/hia_audited_group_gate.py'
+      - 'tests/test_hia_audited_group_gate.py'
+      - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
@@ -44,6 +47,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'scripts/hia_audited_group_gate.py'
+      - 'tests/test_hia_audited_group_gate.py'
+      - 'docs/HIA_AUDITED_PROFILE_GROUPS.md'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
@@ -64,6 +70,11 @@ on:
         description: Exact Hepta commit selected by the calling qualification workflow
         required: true
         type: string
+      ubuntu_22_04:
+        description: Run the unchanged qualification on the independent Ubuntu 22.04 lane
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -71,25 +82,26 @@ permissions:
 env:
   # Direct events qualify the explicit current catalog/source pair. Earlier
   # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '17a779bd834e64f50acdef296e2813e9d23daea1' }}
+  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || 'c55348220e0195db2ba6c14cf171e3a92dbe392d' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
   PYTHONDONTWRITEBYTECODE: '1'
+  HIA_LLVM_CODENAME: ${{ inputs.ubuntu_22_04 && 'jammy' || 'noble' }}
 
 jobs:
   common-native:
-    name: Audited candidate original ${{ matrix.route }} route
-    runs-on: ubuntu-24.04
-    # The original native route passed in the retained 1bd1 run; its subsequent
-    # complete-pipeline route reached the unchanged 60-minute job deadline.
-    # Separate runners isolate their real SSH known_hosts and user-systemd
-    # state. Each repeats the original same-source prerequisites and keeps
-    # every compiler, cold replay, worker, proof and fixture-context limit.
+    name: Audited candidate ${{ matrix.route }} profile group
+    runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}
+    # The exact 6f native run retained 118 checks but reached the original job
+    # deadline before slot status and final source admission. Independent
+    # dependency-closed groups repeat every same-source prerequisite and keep
+    # all original compiler, cold, worker, proof, fixture and job limits.
+    # The original single native sequence remains an incomplete observation.
     strategy:
       fail-fast: false
       matrix:
-        route: [native, complete-pipeline]
+        route: [native-scalar, native-arm64, complete-pipeline]
     timeout-minutes: 60
     steps:
       - name: Require an exact Hepta source commit
@@ -148,11 +160,19 @@ jobs:
         id: dependencies
         run: |
           set -euo pipefail
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_CODENAME" = "$HIA_LLVM_CODENAME"
+          printf '%s\n' "ID=$ID" "VERSION_ID=$VERSION_ID" "VERSION_CODENAME=$VERSION_CODENAME" \
+            "ImageOS=${ImageOS-}" "ImageVersion=${ImageVersion-}" "RUNNER_OS=$RUNNER_OS" "RUNNER_ARCH=$RUNNER_ARCH" \
+            > "$RUNNER_TEMP/hia-common-stage/hosted-platform.txt"
+          uname -a >> "$RUNNER_TEMP/hia-common-stage/hosted-platform.txt"
           curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
           fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
           test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
           sudo install -m 0644 "$RUNNER_TEMP/hia-llvm.asc" /usr/share/keyrings/hia-llvm.asc
-          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
+          printf 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/%s/ llvm-toolchain-%s-20 main\n' \
+            "$HIA_LLVM_CODENAME" "$HIA_LLVM_CODENAME" | sudo tee /etc/apt/sources.list.d/hia-llvm20.list
           sudo apt-get update
           sudo apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
           printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
@@ -166,6 +186,7 @@ jobs:
         run: |
           set -euo pipefail
           python -I -B tests/test_hia_native_helper_mcp_integration.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/source-admission-tests.log"
+          python -I -B tests/test_hia_audited_group_gate.py -v 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/profile-group-controls.log"
 
       - name: Preserve complete source-pipeline custody and refusal controls
         id: complete_pipeline_controls
@@ -325,15 +346,20 @@ jobs:
 
       - name: Real stdio MCP, SSH worker, native image and consumer lifecycle
         id: integration
-        if: ${{ matrix.route == 'native' && !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
+        if: ${{ startsWith(matrix.route, 'native-') && !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
         env:
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          QUALIFICATION_ROUTE: ${{ matrix.route }}
           TYPED_SELECTION_OUTCOME: ${{ steps.typed_selection.outcome }}
           TYPED_GRAPH_SHA256: ${{ steps.typed_selection.outputs.graph_sha256 }}
           TYPED_OBJECT_SHA256: ${{ steps.typed_selection.outputs.object_sha256 }}
           TYPED_LINKER_SHA256: ${{ steps.typed_selection.outputs.linker_sha256 }}
         run: |
           set -euo pipefail
+          python -I -B scripts/hia_audited_group_gate.py flags \
+            --route "$QUALIFICATION_ROUTE" \
+            --output "$RUNNER_TEMP/hia-common-stage/native-profile-arguments.txt"
+          mapfile -t native_args < "$RUNNER_TEMP/hia-common-stage/native-profile-arguments.txt"
           # Keep the original diagnostic path when a new Typed prerequisite failed.
           # The separate stage outcomes prevent that path from qualifying Typed MCP.
           typed_workspace_args=()
@@ -356,18 +382,8 @@ jobs:
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-common-native" \
-            --assembly-v2 \
-            --native-slot-status \
-            --selfhost-object-producer \
-            --selfhost-scalar-shared-producer \
-            --selfhost-scalar-shared-execution \
-            --selfhost-scalar-leaf-execution \
+            "${native_args[@]}" \
             "${typed_workspace_args[@]}" \
-            --hosted-arm64-objects \
-            --hosted-arm64-object-proofs \
-            --hosted-arm64-native-owners \
-            --hosted-arm64-native-core-owners \
-            --hosted-arm64-native-json-core-owners \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Complete source pipeline through actual MCP and original SSH owners
@@ -471,17 +487,17 @@ jobs:
               except Exception as error:
                   consumer_observation["read_error"] = {"type": type(error).__name__, "message": str(error)}
           route = os.environ["QUALIFICATION_ROUTE"]
-          assert route in {"native", "complete-pipeline"}, "unknown original route"
-          selected = ("integration",) if route == "native" else (
+          assert route in {"native-scalar", "native-arm64", "complete-pipeline"}, "unknown profile group"
+          selected = ("integration",) if route != "complete-pipeline" else (
               "complete_pipeline_mcp", "complete_pipeline_object_consumer")
-          omitted = ("complete_pipeline_mcp", "complete_pipeline_object_consumer") if route == "native" else ("integration",)
+          omitted = ("complete_pipeline_mcp", "complete_pipeline_object_consumer") if route != "complete-pipeline" else ("integration",)
           all_outcomes = {**outcomes, **typed_outcomes, **pipeline_outcomes}
           required = {name: value for name, value in all_outcomes.items() if name not in omitted}
           route_passed = (all(value == "success" for value in required.values())
                           and all(all_outcomes[name] == "skipped" for name in omitted))
           report = {"schema": "hepta.runtime.common-candidate-route-stages.v2",
                     "status": "PASS" if route_passed else "HOLD",
-                    "qualification_scope": "one_original_route_on_an_independent_runner",
+                    "qualification_scope": "one_dependency_closed_profile_group_on_an_independent_runner",
                     "route": route, "required_original_outcomes": required,
                     "selected_original_stages": selected, "other_runner_stages": omitted,
                     "full_original_workflow_qualified": False,
@@ -504,6 +520,29 @@ jobs:
                     "cold_failure_does_not_suppress_independent_provider_tests": True}
           (path / "stage-outcomes.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
           PY
+
+      - name: Bind the complete original reports to this profile group
+        if: always()
+        env:
+          QUALIFICATION_ROUTE: ${{ matrix.route }}
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_audited_group_gate.py record \
+            --route "$QUALIFICATION_ROUTE" \
+            --stage-dir "$RUNNER_TEMP/hia-common-stage" \
+            --runtime-source "$GITHUB_WORKSPACE" \
+            --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+
+      - name: Retain the same-run profile group record
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-audited-group-${{ matrix.route }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-common-stage/profile-group.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Retain raw qualification reports, source exports and MCP records
         if: always()
@@ -529,15 +568,47 @@ jobs:
           retention-days: 14
 
   both-original-routes:
-    name: Require both original audited routes
+    name: Require all audited profile groups from the same source pair
     needs: common-native
     if: always()
-    runs-on: ubuntu-24.04
+    runs-on: ${{ inputs.ubuntu_22_04 && 'ubuntu-22.04' || 'ubuntu-24.04' }}
     timeout-minutes: 5
     steps:
-      - name: Require every original route and its evidence upload to succeed
+      - name: Require every profile group and its original evidence upload to succeed
         env:
           ORIGINAL_ROUTE_RESULT: ${{ needs.common-native.result }}
         run: |
           set -euo pipefail
           test "$ORIGINAL_ROUTE_RESULT" = success
+
+      - name: Checkout the same Runtime source for group admission
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Download only this run attempt group records
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: hia-audited-group-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-audited-group-records
+
+      - name: Admit the complete same-source profile inventory
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_audited_group_gate.py verify \
+            --records "$RUNNER_TEMP/hia-audited-group-records" \
+            --output "$RUNNER_TEMP/hia-audited-groups.json" \
+            --runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA" \
+            --run-id "$GITHUB_RUN_ID" --attempt "$GITHUB_RUN_ATTEMPT"
+
+      - name: Retain complete profile group admission
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-audited-groups-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-audited-groups.json
+          if-no-files-found: error
+          retention-days: 14

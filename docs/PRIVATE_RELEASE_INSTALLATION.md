@@ -1,62 +1,73 @@
-# Selected private release installation
+# Private Core and Runtime package installation
 
-The manual Linux release workflow produces a source-bound runtime payload. Its
-v2 manifest includes both executable binaries, the tracked deployment assets,
-the current HIA source-pair declaration, both catalog files, the configuration
-template, and the existing source-pair checker with its complete Python import
-closure. The operator HTTP acceptance client is included at its original path.
+The v3 private release contains the exact selected Runtime binaries, all tracked
+Core source, the original cold/compiler, language, MCP and six formal reports,
+and the operator install/upgrade client with its complete Python import and
+configuration inputs. The package has no Git checkout.
 
-This package does not contain the Hepta compiler checkout, a native compiler
-installation, Python third-party distributions, credentials, or a host
-configuration. It does not enable HIA tools or change a service by being
-downloaded or verified. Optional document, desktop, gateway and platform routes
-still need their documented system/Python dependencies.
+## Select and inspect an extracted package
 
-## Select and check an extracted package
+Select the manifest SHA-256 from the release channel you have chosen, and extract
+the archive into a new private directory while preserving its file modes. The
+archive root is `hepta-core-runtime/`. Verify the complete archive SHA-256 from
+the selected channel before extraction. A generic Python `tarfile` data filter
+adds owner-write permission to readonly inputs; that changes the pinned B3 mode
+and is correctly refused. Preserve the selected ordinary archive modes (for
+example with GNU tar after the complete archive digest check); never repair
+permissions on an unverified payload. Run the entry with isolated Python imports:
 
-Obtain the expected manifest SHA-256 through the channel you selected for the
-release. Preserve the workflow's source, build and acceptance receipts. A hash
-read from an untrusted package is not proof of its publisher or build.
+```sh
+python3 -I -B /absolute/hepta-core-runtime/deploy/release_package.py \
+  --manifest /absolute/hepta-core-runtime/manifest.json \
+  --expected-manifest-sha256 SELECTED_MANIFEST_SHA256 \
+  --check-client-import
+```
 
-Extract the archive into a new owned directory using an archive tool that rejects
-path traversal and links. The payload has a single hepta-runtime/ prefix.
-The verifier requires a canonical root, regular singly linked files, reviewed
-file modes, no unlisted members and the exact expected manifest bytes. It reads
-both binaries, every payload member and the complete directory inventory,
-then rechecks the original physical inputs.
+Admission checks every ordinary package file and directory, all byte/mode pins,
+both binaries, the exact retained source inventory, both catalogs and deployment
+contracts, the fixed Core/Runtime pair, and retained build/proof member bindings.
+It loads the Client from captured source bytes without connecting to an endpoint.
+It does not execute a Worker, install a service, or authenticate a publisher.
+The digest selects bytes; the operator obtains it from their chosen channel.
+Original qualification reports retain their original scope.
 
-    python3 -B /absolute/hepta-runtime/deploy/release_package.py \
-      --manifest /absolute/hepta-runtime/manifest.json \
-      --expected-manifest-sha256 SELECTED_MANIFEST_SHA256
+Original reports remain under `qualification/`, Core source under `core/source/`,
+and the admitted cold B3 under `core/cold-B3.bin`. The package's false flags for
+service installation, cross-boot recovery, whole native Worker, full-language
+formal proof, and Mac/Android release qualification remain unchanged.
 
-The returned source commit/tree are declarations from that selected manifest.
-The receipt explicitly records publisher_authenticated=false,
-build_execution_verified=false, native_or_mcp_qualified=false and
-production_activated=false. Verification establishes that the selected
-payload is complete and internally consistent. It cannot transfer a historical
-test, build or installed-service result to the new release.
+## Explicit operator installation
 
-Keep generated reports and runtime state outside the package. The operator
-entry points suppress Python bytecode writes before importing package helpers.
-For the other supplied Python CLIs use -B, as shown here.
+Use the existing normal Linux login and explicitly selected existing SSH aliases.
+Keep the report outside the package. The original installer still checks those
+actual hosts, requires its original user-systemd environment, refuses an existing
+installation, and preserves the original rollback behavior.
 
-## Existing operator installation and upgrade paths
+```sh
+python3 -I -B /absolute/hepta-core-runtime/deploy/install-operator-user.py \
+  --binary /absolute/hepta-core-runtime/bin/hepta-runtime \
+  --release-manifest /absolute/hepta-core-runtime/manifest.json \
+  --expected-release-manifest-sha256 SELECTED_MANIFEST_SHA256 \
+  --host main=EXISTING_SSH_ALIAS --out /absolute/reports/install.json
+```
 
-The Git-checkout invocation remains the default. Package installation requires
-both explicit selection arguments and the runtime member from that package:
+Use the original `--check-only` to inspect declared hosts first. That inspection
+performs original SSH probes; standalone package admission performs no host probes.
+Supplying only one package-selection argument is an error. A changed package is
+refused before service activation. Omit both selection arguments only for the
+original clean Git-checkout path; failed package admission never falls back to Git
+or an unbound binary.
 
-    python3 -B /absolute/hepta-runtime/deploy/install-operator-user.py \
-      --release-manifest /absolute/hepta-runtime/manifest.json \
-      --expected-release-manifest-sha256 SELECTED_MANIFEST_SHA256 \
-      --binary /absolute/hepta-runtime/bin/hepta-runtime \
-      --host main=EXISTING_REVIEWED_SSH_ALIAS \
-      --out /absolute/evidence/operator-install.json
+## Explicit upgrade
 
-The original non-root, trusted SSH alias, user-systemd, create-only installation,
-private token/configuration and actual HTTP/remote-UID checks still apply.
-An existing installation is refused. A failed final check uses the original
-cleanup path for only the newly created unit; it does not overwrite an existing
-operator or Desktop Commander service.
+The same package-selection arguments are available on
+`deploy/upgrade-operator-user.py`. Its original successful real-host matrix,
+installed host set, matching source revision and binary, original active process,
+selected independent recovery service, once-only job recovery, rollback checks, and unchanged
+configuration/token requirements still apply. Source-only or mocked service tests
+are not such a matrix. The receipt labels package source identity as the
+caller-selected declaration with its exact retained inventory; it manufactures
+no Git HEAD.
 
 Each installation or upgrade attempt records its remote operation keys before
 starting validation work. UID checks use the mandatory durable-process key;
@@ -78,10 +89,10 @@ host/session identity again. A discovery summary does not confirm termination.
 Running, unknown, unavailable or malformed observations refuse the upgrade;
 the gate does not close another task's terminal.
 
-    python3 -B /absolute/hepta-runtime/deploy/upgrade-operator-user.py \
-      --release-manifest /absolute/hepta-runtime/manifest.json \
+    python3 -I -B /absolute/hepta-core-runtime/deploy/upgrade-operator-user.py \
+      --release-manifest /absolute/hepta-core-runtime/manifest.json \
       --expected-release-manifest-sha256 SELECTED_MANIFEST_SHA256 \
-      --binary /absolute/hepta-runtime/bin/hepta-runtime \
+      --binary /absolute/hepta-core-runtime/bin/hepta-runtime \
       --matrix /absolute/evidence/actual-host-matrix.json \
       --exercise-rollback \
       --out /absolute/evidence/operator-rollback.json
@@ -127,47 +138,26 @@ or configuration is created or relaxed. Configured executable checks do not
 attest loaded process memory. Reports record this OpenSSH observation separately
 and make no Desktop Commander verification claim for that profile.
 
-## Check the HIA pair before configuring a Worker
 
-Prepare a complete clean Hepta Git checkout at the exact commit in
-config/hia-source-pair.json. The supplied original checker can consume the
-package's current catalog and compare all Hepta source bytes, registry/SUPPORT
-and actual default Worker discovery:
+A successful admission or `--help` smoke only checks archive/client compatibility.
+Actual installation and upgrade remain separate operations with their own
+original reports and authority.
 
-    python3 -I -B /absolute/hepta-runtime/scripts/check_hia_source_pair.py \
-      --hepta-root /absolute/Hepta \
-      --observe-default-worker
+## Release workflow client smoke
 
-This uses the original no-follow source-byte boundary and original discovery
-budget. It does not fabricate a Hepta checkout from the package or activate
-optional module, helper, execution or proof profiles. Configure the resulting
-default Worker/backend/catalog pins with the reviewed host and paths; the
-template still requires explicit installation discovery and configuration.
+After the original build, cold, language, MCP and six formal gates, the release
+workflow checks the sealed archive receipt against the same source pair, validates
+every member, and creates a new private extraction using descriptor-bound writes.
+Only newly created files receive the selected ordinary modes. It then actually
+runs standalone admission with Client import and both operator entry points with
+`--help`, without Git metadata. The retained smoke report and original Python
+streams bind the original archive and manifest digests; Runtime execution and
+service installation remain false for this check.
 
-The catalog CLI also has both of its original source files available:
+The first installer refuses every pre-existing unit/config/token name, including
+a dangling symlink. Its initial files are published atomically with create-only
+semantics; a name introduced after the initial check also causes refusal.
 
-    python3 -B /absolute/hepta-runtime/deploy/hia_mcp_catalog.py \
-      --output /absolute/evidence/hia-default-contract.json
+## Standalone manifest-v2 compatibility
 
-Its explicitly selected C703 catalog retains the original eleven-tool scope.
-The default twelve-tool catalog must match the package's source-pair record,
-configuration template and generated deployment contract. A matching default
-catalog does not qualify an optional producer or a running installation.
-
-## Retained checkout-specific deployment tools
-
-The release retains the complete tracked deploy/ roster. This does not convert
-every historical rollout script into a standalone installer. In particular:
-
-| Entry | Remaining original prerequisite |
-| --- | --- |
-| install_local_scope_canary.py | Full source checkout, native service-scope harness and the exact original main/recovery receipt |
-| dc_replacement_gate.py | Its frozen source crosswalk and original qualification evidence |
-| Historical DC activation/rollback scripts | Their selected checkout, installed paths and original service/source receipts |
-| macOS activation/upgrade tools | Their explicitly selected macOS installation, source, manifest and platform prerequisites |
-| Gateway/document/desktop helpers | Their configured external dependencies and original policy/capability selections |
-
-Use those routes from their documented source/installation context. The package's
-Linux operator path does not grant their authority or claim their qualification.
-The root-account controller/target scripts also keep their original explicit
-administrative prerequisites; this work does not run or modify them.
+The independent `scripts/build_private_release.py` builder retains its closed Linux manifest-v2 format. The same operator entry points accept this format only by its explicit manifest SHA and exact schema. The standalone manifest declares source/build metadata and verifies complete payload bytes; it does not contain or inherit the v3 formal, cold, language or MCP qualification. A v3 admission failure never selects the standalone consumer as a fallback. Newly built standalone packages include the versioned consumer and the original install/upgrade Python import closure, and can be consumed without a Git checkout.

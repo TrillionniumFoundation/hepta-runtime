@@ -28,7 +28,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT / "deploy"), str(ROOT / "scripts")]
-import release_package as package
+import release_package_v2 as package
 import build_private_release as builder
 
 
@@ -43,6 +43,29 @@ def load_script(path, name):
     return module
 
 
+
+def captured_client_adapter(module, client):
+    original = module._release_package.load_http_client
+    def selected(root, selection=None):
+        actual = original(root, selection)
+        if not callable(actual) or not callable(getattr(actual, "call", None)):
+            raise AssertionError("selected captured HTTP Client interface missing")
+        return client
+    return patch.object(module._release_package, "load_http_client", side_effect=selected)
+
+
+def captured_recovery_adapter(module, reference):
+    original = module._release_package.load_operator_recovery
+    def selected(root, selection=None):
+        actual = original(root, selection)
+        if actual.SCHEMA != reference.SCHEMA:
+            raise AssertionError("selected recovery source interface differs")
+        for name in ("_run", "_system_service", "_controller_identity", "_roundtrip"):
+            setattr(actual, name, getattr(reference, name))
+        return actual
+    return patch.object(module._release_package, "load_operator_recovery", side_effect=selected)
+
+
 class PrivateReleasePackageTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -52,6 +75,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         cls.source.mkdir()
         paths = {os.fsdecode(raw) for raw in git(ROOT, "ls-files", "-z", "--", "deploy").split(b"\0") if raw}
         paths.update(package.REQUIRED - {"bin/hepta-runtime", "bin/hepta-runtime-jobctl"})
+        paths.update(package.MODULE_SOURCE_PAYLOAD)
         paths.add("scripts/build_private_release.py")
         paths.add("Cargo.lock")
         for relative in sorted(paths):
@@ -521,7 +545,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         self.binary.write_bytes(b"changed")
         args = self.operator_arguments("install-operator-user.py") + ["--check-only"]
         with patch.object(sys, "argv", args), patch.object(module, "run") as run:
-            with self.assertRaises(package.ReleaseRefused):
+            with self.assertRaises(module._release_package.ReleaseRefused):
                 module.main()
         run.assert_not_called()
 
@@ -612,9 +636,10 @@ class PrivateReleasePackageTests(unittest.TestCase):
              patch.object(recovery, "_system_service", return_value=service), \
              patch.object(recovery, "_controller_identity", return_value=controller), \
              patch.object(recovery, "_roundtrip", return_value={"completed": True, "fixture": True}) as roundtrip, \
-             patch.object(module, "Client", Client), contextlib.redirect_stdout(io.StringIO()):
+             captured_recovery_adapter(module, recovery), \
+             captured_client_adapter(module, Client), contextlib.redirect_stdout(io.StringIO()):
             if mutate_before_final_use:
-                with self.assertRaises(package.ReleaseRefused):
+                with self.assertRaises(module._release_package.ReleaseRefused):
                     module.main()
             elif recovery_refused_after:
                 with self.assertRaisesRegex(RuntimeError, "HEPTA_EXPECTED_ROLLBACK_DRILL"):
@@ -677,7 +702,7 @@ class PrivateReleasePackageTests(unittest.TestCase):
         with patch.object(sys, "argv", argv), patch.object(Path, "home", return_value=home), \
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run") as run:
-            with self.assertRaisesRegex(RuntimeError, "matrix source differs"):
+            with self.assertRaisesRegex(RuntimeError, "real-host matrix source differs from the selected package declaration"):
                 module.main()
         run.assert_not_called()
 
@@ -768,10 +793,10 @@ class PrivateReleasePackageTests(unittest.TestCase):
              patch.object(module.os, "geteuid", return_value=os.getuid() or 1000), \
              patch.object(module, "run", run), patch.object(module.socket, "socket", return_value=Socket()), \
              patch.dict(sys.modules, {"runtime_http_acceptance": runtime_http_acceptance}), \
-             patch.object(runtime_http_acceptance, "Client", Client), \
+             captured_client_adapter(module, Client), \
              patch.object(module.subprocess, "run", cleanup), contextlib.redirect_stdout(io.StringIO()):
             if tamper_after_start:
-                with self.assertRaises(package.ReleaseRefused):
+                with self.assertRaises(module._release_package.ReleaseRefused):
                     module.main()
             else:
                 module.main()

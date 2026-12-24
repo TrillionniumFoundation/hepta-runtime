@@ -127,6 +127,13 @@ pub struct RuntimeConfig {
 	/// Pinned HIA installation and private operator artifact namespace; absent disables HIA.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker: Option<crate::mcp::hia_provider::HiaWorkerProfile>,
+	/// Explicit native Read installation; mutually exclusive with the legacy Worker.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hia_native_read: Option<crate::mcp::hia_native_read_contract::NativeReadProfile>,
+	/// Exact predecessor inputs for observing already admitted HIA jobs only.
+	/// This is separate from the current Worker profile and request identity.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub hia_legacy_observation: Option<crate::mcp::hia_provider::LegacyObservationProfile>,
 	/// Optional original-custody development profile for newly selected Workers.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker_terminal: Option<super::hia_release_terminal_profile::OperatorProfile>,
@@ -304,6 +311,8 @@ impl RuntimeConfig {
 		crate::mcp::weight_config::validate_profiles(self)?;
 		crate::mcp::rea_provider::validate_profiles(self)?;
 		crate::mcp::hia_provider::validate_profile(self)?;
+		super::hia_native_read_release::validate_config(self)?;
+		crate::mcp::hia_provider::validate_legacy_observation(self)?;
 		if let Some(profile) = &self.hia_worker_terminal {
 			profile.validate(self)?;
 		}
@@ -375,7 +384,7 @@ fn claim_controller_state_dir(state_dir: &Path) -> Result<ControllerLocks> {
 		}
 		#[cfg(not(unix))]
 		let _ = legacy;
-		owner.try_lock().map_err(|error| {
+		super::file_lock::try_lock_exclusive(&owner).map_err(|error| {
 			anyhow!(
 				"controller state directory {} is already owned or cannot be locked: {error}",
 				state_dir.display()

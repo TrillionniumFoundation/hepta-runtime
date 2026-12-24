@@ -41,6 +41,8 @@ opt-level = 3           # Prioritize runtime throughput and bounded cold-validat
 overflow-checks = false # Disable overflow checks in release mode
 
 [dependencies]
+# Complete NativeRead transport uses the same already-locked standard codec.
+base64 = "=0.23.1"
 
 # Native JS/TS AST + lexical binding analysis; all Oxc crates share one MSRV-compatible revision.
 oxc_allocator = "=0.144.0"
@@ -91,7 +93,6 @@ libc = "0.2"
 redb = "=4.4.0"
 
 [dev-dependencies]
-base64 = "=0.23.1"
 tempfile = "3.27.0"
 serial_test = "3.5.0"
 # Client feature for the in-process delivery tests in `server_tests.rs`;

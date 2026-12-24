@@ -36,6 +36,7 @@ class CatalogSynchronizationTests(unittest.TestCase):
             self.runtime / "src/mcp/hia_tool_catalog_retained_6b680_v1.json": b"retained-owner\n",
             self.runtime / "src/mcp/hia_tool_catalog_retained_28673_v1.json": b"retained-asm-v2-owner\n",
             self.runtime / "src/mcp/hia_tool_catalog_retained_82f8_v1.json": b"retained-module-owner\n",
+            self.runtime / "src/mcp/hia_tool_catalog_retained_e2f_v1.json": b"retained-observation-owner\n",
             self.runtime / "deploy/contracts/hepta-hia-c703-native-v1.json": b"frozen-deploy\n",
         }
         for path, raw in self.protected.items():
@@ -212,10 +213,27 @@ class CatalogSynchronizationTests(unittest.TestCase):
         pin = self.pin_source()
         self.worker.write_text("VALUE = 8\n", encoding="utf-8")
         replacement = self.pin_source()
-        self.git("replace", pin, replacement)
-        self.git("reset", "--hard", pin)
+        # Construct the replacement only inside this disposable fixture. The
+        # caller may already disable replacements for every production Git read.
+        # That inherited guard must not turn this negative fixture into the
+        # unmodified original checkout, which the inspector correctly accepts.
+        def replacement_git(*arguments):
+            environment = dict(os.environ)
+            environment.pop("GIT_NO_REPLACE_OBJECTS", None)
+            return subprocess.run(["git", "-C", str(self.hepta), *arguments],
+                                  env=environment, capture_output=True, text=True,
+                                  check=True, timeout=15).stdout.strip()
+
+        replacement_git("replace", pin, replacement)
+        replacement_git("reset", "--hard", pin)
+        self.assertEqual(self.worker.read_text(), "VALUE = 8\n")
+        self.assertEqual(replacement_git("show", pin + ":worker.py"), "VALUE = 8")
+        original = subprocess.run(["git", "--no-replace-objects", "-C", str(self.hepta),
+                                   "show", pin + ":worker.py"], capture_output=True,
+                                  text=True, check=True, timeout=15).stdout
+        self.assertEqual(original, "VALUE = 7\n")
         self.assertEqual(self.git("rev-parse", "HEAD"), pin)
-        self.assertEqual(self.git("status", "--porcelain"), "")
+        self.assertEqual(replacement_git("status", "--porcelain"), "")
         with self.assertRaisesRegex(ValueError, "source index differs from HEAD tree"):
             synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
 

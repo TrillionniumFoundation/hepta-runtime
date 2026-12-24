@@ -1,0 +1,68 @@
+{
+  "schema": "hepta.hia.native-read-installed-success-source-projection.v1",
+  "profile": "same-boot-native-read-system-manager-installed-gateway-success-development-v1",
+  "manager_scope": "system-manager-installed-gateway-success-v1",
+  "installation_profile": "same-boot-system-manager-installed-gateway-development-v1",
+  "sources": {
+    "manager": {
+      "source_bytes": 59508,
+      "source_sha256": "23261099dcdbfaebfd6b1e7fee2470548fae0b0936ce8c66d7d8e4ee70184dab",
+      "patches": [
+        {
+          "before": "INSTALLED_PROFILE = \"same-boot-system-manager-installed-gateway-development-v1\"",
+          "after": "INSTALLED_PROFILE = \"same-boot-native-read-system-manager-installed-gateway-success-development-v1\"\nINSTALLATION_PROFILE = \"same-boot-system-manager-installed-gateway-development-v1\""
+        },
+        {
+          "before": "INSTALLED_SCOPE = \"system-manager-installed-gateway-v1\"",
+          "after": "INSTALLED_SCOPE = \"system-manager-installed-gateway-success-v1\""
+        },
+        {
+          "before": "PROFILE_SCOPES={'same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1': 'system-manager-owned-parent-success-sudo-n-v1'}",
+          "after": "PROFILE_SCOPES={INSTALLED_PROFILE: INSTALLED_SCOPE}"
+        },
+        {
+          "before": "and config[\"profile\"] == INSTALLED_PROFILE and config[\"state_root\"]",
+          "after": "and config[\"profile\"] == INSTALLATION_PROFILE and config[\"state_root\"]"
+        }
+      ],
+      "output_bytes": 59526,
+      "output_sha256": "eb6a72d6175ad9229640d48b30a76eb65a093225774a622994c7193361aa6cc3"
+    },
+    "native": {
+      "source_bytes": 13031,
+      "source_sha256": "b54c54c03ef1c9a57f9f0ca8d8f12acf3353f47340ce85ef8ee89507b534799b",
+      "patches": [
+        {
+          "before": "PROFILE='same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1'",
+          "after": "PROFILE='same-boot-native-read-system-manager-installed-gateway-success-development-v1'"
+        },
+        {
+          "before": "INSTALLED_GATEWAY_PROFILE=\"same-boot-system-manager-installed-gateway-development-v1\"",
+          "after": "INSTALLED_GATEWAY_PROFILE=\"same-boot-native-read-system-manager-installed-gateway-success-development-v1\""
+        },
+        {
+          "before": "COMPILER_PROFILES={'same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1': 'b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96'}",
+          "after": "COMPILER_PROFILES={'same-boot-native-read-system-manager-installed-gateway-success-development-v1': 'b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96'}"
+        }
+      ],
+      "output_bytes": 13047,
+      "output_sha256": "88002220d2137e3a519070175aebea226967eb7e2cb6d7c5af807e5ec2af3166"
+    },
+    "custody": {
+      "source_bytes": 51737,
+      "source_sha256": "5df9e447efce8af99b3b1e338da3833e7f714efb16eaa4209885d8156fbba314",
+      "patches": [
+        {
+          "before": "_SUCCESS_PROFILE = 'same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1'",
+          "after": "_SUCCESS_PROFILE = 'same-boot-native-read-system-manager-installed-gateway-success-development-v1'"
+        },
+        {
+          "before": "    require(manager.SUDO_PROFILE == _SUCCESS_PROFILE\n        and manager.PROFILE_SCOPES == {_SUCCESS_PROFILE: manager.SUDO_SCOPE}\n        and manager.SUDO_SCOPE == 'system-manager-owned-parent-success-sudo-n-v1'",
+          "after": "    require(manager.INSTALLED_PROFILE == _SUCCESS_PROFILE\n        and manager.PROFILE_SCOPES == {_SUCCESS_PROFILE: manager.INSTALLED_SCOPE}\n        and manager.INSTALLED_SCOPE == 'system-manager-installed-gateway-success-v1'\n        and manager.INSTALLATION_PROFILE == 'same-boot-system-manager-installed-gateway-development-v1'"
+        }
+      ],
+      "output_bytes": 51852,
+      "output_sha256": "0c2aa18f93eaaf2a67cc1a4972549ba0fc501cdd7e5f9d892e76431a7ea2a2fb"
+    }
+  }
+}
