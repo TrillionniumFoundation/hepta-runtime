@@ -57,6 +57,7 @@ HEPTA_SOURCES = frozenset({
     "03cb33b5ed079fc55fe0238a878557bfc2c5793f",
     "b0a7ad3ff2c01f1f68e4b03461c470bca355343b",
     "c55348220e0195db2ba6c14cf171e3a92dbe392d",
+    "d94d3978bdfc7f20b91c9731b7a57807fd0179bd",
 })
 PROFILE = "hepta.hia.program.arm64-scalar-hia-lowering-object.v3"
 SUBJECTS_SCHEMA = "hepta.hia.arm64-six-owner-platform-subjects.v1"
@@ -722,8 +723,189 @@ def fixture_workload(fixture):
         for row in fixture["cases"]], "warmup_iterations": 0, "repetitions": 1}
 
 
+def producer_deadline(request):
+    """Read an explicit parent deadline; legacy requests gain no fresh clock."""
+    if "qualification_deadline_monotonic_ns" not in request:
+        return None
+    value = request["qualification_deadline_monotonic_ns"]
+    require(type(value) is str and re.fullmatch(r"[1-9][0-9]{0,19}", value),
+            "original producer deadline must be canonical decimal nanoseconds")
+    deadline = int(value)
+    require(0 < deadline - time.monotonic_ns() <= QUALIFICATION_SECONDS * 1000000000,
+            "original producer deadline is expired or exceeds its original budget")
+    return deadline
+
+
+class OriginalOperationObserver:
+    """Recover one bound response through readonly process tools, without replay."""
+
+    def __init__(self, transport, profile, deadline_ns, journal, *,
+                 clock=None, wall_clock=None):
+        self.clock = time.monotonic_ns if clock is None else clock
+        self.wall_clock = time.time_ns if wall_clock is None else wall_clock
+        require(type(deadline_ns) is int
+                and 0 < deadline_ns - self.clock() <= QUALIFICATION_SECONDS * 1000000000,
+                "original producer observation deadline is invalid")
+        self.transport = transport
+        self.profile = deepcopy(profile)
+        self.deadline_ns = deadline_ns
+        self.journal = journal
+        self.records = []
+        self.context = None
+        self.context_deadline_ns = None
+
+    def bind_context(self, budget):
+        """Subtract the server's observed context age before choosing a wait."""
+        started = self.clock()
+        now = self.wall_clock()
+        require(type(budget) is dict and budget.get("budget_ms") == CONTEXT_WALL_MS
+                and type(budget.get("context")) is dict,
+                "original explicit context budget is required")
+        created = int(budget["context_created_unix_ns"])
+        require(int(budget["context_dispatch_unix_ns"]) <= created
+                <= int(budget["context_observed_unix_ns"]) <= now,
+                "original context creation clock changed")
+        remaining = CONTEXT_WALL_MS * 1000000 - (now - created)
+        require(remaining > 0, "original context observation deadline expired")
+        deadline = min(self.deadline_ns, started + remaining)
+        if self.context == budget["context"]:
+            deadline = min(deadline, self.context_deadline_ns)
+        self.context = deepcopy(budget["context"])
+        self.context_deadline_ns = deadline
+
+    def _deadline(self, arguments):
+        deadline = self.deadline_ns
+        if "context" in arguments:
+            require(self.context is not None and arguments["context"] == self.context,
+                    "observation cannot change the original bound context")
+            deadline = min(deadline, self.context_deadline_ns)
+        require(self.clock() < deadline, "original observation deadline expired")
+        return deadline
+
+    def _record(self, event):
+        retained = deepcopy(event)
+        self.records.append(retained)
+        self.journal(deepcopy(retained))
+
+    @staticmethod
+    def _json_result(result):
+        require(type(result) is dict and result.get("isError") is not True,
+                "readonly original-operation tool rejected the observation")
+        candidates = []
+        if type(result.get("structuredContent")) is dict:
+            candidates.append(result["structuredContent"])
+        for item in result.get("content", []):
+            if type(item) is dict and item.get("type") == "text":
+                try:
+                    value = document(item["text"].encode("utf-8"))
+                except (ValueError, TypeError, KeyError, AttributeError):
+                    continue
+                if type(value) is dict:
+                    candidates.append(value)
+        require(bool(candidates) and all(value == candidates[0] for value in candidates),
+                "readonly original-operation tool returned no unambiguous JSON result")
+        return candidates[0]
+
+    def _rpc(self, tool, arguments, deadline):
+        require(self.clock() < deadline, "original observation deadline expired")
+        self._record({"phase": "intent", "tool": tool, "arguments": arguments,
+                      "deadline_monotonic_ns": str(deadline)})
+        try:
+            raw = self.transport.rpc("tools/call", {"name": tool, "arguments": deepcopy(arguments)},
+                                     deadline=deadline / 1000000000)
+        except BaseException as error:
+            self._record({"phase": "error", "tool": tool, "error_type": type(error).__name__,
+                          "error": str(error)})
+            raise
+        self._record({"phase": "response", "tool": tool, "response": raw})
+        require(self.clock() < deadline, "original observation deadline expired")
+        return self._json_result(raw)
+
+    @staticmethod
+    def _successful_status(status, operation):
+        require(type(status) is dict and status.get("job_id") == operation["job_id"]
+                and type(status.get("launch_nonce")) is str
+                and re.fullmatch(r"[0-9a-f]{32}", status["launch_nonce"])
+                and status.get("state") == "succeeded"
+                and type(status.get("exit_code")) is int and status["exit_code"] == 0
+                and status.get("cancelled") is False and status.get("timed_out") is False
+                and all(status.get(key) is True for key in (
+                    "output_complete", "output_durable", "terminal_publication_confirmed"))
+                and type(status.get("log_synced")) is dict
+                and set(status["log_synced"]) == {"stdout", "stderr"}
+                and all(value is True for value in status["log_synced"].values())
+                and type(status.get("log_truncated")) is dict
+                and set(status["log_truncated"]) == {"stdout", "stderr"}
+                and all(value is False for value in status["log_truncated"].values())
+                and status.get("log_errors") == {"stdout": None, "stderr": None},
+                "original Worker lacks a complete successful authoritative terminal")
+        return status["launch_nonce"]
+
+    def __call__(self, tool, arguments):
+        request = deepcopy(arguments)
+        deadline = self._deadline(request)
+        original_timeout = self.transport.timeout
+        try:
+            self.transport.timeout = min(original_timeout, (deadline - self.clock()) / 1000000000)
+            require(self.transport.timeout > 0, "original observation deadline expired")
+            response = self.transport.call(tool, deepcopy(request))
+        finally:
+            self.transport.timeout = original_timeout
+        require(self.clock() < deadline, "original observation deadline expired")
+        error = response.get("error") if type(response) is dict else None
+        if not (type(error) is dict and response.get("status") == "unknown"
+                and error.get("code") == "HIA_OBSERVATION_UNAVAILABLE"
+                and error.get("phase") == "runtime_observation"
+                and error.get("retry_action") == "observe_original"
+                and type(request.get("request_key")) is str and request["request_key"]):
+            return response
+        self._record({"phase": "original_unknown", "tool": tool, "arguments": request,
+                      "response": response, "deadline_monotonic_ns": str(deadline)})
+
+        operation = response.get("operation")
+        body = {"schema": "hia-agent-worker-request-v1", "tool": tool, "arguments": request,
+                "profile_sha256": digest(encoded(self.profile)),
+                "catalog_sha256": self.profile["catalog_sha256"]}
+        request_sha256 = digest(encoded(body))
+        require(response.get("contract_version") == "hepta.hia.agent-native.v1"
+                and response.get("request_id") == "hia_" + request_sha256
+                and type(operation) is dict and operation.get("host") == "loopback"
+                and operation.get("request_sha256") == request_sha256
+                and type(operation.get("job_id")) is str
+                and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", operation["job_id"]),
+                "unknown response changed the original request or Worker identity")
+        require((deadline - self.clock()) // 1000000000 >= 1,
+                "original observation has less than one second remaining")
+        status = self._rpc("process_status",
+                           {"host": operation["host"], "job_id": operation["job_id"]}, deadline)
+        nonce = self._successful_status(status, operation)
+        remaining_seconds = (deadline - self.clock()) // 1000000000
+        require(remaining_seconds >= 1, "original observation has less than one second remaining")
+        original = {key: operation[key] for key in ("host", "job_id", "request_sha256")}
+        original["launch_nonce"] = nonce
+        observed = self._rpc("process_observe_hia",
+            {"tool": tool, "arguments": request, "original": original,
+             "timeout_seconds": min(30, remaining_seconds)}, deadline)
+        require(type(observed) is dict
+                and set(observed) == {"schema", "observation_only", "tool", "original", "status", "response"}
+                and observed["schema"] == "hepta.hia.original-observation.v1"
+                and observed["observation_only"] is True
+                and observed["tool"] == tool and observed["original"] == original
+                and type(observed["response"]) is dict
+                and observed["response"].get("contract_version") == response["contract_version"]
+                and observed["status"] == observed["response"].get("status"),
+                "readonly observation changed the original bound response")
+        detached = deepcopy(observed["response"])
+        self._record({"phase": "original_observed", "tool": tool, "arguments": request,
+                      "original": original, "response": observed["response"],
+                      "deadline_monotonic_ns": str(deadline)})
+        require(self.clock() < deadline, "original observation deadline expired")
+        return detached
+
+
+
 def produce_fixture(support, session, transport, config, pins, selection, fixture, fixture_bytes,
-                    bundle, output, journal, *, progress, lane_index):
+                    bundle, output, journal, *, progress, lane_index, operation_observer=None):
     name = fixture["name"]
     progress.record("fixture_started", lane=lane_index, fixture=name)
     directory = output / name
@@ -735,6 +917,8 @@ def produce_fixture(support, session, transport, config, pins, selection, fixtur
     frozen, budget = support.freeze_observed_context(session, fixture_workload(fixture),
         state_root=config["hia_worker"]["state_root"], label=name,
         objective=objective, budget={"max_total_wall_ms": CONTEXT_WALL_MS})
+    if operation_observer is not None:
+        operation_observer.bind_context(budget)
     progress.record("context_created", lane=lane_index, fixture=name)
     source = session.artifact(raw_core.decode("utf-8"))
     require(source["sha256"] == digest(raw_core), "ordinary artifact upload changed exact fixture bytes")
@@ -923,10 +1107,12 @@ def produce_target(argv):
         "sources", "runtime_binary_sha256", "qualification_sources", "output", "private", "bundle",
         "config_path", "config_sha256", "source_manifest_sha256", "preparation_path", "preparation_sha256",
         "selection", "installation", "cold_report", "cold_report_sha256"}
-    require(type(request) is dict and set(request) in (request_fields, request_fields | {"observation_transport"})
+    request_optional = {"observation_transport", "qualification_deadline_monotonic_ns"}
+    require(type(request) is dict and request_fields <= set(request) <= request_fields | request_optional
         and ("observation_transport" not in request or type(request["observation_transport"]) is dict)
         and request["schema"] == REQUEST_SCHEMA,
         "closed current-source target request required")
+    deadline_ns = producer_deadline(request)
     hepta_source = selected_hepta_source(request["sources"]["hepta"]["commit"])
     runtime, runtime_source, hepta = (Path(request[key]) for key in ("runtime", "runtime_source", "hepta"))
     output, private, bundle = (Path(request[key]) for key in ("output", "private", "bundle"))
@@ -1010,17 +1196,24 @@ def produce_target(argv):
         rows, bindings = [], []
         selected = lanes[index]
         lane_output, lane_config = selected["output"], selected["config"]
-        client = transport = None
+        client = transport = observer = None
         report = {"status": "STARTED", "lane": index, "target": selection["target"],
             "controller_state_dir": lane_config["state_dir"],
             "runtime_config_path": str(selected["config_path"]),
             "runtime_config_sha256": digest(selected["config_raw"])}
         try:
-            with (lane_output / "calls.jsonl").open("xb") as journal:
+            with ((lane_output / "calls.jsonl").open("xb") as journal,
+                  (lane_output / "original-observations.jsonl").open("xb") as observation_journal):
                 transport = open_transport(index)
                 listing = transport.list_tools()
                 verify_native(listing)
-                client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+                if deadline_ns is not None:
+                    require(any(tool.get("name") == "process_observe_hia" for tool in listing["tools"]),
+                            "current producer requires the explicit original-operation observer")
+                    observer = OriginalOperationObserver(transport, lane_config["hia_worker"], deadline_ns,
+                        lambda event: support.record(observation_journal, event))
+                client = ToolClient(transport.call if observer is None else observer,
+                    catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                     journal=lambda event: support.record(journal, event))
                 # First Session construction initializes the shared SQLite and
                 # immutable profile store. Subsequent independent discoveries
@@ -1036,7 +1229,7 @@ def produce_target(argv):
                         break
                     row, binding = produce_fixture(support, session, transport, lane_config, pins, selection,
                         fixture, fixture_bytes, bundle, lane_output, journal,
-                        progress=progress, lane_index=index)
+                        progress=progress, lane_index=index, operation_observer=observer)
                     rows.append(row)
                     bindings.append(binding)
                 report["status"] = "CAPTURED"
@@ -1044,7 +1237,9 @@ def produce_target(argv):
             report.update(status="HOLD", error={"type": type(exc).__name__, "message": str(exc)})
             raise
         finally:
-            report.update(subjects=rows, original_business_workers=bindings)
+            report.update(subjects=rows, original_business_workers=bindings,
+                original_observations=[] if observer is None else observer.records,
+                qualification_deadline_monotonic_ns=None if deadline_ns is None else str(deadline_ns))
             if client is not None:
                 report["calls"] = client.records
             if transport is not None:
@@ -1115,6 +1310,8 @@ def run_target(support, request, request_path, *, hepta, environment, source_ide
     """Publish one anchor only after its original owned command actually succeeds."""
     from tools.hia_selfhost_process_owner import run_owned
     output = Path(request["output"])
+    request = {**request, "qualification_deadline_monotonic_ns": str(
+        time.monotonic_ns() + QUALIFICATION_SECONDS * 1000000000)}
     request_raw = wire(request)
     create_file(request_path, request_raw)
     command = [sys.executable, "-I", "-B", str(Path(request["runtime_source"]) / DRIVER),

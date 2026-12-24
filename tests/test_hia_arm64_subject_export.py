@@ -1028,5 +1028,319 @@ class FullSourceControls(unittest.TestCase):
             self.assertEqual(records["tracked.py"]["size"], 0)
 
 
+
+
+class OriginalOperationObservationControls(unittest.TestCase):
+    """Synthetic transport controls; they do not qualify an actual Worker."""
+
+    def setUp(self):
+        self.now = 1000000000000
+        self.wall = 2000000000000
+        self.profile = {"catalog_sha256": "a" * 64, "state_root": "/inert-original-state"}
+        self.arguments = {"catalog_sha256": "a" * 64, "request_key": "original/call",
+                          "change": {"kind": "import", "format": "core-json",
+                                     "source": {"id": "inert-source", "sha256": "b" * 64,
+                                                "uri": "hia://inert"}}}
+        self.effects, self.rpcs, self.journal = [], [], []
+        self.domain = {"contract_version": "hepta.hia.agent-native.v1",
+                       "request_id": "inert-original-result", "status": "completed", "result": {}}
+        self.status = {"job_id": "original-worker", "launch_nonce": "c" * 32,
+                       "state": "succeeded", "exit_code": 0, "cancelled": False, "timed_out": False,
+                       "output_complete": True, "output_durable": True,
+                       "terminal_publication_confirmed": True,
+                       "log_synced": {"stdout": True, "stderr": True},
+                       "log_truncated": {"stdout": False, "stderr": False},
+                       "log_errors": {"stdout": None, "stderr": None}}
+        self.delays = {}
+        self.initial_override = None
+        self.observed_changes = {}
+        self.rpc_error = None
+        self.transport = SimpleNamespace(timeout=180, call=self.call, rpc=self.rpc)
+
+    def unknown(self, tool, arguments):
+        body = {"schema": "hia-agent-worker-request-v1", "tool": tool,
+                "arguments": arguments, "profile_sha256": export.digest(export.encoded(self.profile)),
+                "catalog_sha256": self.profile["catalog_sha256"]}
+        sha = export.digest(export.encoded(body))
+        return {"contract_version": "hepta.hia.agent-native.v1", "request_id": "hia_" + sha,
+                "status": "unknown", "error": {"code": "HIA_OBSERVATION_UNAVAILABLE",
+                    "phase": "runtime_observation", "retry_action": "observe_original"},
+                "operation": {"host": "loopback", "job_id": "original-worker",
+                              "request_sha256": sha, "report_artifact": None}}
+
+    def call(self, tool, arguments):
+        self.effects.append((tool, deepcopy(arguments), self.transport.timeout))
+        self.now += self.delays.get("original", 0)
+        if isinstance(self.initial_override, BaseException):
+            raise self.initial_override
+        return deepcopy(self.initial_override if self.initial_override is not None
+                        else self.unknown(tool, arguments))
+
+    def rpc(self, method, params, *, deadline):
+        self.rpcs.append((method, deepcopy(params), deadline))
+        self.now += self.delays.get(params["name"], 0)
+        if self.rpc_error is not None:
+            raise self.rpc_error
+        if params["name"] == "process_status":
+            value = self.status
+        else:
+            self.assertEqual(params["name"], "process_observe_hia")
+            value = {"schema": "hepta.hia.original-observation.v1", "observation_only": True,
+                     "tool": params["arguments"]["tool"], "original": params["arguments"]["original"],
+                     "status": self.domain["status"], "response": self.domain, **self.observed_changes}
+        return {"isError": False, "structuredContent": deepcopy(value)}
+
+    def observer(self, seconds=180):
+        return export.OriginalOperationObserver(self.transport, self.profile,
+            self.now + seconds * 1000000000, self.journal.append,
+            clock=lambda: self.now, wall_clock=lambda: self.wall)
+
+    def budget(self, age_seconds=0):
+        return {"context": {"id": "original-context", "sha256": "d" * 64},
+                "budget_ms": 60000, "context_dispatch_unix_ns": str(self.wall - 60000000000),
+                "context_created_unix_ns": str(self.wall - age_seconds * 1000000000),
+                "context_observed_unix_ns": str(self.wall)}
+
+    def test_recovery_uses_one_original_call_and_two_readonly_tools(self):
+        original = deepcopy(self.arguments)
+        observer = self.observer()
+        result = observer("hia_candidate", self.arguments)
+        self.assertEqual(result, self.domain)
+        self.assertEqual(self.arguments, original)
+        self.assertEqual(len(self.effects), 1)
+        self.assertEqual(self.effects[0][:2], ("hia_candidate", original))
+        self.assertEqual([x[1]["name"] for x in self.rpcs],
+                         ["process_status", "process_observe_hia"])
+        observed = self.rpcs[1][1]["arguments"]
+        self.assertEqual(observed["arguments"], original)
+        self.assertEqual(observed["original"]["job_id"], "original-worker")
+        self.assertEqual(observed["original"]["launch_nonce"], "c" * 32)
+        self.assertEqual(observed["timeout_seconds"], 30)
+        self.assertEqual(self.transport.timeout, 180)
+        self.assertEqual(observer.records, self.journal)
+        self.assertEqual(observer.records[0]["response"]["status"], "unknown")
+        self.assertEqual(observer.records[-1]["response"], result)
+        result["status"] = "changed-after-return"
+        self.assertEqual(observer.records[-1]["response"]["status"], "completed")
+
+    def test_original_success_and_domain_rejection_do_not_trigger_observation(self):
+        for status in ("completed", "rejected"):
+            with self.subTest(status=status):
+                self.setUp()
+                self.initial_override = {**self.domain, "status": status}
+                self.assertEqual(self.observer()("hia_candidate", self.arguments), self.initial_override)
+                self.assertEqual(len(self.effects), 1)
+                self.assertEqual(self.rpcs, [])
+                self.assertEqual(self.journal, [])
+
+    def test_unrelated_unknown_and_keyless_read_are_not_automatically_retried(self):
+        for change in ("code", "phase", "retry_action", "request_key"):
+            with self.subTest(change=change):
+                self.setUp()
+                response = self.unknown("hia_candidate", self.arguments)
+                if change == "request_key":
+                    del self.arguments["request_key"]
+                else:
+                    response["error"][change] = "unrelated"
+                self.initial_override = response
+                self.assertEqual(self.observer()("hia_candidate", self.arguments), response)
+                self.assertEqual(len(self.effects), 1)
+                self.assertEqual(self.rpcs, [])
+
+    def test_changed_original_request_and_operation_refuse_before_lookup(self):
+        for change in ("contract", "request_id", "digest", "host", "job_id", "arguments"):
+            with self.subTest(change=change):
+                self.setUp()
+                self.initial_override = self.unknown("hia_candidate", self.arguments)
+                if change == "contract":
+                    self.initial_override["contract_version"] = "another-contract"
+                elif change == "request_id":
+                    self.initial_override["request_id"] = "another-request"
+                elif change == "arguments":
+                    self.arguments["request_key"] = "replacement/key"
+                else:
+                    key = {"digest": "request_sha256", "host": "host", "job_id": "job_id"}[change]
+                    self.initial_override["operation"][key] = {"digest": "0" * 64,
+                        "host": "another-host", "job_id": "../another-job"}[change]
+                with self.assertRaisesRegex(RuntimeError, "original request or Worker"):
+                    self.observer()("hia_candidate", self.arguments)
+                self.assertEqual(len(self.effects), 1)
+                self.assertEqual(self.rpcs, [])
+                self.assertEqual(self.journal[0]["phase"], "original_unknown")
+
+    def test_incomplete_or_failed_original_terminal_never_reaches_observer(self):
+        changes = (("job_id", "other"), ("launch_nonce", "c" * 31), ("state", "running"),
+                   ("exit_code", False), ("exit_code", 1), ("cancelled", True), ("timed_out", True),
+                   ("output_complete", False), ("output_durable", False),
+                   ("terminal_publication_confirmed", False),
+                   ("log_synced", {"stdout": 1, "stderr": True}),
+                   ("log_truncated", {"stdout": True, "stderr": False}),
+                   ("log_errors", {"stdout": "lost", "stderr": None}))
+        for key, value in changes:
+            with self.subTest(key=key, value=value):
+                self.setUp()
+                self.status[key] = value
+                with self.assertRaisesRegex(RuntimeError, "successful authoritative terminal"):
+                    self.observer()("hia_candidate", self.arguments)
+                self.assertEqual(len(self.effects), 1)
+                self.assertEqual([row[1]["name"] for row in self.rpcs], ["process_status"])
+
+    def test_rebound_or_inconsistent_observation_is_not_completion(self):
+        changes = (("schema", "other"), ("observation_only", 1), ("tool", "hia_adopt"),
+                   ("original", {"job_id": "another-job"}), ("status", "rejected"),
+                   ("response", {"contract_version": "another-contract", "status": "completed"}))
+        for key, value in changes:
+            with self.subTest(key=key):
+                self.setUp()
+                self.observed_changes[key] = value
+                with self.assertRaisesRegex(RuntimeError, "original bound response"):
+                    self.observer()("hia_candidate", self.arguments)
+                self.assertEqual(len(self.effects), 1)
+                self.assertEqual(len(self.rpcs), 2)
+                self.assertNotIn("original_observed", [row["phase"] for row in self.journal])
+
+    def test_observed_domain_rejection_stays_rejected(self):
+        self.domain["status"] = "rejected"
+        result = self.observer()("hia_candidate", self.arguments)
+        self.assertEqual(result["status"], "rejected")
+        self.assertEqual(len(self.effects), 1)
+        self.assertEqual(len(self.rpcs), 2)
+
+    def test_original_exception_is_retained_and_transport_budget_restored(self):
+        failure = ValueError("original transport failure")
+        self.initial_override = failure
+        observer = self.observer(12)
+        with self.assertRaises(ValueError) as observed:
+            observer("hia_candidate", self.arguments)
+        self.assertIs(observed.exception, failure)
+        self.assertEqual(len(self.effects), 1)
+        self.assertEqual(self.effects[0][2], 12)
+        self.assertEqual(self.transport.timeout, 180)
+        self.assertEqual(self.rpcs, [])
+
+    def test_readonly_transport_exception_does_not_replay_effect(self):
+        failure = ValueError("original status transport failure")
+        self.rpc_error = failure
+        with self.assertRaises(ValueError) as observed:
+            self.observer()("hia_candidate", self.arguments)
+        self.assertIs(observed.exception, failure)
+        self.assertEqual(len(self.effects), 1)
+        self.assertEqual(len(self.rpcs), 1)
+        self.assertEqual(self.journal[-1]["phase"], "error")
+
+    def test_status_cost_is_subtracted_from_the_same_deadline(self):
+        self.delays["process_status"] = 4250000000
+        before = self.now
+        self.observer(12)("hia_candidate", self.arguments)
+        self.assertEqual(self.effects[0][2], 12)
+        self.assertEqual(self.rpcs[1][1]["arguments"]["timeout_seconds"], 7)
+        self.assertTrue(all(row[2] == (before + 12000000000) / 1000000000 for row in self.rpcs))
+
+    def test_context_age_is_subtracted_before_both_original_call_and_observation(self):
+        budget = self.budget(54)
+        self.arguments["context"] = budget["context"]
+        self.delays["process_status"] = 4250000000
+        observer = self.observer()
+        observer.bind_context(budget)
+        observer("hia_candidate", self.arguments)
+        self.assertEqual(self.effects[0][2], 6)
+        self.assertEqual(self.rpcs[1][1]["arguments"]["timeout_seconds"], 1)
+
+    def test_insufficient_remaining_time_never_launches_an_observation(self):
+        for elapsed in (1, 1000000000):
+            with self.subTest(elapsed=elapsed):
+                self.setUp()
+                self.delays["original"] = elapsed
+                with self.assertRaisesRegex(RuntimeError, "remaining|deadline"):
+                    self.observer(1)("hia_candidate", self.arguments)
+                self.assertEqual(len(self.effects), 1)
+                self.assertEqual(self.rpcs, [])
+
+    def test_expired_and_unbound_contexts_refuse_before_original_dispatch(self):
+        observer = self.observer(1)
+        self.now += 1000000000
+        with self.assertRaisesRegex(RuntimeError, "deadline"):
+            observer("hia_candidate", self.arguments)
+        self.assertEqual(self.effects, [])
+        self.setUp()
+        observer = self.observer()
+        budget = self.budget()
+        observer.bind_context(budget)
+        self.arguments["context"] = {**budget["context"], "id": "another-context"}
+        with self.assertRaisesRegex(RuntimeError, "original bound context"):
+            observer("hia_candidate", self.arguments)
+        self.assertEqual(self.effects, [])
+
+    def test_rebinding_same_context_cannot_renew_its_clock(self):
+        observer = self.observer()
+        budget = self.budget(54)
+        observer.bind_context(budget)
+        original_deadline = observer.context_deadline_ns
+        self.now += 3000000000
+        self.wall += 3000000000
+        observer.bind_context(self.budget(54))
+        self.assertEqual(observer.context_deadline_ns, original_deadline)
+
+    def test_a_late_observer_response_cannot_become_success(self):
+        self.delays["process_observe_hia"] = 12000000000
+        with self.assertRaisesRegex(RuntimeError, "deadline"):
+            self.observer(12)("hia_candidate", self.arguments)
+        self.assertEqual(len(self.effects), 1)
+        self.assertEqual(len(self.rpcs), 2)
+        self.assertNotIn("original_observed", [row["phase"] for row in self.journal])
+
+    def test_last_journal_cannot_return_success_after_original_deadline(self):
+        observer = self.observer(12)
+        deadline = observer.deadline_ns
+        def journal(event):
+            self.journal.append(deepcopy(event))
+            if event["phase"] == "original_observed":
+                self.now = deadline
+        observer.journal = journal
+        with self.assertRaisesRegex(RuntimeError, "deadline"):
+            observer("hia_candidate", self.arguments)
+        self.assertEqual(len(self.effects), 1)
+        self.assertEqual(len(self.rpcs), 2)
+        self.assertEqual(self.journal[-1]["phase"], "original_observed")
+        self.assertEqual(self.journal[-1]["response"], self.domain)
+
+    def test_owner_rpc_rejects_tool_errors_and_ambiguous_json(self):
+        for raw in ({"isError": True, "structuredContent": self.status},
+                    {"content": [{"type": "text", "text": "not-json"}]},
+                    {"structuredContent": self.status, "content": [
+                        {"type": "text", "text": '{"job_id":"another-job"}'}]}):
+            with self.subTest(raw=raw), self.assertRaises(RuntimeError):
+                export.OriginalOperationObserver._json_result(raw)
+        raw = {"structuredContent": self.status, "content": [
+            {"type": "text", "text": export.encoded(self.status).decode("utf-8")}]}
+        self.assertEqual(export.OriginalOperationObserver._json_result(raw), self.status)
+
+    def test_explicit_parent_deadline_is_canonical_bounded_and_not_renewed(self):
+        with patch.object(export.time, "monotonic_ns", return_value=self.now):
+            self.assertIsNone(export.producer_deadline({}))
+            value = str(self.now + 12000000000)
+            self.assertEqual(export.producer_deadline(
+                {"qualification_deadline_monotonic_ns": value}), int(value))
+            for invalid in (None, True, int(value), "0" + value, "+" + value,
+                            value + "\n", str(self.now), str(self.now + 180000000001)):
+                with self.subTest(invalid=invalid), self.assertRaises(RuntimeError):
+                    export.producer_deadline({"qualification_deadline_monotonic_ns": invalid})
+
+    def test_d94_preserves_complete_identity_and_rejects_cross_source_checkout(self):
+        current = "d94d3978bdfc7f20b91c9731b7a57807fd0179bd"
+        previous = "c55348220e0195db2ba6c14cf171e3a92dbe392d"
+        self.assertEqual(export.selected_hepta_source(current), current)
+        for value in (current[:8], current.upper(), " " + current, current + "\n",
+                      current.encode("ascii"), current[:-1] + "0"):
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
+                export.selected_hepta_source(value)
+        for selected, actual in ((current, previous), (previous, current)):
+            with self.subTest(selected=selected), patch.object(export.subprocess, "check_output",
+                                                              return_value=actual + "\n") as git:
+                with self.assertRaisesRegex(RuntimeError, "source commit differs"):
+                    export.full_source_manifest(Path("/metadata-only-unused-source"), selected)
+                git.assert_called_once()
+
+
 if __name__ == "__main__":
     unittest.main()
