@@ -1,0 +1,557 @@
+{
+  "actual_catalogue_sha256": "d5f5b3f213e7862b01508770efed4141745cb8a1bac5a78b46d203f80aa905ab",
+  "actual_empty": 7,
+  "actual_offline_describe": {
+    "registered_or_installed": false,
+    "tools": [
+      {
+        "description": "Inspect exact detached finite HIA source and evidence workflows, not an installed MCP tool or execution authority. Empty means not evidenced in this source catalogue.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "limits": {
+              "additionalProperties": {
+                "minimum": 1,
+                "type": "integer"
+              },
+              "type": "object"
+            },
+            "purpose": {
+              "enum": [
+                "front_end",
+                "machine_plan",
+                "container",
+                "numeric",
+                "macro"
+              ]
+            },
+            "requires": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array",
+              "uniqueItems": true
+            },
+            "scope": {
+              "enum": [
+                "source_local_observed",
+                "source_emulated_observed"
+              ]
+            },
+            "target": {
+              "enum": [
+                "x86_64-unknown-linux-gnu",
+                "aarch64-unknown-linux-gnu"
+              ]
+            }
+          },
+          "required": [
+            "purpose",
+            "target",
+            "scope"
+          ],
+          "type": "object"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    ]
+  },
+  "actual_path_checks": 58,
+  "actual_profiles": 15,
+  "actual_queries": [
+    {
+      "actual_profiles": [
+        "named_v2_raw_two_function"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "identifier_bytes": 128,
+            "source_bytes": 4096
+          },
+          "purpose": "front_end",
+          "requires": [
+            "native_descriptor"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [],
+      "request": {
+        "arguments": {
+          "limits": {
+            "source_bytes": 4097
+          },
+          "purpose": "front_end",
+          "requires": [],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [],
+      "request": {
+        "arguments": {
+          "limits": {},
+          "purpose": "front_end",
+          "requires": [],
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "x64_stream_register_32"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "operations": 32
+          },
+          "purpose": "machine_plan",
+          "requires": [
+            "caller_registers"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "x64_stream_stack_32"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "operations": 32
+          },
+          "purpose": "machine_plan",
+          "requires": [
+            "private_stack"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "a64_stream_register_32"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "operations": 32
+          },
+          "purpose": "machine_plan",
+          "requires": [
+            "caller_registers"
+          ],
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [],
+      "request": {
+        "arguments": {
+          "limits": {
+            "operations": 33
+          },
+          "purpose": "machine_plan",
+          "requires": [],
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "x64_named_elf"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "export_count": 16,
+            "identifier_bytes": 128
+          },
+          "purpose": "container",
+          "requires": [
+            "arbitrary_ordinary_ascii_names"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [],
+      "request": {
+        "arguments": {
+          "limits": {
+            "export_count": 17
+          },
+          "purpose": "container",
+          "requires": [
+            "arbitrary_ordinary_ascii_names"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "x64_local_plt32"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "relocation_count": 2
+          },
+          "purpose": "container",
+          "requires": [
+            "internal_plt32_e8"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [],
+      "request": {
+        "arguments": {
+          "limits": {
+            "relocation_count": 3
+          },
+          "purpose": "container",
+          "requires": [
+            "internal_plt32_e8"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "a64_fixed_multi_elf"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "export_count": 16
+          },
+          "purpose": "container",
+          "requires": [
+            "fixed_decimal_names"
+          ],
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [],
+      "request": {
+        "arguments": {
+          "limits": {
+            "export_count": 2
+          },
+          "purpose": "container",
+          "requires": [
+            "arbitrary_ordinary_ascii_names"
+          ],
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "detached_f32_x64"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "operations": 5
+          },
+          "purpose": "numeric",
+          "requires": [
+            "f32",
+            "nonfused_arithmetic"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "detached_f64_a64"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "operations": 5
+          },
+          "purpose": "numeric",
+          "requires": [
+            "f64",
+            "nonfused_arithmetic"
+          ],
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "detached_compare_a64"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {},
+          "purpose": "numeric",
+          "requires": [
+            "raw_total_cmp"
+          ],
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [
+        "semantic_work_portfolio"
+      ],
+      "request": {
+        "arguments": {
+          "limits": {
+            "tasks_per_group": 8
+          },
+          "purpose": "macro",
+          "requires": [
+            "stock_vm_tick_metric"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    },
+    {
+      "actual_profiles": [],
+      "request": {
+        "arguments": {
+          "limits": {
+            "tasks_per_group": 9
+          },
+          "purpose": "macro",
+          "requires": [
+            "stock_vm_tick_metric"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      }
+    }
+  ],
+  "actual_refusals": [
+    {
+      "request": {
+        "arguments": {
+          "purpose": "numeric",
+          "requires": [
+            "ordinary_type_admission"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "purpose": "machine_plan",
+          "scope": "source_local_observed",
+          "target": "x86_64-pc-windows-msvc"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "purpose": "machine_plan",
+          "scope": "physical",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "purpose": "machine_plan",
+          "scope": "source_local_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "limits": {
+            "operations": true
+          },
+          "purpose": "machine_plan",
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "purpose": "machine_plan",
+          "requires": [
+            []
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "purpose": "machine_plan",
+          "requires": [
+            "pure_u64",
+            "pure_u64"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "purpose": "machine_plan",
+          "run": true,
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "purpose": "container",
+          "requires": [
+            "undefined_external_symbol"
+          ],
+          "scope": "source_local_observed",
+          "target": "x86_64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "request": {
+        "arguments": {
+          "limits": {
+            "actual_physical_device": 1
+          },
+          "purpose": "numeric",
+          "scope": "source_emulated_observed",
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        "name": "hia_source_workflow_profiles"
+      },
+      "result": {
+        "reason": "unsupported_source_scope_or_requirement",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "duplicate",
+      "result": "REFUSED"
+    },
+    {
+      "case": "changed_manifest",
+      "result": "REFUSED"
+    }
+  ],
+  "registered_mcp_tool": false,
+  "schema": "hepta.runtime.audit.detached-native-workflow-catalogue-check.v2"
+}
