@@ -1,0 +1,51 @@
+hia-asm.v1 hepta.hia.program.v8 json_string_size
+fn encoded_byte_size(byte:u8) -> (u32) effects() entry(entry)
+block entry(byte:u8)
+  c8:u8 = const() {"value":8}
+  c9:u8 = const() {"value":9}
+  c10:u8 = const() {"value":10}
+  c12:u8 = const() {"value":12}
+  c13:u8 = const() {"value":13}
+  cq:u8 = const() {"value":34}
+  cb:u8 = const() {"value":92}
+  limit:u8 = const() {"value":32}
+  eq8:bool = compare.eq(byte,c8)
+  eq9:bool = compare.eq(byte,c9)
+  eq10:bool = compare.eq(byte,c10)
+  eq12:bool = compare.eq(byte,c12)
+  eq13:bool = compare.eq(byte,c13)
+  eqq:bool = compare.eq(byte,cq)
+  eqb:bool = compare.eq(byte,cb)
+  s0:bool = bool.or(eq8,eq9)
+  s1:bool = bool.or(eq10,eq12)
+  s2:bool = bool.or(eq13,eqq)
+  s3:bool = bool.or(s0,s1)
+  s4:bool = bool.or(s2,eqb)
+  short_escape:bool = bool.or(s3,s4)
+  control:bool = compare.lt(byte,limit)
+  one:u32 = const() {"value":1}
+  two:u32 = const() {"value":2}
+  six:u32 = const() {"value":6}
+  raw_or_long:u32 = select(control,six,one)
+  result:u32 = select(short_escape,two,raw_or_long)
+  ret(result)
+end
+fn json_string_size(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  zero:usize = const() {"value":0}
+  initial:u32 = const() {"value":2}
+  jump loop(content,length,zero,initial)
+block loop(view:readbuf,n:usize,i:usize,size:u32)
+  more:bool = compare.lt(i,n)
+  branch more body(view,n,i,size) done(view,size)
+block body(bview:readbuf,bn:usize,bi:usize,bsize:u32)
+  byte:u8 = buffer.load(bview,bi)
+  cost:u32 = call(byte) {"function":"encoded_byte_size"}
+  next_size:u32 = int.add.wrap(bsize,cost)
+  one:usize = const() {"value":1}
+  next_i:usize = int.add.wrap(bi,one)
+  jump loop(bview,bn,next_i,next_size)
+block done(dview:readbuf,dsize:u32)
+  ret(dsize)
+end
