@@ -283,3 +283,15 @@ The original `hepta_source` below this author's frozen 03b2 relation is unchange
 The product Core identity still comes from the complete current source-pair
 contract. Source assembly and historical admission do not qualify a native
 Worker, installed service, release package or recovery operation.
+
+
+## Fixed embedded process copy extent source guard
+
+The selected original native process adapter still copies exactly 9,128,893
+bytes. The current fresh service dependency owner now verifies that fixed
+extent from the bound process source and the original complete image report
+before constructing its helper or publishing a build report. Two reviewed
+unit fixture test replacements retain their complete prior bodies; the fixed
+copy value and all original source registration and qualification flags are
+unchanged. Unit extent fixtures are not native service images; a real matching
+service construction remains a separate gate.

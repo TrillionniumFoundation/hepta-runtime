@@ -9,6 +9,8 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
+import stat
 from pathlib import Path
 import struct
 import subprocess
@@ -26,6 +28,8 @@ PREFIX = {"bytes": 1059591, "sha256":
           "2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990"}
 SERVICE_COMPILER_PROFILE = "native/public_hia_service_compiler.json"
 SERVICE_EXTERNAL_SOURCES = "native/public_hia_service_external_sources.json"
+SERVICE_PROCESS_SOURCE = "authoring/public_hia_worker_v1/native_service_process.S"
+SERVICE_COPY_BYTES = 9128893
 
 
 def identity(raw):
@@ -192,6 +196,27 @@ def build_linux_helper(root, build, folder):
     return binary, report
 
 
+def embedded_service_copy_extent(root):
+    """Admit the original fixed-size process copy, not a variable service length.
+
+    The selected public prefix reproduces this source as part of its original
+    integration. A new image extent needs a separately reviewed source owner;
+    it cannot be inferred from the newly constructed executable or its report.
+    """
+    from public_hia_service_external import read_regular, unique
+    binding = json.loads(read_regular(root / "native/runtime_mcp_sources.json"),
+                         object_pairs_hook=unique)
+    raw = read_regular(root / SERVICE_PROCESS_SOURCE)
+    require(identity(raw) == binding["sources"].get(SERVICE_PROCESS_SOURCE),
+            "embedded HIA service process source identity differs")
+    extents = re.findall(rb"(?m)^\.equ[ \t]+HIP_SERVICE_BYTES,[ \t]*(\d+)[ \t]*$", raw)
+    require(extents == [str(SERVICE_COPY_BYTES).encode()]
+            and raw.count(b"mov edx,HIP_SERVICE_BYTES") == 1
+            and raw.count(b"cmp r14,HIP_SERVICE_BYTES") == 1,
+            "original embedded HIA service fixed-copy extent differs")
+    return SERVICE_COPY_BYTES
+
+
 def build_dependencies(root, build, folder, *, service_hepta, service_cold,
                        service_compiler_profile=SERVICE_COMPILER_PROFILE,
                        service_external_sources=SERVICE_EXTERNAL_SOURCES, retained_helper=None,
@@ -229,9 +254,15 @@ def build_dependencies(root, build, folder, *, service_hepta, service_cold,
             and service_report.get("runtime_hia_image_instances") == 61,
             "all embedded HIA service roles must be freshly source-built")
     service = Path(service).resolve(strict=True)
-    require(service.read_bytes().startswith(b"\x7fELF")
-            and service_report.get("executable") == identity(service.read_bytes()),
+    # Capture one physical service byte snapshot, preserving the existing
+    # signature/report hash check before joining it to the original adapter.
+    from public_hia_service_external import read_regular
+    service_raw = read_regular(service, mode=stat.S_IMODE(service.stat().st_mode))
+    require(service_raw.startswith(b"\x7fELF")
+            and service_report.get("executable") == identity(service_raw),
             "fresh embedded HIA service image differs")
+    require(len(service_raw) == embedded_service_copy_extent(root),
+            "fresh embedded HIA service image length differs from original fixed-copy extent")
     if service_helper_image_profile is not None:
         helper_owner = selected_service_helper(root, build)
         helper, helper_report = helper_owner.build_current_service_helper(root, build, folder,
