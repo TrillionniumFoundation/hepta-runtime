@@ -581,10 +581,15 @@ fn response(value: Value) -> Result<String> {
 	Ok(text)
 }
 
-fn brief(record: &SearchRecord) -> Value {
-	json!({"search_id":record.id,"host":record.host,"root":record.request.root,
+fn brief(record: &SearchRecord) -> Result<Value> {
+	// serde_json::Value's number domain is u64, while the retained receipt
+	// deliberately keeps a u128 timestamp. Check only a projected row, not
+	// an unowned, revoked or unconsumed candidate from the retained index.
+	let created_unix_ms = u64::try_from(record.created_unix_ms)
+		.map_err(|_| anyhow!("search receipt timestamp exceeds wire range"))?;
+	Ok(json!({"search_id":record.id,"host":record.host,"root":record.request.root,
 		"kind":record.request.kind,"state":record.state,"reason":record.reason,
-		"created_unix_ms":record.created_unix_ms})
+		"created_unix_ms":created_unix_ms}))
 }
 
 fn matching_effect_ack(record: &SearchRecord, action: &str, native: &Value) -> bool {
@@ -640,7 +645,11 @@ fn retain_search_effect_result(
 	mut observed: Value,
 	persisted: Result<()>,
 ) -> String {
-	observed["search"] = brief(record);
+	let projected = brief(record);
+	let timestamp_available = projected.is_ok();
+	if let Ok(projected) = projected {
+		observed["search"] = projected;
+	}
 	observed["automatic_retry"] = json!(false);
 	observed["metadata_durability_confirmed"] = json!(persisted.is_ok());
 	observed["reconcile_via"] = json!(
@@ -651,14 +660,23 @@ fn retain_search_effect_result(
 			"Observed search operation result retained; local receipt durability is unconfirmed."
 		);
 	}
-	let text = observed.to_string();
-	if wire_size(&text).is_ok_and(|size| size <= 64 * 1024) {
-		return text;
+	if timestamp_available {
+		let text = observed.to_string();
+		if wire_size(&text).is_ok_and(|size| size <= 64 * 1024) {
+			return text;
+		}
 	}
-	// Preserve effect truth and its existing ID even if an observation cannot fit.
+	// An effect may already have happened. Preserve its identity and observed
+	// truth on either a wire cap or an unrepresentable retained timestamp;
+	// neither failure authorizes an automatic relaunch or cancellation retry.
+	let warning = if timestamp_available {
+		"Existing search effect result exceeded the wire cap; reconcile this search_id without relaunch."
+	} else {
+		"Existing search effect result timestamp is unavailable; reconcile this search_id without relaunch."
+	};
 	let mut bounded = json!({"search":{"search_id":record.id,"host":record.host},
 		"automatic_retry":false,"metadata_durability_confirmed":persisted.is_ok(),
-		"result_warning":"Existing search effect result exceeded the wire cap; reconcile this search_id without relaunch."});
+		"result_warning":warning});
 	for key in [
 		"effect_outcome",
 		"outcome",
@@ -766,7 +784,7 @@ pub async fn search_results(owner: &str, params: SearchResultsParams) -> Result<
 	let mut record = owned(&directory, owner, &params.search_id).await?;
 	if record.state == "interrupted" {
 		return response(
-			json!({"search":brief(&record),"snapshot_ready":false,"results":[],"next_cursor":null}),
+			json!({"search":brief(&record)?,"snapshot_ready":false,"results":[],"next_cursor":null}),
 		);
 	}
 	let mut requested_limit = limit;
@@ -777,7 +795,7 @@ pub async fn search_results(owner: &str, params: SearchResultsParams) -> Result<
 			json!({"cursor":cursor,"limit":requested_limit}),
 		)
 		.await?;
-		let text = serde_json::to_string(&json!({"search":brief(&record),"snapshot":native}))?;
+		let text = serde_json::to_string(&json!({"search":brief(&record)?,"snapshot":native}))?;
 		if wire_size(&text)? <= MAX_PAGE_BYTES - 1024 || requested_limit == 1 {
 			break native;
 		}
@@ -792,7 +810,7 @@ pub async fn search_results(owner: &str, params: SearchResultsParams) -> Result<
 	record.state = state.into();
 	record.reason = native["reason"].as_str().map(str::to_owned);
 	save(&directory, &record).await?;
-	response(json!({"search":brief(&record),"snapshot":native}))
+	response(json!({"search":brief(&record)?,"snapshot":native}))
 }
 
 pub async fn search_list(owner: &str, params: SearchListParams) -> Result<String> {
@@ -814,7 +832,7 @@ pub async fn search_list(owner: &str, params: SearchListParams) -> Result<String
 		.collect();
 	let mut page = Vec::new();
 	for record in owned.iter().take(limit) {
-		page.push(brief(record));
+		page.push(brief(record)?);
 		let trial = serde_json::to_string(&json!({"searches":page}))?;
 		if page.len() > 1 && wire_size(&trial)? > MAX_PAGE_BYTES - 1024 {
 			page.pop();
@@ -836,7 +854,7 @@ pub async fn search_stop(owner: &str, params: SearchRefParams) -> Result<String>
 	let record = owned(&directory, owner, &params.search_id).await?;
 	if TERMINAL.contains(&record.state.as_str()) {
 		return response(
-			json!({"search":brief(&record),"stop_requested":false,"already_terminal":true}),
+			json!({"search":brief(&record)?,"stop_requested":false,"already_terminal":true}),
 		);
 	}
 	let remote_record = record.clone();
