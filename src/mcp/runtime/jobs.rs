@@ -3705,7 +3705,11 @@ def read_json(name):
 def process_identity(pid):
     if sys.platform == "linux":
         try:
-            ticks = int(pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()[19])
+            fields = pathlib.Path(f"/proc/{pid}/stat").read_text().rsplit(") ", 1)[1].split()
+            # Exited supervisors can remain in /proc until their parent reaps them.
+            if fields[0] in ("Z", "X", "x"):
+                return None
+            ticks = int(fields[19])
             boot = pathlib.Path("/proc/sys/kernel/random/boot_id").read_text().strip()
             return {"kind": "proc_start_ticks", "value": boot + ":" + str(ticks)} if boot else None
         except Exception:
