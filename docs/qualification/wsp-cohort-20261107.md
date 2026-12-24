@@ -135,7 +135,7 @@ OOD behavior, calibration, latency, energy use or complete operational cost.
 ## Validation and reproducible evidence
 
 The isolated development directory was
-`/home/qian-qi/work/hepta-runtime-wsp-cohort-20261107-candidate-r2` on the configured
+`/home/REDACTED_OPERATOR/work/hepta-runtime-wsp-cohort-20261107-candidate-r2` on the configured
 `desktop` development host. Existing production/other-session source and model
 state were not modified. Toolchain receipts identify Cargo 1.95.0 and rustc 1.95.0.
 

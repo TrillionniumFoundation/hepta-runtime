@@ -353,11 +353,11 @@ SHA-256. Large responses, full MCP RPC transcripts and executables remain outsid
 Git at their owned locations:
 
 ~~~text
-/home/qian-qi/work/hepta-rea-blockers-20261103-r1/client-identity-abba-r1
-/home/qian-qi/work/hepta-rea-blockers-20261103-r1/client-formal-r1
-/home/qian-qi/work/hepta-rea-blockers-20261103-r1/baseline-release
-/home/qian-qi/work/hepta-rea-blockers-20261103-r1/candidate-build-r2
-/home/qian-qi/work/hepta-rea-blockers-20261103-r1/candidate-build-r3
+/home/REDACTED_OPERATOR/work/hepta-rea-blockers-20261103-r1/client-identity-abba-r1
+/home/REDACTED_OPERATOR/work/hepta-rea-blockers-20261103-r1/client-formal-r1
+/home/REDACTED_OPERATOR/work/hepta-rea-blockers-20261103-r1/baseline-release
+/home/REDACTED_OPERATOR/work/hepta-rea-blockers-20261103-r1/candidate-build-r2
+/home/REDACTED_OPERATOR/work/hepta-rea-blockers-20261103-r1/candidate-build-r3
 ~~~
 
 [Build references](../qualification/rea-weight-client-closure-20261103-r1/external-build-artifacts.json)

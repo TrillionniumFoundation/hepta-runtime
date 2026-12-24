@@ -44,7 +44,7 @@ A temporary stdio child connected to both real controllers:
 - Exited normally, without touching production units or DC sessions.
 
 15 synthetic ownership/path tests passed. Live private receipt:
- /home/qian-qi/hepta-runtime-legacy-read-evidence-r9-20261015/result.json
+ /home/REDACTED_OPERATOR/hepta-runtime-legacy-read-evidence-r9-20261015/result.json
 
 ## Honest remaining boundary
 

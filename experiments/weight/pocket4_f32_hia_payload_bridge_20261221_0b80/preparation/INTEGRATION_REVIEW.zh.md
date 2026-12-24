@@ -14,7 +14,7 @@
 
 因此本次准备使用已存在、精确 SHA 绑定的 desktop Runtime，经其正式 stdio MCP 入口执行相同七个工具。`weight_workers={}`，不启动或附着 Pocket4 resident 模型；不复用其它会话的 session_id。新 snapshot 由本次 stdio owner 在同一既有 policy 下创建和读取。直接 live 连接器对这个具体文件的事务路线目前未获得资格。
 
-桌面 Runtime 为 `/home/qian-qi/hia-release-closure-2382-runtime-rebuilt-59ae/target/debug/hepta-runtime`，63,676,760 字节，SHA `de1c731ef7999c0ea2e253f6f15318557fe3228cf0c0f84fe33eaa0d89128c92`。运行时在同一已完整读哈希的 fd 上经 `/proc/self/fd` 启动，实际 `tools/list` 必须与冻结的七个完整工具合同逐项相同。其构建 source commit 未被独立证明，协议明确 `source_commit_attested=false`，不将邻近 checkout 当成该二进制的完整构建证明。
+桌面 Runtime 为 `/home/REDACTED_OPERATOR/hia-release-closure-2382-runtime-rebuilt-59ae/target/debug/hepta-runtime`，63,676,760 字节，SHA `de1c731ef7999c0ea2e253f6f15318557fe3228cf0c0f84fe33eaa0d89128c92`。运行时在同一已完整读哈希的 fd 上经 `/proc/self/fd` 启动，实际 `tools/list` 必须与冻结的七个完整工具合同逐项相同。其构建 source commit 未被独立证明，协议明确 `source_commit_attested=false`，不将邻近 checkout 当成该二进制的完整构建证明。
 
 已有配置为 `/tmp/wsp0b80-runtime-admission-20261221-v1/runtime-config.json`，322 字节，SHA `ecdcd136b0f37e1163053b467cac1ab67b46543f438dc9c0e7bfef5ed62147ac`。唯一已有 controller workspace root 是该目录；新研究子目录 `pocket4_hia_payload_v1` 位于其内。配置、根目录定义、已安装二进制和生产适配器均不改。
 

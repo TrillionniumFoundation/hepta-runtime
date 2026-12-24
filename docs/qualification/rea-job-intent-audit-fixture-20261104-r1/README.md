@@ -12,7 +12,7 @@ The regression performs a real `sync_data`, then creates one unrelated sibling u
 
 The original all-features matrix failed this positive test with `Operation intent audit unavailable; no remote operation submitted` at `jobs_start_io_tests.rs:354`. The preserved raw log is:
 
-`/home/qian-qi/work/hepta-rea-continuation-20261104-r2-evidence/full-rust-matrix-r1/07-nextest-all-features.stderr.log` (lines 918–935).
+`/home/REDACTED_OPERATOR/work/hepta-rea-continuation-20261104-r2-evidence/full-rust-matrix-r1/07-nextest-all-features.stderr.log` (lines 918–935).
 
 That production error intentionally hides its underlying audit failure. The historical log cannot uniquely prove which underlying condition occurred at that instant. In particular, this publication path has no audit deadline, so the reported 0.654-second test duration does not establish a timeout.
 
@@ -29,7 +29,7 @@ The audit line can already have been written and synchronized before the final b
 | Existing audit-publication boundaries | 14 passed, 0 failed | Includes real binding-change refusal, file/directory barrier errors and intent/effect refusal |
 | Formatting | Passed | cargo fmt --all -- --check |
 
-Both phases used Rust 1.95.0, all features, locked offline dependencies and `-j2`. The existing target `/home/qian-qi/hepta-runtime-rea-evidence-target-20261104-r2` belonged exclusively to this agent and was reused only as a build cache. Its old release qualifications are not reused as current evidence. Each phase records the current source manifest and the actual test executable SHA256. Cached executable paths may subsequently be rebuilt; the receipts bind each run to the bytes present during that run.
+Both phases used Rust 1.95.0, all features, locked offline dependencies and `-j2`. The existing target `/home/REDACTED_OPERATOR/hepta-runtime-rea-evidence-target-20261104-r2` belonged exclusively to this agent and was reused only as a build cache. Its old release qualifications are not reused as current evidence. Each phase records the current source manifest and the actual test executable SHA256. Cached executable paths may subsequently be rebuilt; the receipts bind each run to the bytes present during that run.
 
 Base commit: `72976ad25897e08d5302e4556bbcfe5d3dbe5a06`.
 
@@ -37,7 +37,7 @@ The before/after hashes of the 306 selected source/build-configuration inputs ma
 
 Full raw runs, source snapshots and selected input manifests are outside the repository:
 
-`/home/qian-qi/work/hepta-rea-intent-audit-fix-20261104-r1-evidence/{red-r1,green-r1}`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-intent-audit-fix-20261104-r1-evidence/{red-r1,green-r1}`.
 
 The committed compact receipts and logs retain the original expected failure and the subsequent results. `artifact-manifest.json` records original paths and hashes and the durable job terminal records. No whole matrix, release, external-engine, power-loss durability or full REA parity claim follows from these targeted tests.
 

@@ -107,12 +107,12 @@ complete transcripts, builds and regenerated full corpus stay outside git.
 Run from the repository root with an authenticated published package installed
 under `REA_NPM_PREFIX/node_modules/rea-agents`. The checked local installation
 used for this run is
-`/home/qian-qi/work/hepta-rea-reference-20261103/install`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-reference-20261103/install`.
 Use a fresh output directory, because the bit-pattern generator refuses to
 overwrite its TSV.
 
 ```sh
-export REA_NPM_PREFIX=/home/qian-qi/work/hepta-rea-reference-20261103/install
+export REA_NPM_PREFIX=/home/REDACTED_OPERATOR/work/hepta-rea-reference-20261103/install
 export REA_NUMBER_OUT=/tmp/rea-evidence-number-reproduction
 mkdir "$REA_NUMBER_OUT"
 
@@ -155,7 +155,7 @@ An arbitrary failure does not satisfy this baseline; each expected rejection
 must contain a digest mismatch.
 
 Historical 418-record and ELF fixtures used here remain in
-`/home/qian-qi/rea-ledger-inputs-20261104-r1/oracle/`.
+`/home/REDACTED_OPERATOR/rea-ledger-inputs-20261104-r1/oracle/`.
 The respective ignored tests use `REA_REAL_FLOAT_EVIDENCE_JSON` and
 `REA_REAL_EVIDENCE_JSON`. This work changes no full-schema qualification flag
 and does not broaden bounded parsing or provider support claims.

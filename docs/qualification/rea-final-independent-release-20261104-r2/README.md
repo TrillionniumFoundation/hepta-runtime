@@ -92,7 +92,7 @@ the later combined receipt and durable terminal status prove execution completed
 
 Raw outputs and the independent frozen executable are retained outside the
 repository at
-`/home/qian-qi/work/hepta-rea-final-independent-20261104-r2/gates-r1/`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2/gates-r1/`.
 The full APK oracle JSON is retained there as `apk-three-way.json`, SHA-256
 `93148d13d0c334f02dc3c50caf1153cb026b8293578002986335b50ed99446db`.
 The compact projection here preserves every fixture verdict and oracle

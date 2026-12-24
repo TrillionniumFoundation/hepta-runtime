@@ -17,7 +17,7 @@ full REA 6.8.0 tool parity, a complete application graph or live Electron IPC.
 | Runtime binary SHA-256 | `c54b97b6cb9eb5b65e900f047e8aa565ed4dba562604a102f513097eab5beb42` |
 | Full source manifest SHA-256 | `ca4a45451601a75164ca8a6494e86f2693d60b608ebf9f0fa1885e0f8958911c` (uncompressed JSON bytes) |
 | Manifest entries | `8250` |
-| Build target directory | `/home/qian-qi/work/hepta-rea-next-javascript-20261104-target` |
+| Build target directory | `/home/REDACTED_OPERATOR/work/hepta-rea-next-javascript-20261104-target` |
 | Build environment | `CARGO_BUILD_JOBS=4`; `CARGO_TARGET_DIR` as above |
 | Rust/Cargo | Rust 1.95.0 / Cargo 1.95.0, `x86_64-unknown-linux-gnu` |
 | Profile | Normal `dev` production binary; opt-level 1, debuginfo 2, codegen-units 256, debug assertions enabled |

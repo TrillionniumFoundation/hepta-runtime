@@ -8,12 +8,12 @@ This archive preserves the completed unified release-build phase and the three f
 - Executable size: 18,437,832 bytes.
 - Source commit: `b857dc7d646dc938e29a51fa82a5856d9b96f842`.
 - Source input-tree SHA256: `0ab735bb69893f88ea4f81c73d5d64d5220d234d3ead90cba88c55542eec9abb`. This is the recorded source-inventory digest, not a Git tree object ID.
-- Frozen executable path: `/home/qian-qi/work/hepta-rea-continuation-20261104-r2-evidence/final-release-r1/frozen/hepta-runtime`.
+- Frozen executable path: `/home/REDACTED_OPERATOR/work/hepta-rea-continuation-20261104-r2-evidence/final-release-r1/frozen/hepta-runtime`.
 
 The release phase ran the exact command retained in `release/summary.json` and `commands.json`:
 
 ```text
-/home/qian-qi/.cargo/bin/cargo +1.95.0 build --locked --offline --all-features --release --bins --examples -j4
+/home/REDACTED_OPERATOR/.cargo/bin/cargo +1.95.0 build --locked --offline --all-features --release --bins --examples -j4
 ```
 
 It exited 0 after 440.455821 s and completed its frozen-binary summary at 2026-11-04T13:36:58.236169+00:00. Its recorded Cargo environment overrides and child umask 0022 are retained. The common helper's byte snapshot has SHA256 `2eca7f528d026e1deb6315148d3bd6ebc1188706edb6dad53f0f05e7a6eba1d0`.

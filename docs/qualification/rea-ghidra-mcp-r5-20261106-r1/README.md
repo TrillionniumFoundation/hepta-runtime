@@ -37,9 +37,9 @@ and offline consumer inputs needed for these comparisons are retained in the
 | Archive relocation job | `1a1b2c8fc38-fc05-7fc3`, durable exit 0 |
 
 The build target was
-`/home/qian-qi/work/hepta-rea-family-ecb0b9d61c75-20261106-target/debug/hepta-runtime`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-family-ecb0b9d61c75-20261106-target/debug/hepta-runtime`.
 The **actual MCP argv** used the private, same-hash copy
-`/home/qian-qi/work/hepta-rea-ghidra-v4-ecb0b9-20261106-r1/mcp-native-r5-r1/hepta-runtime-qualified`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-ghidra-v4-ecb0b9-20261106-r1/mcp-native-r5-r1/hepta-runtime-qualified`.
 The archive excludes the executable payload and preserves its measured identity,
 actual launch arguments, and before/after execution checks.
 

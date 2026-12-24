@@ -31,7 +31,7 @@ The last command is expected to return 3 while any tool lacks full behavioral ev
 
 `restore` requires ordinary GitHub artifact/repository read access. It downloads artifact 13194916757 from run 41555825978 and the exact Git blobs named in INPUTS. The artifact was recovered during this run through the GitHub connector after the desktop gh download failed; the recovered archive digest was independently checked. No credentials or signed download URLs are stored here. The Actions artifact expiry was 2026-12-03T00:56:28Z when inspected; preserve the verified cache or re-acquire a byte-identical archive before expiry. A rerun that produces a new oracle must receive new provenance and pins.
 
-The original desktop cache is `/home/qian-qi/rea-ledger-inputs-20261104-r1`, with verified archive `rea-6-8-0-reference-418.verified.zip`, extracted `oracle/`, and pinned `upstream/` sources. The similarly named archive without `.verified` came from the failed gh attempt and is not an input. Large catalogs, packages, binaries and build logs remain outside the repository.
+The original desktop cache is `/home/REDACTED_OPERATOR/rea-ledger-inputs-20261104-r1`, with verified archive `rea-6-8-0-reference-418.verified.zip`, extracted `oracle/`, and pinned `upstream/` sources. The similarly named archive without `.verified` came from the failed gh attempt and is not an input. Large catalogs, packages, binaries and build logs remain outside the repository.
 
 ## Files and invariants
 
