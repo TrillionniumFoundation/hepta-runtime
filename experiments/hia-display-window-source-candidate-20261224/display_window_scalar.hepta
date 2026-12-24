@@ -1,0 +1,206 @@
+hia-asm.v1 hepta.hia.program.v8 display_window_scalar
+exports(range_first,range_last,range_status,range_marker,smart_status,smart_head,smart_tail,smart_hidden)
+fn range_first(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(first)
+end
+fn range_last(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(last)
+end
+fn range_status(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(status)
+end
+fn range_marker(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(marker)
+end
+fn smart_status(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(status)
+end
+fn smart_head(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(head)
+end
+fn smart_tail(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(tail)
+end
+fn smart_hidden(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(hidden)
+end
