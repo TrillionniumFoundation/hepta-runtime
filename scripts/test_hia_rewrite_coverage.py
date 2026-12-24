@@ -21,6 +21,13 @@ class CurrentRewriteCoverageTests(unittest.TestCase):
         temporary = tempfile.TemporaryDirectory(prefix="hia-current-rewrite-")
         self.addCleanup(temporary.cleanup)
         self.root = Path(temporary.name).resolve()
+        # These original unit fixtures deliberately use a toy manifest and
+        # non-executable owner/source bodies. Exercise its original cross-
+        # document checks here; the separate real-source suite below runs
+        # the bounded compact selector/continuation reader without a stub.
+        replay = patch.object(coverage, "replay_native_registration", return_value={})
+        replay.start()
+        self.addCleanup(replay.stop)
         self.source = b"fn owner() -> (u64) effects() entry(b0)\nb0():\nend\n"
         self.registration = {
             "schema": "hepta.runtime.native-source-registration.v1",
@@ -177,6 +184,97 @@ pub(crate) async fn view() {}
             self.assertEqual(coverage.main([*args, "--require-source-complete"]), 2)
             (self.root / coverage.SERVER).unlink()
             self.assertEqual(coverage.main(args), 1)
+
+
+class ActualCompactRewriteCoverageTests(unittest.TestCase):
+    def test_current_real_selectors_and_owner_continuations(self):
+        evidence = coverage.audit(coverage.ROOT)
+        self.assertTrue(evidence["actual_compact_route_replay_verified"])
+        self.assertEqual(evidence["frozen_declarations_replayed"], 136)
+        self.assertEqual(evidence["current_extra_declaration_selectors"],
+                         {"hia_slot_status": 0, "process_retire_unobserved": 0})
+        self.assertEqual(evidence["current_registered_route_count"], 39)
+        self.assertFalse(evidence["native_owner_executed_by_route_replay"])
+        self.assertFalse(evidence["production_replacement_qualified_by_this_check"])
+
+    def changed_registration(self, change, extra_sources=None):
+        original_capture = coverage.capture
+        root = coverage.ROOT
+        manifest = coverage.document(original_capture(root, coverage.REGISTRY))
+        migration = coverage.document(original_capture(root, coverage.MIGRATION))
+        registration = manifest["source_registration"]
+        change(registration)
+        binding = migration["current_source_registration"]
+        binding["identity"] = coverage.identity(encoded(registration))
+        for key in ("declaration_count", "source_registered_route_count", "source_unregistered_route_count"):
+            binding[key] = registration[key]
+        replacements = {coverage.REGISTRY: encoded(manifest), coverage.MIGRATION: encoded(migration),
+                        **(extra_sources or {})}
+        def capture(root, name):
+            return replacements[name] if name in replacements else original_capture(root, name)
+        return patch.object(coverage, "capture", side_effect=capture)
+
+    def test_self_consistent_forged_slot_status_registration_refuses(self):
+        def forge(registration):
+            # Reuse the existing worker owner and its correct source identity.
+            # All manifest counts and migration hashes are internally consistent,
+            # but no selected frontend admits selector 46 or child 46.
+            row = copy.deepcopy(next(row for row in registration["routes"] if row["name"] == "hia_read"))
+            row.update(name="hia_slot_status", tool_selector=46, child_selector=46)
+            registration["routes"].append(row)
+            registration["registered_tools"].append("hia_slot_status")
+            registration["source_registered_route_count"] += 1
+            registration["declaration_count"] += 1
+        with self.changed_registration(forge), self.assertRaisesRegex(ValueError,
+                "actual compact HIA selector/continuation registration differs"):
+            coverage.audit(coverage.ROOT)
+
+    def test_self_consistent_mutated_child_binding_refuses(self):
+        def forge(registration):
+            row = next(row for row in registration["routes"] if row["name"] == "hia_read")
+            row["child_selector"] = 46
+        with self.changed_registration(forge), self.assertRaisesRegex(ValueError,
+                "actual compact HIA selector/continuation registration differs"):
+            coverage.audit(coverage.ROOT)
+
+    def test_real_slot_frontend_prototype_cannot_bypass_current_name_guard(self):
+        root = coverage.ROOT
+        prototype = coverage.capture(root, "hia/native/public_hia_slot_frontend_v1.hepta")
+        composition = coverage.capture(root, "hia/native/public_hia_slot_frontend_v1_composition.json")
+        proof = coverage.document(composition)
+        self.assertEqual(proof["source"], coverage.identity(prototype))
+        self.assertEqual((proof["public_selector"], proof["private_request_magic"], proof["private_owner_slot"]),
+                         (46, "HHIQ0012", 98))
+        self.assertFalse(proof["embedded_service_owner_qualified"])
+        self.assertFalse(proof["public_route_qualified"])
+        self.assertFalse(proof["default_route_enabled"])
+        # Substituting the actual additive frontend preserves all 136 frozen
+        # catalog selector/continuation observations and all original owners.
+        # The old source reader cannot see the added Rust declaration, while
+        # the new guard must refuse its nonzero selector and absent owner route.
+        def change(registration):
+            registration["frontend_identity"] = coverage.identity(prototype)
+        with self.changed_registration(change, {
+                "hia/native/public_dispatch_compact_frontend_v1.hepta": prototype,
+                "hia/authoring/public_dispatch_compact_v1/frontend_composition.json": composition,
+        }), self.assertRaisesRegex(ValueError, "current declaration has an unbound native selector: hia_slot_status"):
+            coverage.audit(root)
+
+    def test_changed_compact_reader_not_executed(self):
+        original_capture = coverage.capture
+        reads = 0
+        def capture(root, name):
+            nonlocal reads
+            raw = original_capture(root, name)
+            if name == coverage.COMPACT_READER:
+                reads += 1
+                if reads == 2:
+                    return raw + b'\nraise AssertionError("must not execute foreign reader")\n'
+            return raw
+        with patch.object(coverage, "capture", side_effect=capture), self.assertRaisesRegex(ValueError,
+                "compact route reader identity differs"):
+            coverage.audit(coverage.ROOT)
+
 
 
 if __name__ == "__main__":

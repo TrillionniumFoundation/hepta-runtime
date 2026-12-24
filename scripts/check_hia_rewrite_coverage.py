@@ -15,11 +15,13 @@ from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
+import types
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = "src/mcp/server.rs"
 REGISTRY = "hia/native/runtime_mcp_sources.json"
 MIGRATION = "hia/native/migration.json"
+COMPACT_READER = "hia/scripts/hia_native_compact_dispatch_registry.py"
 RAW_STRING = re.compile(r'(?:br|cr|r)(#*)"')
 CHAR_LITERAL = re.compile(r"'(?:[^'\\\n]|\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.))'")
 
@@ -158,6 +160,52 @@ def checked_names(value, label):
     return set(value)
 
 
+def replay_native_registration(root, captured, registration, current):
+    """Replay the selected compact HIA frontend, not merely hashes in its claims.
+
+    Load the trusted checkout's bounded reader, not arbitrary Python from an
+    alternate --runtime-root. Every selected source read is captured once and
+    included in the caller's complete end-of-observation recheck.
+    """
+    trusted = capture(ROOT, COMPACT_READER)
+    captured[COMPACT_READER] = capture(root, COMPACT_READER)
+    require(captured[COMPACT_READER] == trusted, "compact route reader identity differs from trusted checkout")
+    reader = types.ModuleType("current_compact_route_reader")
+    reader.__file__ = str(ROOT / COMPACT_READER)
+    exec(compile(trusted, reader.__file__, "exec", dont_inherit=True), reader.__dict__)
+
+    def observed_read(selected_root, name):
+        require(Path(selected_root) == root / "hia", "native route reader escaped selected HIA source")
+        path = "hia/" + name
+        if path not in captured:
+            captured[path] = capture(root, path)
+        return captured[path]
+
+    reader.read = observed_read
+    observed = reader.source_registry(root / "hia")
+    require(observed == registration, "actual compact HIA selector/continuation registration differs")
+
+    # The frozen source reader deliberately checks a retained declaration
+    # catalog. Check currently added Rust declarations too: a hidden nonzero
+    # selector must not be reported as unregistered merely because the old
+    # catalog predates it. This is source evaluation, not native execution.
+    frozen = set(observed["registered_tools"]) | set(observed["unregistered_tools"])
+    aliases = document(observed_read(root / "hia", reader.FRONTEND_COMPOSITION))["aliases"]
+    selector = reader.HiaSelector(observed_read(root / "hia", observed["frontend"]), aliases["child"])
+    extra = {}
+    for name in sorted(set(current) - frozen):
+        raw = name.encode("ascii")
+        require(len(raw) <= 65536 - 4096, "current tool name exceeds compact selector input")
+        work = bytearray(65536)
+        work[4096:4096 + len(raw)] = raw
+        extra[name] = selector.run(aliases["tool_kind"], [work, 4096, len(raw)])
+        require(extra[name] == 0, "current declaration has an unbound native selector: " + name)
+    return {"actual_compact_route_replay_verified": True,
+            "frozen_declarations_replayed": len(frozen),
+            "current_extra_declaration_selectors": extra,
+            "native_owner_executed_by_route_replay": False}
+
+
 def audit(runtime_root):
     root = Path(runtime_root).resolve(strict=True)
     captured = {name: capture(root, name) for name in (SERVER, REGISTRY, MIGRATION)}
@@ -207,6 +255,7 @@ def audit(runtime_root):
         require(identity(captured[path]) == row.get("owner_source_identity"),
                 "native route source identity differs: " + name)
         source_verified.add(name)
+    replay = replay_native_registration(root, captured, registration, current)
     for name, raw in captured.items():
         require(capture(root, name) == raw, "source changed during complete coverage observation: " + name)
     production = set(current)
@@ -226,6 +275,7 @@ def audit(runtime_root):
         "direct_source_identity_verified_tools": sorted(source_verified),
         "packed_routes_requiring_composition_qualification": sorted(packed),
         "source_registration_complete": not missing and not removed,
+        **replay,
         "public_qualification_flags": {row["name"]: row.get("public_qualified") for row in routes},
         "installed_service_observed": False,
         "production_replacement_qualified_by_this_check": False,
