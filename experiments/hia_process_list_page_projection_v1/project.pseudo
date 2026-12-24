@@ -1,0 +1,115 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<24:
+        return SMALL
+    if valid_frame(s)==0:
+        return INVALID
+    total=load(s,8)
+    selected=0
+    index=0
+    while index<total:
+        if wanted(s,index)==1:
+            if load(s,HEADER+index*ROW+8)!=0:
+                put(o,0,RESPONSE)
+                put(o,8,1)
+                put(o,16,0)
+                return 24
+            selected=selected+1
+        index=index+1
+    needed=24+selected*8
+    if length(o)<needed:
+        return SMALL
+    if length(w)<selected*16:
+        return WORK_SMALL
+    index=0
+    count=0
+    while index<total:
+        if wanted(s,index)==1:
+            put(w,count*8,index)
+            count=count+1
+        index=index+1
+    current=0
+    other=selected*8
+    width=1
+    while width<selected:
+        left=0
+        while left<selected:
+            middle=choose(left+width<selected,left+width,selected)
+            end=choose(middle+width<selected,middle+width,selected)
+            merge(s,w,current,other,left,middle,end)
+            left=end
+        tmp=current
+        current=other
+        other=tmp
+        width=width*2
+    put(o,0,RESPONSE)
+    put(o,8,0)
+    put(o,16,selected)
+    index=0
+    while index<selected:
+        put(o,24+index*8,load(w,current+index*8))
+        index=index+1
+    return needed
+
+def valid_frame(s:readbuf) -> u64:
+    if length(s)<HEADER:
+        return 0
+    if load(s,0)!=REQUEST or load(s,16)>1 or load(s,40)!=0:
+        return 0
+    count=load(s,8)
+    if count>MAX_ROWS or count>(length(s)-HEADER)//ROW:
+        return 0
+    minimum=HEADER+count*ROW
+    if span(s,load(s,24),load(s,32),minimum)==0:
+        return 0
+    if load(s,16)==0 and (load(s,24)!=0 or load(s,32)!=0):
+        return 0
+    index=0
+    while index<count:
+        at=HEADER+index*ROW
+        if span(s,load(s,at+16),load(s,at+24),minimum)==0 or span(s,load(s,at+32),load(s,at+40),minimum)==0:
+            return 0
+        index=index+1
+    return 1
+
+def span(s:readbuf,offset:u64,size:u64,minimum:u64) -> u64:
+    if offset>length(s) or size>length(s)-offset:
+        return 0
+    if size>0 and offset<minimum:
+        return 0
+    return 1
+
+def wanted(s:readbuf,index:u64) -> u64:
+    if load(s,16)==0:
+        return 1
+    at=HEADER+index*ROW
+    return choose(compare(s,load(s,at+32),load(s,at+40),load(s,24),load(s,32))==0,1,0)
+
+def order(s:readbuf,a:u64,b:u64) -> u64:
+    left=HEADER+a*ROW
+    right=HEADER+b*ROW
+    return compare(s,load(s,left+16),load(s,left+24),load(s,right+16),load(s,right+24))
+
+def merge(s:readbuf,w:mutbuf,current:u64,other:u64,left:u64,middle:u64,end:u64) -> u64:
+    a=left
+    b=middle
+    i=left
+    while i<end:
+        if a>=middle:
+            pick=load(w,current+b*8)
+            b=b+1
+        else:
+            if b>=end:
+                pick=load(w,current+a*8)
+                a=a+1
+            else:
+                av=load(w,current+a*8)
+                bv=load(w,current+b*8)
+                if order(s,av,bv)!=2:
+                    pick=av
+                    a=a+1
+                else:
+                    pick=bv
+                    b=b+1
+        put(w,other+i*8,pick)
+        i=i+1
+    return 0
