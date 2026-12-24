@@ -143,6 +143,80 @@ class SourcePairControls(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     self.assert_worker_source_bindings(root)
 
+    def assert_all_current_product_workflow_sources(self, runtime_root):
+        core = read_pair(runtime_root / PAIR)["hepta_source_sha"]
+        workflows = runtime_root / ".github/workflows"
+        for name in ("hia-common-native-integration.yml",
+                     "hia-explicit-product-integration.yml",
+                     "hia-arm64-retained-subjects.yml"):
+            raw = (workflows / name).read_text()
+            self.assertEqual(re.findall(
+                r"(?m)^  HEPTA_SOURCE_SHA: '([0-9a-f]{40})'$", raw), [core], name)
+        audited = (workflows / "hia-audited-candidate-integration.yml").read_text()
+        self.assertEqual(re.findall(
+            r"(?m)^  HEPTA_SOURCE_SHA: \$\{\{ inputs\.hepta_source_sha \|\| '([0-9a-f]{40})' \}\}$",
+            audited), [core], "audited current fallback")
+        self.assertIn("      hepta_source_sha:\n", audited)
+        self.assertIn("        required: true\n        type: string\n", audited)
+        for name in ("hia-source-pair-integration.yml", "hia-ubuntu2204-source-pair.yml"):
+            raw = (workflows / name).read_text()
+            self.assertEqual(re.findall(
+                r"(?m)^      hepta_source_sha: '([0-9a-f]{40})'$", raw), [core], name)
+        for name, count in (("hia-worker-connected-v2.yml", 1),
+                            ("hia-worker-terminal-native.yml", 2),
+                            ("hia-worker-installed-manager.yml", 1)):
+            raw = (workflows / name).read_text()
+            self.assertEqual(re.findall(
+                r"(?m)^[ \t]+repository: TrillionniumFoundation/Hepta\n"
+                r"[ \t]+ref: ([0-9a-f]{40})[ \t]*$", raw), [core] * count, name)
+            if name == "hia-worker-installed-manager.yml":
+                self.assertEqual(re.findall(
+                    r"(?m)^[ \t]+EXPECTED_CORE: ([0-9a-f]{40})[ \t]*$", raw),
+                    [core], name + " expected input")
+
+    def test_all_current_product_workflows_select_the_tracked_source_pair(self):
+        self.assert_worker_source_bindings(ROOT)
+        self.assert_all_current_product_workflow_sources(ROOT)
+
+    def test_current_product_workflow_drift_cannot_select_another_core(self):
+        workflows = (
+            "hia-audited-candidate-integration.yml", "hia-common-native-integration.yml",
+            "hia-explicit-product-integration.yml", "hia-source-pair-integration.yml",
+            "hia-ubuntu2204-source-pair.yml", "hia-arm64-retained-subjects.yml",
+            "hia-worker-connected-v2.yml", "hia-worker-installed-manager.yml",
+            "hia-worker-terminal-native.yml",
+        )
+        names = [PAIR.as_posix()] + [".github/workflows/" + name for name in workflows]
+        originals = {name: (ROOT / name).read_bytes() for name in names}
+        core = self.pair["hepta_source_sha"]
+        cases = [(name, "core") for name in names]
+        cases += [(".github/workflows/hia-audited-candidate-integration.yml", "bypass"),
+                  (".github/workflows/hia-worker-connected-v2.yml", "duplicate")]
+        for name, mutation in cases:
+            with self.subTest(path=name, mutation=mutation), tempfile.TemporaryDirectory(
+                    prefix="hia-current-workflow-pair-drift-") as directory:
+                root = Path(directory)
+                changed = dict(originals)
+                if mutation == "core":
+                    self.assertIn(core.encode(), changed[name])
+                    changed[name] = changed[name].replace(core.encode(), b"0" * 40, 1)
+                elif mutation == "bypass":
+                    before = ("inputs.hepta_source_sha || '" + core + "'").encode()
+                    self.assertEqual(changed[name].count(before), 1)
+                    changed[name] = changed[name].replace(before, b"inputs.unreviewed_core", 1)
+                else:
+                    binding = ("          repository: TrillionniumFoundation/Hepta\n"
+                               "          ref: " + core + "\n").encode()
+                    self.assertEqual(changed[name].count(binding), 1)
+                    changed[name] += b"\n" + binding
+                for relative, raw in changed.items():
+                    target = root / relative
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(raw)
+                with self.assertRaises(AssertionError):
+                    self.assert_all_current_product_workflow_sources(root)
+
+
 
 if __name__ == "__main__":
     unittest.main()
