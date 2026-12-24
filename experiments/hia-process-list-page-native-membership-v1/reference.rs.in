@@ -1,0 +1,54 @@
+// Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
+use anyhow::{Result,Context,bail};
+use std::{fs::File,os::fd::{AsRawFd,FromRawFd},time::{Duration,Instant},io::{Read,Write}};
+#[path="names.rs"]
+mod names;
+use names::Names;
+const MAX_INVENTORY_RETAINED_BYTES:usize=32*1024*1024;
+const MIN_INVENTORY_NAME_ENTRY_BYTES:usize=2;
+#[derive(Clone,Copy)]
+__LIMITS__
+__LIMITS_DEFAULT__
+__BUDGET__
+#[derive(Debug)]
+struct SourceTimeBudgetExceeded;
+__BUDGET_DISPLAY__
+impl std::error::Error for SourceTimeBudgetExceeded {}
+__BUDGET_IMPL__
+__OPEN_AT__
+__VISIT__
+__ENTRIES__
+__MATCH__
+fn error(e:anyhow::Error){
+ if let Some(v)=e.downcast_ref::<std::io::Error>(){println!("ERR\t5\t{}",v.raw_os_error().unwrap_or(-1));}
+ else if e.downcast_ref::<std::str::Utf8Error>().is_some(){println!("ERR\t1\t0");}
+ else{
+  let code=match e.to_string().as_str(){
+   "durable inventory membership changed; restart from the first page"=>2,
+   "durable inventory duplicate directory entry"=>3,
+   "durable inventory source row bound exceeded"=>4,
+   "durable inventory source time budget exceeded; no partial inventory returned"=>6,
+   _=>99
+  };println!("ERR\t{}\t0",code);
+ }
+}
+fn snapshot(base:&File,budget:&Budget)->Result<()>{
+ let names=entries(base,budget,MAX_INVENTORY_RETAINED_BYTES,|_|Ok(()))?;
+ let mut r=names.reader();let mut out=std::io::stdout().lock();out.write_all(b"OKSN")?;out.write_all(&(names.len() as u64).to_le_bytes())?;
+ for i in 0..names.len(){let n=r.get(i)?.as_bytes();out.write_all(&(n.len() as u64).to_le_bytes())?;out.write_all(n)?;}Ok(())
+}
+fn match_original(base:&File,budget:&Budget)->Result<()>{
+ let mut raw=Vec::new();std::io::stdin().read_to_end(&mut raw)?;assert!(raw.len()>=12 && &raw[..4]==b"OKSN");
+ let count=u64::from_le_bytes(raw[4..12].try_into()?) as usize;assert!(count<=8192);
+ let mut at=12;let mut ss=Vec::with_capacity(count);
+ for _ in 0..count{assert!(at+8<=raw.len());let n=u64::from_le_bytes(raw[at..at+8].try_into()?) as usize;at+=8;assert!(at+n<=raw.len());ss.push(std::str::from_utf8(&raw[at..at+n])?.to_string());at+=n;}
+ assert_eq!(at,raw.len());assert!(ss.windows(2).all(|p|p[0]<p[1]));
+ let names=Names::from_sorted(ss,budget,MAX_INVENTORY_RETAINED_BYTES,|_|Ok(()))?;
+ entries_match(base,budget,&names)?;println!("OK");Ok(())
+}
+pub fn run()->Result<()>{
+ let args:Vec<String>=std::env::args().collect();let fd=args[2].parse::<i32>()?;assert!(fd>=3);
+ let base=unsafe{File::from_raw_fd(fd)};let budget=Budget{started:Instant::now(),limits:InventoryLimits::default()};
+ let res=match args[1].as_str(){"snapshot"=>snapshot(&base,&budget),"match"=>match_original(&base,&budget),_=>bail!("unsupported fixture mode")};
+ if let Err(e)=res{error(e)}Ok(())
+}

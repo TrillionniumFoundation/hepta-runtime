@@ -1,0 +1,312 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SMALL
+    if length(s)<48 or length(s)>1048576 or load(s,0)!=REQUEST or load(s,8)!=1 or load(s,16)>2147483647 or load(s,24)>8192 or load(s,40)!=0:
+        return INVALID
+    count=load(s,24)
+    if count>(length(s)-48)//16 or load(s,32)!=length(s)-48-count*16:
+        return INVALID
+    if length(w)<5248:
+        return WORK_SMALL
+    if get(w,0)==0:
+        i=0
+        while i<5248:
+            if byte(w,i)!=0:
+                return INVALID
+            i=i+1
+        if table(s,count)==0:
+            return INVALID
+        put(w,0,STATE)
+        put(w,8,1)
+        put(w,24,NONE)
+        return effect(o,w,1,load(s,16),0,0,OPEN_FLAGS)
+    if get(w,0)!=STATE or get(w,16)==0 or get(w,64)!=get(w,16) or get(w,80)>4095:
+        return INVALID
+    phase=get(w,8)
+    value=get(w,72)
+    err=get(w,80)
+    if phase==1:
+        if err!=0:
+            return terminal(o,w,5,err)
+        if value>2147483647 or value==load(s,16):
+            return INVALID
+        put(w,24,value)
+        return batch(o,w)
+    if phase==2:
+        if get(w,24)>2147483647:
+            return INVALID
+        if err!=0:
+            return close(o,w,5,err)
+        if value>4096:
+            return close(o,w,7,0)
+        if value==0:
+            if get(w,32)!=count:
+                return close(o,w,2,0)
+            return close(o,w,0,0)
+        status=parse(s,w,value)
+        if status!=0:
+            return close(o,w,status,0)
+        return batch(o,w)
+    if phase==3:
+        if get(w,24)>2147483647:
+            return INVALID
+        put(w,24,NONE)
+        if err!=0 or value!=0:
+            return terminal(o,w,6,err)
+        return terminal(o,w,get(w,40),get(w,48))
+    return INVALID
+
+def table(s:readbuf,count:u64) -> u64:
+    at=48+count*16
+    i=0
+    prev=0
+    pn=0
+    while i<count:
+        row=48+i*16
+        start=load(s,row)
+        n=load(s,row+8)
+        if start!=at or n<5 or n>255 or n>length(s)-at:
+            return 0
+        if utf8s(s,start,start+n)==0 or jsons(s,start,n)==0:
+            return 0
+        j=start
+        while j<start+n:
+            if byte(s,j)==0 or byte(s,j)==47:
+                return 0
+            j=j+1
+        if i!=0:
+            if cmps(s,prev,pn,start,n)!=0:
+                return 0
+        prev=start
+        pn=n
+        at=at+n
+        i=i+1
+    if at!=length(s):
+        return 0
+    return 1
+
+def parse(s:readbuf,w:mutbuf,n:u64) -> u64:
+    p=1152
+    end=p+n
+    while p<end:
+        if end-p<24:
+            return 7
+        size=byte(w,p+16)|(byte(w,p+17)<<8)
+        if size<24 or (size&7)!=0 or size>end-p:
+            return 7
+        start=p+19
+        at=find_nul(w,start,p+size)
+        if at==start or at==p+size:
+            return 7
+        if utf8w(w,start,at)==0:
+            return 1
+        if jsonw(w,start,at-start)!=0:
+            index=find(s,w,start,at-start)
+            if index==NONE:
+                return 2
+            spot=128+index//8
+            mask=1<<(index&7)
+            old=byte(w,spot)
+            if (old&mask)!=0:
+                return 3
+            store(w,spot,old|mask)
+            put(w,32,get(w,32)+1)
+        p=p+size
+    return 0
+
+def find_nul(w:mutbuf,start:u64,end:u64) -> u64:
+    i=start
+    while i<end:
+        if byte(w,i)==0:
+            return i
+        i=i+1
+    return i
+
+def find(s:readbuf,w:mutbuf,start:u64,n:u64) -> u64:
+    lo=0
+    hi=load(s,24)
+    while lo<hi:
+        mid=lo+(hi-lo)//2
+        at=48+mid*16
+        cmp=cmpw(s,w,load(s,at),load(s,at+8),start,n)
+        if cmp==1:
+            return mid
+        if cmp==0:
+            lo=mid+1
+        else:
+            hi=mid
+    return NONE
+
+def cmps(s:readbuf,a:u64,an:u64,b:u64,bn:u64) -> u64:
+    i=0
+    while i<an and i<bn:
+        x=byte(s,a+i)
+        y=byte(s,b+i)
+        if x<y:
+            return 0
+        if x>y:
+            return 2
+        i=i+1
+    if an<bn:
+        return 0
+    if an>bn:
+        return 2
+    return 1
+
+def cmpw(s:readbuf,w:mutbuf,a:u64,an:u64,b:u64,bn:u64) -> u64:
+    i=0
+    while i<an and i<bn:
+        x=byte(s,a+i)
+        y=byte(w,b+i)
+        if x<y:
+            return 0
+        if x>y:
+            return 2
+        i=i+1
+    if an<bn:
+        return 0
+    if an>bn:
+        return 2
+    return 1
+
+def jsons(s:readbuf,at:u64,n:u64) -> u64:
+    if n<5:
+        return 0
+    i=at+n-5
+    if byte(s,i)==46 and byte(s,i+1)==106 and byte(s,i+2)==115 and byte(s,i+3)==111 and byte(s,i+4)==110:
+        return 1
+    return 0
+
+def jsonw(s:mutbuf,at:u64,n:u64) -> u64:
+    if n<5:
+        return 0
+    i=at+n-5
+    if byte(s,i)==46 and byte(s,i+1)==106 and byte(s,i+2)==115 and byte(s,i+3)==111 and byte(s,i+4)==110:
+        return 1
+    return 0
+
+def utf8s(s:readbuf,i:u64,end:u64) -> u64:
+    while i<end:
+        b=byte(s,i)
+        if b<128:
+            i=i+1
+        else:
+            if b>=194 and b<=223:
+                if end-i<2:
+                    return 0
+                if cont(byte(s,i+1))==0:
+                    return 0
+                i=i+2
+            else:
+                if b>=224 and b<=239:
+                    if end-i<3:
+                        return 0
+                    c=byte(s,i+1)
+                    if cont(c)==0 or cont(byte(s,i+2))==0 or (b==224 and c<160) or (b==237 and c>=160):
+                        return 0
+                    i=i+3
+                else:
+                    if b>=240 and b<=244:
+                        if end-i<4:
+                            return 0
+                        c=byte(s,i+1)
+                        if cont(c)==0 or cont(byte(s,i+2))==0 or cont(byte(s,i+3))==0 or (b==240 and c<144) or (b==244 and c>=144):
+                            return 0
+                        i=i+4
+                    else:
+                        return 0
+    return 1
+
+def utf8w(s:mutbuf,i:u64,end:u64) -> u64:
+    while i<end:
+        b=byte(s,i)
+        if b<128:
+            i=i+1
+        else:
+            if b>=194 and b<=223:
+                if end-i<2:
+                    return 0
+                if cont(byte(s,i+1))==0:
+                    return 0
+                i=i+2
+            else:
+                if b>=224 and b<=239:
+                    if end-i<3:
+                        return 0
+                    c=byte(s,i+1)
+                    if cont(c)==0 or cont(byte(s,i+2))==0 or (b==224 and c<160) or (b==237 and c>=160):
+                        return 0
+                    i=i+3
+                else:
+                    if b>=240 and b<=244:
+                        if end-i<4:
+                            return 0
+                        c=byte(s,i+1)
+                        if cont(c)==0 or cont(byte(s,i+2))==0 or cont(byte(s,i+3))==0 or (b==240 and c<144) or (b==244 and c>=144):
+                            return 0
+                        i=i+4
+                    else:
+                        return 0
+    return 1
+
+def cont(x:u64) -> u64:
+    if x>=128 and x<=191:
+        return 1
+    return 0
+
+def batch(o:mutbuf,w:mutbuf) -> u32:
+    n=get(w,56)+1
+    if n>4096:
+        return close(o,w,4,0)
+    put(w,56,n)
+    put(w,8,2)
+    return effect(o,w,2,get(w,24),1152,4096,0)
+
+def close(o:mutbuf,w:mutbuf,status:u64,err:u64) -> u32:
+    put(w,40,status)
+    put(w,48,err)
+    put(w,8,3)
+    return effect(o,w,3,get(w,24),0,0,0)
+
+def terminal(o:mutbuf,w:mutbuf,status:u64,err:u64) -> u32:
+    put(w,8,99)
+    put(o,0,RESULT)
+    put(o,8,status)
+    put(o,16,err)
+    put(o,24,get(w,32))
+    put(o,32,get(w,16))
+    put(o,40,get(w,56))
+    put(o,48,get(w,24))
+    put(o,56,0)
+    return 64
+
+def effect(o:mutbuf,w:mutbuf,kind:u64,fd:u64,at:u64,n:u64,flags:u64) -> u32:
+    seq=get(w,16)+1
+    if seq==0:
+        return INVALID
+    put(w,16,seq)
+    put(w,64,0)
+    put(w,72,0)
+    put(w,80,0)
+    put(o,0,EFFECT)
+    put(o,8,seq)
+    put(o,16,kind)
+    put(o,24,fd)
+    put(o,32,at)
+    put(o,40,n)
+    put(o,48,flags)
+    put(o,56,0)
+    return CALL
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def get(s:mutbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def put(o:mutbuf,at:u64,v:u64) -> u64:
+    i=0
+    while i<8:
+        store(o,at+i,(v>>(i*8))&255)
+        i=i+1
+    return 0
