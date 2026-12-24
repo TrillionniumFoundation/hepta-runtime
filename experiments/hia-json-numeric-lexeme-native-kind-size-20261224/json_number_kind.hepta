@@ -1,0 +1,169 @@
+hia-asm.v1 hepta.hia.program.v9 json_number_kind
+fn json_number_kind(wire:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(wire:readbuf)
+  n:usize = buffer.len(wire)
+  z:usize = const() {"value":0}
+  nonempty:bool = compare.gt(n,z)
+  branch nonempty first(wire,n,z) invalid(wire)
+block first(a:readbuf,an:usize,ai:usize)
+  ab:u8 = buffer.load(a,ai)
+  minus:u8 = const() {"value":45}
+  negative:bool = compare.eq(ab,minus)
+  one:usize = const() {"value":1}
+  start:usize = select(negative,one,ai)
+  has_digit:bool = compare.lt(start,an)
+  branch has_digit first_digit(a,an,start,negative) invalid(a)
+block first_digit(b:readbuf,bn:usize,bi:usize,bs:bool)
+  bb:u8 = buffer.load(b,bi)
+  blo:u8 = const() {"value":48}
+  bhi:u8 = const() {"value":57}
+  bge:bool = compare.ge(bb,blo)
+  ble:bool = compare.le(bb,bhi)
+  bvalid:bool = bool.and(bge,ble)
+  branch bvalid first_value(b,bn,bi,bs,bb) invalid(b)
+block first_value(c:readbuf,cn:usize,ci:usize,cs:bool,cb:u8)
+  czero:u8 = const() {"value":48}
+  cz:bool = compare.eq(cb,czero)
+  cone:usize = const() {"value":1}
+  cnext:usize = int.add.wrap(ci,cone)
+  cdigit:u8 = int.sub.wrap(cb,czero)
+  cacc:u64 = int.cast(cdigit) {"mode":"wrap"}
+  cover:bool = const() {"value":false}
+  branch cz suffix(c,cn,cnext,cs,cacc,cover) digits(c,cn,cnext,cs,cacc,cover)
+block digits(d:readbuf,dn:usize,di:usize,ds:bool,da:u64,dover:bool)
+  dmore:bool = compare.lt(di,dn)
+  branch dmore digit_check(d,dn,di,ds,da,dover) integer_done(d,ds,da,dover)
+block digit_check(e:readbuf,en:usize,ei:usize,es:bool,ea:u64,eover:bool)
+  eb:u8 = buffer.load(e,ei)
+  elo:u8 = const() {"value":48}
+  ehi:u8 = const() {"value":57}
+  ege:bool = compare.ge(eb,elo)
+  ele:bool = compare.le(eb,ehi)
+  edigit:bool = bool.and(ege,ele)
+  branch edigit add_digit(e,en,ei,es,ea,eover,eb) suffix(e,en,ei,es,ea,eover)
+block add_digit(f:readbuf,fn:usize,fi:usize,fs:bool,fa:u64,fover:bool,fb:u8)
+  fbase:u8 = const() {"value":48}
+  fd8:u8 = int.sub.wrap(fb,fbase)
+  fdig:u64 = int.cast(fd8) {"mode":"wrap"}
+  sq:u64 = const() {"value":922337203685477580}
+  uq:u64 = const() {"value":1844674407370955161}
+  sr:u64 = const() {"value":8}
+  ur:u64 = const() {"value":5}
+  q:u64 = select(fs,sq,uq)
+  r:u64 = select(fs,sr,ur)
+  below:bool = compare.lt(fa,q)
+  equal:bool = compare.eq(fa,q)
+  good_d:bool = compare.le(fdig,r)
+  last_ok:bool = bool.and(equal,good_d)
+  valid_value:bool = bool.or(below,last_ok)
+  not_valid:bool = bool.not(valid_value)
+  next_over:bool = bool.or(fover,not_valid)
+  branch next_over overflow_digit(f,fn,fi,fs,fa) in_range_digit(f,fn,fi,fs,fa,fdig)
+block overflow_digit(g:readbuf,gn:usize,gi:usize,gs:bool,ga:u64)
+  gone:usize = const() {"value":1}
+  gnext:usize = int.add.wrap(gi,gone)
+  gy:bool = const() {"value":true}
+  jump digits(g,gn,gnext,gs,ga,gy)
+block in_range_digit(h:readbuf,hn:usize,hi:usize,hs:bool,ha:u64,hd:u64)
+  hten:u64 = const() {"value":10}
+  hscaled:u64 = int.mul.wrap(ha,hten)
+  hacc:u64 = int.add.wrap(hscaled,hd)
+  hone:usize = const() {"value":1}
+  hnext:usize = int.add.wrap(hi,hone)
+  hno:bool = const() {"value":false}
+  jump digits(h,hn,hnext,hs,hacc,hno)
+block suffix(j:readbuf,jn:usize,ji:usize,js:bool,ja:u64,jover:bool)
+  jmore:bool = compare.lt(ji,jn)
+  branch jmore suffix_byte(j,jn,ji) integer_done(j,js,ja,jover)
+block suffix_byte(k:readbuf,kn:usize,ki:usize)
+  kb:u8 = buffer.load(k,ki)
+  dot:u8 = const() {"value":46}
+  isdot:bool = compare.eq(kb,dot)
+  kone:usize = const() {"value":1}
+  kafter:usize = int.add.wrap(ki,kone)
+  branch isdot fraction_start(k,kn,kafter) exponent_mark(k,kn,kafter,kb)
+block fraction_start(l:readbuf,ln:usize,li:usize)
+  lmore:bool = compare.lt(li,ln)
+  branch lmore fraction_first(l,ln,li) invalid(l)
+block fraction_first(m:readbuf,mn:usize,mi:usize)
+  mb:u8 = buffer.load(m,mi)
+  ml:u8 = const() {"value":48}
+  mh:u8 = const() {"value":57}
+  mge:bool = compare.ge(mb,ml)
+  mle:bool = compare.le(mb,mh)
+  mvalid:bool = bool.and(mge,mle)
+  branch mvalid fraction_next(m,mn,mi) invalid(m)
+block fraction_next(o:readbuf,on:usize,oi:usize)
+  oone:usize = const() {"value":1}
+  onext:usize = int.add.wrap(oi,oone)
+  jump fraction_loop(o,on,onext)
+block fraction_loop(p:readbuf,pn:usize,pi:usize)
+  pmore:bool = compare.lt(pi,pn)
+  branch pmore fraction_body(p,pn,pi) float_kind(p)
+block fraction_body(t:readbuf,tn:usize,ti:usize)
+  tb:u8 = buffer.load(t,ti)
+  tl:u8 = const() {"value":48}
+  th:u8 = const() {"value":57}
+  tge:bool = compare.ge(tb,tl)
+  tle:bool = compare.le(tb,th)
+  td:bool = bool.and(tge,tle)
+  tone:usize = const() {"value":1}
+  tafter:usize = int.add.wrap(ti,tone)
+  branch td fraction_loop(t,tn,tafter) exponent_mark(t,tn,tafter,tb)
+block exponent_mark(u:readbuf,un:usize,ui:usize,ub:u8)
+  elower:u8 = const() {"value":101}
+  eupper:u8 = const() {"value":69}
+  lower_match:bool = compare.eq(ub,elower)
+  upper_match:bool = compare.eq(ub,eupper)
+  match_e:bool = bool.or(lower_match,upper_match)
+  branch match_e exponent_start(u,un,ui) invalid(u)
+block exponent_start(v:readbuf,vn:usize,vi:usize)
+  vmore:bool = compare.lt(vi,vn)
+  branch vmore exponent_sign(v,vn,vi) invalid(v)
+block exponent_sign(w:readbuf,wn:usize,wi:usize)
+  wb:u8 = buffer.load(w,wi)
+  wminus:u8 = const() {"value":45}
+  wplus:u8 = const() {"value":43}
+  wm:bool = compare.eq(wb,wminus)
+  wp:bool = compare.eq(wb,wplus)
+  wsign:bool = bool.or(wm,wp)
+  wone:usize = const() {"value":1}
+  wafter:usize = int.add.wrap(wi,wone)
+  wstart:usize = select(wsign,wafter,wi)
+  whas:bool = compare.lt(wstart,wn)
+  branch whas exponent_digit(w,wn,wstart) invalid(w)
+block exponent_digit(x:readbuf,xn:usize,xi:usize)
+  xb:u8 = buffer.load(x,xi)
+  xl:u8 = const() {"value":48}
+  xh:u8 = const() {"value":57}
+  xge:bool = compare.ge(xb,xl)
+  xle:bool = compare.le(xb,xh)
+  xgood:bool = bool.and(xge,xle)
+  branch xgood exponent_next(x,xn,xi) invalid(x)
+block exponent_next(y:readbuf,yn:usize,yi:usize)
+  yone:usize = const() {"value":1}
+  ynext:usize = int.add.wrap(yi,yone)
+  ymore:bool = compare.lt(ynext,yn)
+  branch ymore exponent_digit(y,yn,ynext) float_kind(y)
+block integer_done(zv:readbuf,zs:bool,za:u64,zover:bool)
+  zz:u64 = const() {"value":0}
+  zero_mag:bool = compare.eq(za,zz)
+  negative_zero:bool = bool.and(zs,zero_mag)
+  use_float:bool = bool.or(zover,negative_zero)
+  branch use_float float_kind(zv) integer_kind(zv,zs,za)
+block integer_kind(iv:readbuf,is:bool,ia:u64)
+  bound:u64 = const() {"value":9223372036854775807}
+  unsigned_only:bool = compare.gt(ia,bound)
+  nonnegative:bool = bool.not(is)
+  is_u64:bool = bool.and(unsigned_only,nonnegative)
+  kind0:u32 = const() {"value":0}
+  kind1:u32 = const() {"value":1}
+  ik:u32 = select(is_u64,kind1,kind0)
+  ret(ik)
+block float_kind(fv:readbuf)
+  result:u32 = const() {"value":2}
+  ret(result)
+block invalid(badbuf:readbuf)
+  bad:u32 = const() {"value":4294967295}
+  ret(bad)
+end
