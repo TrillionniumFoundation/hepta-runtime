@@ -8,9 +8,9 @@ use super::*;
 
 #[cfg(not(hia_c703_native_contract))]
 const REVIEWED_CURRENT_CATALOG_SHA256: &str =
-	"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394";
+	"6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe";
 #[cfg(not(hia_c703_native_contract))]
-const REVIEWED_CURRENT_CATALOG_BYTES: usize = 452436;
+const REVIEWED_CURRENT_CATALOG_BYTES: usize = 560412;
 #[cfg(not(hia_c703_native_contract))]
 const ORIGINAL_B0_CATALOG_SHA256: &str =
 	"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd";

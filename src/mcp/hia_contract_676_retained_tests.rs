@@ -40,7 +40,7 @@ fn retained_676_is_explicit_observation_and_never_a_caller_selector() {
 		assert_eq!(catalog_sha256(), current_sha);
 		assert_eq!(
 			current_sha,
-			"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
+			"6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe"
 		);
 		assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 	}
@@ -139,7 +139,7 @@ fn restore_current_describe_observation(mut current: Value) -> Value {
 
 #[test]
 fn current_describe_observation_extension_recovers_exact_12d_catalog() {
-	let current = include_bytes!("hia_tool_catalog.json");
+	let current = include_bytes!("hia_tool_catalog_retained_a052_v1.json");
 	let original = include_bytes!("hia_tool_catalog_retained_12d_v1.json");
 	assert_eq!(current.len(), 452436);
 	assert_eq!(
@@ -168,7 +168,7 @@ fn current_describe_observation_extension_refuses_unreviewed_changes() {
 		"other_tool",
 	] {
 		let mut current: Value =
-			serde_json::from_slice(include_bytes!("hia_tool_catalog.json")).unwrap();
+			serde_json::from_slice(include_bytes!("hia_tool_catalog_retained_a052_v1.json")).unwrap();
 		let tool = current["tools"]
 			.as_array_mut()
 			.unwrap()

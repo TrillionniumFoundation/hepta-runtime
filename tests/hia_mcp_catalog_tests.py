@@ -195,8 +195,32 @@ class BuildContractProfileTests(unittest.TestCase):
         formats.remove("hia-asm.v2")
         self.assertEqual(canonical(current), canonical(prior))
 
-    def _without_current_observation_key(self, actual):
+    def _without_module_object(self, actual):
+        # The original complete schema is the else branch; retain old proof
+        # contracts exactly, not a merge or permissive union of profile scopes.
         actual = copy.deepcopy(actual)
+        if actual["name"] in {"hia_emit", "hia_verify"}:
+            prior = json.loads((ROOT / "src/mcp/hia_tool_catalog_retained_a052_v1.json").read_bytes())
+            original = next(t for t in prior["tools"] if t["name"] == actual["name"])
+            result = actual["outputSchema"]["properties"]["result"]
+            if canonical(result) == canonical(original["outputSchema"]["properties"]["result"]):
+                return actual
+            branch, = result["allOf"]
+            self.assertEqual(branch["if"], {"required": ["hosted_scalar_module_object_profile"]})
+            self.assertEqual(branch["else"], original["outputSchema"]["properties"]["result"])
+            actual["outputSchema"]["properties"]["result"] = branch["else"]
+            insertions = {
+                "hia_verify": "separate hosted ARM scalar module Worker profile accepts Core admission only; it never reuses the old single-entry refinement result. The ",
+                "hia_emit": "separate hosted ARM scalar module Worker profile emits one complete object and requires independent all-public-entry supplied-object validation before publication. It grants no target execution authority. The ",
+            }
+            insertion = insertions[actual["name"]]
+            self.assertEqual(actual["description"].count(insertion), 1)
+            actual["description"] = actual["description"].replace(insertion, "", 1)
+            self.assertEqual(actual["description"], original["description"])
+        return actual
+
+    def _without_current_observation_key(self, actual):
+        actual = self._without_module_object(actual)
         if actual["name"] == "hia_describe":
             suffix = (" Use a new observation_key for an explicit current observation; retry the same key "
                       "with identical arguments to observe its original result. Omitting the key preserves legacy discovery replay.")
@@ -218,6 +242,47 @@ class BuildContractProfileTests(unittest.TestCase):
             actual["description"] = actual["description"][:-len(suffix)]
         return actual
 
+    def test_new_scalar_module_preserves_exact_a052_else_and_only_two_result_contracts(self):
+        import hashlib
+        old_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_a052_v1.json").read_bytes()
+        self.assertEqual(len(old_raw), 452436)
+        self.assertEqual(hashlib.sha256(old_raw).hexdigest(),
+            "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394")
+        old = json.loads(old_raw)
+        new = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+        self.assertEqual(set(old), set(new))
+        changed = []
+        for newer, older in zip(new["tools"], old["tools"], strict=True):
+            self.assertEqual(newer["name"], older["name"])
+            self.assertEqual(newer["inputSchema"], older["inputSchema"])
+            if newer != older:
+                changed.append(newer["name"])
+                self.assertIn(newer["name"], {"hia_emit", "hia_verify"})
+                self.assertEqual(self._without_module_object(newer), older)
+                result = newer["outputSchema"]["properties"]["result"]
+                self.assertIs(result["additionalProperties"], False)
+                self.assertEqual(result["properties"]["hosted_scalar_module_object_profile"]["enum"], [
+                    "hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1",
+                    "hepta.hia.program.android-arm64-scalar-module-object-hosted.v1"])
+                branch, = result["allOf"]
+                self.assertEqual(branch["else"], older["outputSchema"]["properties"]["result"])
+                self.assertEqual(set(branch), {"if", "then", "else"})
+                self.assertIn("hosted_scalar_module_object_profile", branch["then"]["required"])
+                self.assertIn("target_triple", branch["then"]["required"])
+                self.assertIn("object_format", branch["then"]["required"])
+                if newer["name"] == "hia_emit":
+                    self.assertEqual(result["properties"]["hosted_scalar_module_object_validation_profile"],
+                        {"const":"hepta.hia.arm64-scalar-module-supplied-object-semantics.v1"})
+                    self.assertIs(branch["then"]["properties"]["linker_used"]["const"], False)
+                    self.assertEqual(branch["then"]["properties"]["codegen_backend"]["const"], "hia-direct")
+                else:
+                    self.assertNotIn("hosted_scalar_module_object_validation_profile", result["properties"])
+        self.assertEqual(changed, ["hia_verify", "hia_emit"])
+        self.assertEqual({k:v for k,v in new.items() if k!="tools"}, {k:v for k,v in old.items() if k!="tools"})
+        with self.assertRaises(ValueError):
+            verify_native({"tools": registered_tools_from_catalog(old)})
+        self.assertEqual(verify_native({"tools": registered_tools()}), registered_tools())
+
     def test_current_observation_key_changes_only_three_describe_declarations(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
@@ -225,7 +290,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(len(prior_raw), 451805)
         self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
                          "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd")
-        current_raw = catalog_path("default").read_bytes()
+        current_raw = (ROOT / "src/mcp/hia_tool_catalog_retained_a052_v1.json").read_bytes()
         self.assertEqual(len(current_raw), 452436)
         self.assertEqual(hashlib.sha256(current_raw).hexdigest(),
                          "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394")
@@ -335,13 +400,14 @@ class BuildContractProfileTests(unittest.TestCase):
 
     def test_arm64_v4_enum_drift_is_rejected_in_every_result_branch(self):
         for name in ("hia_verify", "hia_emit"):
-            for branch_index in range(3):
+            for branch_index in range(4):
                 for mutation in ("missing", "wrong_version", "wrong_type", "duplicate"):
                     actual = registered_tools()
                     tool = next(tool for tool in actual if tool["name"] == name)
                     result = tool["outputSchema"]["properties"]["result"]
-                    branches = (result, result["allOf"][0]["else"],
-                                result["allOf"][0]["else"]["allOf"][0]["else"])
+                    old = result["allOf"][0]["else"]
+                    branches = (result, old, old["allOf"][0]["else"],
+                                old["allOf"][0]["else"]["allOf"][0]["else"])
                     profiles = branches[branch_index]["properties"][
                         "hosted_scalar_object_owner_profile"]["enum"]
                     if mutation == "missing":
@@ -552,7 +618,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # The current output admits the explicit v4 ARM64 owner profile.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394",
+            "default": "6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -705,6 +771,10 @@ class WorkerProfileSourceTests(unittest.TestCase):
         },
         "hia_arm64_scalar.py": {"PROFILE": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1"},
         "hia_android_arm64_scalar.py": {"PROFILE": "hepta.hia.program.android-arm64-scalar-object-hosted.v1"},
+        "hia_arm64_scalar_module.py": {
+            "MACOS_MODULE_PROFILE": "hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1",
+            "ANDROID_MODULE_PROFILE": "hepta.hia.program.android-arm64-scalar-module-object-hosted.v1",
+        },
         "hia_complete_pipeline_producer.py": {"PROFILE": "hepta.hia.agent.complete-pipeline-source-object.v1"},
         "hia_scalar_call_execution_scope.py": {"PROFILE": "scalar-call-loaded-execution-v1"},
     }

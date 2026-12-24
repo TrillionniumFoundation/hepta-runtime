@@ -120,9 +120,9 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`4ba019a06df249b8dbe0968d09d0ff1dc79c3291`](https://github.com/TrillionniumFoundation/Hepta/commit/4ba019a06df249b8dbe0968d09d0ff1dc79c3291).
-Runtime embeds its exact 452,436-byte default catalog:
-`a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394`.
+[`1df0c41da797a47f6c62732482bec9052414620f`](https://github.com/TrillionniumFoundation/Hepta/commit/1df0c41da797a47f6c62732482bec9052414620f).
+Runtime embeds its exact 560,412-byte default catalog:
+`6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -1337,3 +1337,7 @@ v2, with the original owner, time, output, descriptor and cleanup requirements.
 These source contracts do not establish a new native installation, an ordinary
 Read/reopen result, a qualified release or whole-Worker replacement. Original
 c245 and Core826 observations retain their complete original source domains.
+
+## Explicit hosted scalar module object (administrator-only)
+
+The two new profiles use the separate `hosted_scalar_module_object_profile` configuration field and `--hosted-scalar-module-object-profile` Worker selector. The previous exact a052 catalog is retained only as a historical observation view. The direct hosted module selector excludes all legacy ARM scalar/native owners, helpers, release/terminal, workspace, selfhost and execution overrides. It supports Core-only verification and canonical multi-export object emission with mandatory independent supplied-object validation, not evaluation, adoption, rollback, slots, or target execution. The original ordinary MCP provider must verify the selected profile, target and exact receipt identity. A configuration or source test is not installed/native qualification.
