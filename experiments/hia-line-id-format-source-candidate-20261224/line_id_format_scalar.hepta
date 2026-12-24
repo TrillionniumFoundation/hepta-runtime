@@ -1,0 +1,216 @@
+hia-asm.v1 hepta.hia.program.v8 line_id_format_scalar
+exports(line_id_byte_length,line_id_char)
+fn decimal_digits(index:u64) -> (u64) effects() entry(entry)
+block entry(index:u64)
+  d0:u64 = const() {"value":1}
+  threshold1:u64 = const() {"value":10}
+  enough1:bool = compare.ge(index,threshold1)
+  length1:u64 = const() {"value":2}
+  d1:u64 = select(enough1,length1,d0)
+  threshold2:u64 = const() {"value":100}
+  enough2:bool = compare.ge(index,threshold2)
+  length2:u64 = const() {"value":3}
+  d2:u64 = select(enough2,length2,d1)
+  threshold3:u64 = const() {"value":1000}
+  enough3:bool = compare.ge(index,threshold3)
+  length3:u64 = const() {"value":4}
+  d3:u64 = select(enough3,length3,d2)
+  threshold4:u64 = const() {"value":10000}
+  enough4:bool = compare.ge(index,threshold4)
+  length4:u64 = const() {"value":5}
+  d4:u64 = select(enough4,length4,d3)
+  threshold5:u64 = const() {"value":100000}
+  enough5:bool = compare.ge(index,threshold5)
+  length5:u64 = const() {"value":6}
+  d5:u64 = select(enough5,length5,d4)
+  threshold6:u64 = const() {"value":1000000}
+  enough6:bool = compare.ge(index,threshold6)
+  length6:u64 = const() {"value":7}
+  d6:u64 = select(enough6,length6,d5)
+  threshold7:u64 = const() {"value":10000000}
+  enough7:bool = compare.ge(index,threshold7)
+  length7:u64 = const() {"value":8}
+  d7:u64 = select(enough7,length7,d6)
+  threshold8:u64 = const() {"value":100000000}
+  enough8:bool = compare.ge(index,threshold8)
+  length8:u64 = const() {"value":9}
+  d8:u64 = select(enough8,length8,d7)
+  threshold9:u64 = const() {"value":1000000000}
+  enough9:bool = compare.ge(index,threshold9)
+  length9:u64 = const() {"value":10}
+  d9:u64 = select(enough9,length9,d8)
+  threshold10:u64 = const() {"value":10000000000}
+  enough10:bool = compare.ge(index,threshold10)
+  length10:u64 = const() {"value":11}
+  d10:u64 = select(enough10,length10,d9)
+  threshold11:u64 = const() {"value":100000000000}
+  enough11:bool = compare.ge(index,threshold11)
+  length11:u64 = const() {"value":12}
+  d11:u64 = select(enough11,length11,d10)
+  threshold12:u64 = const() {"value":1000000000000}
+  enough12:bool = compare.ge(index,threshold12)
+  length12:u64 = const() {"value":13}
+  d12:u64 = select(enough12,length12,d11)
+  threshold13:u64 = const() {"value":10000000000000}
+  enough13:bool = compare.ge(index,threshold13)
+  length13:u64 = const() {"value":14}
+  d13:u64 = select(enough13,length13,d12)
+  threshold14:u64 = const() {"value":100000000000000}
+  enough14:bool = compare.ge(index,threshold14)
+  length14:u64 = const() {"value":15}
+  d14:u64 = select(enough14,length14,d13)
+  threshold15:u64 = const() {"value":1000000000000000}
+  enough15:bool = compare.ge(index,threshold15)
+  length15:u64 = const() {"value":16}
+  d15:u64 = select(enough15,length15,d14)
+  threshold16:u64 = const() {"value":10000000000000000}
+  enough16:bool = compare.ge(index,threshold16)
+  length16:u64 = const() {"value":17}
+  d16:u64 = select(enough16,length16,d15)
+  threshold17:u64 = const() {"value":100000000000000000}
+  enough17:bool = compare.ge(index,threshold17)
+  length17:u64 = const() {"value":18}
+  d17:u64 = select(enough17,length17,d16)
+  threshold18:u64 = const() {"value":1000000000000000000}
+  enough18:bool = compare.ge(index,threshold18)
+  length18:u64 = const() {"value":19}
+  d18:u64 = select(enough18,length18,d17)
+  threshold19:u64 = const() {"value":10000000000000000000}
+  enough19:bool = compare.ge(index,threshold19)
+  length19:u64 = const() {"value":20}
+  d19:u64 = select(enough19,length19,d18)
+  ret(d19)
+end
+fn power10(exponent:u64) -> (u64) effects() entry(entry)
+block entry(exponent:u64)
+  p0:u64 = const() {"value":1}
+  k1:u64 = const() {"value":1}
+  match1:bool = compare.eq(exponent,k1)
+  value1:u64 = const() {"value":10}
+  p1:u64 = select(match1,value1,p0)
+  k2:u64 = const() {"value":2}
+  match2:bool = compare.eq(exponent,k2)
+  value2:u64 = const() {"value":100}
+  p2:u64 = select(match2,value2,p1)
+  k3:u64 = const() {"value":3}
+  match3:bool = compare.eq(exponent,k3)
+  value3:u64 = const() {"value":1000}
+  p3:u64 = select(match3,value3,p2)
+  k4:u64 = const() {"value":4}
+  match4:bool = compare.eq(exponent,k4)
+  value4:u64 = const() {"value":10000}
+  p4:u64 = select(match4,value4,p3)
+  k5:u64 = const() {"value":5}
+  match5:bool = compare.eq(exponent,k5)
+  value5:u64 = const() {"value":100000}
+  p5:u64 = select(match5,value5,p4)
+  k6:u64 = const() {"value":6}
+  match6:bool = compare.eq(exponent,k6)
+  value6:u64 = const() {"value":1000000}
+  p6:u64 = select(match6,value6,p5)
+  k7:u64 = const() {"value":7}
+  match7:bool = compare.eq(exponent,k7)
+  value7:u64 = const() {"value":10000000}
+  p7:u64 = select(match7,value7,p6)
+  k8:u64 = const() {"value":8}
+  match8:bool = compare.eq(exponent,k8)
+  value8:u64 = const() {"value":100000000}
+  p8:u64 = select(match8,value8,p7)
+  k9:u64 = const() {"value":9}
+  match9:bool = compare.eq(exponent,k9)
+  value9:u64 = const() {"value":1000000000}
+  p9:u64 = select(match9,value9,p8)
+  k10:u64 = const() {"value":10}
+  match10:bool = compare.eq(exponent,k10)
+  value10:u64 = const() {"value":10000000000}
+  p10:u64 = select(match10,value10,p9)
+  k11:u64 = const() {"value":11}
+  match11:bool = compare.eq(exponent,k11)
+  value11:u64 = const() {"value":100000000000}
+  p11:u64 = select(match11,value11,p10)
+  k12:u64 = const() {"value":12}
+  match12:bool = compare.eq(exponent,k12)
+  value12:u64 = const() {"value":1000000000000}
+  p12:u64 = select(match12,value12,p11)
+  k13:u64 = const() {"value":13}
+  match13:bool = compare.eq(exponent,k13)
+  value13:u64 = const() {"value":10000000000000}
+  p13:u64 = select(match13,value13,p12)
+  k14:u64 = const() {"value":14}
+  match14:bool = compare.eq(exponent,k14)
+  value14:u64 = const() {"value":100000000000000}
+  p14:u64 = select(match14,value14,p13)
+  k15:u64 = const() {"value":15}
+  match15:bool = compare.eq(exponent,k15)
+  value15:u64 = const() {"value":1000000000000000}
+  p15:u64 = select(match15,value15,p14)
+  k16:u64 = const() {"value":16}
+  match16:bool = compare.eq(exponent,k16)
+  value16:u64 = const() {"value":10000000000000000}
+  p16:u64 = select(match16,value16,p15)
+  k17:u64 = const() {"value":17}
+  match17:bool = compare.eq(exponent,k17)
+  value17:u64 = const() {"value":100000000000000000}
+  p17:u64 = select(match17,value17,p16)
+  k18:u64 = const() {"value":18}
+  match18:bool = compare.eq(exponent,k18)
+  value18:u64 = const() {"value":1000000000000000000}
+  p18:u64 = select(match18,value18,p17)
+  k19:u64 = const() {"value":19}
+  match19:bool = compare.eq(exponent,k19)
+  value19:u64 = const() {"value":10000000000000000000}
+  p19:u64 = select(match19,value19,p18)
+  ret(p19)
+end
+fn hex_char(nibble:u8) -> (u8) effects() entry(entry)
+block entry(nibble:u8)
+  ten:u8 = const() {"value":10}
+  digit:bool = compare.lt(nibble,ten)
+  zero:u8 = const() {"value":48}
+  letter:u8 = const() {"value":87}
+  digit_char:u8 = int.add.wrap(nibble,zero)
+  alpha_char:u8 = int.add.wrap(nibble,letter)
+  out:u8 = select(digit,digit_char,alpha_char)
+  ret(out)
+end
+fn line_id_byte_length(index:u64) -> (u64) effects() entry(entry)
+block entry(index:u64)
+  digits:u64 = call(index) {"function":"decimal_digits"}
+  suffix:u64 = const() {"value":3}
+  length:u64 = int.add.wrap(digits,suffix)
+  ret(length)
+end
+fn line_id_char(index:u64,hash:u8,offset:u64) -> (u8) effects(trap) entry(entry)
+block entry(index:u64,hash:u8,offset:u64)
+  digits:u64 = call(index) {"function":"decimal_digits"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  last:u64 = int.sub.wrap(digits,one)
+  exponent:u64 = int.sub.wrap(last,offset)
+  divisor:u64 = call(exponent) {"function":"power10"}
+  quotient:u64 = int.div.checked(index,divisor)
+  ten:u64 = const() {"value":10}
+  remainder:u64 = int.rem.checked(quotient,ten)
+  decimal:u8 = int.cast(remainder) {"mode":"wrap"}
+  ascii_zero:u8 = const() {"value":48}
+  digit_char:u8 = int.add.wrap(decimal,ascii_zero)
+  four:u8 = const() {"value":4}
+  high:u8 = int.shr.checked(hash,four)
+  mask:u8 = const() {"value":15}
+  low:u8 = bit.and(hash,mask)
+  high_char:u8 = call(high) {"function":"hex_char"}
+  low_char:u8 = call(low) {"function":"hex_char"}
+  colon:u8 = const() {"value":58}
+  zero:u8 = const() {"value":0}
+  high_at:u64 = int.add.wrap(digits,one)
+  low_at:u64 = int.add.wrap(digits,two)
+  is_low:bool = compare.eq(offset,low_at)
+  selected_low:u8 = select(is_low,low_char,zero)
+  is_high:bool = compare.eq(offset,high_at)
+  selected_high:u8 = select(is_high,high_char,selected_low)
+  is_colon:bool = compare.eq(offset,digits)
+  selected_colon:u8 = select(is_colon,colon,selected_high)
+  is_digit:bool = compare.lt(offset,digits)
+  result:u8 = select(is_digit,digit_char,selected_colon)
+  ret(result)
+end
