@@ -1,0 +1,28 @@
+#include <stdint.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/resource.h>
+#include <sys/prctl.h>
+#include <assert.h>
+extern uint64_t json_finite_format(uint64_t,void*,uint64_t);
+static void cap(int which,rlim_t limit){struct rlimit x={limit,limit},now;assert(setrlimit(which,&x)==0&&getrlimit(which,&now)==0&&now.rlim_cur==limit&&now.rlim_max==limit);}
+static void rd(FILE*f,void*buf,size_t n){assert(fread(buf,1,n,f)==n);}
+int main(int argc,char**argv){
+ assert(argc==5);
+ cap(RLIMIT_CPU,10);cap(RLIMIT_AS,256UL<<20);cap(RLIMIT_STACK,8UL<<20);cap(RLIMIT_FSIZE,16UL<<20);cap(RLIMIT_NOFILE,32);cap(RLIMIT_CORE,0);
+ assert(prctl(PR_SET_DUMPABLE,0)==0&&prctl(PR_GET_DUMPABLE)==0);
+ puts("READY exact guest caps");fflush(stdout);assert(getchar()=='Y');
+ size_t off=strtoull(argv[2],NULL,10),len=strtoull(argv[3],NULL,10),anchor=strtoull(argv[4],NULL,10);
+ static uint8_t linked[65536];assert(len>0&&len<=sizeof(linked)&&anchor<len&&off<(1UL<<24));
+ FILE*self=fopen(argv[0],"rb");assert(self&&fseek(self,(long)off,SEEK_SET)==0);rd(self,linked,len);assert(fclose(self)==0);
+ const uint8_t *mapped=(const uint8_t *)((uintptr_t)json_finite_format-anchor);assert(!memcmp(mapped,linked,len));
+ FILE*f=fopen(argv[1],"rb");assert(f);uint8_t magic[8];uint64_t rows;rd(f,magic,8);rd(f,&rows,8);assert(!memcmp(magic,"HIA64FMT",8)&&rows==26104);
+ uint64_t refused=0,short_cap=0;
+ for(uint64_t i=0;i<rows;i++){uint64_t r[3];uint8_t expected[32],actual[32];rd(f,r,sizeof(r));rd(f,expected,32);assert(r[1]<=24&&r[2]<=UINT32_MAX);
+  memset(actual,0xa5,32);uint64_t got=json_finite_format(r[0],actual,r[1]);assert(got==r[2]&&!memcmp(actual,expected,32));refused+=got==UINT32_MAX;short_cap+=r[1]<24;
+ }
+ assert(fgetc(f)==EOF&&fclose(f)==0);assert(!memcmp(mapped,linked,len));
+ printf("PASS rows=%llu native_calls=%llu refusals=%llu short_no_write=%llu full_loaded_text_equal=1\n",(unsigned long long)rows,(unsigned long long)rows,(unsigned long long)refused,(unsigned long long)short_cap);
+ return 0;
+}
