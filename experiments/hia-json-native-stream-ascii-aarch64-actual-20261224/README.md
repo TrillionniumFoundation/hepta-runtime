@@ -1,0 +1,5 @@
+# Actual AArch64 native raw stream ASCII/quarter context
+
+Exact #698 source including #696 limited quarter-decimal path and bounded clean ASCII word scan. Original stock direct AArch64 emitter from Hepta #1591, original five borrowed descriptors and original full-number preflight/arena capacity guard. Actual native Linux AArch64 guest in official QEMU, no physical target claim.
+
+3,358 actual target calls, 3,330 independent original Rust raw Value writer reference calls and 30 refused results including three early scratch no-write controls; extended all ASCII singleton bytes at 16 positions, 64 Unicode boundary cases and 100 quarter-heavy full raw structures. Actual terminal zero, empty stderr. Exact 373,868 complete loaded machine text bytes before/after,93 spans,370 CALL26 relocations reconciled. Original six host and guest resource limits unchanged. GNU compiler/linker only builds independent observer, all HIA application machine body original stock direct emitter. No installed, default or performance claim on AArch64.
