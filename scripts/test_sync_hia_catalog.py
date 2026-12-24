@@ -7,6 +7,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -227,6 +228,18 @@ class CatalogSynchronizationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "unreviewed hard links"):
                 synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
         self.assertEqual(self.snapshot(), before)
+
+    def test_isolated_cli_checks_exact_source_without_ambient_script_path(self):
+        pin = self.pin_source()
+        result = subprocess.run(
+            [sys.executable, "-I", "-B", str(ROOT / "scripts/sync_hia_catalog.py"),
+             "--check", "--hepta-root", str(self.hepta), "--expected-hepta-sha", pin],
+            capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        observed = json.loads(result.stdout)
+        self.assertEqual(observed["hepta_source_sha"], pin)
+        self.assertTrue(observed["source_bytes_checked"])
+        self.assertEqual(observed["catalog_sha256"], hashlib.sha256(self.raw).hexdigest())
 
     def test_pinned_tracked_and_untracked_source_changes_are_refused(self):
         pin = self.pin_source()

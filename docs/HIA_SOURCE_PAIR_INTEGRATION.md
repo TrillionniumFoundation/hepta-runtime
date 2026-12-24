@@ -4,7 +4,7 @@
 
 The active common, audited, explicit product and ARM workflows, their manual
 source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`c55348220e0195db2ba6c14cf171e3a92dbe392d`. This exact source contains the default 452,436-byte catalog
+`413712f873977aa8aa8fa5309c40ca6664c9f621`. This exact source contains the default 452,436-byte catalog
 `a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -41,7 +41,7 @@ The reviewed 82f8 and E2f predecessors also retain their original five module
 profiles for these frozen observations.
 
 The retained b0a7 source pair and its 12d7 catalogue reject `observation_key`
-in new requests. The current c553 catalogue and matching Runtime source admit
+in new requests. The current selected catalogue and matching Runtime source admit
 that optional read-only discovery key; its original owner/identity and actual
 Worker qualification remain separate requirements. Restoring a predecessor
 does not create a new Worker admission.
