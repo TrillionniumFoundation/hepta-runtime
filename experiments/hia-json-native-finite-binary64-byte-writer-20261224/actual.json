@@ -1,0 +1,52 @@
+{
+  "core_sha256": "a87f6e2cecce7af503a353c2467e81fcb9935fbe3dd655c605154bbeb0576d0e",
+  "counts": {
+    "actual_Rust_writer_calls": 136560,
+    "actual_exact_finite_byte_matches": 136496,
+    "actual_native_format_calls": 136584,
+    "actual_native_length_calls": 136560,
+    "actual_nonfinite_no_write_refusals": 64,
+    "actual_short_capacity_no_write_refusals": 24
+  },
+  "exact_finite_output_digest": "5ee76bca890f9f0550b336b2aad9b301a9b3fcb2dc09a9d15f01eb7394a39b54",
+  "exact_prior_functions": 24,
+  "linked_sha256": "b3291f65ddc3a0c99ba6eaa1b2376817fa815b6234a1868cd706a9e7b1abf262",
+  "max_actual_output_bytes": 24,
+  "object_sha256": "9e74c375110f36e4ee70a5ebd0bbf33ad85962f2f0216f27f9126f2f3500d92c",
+  "proof": [
+    {
+      "name": "fixed_integral_output_at_most24",
+      "result": "unsat",
+      "smt_sha256": "deb0bb9eb714ba95c0ab13ac6c6b5d864533aee09ac490504b0eb9f032320030"
+    },
+    {
+      "name": "fixed_internal_decimal_at_most24",
+      "result": "unsat",
+      "smt_sha256": "1490df3b0eb153865e651c4eac43922bdf7b07dc199c05514a8af96b4c6de327"
+    },
+    {
+      "name": "fixed_leading_zeros_at_most24",
+      "result": "unsat",
+      "smt_sha256": "0c4fccb5d317f7e1ffb5227d8d4b6f6aa3350fe94a3b175067f97420864106f5"
+    },
+    {
+      "name": "scientific_output_at_most24",
+      "result": "unsat",
+      "smt_sha256": "d362da56f99006777629a4f077daa86ffb7a626b589dbd9f74815629e5a6dd54"
+    },
+    {
+      "name": "digit_index_with_optional_point_inside_output",
+      "result": "unsat",
+      "smt_sha256": "374013ed01ddbc60d71fae60eb33220a8aa74f738ce32e56a8fe2fe553572643"
+    },
+    {
+      "name": "append_last_integer_no_wrap",
+      "result": "unsat",
+      "smt_sha256": "4a085b96d5b92e49c6fb6fc7811a39381033f0e9cd39c4aed5b7c791f659c87d"
+    }
+  ],
+  "reference_sha256": "11f5305d77812d8163fb8bfbf2d59a50e6c468d6232fb919b522bd79826b022b",
+  "schema": "hepta.runtime.audit.native-binary64-json-finite-byte-format.v1",
+  "scope": "pure source application of exact finite decimal tuple to actual JSON writer bytes in bounded 24-byte output. Original Rust Value::Number exact raw IEEE bits, nonfinite and small capacity fail without writes. All finite algorithm scope but finite empirical differential and local extent proof only; prior Agent formatter and production paths unchanged",
+  "source_sha256": "551b6bcd5b0e9c7a01e2ea9bbca59e4dcdf9fae6564d00cf576c4a24ed6ba528"
+}

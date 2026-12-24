@@ -1,0 +1,280 @@
+fn decimal_trim(value:u64) -> (u64) effects(trap) entry(entry)
+block entry(value:u64)
+  zero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(value,zero)
+  branch is_zero done(value) loop(value)
+block loop(lv:u64)
+  ten:u64 = const() {"value":10}
+  rem:u64 = int.rem.checked(lv,ten)
+  z:u64 = const() {"value":0}
+  trailing:bool = compare.eq(rem,z)
+  branch trailing next(lv) done(lv)
+block next(nv:u64)
+  nten:u64 = const() {"value":10}
+  quotient:u64 = int.div.checked(nv,nten)
+  jump loop(quotient)
+block done(dv:u64)
+  ret(dv)
+end
+fn decimal_digits_actual(value:u64) -> (u64) effects(trap) entry(entry)
+block entry(value:u64)
+  one:u64 = const() {"value":1}
+  jump loop(value,one)
+block loop(lv:u64,lc:u64)
+  ten:u64 = const() {"value":10}
+  more:bool = compare.ge(lv,ten)
+  branch more next(lv,lc) done(lc)
+block next(nv:u64,nc:u64)
+  nten:u64 = const() {"value":10}
+  n_one:u64 = const() {"value":1}
+  q:u64 = int.div.checked(nv,nten)
+  count:u64 = int.add.wrap(nc,n_one)
+  jump loop(q,count)
+block done(dc:u64)
+  ret(dc)
+end
+fn decimal_zeros(out:mutbuf,pos:u64,count:u64) -> (u64) effects(write,trap) entry(entry)
+block entry(out:mutbuf,pos:u64,count:u64)
+  jump loop(out,pos,count)
+block loop(lo:mutbuf,lp:u64,lc:u64)
+  z:u64 = const() {"value":0}
+  more:bool = compare.gt(lc,z)
+  branch more step(lo,lp,lc) done(lo,lp)
+block step(so:mutbuf,sp:u64,sc:u64)
+  byte0:u8 = const() {"value":48}
+  at:usize = int.cast(sp) {"mode":"wrap"}
+  _ = buffer.store(so,at,byte0)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(sp,one)
+  left:u64 = int.sub.wrap(sc,one)
+  jump loop(so,next,left)
+block done(do_:mutbuf,dp:u64)
+  ret(dp)
+end
+fn decimal_emit_digits(out:mutbuf,value:u64,count:u64,pos:u64,point:u64) -> (u64) effects(write,trap) entry(entry)
+block entry(out:mutbuf,value:u64,count:u64,pos:u64,point:u64)
+  has_point:bool = compare.lt(point,count)
+  branch has_point dot(out,value,count,pos,point) loop(out,value,count,pos,point,has_point,count)
+block dot(oo:mutbuf,ov:u64,oc:u64,op:u64,opt:u64)
+  at0:u64 = int.add.wrap(op,opt)
+  at:usize = int.cast(at0) {"mode":"wrap"}
+  decimal_point:u8 = const() {"value":46}
+  _ = buffer.store(oo,at,decimal_point)
+  yes:bool = const() {"value":true}
+  jump loop(oo,ov,oc,op,opt,yes,oc)
+block loop(lo:mutbuf,lv:u64,lc:u64,lp:u64,lpt:u64,lh:bool,li:u64)
+  zero:u64 = const() {"value":0}
+  more:bool = compare.gt(li,zero)
+  branch more digit(lo,lv,lc,lp,lpt,lh,li) done(lo,lc,lp,lh)
+block digit(bo:mutbuf,bv:u64,bc:u64,bp:u64,bpt:u64,bh:bool,bi:u64)
+  one:u64 = const() {"value":1}
+  z:u64 = const() {"value":0}
+  idx:u64 = int.sub.wrap(bi,one)
+  later:bool = compare.ge(idx,bpt)
+  skip:bool = bool.and(bh,later)
+  extra:u64 = select(skip,one,z)
+  offset0:u64 = int.add.wrap(bp,idx)
+  offset:u64 = int.add.wrap(offset0,extra)
+  atd:usize = int.cast(offset) {"mode":"wrap"}
+  ten:u64 = const() {"value":10}
+  raw:u64 = int.rem.checked(bv,ten)
+  ascii0:u64 = const() {"value":48}
+  ascii:u64 = int.add.wrap(raw,ascii0)
+  byte:u8 = int.cast(ascii) {"mode":"wrap"}
+  _ = buffer.store(bo,atd,byte)
+  quotient:u64 = int.div.checked(bv,ten)
+  jump loop(bo,quotient,bc,bp,bpt,bh,idx)
+block done(do_:mutbuf,dc:u64,dp:u64,dh:bool)
+  done_one:u64 = const() {"value":1}
+  done_zero:u64 = const() {"value":0}
+  extra_done:u64 = select(dh,done_one,done_zero)
+  pos0:u64 = int.add.wrap(dp,dc)
+  result:u64 = int.add.wrap(pos0,extra_done)
+  ret(result)
+end
+fn json_finite_format(bits:u64,out:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(bits:u64,out:mutbuf)
+  cap:usize = buffer.len(out)
+  need:usize = const() {"value":24}
+  enough:bool = compare.ge(cap,need)
+  shift:u64 = const() {"value":52}
+  mask:u64 = const() {"value":2047}
+  magmask:u64 = const() {"value":9223372036854775807}
+  signmask:u64 = const() {"value":9223372036854775808}
+  exp0:u64 = int.shr.checked(bits,shift)
+  exp:u64 = bit.and(exp0,mask)
+  nonfinite:bool = compare.eq(exp,mask)
+  finite:bool = bool.not(nonfinite)
+  good:bool = bool.and(enough,finite)
+  mag:u64 = bit.and(bits,magmask)
+  sign:u64 = bit.and(bits,signmask)
+  z:u64 = const() {"value":0}
+  negative:bool = compare.ne(sign,z)
+  branch good finite_value(bits,out,mag,negative) refused(out)
+block finite_value(fb:u64,fo:mutbuf,fm:u64,fn:bool)
+  fz:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(fm,fz)
+  branch is_zero zero_sign(fo,fn) nonzero(fb,fo,fn)
+block zero_sign(zo:mutbuf,zn:bool)
+  branch zn zero_negative(zo) zero_positive(zo)
+block zero_negative(zno:mutbuf)
+  zni:usize = const() {"value":0}
+  znminus:u8 = const() {"value":45}
+  _ = buffer.store(zno,zni,znminus)
+  znone:u64 = const() {"value":1}
+  jump zero_write(zno,znone)
+block zero_positive(zpo:mutbuf)
+  zpz:u64 = const() {"value":0}
+  jump zero_write(zpo,zpz)
+block zero_write(zwo:mutbuf,zwp:u64)
+  z0:u8 = const() {"value":48}
+  zpoint:u8 = const() {"value":46}
+  zone:u64 = const() {"value":1}
+  ztwo:u64 = const() {"value":2}
+  zthree:u64 = const() {"value":3}
+  za:usize = int.cast(zwp) {"mode":"wrap"}
+  az:u64 = int.add.wrap(zwp,zone)
+  bz:u64 = int.add.wrap(zwp,ztwo)
+  zaa:usize = int.cast(az) {"mode":"wrap"}
+  zbb:usize = int.cast(bz) {"mode":"wrap"}
+  _ = buffer.store(zwo,za,z0)
+  _ = buffer.store(zwo,zaa,zpoint)
+  _ = buffer.store(zwo,zbb,z0)
+  zend:u64 = int.add.wrap(zwp,zthree)
+  zresult:u32 = int.cast(zend) {"mode":"wrap"}
+  ret(zresult)
+block nonzero(nb:u64,no:mutbuf,nn:bool)
+  sig:u64,dexp:i64,last:u64,has:bool = call(nb) {"function":"binary64_decimal"}
+  smin:u64 = const() {"value":1}
+  smax:u64 = const() {"value":9999999999999999}
+  lmax:u64 = const() {"value":9}
+  sig_lo:bool = compare.ge(sig,smin)
+  sig_hi:bool = compare.le(sig,smax)
+  last_in_range:bool = compare.le(last,lmax)
+  no_last:bool = bool.not(has)
+  last_ok:bool = bool.or(last_in_range,no_last)
+  sig_ok:bool = bool.and(sig_lo,sig_hi)
+  tuple_ok:bool = bool.and(sig_ok,last_ok)
+  branch tuple_ok normalized(no,nn,sig,dexp,last,has) refused(no)
+block normalized(mo:mutbuf,mn:bool,msig:u64,mexp:i64,mlast:u64,mhas:bool)
+  threshold:u64 = const() {"value":1000000000000000}
+  extra:bool = compare.ge(msig,threshold)
+  one_i:i64 = const() {"value":1}
+  zero_i:i64 = const() {"value":0}
+  fifteen:i64 = const() {"value":15}
+  ei:i64 = select(extra,one_i,zero_i)
+  zexp:i64 = int.add.wrap(mexp,fifteen)
+  norm:i64 = int.add.wrap(zexp,ei)
+  lower:i64 = const() {"value":-324}
+  upper:i64 = const() {"value":308}
+  lo:bool = compare.ge(norm,lower)
+  hi:bool = compare.le(norm,upper)
+  exp_ok:bool = bool.and(lo,hi)
+  branch exp_ok significand(mo,mn,msig,mlast,mhas,norm) refused(mo)
+block significand(so:mutbuf,sn:bool,ssig:u64,slast:u64,shas:bool,se:i64)
+  branch shas append_last(so,sn,ssig,slast,se) trim_last(so,sn,ssig,se)
+block append_last(ao:mutbuf,an:bool,asig:u64,alast:u64,ae:i64)
+  aten:u64 = const() {"value":10}
+  ascale:u64 = int.mul.wrap(asig,aten)
+  av:u64 = int.add.wrap(ascale,alast)
+  jump layout(ao,an,av,ae)
+block trim_last(to:mutbuf,tn:bool,tsig:u64,te:i64)
+  tv:u64 = call(tsig) {"function":"decimal_trim"}
+  jump layout(to,tn,tv,te)
+block layout(lo_:mutbuf,ln:bool,lv:u64,lexp:i64)
+  digits:u64 = call(lv) {"function":"decimal_digits_actual"}
+  max_digits:u64 = const() {"value":17}
+  good_digits:bool = compare.le(digits,max_digits)
+  branch good_digits write_sign(lo_,ln,lv,lexp,digits) refused(lo_)
+block write_sign(wo:mutbuf,wn:bool,wv:u64,we:i64,wd:u64)
+  branch wn write_minus(wo,wv,we,wd) positive(wo,wv,we,wd)
+block write_minus(ko:mutbuf,kv:u64,ke:i64,kd:u64)
+  kzero:usize = const() {"value":0}
+  minus_byte:u8 = const() {"value":45}
+  _ = buffer.store(ko,kzero,minus_byte)
+  kone:u64 = const() {"value":1}
+  jump style(ko,kv,ke,kd,kone)
+block positive(po:mutbuf,pv:u64,pe:i64,pd:u64)
+  pzero:u64 = const() {"value":0}
+  jump style(po,pv,pe,pd,pzero)
+block style(yo:mutbuf,yv:u64,ye:i64,yd:u64,yp:u64)
+  fixed_lo:i64 = const() {"value":-5}
+  fixed_hi:i64 = const() {"value":15}
+  flo:bool = compare.ge(ye,fixed_lo)
+  fhi:bool = compare.le(ye,fixed_hi)
+  fixed:bool = bool.and(flo,fhi)
+  branch fixed fixed_style(yo,yv,ye,yd,yp) scientific(yo,yv,ye,yd,yp)
+block fixed_style(fo_:mutbuf,fv:u64,fe:i64,fd:u64,fp:u64)
+  zero_fixed:i64 = const() {"value":0}
+  nonneg:bool = compare.ge(fe,zero_fixed)
+  branch nonneg positive_fixed(fo_,fv,fe,fd,fp) leading_fixed(fo_,fv,fe,fd,fp)
+block positive_fixed(bo_:mutbuf,bv:u64,be:i64,bd:u64,bp:u64)
+  e_unsigned:u64 = int.cast(be) {"mode":"wrap"}
+  one_fixed:u64 = const() {"value":1}
+  before_point:u64 = int.add.wrap(e_unsigned,one_fixed)
+  padding:bool = compare.ge(before_point,bd)
+  branch padding padded_fixed(bo_,bv,bd,bp,before_point) inner_fixed(bo_,bv,bd,bp,before_point)
+block inner_fixed(io:mutbuf,iv:u64,id:u64,ip:u64,ipt:u64)
+  iend:u64 = call(io,iv,id,ip,ipt) {"function":"decimal_emit_digits"}
+  iresult:u32 = int.cast(iend) {"mode":"wrap"}
+  ret(iresult)
+block padded_fixed(pao:mutbuf,pav:u64,pad:u64,pap:u64,papt:u64)
+  after_digits:u64 = call(pao,pav,pad,pap,pad) {"function":"decimal_emit_digits"}
+  missing:u64 = int.sub.wrap(papt,pad)
+  after_pad:u64 = call(pao,after_digits,missing) {"function":"decimal_zeros"}
+  pa_at:usize = int.cast(after_pad) {"mode":"wrap"}
+  pad_dot:u8 = const() {"value":46}
+  pad_zero:u8 = const() {"value":48}
+  _ = buffer.store(pao,pa_at,pad_dot)
+  paone:u64 = const() {"value":1}
+  patwo:u64 = const() {"value":2}
+  pa_next:u64 = int.add.wrap(after_pad,paone)
+  pa_nexti:usize = int.cast(pa_next) {"mode":"wrap"}
+  _ = buffer.store(pao,pa_nexti,pad_zero)
+  pa_end:u64 = int.add.wrap(after_pad,patwo)
+  pa_result:u32 = int.cast(pa_end) {"mode":"wrap"}
+  ret(pa_result)
+block leading_fixed(glo:mutbuf,glv:u64,gle:i64,gld:u64,glp:u64)
+  gl_zero:u8 = const() {"value":48}
+  gl_dot:u8 = const() {"value":46}
+  glone:u64 = const() {"value":1}
+  gltwo:u64 = const() {"value":2}
+  gl_at:usize = int.cast(glp) {"mode":"wrap"}
+  gl_dotpos:u64 = int.add.wrap(glp,glone)
+  gl_doti:usize = int.cast(gl_dotpos) {"mode":"wrap"}
+  _ = buffer.store(glo,gl_at,gl_zero)
+  _ = buffer.store(glo,gl_doti,gl_dot)
+  gl_start:u64 = int.add.wrap(glp,gltwo)
+  glnegone:i64 = const() {"value":-1}
+  glzeros:i64 = int.sub.wrap(glnegone,gle)
+  glzeros_u:u64 = int.cast(glzeros) {"mode":"wrap"}
+  gl_after:u64 = call(glo,gl_start,glzeros_u) {"function":"decimal_zeros"}
+  gl_end:u64 = call(glo,glv,gld,gl_after,gld) {"function":"decimal_emit_digits"}
+  gl_result:u32 = int.cast(gl_end) {"mode":"wrap"}
+  ret(gl_result)
+block scientific(sco:mutbuf,scv:u64,sce:i64,scd:u64,scp:u64)
+  sc_one:u64 = const() {"value":1}
+  after_mantissa:u64 = call(sco,scv,scd,scp,sc_one) {"function":"decimal_emit_digits"}
+  ebyte:u8 = const() {"value":101}
+  e_at:usize = int.cast(after_mantissa) {"mode":"wrap"}
+  _ = buffer.store(sco,e_at,ebyte)
+  esc_signpos:u64 = int.add.wrap(after_mantissa,sc_one)
+  esc_signi:usize = int.cast(esc_signpos) {"mode":"wrap"}
+  sci_zero:i64 = const() {"value":0}
+  exponent_neg:bool = compare.lt(sce,sci_zero)
+  plus:u8 = const() {"value":43}
+  minus:u8 = const() {"value":45}
+  exponent_sign:u8 = select(exponent_neg,minus,plus)
+  _ = buffer.store(sco,esc_signi,exponent_sign)
+  abs_neg:i64 = int.sub.wrap(sci_zero,sce)
+  abs_i:i64 = select(exponent_neg,abs_neg,sce)
+  abs_u:u64 = int.cast(abs_i) {"mode":"wrap"}
+  exponent_digits:u64 = call(abs_u) {"function":"decimal_digits_actual"}
+  after_sign:u64 = int.add.wrap(esc_signpos,sc_one)
+  sci_end:u64 = call(sco,abs_u,exponent_digits,after_sign,exponent_digits) {"function":"decimal_emit_digits"}
+  sci_result:u32 = int.cast(sci_end) {"mode":"wrap"}
+  ret(sci_result)
+block refused(xo:mutbuf)
+  bad:u32 = const() {"value":4294967295}
+  ret(bad)
+end
