@@ -1,11 +1,11 @@
 from pathlib import Path
 import argparse,json,http.client,time,sys,concurrent.futures,hashlib,subprocess
 p=argparse.ArgumentParser();p.add_argument('--port',type=int,required=True);p.add_argument('--output',required=True);p.add_argument('--restart-unit');opts=p.parse_args()
-root=Path('/home/qian-qi/.local/state/hepta-runtime-optimization-20261017-0940')
+root=(Path.home() / '.local/state/hepta-runtime-optimization-20261017-0940')
 release=json.loads((root/'pager-release-candidates.json').read_text())['candidate']['path']
 sys.path.insert(0,release)
 from chatgpt_full_operator import VERSION_KEY,CAPABILITIES_KEY,MODERN_VERSION
-token=Path('/home/qian-qi/.local/share/hepta-computer-operator-v12-20261015/token').read_text().strip()
+token=(Path.home() / '.local/share/hepta-computer-operator-v12-20261015/token').read_text().strip()
 base={'X-Hepta-Runtime-Token':token,'Content-Type':'application/json','Accept':'application/json, text/event-stream','MCP-Protocol-Version':'2025-11-25'}
 report={'schema':'hepta-pager-acceptance-v2','port':opts.port,'started_utc':time.strftime('%Y-%m-%dT%H:%M:%SZ',time.gmtime()),'passed':False,'steps':[]}
 out=Path(opts.output)
