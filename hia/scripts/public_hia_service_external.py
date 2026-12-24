@@ -29,6 +29,10 @@ MANIFEST = 'native/public_hia_service_external_sources.json'
 CURRENT_SCHEMA = 'hepta.runtime.public-hia-service-external-sources.v2'
 CURRENT_PROFILE = 'current-core-twelve-tool-v1'
 CURRENT_UPSTREAM = 'authoring/public_hia_service_current'
+CURRENT_1420_UPSTREAM = 'authoring/public_hia_service_current_1420'
+CURRENT_1420_SOURCE = '9a82b6d732ea3458b25f44ca1c5e7a611d092e07'
+CURRENT_1420_TREE = '2db532e7d7aeb2adb1ca565801fc9e9afc00a695'
+CURRENT_1420_CONTRACT_PIN = {'bytes': 46043, 'path': 'docs/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json', 'sha256': '195e6ba42274411381ff7387002084558418f09e83cc886169cd0390234f2aa4'}
 CURRENT_CONTRACT = 'docs/HIA_MCP_CURRENT_AUTHOR_SOURCES_V1.json'
 CURRENT_STATE_AUTHOR = 'authoring/public_hia_worker_current/author_inherited_state.py'
 CURRENT_STATE_NAME = 'mcp_service_inherited_controller_state_current_v1'
@@ -108,14 +112,20 @@ def source_profile(manifest):
         require(manifest.get('retained_prefix') == UPSTREAM,
                 'original retained source prefix differs')
         return None
-    require(schema == CURRENT_SCHEMA and manifest.get('profile') == CURRENT_PROFILE
-            and manifest.get('retained_prefix') == CURRENT_UPSTREAM,
+    require(schema == CURRENT_SCHEMA and manifest.get('profile') == CURRENT_PROFILE,
             'explicit current service source profile differs')
+    prefix = manifest.get('retained_prefix')
+    if prefix != CURRENT_UPSTREAM:
+        require(prefix == CURRENT_1420_UPSTREAM
+                and manifest.get('reviewed_source') == CURRENT_1420_SOURCE
+                and manifest.get('reviewed_source_tree') == CURRENT_1420_TREE
+                and manifest.get('current_author_contract') == CURRENT_1420_CONTRACT_PIN,
+                'explicit versioned current service source identity differs')
     return CURRENT_PROFILE
 
 
 def source_prefix(manifest):
-    return CURRENT_UPSTREAM if source_profile(manifest) else UPSTREAM
+    return manifest['retained_prefix'] if source_profile(manifest) else UPSTREAM
 
 
 def state_profile(manifest):
