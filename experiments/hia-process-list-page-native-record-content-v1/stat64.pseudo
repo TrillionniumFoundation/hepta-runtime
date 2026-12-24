@@ -1,0 +1,27 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<80:
+        return SMALL
+    if length(s)!=160 or load(s,144)>4294967295 or load(s,152)!=0 or load(s,48)>9223372036854775807:
+        return INVALID
+    copy(s,o,0,0,8)
+    copy(s,o,8,8,8)
+    copy(s,o,28,16,4)
+    copy(s,o,24,20,4)
+    copy(s,o,16,24,8)
+    copy(s,o,48,32,8)
+    copy(s,o,88,40,8)
+    copy(s,o,96,48,8)
+    copy(s,o,104,56,8)
+    copy(s,o,112,64,8)
+    copy(s,o,144,72,8)
+    return 80
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def copy(s:readbuf,o:mutbuf,a:u64,b:u64,n:u64) -> u64:
+    i=0
+    while i<n:
+        store(o,b+i,byte(s,a+i))
+        i=i+1
+    return 0
