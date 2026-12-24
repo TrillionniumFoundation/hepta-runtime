@@ -1,7 +1,7 @@
 // Copyright 2026 Muvon Un Limited
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
-//! Resolve only an owned live child with verified UID/inode and empty argv.
+//! Resolve original-child readiness without granting authority to an unreadable live process.
 use super::{process_identity, OwnedChild, ProcessIdentity};
 use anyhow::{bail, Context, Result};
 use std::time::Duration;
@@ -11,6 +11,55 @@ use tokio_util::sync::CancellationToken;
 pub(super) struct Ready {
 	pub identity: Option<ProcessIdentity>,
 	pub terminal: bool,
+}
+
+pub(super) async fn wait_terminal_after_identity_loss(
+	owned: &OwnedChild,
+	deadline: Instant,
+	cancel: &CancellationToken,
+	stop: &CancellationToken,
+) -> Result<Ready> {
+	let active = || -> Result<()> {
+		if cancel.is_cancelled() || stop.is_cancelled() || Instant::now() >= deadline {
+			bail!("observation original-child terminal wait cancelled or expired");
+		}
+		Ok(())
+	};
+	active()?;
+	if owned.pid == 0 || owned.pidfd.is_none() {
+		bail!("observation original-child terminal wait requires its original pidfd");
+	}
+	let mut pause = Duration::from_millis(1);
+	loop {
+		let terminal = {
+			let mut child = tokio::select! {
+				biased;
+				_ = cancel.cancelled() => bail!("observation original-child terminal wait cancelled"),
+				_ = stop.cancelled() => bail!("observation original-child terminal wait stopped"),
+				value = timeout_at(deadline, owned.child.lock()) =>
+					value.context("observation original-child terminal ownership deadline")?,
+			};
+			active()?;
+			child.try_wait()?.is_some()
+		};
+		active()?;
+		if terminal {
+			return Ok(Ready {
+				identity: None,
+				terminal: true,
+			});
+		}
+		// No proc resampling, signalling, pipe closure or live-process approval.
+		// Child::wait would close an owned stdin pipe, so use only try_wait.
+		tokio::select! {
+			biased;
+			_ = cancel.cancelled() => bail!("observation original-child terminal wait cancelled"),
+			_ = stop.cancelled() => bail!("observation original-child terminal wait stopped"),
+			_ = sleep_until(deadline.min(Instant::now() + pause)) => {},
+		}
+		active()?;
+		pause = (pause * 2).min(Duration::from_millis(20));
+	}
 }
 
 pub(super) async fn wait_empty_argv(
@@ -95,8 +144,25 @@ impl Waiting<'_> {
 					terminal: true,
 				});
 			}
-			// No errno allowlist: a read failure immediately leaves readiness.
-			let identity = observe(self.owned.pid)?;
+			// A failed proc read never grants live authority or starts another proc sample.
+			let identity = match observe(self.owned.pid) {
+				Ok(identity) => identity,
+				Err(error) => {
+					drop(child);
+					return wait_terminal_after_identity_loss(
+						self.owned,
+						self.deadline,
+						self.cancel,
+						self.stop,
+					)
+					.await
+					.map_err(|terminal_error| {
+						error.context(format!(
+							"original child terminal outcome unavailable: {terminal_error}"
+						))
+					});
+				}
+			};
 			if identity.birth != self.anchor.birth
 				|| identity.uid != self.anchor.uid
 				|| (identity.dev, identity.ino) != self.ssh_inode
