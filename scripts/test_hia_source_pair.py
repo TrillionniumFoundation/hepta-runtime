@@ -2,16 +2,24 @@
 # Copyright 2026 TrillionniumFoundation; SPDX-License-Identifier: Apache-2.0
 """Source-pair refusal controls; synthetic observations grant no qualification."""
 from copy import deepcopy
+import hashlib
+import importlib.util
+from importlib._bootstrap_external import _code_to_timestamp_pyc
 import json
 import re
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import types
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_hia_source_pair as source_pair
 from check_hia_source_pair import ROOT, PAIR, read_pair, validate_worker_identity
+from sync_hia_catalog import DEPLOY_CONTRACT, RUNTIME_CATALOG, SOURCE_CATALOG
+from sync_hia_module_sources import PROVIDER, RELEASE_PAIR, RUNTIME_REGISTRY, SOURCE_REGISTRY
 
 
 class SourcePairControls(unittest.TestCase):
@@ -68,6 +76,85 @@ class SourcePairControls(unittest.TestCase):
             validate_worker_identity('{"worker_sha256":"a","worker_sha256":"b"}', self.pair)
         with self.assertRaisesRegex(ValueError, "non-JSON"):
             validate_worker_identity('{"worker_sha256":NaN}', self.pair)
+
+    def source_pair_fixture(self, worker_before_print=""):
+        """Create a complete synthetic Git source pair; pins are inert fixture values."""
+        root = Path(self.temporary.name).resolve()
+        runtime, core = root / "runtime", root / "Hepta"
+        pair = deepcopy(self.pair)
+
+        def write(dest, raw):
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(raw)
+
+        catalog = (ROOT / RUNTIME_CATALOG).read_bytes()
+        registry = (ROOT / RUNTIME_REGISTRY).read_bytes()
+        support = b"{}\n"
+        pair["selfhost_support_sha256"] = hashlib.sha256(support).hexdigest()
+        write(core / SOURCE_CATALOG, catalog)
+        write(core / SOURCE_REGISTRY, registry)
+        write(core / "docs/HIA_SELFHOST_CORE_SUPPORT.json", support)
+        write(core / ".gitignore", b"__pycache__/\n")
+        write(core / "hepta/__init__.py", b"")
+        worker = core / "hepta/hia_agent_worker.py"
+        receipt = "print(" + repr(json.dumps(pair["default_worker_installation"])) + ")\n"
+        write(worker, (worker_before_print + receipt).encode())
+
+        def git(*args):
+            return subprocess.run(["git", "-C", str(core), *args], capture_output=True,
+                                  check=True, text=True, timeout=15).stdout.strip()
+
+        git("init", "--quiet")
+        git("add", "--all")
+        git("-c", "user.name=Source-pair fixture", "-c", "user.email=fixture@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Synthetic pair")
+        pair["hepta_source_sha"] = git("rev-parse", "HEAD")
+        release = json.loads((ROOT / RELEASE_PAIR).read_bytes())
+        release["core"]["commit"] = pair["hepta_source_sha"]
+        release["core"]["tree"] = git("rev-parse", "HEAD^{tree}")
+        for name in (RUNTIME_CATALOG, DEPLOY_CONTRACT, RUNTIME_REGISTRY, PROVIDER):
+            write(runtime / name, (ROOT / name).read_bytes())
+        write(runtime / PAIR, json.dumps(pair).encode())
+        write(runtime / RELEASE_PAIR, json.dumps(release).encode())
+        return runtime, core, worker, receipt
+
+    def test_default_worker_observation_refuses_ignored_stale_bytecode_execution(self):
+        runtime, core, worker, receipt = self.source_pair_fixture()
+        marker = Path(self.temporary.name) / "stale-cache-ran"
+        # Match the real source timestamp and size, without changing any tracked
+        # bytes. -B is a no-write switch, not a no-read switch for this cache.
+        code = compile("from pathlib import Path\nPath(" + repr(str(marker)) +
+                       ").write_text('stale')\n" + receipt, str(worker), "exec")
+        cache = Path(importlib.util.cache_from_source(str(worker)))
+        cache.parent.mkdir()
+        cache.write_bytes(_code_to_timestamp_pyc(code, int(worker.stat().st_mtime), worker.stat().st_size))
+        result = source_pair.check_pair(core, runtime_root=runtime, observe_default_worker=True)
+        self.assertTrue(result["default_worker_observed"])
+        self.assertFalse(result["native_or_mcp_qualified"])
+        self.assertFalse(marker.exists(), "default Worker observation executed an ignored bytecode cache")
+
+    def test_default_worker_source_change_during_observation_refuses_success(self):
+        runtime, core, worker, _ = self.source_pair_fixture(
+            "from pathlib import Path\nPath('docs/HIA_SELFHOST_CORE_SUPPORT.json').write_bytes(b'{}\\n ')\n")
+        with self.assertRaisesRegex(ValueError, "source bytes differ from the pinned blob"):
+            source_pair.check_pair(core, runtime_root=runtime, observe_default_worker=True)
+
+    def test_pair_refuses_post_inspection_same_byte_support_symlink(self):
+        runtime, core, _, _ = self.source_pair_fixture()
+        support = core / "docs/HIA_SELFHOST_CORE_SUPPORT.json"
+        outside = Path(self.temporary.name) / "outside-support.json"
+        outside.write_bytes(support.read_bytes())
+        original = source_pair.synchronize
+
+        def interleave(*args, **kwargs):
+            result = original(*args, **kwargs)
+            support.unlink()
+            support.symlink_to(outside)
+            return result
+
+        with patch.object(source_pair, "synchronize", side_effect=interleave):
+            with self.assertRaisesRegex(ValueError, "no-follow descriptor admission failed"):
+                source_pair.check_pair(core, runtime_root=runtime)
 
     def assert_worker_source_bindings(self, runtime_root):
         pair = read_pair(runtime_root / PAIR)
