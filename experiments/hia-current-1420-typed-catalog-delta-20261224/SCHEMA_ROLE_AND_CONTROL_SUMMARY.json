@@ -1,0 +1,795 @@
+{
+  "added_tool": "hia_slot_status",
+  "changed_common_tools": [
+    "hia_adopt",
+    "hia_candidate",
+    "hia_describe",
+    "hia_emit",
+    "hia_evaluate",
+    "hia_verify"
+  ],
+  "complete_exact_raw_report": {
+    "bytes": 1453966,
+    "gzip_bytes": 32651,
+    "gzip_sha256": "2c22c62c830c7d8c4396568924c44ebeb9bd90cb543460ac95fb73c00272b1f7",
+    "sha256": "45e34beff7df6e081a05a809783890d569e12e4a9ae40f5346b2f1ff392cde0f"
+  },
+  "complete_full_schema_control_rows": [
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "describe_common",
+      "schema": "inputSchema",
+      "tool": "hia_describe"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "describe_observation_key",
+      "schema": "inputSchema",
+      "tool": "hia_describe"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "describe_bad_observation_key",
+      "schema": "inputSchema",
+      "tool": "hia_describe"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "candidate_common",
+      "schema": "inputSchema",
+      "tool": "hia_candidate"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "candidate_core-workspace-json.v1",
+      "schema": "inputSchema",
+      "tool": "hia_candidate"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "candidate_module-workspace-json.v1",
+      "schema": "inputSchema",
+      "tool": "hia_candidate"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "candidate_unknown_format",
+      "schema": "inputSchema",
+      "tool": "hia_candidate"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "emit_common",
+      "schema": "inputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "emit_executable",
+      "schema": "inputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "emit_explicit_scalar_leaf",
+      "schema": "inputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "emit_explicit_x64_scalar_leaf_module_plan",
+      "schema": "inputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "emit_unknown_output_kind",
+      "schema": "inputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "hia_describe_common_completed",
+      "schema": "outputSchema",
+      "tool": "hia_describe"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_describe_new_result_single_observation_key",
+      "schema": "outputSchema",
+      "tool": "hia_describe"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "hia_adopt_common_completed",
+      "schema": "outputSchema",
+      "tool": "hia_adopt"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_adopt_new_result_single_scalar_call_execution_profile",
+      "schema": "outputSchema",
+      "tool": "hia_adopt"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_adopt_new_result_single_selfhost_execution_profile",
+      "schema": "outputSchema",
+      "tool": "hia_adopt"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "hia_evaluate_common_completed",
+      "schema": "outputSchema",
+      "tool": "hia_evaluate"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_evaluate_new_result_single_scalar_call_execution_profile",
+      "schema": "outputSchema",
+      "tool": "hia_evaluate"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_evaluate_new_result_single_selfhost_execution_profile",
+      "schema": "outputSchema",
+      "tool": "hia_evaluate"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "hia_emit_common_completed",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_complete_pipeline_source_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_hosted_scalar_module_object_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_hosted_scalar_module_object_validation_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_hosted_scalar_object_owner_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_hosted_scalar_object_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_hosted_scalar_object_proof_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_hosted_x64_scalar_leaf_module_plan_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_hosted_x64_scalar_leaf_module_validation_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_object_format",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_selfhost_delivery_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_target_triple",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_emit_new_result_single_typed_scalar_workspace_profile",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_emit_bundle_complete_pipeline",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_emit_bundle_typed_workspace",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_emit_bundle_selfhost_delivery",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_emit_bundle_hosted_arm_scalar_object",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_emit_bundle_native_arm_scalar_object",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_emit_bundle_hosted_arm_module",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_emit_bundle_hosted_x64_leaf_module",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "emit_cross_family_wrong_backend",
+      "schema": "outputSchema",
+      "tool": "hia_emit"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": true
+      },
+      "case": "hia_verify_common_completed",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_complete_pipeline_source_profile",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_hosted_scalar_module_object_profile",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_hosted_scalar_object_owner_profile",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_hosted_scalar_object_proof_profile",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_hosted_x64_scalar_leaf_module_plan_profile",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_object_format",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_target_triple",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "hia_verify_new_result_single_typed_scalar_workspace_profile",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_verify_bundle_complete_pipeline",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_verify_bundle_typed_workspace",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_verify_bundle_hosted_arm_module",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_verify_bundle_hosted_x64_leaf_module",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "hia_verify_bundle_hosted_arm_scalar_proof",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": true
+      },
+      "case": "verify_historical_native_only_checker",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": false
+      },
+      "case": "verify_current_independent_scalar_call_equivalence_checker",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": false,
+        "old11": false
+      },
+      "case": "verify_current_wrong_claim_for_checker",
+      "schema": "outputSchema",
+      "tool": "hia_verify"
+    },
+    {
+      "actual_original_schema_oracle": {
+        "new12": true,
+        "old11": "undeclared"
+      },
+      "case": "slot_status_current_input",
+      "installed_or_executed": false,
+      "schema": "inputSchema",
+      "tool": "hia_slot_status"
+    }
+  ],
+  "complete_original_schema_vocabulary_checks": 46,
+  "full_schema_control_count": 59,
+  "native_compact_current_catalog_admitted": false,
+  "native_source_validation_mapping": {
+    "actual_full_schema_rejected_with_result_refused": true,
+    "actual_full_schema_shared_rejected_fixture_accepted": true,
+    "current_input_table": {
+      "data_pin": {
+        "bytes": 19584,
+        "sha256": "05409144f3a65e29492778dbd33d967da7f80402635c9606656de6792a79358b"
+      },
+      "original_old11_refusal": "the slot successor input diagnostic catalog requires twelve tools",
+      "roots": [
+        2,
+        9,
+        22,
+        25,
+        33,
+        36,
+        44,
+        72,
+        84,
+        86,
+        88,
+        90
+      ],
+      "rules": 91,
+      "table_bytes": 19584
+    },
+    "current_service_response_pseudo_source": {
+      "business_or_target_observed": false,
+      "bytes": 5501,
+      "path": "tools/generate_hia_mcp_service_response.py",
+      "phase104_uses_ordinary_tool_ordinal": true,
+      "sha256": "128be17cc01060efdc77cceba4a66ff5a6a015041cc5fc9b4871d23d29748c08",
+      "verify_role7_missing_in_ordinary_output_schema_author": true
+    },
+    "response_author_pseudo": {
+      "actual_retained_hia_f1_dispatch_roles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "actual_retained_hia_source": {
+        "bytes": 636493,
+        "sha256": "8f75b1f6426a9beb614d12888910a7e8e75ea784bba9f3d42afd00414e8d2cc9"
+      },
+      "bytes": 149176,
+      "roles": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        8,
+        9,
+        10,
+        11,
+        12
+      ],
+      "sha256": "cc35d0a20138d47e57454629b5f731d4cd94a399197c5156e44ee1594ee80042"
+    },
+    "shared_generic_rejected_envelope_exact_projection": true,
+    "verify_author_pseudo": {
+      "actual_core_hia_f1_dispatch_roles": [
+        7,
+        255
+      ],
+      "bytes": 121396,
+      "roles": [
+        7,
+        255
+      ],
+      "sha256": "2b63d18d78f1304a7afd3eecfb5c70a6c8bb796e8f9b2a30480967297379184b"
+    },
+    "verify_specialized_core_source": {
+      "bytes": 504488,
+      "current_service_author_member": false,
+      "path": "examples/hia_bootstrap/agent_verify_response_schema.hepta",
+      "sha256": "c565b5a484dc10d687316b9d3de0f403e49e33207e6741e48181bf5ced170a9f"
+    }
+  },
+  "native_target_executed": false,
+  "new_catalog": {
+    "bytes": 679909,
+    "sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171"
+  },
+  "old_catalog": {
+    "bytes": 233995,
+    "sha256": "faa057a2318d88a0b4cd296f3eaf315c3a1dbbfd98909dc63c8bfa78a8398e74"
+  },
+  "production_activated": false,
+  "schema": "hepta.audit.current-1420-typed-catalog-delta-source.v1",
+  "slot_status_installed": false,
+  "source_business_handlers": {
+    "hia_adopt": {
+      "function": "_hia_adopt",
+      "function_source": {
+        "bytes": 3398,
+        "sha256": "fb38f3f79b1cb9b356dbdbf0e1d6035780a0755de34d8cf1301eb7bb2bee1b5b"
+      },
+      "lines": [
+        3558,
+        3601
+      ],
+      "path": "hepta/hia_agent_service.py",
+      "retained_current_service_author_member": false,
+      "source_scope": "hosted Business Worker source; no native service-owner execution proved"
+    },
+    "hia_candidate": {
+      "function": "_hia_candidate",
+      "function_source": {
+        "bytes": 5603,
+        "sha256": "68aeca2e37c421456382ab4847aea557a2758ff31a3050b6a8a51f47d998ef1c"
+      },
+      "lines": [
+        1800,
+        1882
+      ],
+      "path": "hepta/hia_agent_service.py",
+      "retained_current_service_author_member": false,
+      "source_scope": "hosted Business Worker source; no native service-owner execution proved"
+    },
+    "hia_describe": {
+      "function": "_hia_describe",
+      "function_source": {
+        "bytes": 4021,
+        "sha256": "9480c31593e29c431765b8e46be593c03e5fc749033ce27d1ba42fb95ddc8b69"
+      },
+      "lines": [
+        1513,
+        1564
+      ],
+      "path": "hepta/hia_agent_service.py",
+      "retained_current_service_author_member": false,
+      "source_scope": "hosted Business Worker source; no native service-owner execution proved"
+    },
+    "hia_emit": {
+      "function": "_hia_emit",
+      "function_source": {
+        "bytes": 7982,
+        "sha256": "fc215b5efe75bb0615ee17c218662e8f6a4baebbb1e7b6d318a46bb7bacb8958"
+      },
+      "lines": [
+        2569,
+        2668
+      ],
+      "path": "hepta/hia_agent_service.py",
+      "retained_current_service_author_member": false,
+      "source_scope": "hosted Business Worker source; no native service-owner execution proved"
+    },
+    "hia_evaluate": {
+      "function": "_hia_evaluate",
+      "function_source": {
+        "bytes": 12980,
+        "sha256": "d270d1c3d378367ceb46d2dfafac9f506d5cc187dde8806352752a86b44b8657"
+      },
+      "lines": [
+        3263,
+        3447
+      ],
+      "path": "hepta/hia_agent_service.py",
+      "retained_current_service_author_member": false,
+      "source_scope": "hosted Business Worker source; no native service-owner execution proved"
+    },
+    "hia_slot_status": {
+      "function": "_hia_slot_status",
+      "function_source": {
+        "bytes": 462,
+        "sha256": "11fdc99319ac0ed21e4fb06930ba8ddb75adcff56bdffc278b2b79dbc99ebcc4"
+      },
+      "lines": [
+        3505,
+        3512
+      ],
+      "path": "hepta/hia_agent_service.py",
+      "retained_current_service_author_member": false,
+      "source_scope": "hosted Business Worker source; no native service-owner execution proved"
+    },
+    "hia_verify": {
+      "function": "_hia_verify",
+      "function_source": {
+        "bytes": 15576,
+        "sha256": "12042efe675744f4d8683e19932826fc53046a3370010c8281bba28570a78a10"
+      },
+      "lines": [
+        2063,
+        2252
+      ],
+      "path": "hepta/hia_agent_service.py",
+      "retained_current_service_author_member": false,
+      "source_scope": "hosted Business Worker source; no native service-owner execution proved"
+    }
+  },
+  "status": "EXPLICIT_SOURCE_SCHEMA_DESCRIPTION_NOT_RUNTIME_AUTHORITY",
+  "stock_source_interpreter_actual_retained_role_refusals": {
+    "actual_stock_source_interpreter_used": true,
+    "native_service_executed": false,
+    "native_target_executed": false,
+    "production_activated": false,
+    "rows": [
+      {
+        "instructions": 35,
+        "role": 0,
+        "status": 4294967293,
+        "workspace_unchanged": true
+      },
+      {
+        "instructions": 35,
+        "role": 7,
+        "status": 4294967293,
+        "workspace_unchanged": true
+      },
+      {
+        "instructions": 35,
+        "role": 13,
+        "status": 4294967293,
+        "workspace_unchanged": true
+      }
+    ],
+    "schema": "hepta.audit.current-response-schema-source-role-refusal.v1",
+    "source": {
+      "bytes": 636493,
+      "sha256": "8f75b1f6426a9beb614d12888910a7e8e75ea784bba9f3d42afd00414e8d2cc9"
+    }
+  },
+  "synthetic_schema_fixtures_only": true,
+  "typed_field_change_counts": {
+    "hia_adopt": 6,
+    "hia_candidate": 2,
+    "hia_describe": 6,
+    "hia_emit": 398,
+    "hia_evaluate": 6,
+    "hia_verify": 2251
+  }
+}
