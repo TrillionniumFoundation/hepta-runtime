@@ -276,6 +276,107 @@
   },
   "native_compiler_calls": 0,
   "native_target_calls": 0,
+  "reviewed_copy_extent_extension": {
+    "added_public_build_controls": [
+      "test_actual_original_process_copy_extent_is_parsed",
+      "test_wrong_service_extent_refuses_before_helper_or_public_report",
+      "test_same_extent_wrong_hash_still_refuses_before_helper",
+      "test_changed_process_extent_or_source_binding_cannot_follow_a_new_image"
+    ],
+    "files": {
+      "hia/scripts/public_hia_service_build.py": {
+        "current": {
+          "bytes": 20209,
+          "sha256": "3671e7fc1a109489c990f3614517d8a8a82e97d0a2af99f95e79180a76b77279"
+        },
+        "edits": [
+          {
+            "after": "\nimport hashlib\nimport json\nimport re\nimport stat\nfrom pathlib import Path\nimport struct\nimport subprocess\n",
+            "before": "\nimport hashlib\nimport json\nfrom pathlib import Path\nimport struct\nimport subprocess\n"
+          },
+          {
+            "after": "          \"2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990\"}\nSERVICE_COMPILER_PROFILE = \"native/public_hia_service_compiler.json\"\nSERVICE_EXTERNAL_SOURCES = \"native/public_hia_service_external_sources.json\"\nSERVICE_PROCESS_SOURCE = \"authoring/public_hia_worker_v1/native_service_process.S\"\nSERVICE_COPY_BYTES = 9128893\n\n\ndef identity(raw):\n",
+            "before": "          \"2ba35a2292f92a1dd095c6342861e246300633a7dcd1322ff544a00f70efb990\"}\nSERVICE_COMPILER_PROFILE = \"native/public_hia_service_compiler.json\"\nSERVICE_EXTERNAL_SOURCES = \"native/public_hia_service_external_sources.json\"\n\n\ndef identity(raw):\n"
+          },
+          {
+            "after": "    return binary, report\n\n\ndef embedded_service_copy_extent(root):\n    \"\"\"Admit the original fixed-size process copy, not a variable service length.\n\n    The selected public prefix reproduces this source as part of its original\n    integration. A new image extent needs a separately reviewed source owner;\n    it cannot be inferred from the newly constructed executable or its report.\n    \"\"\"\n    from public_hia_service_external import read_regular, unique\n    binding = json.loads(read_regular(root / \"native/runtime_mcp_sources.json\"),\n                         object_pairs_hook=unique)\n    raw = read_regular(root / SERVICE_PROCESS_SOURCE)\n    require(identity(raw) == binding[\"sources\"].get(SERVICE_PROCESS_SOURCE),\n            \"embedded HIA service process source identity differs\")\n    extents = re.findall(rb\"(?m)^\\.equ[ \\t]+HIP_SERVICE_BYTES,[ \\t]*(\\d+)[ \\t]*$\", raw)\n    require(extents == [str(SERVICE_COPY_BYTES).encode()]\n            and raw.count(b\"mov edx,HIP_SERVICE_BYTES\") == 1\n            and raw.count(b\"cmp r14,HIP_SERVICE_BYTES\") == 1,\n            \"original embedded HIA service fixed-copy extent differs\")\n    return SERVICE_COPY_BYTES\n\n\ndef build_dependencies(root, build, folder, *, service_hepta, service_cold,\n                       service_compiler_profile=SERVICE_COMPILER_PROFILE,\n                       service_external_sources=SERVICE_EXTERNAL_SOURCES, retained_helper=None,\n",
+            "before": "    return binary, report\n\n\ndef build_dependencies(root, build, folder, *, service_hepta, service_cold,\n                       service_compiler_profile=SERVICE_COMPILER_PROFILE,\n                       service_external_sources=SERVICE_EXTERNAL_SOURCES, retained_helper=None,\n"
+          },
+          {
+            "after": "            and service_report.get(\"runtime_hia_image_instances\") == 61,\n            \"all embedded HIA service roles must be freshly source-built\")\n    service = Path(service).resolve(strict=True)\n    # Capture one physical service byte snapshot, preserving the existing\n    # signature/report hash check before joining it to the original adapter.\n    from public_hia_service_external import read_regular\n    service_raw = read_regular(service, mode=stat.S_IMODE(service.stat().st_mode))\n    require(service_raw.startswith(b\"\\x7fELF\")\n            and service_report.get(\"executable\") == identity(service_raw),\n            \"fresh embedded HIA service image differs\")\n    require(len(service_raw) == embedded_service_copy_extent(root),\n            \"fresh embedded HIA service image length differs from original fixed-copy extent\")\n    if service_helper_image_profile is not None:\n        helper_owner = selected_service_helper(root, build)\n        helper, helper_report = helper_owner.build_current_service_helper(root, build, folder,\n",
+            "before": "            and service_report.get(\"runtime_hia_image_instances\") == 61,\n            \"all embedded HIA service roles must be freshly source-built\")\n    service = Path(service).resolve(strict=True)\n    require(service.read_bytes().startswith(b\"\\x7fELF\")\n            and service_report.get(\"executable\") == identity(service.read_bytes()),\n            \"fresh embedded HIA service image differs\")\n    if service_helper_image_profile is not None:\n        helper_owner = selected_service_helper(root, build)\n        helper, helper_report = helper_owner.build_current_service_helper(root, build, folder,\n"
+          }
+        ],
+        "original_current": {
+          "bytes": 18505,
+          "sha256": "d00604bee6d0e7147a60aa93ebed20862e9c0022cae7f183b8d28b6ab92377f7"
+        },
+        "retained_original_current": {
+          "kind": "original_six_file_inverse_current"
+        }
+      },
+      "hia/tests/test_hia_current_public_build_entry.py": {
+        "current": {
+          "bytes": 31494,
+          "sha256": "7513e927e479cf20e9fb654f31dbd59be3d7fd187f53203dccb06d8621e54e5f"
+        },
+        "edits": [
+          {
+            "after": "def put(path, raw=b\"test source\\n\"):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_bytes(raw)\n    path.chmod(0o644)\n    return path\n\n\ndef unit_extent_fixture(path, *, size=9128893):\n    # Nonexecutable sparse unit artifact, never a built or packed service image.\n    path.parent.mkdir(parents=True, exist_ok=True)\n    with path.open(\"wb\") as stream:\n        stream.write(b\"\\x7fELFunit-only-not-a-service\")\n        stream.truncate(size)\n    path.chmod(0o644)\n    return path\n\n",
+            "before": "def put(path, raw=b\"test source\\n\"):\n    path.parent.mkdir(parents=True, exist_ok=True)\n    path.write_bytes(raw)\n    path.chmod(0o644)\n    return path\n\n"
+          },
+          {
+            "after": "        for name in (service.SELF, service.BUILDER, service.PROFILE, PROFILE, EXTERNAL,\n                     \"native/public_hia_service_external_sources.json\"):\n            put(root / name, (name + \"\\n\").encode())\n        process = (ROOT / service_build.SERVICE_PROCESS_SOURCE).read_bytes()\n        put(root / service_build.SERVICE_PROCESS_SOURCE, process)\n        put(root / \"native/runtime_mcp_sources.json\", json.dumps({\"sources\": {\n            service_build.SERVICE_PROCESS_SOURCE: pin(process)}}).encode())\n        return root, folder\n\n    def completed_construction(self, command, **kwargs):\n",
+            "before": "        for name in (service.SELF, service.BUILDER, service.PROFILE, PROFILE, EXTERNAL,\n                     \"native/public_hia_service_external_sources.json\"):\n            put(root / name, (name + \"\\n\").encode())\n        return root, folder\n\n    def completed_construction(self, command, **kwargs):\n"
+          },
+          {
+            "after": "        with tempfile.TemporaryDirectory() as temporary:\n            root, folder = self.prepare(temporary)\n            cold = put(root / \"cold.json\", b\"{}\")\n            binary = unit_extent_fixture(folder / \"unit-service-extent.fixture\")\n            helper = put(folder / \"helper.elf\", b\"\\x7fELFtest helper\")\n            report = {\"status\": \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\", \"fresh_role_count\": 24,\n                \"fresh_compile_count\": 64, \"reused_native_images\": 0, \"runtime_hia_image_instances\": 61,\n",
+            "before": "        with tempfile.TemporaryDirectory() as temporary:\n            root, folder = self.prepare(temporary)\n            cold = put(root / \"cold.json\", b\"{}\")\n            binary = put(folder / \"service.elf\", b\"\\x7fELFtest service\")\n            helper = put(folder / \"helper.elf\", b\"\\x7fELFtest helper\")\n            report = {\"status\": \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\", \"fresh_role_count\": 24,\n                \"fresh_compile_count\": 64, \"reused_native_images\": 0, \"runtime_hia_image_instances\": 61,\n"
+          },
+          {
+            "after": "            cold = put(root / 'cold.json', b'{}')\n            baseline = put(root / 'baseline.json', b'{}')\n            generations = put(root / 'generations.json', b'{}')\n            binary = unit_extent_fixture(folder / 'unit-service-extent.fixture')\n            helper = put(folder / 'helper.elf', b'\\x7fELFtest helper')\n            report = {'status': 'ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', 'fresh_role_count': 24,\n                'fresh_compile_count': 64, 'reused_native_images': 0, 'runtime_hia_image_instances': 61,\n",
+            "before": "            cold = put(root / 'cold.json', b'{}')\n            baseline = put(root / 'baseline.json', b'{}')\n            generations = put(root / 'generations.json', b'{}')\n            binary = put(folder / 'service.elf', b'\\x7fELFtest service')\n            helper = put(folder / 'helper.elf', b'\\x7fELFtest helper')\n            report = {'status': 'ACTUAL_COMPLETE_SOURCE_NATIVE_PASS', 'fresh_role_count': 24,\n                'fresh_compile_count': 64, 'reused_native_images': 0, 'runtime_hia_image_instances': 61,\n"
+          },
+          {
+            "after": "                g3_baseline=baseline, g3_generations=generations)\n            self.assertEqual(result['service_g3_sources'],\n                {'g3_baseline': str(baseline), 'g3_generations': str(generations)})\n\n    def test_actual_original_process_copy_extent_is_parsed(self):\n        self.assertEqual(service_build.embedded_service_copy_extent(ROOT), 9128893)\n\n    def test_wrong_service_extent_refuses_before_helper_or_public_report(self):\n        for size in (13, 9128892, 9128894):\n            with self.subTest(size=size), tempfile.TemporaryDirectory() as temporary:\n                root, folder = self.prepare(temporary)\n                cold = put(root / \"cold.json\", b\"{}\")\n                binary = unit_extent_fixture(folder / \"unit-wrong-size.fixture\", size=size)\n                report = {\"status\": \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\", \"fresh_role_count\": 24,\n                    \"fresh_compile_count\": 64, \"reused_native_images\": 0,\n                    \"runtime_hia_image_instances\": 61, \"executable\": pin(binary.read_bytes())}\n                compiler = types.SimpleNamespace(build_fresh_service=mock.Mock(return_value=(binary, report)))\n                with mock.patch.object(service_build, \"module_at\", return_value=compiler), \\\n                     mock.patch.object(service_build, \"build_linux_helper\") as helper:\n                    with self.assertRaisesRegex(ValueError, \"length differs from original fixed-copy extent\"):\n                        service_build.build_dependencies(root, object(), folder,\n                            service_hepta=root, service_cold=cold)\n                    compiler.build_fresh_service.assert_called_once()\n                    helper.assert_not_called()\n                self.assertFalse((folder / \"service-helper-images.bin\").exists())\n                self.assertFalse((folder / \"PUBLIC_HIA_SERVICE_BUILD.json\").exists())\n\n    def test_same_extent_wrong_hash_still_refuses_before_helper(self):\n        with tempfile.TemporaryDirectory() as temporary:\n            root, folder = self.prepare(temporary)\n            cold = put(root / \"cold.json\", b\"{}\")\n            binary = unit_extent_fixture(folder / \"unit-same-size.fixture\")\n            report = {\"status\": \"ACTUAL_COMPLETE_SOURCE_NATIVE_PASS\", \"fresh_role_count\": 24,\n                \"fresh_compile_count\": 64, \"reused_native_images\": 0,\n                \"runtime_hia_image_instances\": 61, \"executable\": pin(binary.read_bytes())}\n            with binary.open(\"r+b\") as stream:\n                stream.seek(-1, 2)\n                stream.write(b\"!\")\n            compiler = types.SimpleNamespace(build_fresh_service=mock.Mock(return_value=(binary, report)))\n            with mock.patch.object(service_build, \"module_at\", return_value=compiler), \\\n                 mock.patch.object(service_build, \"build_linux_helper\") as helper:\n                with self.assertRaisesRegex(ValueError, \"fresh embedded HIA service image differs\"):\n                    service_build.build_dependencies(root, object(), folder,\n                        service_hepta=root, service_cold=cold)\n                helper.assert_not_called()\n            self.assertFalse((folder / \"service-helper-images.bin\").exists())\n            self.assertFalse((folder / \"PUBLIC_HIA_SERVICE_BUILD.json\").exists())\n\n    def test_changed_process_extent_or_source_binding_cannot_follow_a_new_image(self):\n        for rehash in (False, True):\n            with self.subTest(rehash=rehash), tempfile.TemporaryDirectory() as temporary:\n                root, folder = self.prepare(temporary)\n                path = root / service_build.SERVICE_PROCESS_SOURCE\n                raw = path.read_bytes().replace(b\".equ HIP_SERVICE_BYTES,9128893\",\n                                                 b\".equ HIP_SERVICE_BYTES,9128894\")\n                path.write_bytes(raw)\n                if rehash:\n                    put(root / \"native/runtime_mcp_sources.json\", json.dumps({\"sources\": {\n                        service_build.SERVICE_PROCESS_SOURCE: pin(raw)}}).encode())\n                with self.assertRaisesRegex(ValueError, \"fixed-copy extent differs\" if rehash else \"process source identity differs\"):\n                    service_build.embedded_service_copy_extent(root)\n\n    def test_partial_g3_inputs_refuse_before_constructing_a_compiler(self):\n        with tempfile.TemporaryDirectory() as temporary:\n",
+            "before": "                g3_baseline=baseline, g3_generations=generations)\n            self.assertEqual(result['service_g3_sources'],\n                {'g3_baseline': str(baseline), 'g3_generations': str(generations)})\n\n    def test_partial_g3_inputs_refuse_before_constructing_a_compiler(self):\n        with tempfile.TemporaryDirectory() as temporary:\n"
+          }
+        ],
+        "original_current": {
+          "bytes": 26824,
+          "sha256": "314b621196d3885088b68b94b2d816e3c7fc3af64eb4dee2c22020c3e9ca186d"
+        },
+        "retained_original_current": {
+          "kind": "original_registry_retained_exact_file",
+          "path": "hia/authoring/current_registry_source_v2/retained/tests/test_hia_current_public_build_entry.py"
+        }
+      },
+      "hia/tests/test_hia_current_service_helper_graph.py": {
+        "current": {
+          "bytes": 16246,
+          "sha256": "f87aa928b1ae5c976f2fbae691f1908d33f0f475935901380ade90c597668a33"
+        },
+        "edits": [
+          {
+            "after": "        self.cold = self.folder / \"cold.json\"\n        self.cold.write_bytes(b\"{}\")\n        self.service = self.folder / \"service.elf\"\n        # Explicit unit-only sparse artifact, never executed as a service.\n        with self.service.open(\"wb\") as stream:\n            stream.write(b\"\\x7fELFunit-dispatch-not-a-service\")\n            stream.truncate(9128893)\n        self.helper = self.folder / \"helper.elf\"\n        self.helper.write_bytes(b\"\\x7fELFunit-dispatch-helper\")\n        self.owner = object.__new__(current.CurrentPublicCompiler)\n",
+            "before": "        self.cold = self.folder / \"cold.json\"\n        self.cold.write_bytes(b\"{}\")\n        self.service = self.folder / \"service.elf\"\n        self.service.write_bytes(b\"\\x7fELFunit-dispatch-service\")\n        self.helper = self.folder / \"helper.elf\"\n        self.helper.write_bytes(b\"\\x7fELFunit-dispatch-helper\")\n        self.owner = object.__new__(current.CurrentPublicCompiler)\n"
+          }
+        ],
+        "original_current": {
+          "bytes": 16088,
+          "sha256": "29b19d2f38a5e6ed62aeeb79de57eeaf48ba0607bac6431d6df6d6eaccb9b36e"
+        },
+        "retained_original_current": {
+          "kind": "original_registry_retained_exact_file",
+          "path": "hia/authoring/current_registry_source_v2/retained/tests/test_hia_current_service_helper_graph.py"
+        }
+      }
+    },
+    "historical_source_inverse_unchanged": true,
+    "reviewed_runtime_commit": "ca5fabbcf9d67b3c6affc6553b1d98ae56c1b885",
+    "reviewed_runtime_parent": "cf779f4dc0e862adcce853f3e94778cc71d6a454",
+    "schema": "hepta.runtime.current-service-helper-copy-extent-source-extension.v1"
+  },
   "schema": "hepta.runtime.current-service-helper-g3-complete-source-inverse.v1",
   "unchanged_original_functions": {
     "build_linux_helper": {
