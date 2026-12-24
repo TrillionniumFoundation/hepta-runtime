@@ -1,0 +1,707 @@
+hia-asm.v1 hepta.hia.program.v9 runtime_display_core
+fn line_hash_init() -> (u32) effects() entry(entry)
+block entry()
+  v:u32 = const() {"value":2166136261}
+  ret(v)
+end
+fn line_hash_step(hash:u32,byte:u8) -> (u32) effects() entry(entry)
+block entry(hash:u32,byte:u8)
+  wide:u32 = int.cast(byte) {"mode":"wrap"}
+  mixed:u32 = bit.xor(hash,wide)
+  prime:u32 = const() {"value":16777619}
+  next:u32 = int.mul.wrap(mixed,prime)
+  ret(next)
+end
+fn line_hash_fold(hash:u32) -> (u8) effects(trap) entry(entry)
+block entry(hash:u32)
+  s16:u32 = const() {"value":16}
+  high:u32 = int.shr.checked(hash,s16)
+  first:u32 = bit.xor(hash,high)
+  s8:u32 = const() {"value":8}
+  high8:u32 = int.shr.checked(first,s8)
+  folded:u32 = bit.xor(first,high8)
+  out:u8 = int.cast(folded) {"mode":"wrap"}
+  ret(out)
+end
+fn line_hash_bytes(content:readbuf) -> (u32) effects(read,trap) entry(entry)
+block entry(content:readbuf)
+  length:usize = buffer.len(content)
+  initial:u64 = const() {"value":2166136261}
+  zero:usize = const() {"value":0}
+  jump wide_check(content,length,zero,initial)
+block wide_check(v:readbuf,n:usize,i:usize,h:u64)
+  remaining:usize = int.sub.wrap(n,i)
+  eight:usize = const() {"value":8}
+  full:bool = compare.ge(remaining,eight)
+  branch full wide_body(v,n,i,h) tail_check(v,n,i,h)
+block wide_body(wv:readbuf,wn:usize,wi:usize,wh:u64)
+  load:u64 = buffer.load.u64.le(wv,wi)
+  prime:u64 = const() {"value":16777619}
+  mask:u64 = const() {"value":255}
+  byte0:u64 = bit.and(load,mask)
+  mix0:u64 = bit.xor(wh,byte0)
+  h0:u64 = int.mul.wrap(mix0,prime)
+  sh1:u64 = const() {"value":8}
+  chunk1:u64 = int.shr.checked(load,sh1)
+  byte1:u64 = bit.and(chunk1,mask)
+  mix1:u64 = bit.xor(h0,byte1)
+  h1:u64 = int.mul.wrap(mix1,prime)
+  sh2:u64 = const() {"value":16}
+  chunk2:u64 = int.shr.checked(load,sh2)
+  byte2:u64 = bit.and(chunk2,mask)
+  mix2:u64 = bit.xor(h1,byte2)
+  h2:u64 = int.mul.wrap(mix2,prime)
+  sh3:u64 = const() {"value":24}
+  chunk3:u64 = int.shr.checked(load,sh3)
+  byte3:u64 = bit.and(chunk3,mask)
+  mix3:u64 = bit.xor(h2,byte3)
+  h3:u64 = int.mul.wrap(mix3,prime)
+  sh4:u64 = const() {"value":32}
+  chunk4:u64 = int.shr.checked(load,sh4)
+  byte4:u64 = bit.and(chunk4,mask)
+  mix4:u64 = bit.xor(h3,byte4)
+  h4:u64 = int.mul.wrap(mix4,prime)
+  sh5:u64 = const() {"value":40}
+  chunk5:u64 = int.shr.checked(load,sh5)
+  byte5:u64 = bit.and(chunk5,mask)
+  mix5:u64 = bit.xor(h4,byte5)
+  h5:u64 = int.mul.wrap(mix5,prime)
+  sh6:u64 = const() {"value":48}
+  chunk6:u64 = int.shr.checked(load,sh6)
+  byte6:u64 = bit.and(chunk6,mask)
+  mix6:u64 = bit.xor(h5,byte6)
+  h6:u64 = int.mul.wrap(mix6,prime)
+  sh7:u64 = const() {"value":56}
+  chunk7:u64 = int.shr.checked(load,sh7)
+  byte7:u64 = bit.and(chunk7,mask)
+  mix7:u64 = bit.xor(h6,byte7)
+  h7:u64 = int.mul.wrap(mix7,prime)
+  stride:usize = const() {"value":8}
+  next_w:usize = int.add.wrap(wi,stride)
+  jump wide_check(wv,wn,next_w,h7)
+block tail_check(tv:readbuf,tn:usize,ti:usize,th:u64)
+  more:bool = compare.lt(ti,tn)
+  branch more tail_body(tv,tn,ti,th) done(tv,th)
+block tail_body(bv:readbuf,bn:usize,bi:usize,bh:u64)
+  b:u8 = buffer.load(bv,bi)
+  bw:u64 = int.cast(b) {"mode":"wrap"}
+  bm:u64 = bit.xor(bh,bw)
+  bp:u64 = const() {"value":16777619}
+  bh_next:u64 = int.mul.wrap(bm,bp)
+  one:usize = const() {"value":1}
+  next_i:usize = int.add.wrap(bi,one)
+  jump tail_check(bv,bn,next_i,bh_next)
+block done(dview:readbuf,dhash:u64)
+  narrow:u32 = int.cast(dhash) {"mode":"wrap"}
+  s16:u32 = const() {"value":16}
+  high:u32 = int.shr.checked(narrow,s16)
+  first:u32 = bit.xor(narrow,high)
+  s8:u32 = const() {"value":8}
+  high8:u32 = int.shr.checked(first,s8)
+  folded:u32 = bit.xor(first,high8)
+  folded_byte:u8 = int.cast(folded) {"mode":"wrap"}
+  result:u32 = int.cast(folded_byte) {"mode":"wrap"}
+  ret(result)
+end
+fn decimal_digits(index:u64) -> (u64) effects() entry(entry)
+block entry(index:u64)
+  d0:u64 = const() {"value":1}
+  threshold1:u64 = const() {"value":10}
+  enough1:bool = compare.ge(index,threshold1)
+  length1:u64 = const() {"value":2}
+  d1:u64 = select(enough1,length1,d0)
+  threshold2:u64 = const() {"value":100}
+  enough2:bool = compare.ge(index,threshold2)
+  length2:u64 = const() {"value":3}
+  d2:u64 = select(enough2,length2,d1)
+  threshold3:u64 = const() {"value":1000}
+  enough3:bool = compare.ge(index,threshold3)
+  length3:u64 = const() {"value":4}
+  d3:u64 = select(enough3,length3,d2)
+  threshold4:u64 = const() {"value":10000}
+  enough4:bool = compare.ge(index,threshold4)
+  length4:u64 = const() {"value":5}
+  d4:u64 = select(enough4,length4,d3)
+  threshold5:u64 = const() {"value":100000}
+  enough5:bool = compare.ge(index,threshold5)
+  length5:u64 = const() {"value":6}
+  d5:u64 = select(enough5,length5,d4)
+  threshold6:u64 = const() {"value":1000000}
+  enough6:bool = compare.ge(index,threshold6)
+  length6:u64 = const() {"value":7}
+  d6:u64 = select(enough6,length6,d5)
+  threshold7:u64 = const() {"value":10000000}
+  enough7:bool = compare.ge(index,threshold7)
+  length7:u64 = const() {"value":8}
+  d7:u64 = select(enough7,length7,d6)
+  threshold8:u64 = const() {"value":100000000}
+  enough8:bool = compare.ge(index,threshold8)
+  length8:u64 = const() {"value":9}
+  d8:u64 = select(enough8,length8,d7)
+  threshold9:u64 = const() {"value":1000000000}
+  enough9:bool = compare.ge(index,threshold9)
+  length9:u64 = const() {"value":10}
+  d9:u64 = select(enough9,length9,d8)
+  threshold10:u64 = const() {"value":10000000000}
+  enough10:bool = compare.ge(index,threshold10)
+  length10:u64 = const() {"value":11}
+  d10:u64 = select(enough10,length10,d9)
+  threshold11:u64 = const() {"value":100000000000}
+  enough11:bool = compare.ge(index,threshold11)
+  length11:u64 = const() {"value":12}
+  d11:u64 = select(enough11,length11,d10)
+  threshold12:u64 = const() {"value":1000000000000}
+  enough12:bool = compare.ge(index,threshold12)
+  length12:u64 = const() {"value":13}
+  d12:u64 = select(enough12,length12,d11)
+  threshold13:u64 = const() {"value":10000000000000}
+  enough13:bool = compare.ge(index,threshold13)
+  length13:u64 = const() {"value":14}
+  d13:u64 = select(enough13,length13,d12)
+  threshold14:u64 = const() {"value":100000000000000}
+  enough14:bool = compare.ge(index,threshold14)
+  length14:u64 = const() {"value":15}
+  d14:u64 = select(enough14,length14,d13)
+  threshold15:u64 = const() {"value":1000000000000000}
+  enough15:bool = compare.ge(index,threshold15)
+  length15:u64 = const() {"value":16}
+  d15:u64 = select(enough15,length15,d14)
+  threshold16:u64 = const() {"value":10000000000000000}
+  enough16:bool = compare.ge(index,threshold16)
+  length16:u64 = const() {"value":17}
+  d16:u64 = select(enough16,length16,d15)
+  threshold17:u64 = const() {"value":100000000000000000}
+  enough17:bool = compare.ge(index,threshold17)
+  length17:u64 = const() {"value":18}
+  d17:u64 = select(enough17,length17,d16)
+  threshold18:u64 = const() {"value":1000000000000000000}
+  enough18:bool = compare.ge(index,threshold18)
+  length18:u64 = const() {"value":19}
+  d18:u64 = select(enough18,length18,d17)
+  threshold19:u64 = const() {"value":10000000000000000000}
+  enough19:bool = compare.ge(index,threshold19)
+  length19:u64 = const() {"value":20}
+  d19:u64 = select(enough19,length19,d18)
+  ret(d19)
+end
+fn power10(exponent:u64) -> (u64) effects() entry(entry)
+block entry(exponent:u64)
+  p0:u64 = const() {"value":1}
+  k1:u64 = const() {"value":1}
+  match1:bool = compare.eq(exponent,k1)
+  value1:u64 = const() {"value":10}
+  p1:u64 = select(match1,value1,p0)
+  k2:u64 = const() {"value":2}
+  match2:bool = compare.eq(exponent,k2)
+  value2:u64 = const() {"value":100}
+  p2:u64 = select(match2,value2,p1)
+  k3:u64 = const() {"value":3}
+  match3:bool = compare.eq(exponent,k3)
+  value3:u64 = const() {"value":1000}
+  p3:u64 = select(match3,value3,p2)
+  k4:u64 = const() {"value":4}
+  match4:bool = compare.eq(exponent,k4)
+  value4:u64 = const() {"value":10000}
+  p4:u64 = select(match4,value4,p3)
+  k5:u64 = const() {"value":5}
+  match5:bool = compare.eq(exponent,k5)
+  value5:u64 = const() {"value":100000}
+  p5:u64 = select(match5,value5,p4)
+  k6:u64 = const() {"value":6}
+  match6:bool = compare.eq(exponent,k6)
+  value6:u64 = const() {"value":1000000}
+  p6:u64 = select(match6,value6,p5)
+  k7:u64 = const() {"value":7}
+  match7:bool = compare.eq(exponent,k7)
+  value7:u64 = const() {"value":10000000}
+  p7:u64 = select(match7,value7,p6)
+  k8:u64 = const() {"value":8}
+  match8:bool = compare.eq(exponent,k8)
+  value8:u64 = const() {"value":100000000}
+  p8:u64 = select(match8,value8,p7)
+  k9:u64 = const() {"value":9}
+  match9:bool = compare.eq(exponent,k9)
+  value9:u64 = const() {"value":1000000000}
+  p9:u64 = select(match9,value9,p8)
+  k10:u64 = const() {"value":10}
+  match10:bool = compare.eq(exponent,k10)
+  value10:u64 = const() {"value":10000000000}
+  p10:u64 = select(match10,value10,p9)
+  k11:u64 = const() {"value":11}
+  match11:bool = compare.eq(exponent,k11)
+  value11:u64 = const() {"value":100000000000}
+  p11:u64 = select(match11,value11,p10)
+  k12:u64 = const() {"value":12}
+  match12:bool = compare.eq(exponent,k12)
+  value12:u64 = const() {"value":1000000000000}
+  p12:u64 = select(match12,value12,p11)
+  k13:u64 = const() {"value":13}
+  match13:bool = compare.eq(exponent,k13)
+  value13:u64 = const() {"value":10000000000000}
+  p13:u64 = select(match13,value13,p12)
+  k14:u64 = const() {"value":14}
+  match14:bool = compare.eq(exponent,k14)
+  value14:u64 = const() {"value":100000000000000}
+  p14:u64 = select(match14,value14,p13)
+  k15:u64 = const() {"value":15}
+  match15:bool = compare.eq(exponent,k15)
+  value15:u64 = const() {"value":1000000000000000}
+  p15:u64 = select(match15,value15,p14)
+  k16:u64 = const() {"value":16}
+  match16:bool = compare.eq(exponent,k16)
+  value16:u64 = const() {"value":10000000000000000}
+  p16:u64 = select(match16,value16,p15)
+  k17:u64 = const() {"value":17}
+  match17:bool = compare.eq(exponent,k17)
+  value17:u64 = const() {"value":100000000000000000}
+  p17:u64 = select(match17,value17,p16)
+  k18:u64 = const() {"value":18}
+  match18:bool = compare.eq(exponent,k18)
+  value18:u64 = const() {"value":1000000000000000000}
+  p18:u64 = select(match18,value18,p17)
+  k19:u64 = const() {"value":19}
+  match19:bool = compare.eq(exponent,k19)
+  value19:u64 = const() {"value":10000000000000000000}
+  p19:u64 = select(match19,value19,p18)
+  ret(p19)
+end
+fn hex_char(nibble:u8) -> (u8) effects() entry(entry)
+block entry(nibble:u8)
+  ten:u8 = const() {"value":10}
+  digit:bool = compare.lt(nibble,ten)
+  zero:u8 = const() {"value":48}
+  letter:u8 = const() {"value":87}
+  digit_char:u8 = int.add.wrap(nibble,zero)
+  alpha_char:u8 = int.add.wrap(nibble,letter)
+  out:u8 = select(digit,digit_char,alpha_char)
+  ret(out)
+end
+fn line_id_byte_length(index:u64) -> (u64) effects() entry(entry)
+block entry(index:u64)
+  digits:u64 = call(index) {"function":"decimal_digits"}
+  suffix:u64 = const() {"value":3}
+  length:u64 = int.add.wrap(digits,suffix)
+  ret(length)
+end
+fn line_id_char(index:u64,hash:u8,offset:u64) -> (u8) effects(trap) entry(entry)
+block entry(index:u64,hash:u8,offset:u64)
+  digits:u64 = call(index) {"function":"decimal_digits"}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  last:u64 = int.sub.wrap(digits,one)
+  exponent:u64 = int.sub.wrap(last,offset)
+  divisor:u64 = call(exponent) {"function":"power10"}
+  quotient:u64 = int.div.checked(index,divisor)
+  ten:u64 = const() {"value":10}
+  remainder:u64 = int.rem.checked(quotient,ten)
+  decimal:u8 = int.cast(remainder) {"mode":"wrap"}
+  ascii_zero:u8 = const() {"value":48}
+  digit_char:u8 = int.add.wrap(decimal,ascii_zero)
+  four:u8 = const() {"value":4}
+  high:u8 = int.shr.checked(hash,four)
+  mask:u8 = const() {"value":15}
+  low:u8 = bit.and(hash,mask)
+  high_char:u8 = call(high) {"function":"hex_char"}
+  low_char:u8 = call(low) {"function":"hex_char"}
+  colon:u8 = const() {"value":58}
+  zero:u8 = const() {"value":0}
+  high_at:u64 = int.add.wrap(digits,one)
+  low_at:u64 = int.add.wrap(digits,two)
+  is_low:bool = compare.eq(offset,low_at)
+  selected_low:u8 = select(is_low,low_char,zero)
+  is_high:bool = compare.eq(offset,high_at)
+  selected_high:u8 = select(is_high,high_char,selected_low)
+  is_colon:bool = compare.eq(offset,digits)
+  selected_colon:u8 = select(is_colon,colon,selected_high)
+  is_digit:bool = compare.lt(offset,digits)
+  result:u8 = select(is_digit,digit_char,selected_colon)
+  ret(result)
+end
+fn line_id_render(index:u64,content:readbuf,out:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(index:u64,content:readbuf,out:mutbuf)
+  n:u64 = call(index) {"function":"line_id_byte_length"}
+  ns:usize = int.cast(n) {"mode":"wrap"}
+  cap:usize = buffer.len(out)
+  enough:bool = compare.ge(cap,ns)
+  branch enough prepare(index,content,out,n) insufficient(out)
+block insufficient(short_out:mutbuf)
+  zero_result:u32 = const() {"value":0}
+  ret(zero_result)
+block prepare(pindex:u64,pcontent:readbuf,pout:mutbuf,pn:u64)
+  hash32:u32 = call(pcontent) {"function":"line_hash_bytes"}
+  hash:u8 = int.cast(hash32) {"mode":"wrap"}
+  start:u64 = const() {"value":0}
+  jump loop(pindex,pout,pn,hash,start)
+block loop(lindex:u64,lout:mutbuf,ln:u64,lh:u8,li:u64)
+  more:bool = compare.lt(li,ln)
+  branch more write_byte(lindex,lout,ln,lh,li) done(lout,ln)
+block write_byte(windex:u64,wout:mutbuf,wn:u64,wh:u8,wi:u64)
+  byte:u8 = call(windex,wh,wi) {"function":"line_id_char"}
+  at:usize = int.cast(wi) {"mode":"wrap"}
+  _ = buffer.store(wout,at,byte)
+  one:u64 = const() {"value":1}
+  next:u64 = int.add.wrap(wi,one)
+  jump loop(windex,wout,wn,wh,next)
+block done(dout:mutbuf,dn:u64)
+  result:u32 = int.cast(dn) {"mode":"wrap"}
+  ret(result)
+end
+fn display_render_line(index:u64,content:readbuf,out:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(index:u64,content:readbuf,out:mutbuf)
+  id_length:u64 = call(index) {"function":"line_id_byte_length"}
+  id_n:usize = int.cast(id_length) {"mode":"wrap"}
+  one:usize = const() {"value":1}
+  prefix:usize = int.add.wrap(id_n,one)
+  capacity:usize = buffer.len(out)
+  n:usize = buffer.len(content)
+  has_prefix:bool = compare.ge(capacity,prefix)
+  branch has_prefix can_copy(index,content,out,prefix,capacity,n) insufficient(out)
+block can_copy(ci:u64,cc:readbuf,co:mutbuf,cp:usize,cap:usize,cn:usize)
+  remaining:usize = int.sub.wrap(cap,cp)
+  fits:bool = compare.ge(remaining,cn)
+  branch fits render_id(ci,cc,co,cp,cn) insufficient(co)
+block insufficient(short_out:mutbuf)
+  zero_result:u32 = const() {"value":0}
+  ret(zero_result)
+block render_id(ri:u64,rc:readbuf,ro:mutbuf,rp:usize,rn:usize)
+  actual_length:u32 = call(ri,rc,ro) {"function":"line_id_render"}
+  last:usize = int.cast(actual_length) {"mode":"wrap"}
+  delim:u8 = const() {"value":124}
+  _ = buffer.store(ro,last,delim)
+  zero:usize = const() {"value":0}
+  jump loop(rc,ro,rp,rn,zero)
+block loop(lc:readbuf,lo:mutbuf,lp:usize,ln:usize,li:usize)
+  more:bool = compare.lt(li,ln)
+  branch more copy_byte(lc,lo,lp,ln,li) done(lo,lp,ln)
+block copy_byte(bc:readbuf,bo:mutbuf,bp:usize,bn:usize,bi:usize)
+  byte:u8 = buffer.load(bc,bi)
+  at:usize = int.add.wrap(bp,bi)
+  _ = buffer.store(bo,at,byte)
+  one_next:usize = const() {"value":1}
+  next:usize = int.add.wrap(bi,one_next)
+  jump loop(bc,bo,bp,bn,next)
+block done(dout:mutbuf,dp:usize,dn:usize)
+  total:usize = int.add.wrap(dp,dn)
+  result:u32 = int.cast(total) {"mode":"wrap"}
+  ret(result)
+end
+fn strict_status(index:i64,total:u64) -> (u32) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  positive_status:u32 = select(pos_over,two_status,zstatus)
+  negative_status:u32 = select(neg_over,three_status,zstatus)
+  nonzero_status:u32 = select(positive,positive_status,negative_status)
+  result:u32 = select(is_zero,one_status,nonzero_status)
+  ret(result)
+end
+fn strict_value(index:i64,total:u64) -> (u64) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  in_range:u64 = select(beyond,zero,resolved)
+  result:u64 = select(is_zero,zero,in_range)
+  ret(result)
+end
+fn clamped_status(index:i64,total:u64) -> (u32) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  nonzero_status:u32 = select(beyond,two_status,zstatus)
+  result:u32 = select(is_zero,one_status,nonzero_status)
+  ret(result)
+end
+fn clamped_value(index:i64,total:u64) -> (u64) effects() entry(entry)
+block entry(index:i64,total:u64)
+  zero_s:i64 = const() {"value":0}
+  min_s:i64 = const() {"value":-9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  max:u64 = const() {"value":18446744073709551615}
+  zstatus:u32 = const() {"value":0}
+  one_status:u32 = const() {"value":1}
+  two_status:u32 = const() {"value":2}
+  three_status:u32 = const() {"value":3}
+  is_zero:bool = compare.eq(index,zero_s)
+  positive:bool = compare.gt(index,zero_s)
+  is_min:bool = compare.eq(index,min_s)
+  negated:i64 = int.sub.wrap(zero_s,index)
+  magnitude_bits:u64 = int.cast(negated) {"mode":"wrap"}
+  magnitude:u64 = select(is_min,max,magnitude_bits)
+  pos:u64 = int.cast(index) {"mode":"wrap"}
+  pos_over:bool = compare.gt(pos,total)
+  neg_over:bool = compare.gt(magnitude,total)
+  end0:u64 = int.sub.wrap(total,magnitude)
+  end:u64 = int.add.wrap(end0,one)
+  beyond:bool = select(positive,pos_over,neg_over)
+  resolved:u64 = select(positive,pos,end)
+  positive_value:u64 = select(pos_over,total,pos)
+  negative_value:u64 = select(neg_over,one,end)
+  nonzero_value:u64 = select(positive,positive_value,negative_value)
+  result:u64 = select(is_zero,zero,nonzero_value)
+  ret(result)
+end
+fn range_first(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(first)
+end
+fn range_last(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(last)
+end
+fn range_status(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(status)
+end
+fn range_marker(total:u64,start:u64,end:i64) -> (u64) effects() entry(entry)
+block entry(total:u64,start:u64,end:i64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  is_zero:bool = compare.eq(start,zero)
+  shifted:u64 = int.sub.wrap(start,one)
+  first:u64 = select(is_zero,zero,shifted)
+  unsigned_end:u64 = int.cast(end) {"mode":"wrap"}
+  end_over:bool = compare.gt(unsigned_end,total)
+  last:u64 = select(end_over,total,unsigned_end)
+  outside:bool = compare.ge(first,total)
+  reversed:bool = compare.gt(first,last)
+  rev_status:u64 = select(reversed,two,zero)
+  status:u64 = select(outside,one,rev_status)
+  valid:bool = compare.eq(status,zero)
+  remaining:u64 = int.sub.wrap(total,last)
+  left_hidden:bool = compare.gt(first,zero)
+  right_hidden:bool = compare.gt(remaining,zero)
+  right_marker:u64 = select(right_hidden,two,zero)
+  left_marker:u64 = select(left_hidden,one,zero)
+  pending_marker:u64 = select(right_hidden,right_marker,left_marker)
+  marker:u64 = select(valid,pending_marker,zero)
+  ret(marker)
+end
+fn smart_status(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(status)
+end
+fn smart_head(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(head)
+end
+fn smart_tail(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(tail)
+end
+fn smart_hidden(total:u64,max_lines:u64) -> (u64) effects(trap) entry(entry)
+block entry(total:u64,max_lines:u64)
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  full:bool = compare.le(total,max_lines)
+  empty_budget:bool = compare.eq(max_lines,zero)
+  max_safe:u64 = const() {"value":9223372036854775807}
+  over_product:bool = compare.gt(max_lines,max_safe)
+  invalid:bool = bool.or(empty_budget,over_product)
+  trim_status:u64 = select(invalid,two,one)
+  status:u64 = select(full,zero,trim_status)
+  valid_trim:bool = compare.eq(status,one)
+  doubled:u64 = int.mul.wrap(max_lines,two)
+  first:u64 = int.div.checked(doubled,three)
+  rest:u64 = int.sub.wrap(max_lines,first)
+  tail0:u64 = int.sub.wrap(rest,one)
+  removed_head:u64 = int.sub.wrap(total,first)
+  hidden0:u64 = int.sub.wrap(removed_head,tail0)
+  full_head:u64 = select(full,total,zero)
+  head:u64 = select(valid_trim,first,full_head)
+  tail:u64 = select(valid_trim,tail0,zero)
+  hidden:u64 = select(valid_trim,hidden0,zero)
+  ret(hidden)
+end
