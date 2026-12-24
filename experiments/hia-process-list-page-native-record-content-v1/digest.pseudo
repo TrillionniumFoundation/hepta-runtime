@@ -1,0 +1,17 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SMALL
+    if length(s)<64 or length(s)>4194368 or load(s,0)!=RESPONSE or load(s,8)!=0 or load(s,16)!=0 or load(s,24)!=0:
+        return INVALID
+    n=load(s,32)
+    if n==0 or n>4194304 or n!=length(s)-64 or load(s,40)!=0 or load(s,48)!=0 or load(s,56)!=0:
+        return INVALID
+    if length(w)<1184:
+        return WORK_SMALL
+    sha_init(w)
+    sha_feed(s,w,64,n)
+    sha_final(w)
+    return sha_render(w,o,32)
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)

@@ -2098,6 +2098,17 @@ fn archive_history_at_until(
 }
 
 #[cfg(unix)]
+fn metadata_page_row(record: &Record, state: &str) -> Result<Value> {
+	// The retained archive stores u128, while serde_json::Value admits
+	// only the original representable numeric domain. Preserve the exact
+	// public row on success and return a query failure, never a panic.
+	let accepted = u64::try_from(record.accepted_unix_ms)
+		.map_err(|_| anyhow!("archive accepted time out of wire range"))?;
+	Ok(json!({"request_id":record.request_id,"tool_name":record.tool_name,
+		"state":state,"accepted_unix_ms":accepted,"elapsed_ms":record.elapsed_ms}))
+}
+
+#[cfg(unix)]
 fn archive_page_output(
 	mut records: Vec<Record>,
 	total: u64,
@@ -2117,10 +2128,7 @@ fn archive_page_output(
 			DurableState::Completed => "completed",
 			DurableState::Failed => "failed",
 		};
-		page.push(
-			json!({"request_id":record.request_id,"tool_name":record.tool_name,
-			"state":state,"accepted_unix_ms":record.accepted_unix_ms,"elapsed_ms":record.elapsed_ms}),
-		);
+		page.push(metadata_page_row(record, state)?);
 	}
 	let next = if more {
 		page.last().map(|row| row["request_id"].clone())
@@ -2284,7 +2292,7 @@ fn history_at(root: &Path, owner: &str, params: RequestHistoryParams) -> Result<
 					DurableState::Failed => "failed",
 				}
 			};
-		page.push(json!({"request_id":record.request_id,"tool_name":record.tool_name,"state":state,"accepted_unix_ms":record.accepted_unix_ms,"elapsed_ms":record.elapsed_ms}));
+		page.push(metadata_page_row(record, state)?);
 	}
 	let next = if start + page.len() < records.len() {
 		page.last().map(|row| row["request_id"].clone())

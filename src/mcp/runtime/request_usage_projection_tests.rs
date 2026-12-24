@@ -336,3 +336,32 @@ fn legacy_json_pending_records_preserve_original_decision_order_before_native_di
 		assert_eq!(rows.get(key.as_slice()).unwrap().unwrap().value(), raw);
 	}
 }
+
+#[test]
+fn usage_projection_checked_arithmetic_and_wire_timestamp_domain() {
+	// Valid original projections keep the exact representable JSON values.
+	let tools = BTreeMap::from([("file_info".into(), 1)]);
+	let value = usage_projection_value([2, 1, 1], 1, tools.clone(), Some(0), Some(u64::MAX as u128)).unwrap();
+	assert_eq!(value["total_requests"], 4);
+	assert_eq!(value["unknown"], 1);
+	assert_eq!(value["active"], 1);
+	assert_eq!(value["tool_counts"], json!({"file_info":1}));
+	assert_eq!(value["first_accepted_unix_ms"], 0);
+	assert_eq!(value["last_accepted_unix_ms"], u64::MAX);
+	let empty = usage_projection_value([0, 0, 0], 0, BTreeMap::new(), None, None).unwrap();
+	assert!(empty["first_accepted_unix_ms"].is_null());
+	assert!(empty["last_accepted_unix_ms"].is_null());
+	let invalid = [
+		([0, 0, 0], 1, None, None, "archive active count changed"),
+		([u64::MAX, 1, 0], 0, None, None, "archive usage total count overflow"),
+		([0, u64::MAX, 1], 0, None, None, "archive usage total count overflow"),
+		([1, 0, 0], 0, Some(u64::MAX as u128 + 1), None, "archive accepted time out of wire range"),
+		([1, 0, 0], 0, None, Some(u128::MAX), "archive accepted time out of wire range"),
+	];
+	for (values, active, first, last, reason) in invalid {
+		let observed = std::panic::catch_unwind(|| {
+			usage_projection_value(values, active, BTreeMap::new(), first, last)
+		}).expect("metadata projection must not panic");
+		assert_eq!(observed.unwrap_err().to_string(), reason);
+	}
+}
