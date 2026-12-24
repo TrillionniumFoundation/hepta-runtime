@@ -1,0 +1,49 @@
+use anyhow::{Result,Context,bail,anyhow};
+use std::{path::Path,fs::File,os::unix::fs::{MetadataExt,PermissionsExt},os::fd::AsRawFd,io::{BufRead,Write}};
+#[path="file_lock.rs"]
+mod file_lock;
+mod config {
+ use super::*;
+ __STRUCT__
+ __CLAIM__
+ __VERIFY__
+ __VALIDATE__
+ pub fn fixture()->Result<()> {
+  let args:Vec<_>=std::env::args().collect();let root=Path::new(&args[1]);let case=&args[2];
+  let owner=match claim_controller_state_dir(root){Ok(v)=>v,Err(e)=>{println!("C 1");return Ok(())}};
+  assert!(claim_controller_state_dir(root).is_err());
+  for name in ["controller.owner.lock","controller.lock"] {
+   let new=std::fs::OpenOptions::new().read(true).write(true).open(root.join(name))?;
+   assert!(new.try_lock().is_err());
+  }
+  println!("C 0");std::io::stdout().flush()?;
+  let lock_name=if case.ends_with("legacy") {"controller.lock"} else {"controller.owner.lock"};
+  let path=root.join(lock_name);let backup=root.join("retained-original");
+  if case.starts_with("replace-") {std::fs::rename(&path,&backup)?;std::fs::write(&path,b"replacement")?;std::fs::set_permissions(&path,std::fs::Permissions::from_mode(0o600))?;}
+  if case.starts_with("symlink-") {std::fs::rename(&path,&backup)?;std::os::unix::fs::symlink(&backup,&path)?;}
+  if case.starts_with("hardlink-") {std::fs::hard_link(&path,&backup)?;}
+  if case.starts_with("mode-") {std::fs::set_permissions(&path,std::fs::Permissions::from_mode(0o644))?;}
+  if case.starts_with("missing-") {std::fs::rename(&path,&backup)?;}
+  if case=="root-replace" {std::fs::rename(root,root.with_file_name("old-root"))?;std::fs::create_dir(root)?;std::fs::set_permissions(root,std::fs::Permissions::from_mode(0o700))?;}
+  if case=="root-symlink" {let old=root.with_file_name("old-root");std::fs::rename(root,&old)?;std::os::unix::fs::symlink(&old,root)?;}
+  if case=="root-mode" {std::fs::set_permissions(root,std::fs::Permissions::from_mode(0o755))?;}
+  if case=="inherited-process" {
+   let child=unsafe{libc::fork()};assert!(child>=0);
+   if child==0 {let good=owner.verify_bound_root(root).is_ok();unsafe{libc::_exit(if good {1}else{0})};}
+   let mut status=0;assert_eq!(unsafe{libc::waitpid(child,&mut status,0)},child);assert_eq!(status,0);
+   println!("R 3 0");return Ok(())
+  }
+  let status=match owner.verify_bound_root(root).and_then(|_|validate_controller_state_root(&owner.root.metadata()?,unsafe{libc::geteuid()})){
+   Ok(())=>(0,0),
+   Err(e)=>{
+    if let Some(io)=e.downcast_ref::<std::io::Error>() {(2,io.raw_os_error().unwrap_or(0))}
+    else if e.to_string()=="controller ownership root binding changed" {(3,0)}
+    else if e.to_string()=="controller ownership lock binding changed" {(4,if lock_name=="controller.lock"{1}else{0})}
+    else if e.to_string()=="controller state directory must be owned by the current user with mode 0700" {(5,0)}
+    else{bail!("unrecognized original refusal: {e}")}
+   }
+  };
+  println!("R {} {}",status.0,status.1);Ok(())
+ }
+}
+fn main()->Result<()>{config::fixture()}
