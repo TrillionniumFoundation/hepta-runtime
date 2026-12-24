@@ -1,0 +1,163 @@
+name: HIA installed NativeRead frozen-pair qualification
+# Harness and immutable product revisions are recorded separately.
+on:
+  push:
+    branches: ['qualification/hia-native-read-installed-word-inline-a79e-r1']
+permissions:
+  contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.sha }}-${{ github.run_attempt }}
+  cancel-in-progress: false
+env:
+  RUNTIME_SOURCE_SHA: '3fd632b7da24959d0fffeff05c463baacfa9ffb5'
+  CORE_SOURCE_SHA: 'c55348220e0195db2ba6c14cf171e3a92dbe392d'
+  PYTHONDONTWRITEBYTECODE: '1'
+  CARGO_BUILD_JOBS: '1'
+  CARGO_INCREMENTAL: '0'
+defaults:
+  run:
+    shell: bash
+jobs:
+  installed-native-read:
+    name: Original producers and installed Rust NativeRead on one frozen pair
+    runs-on: ubuntu-24.04
+    # Source capture, original build1800/3, original phase owners and cleanup.
+    # This outer limit changes none of the individual qualification budgets.
+    timeout-minutes: 110
+    steps:
+      - name: Checkout independent qualification harness
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: qualification-harness
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Checkout frozen Runtime product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ env.RUNTIME_SOURCE_SHA }}
+          path: runtime-source
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Checkout paired frozen Core product
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.CORE_SOURCE_SHA }}
+          path: core-source
+          persist-credentials: false
+          fetch-depth: 1
+      - name: Install qualification Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+      - name: Install original native prerequisites
+        run: |
+          set -euo pipefail
+          umask 077
+          mkdir "$RUNNER_TEMP/hia-native-read-ci-setup"
+          . /etc/os-release
+          test "$ID" = ubuntu
+          test "$VERSION_ID" = 24.04
+          test "$VERSION_CODENAME" = noble
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/hia-native-read-ci-setup/llvm.asc" https://apt.llvm.org/llvm-snapshot.gpg.key
+          fingerprint=$(gpg --show-keys --with-colons "$RUNNER_TEMP/hia-native-read-ci-setup/llvm.asc" | awk -F: '$1 == "fpr" { print $10; exit }')
+          test "$fingerprint" = 6084F3CF814B57C1CF12EFD515CF4D18AF4F7421
+          sudo -n install -m 0644 "$RUNNER_TEMP/hia-native-read-ci-setup/llvm.asc" /usr/share/keyrings/hia-llvm.asc
+          printf '%s\n' 'deb [arch=amd64 signed-by=/usr/share/keyrings/hia-llvm.asc] https://apt.llvm.org/noble/ llvm-toolchain-noble-20 main' | sudo -n tee /etc/apt/sources.list.d/hia-llvm20.list
+          sudo -n apt-get update
+          sudo -n apt-get install -y binutils gcc clang-20 libclang-rt-20-dev strace openssh-server
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python --version > "$RUNNER_TEMP/hia-native-read-ci-setup/python.txt"
+          /usr/bin/clang-20 --version > "$RUNNER_TEMP/hia-native-read-ci-setup/clang.txt"
+          uname -a > "$RUNNER_TEMP/hia-native-read-ci-setup/uname.txt"
+          printf 'HIA_CI_PYTHON=%s\n' "$(command -v python)" >> "$GITHUB_ENV"
+          printf 'CLANG=/usr/bin/clang-20\nHEPTA_CLANG=/usr/bin/clang-20\n' >> "$GITHUB_ENV"
+      - name: Install pinned Rust toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          rustup which --toolchain 1.95.0 cargo > "$RUNNER_TEMP/hia-native-read-ci-setup/cargo-path.txt"
+          rustup which --toolchain 1.95.0 rustc > "$RUNNER_TEMP/hia-native-read-ci-setup/rustc-path.txt"
+      - name: Check independent build harness controls
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/test_build_runtime.py" \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/build_runtime.py" \
+            "$GITHUB_WORKSPACE/core-source/tools/hia_selfhost_process_owner.py" -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-native-read-ci-setup/build-controls.log"
+      - name: Check installed consumer preparation controls
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/test_prepare_installed_consumer.py" -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-native-read-ci-setup/consumer-preparation-controls.log"
+      - name: Check original evidence export controls
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/test_export_ci_evidence.py" -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-native-read-ci-setup/evidence-export-controls.log"
+      - name: Build original release command under its 1800/3 owner
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/build_runtime.py" \
+            --runtime "$GITHUB_WORKSPACE/runtime-source" \
+            --core "$GITHUB_WORKSPACE/core-source" \
+            --cargo "$(cat "$RUNNER_TEMP/hia-native-read-ci-setup/cargo-path.txt")" \
+            --rustc "$(cat "$RUNNER_TEMP/hia-native-read-ci-setup/rustc-path.txt")" \
+            --target-dir "$RUNNER_TEMP/hia-native-read-ci-target" \
+            --output "$RUNNER_TEMP/hia-native-read-ci-build"
+      - name: Materialize product, harness, and actual build inputs
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -S -B \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/prepare_ci_input.py" \
+            --runtime "$GITHUB_WORKSPACE/runtime-source" \
+            --core "$GITHUB_WORKSPACE/core-source" \
+            --harness "$GITHUB_WORKSPACE/qualification-harness" \
+            --build-receipt "$RUNNER_TEMP/hia-native-read-ci-build/BUILD_RECEIPT.json" \
+            --output "$RUNNER_TEMP/hia-native-read-ci-input"
+      - name: Run original producers and explicitly installed NativeRead fixture
+        run: |
+          set -euo pipefail
+          expected_input=$(cat "$RUNNER_TEMP/hia-native-read-ci-input/CI_INPUT.sha256")
+          [[ "$expected_input" =~ ^[0-9a-f]{64}$ ]]
+          sudo -n --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,GITHUB_REPOSITORY,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT \
+            /usr/bin/python3 -I -S -B \
+            "$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/run_installed_native_read_ci.py" \
+            --ephemeral-ci-fixture \
+            --tighten-hosted-runner-sudoers-mode \
+            --input "$RUNNER_TEMP/hia-native-read-ci-input/CI_INPUT.json" \
+            --expected-input-sha256 "$expected_input" \
+            --token "${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Copy root-owned original evidence for the artifact uploader
+        if: always()
+        run: |
+          set -euo pipefail
+          exporter="$GITHUB_WORKSPACE/qualification-harness/qualification/native_read_installed_ci/export_ci_evidence.py"
+          source="$RUNNER_TEMP/hia-native-read-ci-input/evidence"
+          if [ -f "$exporter" ] && [ -d "$source" ]; then
+            sudo -n --preserve-env=GITHUB_ACTIONS,RUNNER_ENVIRONMENT,GITHUB_REPOSITORY,GITHUB_RUN_ID,GITHUB_RUN_ATTEMPT,GITHUB_SHA,RUNNER_TEMP \
+              /usr/bin/python3 -I -S -B "$exporter" \
+              --source "$source" \
+              --output "$RUNNER_TEMP/hia-native-read-ci-upload" \
+              --token "${{ github.run_id }}-${{ github.run_attempt }}"
+          fi
+      - name: Retain original build and sanitized fixture evidence
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installed-native-read-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/hia-native-read-ci-setup
+            ${{ runner.temp }}/hia-native-read-ci-build
+            ${{ runner.temp }}/hia-native-read-ci-input/*.json
+            ${{ runner.temp }}/hia-native-read-ci-input/*.sha256
+            ${{ runner.temp }}/hia-native-read-ci-input/python.stdout
+            ${{ runner.temp }}/hia-native-read-ci-input/python.stderr
+            ${{ runner.temp }}/hia-native-read-ci-upload
+          if-no-files-found: warn
+          retention-days: 14
