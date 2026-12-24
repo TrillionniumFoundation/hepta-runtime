@@ -1,0 +1,204 @@
+{
+  "actual_describe": {
+    "registered_or_installed": false,
+    "tools": [
+      {
+        "description": "Inspect explicit finite native source experiments and exact evidence. No installed capabilities, hardware inference, execution or ordinary default.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "purpose": {
+              "enum": [
+                "pure_dag",
+                "literal_dag",
+                "canonical_source",
+                "raw_simd",
+                "raw_fma",
+                "raw_mixed_tuple"
+              ]
+            },
+            "scope": {
+              "enum": [
+                "source_local_observed",
+                "source_emulated_observed"
+              ]
+            },
+            "target": {
+              "enum": [
+                "x86_64-unknown-linux-gnu",
+                "aarch64-unknown-linux-gnu"
+              ]
+            }
+          },
+          "required": [
+            "purpose",
+            "target",
+            "scope"
+          ],
+          "type": "object"
+        },
+        "name": "hia_source_machine_profiles"
+      }
+    ]
+  },
+  "actual_negatives": [
+    {
+      "case": "unknown",
+      "result": {
+        "reason": "unknown_description",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "extra",
+      "result": {
+        "reason": "shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "physical",
+      "result": {
+        "reason": "not_observed_source_scope",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "missing",
+      "result": {
+        "reason": "shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "type",
+      "result": {
+        "reason": "shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "host_path",
+      "result": {
+        "reason": "shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "wrong_os",
+      "result": {
+        "reason": "not_observed_source_scope",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "case": "duplicate_key",
+      "result": "REFUSED"
+    },
+    {
+      "case": "changed_manifest",
+      "result": "REFUSED"
+    }
+  ],
+  "actual_request": {
+    "arguments": {
+      "purpose": "raw_simd",
+      "scope": "source_emulated_observed",
+      "target": "aarch64-unknown-linux-gnu"
+    },
+    "name": "hia_source_machine_profiles"
+  },
+  "actual_result": {
+    "result": {
+      "default_selection": null,
+      "no_execution_or_admission_authority": true,
+      "production": false,
+      "profiles": [
+        {
+          "evidence": [
+            {
+              "bytes": 9433,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/arm64_neon4u16.hepta",
+              "sha256": "b3004988ec5d709fa6876d557607f8dce679f30d45bdca2d0cf7b1732830e1c6"
+            },
+            {
+              "bytes": 13143,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/evidence/actual-generation.json",
+              "sha256": "059b4b283a50565537d7a91a80bfc33e85eb22ed9593118bfc2f68dd2a7fd0d3"
+            },
+            {
+              "bytes": 4557,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/evidence/actual-execution.json",
+              "sha256": "68184510ef0c4a69fc1397c68f21c2154b8f4e0d3aa2acdbb1f6bfd63d96f29e"
+            },
+            {
+              "bytes": 889,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/evidence/independent-readback.json",
+              "sha256": "ea329ce4c29fda14ed8551099ed608afa9574edae5488d4855f30618941d4b7c"
+            }
+          ],
+          "execution_scope": "source_emulated_observed",
+          "explicit_scope": {
+            "ordinary_source": "raw u64 two input four packed u16 lanes wrapping MUL, no ordinary vector type",
+            "private_FP_env_preserved": true,
+            "target_observed": "A64 emulated"
+          },
+          "installed_qualified": false,
+          "ordinary_default": false,
+          "profile": "neon_mul4u16",
+          "purpose": "raw_simd",
+          "source": {
+            "bytes": 1467,
+            "path": "experiments/hia_arm64_authored_neon4u16_20261224/hia_neon_mul4u16.hepta",
+            "sha256": "975e51082b26c5f67adf7df2d51fa0dcc534991d2b948192e013329cc6ae6fb9"
+          },
+          "target": "aarch64-unknown-linux-gnu"
+        },
+        {
+          "evidence": [
+            {
+              "bytes": 9433,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/arm64_neon4u16.hepta",
+              "sha256": "b3004988ec5d709fa6876d557607f8dce679f30d45bdca2d0cf7b1732830e1c6"
+            },
+            {
+              "bytes": 13143,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/evidence/actual-generation.json",
+              "sha256": "059b4b283a50565537d7a91a80bfc33e85eb22ed9593118bfc2f68dd2a7fd0d3"
+            },
+            {
+              "bytes": 4557,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/evidence/actual-execution.json",
+              "sha256": "68184510ef0c4a69fc1397c68f21c2154b8f4e0d3aa2acdbb1f6bfd63d96f29e"
+            },
+            {
+              "bytes": 889,
+              "path": "experiments/hia_arm64_authored_neon4u16_20261224/evidence/independent-readback.json",
+              "sha256": "ea329ce4c29fda14ed8551099ed608afa9574edae5488d4855f30618941d4b7c"
+            }
+          ],
+          "execution_scope": "source_emulated_observed",
+          "explicit_scope": {
+            "FPSR_QC_restored": true,
+            "ordinary_source": "raw u64 packed unsigned saturating lane add, no ordinary vector type",
+            "target_observed": "A64 emulated"
+          },
+          "installed_qualified": false,
+          "ordinary_default": false,
+          "profile": "neon_uqadd4u16",
+          "purpose": "raw_simd",
+          "source": {
+            "bytes": 2375,
+            "path": "experiments/hia_arm64_authored_neon4u16_20261224/hia_neon_uqadd4u16.hepta",
+            "sha256": "3ff15d1386d705a2e48dd5b6a6d807fbfd4830fef3486dc5f53a48dfe3be6e46"
+          },
+          "target": "aarch64-unknown-linux-gnu"
+        }
+      ]
+    },
+    "status": "SOURCE_CANDIDATES_ONLY"
+  },
+  "manifest_sha256": "9133efcd152408085267713cf85550fd84bc763f8fb850e77c4971b9efcda2f6",
+  "registered_mcp_tool": false,
+  "schema": "hepta.runtime.audit.finite-machine-source-tool-projection.v1"
+}
