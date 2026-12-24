@@ -30,7 +30,7 @@ jobs:
         shell: bash
     env:
       EXPECTED_RUNTIME: ${{ github.event.pull_request.head.sha || github.sha }}
-      EXPECTED_CORE: 8cae6ed78abe9363252892582f172be37dda6163
+      EXPECTED_CORE: 94929879cc198ea2be2e011944dfa471cdd30a37
       CI_FIXTURE_TOKEN: ${{ github.run_id }}-${{ github.run_attempt }}
       PYTHONDONTWRITEBYTECODE: '1'
     steps:
@@ -45,7 +45,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: 8cae6ed78abe9363252892582f172be37dda6163
+          ref: 94929879cc198ea2be2e011944dfa471cdd30a37
           path: Hepta
           persist-credentials: false
 
