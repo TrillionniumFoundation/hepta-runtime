@@ -1,0 +1,46 @@
+hia-asm.v1 hepta.hia.program.v8 cfg_contextual_profile_policy
+exports(choose_profile)
+fn score(weights:u64,profile:u64) -> (u64) effects(trap) entry(entry)
+block entry(weights:u64,profile:u64)
+  mask32:u64 = const() {"value":4294967295}
+  mask16:u64 = const() {"value":65535}
+  sh32:u64 = const() {"value":32}
+  sh16:u64 = const() {"value":16}
+  bytes:u64 = bit.and(profile,mask32)
+  time:u64 = int.shr.checked(profile,sh32)
+  tw:u64 = bit.and(weights,mask16)
+  shifted:u64 = int.shr.checked(weights,sh16)
+  sw:u64 = bit.and(shifted,mask16)
+  tcost:u64 = int.mul.wrap(time,tw)
+  scost:u64 = int.mul.wrap(bytes,sw)
+  total:u64 = int.add.wrap(tcost,scost)
+  ret(total)
+end
+fn choose_profile(cap:u64,weights:u64,p0:u64,p1:u64,p2:u64) -> (u64) effects(trap) entry(entry)
+block entry(cap:u64,weights:u64,p0:u64,p1:u64,p2:u64)
+  m:u64 = const() {"value":4294967295}
+  max:u64 = const() {"value":18446744073709551615}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  none:u64 = const() {"value":3}
+  b0:u64 = bit.and(p0,m)
+  b1:u64 = bit.and(p1,m)
+  b2:u64 = bit.and(p2,m)
+  s0:u64 = call(weights,p0) {"function":"score"}
+  s1:u64 = call(weights,p1) {"function":"score"}
+  s2:u64 = call(weights,p2) {"function":"score"}
+  fits0:bool = compare.le(b0,cap)
+  fits1:bool = compare.le(b1,cap)
+  fits2:bool = compare.le(b2,cap)
+  v0:u64 = select(fits0,s0,max)
+  i0:u64 = select(fits0,zero,none)
+  lt1:bool = compare.lt(s1,v0)
+  win1:bool = bool.and(fits1,lt1)
+  v1:u64 = select(win1,s1,v0)
+  i1:u64 = select(win1,one,i0)
+  lt2:bool = compare.lt(s2,v1)
+  win2:bool = bool.and(fits2,lt2)
+  out:u64 = select(win2,two,i1)
+  ret(out)
+end

@@ -1,0 +1,5 @@
+# Exact optimized AArch64 static HIA agent ranker example
+
+Additive companion to Runtime #726: exact same original five-u64 HIA contextual ranker source pinned in Runtime, and independently qualified Hepta #1958 explicit native static AArch64 plan. The 128-byte target text and 816-byte ELF have no relocation entries (the .rela.text section exists and is empty); compare previous actual stock Direct 1,584-byte text/2,536-byte ELF/six relocations. The source VM and seven compositional proof receipts are exact prior immutable Hepta artifacts, not reclassified as current target execution.
+
+Two complete independent offline package readback checks reproduce eight exact Hepta artifact bytes and original Runtime source byte identity, target ELF section properties and zero relocation entries. Initial local checker wrongly required absence of the relocation section rather than zero entries; corrected only that independent reporting assertion, not the object or original gate. No native AArch64 target execution, installation, linkage, ordinary typed target change, MCP service, or production qualification. This is an agent-readable static artifact and source plan.

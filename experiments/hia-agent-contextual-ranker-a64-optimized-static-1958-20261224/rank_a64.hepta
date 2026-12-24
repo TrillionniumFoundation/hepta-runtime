@@ -1,0 +1,248 @@
+hia-asm.v1 hepta.hia.program.v8 pure_a64_context_ranker_plan
+exports(rank_word)
+fn select_word(v0:u64,v1:u64,v2:u64,v3:u64,v4:u64) -> (u64) effects(trap) entry(b0)
+block b0(v0:u64,v1:u64,v2:u64,v3:u64,v4:u64)
+  v5:u64 = const() {"value":444596224}
+  v6:u64 = const() {"value":31}
+  v7:u64 = int.shl.checked(v0,v6)
+  v8:u64 = bit.or(v5,v7)
+  v9:u64 = const() {"value":16}
+  v10:u64 = int.shl.checked(v3,v9)
+  v11:u64 = bit.or(v8,v10)
+  v12:u64 = const() {"value":12}
+  v13:u64 = int.shl.checked(v4,v12)
+  v14:u64 = bit.or(v11,v13)
+  v15:u64 = const() {"value":5}
+  v16:u64 = int.shl.checked(v2,v15)
+  v17:u64 = bit.or(v14,v16)
+  v18:u64 = bit.or(v17,v1)
+  ret(v18)
+end
+fn cost_word(v0:u64,v1:u64) -> (u64) effects(trap) entry(b0)
+block b0(v0:u64,v1:u64)
+  v2:u64 = const() {"value":0}
+  v3:bool = compare.eq(v1,v2)
+  branch v3 b1(v0) b2(v0,v1)
+block b1(v4:u64)
+  v8:u64 = const() {"value":704644073}
+  v9:u64 = const() {"value":16}
+  v10:u64 = int.shl.checked(v4,v9)
+  v11:u64 = bit.or(v8,v10)
+  ret(v11)
+block b2(v6:u64,v7:u64)
+  v12:u64 = const() {"value":1}
+  v13:bool = compare.eq(v7,v12)
+  branch v13 b3(v6) b4(v7)
+block b3(v14:u64)
+  v18:u64 = const() {"value":3546348544}
+  v19:u64 = const() {"value":5}
+  v20:u64 = int.shl.checked(v14,v19)
+  v21:u64 = bit.or(v18,v20)
+  v22:u64 = const() {"value":10}
+  v23:u64 = bit.or(v21,v22)
+  ret(v23)
+block b4(v17:u64)
+  v24:u64 = const() {"value":2}
+  v25:bool = compare.eq(v17,v24)
+  branch v25 b5() b6(v17)
+block b5()
+  v30:u64 = const() {"value":2600828234}
+  ret(v30)
+block b6(v29:u64)
+  v31:u64 = const() {"value":3}
+  v32:bool = compare.eq(v29,v31)
+  v33:u64 = const() {"value":2600872234}
+  v34:u64 = const() {"value":3942646079}
+  v35:u64 = select(v32,v33,v34)
+  ret(v35)
+end
+fn rank_word(v0:u64,v1:u64) -> (u64) effects(trap) entry(b0)
+block b0(v0:u64,v1:u64)
+  v2:u64 = const() {"value":1}
+  v3:bool = compare.ne(v0,v2)
+  v4:u64 = const() {"value":32}
+  v5:bool = compare.gt(v1,v4)
+  v6:bool = bool.or(v3,v5)
+  branch v6 b1() b2(v1)
+block b1()
+  v11:u64 = const() {"value":18446744073709551615}
+  ret(v11)
+block b2(v10:u64)
+  v12:u64 = const() {"value":0}
+  v13:bool = compare.eq(v10,v12)
+  branch v13 b3() b4(v10)
+block b3()
+  v18:u64 = const() {"value":32}
+  ret(v18)
+block b4(v17:u64)
+  v19:u64 = const() {"value":1}
+  v20:bool = compare.eq(v17,v19)
+  branch v20 b5() b6(v17)
+block b5()
+  v25:u64 = const() {"value":3544202277}
+  ret(v25)
+block b6(v24:u64)
+  v26:u64 = const() {"value":2}
+  v27:bool = compare.eq(v24,v26)
+  branch v27 b7() b8(v24)
+block b7()
+  v32:u64 = const() {"value":3545267238}
+  ret(v32)
+block b8(v31:u64)
+  v33:u64 = const() {"value":3}
+  v34:bool = compare.eq(v31,v33)
+  branch v34 b9() b10(v31)
+block b9()
+  v39:u64 = const() {"value":2457862155}
+  ret(v39)
+block b10(v38:u64)
+  v40:u64 = const() {"value":4}
+  v41:bool = compare.eq(v38,v40)
+  branch v41 b11() b12(v38)
+block b11()
+  v46:u64 = const() {"value":1384120424}
+  ret(v46)
+block b12(v45:u64)
+  v47:u64 = const() {"value":9}
+  v48:bool = compare.le(v45,v47)
+  branch v48 b13(v45) b14(v45)
+block b13(v50:u64)
+  v53:u64 = const() {"value":2}
+  v54:u64 = const() {"value":5}
+  v55:u64 = int.sub.wrap(v50,v54)
+  v56:u64 = call(v53,v55) {"function":"cost_word"}
+  ret(v56)
+block b14(v52:u64)
+  v57:u64 = const() {"value":10}
+  v58:bool = compare.eq(v52,v57)
+  branch v58 b15() b16(v52)
+block b15()
+  v63:u64 = const() {"value":1}
+  v64:u64 = const() {"value":7}
+  v65:u64 = const() {"value":10}
+  v66:u64 = const() {"value":11}
+  v67:u64 = const() {"value":9}
+  v68:u64 = call(v63,v64,v65,v66,v67) {"function":"select_word"}
+  ret(v68)
+block b16(v62:u64)
+  v69:u64 = const() {"value":11}
+  v70:bool = compare.eq(v62,v69)
+  branch v70 b17() b18(v62)
+block b17()
+  v75:u64 = const() {"value":0}
+  v76:u64 = const() {"value":8}
+  v77:u64 = const() {"value":31}
+  v78:u64 = const() {"value":9}
+  v79:u64 = call(v75,v76,v77,v76,v78) {"function":"select_word"}
+  ret(v79)
+block b18(v74:u64)
+  v80:u64 = const() {"value":16}
+  v81:bool = compare.le(v74,v80)
+  branch v81 b19(v74) b20(v74)
+block b19(v83:u64)
+  v86:u64 = const() {"value":3}
+  v87:u64 = const() {"value":12}
+  v88:u64 = int.sub.wrap(v83,v87)
+  v89:u64 = call(v86,v88) {"function":"cost_word"}
+  ret(v89)
+block b20(v85:u64)
+  v90:u64 = const() {"value":17}
+  v91:bool = compare.eq(v85,v90)
+  branch v91 b21() b22(v85)
+block b21()
+  v96:u64 = const() {"value":1}
+  v97:u64 = const() {"value":10}
+  v98:u64 = const() {"value":11}
+  v99:u64 = const() {"value":9}
+  v100:u64 = call(v96,v97,v97,v98,v99) {"function":"select_word"}
+  ret(v100)
+block b22(v95:u64)
+  v101:u64 = const() {"value":18}
+  v102:bool = compare.eq(v95,v101)
+  branch v102 b23() b24(v95)
+block b23()
+  v107:u64 = const() {"value":3943104863}
+  ret(v107)
+block b24(v106:u64)
+  v108:u64 = const() {"value":19}
+  v109:bool = compare.eq(v106,v108)
+  branch v109 b25() b26(v106)
+block b25()
+  v114:u64 = const() {"value":1}
+  v115:u64 = const() {"value":7}
+  v116:u64 = const() {"value":10}
+  v117:u64 = const() {"value":3}
+  v118:u64 = call(v114,v115,v116,v115,v117) {"function":"select_word"}
+  ret(v118)
+block b26(v113:u64)
+  v119:u64 = const() {"value":20}
+  v120:bool = compare.eq(v113,v119)
+  branch v120 b27() b28(v113)
+block b27()
+  v125:u64 = const() {"value":1384120364}
+  ret(v125)
+block b28(v124:u64)
+  v126:u64 = const() {"value":21}
+  v127:bool = compare.eq(v124,v126)
+  branch v127 b29() b30(v124)
+block b29()
+  v132:u64 = const() {"value":0}
+  v133:u64 = const() {"value":8}
+  v134:u64 = const() {"value":12}
+  v135:u64 = const() {"value":3}
+  v136:u64 = call(v132,v133,v134,v133,v135) {"function":"select_word"}
+  ret(v136)
+block b30(v131:u64)
+  v137:u64 = const() {"value":26}
+  v138:bool = compare.le(v131,v137)
+  branch v138 b31(v131) b32(v131)
+block b31(v140:u64)
+  v143:u64 = const() {"value":4}
+  v144:u64 = const() {"value":22}
+  v145:u64 = int.sub.wrap(v140,v144)
+  v146:u64 = call(v143,v145) {"function":"cost_word"}
+  ret(v146)
+block b32(v142:u64)
+  v147:u64 = const() {"value":27}
+  v148:bool = compare.eq(v142,v147)
+  branch v148 b33() b34(v142)
+block b33()
+  v153:u64 = const() {"value":1}
+  v154:u64 = const() {"value":10}
+  v155:u64 = const() {"value":11}
+  v156:u64 = const() {"value":9}
+  v157:u64 = call(v153,v154,v154,v155,v156) {"function":"select_word"}
+  ret(v157)
+block b34(v152:u64)
+  v158:u64 = const() {"value":28}
+  v159:bool = compare.eq(v152,v158)
+  branch v159 b35() b36(v152)
+block b35()
+  v164:u64 = const() {"value":3943104863}
+  ret(v164)
+block b36(v163:u64)
+  v165:u64 = const() {"value":29}
+  v166:bool = compare.eq(v163,v165)
+  branch v166 b37() b38(v163)
+block b37()
+  v171:u64 = const() {"value":1384120396}
+  ret(v171)
+block b38(v170:u64)
+  v172:u64 = const() {"value":30}
+  v173:bool = compare.eq(v170,v172)
+  branch v173 b39() b40(v170)
+block b39()
+  v178:u64 = const() {"value":0}
+  v179:u64 = const() {"value":8}
+  v180:u64 = const() {"value":12}
+  v181:u64 = const() {"value":3}
+  v182:u64 = call(v178,v179,v180,v179,v181) {"function":"select_word"}
+  ret(v182)
+block b40(v177:u64)
+  v183:u64 = const() {"value":31}
+  v184:bool = compare.eq(v177,v183)
+  v185:u64 = const() {"value":705168352}
+  v186:u64 = const() {"value":3596551104}
+  v187:u64 = select(v184,v185,v186)
+  ret(v187)
+end
