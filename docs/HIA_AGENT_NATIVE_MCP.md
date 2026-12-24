@@ -120,9 +120,9 @@ execution/terminal-consumer authority.
 ### Current source selection
 
 The selected Hepta source is
-[`804e19ddb20f96d9b4bcc5eac35ea0e561ba8701`](https://github.com/TrillionniumFoundation/Hepta/commit/804e19ddb20f96d9b4bcc5eac35ea0e561ba8701).
-Runtime embeds its exact 560,412-byte default catalog:
-`6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe`.
+[`8cae6ed78abe9363252892582f172be37dda6163`](https://github.com/TrillionniumFoundation/Hepta/commit/8cae6ed78abe9363252892582f172be37dda6163).
+Runtime embeds its exact 679,909-byte default catalog:
+`f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.
 
@@ -1341,3 +1341,29 @@ c245 and Core826 observations retain their complete original source domains.
 ## Explicit hosted scalar module object (administrator-only)
 
 The two new profiles use the separate `hosted_scalar_module_object_profile` configuration field and `--hosted-scalar-module-object-profile` Worker selector. The previous exact a052 catalog is retained only as a historical observation view. The direct hosted module selector excludes all legacy ARM scalar/native owners, helpers, release/terminal, workspace, selfhost and execution overrides. It supports Core-only verification and canonical multi-export object emission with mandatory independent supplied-object validation, not evaluation, adoption, rollback, slots, or target execution. The original ordinary MCP provider must verify the selected profile, target and exact receipt identity. A configuration or source test is not installed/native qualification.
+
+## Explicit hosted x86-64 leaf module plan (administrator-only)
+
+The exact current source pair adds one closed configuration selector
+`hosted_x64_scalar_leaf_module_plan_profile` with the literal
+`hepta.hia.program.x86_64-scalar-leaf-module-hosted.v1` and the exact Worker
+argument `--hosted-x64-scalar-leaf-module-plan-profile`. It is exclusive with
+all former providers, native helpers/transports, release, workspace, proof and
+execution overrides. It cannot be selected by a public tool argument.
+The current f8db catalog preserves all older request branches, existing
+ARM module and legacy result schemas, and retains the complete previous
+6b30 catalog as an observation-only contract for original historical owners.
+
+The ordinary Runtime MCP request scope admits Core-only verification (one
+claim, no base), a compile-only context without baseline, and a separate
+`hia_emit.codegen.kind=explicit_x64_scalar_leaf_module_plan` with object output,
+one exact Core receipt, the issued plan profile and plan artifact. The Worker
+owns the complete supplied-byte proof and all-public-export validation before
+publication. Runtime binds original producer/request/catalog identities and
+requires the exact selected marker, x86-64 ELF64 target, mandatory supplied-object
+validation and false execution/linker/adoption flags; unsupported scope is
+refused before a new Worker job. This route does not reinterpret old plans or
+enable evaluate/adopt/rollback/slot authority. The new independent MCP harness
+reuses the verified original disposable SSH client config and tests ordinary
+object delivery, incorrect second body refusal and durable replay. No source
+check or build alone confers a native/installed or production qualification.

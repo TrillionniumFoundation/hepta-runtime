@@ -195,10 +195,52 @@ class BuildContractProfileTests(unittest.TestCase):
         formats.remove("hia-asm.v2")
         self.assertEqual(canonical(current), canonical(prior))
 
+    def _without_x64_plan(self, actual):
+        actual=copy.deepcopy(actual)
+        if actual["name"] not in {"hia_emit", "hia_verify"}:
+            return actual
+        result=actual["outputSchema"]["properties"]["result"]
+        if "hosted_x64_scalar_leaf_module_plan_profile" not in result["properties"]:
+            return actual
+        prior=json.loads((ROOT/"src/mcp/hia_tool_catalog_retained_6b30_v1.json").read_bytes())
+        original=next(t for t in prior["tools"] if t["name"]==actual["name"])
+        branch,=result["allOf"]
+        self.assertEqual(branch["if"], {"required":["hosted_x64_scalar_leaf_module_plan_profile"]})
+        self.assertEqual(branch["else"], original["outputSchema"]["properties"]["result"])
+        actual["outputSchema"]["properties"]["result"]=branch["else"]
+        if actual["name"]=="hia_emit":
+            choices=actual["inputSchema"]["properties"]["codegen"]["oneOf"]
+            self.assertEqual(len(choices),4)
+            self.assertEqual(choices[-1]["properties"]["kind"],{"const":"explicit_x64_scalar_leaf_module_plan"})
+            choices.pop()
+        insertions={
+            "hia_emit": " Explicit x64 register leaf module provider uses a distinct Core-bound plan artifact and all-entry supplied-object SMT before publication; no execution authority.",
+            "hia_verify": " Explicit x64 register leaf module provider verifies Core only.",
+        }
+        insertion=insertions[actual["name"]]
+        self.assertEqual(actual["description"].count(insertion),1)
+        actual["description"]=actual["description"].replace(insertion,"",1)
+        self.assertEqual(actual["description"],original["description"])
+        return actual
+
+    def test_new_x64_plan_preserves_complete_6b30_and_old_wire_branches(self):
+        import hashlib
+        old_raw=(ROOT/"src/mcp/hia_tool_catalog_retained_6b30_v1.json").read_bytes()
+        self.assertEqual(len(old_raw),560412)
+        self.assertEqual(hashlib.sha256(old_raw).hexdigest(),"6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe")
+        current=json.loads((ROOT/"src/mcp/hia_tool_catalog.json").read_bytes())
+        original=json.loads(old_raw)
+        for a,b in zip(current["tools"],original["tools"],strict=True):
+            self.assertEqual(self._without_x64_plan(a),b)
+        self.assertEqual({k:v for k,v in current.items() if k!="tools"},{k:v for k,v in original.items() if k!="tools"})
+        with self.assertRaises(ValueError):
+            verify_native({"tools":registered_tools_from_catalog(original)})
+        self.assertEqual(verify_native({"tools":registered_tools()}),registered_tools())
+
     def _without_module_object(self, actual):
         # The original complete schema is the else branch; retain old proof
         # contracts exactly, not a merge or permissive union of profile scopes.
-        actual = copy.deepcopy(actual)
+        actual = self._without_x64_plan(actual)
         if actual["name"] in {"hia_emit", "hia_verify"}:
             prior = json.loads((ROOT / "src/mcp/hia_tool_catalog_retained_a052_v1.json").read_bytes())
             original = next(t for t in prior["tools"] if t["name"] == actual["name"])
@@ -249,7 +291,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(old_raw).hexdigest(),
             "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394")
         old = json.loads(old_raw)
-        new = json.loads((ROOT / "src/mcp/hia_tool_catalog.json").read_bytes())
+        new = json.loads((ROOT / "src/mcp/hia_tool_catalog_retained_6b30_v1.json").read_bytes())
         self.assertEqual(set(old), set(new))
         changed = []
         for newer, older in zip(new["tools"], old["tools"], strict=True):
@@ -618,7 +660,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # The current output admits the explicit v4 ARM64 owner profile.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe",
+            "default": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
@@ -771,6 +813,7 @@ class WorkerProfileSourceTests(unittest.TestCase):
         },
         "hia_arm64_scalar.py": {"PROFILE": "hepta.hia.program.macos-arm64-scalar-object-hosted.v1"},
         "hia_android_arm64_scalar.py": {"PROFILE": "hepta.hia.program.android-arm64-scalar-object-hosted.v1"},
+        "hia_x64_scalar_leaf_module_plan.py": {"PROFILE": "hepta.hia.program.x86_64-scalar-leaf-module-hosted.v1"},
         "hia_arm64_scalar_module.py": {
             "MACOS_MODULE_PROFILE": "hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1",
             "ANDROID_MODULE_PROFILE": "hepta.hia.program.android-arm64-scalar-module-object-hosted.v1",

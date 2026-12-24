@@ -707,11 +707,17 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 			.iter()
 			.map(|choice| choice["properties"]["kind"]["const"].as_str().unwrap())
 			.collect();
-		assert_eq!(kinds, ["canonical", "agent_plan", "explicit_scalar_leaf"]);
+		assert_eq!(kinds, ["canonical", "agent_plan", "explicit_scalar_leaf", "explicit_x64_scalar_leaf_module_plan"]);
 		let leaf = &choices[2];
 		assert_eq!(leaf["required"], json!(["kind", "plan_profile", "plan"]));
 		assert_eq!(leaf["additionalProperties"], false);
 		assert!(leaf["properties"].get("verification_receipt").is_none());
+        let x64 = &choices[3];
+        assert_eq!(x64["required"], json!(["kind", "plan_profile", "plan"]));
+        assert_eq!(x64["additionalProperties"], false);
+        assert_eq!(x64["properties"]["plan_profile"], leaf["properties"]["plan_profile"]);
+        assert_eq!(x64["properties"]["plan"], leaf["properties"]["plan"]);
+        assert!(x64["properties"].get("verification_receipt").is_none());
 	}
 }
 
@@ -746,7 +752,7 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 	let c703 = include_bytes!("hia_tool_catalog_c703_native_v1.json");
 	assert_eq!(
 		sha256(default),
-		"6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe"
+		"f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171"
 	);
 	assert_eq!(
 		sha256(c703),

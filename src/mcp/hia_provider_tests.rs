@@ -7378,3 +7378,135 @@ fn hosted_scalar_module_report_binds_real_wire_core_receipt_and_rejects_cross_pr
 		assert!(validate_report(&request,&serde_json::to_vec(&old).unwrap(),0).is_err());
 	}
 }
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hosted_x64_leaf_plan_operator_scope_and_original_worker_arguments() {
+    let original = config();
+    let old = original.hia_worker.as_ref().unwrap();
+    let mut new = original.clone();
+    let selected = HostedX64LeafModulePlanProfile::X64ScalarLeafModuleV1;
+    new.hia_worker.as_mut().unwrap().hosted_x64_scalar_leaf_module_plan_profile = Some(selected);
+    new.validate().unwrap();
+    let args = json!({"section":"manifest"});
+    let baseline = prepare_request(&original, "hia_describe", args.clone(), Path::new("/controller")).unwrap();
+    let request = prepare_request(&new, "hia_describe", args.clone(), Path::new("/controller")).unwrap();
+    assert_ne!(request.worker.profile_sha256, baseline.worker.profile_sha256);
+    assert!(serde_json::to_value(old).unwrap().get("hosted_x64_scalar_leaf_module_plan_profile").is_none());
+    let mut expected = serde_json::to_value(old).unwrap();
+    expected["hosted_x64_scalar_leaf_module_plan_profile"] = json!(selected.as_str());
+    assert_eq!(serde_json::to_value(&request.profile).unwrap(), expected);
+    assert_eq!(request.params.args.windows(2).filter(|pair|
+        pair[0] == "--hosted-x64-scalar-leaf-module-plan-profile" && pair[1] == selected.as_str()).count(), 1);
+    assert!(!request.params.args.iter().any(|arg| arg == "--hosted-scalar-module-object-profile" || arg == "--hosted-scalar-object-profile"));
+    request.validate_frozen("hia_describe", &args).unwrap();
+    for (key, value) in [
+        ("worker_release_manifest", json!("/srv/hepta/release")),
+        ("native_helpers_manifest", json!("/srv/hepta/helpers")),
+        ("selfhost_compiler_manifest", json!("/srv/hepta/compiler")),
+        ("scalar_call_execution_profile", json!("scalar-call-loaded-execution-v1")),
+        ("hosted_scalar_object_profile", json!("hepta.hia.program.macos-arm64-scalar-object-hosted.v1")),
+        ("hosted_scalar_module_object_profile", json!("hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1")),
+        ("hosted_scalar_object_proof_profile", json!("hepta.hia.arm64-scalar-supplied-object-semantics.v1")),
+        ("typed_scalar_workspace_graph_manifest", json!("/srv/hepta/graph")),
+        ("complete_pipeline_source_root", json!("/srv/hepta/source")),
+    ] {
+        let mut value_profile = serde_json::to_value(&request.profile).unwrap();
+        value_profile[key] = value;
+        let profile: HiaWorkerProfile = serde_json::from_value(value_profile).unwrap();
+        assert!(validate_hosted_x64_leaf_module_plan_selection(ContractView::current(), &profile).is_err(), "{key}");
+    }
+    for digest in [hia_contract::RETAINED_A052_SHA256, hia_contract::RETAINED_6B30_SHA256] {
+        let view = ContractView::for_retained_owner(digest).unwrap();
+        assert!(!view.permits_hosted_x64_leaf_module_plan());
+        assert!(validate_hosted_x64_leaf_module_plan_selection(view, &request.profile).is_err());
+    }
+    let mut bad = serde_json::to_value(old).unwrap();
+    bad["hosted_x64_scalar_leaf_module_plan_profile"] = json!("hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1");
+    assert!(serde_json::from_value::<HiaWorkerProfile>(bad).is_err());
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hosted_x64_leaf_plan_requests_and_results_fail_closed_without_old_owner_mixing() {
+    let mut profile = config().hia_worker.unwrap();
+    let absent = profile.clone();
+    let selected = HostedX64LeafModulePlanProfile::X64ScalarLeafModuleV1;
+    profile.hosted_x64_scalar_leaf_module_plan_profile = Some(selected);
+    for (tool, args) in [
+        ("hia_evaluate",json!({})), ("hia_adopt",json!({})), ("hia_rollback",json!({})),
+        ("hia_slot_status",json!({})), ("hia_context",json!({"baseline_program":{}})),
+        ("hia_inspect",json!({"view":"lowering"})),
+        ("hia_verify",json!({"subject":{"kind":"native_artifact"},"claims":["lowering_refinement"]})),
+        ("hia_verify",json!({"subject":{"kind":"core"},"claims":["core_admission"],"base_program":{}})),
+        ("hia_emit",json!({"output_kind":"object","codegen":{"kind":"agent_plan"},"verification_receipts":[{}]})),
+        ("hia_emit",json!({"output_kind":"object","codegen":{"kind":"explicit_scalar_leaf"},"verification_receipts":[{}]})),
+        ("hia_emit",json!({"output_kind":"object","codegen":{"kind":"canonical"},"verification_receipts":[{}]})),
+        ("hia_emit",json!({"output_kind":"shared","codegen":{"kind":HOSTED_X64_LEAF_PLAN_KIND},"verification_receipts":[{}]})),
+        ("hia_emit",json!({"output_kind":"object","codegen":{"kind":HOSTED_X64_LEAF_PLAN_KIND},"verification_receipts":[]})),
+        ("hia_emit",json!({"output_kind":"object","codegen":{"kind":HOSTED_X64_LEAF_PLAN_KIND},"verification_receipts":[{},{}]})),
+    ] {
+        assert!(validate_hosted_x64_leaf_module_plan_request_scope(tool, &args, &profile).is_err(), "{tool}: {args}");
+    }
+    let verify=json!({"subject":{"kind":"core"},"claims":["core_admission"],"base_program":null});
+    let emit=json!({"output_kind":"object","codegen":{"kind":HOSTED_X64_LEAF_PLAN_KIND},"verification_receipts":[{}]});
+    assert!(validate_hosted_x64_leaf_module_plan_request_scope("hia_verify",&verify,&profile).is_ok());
+    assert!(validate_hosted_x64_leaf_module_plan_request_scope("hia_emit",&emit,&profile).is_ok());
+    assert!(validate_hosted_x64_leaf_module_plan_request_scope("hia_emit",&emit,&absent).is_err());
+    let result=json!({"hosted_x64_scalar_leaf_module_plan_profile":selected.as_str(),"target_triple":"x86_64-unknown-linux-gnu","object_format":"ELF64"});
+    assert!(validate_hosted_x64_leaf_module_plan_result("hia_verify",&result,&profile).is_ok());
+    assert!(validate_hosted_x64_leaf_module_plan_result("hia_verify",&result,&absent).is_err());
+    assert!(validate_hosted_x64_leaf_module_plan_result("hia_read",&result,&profile).is_err());
+    let mut emitted=result.clone();
+    emitted["hosted_x64_scalar_leaf_module_validation_profile"]=json!(HOSTED_X64_LEAF_VALIDATION_PROFILE);
+    emitted["codegen_backend"]=json!("hia-direct");
+    for field in ["linker_used","native_execution_observed","adopted","llvm_codegen_used","external_assembler_used"] {
+        emitted[field]=json!(false);
+    }
+    assert!(validate_hosted_x64_leaf_module_plan_result("hia_emit",&emitted,&profile).is_ok());
+    assert!(validate_hosted_x64_leaf_module_plan_result("hia_verify",&emitted,&profile).is_err());
+    for (field,value) in [
+        ("hosted_x64_scalar_leaf_module_plan_profile",json!("wrong")),
+        ("target_triple",json!("arm64-apple-macos13")),("object_format",json!("MACHO64")),
+        ("hosted_x64_scalar_leaf_module_validation_profile",json!(HOSTED_SCALAR_MODULE_VALIDATION_PROFILE)),
+        ("hosted_scalar_module_object_profile",json!("hepta.hia.program.macos-arm64-scalar-module-object-hosted.v1")),
+        ("hosted_scalar_module_object_validation_profile",json!(HOSTED_SCALAR_MODULE_VALIDATION_PROFILE)),
+        ("hosted_scalar_object_profile",json!("hepta.hia.program.macos-arm64-scalar-object-hosted.v1")),
+        ("codegen_backend",json!("hia-selfhost")),("native_execution_observed",json!(true)),
+        ("linker_used",json!(true)),("adopted",json!(true)),("external_assembler_used",json!(true)),("llvm_codegen_used",json!(true)),
+    ] {
+        let mut wrong=emitted.clone(); wrong[field]=value;
+        assert!(validate_hosted_x64_leaf_module_plan_result("hia_emit",&wrong,&profile).is_err(),"{field}");
+    }
+    for field in ["hosted_x64_scalar_leaf_module_plan_profile","target_triple","object_format","hosted_x64_scalar_leaf_module_validation_profile",
+        "native_execution_observed"] {
+        let mut missing=emitted.clone(); missing.as_object_mut().unwrap().remove(field);
+        assert!(validate_hosted_x64_leaf_module_plan_result("hia_emit",&missing,&profile).is_err(),"{field}");
+    }
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn hosted_x64_leaf_plan_report_binds_original_core_and_rejects_foreign_replay() {
+    let (template, original)=scoped_verification_report();
+    let mut cfg=config();
+    let selected=HostedX64LeafModulePlanProfile::X64ScalarLeafModuleV1;
+    cfg.hia_worker.as_mut().unwrap().hosted_x64_scalar_leaf_module_plan_profile=Some(selected);
+    let request=prepare_request(&cfg,"hia_verify",template.worker.arguments.clone(),Path::new("/controller")).unwrap();
+    let mut report=rejected_report(&request);
+    report["response"]=original["response"].clone();
+    let result=&mut report["response"]["result"];
+    result["hosted_x64_scalar_leaf_module_plan_profile"]=json!(selected.as_str());
+    result["target_triple"]=json!("x86_64-unknown-linux-gnu");
+    result["object_format"]=json!("ELF64");
+    hia_contract::validate_output("hia_verify",&report["response"]).unwrap();
+    validate_report(&request,&serde_json::to_vec(&report).unwrap(),0).unwrap();
+    for field in ["hosted_x64_scalar_leaf_module_plan_profile","object_format","target_triple"] {
+        let mut missing=report.clone();
+        missing["response"]["result"].as_object_mut().unwrap().remove(field);
+        assert!(validate_report(&request,&serde_json::to_vec(&missing).unwrap(),0).is_err(),"{field}");
+    }
+    let mut wrong=report.clone();wrong["profile_sha256"]=json!(template.worker.profile_sha256);
+    assert!(validate_report(&request,&serde_json::to_vec(&wrong).unwrap(),0).is_err());
+    assert!(validate_report(&template,&serde_json::to_vec(&report).unwrap(),0).is_err());
+}

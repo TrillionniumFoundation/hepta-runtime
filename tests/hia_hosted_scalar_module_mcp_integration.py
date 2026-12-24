@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import stat
 import sys
 import traceback
 
@@ -34,6 +35,43 @@ def require(condition, message):
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
+
+
+def private_config_path(ssh):
+    """Only the original owned rootless fixture's ordinary client config."""
+    path = Path(ssh.ssh_config_file)
+    directory = Path(ssh.directory)
+    require(path.is_absolute() and path.resolve(strict=True) == path
+            and directory.resolve(strict=True) == directory
+            and path.parent == directory, "private SSH config path differs from original fixture")
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+            and info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o600,
+            "private SSH config is not the original owned regular 0600 input")
+    return str(path)
+
+
+def verify_private_config(config, ssh, environment_profile):
+    selected = config["hosts"]["loopback"]
+    if environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        require(selected.get("ssh_config_file") == private_config_path(ssh),
+                "private-local Runtime requires the exact owned SSH config; default config is refused")
+        ssh.check_selection()
+    else:
+        require("ssh_config_file" not in selected, "private SSH config requires the explicit private-local profile")
+
+
+def bind_private_config(config, ssh, environment_profile):
+    selected = config["hosts"]["loopback"]
+    if environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        expected = private_config_path(ssh)
+        require("ssh_config_file" not in selected or selected["ssh_config_file"] == expected,
+                "conflicting private SSH config selection")
+        selected["ssh_config_file"] = expected
+    verify_private_config(config, ssh, environment_profile)
 
 
 def run_scene(transport, session, row, source, journal, support, output):
@@ -101,7 +139,9 @@ def run_scene(transport, session, row, source, journal, support, output):
             "object_sha256":object_sha,"proof":proof,"all_public_exports":sorted(report["entries"])}
 
 
-def main():
+def main(*, producer_rows=PROFILES, worker_selector="--hosted-scalar-module-object-profile",
+         profile_field=FIELD, effective_field="hosted_scalar_module_object", scene_runner=run_scene,
+         lane_prefix="hosted-module"):
     parser=argparse.ArgumentParser(description=__doc__)
     for name in ("runtime","runtime-source","hepta","output"):
         parser.add_argument("--"+name,type=Path,required=True)
@@ -163,11 +203,11 @@ def main():
         if args.environment_profile==support.PRIVATE_LOCAL_ENVIRONMENT:
             ssh.check_selection()
         with (output/"calls.jsonl").open("xb") as journal:
-            for index,row in enumerate(PROFILES):
+            for index,row in enumerate(producer_rows):
                 profile=row[0]
                 lane=output/f"target-{index}";lane.mkdir(mode=0o700)
                 manifest=subprocess.run([sys.executable,"-B","-E","-s","-X","pycache_prefix="+str(private/"import-cache"),
-                    "-m","hepta.hia_agent_worker","--hosted-scalar-module-object-profile",profile,
+                    "-m","hepta.hia_agent_worker",worker_selector,profile,
                     "--installation-manifest"],cwd=hepta,env=environment,capture_output=True,timeout=30,check=True)
                 require(not manifest.stderr,"Worker manifest had stderr")
                 pins=json.loads(manifest.stdout)
@@ -183,17 +223,21 @@ def main():
                         "allowed_write_path_prefixes":[str(private),str(output)]}},
                     "hia_worker":{"host":"loopback","python_executable":sys.executable,
                         "working_directory":str(hepta),"state_root":str(state/"worker-state"),
-                        "artifact_roots":[str(inputs)],**pins,FIELD:profile,
+                        "artifact_roots":[str(inputs)],**pins,profile_field:profile,
                         "timeout_seconds":120,"memory_max_bytes":1073741824}}
+                bind_private_config(config, ssh, args.environment_profile)
                 config_path=lane/"runtime-config.json";support.write_json(config_path,config)
                 def open_transport():
+                    retained=json.loads(config_path.read_bytes())
+                    require(retained==config, "Runtime config changed after the original binding")
+                    verify_private_config(retained, ssh, args.environment_profile)
                     return MCPStdio([str(runtime),"mcp","--path",str(output),"--runtime-config",str(config_path)],
                                     cwd=runtime_source,env=ssh.env,timeout=180)
                 transport=open_transport()
                 verify_native(transport.list_tools())
                 effective=support.generic_call(transport,"effective_config",{},journal)
                 selection=effective["hia_worker"]["selected_profiles"]
-                require(selection.get("hosted_scalar_module_object")==profile
+                require(selection.get(effective_field)==profile
                         and selection.get("hosted_scalar_object") is None
                         and selection.get("worker_release") is False,
                         "ordinary Runtime configuration did not select exact object-only profile")
@@ -208,8 +252,8 @@ def main():
                         return result
                     return ToolClient(observed_call,catalog_path=catalog_path,
                                       journal=lambda event:support.record(journal,event))
-                session=Session(client_for(transport),prefix=f"hosted-module-{index}")
-                scene=run_scene(transport,session,row,source,journal,support,lane)
+                session=Session(client_for(transport),prefix=f"{lane_prefix}-{index}")
+                scene=scene_runner(transport,session,row,source,journal,support,lane)
                 transport.close();transport=open_transport()
                 require(client_for(transport).call("hia_emit",scene["arguments"])==scene["reply"],
                         "restart changed original completed object result")

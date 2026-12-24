@@ -1,0 +1,91 @@
+name: HIA hosted x64 explicit leaf module plan MCP
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/hia-hosted-x64-leaf-module-plan-mcp.yml'
+      - 'src/mcp/hia_provider*'
+      - 'src/mcp/hia_contract*'
+      - 'src/mcp/hia_tool_catalog*'
+      - 'config/hia-source-pair.json'
+      - 'tests/hia_hosted_scalar_module_mcp_integration.py'
+      - 'tests/hia_hosted_x64_leaf_module_plan_mcp_integration.py'
+      - 'config/hia-worker-x64-leaf-module-plan.example.json'
+      - 'tests/test_hia_hosted_scalar_module_mcp_integration.py'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  HEPTA_SOURCE_SHA: '8cae6ed78abe9363252892582f172be37dda6163'
+  CARGO_PROFILE_DEV_DEBUG: '0'
+  CARGO_INCREMENTAL: '0'
+
+jobs:
+  hosted-x64-leaf-module-plan-mcp:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    steps:
+      - name: Checkout exact Runtime candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: Checkout exact Hepta candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: TrillionniumFoundation/Hepta
+          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          path: hia-source
+          persist-credentials: false
+
+      - name: Verify exact source pair
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$RUNTIME_SOURCE_SHA"
+          test "$(git -C hia-source rev-parse HEAD)" = "$HEPTA_SOURCE_SHA"
+          test "$(python3 -c 'import json;print(json.load(open("config/hia-source-pair.json"))["hepta_source_sha"])')" = "$HEPTA_SOURCE_SHA"
+          mkdir "$RUNNER_TEMP/hia-x64-leaf-module-stage"
+          git rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/hia-x64-leaf-module-stage/runtime-source.txt"
+          git -C hia-source rev-parse HEAD HEAD^{tree} > "$RUNNER_TEMP/hia-x64-leaf-module-stage/core-source.txt"
+
+      - name: Install pinned Python
+        uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: '3.14'
+
+      - name: Prepare original hosted proof and real OpenSSH
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y openssh-server
+          python -m pip install setuptools==78.1.1 wheel==0.46.3 z3-solver==4.15.4.0 jsonschema==4.26.0
+          python -I -B scripts/check_hia_source_pair.py --hepta-root "$PWD/hia-source" --observe-default-worker
+          python -I -B tests/test_hia_hosted_scalar_module_mcp_integration.py -v
+
+      - name: Build pinned Runtime and focused provider controls
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+          cargo +1.95.0 test --locked --all-features hosted_x64_leaf_plan -- --nocapture
+          cargo +1.95.0 build --locked --all-features --bin hepta-runtime
+          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-x64-leaf-module-stage/runtime-binary.sha256"
+
+      - name: Actual ordinary MCP object delivery and retained replay
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python -I -B tests/hia_hosted_x64_leaf_module_plan_mcp_integration.py             --runtime "$PWD/target/debug/hepta-runtime" --runtime-source "$PWD"             --hepta "$PWD/hia-source" --expected-runtime-source "$RUNTIME_SOURCE_SHA"             --expected-hepta-source "$HEPTA_SOURCE_SHA" --allow-disposable-sshd             --output "$RUNNER_TEMP/hia-x64-leaf-module-stage/evidence"
+
+      - name: Retain actual result or first failure evidence
+        if: ${{ always() }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-x64-leaf-module-mcp-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-x64-leaf-module-stage
+          if-no-files-found: error

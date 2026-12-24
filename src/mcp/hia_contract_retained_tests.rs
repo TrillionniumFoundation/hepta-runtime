@@ -20,6 +20,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		RETAINED_28673_SHA256.to_uppercase(),
 		RETAINED_82F8_SHA256.to_uppercase(),
 		RETAINED_E2F_SHA256.to_uppercase(),
+        RETAINED_6B30_SHA256.to_uppercase(),
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
@@ -34,6 +35,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		assert!(ContractView::for_retained_owner(RETAINED_28673_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_82F8_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_E2F_SHA256).is_err());
+        assert!(ContractView::for_retained_owner(RETAINED_6B30_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(
 			"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29"
 		)
@@ -1220,4 +1222,28 @@ fn hosted_scalar_module_retains_complete_a052_owner_as_observation_only() {
 	let mut changed=owner.clone();
 	changed.prepared.profile.hosted_scalar_module_object_profile=Some(crate::mcp::hia_provider::HostedScalarModuleObjectProfile::MacosArm64ScalarModuleV1);
 	assert!(changed.validate_retained().is_err());
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn x64_catalog_retains_complete_6b30_owner_as_observation_only() {
+    use crate::mcp::hia_provider::{prepare_request, retained_tests::fixture_with_catalog};
+    use crate::mcp::hia_worker_release::WorkerReleaseSubject;
+    use std::path::Path;
+    assert_eq!(RETAINED_6B30_BYTES.len(),560412);
+    assert_eq!(sha256(RETAINED_6B30_BYTES),RETAINED_6B30_SHA256);
+    let (config,owner)=fixture_with_catalog(Path::new("/synthetic/controller"),"original 6b30 bytes",RETAINED_6B30_SHA256);
+    let view=owner.observe_retained("hia_artifact",&owner.transport_arguments,&config).unwrap();
+    assert_eq!(view.sha256(),RETAINED_6B30_SHA256);
+    assert!(!view.is_current());
+    assert!(view.permits_hosted_scalar_module_profiles());
+    assert!(!view.permits_hosted_x64_leaf_module_plan());
+    assert!(view.permits_module_profiles());
+    assert!(owner.validate().is_err());
+    assert!(crate::mcp::runtime::hia_release_ledger::request(&owner).is_err());
+    assert!(prepare_request(&config,"hia_artifact",owner.transport_arguments.clone(),Path::new("/controller")).is_err());
+    assert!(WorkerReleaseSubject::parse(&owner.capture.subject_json,&owner.capture.subject_sha256).is_err());
+    let mut changed=owner.clone();
+    changed.prepared.profile.hosted_x64_scalar_leaf_module_plan_profile=Some(crate::mcp::hia_provider::HostedX64LeafModulePlanProfile::X64ScalarLeafModuleV1);
+    assert!(changed.validate_retained().is_err());
 }

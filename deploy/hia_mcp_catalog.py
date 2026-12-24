@@ -49,6 +49,8 @@ WORKER_PROFILE_SOURCES = {
     "hosted_scalar_object_profile": ("hia_emit", (
         ("hepta/hia_arm64_scalar.py", "PROFILE"),
         ("hepta/hia_android_arm64_scalar.py", "PROFILE"))),
+    "hosted_x64_scalar_leaf_module_plan_profile": ("hia_emit", (
+        ("hepta/hia_x64_scalar_leaf_module_plan.py", "PROFILE"),)),
     "hosted_scalar_module_object_profile": ("hia_emit", (
         ("hepta/hia_arm64_scalar_module.py", "MACOS_MODULE_PROFILE"),
         ("hepta/hia_arm64_scalar_module.py", "ANDROID_MODULE_PROFILE"))),

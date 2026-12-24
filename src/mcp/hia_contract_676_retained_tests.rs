@@ -40,7 +40,7 @@ fn retained_676_is_explicit_observation_and_never_a_caller_selector() {
 		assert_eq!(catalog_sha256(), current_sha);
 		assert_eq!(
 			current_sha,
-			"6b30c5ea00eae39bd586ed9a64665e0f9c0c8951175ebe5bbfde8ce40bd903fe"
+			"f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171"
 		);
 		assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 	}
