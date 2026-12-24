@@ -57,7 +57,7 @@ A separate V4-loopback-disconnected negative test returned a truthful
 unknown outcome for V4 process_start with no retry to V10, while V10
 process_status and its new host_health read-only tool still worked. Private
 receipts at:
-/home/qian-qi/hepta-runtime-legacy-effect-evidence-r10-20261015/
+/home/REDACTED_OPERATOR/hepta-runtime-legacy-effect-evidence-r10-20261015/
 
 ## Not yet a complete product release
 

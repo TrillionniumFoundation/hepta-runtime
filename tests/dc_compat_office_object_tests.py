@@ -11,7 +11,7 @@ import zipfile
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'deploy'))
 from dc_compat.filesystem import FileManager
 
-DOCUMENT_PYTHON = '/home/qian-qi/.local/lib/hepta-runtime/document-env-formats-20261006/bin/python'
+DOCUMENT_PYTHON = str(Path.home() / '.local/lib/hepta-runtime/document-env-formats-20261006/bin/python')
 S = '{http://schemas.openxmlformats.org/spreadsheetml/2006/main}'
 R = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
 

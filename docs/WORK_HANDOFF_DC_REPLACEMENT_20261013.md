@@ -12,7 +12,7 @@ The active functional worktree additionally contains the sealed [v6 effects cand
 
 ## Work continuation — 2026-10-13 native v6 candidate
 
-Active worktree: /home/qian-qi/hepta-runtime-dc-functional-20261013, local branch work/dc-functional-20261013, pushing every commit to feat/operator-parity-20261006 / Draft PR #3. Verify latest remote HEAD before continuing; retain the original operator worktree and its unrelated evidence.
+Active worktree: /home/REDACTED_OPERATOR/hepta-runtime-dc-functional-20261013, local branch work/dc-functional-20261013, pushing every commit to feat/operator-parity-20261006 / Draft PR #3. Verify latest remote HEAD before continuing; retain the original operator worktree and its unrelated evidence.
 
 Native v5 bounded batch reads, configured-host health and durable search remain implemented and separately sealed in docs/DC_FUNCTIONAL_V5_NATIVE_CANDIDATE.md. Its optimized release and prior staging receipt remain historical evidence, not the current installed baseline. V6 additionally implements effective_config and request_history, central native dispatch auditing, and honest durable process launch/cancel/reconciliation results when transport, completion-audit or local persistence fails.
 
@@ -26,7 +26,7 @@ Next work: truthful authenticated caller scope and secure reconnect/session/rest
 
 ## Current qualified baseline
 
-- Private repo: `TrillionniumFoundation/hepta-runtime`, worktree `/home/qian-qi/hepta-runtime-operator-20261006`, branch `feat/operator-parity-20261006`, Draft PR #3.
+- Private repo: `TrillionniumFoundation/hepta-runtime`, worktree `/home/REDACTED_OPERATOR/hepta-runtime-operator-20261006`, branch `feat/operator-parity-20261006`, Draft PR #3.
 - Installed source baseline: native Rust multi-host runtime, existing 50-tool pinned catalog at `deploy/contracts/hepta-runtime-full-operator-v4.json`. Private Full Operator ChatGPT app currently loads **50** tools: 19 declared read-only, 31 declared non-read-only. Review latest HEAD, remote branch and exact-head CI before changes: other legitimate work may have advanced this branch.
 - `docs/qualification/dc-parity-v4-model-origin-tool-ledger-v3-20261013.json` records **30 distinct non-read-only tool names with successful bounded invocation**: 29 with positive bounded action evidence and `process_checkpoint` with **read-only inspect** success only. `privileged_action` has no configured admin-pinned action; no arbitrary grant was invented. Tool-name count does not imply all parameters, safety categories or runtime states passed.
 - Existing model-origin six-host evidence covers bounded normal-user shells, PTYs, file creation/edit, document/PDF operations, kill/cancel of **disposable identity-pinned processes**, and limited sudo `id -u`. Native tests are separate from ChatGPT-origin results.

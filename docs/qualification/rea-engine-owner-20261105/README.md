@@ -20,7 +20,7 @@ This change binds Java engine scratch to the existing durable job owner. It does
 `focused-fixtures.json` records the intermediate all-feature Clippy run, 11 engine-related Rust tests, 39 jobctl tests, 22 native tests and seven operator supervisor fixtures. Synthetic tests are identified as such. The earlier debug-profile mismatch and explicit cancellation are preserved and excluded from successful validation.
 
 The independent parent-directory replacement counterexample is retained at:
-`/home/qian-qi/work/hepta-rea-engine-review-ca464-20261105/{baseline.stdout.json,fixed-r1.stdout.json}`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-engine-review-ca464-20261105/{baseline.stdout.json,fixed-r1.stdout.json}`.
 The original implementation incorrectly cleared the owned leaf and deleted an old-parent substitute. The fixed helper rejected verification and removal; both directories and the owned data remained.
 
 ## Real-engine qualification requirements
@@ -32,9 +32,9 @@ Use `tests/rea_java_external.py` for real JADX, and `tests/rea_ghidra_external.p
 A debug binary with all features is sufficient for correctness. Final qualification must rerun these harnesses against the same frozen binary used by the complete root matrix. An intermediate engine-branch candidate is not that combination.
 
 Installed paths:
-- Ghidra: `/home/qian-qi/work/hepta-rea-engines-20261103-r1/ghidra/ghidra_12.2_PUBLIC`.
-- JDK 25: `/home/qian-qi/work/hepta-rea-engines-20261103-r1/jdk25/jdk-25.0.5+8`.
-- JADX: `/home/qian-qi/work/hepta-rea-engines-20261103-r1/jadx`.
+- Ghidra: `/home/REDACTED_OPERATOR/work/hepta-rea-engines-20261103-r1/ghidra/ghidra_12.2_PUBLIC`.
+- JDK 25: `/home/REDACTED_OPERATOR/work/hepta-rea-engines-20261103-r1/jdk25/jdk-25.0.5+8`.
+- JADX: `/home/REDACTED_OPERATOR/work/hepta-rea-engines-20261103-r1/jadx`.
 - JDK 21: `/usr/lib/jvm/java-21-openjdk-amd64`.
 - Real Chrome: `/opt/google/chrome/chrome`; native capture harness `tests/rea_browser_external.py --native-capture`.
 

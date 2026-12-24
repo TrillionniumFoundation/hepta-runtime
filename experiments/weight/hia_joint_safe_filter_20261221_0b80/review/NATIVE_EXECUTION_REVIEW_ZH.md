@@ -22,7 +22,7 @@
 
 ## 源与入口
 
-运行目录固定为 ROG `/home/qian-qi/wsp0b80-hia-joint-safe-filter-v1`。四份新运行源分别承担：
+运行目录固定为 ROG `/home/REDACTED_OPERATOR/wsp0b80-hia-joint-safe-filter-v1`。四份新运行源分别承担：
 
 | 文件 | 责任 |
 |---|---|

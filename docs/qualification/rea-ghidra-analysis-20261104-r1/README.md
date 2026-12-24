@@ -4,7 +4,7 @@ All eight real-provider gates passed for the isolated development candidate. Thi
 
 ## Candidate identity
 
-- Worktree: `/home/qian-qi/hepta-runtime-rea-next-ghidra-20261104-r1`
+- Worktree: `/home/REDACTED_OPERATOR/hepta-runtime-rea-next-ghidra-20261104-r1`
 - Branch: `work/rea-next-ghidra-20261104-r1`
 - Source base: `310add6db47bcfbed3545432eb528a72f5eb6dcd`; candidate changes were intentionally uncommitted.
 - Runtime SHA-256: `26f6c1f92499f0c012548c13bfb0c9f8e96ccb7658b8db967a21778c74b228c8`

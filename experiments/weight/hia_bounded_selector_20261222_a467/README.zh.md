@@ -60,6 +60,6 @@ Compiler `329f2fa161091262ae6f24bff91256a66047e4f5`；worker `dbc6ba2d8e0723f5cc
 | 完整参数对象、CAS、持久成本、可信质量、最终发布 | Python 宿主 owner |
 | 编译准入、原代码 lease、隔离子进程 | 原 HIA 公共 API 与 runner |
 
-两个原运行的 998 个文件封存为 1,783,256 B ZIP，SHA256 `f1bfe8a491b9d779b4bdf3a620ec93a0c31fa306f23ad4feac7d5b043443edb3`，解压 9,350,315 B。完整账本、原始 Worker 请求/回执、SQLite、源码、逐样本输入/期望/实际输出均保留。原始 RESULT 为 36,990 B、SHA256 `ffbc654d09eb3c21a5f9eb8c71eae680269641affb7ee640d2c3a7ad41bc459a`。ROG 根为 `/home/qian-qi/wsp-hia-integration-20261222-a467/bounded-selector-v2/`。
+两个原运行的 998 个文件封存为 1,783,256 B ZIP，SHA256 `f1bfe8a491b9d779b4bdf3a620ec93a0c31fa306f23ad4feac7d5b043443edb3`，解压 9,350,315 B。完整账本、原始 Worker 请求/回执、SQLite、源码、逐样本输入/期望/实际输出均保留。原始 RESULT 为 36,990 B、SHA256 `ffbc654d09eb3c21a5f9eb8c71eae680269641affb7ee640d2c3a7ad41bc459a`。ROG 根为 `/home/REDACTED_OPERATOR/wsp-hia-integration-20261222-a467/bounded-selector-v2/`。
 
 这次执行使用明确的隔离 buffer ABI，并未升级仍为旧标量 catalog 的默认服务。当前配对 Runtime/worker 的实际入口及历史路由兼容资格继续单独进行；不能用本目录结果宣称默认生产已接入或全部 planner 已原生化。

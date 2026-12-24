@@ -15,7 +15,7 @@ import stat
 import subprocess
 import time
 
-ROOT = Path('/home/qian-qi/.local/state/hepta-runtime-optimization-20261017-0940')
+ROOT = (Path.home() / '.local/state/hepta-runtime-optimization-20261017-0940')
 RECEIPT = ROOT / 'native-cutover-v1-apply.json'
 CUTOVER = 'hepta-runtime-native-cutover-20261017-0940.service'
 TIMER = 'hepta-runtime-native-cutover-20261017-0940.timer'
