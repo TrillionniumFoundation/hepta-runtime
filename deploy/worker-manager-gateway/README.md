@@ -111,7 +111,7 @@ The existing operator configuration field remains the selection entry:
 ```
 
 The terminal manifest must retain all original policy source/image and compiler
-input/output/receipt pins. Only this profile additionally requires
+input/output/receipt pins. The installed-gateway profiles additionally require
 `manager_installation`, containing the returned absolute installation path and
 complete SHA256. Its capture is frozen in the original request and retained job
 owner. Other profiles reject that authority field. The explicit manager scopes
@@ -194,3 +194,63 @@ results preserve the account and state for evidence. The old default Ubuntu 24,
 default Ubuntu 22 and existing-manager jobs remain independent qualifications.
 Source tests alone, or an earlier commit's successful qualification, do not
 qualify this newly installed route.
+
+## Explicit NativeRead success selection
+
+The NativeRead business reader has a separate terminal selection:
+
+`same-boot-native-read-system-manager-installed-gateway-success-development-v1`
+
+Its frozen manager scope is
+`system-manager-installed-gateway-success-v1`. Select it only through the
+operator's existing `hia_worker_terminal` configuration together with the
+actual `hia_native_read` release subject, authority, installed artifacts and
+retained lease. Public process-start arguments do not accept this manager
+scope. The ordinary CLI and MCP use the same Runtime configuration and first
+admission; neither route installs a gateway or silently changes a prior owner.
+
+This terminal manifest uses
+`hepta.hia.worker-terminal-success-native-manifest.v1`, the original NativeRead
+success policy source/image, and all five original policy/compiler pins. It
+also pins the complete returned `INSTALLATION.json` as the sixth member.
+The installation itself retains
+`same-boot-system-manager-installed-gateway-development-v1`; that administrator
+authority does not become a different installation profile. The terminal
+selection and installation configuration must each match their own exact
+profile. Configured deployment summaries expose those requirements with all
+execution and business qualification flags false.
+
+Runtime derives this new seven-source closure from the complete original
+NativeRead success sources. A closed declaration pins full input and output
+bytes and unique identity substitutions in manager, policy and custody.
+Protocol, terminal transport, journal capture and directory custody are
+unchanged. The existing sudo success and Legacy installed closures keep their
+original bytes. Missing source bytes, unknown declarations, ambiguous
+substitutions, changed output or a failed full inverse refuse before launch.
+
+The first NativeRead owner freezes the complete terminal manifest and new
+manager scope. This installed route uses the original sealed Worker and omits
+the connected execution-protocol field. Status, read, cancel and terminal
+consumption keep that original owner selection; a later configuration cannot
+upgrade an earlier job. Existing installed binaries, policy, tools, source
+closure and physical identities are rechecked on each manager entry.
+Management mutations use only the installed zero-argument gateway grant;
+read-only observations remain unprivileged. Failed or unknown operations have
+no fallback or replacement launch.
+
+Success consumes only outcome 4 under the original success policy. The
+original keeper must retain the unit and parent descriptors, observe the
+required empty states, stop those original objects, verify their removal,
+replay the same complete policy result, and then release the original lease.
+A replay requires that same keeper and proof. The old failure-only profile
+still accepts only its original outcomes 1 through 3. The new route does not
+enable legacy retirement, change the Worker deadline or relax seals,
+NoNewPrivileges, PrivateUsers, cgroup ownership, AppArmor, or kernel policy.
+
+Source controls and the separate eight-case installed fixture do not prove
+this business route. Acceptance requires a new Rust binary from the selected
+Runtime commit, an installation recording that Runtime/Core pair, the actual
+qualified NativeRead subject/domain/ledger, real Rust MCP requests and recovery,
+and the matching installed-success terminal proof and cleanup. The earlier
+default Ubuntu 24 sealed rejection remains a separate retained result. No
+full-business qualification is asserted by adding this explicit selection.

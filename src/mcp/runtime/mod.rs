@@ -18,6 +18,7 @@ pub mod effective_config;
 pub mod execution;
 mod file_lock;
 pub mod health;
+pub(crate) mod hia_native_read_installed_success;
 pub(crate) mod hia_native_read_release;
 pub(crate) mod hia_native_read_sources;
 pub(crate) mod hia_native_read_success_contract;

@@ -105,8 +105,7 @@ impl HiaTerminalDeploymentSummary {
 			immutable_worker_release_required: true,
 			original_release_ledger_required: true,
 			same_boot_only: true,
-			installed_gateway_required: profile
-				== TerminalProfile::SameBootSystemManagerInstalledGatewayV1,
+			installed_gateway_required: profile.requires_installed_gateway(),
 			job_observation_pool_compatible: manager_scope.is_none(),
 			lsm_execution_permission_required: true,
 			target_prerequisites_observed: false,

@@ -6,6 +6,7 @@
 //! This operator-only development profile never changes an existing owner's
 //! selection. A missing original observer is a HOLD, not a new capture or launch.
 use super::config::{ExecutionMode, HostConfig, Platform, RuntimeConfig};
+use super::hia_native_read_installed_success as installed_success;
 use super::hia_native_read_success_contract as success;
 use super::hia_release_binding::{OriginalReleaseOwner, ReleaseVersion};
 use super::hia_release_ledger::PinnedFile;
@@ -45,6 +46,10 @@ pub enum Profile {
 		rename = "same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1"
 	)]
 	SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1,
+	#[serde(
+		rename = "same-boot-native-read-system-manager-installed-gateway-success-development-v1"
+	)]
+	SameBootNativeReadSystemManagerInstalledGatewaySuccessV1,
 }
 
 /// Frozen transport authority, never a caller-supplied privileged argument.
@@ -58,6 +63,8 @@ pub(crate) enum ManagerScope {
 	SystemManagerInstalledGatewayV1,
 	#[serde(rename = "system-manager-owned-parent-success-sudo-n-v1")]
 	SystemManagerOwnedParentSuccessSudoNV1,
+	#[serde(rename = "system-manager-installed-gateway-success-v1")]
+	SystemManagerInstalledGatewaySuccessV1,
 }
 
 impl ManagerScope {
@@ -67,6 +74,7 @@ impl ManagerScope {
 			Self::SystemManagerOwnedParentSudoNV1 => "system-manager-owned-parent-sudo-n-v1",
 			Self::SystemManagerInstalledGatewayV1 => "system-manager-installed-gateway-v1",
 			Self::SystemManagerOwnedParentSuccessSudoNV1 => success::MANAGER_SCOPE,
+			Self::SystemManagerInstalledGatewaySuccessV1 => installed_success::MANAGER_SCOPE,
 		}
 	}
 }
@@ -83,12 +91,29 @@ pub(crate) fn validate_manager_observation_transport(
 
 impl Profile {
 	pub(crate) fn is_native_read_success(self) -> bool {
-		self == Self::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1
+		matches!(
+			self,
+			Self::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1
+				| Self::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1
+		)
+	}
+
+	pub(crate) fn requires_installed_gateway(self) -> bool {
+		matches!(
+			self,
+			Self::SameBootSystemManagerInstalledGatewayV1
+				| Self::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1
+		)
 	}
 
 	pub(crate) fn validate_version(self, version: ReleaseVersion) -> Result<()> {
 		if self.is_native_read_success() && version != ReleaseVersion::NativeReadV2 {
 			bail!("native Read success custody cannot be selected by a legacy owner");
+		}
+		if self == Self::SameBootSystemManagerInstalledGatewayV1
+			&& version != ReleaseVersion::LegacyV1
+		{
+			bail!("legacy installed gateway custody cannot be selected by a native Read owner");
 		}
 		Ok(())
 	}
@@ -155,7 +180,8 @@ impl Profile {
 			| Self::SameBootSystemManagerOwnedParentV1
 			| Self::SameBootSystemManagerOwnedParentSudoNV1
 			| Self::SameBootSystemManagerInstalledGatewayV1
-			| Self::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1 => {
+			| Self::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1
+			| Self::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1 => {
 				CURRENT_COMPILER_IMAGE_SHA256
 			}
 		}
@@ -174,6 +200,9 @@ impl Profile {
 			}
 			Self::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1 => {
 				Some(ManagerScope::SystemManagerOwnedParentSuccessSudoNV1)
+			}
+			Self::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1 => {
+				Some(ManagerScope::SystemManagerInstalledGatewaySuccessV1)
 			}
 			Self::SameBootDevelopmentV1 | Self::SameBootDevelopmentV2 => None,
 		}
@@ -339,8 +368,7 @@ impl Capture {
 			|| value.policy_image.sha256 != value.profile.policy_image_sha256()
 			|| value.cold_qualified
 			|| value.whole_stack_closure
-			|| value.manager_installation.is_some()
-				!= (value.profile == Profile::SameBootSystemManagerInstalledGatewayV1)
+			|| value.manager_installation.is_some() != value.profile.requires_installed_gateway()
 		{
 			bail!("terminal manifest is outside the explicitly qualified development profile");
 		}
@@ -503,9 +531,14 @@ pub(crate) fn source_bundle() -> serde_json::Value {
 	})
 }
 
-pub(crate) fn source_bundle_for(terminal: &Capture) -> serde_json::Value {
+pub(crate) fn source_bundle_for(terminal: &Capture) -> Result<serde_json::Value> {
+	if terminal.selection.profile
+		== Profile::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1
+	{
+		return installed_success::source_bundle();
+	}
 	if terminal.selection.profile.is_native_read_success() {
-		return success::source_bundle();
+		return Ok(success::source_bundle());
 	}
 	let mut sources = source_bundle();
 	if terminal.selection.profile.manager_scope().is_some() {
@@ -516,7 +549,7 @@ pub(crate) fn source_bundle_for(terminal: &Capture) -> serde_json::Value {
 			include_str!("hia_worker_system_manager_custody.py")
 		));
 	}
-	sources
+	Ok(sources)
 }
 
 pub(crate) fn source_bundle_for_version(
@@ -525,9 +558,9 @@ pub(crate) fn source_bundle_for_version(
 ) -> Result<serde_json::Value> {
 	terminal.selection.profile.validate_version(version)?;
 	if terminal.selection.profile.is_native_read_success() {
-		return Ok(success::source_bundle());
+		return source_bundle_for(terminal);
 	}
-	let mut sources = source_bundle_for(terminal);
+	let mut sources = source_bundle_for(terminal)?;
 	if version == ReleaseVersion::NativeReadV2 {
 		sources["capture"] = serde_json::json!(super::hia_native_read_sources::ledger_transport()?);
 		sources["terminal"] =
@@ -559,17 +592,29 @@ pub(crate) fn manager_observation_code(source: &str, kind: &str) -> Result<Strin
 	))
 }
 
-pub(crate) fn manager_launch_code_for(source: &str, scope: ManagerScope) -> Result<String> {
-	if scope != ManagerScope::SystemManagerOwnedParentSuccessSudoNV1 {
-		return manager_launch_code(source);
+fn success_manager_source(scope: ManagerScope) -> Result<Option<String>> {
+	match scope {
+		ManagerScope::SystemManagerOwnedParentSuccessSudoNV1 => Ok(Some(
+			include_str!("hia_native_read_success_manager.py").to_owned(),
+		)),
+		ManagerScope::SystemManagerInstalledGatewaySuccessV1 => {
+			installed_success::manager_source().map(Some)
+		}
+		_ => Ok(None),
 	}
+}
+
+pub(crate) fn manager_launch_code_for(source: &str, scope: ManagerScope) -> Result<String> {
+	let Some(manager) = success_manager_source(scope)? else {
+		return manager_launch_code(source);
+	};
 	if sha256(source.as_bytes()) != success::START_SHA256 {
 		bail!("success manager requires the complete original native Read launcher");
 	}
 	manager_code_argument(format!(
 		"import types\n_hia_system_manager=types.ModuleType('_hia_system_manager')\nexec(compile({},'<compiled-runtime:success-system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\n_hia_system_manager.SOURCE_SHA256={}\nexec(compile(_hia_system_manager.launch_source({}),'<compiled-runtime:success-system-manager-start>','exec',dont_inherit=True,optimize=0),globals())\n",
-		serde_json::to_string(include_str!("hia_native_read_success_manager.py"))?,
-		serde_json::to_string(&sha256(include_bytes!("hia_native_read_success_manager.py")))?,
+		serde_json::to_string(&manager)?,
+		serde_json::to_string(&sha256(manager.as_bytes()))?,
 		serde_json::to_string(source)?
 	))
 }
@@ -579,18 +624,18 @@ pub(crate) fn manager_observation_code_for(
 	kind: &str,
 	scope: ManagerScope,
 ) -> Result<String> {
-	if scope != ManagerScope::SystemManagerOwnedParentSuccessSudoNV1 {
+	let Some(manager) = success_manager_source(scope)? else {
 		return manager_observation_code(source, kind);
-	}
+	};
 	if !matches!(kind, "status" | "read" | "cancel") {
 		bail!("unsupported original success-manager observation");
 	}
 	manager_code_argument(format!(
 		"if _original_query.get('manager_scope')!={} or _bound_request.get('manager_scope')!={}:\n    raise SystemExit('original native Read success-manager scope differs')\nimport types\n_hia_system_manager=types.ModuleType('_hia_system_manager')\nexec(compile({},'<compiled-runtime:success-system-manager>','exec',dont_inherit=True,optimize=0),_hia_system_manager.__dict__)\n_hia_system_manager.SOURCE_SHA256={}\n_hia_system_manager.validate_observation(_original_query,_bound_request)\nexec(compile(_hia_system_manager.observation_source({},{}),'<compiled-runtime:success-system-manager-observation>','exec',dont_inherit=True,optimize=0),globals())\n",
-		serde_json::to_string(success::MANAGER_SCOPE)?,
-		serde_json::to_string(success::MANAGER_SCOPE)?,
-		serde_json::to_string(include_str!("hia_native_read_success_manager.py"))?,
-		serde_json::to_string(&sha256(include_bytes!("hia_native_read_success_manager.py")))?,
+		serde_json::to_string(scope.as_str())?,
+		serde_json::to_string(scope.as_str())?,
+		serde_json::to_string(&manager)?,
+		serde_json::to_string(&sha256(manager.as_bytes()))?,
 		serde_json::to_string(source)?,
 		serde_json::to_string(kind)?
 	))

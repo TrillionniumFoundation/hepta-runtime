@@ -1309,3 +1309,58 @@ fn effective_config_native_read_retention_refuses_private_fields_and_claim_drift
 	conflicting["hia_worker"] = result(&hia_config())["hia_worker"].clone();
 	assert!(!safe_effective_config_summary(&conflicting, &conflicting));
 }
+
+#[test]
+fn installed_native_success_public_summary_and_retention_share_the_explicit_requirements() {
+	use super::super::request_results::safe_effective_config_summary;
+	let mut selection = native_read_summary_config(true);
+	selection.hia_worker_terminal.as_mut().unwrap().profile =
+		TerminalProfile::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1;
+	selection.validate().unwrap();
+	let encoded = render_effective_config(Ok(&selection)).unwrap();
+	let summary: Value = serde_json::from_str(&encoded).unwrap();
+	let terminal = &summary["hia_native_read"]["terminal_deployment"];
+	assert_eq!(
+		terminal["profile"],
+		"same-boot-native-read-system-manager-installed-gateway-success-development-v1"
+	);
+	assert_eq!(
+		terminal["manager_scope"],
+		"system-manager-installed-gateway-success-v1"
+	);
+	assert_eq!(terminal["installed_gateway_required"], true);
+	for key in [
+		"target_prerequisites_observed",
+		"sealed_execution_qualified",
+		"whole_business_worker_qualified",
+	] {
+		assert_eq!(terminal[key], false);
+	}
+	assert!(safe_effective_config_summary(&summary, &summary));
+	for hidden in [
+		"/synthetic-fixture",
+		"sha256",
+		"manifest",
+		"installation_id",
+		"selection",
+	] {
+		assert!(!encoded.contains(hidden), "{hidden}");
+	}
+	for (key, value) in [
+		(
+			"manager_scope",
+			json!("system-manager-installed-gateway-v1"),
+		),
+		("installed_gateway_required", json!(false)),
+		("sealed_execution_qualified", json!(true)),
+		("whole_business_worker_qualified", json!(true)),
+	] {
+		let mut changed = summary.clone();
+		changed["hia_native_read"]["terminal_deployment"][key] = value;
+		assert!(!safe_effective_config_summary(&changed, &summary), "{key}");
+		assert!(!safe_effective_config_summary(&changed, &changed), "{key}");
+	}
+	let old = result(&native_read_summary_config(true));
+	assert!(!safe_effective_config_summary(&summary, &old));
+	assert!(!safe_effective_config_summary(&old, &summary));
+}

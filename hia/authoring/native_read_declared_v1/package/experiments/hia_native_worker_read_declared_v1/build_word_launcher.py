@@ -15,6 +15,7 @@ from pathlib import Path
 import resource
 import struct
 import sys
+import threading
 import time
 import traceback
 ROOT = _package_context.current().core_root
@@ -46,6 +47,89 @@ def source_plan():
     require(len(data['functions']) == 11 and sum((len(f['blocks']) for f in data['functions'])) == 129, 'closed derived authority shape differs')
     return (plan, derived, relation, program.sha256)
 
+def _plan_input_facts(captured):
+    require(type(captured) is tuple and len(captured) == 3, 'closed launcher plan capture required')
+    manifest, raw, sources = captured
+    require(type(manifest) is dict and type(raw) is bytes and type(sources) is dict and
+            all(type(name) is str and type(body) is bytes for name, body in sources.items()),
+            'exact immutable launcher plan input bytes required')
+    return (canonical(manifest), raw, tuple(sorted(sources.items())))
+
+def _plan_facts(plan):
+    require(type(plan) is tuple and len(plan) == 4 and type(plan[0]) is tuple and
+            len(plan[0]) == 4 and type(plan[0][3]) is dict and type(plan[1]) is bytes and
+            type(plan[2]) is dict and type(plan[3]) is str, 'closed verified word plan required')
+    return (*_plan_input_facts(plan[0][:3]), canonical(plan[0][3]), plan[1],
+            canonical(plan[2]), plan[3])
+
+def _plan_functions():
+    from hepta import hia_agent_assembly as assembly
+    from hepta import hia_core_admission_native as core_admission
+    from hepta import hia_native_helpers as helpers
+    from hepta import hia_program as program
+    from hepta import hia_producer_scope_state as scopes
+    return (original, original.source_plan, original.capture_source_inputs,
+            author, author.derive, author.verify_relation, source_plan,
+            assembly, assembly.assemble_program, assembly._native_assembly_selection,
+            assembly.verify_program, assembly._admit_assembly_document,
+            assembly._parse_assembly_document, core_admission,
+            core_admission.selected_core_structure,
+            program, program.verify_program, helpers, helpers.native_helpers_identity,
+            helpers.native_helpers_scope_active, scopes, scopes.COMPILER_PRODUCER,
+            scopes.HOSTED_SCALAR_PRODUCER, scopes.MODULE_CORE_JSON_OWNER,
+            scopes.MODULE_CORE_JSON_INTAKE)
+
+def _unselected_plan_domain():
+    from hepta import hia_native_helpers as helpers
+    from hepta import hia_producer_scope_state as scopes
+    # Run the original helper ownership checks even on a reuse attempt.
+    helpers.native_helpers_identity()
+    return (not helpers.native_helpers_scope_active() and threading.active_count() == 1
+            and not any(name.startswith('HEPTA_') for name in os.environ)
+            and all(scope.get() is None for scope in (
+                scopes.COMPILER_PRODUCER, scopes.HOSTED_SCALAR_PRODUCER,
+                scopes.MODULE_CORE_JSON_OWNER, scopes.MODULE_CORE_JSON_INTAKE)))
+
+class _SourcePlanCache:
+    """One invocation's immutable facts; never a serialized Core authority."""
+    __slots__ = ('_plan', '_facts', '_owner', '_context', '_functions', '_unselected')
+
+    def __init__(self):
+        require(type(self) is _SourcePlanCache, 'exact local source plan cache required')
+        # The original public parser and full Core verifier always run first.
+        plan = source_plan()
+        object.__setattr__(self, '_plan', plan)
+        object.__setattr__(self, '_facts', _plan_facts(plan))
+        object.__setattr__(self, '_owner', (os.getpid(), threading.get_ident()))
+        object.__setattr__(self, '_context', _package_context.current())
+        object.__setattr__(self, '_functions', _plan_functions())
+        object.__setattr__(self, '_unselected', _unselected_plan_domain())
+
+    def __setattr__(self, name, value):
+        raise AttributeError('source plan admission facts are immutable')
+
+    @property
+    def plan(self):
+        return self._plan
+
+    def recheck(self, plan):
+        require((os.getpid(), threading.get_ident()) == self._owner and
+                _package_context.current() is self._context, 'source plan cache owner or context changed')
+        require(_plan_facts(plan) == self._facts, 'verified source plan was mutated')
+        if not (self._unselected and _unselected_plan_domain() and
+                _plan_functions() == self._functions):
+            # Preserve every original selected frontend/Core/helper refusal.
+            fresh = source_plan()
+            require(_plan_facts(fresh) == self._facts, 'revalidated source plan changed')
+            return fresh
+        captured = original.capture_source_inputs()
+        require(_plan_input_facts(captured) == self._facts[:3], 'captured source plan inputs changed')
+        derived = author.derive(captured[2][original.AUTHORITY])
+        relation = author.verify_relation(captured[2][original.AUTHORITY], derived)
+        require(derived == self._facts[4] and canonical(relation) == self._facts[5],
+                'captured source plan derivation changed')
+        return plan
+
 def preload():
     original.entry_modules()
     from hepta.hia_json_preflight_native import NativeHiaJsonImage
@@ -55,15 +139,18 @@ def preload():
 
 def snapshot():
     baseline, baseline_raw = current.load_manifest()
-    before, frozen, plan = (current.capture_core(ROOT, baseline), extensions(), source_plan())
+    before, frozen = (current.capture_core(ROOT, baseline), extensions())
+    cache = _SourcePlanCache()
+    plan = cache.plan
     preload()
     loaded = original.carrier.imported_sources(baseline, frozen)
-    require(current.capture_core(ROOT, baseline) == before and extensions() == frozen and (current.load_manifest()[1] == baseline_raw) and (source_plan() == plan), 'word-I/O source admission changed')
-    return (baseline, baseline_raw, before, frozen, plan, loaded)
+    require(current.capture_core(ROOT, baseline) == before and extensions() == frozen and (current.load_manifest()[1] == baseline_raw) and (cache.recheck(plan) == plan), 'word-I/O source admission changed')
+    return (baseline, baseline_raw, before, frozen, plan, loaded, cache)
 
 def recheck(state):
-    baseline, baseline_raw, before, frozen, plan, loaded = state
-    require(current.capture_core(ROOT, baseline) == before and extensions() == frozen and (current.load_manifest()[1] == baseline_raw) and (source_plan() == plan) and (original.carrier.imported_sources(baseline, frozen) == loaded), 'complete word-I/O source or imported entry changed')
+    baseline, baseline_raw, before, frozen, plan, loaded, cache = state
+    require(type(cache) is _SourcePlanCache, 'exact local source plan cache required')
+    require(current.capture_core(ROOT, baseline) == before and extensions() == frozen and (current.load_manifest()[1] == baseline_raw) and (cache.recheck(plan) == plan) and (original.carrier.imported_sources(baseline, frozen) == loaded), 'complete word-I/O source or imported entry changed')
 
 def original_inputs(release_set, installed_root, capsule_path):
     paths = [Path(p).absolute() for p in (release_set, installed_root, capsule_path)]

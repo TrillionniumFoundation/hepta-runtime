@@ -476,8 +476,7 @@ fn safe_configured_terminal_shape(value: &Value) -> bool {
 		&& value["immutable_worker_release_required"] == true
 		&& value["original_release_ledger_required"] == true
 		&& value["same_boot_only"] == true
-		&& value["installed_gateway_required"]
-			== (profile == Profile::SameBootSystemManagerInstalledGatewayV1)
+		&& value["installed_gateway_required"] == profile.requires_installed_gateway()
 		&& value["job_observation_pool_compatible"] == scope.is_none()
 		&& value["lsm_execution_permission_required"] == true
 		&& value["target_prerequisites_observed"] == false

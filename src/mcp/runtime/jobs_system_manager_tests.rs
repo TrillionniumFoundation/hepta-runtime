@@ -211,3 +211,84 @@ fn owned_parent_source_controls_cover_cleanup_and_same_keeper_replay() {
 	assert!(report.contains("Ran 37 tests"), "{report}");
 	assert!(!report.contains("skipped"), "{report}");
 }
+
+#[test]
+fn installed_native_success_record_keeps_its_original_scope_on_every_read() {
+	let mut record = original();
+	record.manager_scope = Some(ManagerScope::SystemManagerInstalledGatewaySuccessV1);
+	let root = tempfile::tempdir().unwrap();
+	let path = root.path().join("original.json");
+	save_record_at(&path, &record).unwrap();
+	let restored = read_record_at(&path, "original").unwrap();
+	let mut buffer = Vec::new();
+	let borrowed = read_borrowed_record_at_into(&path, "original", &mut buffer).unwrap();
+	assert_eq!(restored, record);
+	assert_eq!(borrowed.into_owned(), record);
+	let raw = serde_json::to_value(&restored).unwrap();
+	assert_eq!(
+		raw["manager_scope"],
+		"system-manager-installed-gateway-success-v1"
+	);
+	assert_eq!(raw["system_jobctl"], false);
+	assert!(raw.get("hia_worker_execution_protocol").is_none());
+	assert!(raw.get("hia_native_read_execution_protocol").is_none());
+	let mut query = json!({"job_id":"original"});
+	bind_manager_query(&restored, &mut query).unwrap();
+	assert_eq!(
+		query["manager_scope"],
+		"system-manager-installed-gateway-success-v1"
+	);
+	for code in [STATUS_CODE, READ_CODE, CANCEL_CODE] {
+		assert_ne!(
+			bound_remote_code_for(&restored, code).unwrap(),
+			bound_remote_code(code).unwrap()
+		);
+	}
+	let ack = json!({"ok":true, "backend":"systemd_system_owned_parent",
+        "manager_scope":"system-manager-installed-gateway-success-v1", "unit":record.unit});
+	assert!(trusted_launch_ack(&restored, &ack));
+	for old_scope in [
+		ManagerScope::SystemManagerInstalledGatewayV1,
+		ManagerScope::SystemManagerOwnedParentSuccessSudoNV1,
+	] {
+		let mut changed = restored.clone();
+		changed.manager_scope = Some(old_scope);
+		assert!(!trusted_launch_ack(&changed, &ack));
+		assert_ne!(
+			job_record_binding_digest(&restored).unwrap(),
+			job_record_binding_digest(&changed).unwrap()
+		);
+	}
+	let mut privileged = restored;
+	privileged.system_jobctl = true;
+	assert!(!trusted_launch_ack(&privileged, &ack));
+}
+
+#[test]
+fn installed_native_success_is_not_a_public_argument_or_legacy_retirement_authority() {
+	let mut request = json!({"host":"fixture", "executable":"/usr/bin/false", "args":[]});
+	request["manager_scope"] = json!("system-manager-installed-gateway-success-v1");
+	assert!(serde_json::from_value::<ProcessStartParams>(request).is_err());
+	let mut record = original();
+	record.launch_state = "launch_unknown".into();
+	record.manager_scope = Some(ManagerScope::SystemManagerInstalledGatewaySuccessV1);
+	let params = ProcessRetireUnobservedParams {
+		host: record.host.clone(),
+		job_id: record.id.clone(),
+		expected_request_digest: "a".repeat(64),
+		acknowledge_historical_unknown: true,
+	};
+	assert!(validate_retirement_authorization(&record, &params).is_err());
+	hia_release_terminal_profile::validate_manager_observation_transport(
+		record.manager_scope,
+		false,
+	)
+	.unwrap();
+	assert!(
+		hia_release_terminal_profile::validate_manager_observation_transport(
+			record.manager_scope,
+			true
+		)
+		.is_err()
+	);
+}

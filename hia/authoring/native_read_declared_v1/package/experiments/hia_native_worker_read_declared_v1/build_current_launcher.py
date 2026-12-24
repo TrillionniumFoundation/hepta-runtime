@@ -50,13 +50,18 @@ def load_inputs():
     require(all((value[field] == prior[field] for field in ('historical', 'retained_files', 'original_programs', 'platform', 'outer_argv', 'role_names'))), 'current launcher replaced an original source or ABI binding')
     return (value, raw)
 
-def source_plan():
-    from hepta.hia_agent_assembly import assemble_program
+def capture_source_inputs():
+    """Capture the complete original plan inputs without semantic reuse."""
     manifest, raw = load_inputs()
     sources = {name: admission.capture(HISTORICAL, name, pin) for name, pin in manifest['retained_files'].items()}
     tree = ast.parse(sources[ROLE_AUTHOR])
     nodes = [node.value for node in tree.body if isinstance(node, ast.Assign) and any((isinstance(target, ast.Name) and target.id == 'ROLES' for target in node.targets))]
     require(len(nodes) == 1 and ast.literal_eval(nodes[0]) == ROLE_NAMES, 'launcher private descriptor order differs')
+    return (manifest, raw, sources)
+
+def source_plan():
+    from hepta.hia_agent_assembly import assemble_program
+    manifest, raw, sources = capture_source_inputs()
     programs = {}
     for name in (PACKER, AUTHORITY):
         program = assemble_program(sources[name])

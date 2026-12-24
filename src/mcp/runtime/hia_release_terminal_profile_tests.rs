@@ -7,7 +7,7 @@ use serde_json::json;
 #[test]
 fn owned_parent_profile_freezes_transport_without_replacing_old_source_bundles() {
 	let legacy = fixture();
-	assert_eq!(source_bundle_for(&legacy), source_bundle());
+	assert_eq!(source_bundle_for(&legacy).unwrap(), source_bundle());
 	let mut selected = fixture();
 	let profile = Profile::SameBootSystemManagerOwnedParentV1;
 	selected.selection.profile = profile;
@@ -29,7 +29,7 @@ fn owned_parent_profile_freezes_transport_without_replacing_old_source_bundles()
 		Some(ManagerScope::SystemManagerOwnedParentV1)
 	);
 	assert_eq!(restored.terminal, owner.terminal);
-	let bundle = source_bundle_for(&selected);
+	let bundle = source_bundle_for(&selected).unwrap();
 	assert_eq!(bundle.as_object().unwrap().len(), 7);
 	for field in ["protocol", "native", "capture", "terminal", "directory"] {
 		assert_eq!(bundle[field], source_bundle()[field]);
@@ -106,7 +106,14 @@ fn existing_sudo_profile_requires_its_exact_original_frozen_scope() {
 		Some(ManagerScope::SystemManagerOwnedParentSudoNV1)
 	);
 	assert_eq!(restored.terminal, owner.terminal);
-	assert_eq!(source_bundle_for(&selected).as_object().unwrap().len(), 7);
+	assert_eq!(
+		source_bundle_for(&selected)
+			.unwrap()
+			.as_object()
+			.unwrap()
+			.len(),
+		7
+	);
 	assert_eq!(source_bundle().as_object().unwrap().len(), 6);
 }
 
@@ -161,7 +168,14 @@ fn installed_gateway_requires_its_own_frozen_profile_and_complete_installation_p
 		serde_json::from_slice(&frozen).unwrap();
 	assert_eq!(restored.terminal, owner.terminal);
 	assert_eq!(restored.manager_scope, owner.manager_scope);
-	assert_eq!(source_bundle_for(&selected).as_object().unwrap().len(), 7);
+	assert_eq!(
+		source_bundle_for(&selected)
+			.unwrap()
+			.as_object()
+			.unwrap()
+			.len(),
+		7
+	);
 	assert!(validate_manager_observation_transport(owner.manager_scope, true).is_err());
 }
 
@@ -538,4 +552,285 @@ fn selected_terminal_envelope_binds_frozen_owner_and_finite_first_worker() {
 		owner.prepared.params.timeout_seconds = timeout;
 		assert!(envelope(&owner, &binding).is_err());
 	}
+}
+
+fn installed_native_read_success_fixture() -> Capture {
+	let mut capture = native_read_success_fixture();
+	let profile = Profile::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1;
+	capture.selection.profile = profile;
+	replace_manifest(&mut capture, |value| {
+		value["profile"] = serde_json::to_value(profile).unwrap();
+		value["manager_installation"] = json!({
+			"path": format!("/usr/local/libexec/hepta-worker-manager/u1001/{}/INSTALLATION.json", "f".repeat(64)),
+			"sha256": "e".repeat(64)
+		});
+	});
+	capture
+}
+
+#[test]
+fn installed_native_read_success_has_one_explicit_owner_and_original_terminal_outcome() {
+	let selected = installed_native_read_success_fixture();
+	selected
+		.configuration_for(ReleaseVersion::NativeReadV2)
+		.unwrap();
+	assert!(selected.configuration().is_err());
+	assert!(selected.selection.profile.requires_installed_gateway());
+	assert_eq!(
+		selected.selection.profile.manager_scope(),
+		Some(ManagerScope::SystemManagerInstalledGatewaySuccessV1)
+	);
+	assert_eq!(
+		terminal_route(
+			ReleaseVersion::NativeReadV2,
+			Some(selected.selection.profile),
+			false
+		)
+		.unwrap(),
+		TerminalRoute::NativeReadSuccessCustody
+	);
+	assert!(terminal_route(
+		ReleaseVersion::NativeReadV2,
+		Some(selected.selection.profile),
+		true
+	)
+	.is_err());
+	assert!(terminal_route(
+		ReleaseVersion::LegacyV1,
+		Some(selected.selection.profile),
+		false
+	)
+	.is_err());
+	for outcome in [
+		None,
+		Some(0),
+		Some(1),
+		Some(2),
+		Some(3),
+		Some(5),
+		Some(u64::MAX),
+	] {
+		assert!(!selected.selection.profile.accepts_outcome(outcome));
+	}
+	assert!(selected.selection.profile.accepts_outcome(Some(4)));
+}
+
+#[test]
+fn installed_native_read_success_freezes_installation_and_refuses_crossed_profiles() {
+	let selected = installed_native_read_success_fixture();
+	for replacement in [
+		json!(null),
+		json!({"path":"relative", "sha256":"e".repeat(64)}),
+		json!({"path":"/srv/terminal/manifest.json", "sha256":"e".repeat(64)}),
+		json!({"path":"/srv/installation.json", "sha256":"0".repeat(64)}),
+	] {
+		let mut altered = selected.clone();
+		replace_manifest(&mut altered, |value| {
+			value["manager_installation"] = replacement
+		});
+		assert!(altered
+			.configuration_for(ReleaseVersion::NativeReadV2)
+			.is_err());
+	}
+	for profile in [
+		Profile::SameBootSystemManagerInstalledGatewayV1,
+		Profile::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1,
+	] {
+		let mut altered = selected.clone();
+		altered.selection.profile = profile;
+		assert!(altered
+			.configuration_for(ReleaseVersion::NativeReadV2)
+			.is_err());
+	}
+	let (_, mut owner) = super::super::hia_native_read_release::tests::fixture();
+	owner.execution_protocol = None;
+	owner.terminal = Some(selected.clone());
+	owner.manager_scope = selected.selection.profile.manager_scope();
+	owner.validate().unwrap();
+	let raw = serde_json::to_vec(&owner).unwrap();
+	let value: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+	assert!(value.get("execution_protocol").is_none());
+	let restored: super::super::hia_native_read_release::NativeReadOwner =
+		serde_json::from_slice(&raw).unwrap();
+	restored.validate().unwrap();
+	assert_eq!(raw, serde_json::to_vec(&restored).unwrap());
+	assert_eq!(restored.terminal, owner.terminal);
+	for scope in [
+		None,
+		Some(ManagerScope::SystemManagerInstalledGatewayV1),
+		Some(ManagerScope::SystemManagerOwnedParentSuccessSudoNV1),
+	] {
+		let mut crossed = owner.clone();
+		crossed.manager_scope = scope;
+		assert!(crossed.validate().is_err());
+	}
+	let mut invalid: serde_json::Value = serde_json::from_slice(&raw).unwrap();
+	invalid["execution_protocol"] = serde_json::Value::Null;
+	assert!(
+		serde_json::from_value::<super::super::hia_native_read_release::NativeReadOwner>(invalid)
+			.is_err()
+	);
+}
+
+#[test]
+fn installed_native_read_success_uses_its_exact_seven_sources_and_no_connected_protocol() {
+	let selected = installed_native_read_success_fixture();
+	assert!(source_bundle_for_version(&selected, ReleaseVersion::LegacyV1).is_err());
+	let bundle = source_bundle_for_version(&selected, ReleaseVersion::NativeReadV2).unwrap();
+	assert_eq!(bundle, installed_success::source_bundle().unwrap());
+	assert_eq!(bundle.as_object().unwrap().len(), 7);
+	assert_eq!(source_bundle_for(&selected).unwrap(), bundle);
+	assert!(
+		super::super::hia_native_read_sources::connected::first_admission(Some(&selected))
+			.unwrap()
+			.is_none()
+	);
+	assert!(
+		super::super::hia_native_read_sources::connected::first_admission(None)
+			.unwrap()
+			.is_some()
+	);
+	assert_eq!(
+		source_bundle_for_version(&native_read_success_fixture(), ReleaseVersion::NativeReadV2)
+			.unwrap(),
+		success::source_bundle()
+	);
+}
+
+#[test]
+fn installed_native_read_success_launch_and_observations_refuse_other_domains() {
+	let scope = ManagerScope::SystemManagerInstalledGatewaySuccessV1;
+	let original = super::super::jobs::original_start_for_native_read_tests();
+	let native = super::super::hia_native_read_sources::start_code(original).unwrap();
+	assert!(manager_launch_code_for(original, scope).is_err());
+	assert!(manager_launch_code_for(&(native.clone() + "\n"), scope).is_err());
+	let launch = manager_launch_code_for(&native, scope).unwrap();
+	assert!(launch.len() < 64 * 1024);
+	assert_ne!(
+		launch,
+		manager_launch_code_for(
+			&native,
+			ManagerScope::SystemManagerOwnedParentSuccessSudoNV1
+		)
+		.unwrap()
+	);
+	for kind in ["status", "read", "cancel"] {
+		let code = manager_observation_code_for("pass", kind, scope).unwrap();
+		assert!(code.len() < 64 * 1024);
+		assert_ne!(
+			code,
+			manager_observation_code_for(
+				"pass",
+				kind,
+				ManagerScope::SystemManagerOwnedParentSuccessSudoNV1
+			)
+			.unwrap()
+		);
+	}
+	assert!(manager_observation_code_for("pass", "restart", scope).is_err());
+	assert!(validate_manager_observation_transport(Some(scope), true).is_err());
+	validate_manager_observation_transport(Some(scope), false).unwrap();
+}
+
+#[test]
+fn installed_native_read_success_envelope_preserves_complete_frozen_capture_and_deadlines() {
+	let (_, mut owner) = super::super::hia_native_read_release::tests::fixture();
+	owner.execution_protocol = None;
+	owner.terminal = Some(installed_native_read_success_fixture());
+	owner.manager_scope = Some(ManagerScope::SystemManagerInstalledGatewaySuccessV1);
+	owner.validate().unwrap();
+	let digest = sha256(
+		&crate::mcp::hia_provider::canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+	);
+	let bindings = super::super::hia_release_terminal::bindings(
+		&owner,
+		digest,
+		"/srv/state/jobs/native-read-owner-control".into(),
+		"hepta-runtime-job-native-read-owner-control".into(),
+	)
+	.unwrap();
+	let value = envelope(&owner, &bindings).unwrap();
+	assert_eq!(value["schema"], success::REQUEST_SCHEMA);
+	assert_eq!(
+		value["terminal"],
+		serde_json::to_value(owner.terminal.as_ref().unwrap()).unwrap()
+	);
+	assert_eq!(value["bindings"], serde_json::to_value(bindings).unwrap());
+	assert_eq!(
+		value["ledger"],
+		serde_json::to_value(&owner.ledger).unwrap()
+	);
+	assert_eq!(value["timeout_seconds"], owner.helper_timeout_seconds());
+	assert_eq!(
+		value["custody_seconds"],
+		owner.prepared.params.timeout_seconds.unwrap() + 60
+	);
+}
+
+#[test]
+fn installed_gateway_versions_refuse_crossed_owners_before_manifest_or_source_use() {
+	let generic = Profile::SameBootSystemManagerInstalledGatewayV1;
+	let success = Profile::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1;
+	generic.validate_version(ReleaseVersion::LegacyV1).unwrap();
+	success
+		.validate_version(ReleaseVersion::NativeReadV2)
+		.unwrap();
+	let refused = generic
+		.validate_version(ReleaseVersion::NativeReadV2)
+		.unwrap_err();
+	assert_eq!(
+		refused.to_string(),
+		"legacy installed gateway custody cannot be selected by a native Read owner"
+	);
+	assert!(success.validate_version(ReleaseVersion::LegacyV1).is_err());
+	assert_eq!(
+		terminal_route(ReleaseVersion::LegacyV1, Some(generic), true).unwrap(),
+		TerminalRoute::FailureCustody
+	);
+	assert_eq!(
+		terminal_route(ReleaseVersion::LegacyV1, Some(generic), false).unwrap(),
+		TerminalRoute::Normal
+	);
+	for failed in [false, true] {
+		assert!(terminal_route(ReleaseVersion::NativeReadV2, Some(generic), failed).is_err());
+		assert!(terminal_route(ReleaseVersion::LegacyV1, Some(success), failed).is_err());
+	}
+	let mut legacy = fixture();
+	legacy.selection.profile = generic;
+	replace_manifest(&mut legacy, |value| {
+		value["profile"] = serde_json::to_value(generic).unwrap();
+		value["compiler_sha256"] = json!(CURRENT_COMPILER_IMAGE_SHA256);
+		value["manager_installation"] = json!({
+			"path": format!("/usr/local/libexec/hepta-worker-manager/u1001/{}/INSTALLATION.json", "f".repeat(64)),
+			"sha256": "e".repeat(64)
+		});
+	});
+	legacy.configuration_for(ReleaseVersion::LegacyV1).unwrap();
+	assert_eq!(
+		legacy
+			.configuration_for(ReleaseVersion::NativeReadV2)
+			.unwrap_err()
+			.to_string(),
+		refused.to_string()
+	);
+	assert!(source_bundle_for_version(&legacy, ReleaseVersion::NativeReadV2).is_err());
+	assert_eq!(
+		source_bundle_for_version(&legacy, ReleaseVersion::LegacyV1).unwrap(),
+		source_bundle_for(&legacy).unwrap()
+	);
+	legacy.manifest_json.clear();
+	assert_eq!(
+		legacy
+			.configuration_for(ReleaseVersion::NativeReadV2)
+			.unwrap_err()
+			.to_string(),
+		refused.to_string()
+	);
+	let selected = installed_native_read_success_fixture();
+	selected
+		.configuration_for(ReleaseVersion::NativeReadV2)
+		.unwrap();
+	assert!(selected
+		.configuration_for(ReleaseVersion::LegacyV1)
+		.is_err());
 }
