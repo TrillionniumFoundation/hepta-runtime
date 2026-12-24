@@ -210,7 +210,7 @@ class OperatorClientContractTests(unittest.TestCase):
     def setUp(self):
         temporary=tempfile.TemporaryDirectory(prefix='operator-client-contract-')
         self.addCleanup(temporary.cleanup);self.directory=Path(temporary.name)
-        self.hosts={'ai395':{'home':'/home/qq','uid':1000},'mac':{'home':'/Users/qianqi','uid':501}}
+        self.hosts={'ai395':{'home':'/home/qq','uid':1000},'mac':{'home':'/Users/fixture-operator','uid':501}}
         self.config={'hosts':{name:{'remote_state_dir':row['home']+'/.local/state/operator-selected'} for name,row in self.hosts.items()}}
         self.fixture=ContractHTTP(self.hosts);self.addCleanup(self.fixture.close)
         self.client=self.fixture.client()
@@ -394,7 +394,7 @@ class OperatorClientContractTests(unittest.TestCase):
         targets=self.upgrade.scope['configured_probe_targets'](self.hosts,self.config)
         self.assertEqual(set(targets),{'ai395','mac'})
         self.assertEqual(targets['ai395']['home'],'/home/qq')
-        self.assertEqual(targets['mac']['home'],'/Users/qianqi')
+        self.assertEqual(targets['mac']['home'],'/Users/fixture-operator')
         self.assertEqual(targets['mac']['remote_state_dir'],self.config['hosts']['mac']['remote_state_dir'])
 
     def test_incomplete_or_changed_target_configuration_is_refused(self):
