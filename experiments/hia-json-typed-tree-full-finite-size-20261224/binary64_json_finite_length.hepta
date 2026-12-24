@@ -1,0 +1,931 @@
+hia-asm.v1 hepta.hia.program.v8 binary64_json_finite_length
+exports(decimal_sig,decimal_exp,decimal_last,decimal_has_last,json_finite_length)
+fn mul128(x:u64,y:u64) -> (u64,u64) effects(trap) entry(start)
+block start(x:u64,y:u64)
+  mask:u64 = const() {"value":4294967295}
+  shift:u64 = const() {"value":32}
+  x0:u64 = bit.and(x,mask)
+  x1:u64 = int.shr.checked(x,shift)
+  y0:u64 = bit.and(y,mask)
+  y1:u64 = int.shr.checked(y,shift)
+  p00:u64 = int.mul.wrap(x0,y0)
+  p01:u64 = int.mul.wrap(x0,y1)
+  p10:u64 = int.mul.wrap(x1,y0)
+  p11:u64 = int.mul.wrap(x1,y1)
+  p00hi:u64 = int.shr.checked(p00,shift)
+  p01lo:u64 = bit.and(p01,mask)
+  p10lo:u64 = bit.and(p10,mask)
+  mid0:u64 = int.add.wrap(p00hi,p01lo)
+  mid:u64 = int.add.wrap(mid0,p10lo)
+  carry:u64 = int.shr.checked(mid,shift)
+  p01hi:u64 = int.shr.checked(p01,shift)
+  p10hi:u64 = int.shr.checked(p10,shift)
+  hi0:u64 = int.add.wrap(p11,p01hi)
+  hi1:u64 = int.add.wrap(hi0,p10hi)
+  hi:u64 = int.add.wrap(hi1,carry)
+  lomid:u64 = int.shl.checked(mid,shift)
+  lo0:u64 = bit.and(p00,mask)
+  lo:u64 = bit.or(lomid,lo0)
+  ret(hi,lo)
+end
+fn muladd128(x:u64,y:u64,c:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,y:u64,c:u64)
+  ph:u64,pl:u64 = call(x,y) {"function":"mul128"}
+  sum:u64 = int.add.wrap(pl,c)
+  carryb:bool = compare.lt(sum,pl)
+  c_one:u64 = const() {"value":1}
+  c_zero:u64 = const() {"value":0}
+  carry:u64 = select(carryb,c_one,c_zero)
+  result:u64 = int.add.wrap(ph,carry)
+  ret(result)
+end
+fn mul192(xhi:u64,xlo:u64,y:u64) -> (u64,u64) effects(trap) entry(start)
+block start(xhi:u64,xlo:u64,y:u64)
+  ph:u64,pl:u64 = call(xhi,y) {"function":"mul128"}
+  lh:u64,ll:u64 = call(xlo,y) {"function":"mul128"}
+  lo:u64 = int.add.wrap(pl,lh)
+  carryb:bool = compare.lt(lo,pl)
+  c_one:u64 = const() {"value":1}
+  c_zero:u64 = const() {"value":0}
+  carry:u64 = select(carryb,c_one,c_zero)
+  hi:u64 = int.add.wrap(ph,carry)
+  ret(hi,lo)
+end
+fn mul128_hi(x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,y:u64)
+  hi:u64,lo:u64 = call(x,y) {"function":"mul128"}
+  ret(hi)
+end
+fn mul128_lo(x:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,y:u64)
+  hi:u64,lo:u64 = call(x,y) {"function":"mul128"}
+  ret(lo)
+end
+fn muladd128_hi(x:u64,y:u64,c:u64) -> (u64) effects(trap) entry(start)
+block start(x:u64,y:u64,c:u64)
+  hi:u64 = call(x,y,c) {"function":"muladd128"}
+  ret(hi)
+end
+fn mul192_hi(xhi:u64,xlo:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(xhi:u64,xlo:u64,y:u64)
+  hi:u64,lo:u64 = call(xhi,xlo,y) {"function":"mul192"}
+  ret(hi)
+end
+fn mul192_lo(xhi:u64,xlo:u64,y:u64) -> (u64) effects(trap) entry(start)
+block start(xhi:u64,xlo:u64,y:u64)
+  hi:u64,lo:u64 = call(xhi,xlo,y) {"function":"mul192"}
+  ret(lo)
+end
+fn minor(key:u64) -> (u64) effects() entry(b0)
+block b0(key:u64)
+  pivot0:u64 = const() {"value":13}
+  test0:bool = compare.le(key,pivot0)
+  branch test0 b1(key) b2(key)
+block b1(key1:u64)
+  pivot1:u64 = const() {"value":6}
+  test1:bool = compare.le(key1,pivot1)
+  branch test1 b3(key1) b4(key1)
+block b3(key3:u64)
+  pivot3:u64 = const() {"value":3}
+  test3:bool = compare.le(key3,pivot3)
+  branch test3 b5(key3) b6(key3)
+block b5(key5:u64)
+  pivot5:u64 = const() {"value":1}
+  test5:bool = compare.le(key5,pivot5)
+  branch test5 b7(key5) b8(key5)
+block b7(key7:u64)
+  pivot7:u64 = const() {"value":0}
+  test7:bool = compare.le(key7,pivot7)
+  branch test7 b9(key7) b10(key7)
+block b9(key9:u64)
+  v9_0:u64 = const() {"value":9223372036854775808}
+  ret(v9_0)
+block b10(key10:u64)
+  v10_0:u64 = const() {"value":11529215046068469760}
+  ret(v10_0)
+block b8(key8:u64)
+  pivot8:u64 = const() {"value":2}
+  test8:bool = compare.le(key8,pivot8)
+  branch test8 b11(key8) b12(key8)
+block b11(key11:u64)
+  v11_0:u64 = const() {"value":14411518807585587200}
+  ret(v11_0)
+block b12(key12:u64)
+  v12_0:u64 = const() {"value":18014398509481984000}
+  ret(v12_0)
+block b6(key6:u64)
+  pivot6:u64 = const() {"value":5}
+  test6:bool = compare.le(key6,pivot6)
+  branch test6 b13(key6) b14(key6)
+block b13(key13:u64)
+  pivot13:u64 = const() {"value":4}
+  test13:bool = compare.le(key13,pivot13)
+  branch test13 b15(key13) b16(key13)
+block b15(key15:u64)
+  v15_0:u64 = const() {"value":11258999068426240000}
+  ret(v15_0)
+block b16(key16:u64)
+  v16_0:u64 = const() {"value":14073748835532800000}
+  ret(v16_0)
+block b14(key14:u64)
+  v14_0:u64 = const() {"value":17592186044416000000}
+  ret(v14_0)
+block b4(key4:u64)
+  pivot4:u64 = const() {"value":10}
+  test4:bool = compare.le(key4,pivot4)
+  branch test4 b17(key4) b18(key4)
+block b17(key17:u64)
+  pivot17:u64 = const() {"value":8}
+  test17:bool = compare.le(key17,pivot17)
+  branch test17 b19(key17) b20(key17)
+block b19(key19:u64)
+  pivot19:u64 = const() {"value":7}
+  test19:bool = compare.le(key19,pivot19)
+  branch test19 b21(key19) b22(key19)
+block b21(key21:u64)
+  v21_0:u64 = const() {"value":10995116277760000000}
+  ret(v21_0)
+block b22(key22:u64)
+  v22_0:u64 = const() {"value":13743895347200000000}
+  ret(v22_0)
+block b20(key20:u64)
+  pivot20:u64 = const() {"value":9}
+  test20:bool = compare.le(key20,pivot20)
+  branch test20 b23(key20) b24(key20)
+block b23(key23:u64)
+  v23_0:u64 = const() {"value":17179869184000000000}
+  ret(v23_0)
+block b24(key24:u64)
+  v24_0:u64 = const() {"value":10737418240000000000}
+  ret(v24_0)
+block b18(key18:u64)
+  pivot18:u64 = const() {"value":12}
+  test18:bool = compare.le(key18,pivot18)
+  branch test18 b25(key18) b26(key18)
+block b25(key25:u64)
+  pivot25:u64 = const() {"value":11}
+  test25:bool = compare.le(key25,pivot25)
+  branch test25 b27(key25) b28(key25)
+block b27(key27:u64)
+  v27_0:u64 = const() {"value":13421772800000000000}
+  ret(v27_0)
+block b28(key28:u64)
+  v28_0:u64 = const() {"value":16777216000000000000}
+  ret(v28_0)
+block b26(key26:u64)
+  v26_0:u64 = const() {"value":10485760000000000000}
+  ret(v26_0)
+block b2(key2:u64)
+  pivot2:u64 = const() {"value":20}
+  test2:bool = compare.le(key2,pivot2)
+  branch test2 b29(key2) b30(key2)
+block b29(key29:u64)
+  pivot29:u64 = const() {"value":17}
+  test29:bool = compare.le(key29,pivot29)
+  branch test29 b31(key29) b32(key29)
+block b31(key31:u64)
+  pivot31:u64 = const() {"value":15}
+  test31:bool = compare.le(key31,pivot31)
+  branch test31 b33(key31) b34(key31)
+block b33(key33:u64)
+  pivot33:u64 = const() {"value":14}
+  test33:bool = compare.le(key33,pivot33)
+  branch test33 b35(key33) b36(key33)
+block b35(key35:u64)
+  v35_0:u64 = const() {"value":13107200000000000000}
+  ret(v35_0)
+block b36(key36:u64)
+  v36_0:u64 = const() {"value":16384000000000000000}
+  ret(v36_0)
+block b34(key34:u64)
+  pivot34:u64 = const() {"value":16}
+  test34:bool = compare.le(key34,pivot34)
+  branch test34 b37(key34) b38(key34)
+block b37(key37:u64)
+  v37_0:u64 = const() {"value":10240000000000000000}
+  ret(v37_0)
+block b38(key38:u64)
+  v38_0:u64 = const() {"value":12800000000000000000}
+  ret(v38_0)
+block b32(key32:u64)
+  pivot32:u64 = const() {"value":19}
+  test32:bool = compare.le(key32,pivot32)
+  branch test32 b39(key32) b40(key32)
+block b39(key39:u64)
+  pivot39:u64 = const() {"value":18}
+  test39:bool = compare.le(key39,pivot39)
+  branch test39 b41(key39) b42(key39)
+block b41(key41:u64)
+  v41_0:u64 = const() {"value":16000000000000000000}
+  ret(v41_0)
+block b42(key42:u64)
+  v42_0:u64 = const() {"value":10000000000000000000}
+  ret(v42_0)
+block b40(key40:u64)
+  v40_0:u64 = const() {"value":12500000000000000000}
+  ret(v40_0)
+block b30(key30:u64)
+  pivot30:u64 = const() {"value":24}
+  test30:bool = compare.le(key30,pivot30)
+  branch test30 b43(key30) b44(key30)
+block b43(key43:u64)
+  pivot43:u64 = const() {"value":22}
+  test43:bool = compare.le(key43,pivot43)
+  branch test43 b45(key43) b46(key43)
+block b45(key45:u64)
+  pivot45:u64 = const() {"value":21}
+  test45:bool = compare.le(key45,pivot45)
+  branch test45 b47(key45) b48(key45)
+block b47(key47:u64)
+  v47_0:u64 = const() {"value":15625000000000000000}
+  ret(v47_0)
+block b48(key48:u64)
+  v48_0:u64 = const() {"value":9765625000000000000}
+  ret(v48_0)
+block b46(key46:u64)
+  pivot46:u64 = const() {"value":23}
+  test46:bool = compare.le(key46,pivot46)
+  branch test46 b49(key46) b50(key46)
+block b49(key49:u64)
+  v49_0:u64 = const() {"value":12207031250000000000}
+  ret(v49_0)
+block b50(key50:u64)
+  v50_0:u64 = const() {"value":15258789062500000000}
+  ret(v50_0)
+block b44(key44:u64)
+  pivot44:u64 = const() {"value":26}
+  test44:bool = compare.le(key44,pivot44)
+  branch test44 b51(key44) b52(key44)
+block b51(key51:u64)
+  pivot51:u64 = const() {"value":25}
+  test51:bool = compare.le(key51,pivot51)
+  branch test51 b53(key51) b54(key51)
+block b53(key53:u64)
+  v53_0:u64 = const() {"value":9536743164062500000}
+  ret(v53_0)
+block b54(key54:u64)
+  v54_0:u64 = const() {"value":11920928955078125000}
+  ret(v54_0)
+block b52(key52:u64)
+  v52_0:u64 = const() {"value":14901161193847656250}
+  ret(v52_0)
+end
+fn major(key:u64) -> (u64,u64) effects() entry(b0)
+block b0(key:u64)
+  pivot0:u64 = const() {"value":11}
+  test0:bool = compare.le(key,pivot0)
+  branch test0 b1(key) b2(key)
+block b1(key1:u64)
+  pivot1:u64 = const() {"value":5}
+  test1:bool = compare.le(key1,pivot1)
+  branch test1 b3(key1) b4(key1)
+block b3(key3:u64)
+  pivot3:u64 = const() {"value":2}
+  test3:bool = compare.le(key3,pivot3)
+  branch test3 b5(key3) b6(key3)
+block b5(key5:u64)
+  pivot5:u64 = const() {"value":1}
+  test5:bool = compare.le(key5,pivot5)
+  branch test5 b7(key5) b8(key5)
+block b7(key7:u64)
+  pivot7:u64 = const() {"value":0}
+  test7:bool = compare.le(key7,pivot7)
+  branch test7 b9(key7) b10(key7)
+block b9(key9:u64)
+  v9_0:u64 = const() {"value":12650140831706913647}
+  v9_1:u64 = const() {"value":571095884476206554}
+  ret(v9_0,v9_1)
+block b10(key10:u64)
+  v10_0:u64 = const() {"value":12773377981022206794}
+  v10_1:u64 = const() {"value":11082533842530170781}
+  ret(v10_0,v10_1)
+block b8(key8:u64)
+  v8_0:u64 = const() {"value":12897815701554327303}
+  v8_1:u64 = const() {"value":9664627935347517973}
+  ret(v8_0,v8_1)
+block b6(key6:u64)
+  pivot6:u64 = const() {"value":4}
+  test6:bool = compare.le(key6,pivot6)
+  branch test6 b11(key6) b12(key6)
+block b11(key11:u64)
+  pivot11:u64 = const() {"value":3}
+  test11:bool = compare.le(key11,pivot11)
+  branch test11 b13(key11) b14(key11)
+block b13(key13:u64)
+  v13_0:u64 = const() {"value":13023465689218465379}
+  v13_1:u64 = const() {"value":1147581702586717098}
+  ret(v13_0,v13_1)
+block b14(key14:u64)
+  v14_0:u64 = const() {"value":13150339753870933768}
+  v14_1:u64 = const() {"value":1890324697752655171}
+  ret(v14_0,v14_1)
+block b12(key12:u64)
+  v12_0:u64 = const() {"value":13278449820419177467}
+  v12_1:u64 = const() {"value":4421779809981343554}
+  ret(v12_0,v12_1)
+block b4(key4:u64)
+  pivot4:u64 = const() {"value":8}
+  test4:bool = compare.le(key4,pivot4)
+  branch test4 b15(key4) b16(key4)
+block b15(key15:u64)
+  pivot15:u64 = const() {"value":7}
+  test15:bool = compare.le(key15,pivot15)
+  branch test15 b17(key15) b18(key15)
+block b17(key17:u64)
+  pivot17:u64 = const() {"value":6}
+  test17:bool = compare.le(key17,pivot17)
+  branch test17 b19(key17) b20(key17)
+block b19(key19:u64)
+  v19_0:u64 = const() {"value":13407807929942597099}
+  v19_1:u64 = const() {"value":10588892233814828051}
+  ret(v19_0,v19_1)
+block b20(key20:u64)
+  v20_0:u64 = const() {"value":13538426240824291306}
+  v20_1:u64 = const() {"value":9873167977226253964}
+  ret(v20_0,v20_1)
+block b18(key18:u64)
+  v18_0:u64 = const() {"value":13670317029893824527}
+  v18_1:u64 = const() {"value":6053094668365842721}
+  ret(v18_0,v18_1)
+block b16(key16:u64)
+  pivot16:u64 = const() {"value":10}
+  test16:bool = compare.le(key16,pivot16)
+  branch test16 b21(key16) b22(key16)
+block b21(key21:u64)
+  pivot21:u64 = const() {"value":9}
+  test21:bool = compare.le(key21,pivot21)
+  branch test21 b23(key21) b24(key21)
+block b23(key23:u64)
+  v23_0:u64 = const() {"value":13803492693581127574}
+  v23_1:u64 = const() {"value":16039660251938410548}
+  ret(v23_0,v23_1)
+block b24(key24:u64)
+  v24_0:u64 = const() {"value":13937965749081639463}
+  v24_1:u64 = const() {"value":8482254178684994196}
+  ret(v24_0,v24_1)
+block b22(key22:u64)
+  v22_0:u64 = const() {"value":14073748835532800000}
+  v22_1:u64 = const() {"value":0}
+  ret(v22_0,v22_1)
+block b2(key2:u64)
+  pivot2:u64 = const() {"value":17}
+  test2:bool = compare.le(key2,pivot2)
+  branch test2 b25(key2) b26(key2)
+block b25(key25:u64)
+  pivot25:u64 = const() {"value":14}
+  test25:bool = compare.le(key25,pivot25)
+  branch test25 b27(key25) b28(key25)
+block b27(key27:u64)
+  pivot27:u64 = const() {"value":13}
+  test27:bool = compare.le(key27,pivot27)
+  branch test27 b29(key27) b30(key27)
+block b29(key29:u64)
+  pivot29:u64 = const() {"value":12}
+  test29:bool = compare.le(key29,pivot29)
+  branch test29 b31(key29) b32(key29)
+block b31(key31:u64)
+  v31_0:u64 = const() {"value":14210854715202003717}
+  v31_1:u64 = const() {"value":7793479155164643328}
+  ret(v31_0,v31_1)
+block b32(key32:u64)
+  v32_0:u64 = const() {"value":14349296274686126806}
+  v32_1:u64 = const() {"value":4777539456409894646}
+  ret(v32_0,v32_1)
+block b30(key30:u64)
+  v30_0:u64 = const() {"value":14489086526122739788}
+  v30_1:u64 = const() {"value":269153960225290474}
+  ret(v30_0,v30_1)
+block b28(key28:u64)
+  pivot28:u64 = const() {"value":16}
+  test28:bool = compare.le(key28,pivot28)
+  branch test28 b33(key28) b34(key28)
+block b33(key33:u64)
+  pivot33:u64 = const() {"value":15}
+  test33:bool = compare.le(key33,pivot33)
+  branch test33 b35(key33) b36(key33)
+block b35(key35:u64)
+  v35_0:u64 = const() {"value":14630238608413119772}
+  v35_1:u64 = const() {"value":6678264026688335046}
+  ret(v35_0,v35_1)
+block b36(key36:u64)
+  v36_0:u64 = const() {"value":14772765788457177249}
+  v36_1:u64 = const() {"value":3952938399001381904}
+  ret(v36_0,v36_1)
+block b34(key34:u64)
+  v34_0:u64 = const() {"value":14916681462400413486}
+  v34_1:u64 = const() {"value":10734725417341809852}
+  ret(v34_0,v34_1)
+block b26(key26:u64)
+  pivot26:u64 = const() {"value":20}
+  test26:bool = compare.le(key26,pivot26)
+  branch test26 b37(key26) b38(key26)
+block b37(key37:u64)
+  pivot37:u64 = const() {"value":19}
+  test37:bool = compare.le(key37,pivot37)
+  branch test37 b39(key37) b40(key37)
+block b39(key39:u64)
+  pivot39:u64 = const() {"value":18}
+  test39:bool = compare.le(key39,pivot39)
+  branch test39 b41(key39) b42(key39)
+block b41(key41:u64)
+  v41_0:u64 = const() {"value":15061999156893025735}
+  v41_1:u64 = const() {"value":16227374179421174354}
+  ret(v41_0,v41_1)
+block b42(key42:u64)
+  v42_0:u64 = const() {"value":15208732530361278588}
+  v42_1:u64 = const() {"value":2224294504121868369}
+  ret(v42_0,v42_1)
+block b40(key40:u64)
+  v40_0:u64 = const() {"value":15356895374291260977}
+  v40_1:u64 = const() {"value":6136845133758244198}
+  ret(v40_0,v40_1)
+block b38(key38:u64)
+  pivot38:u64 = const() {"value":21}
+  test38:bool = compare.le(key38,pivot38)
+  branch test38 b43(key38) b44(key38)
+block b43(key43:u64)
+  v43_0:u64 = const() {"value":15506501614525149491}
+  v43_1:u64 = const() {"value":12212662099182960790}
+  ret(v43_0,v43_1)
+block b44(key44:u64)
+  v44_0:u64 = const() {"value":15657565312570099828}
+  v44_1:u64 = const() {"value":1744954097560724156}
+  ret(v44_0,v44_1)
+end
+fn fixup(key:u64) -> (u64) effects() entry(b0)
+block b0(key:u64)
+  pivot0:u64 = const() {"value":9}
+  test0:bool = compare.le(key,pivot0)
+  branch test0 b1(key) b2(key)
+block b1(key1:u64)
+  pivot1:u64 = const() {"value":4}
+  test1:bool = compare.le(key1,pivot1)
+  branch test1 b3(key1) b4(key1)
+block b3(key3:u64)
+  pivot3:u64 = const() {"value":2}
+  test3:bool = compare.le(key3,pivot3)
+  branch test3 b5(key3) b6(key3)
+block b5(key5:u64)
+  pivot5:u64 = const() {"value":1}
+  test5:bool = compare.le(key5,pivot5)
+  branch test5 b7(key5) b8(key5)
+block b7(key7:u64)
+  pivot7:u64 = const() {"value":0}
+  test7:bool = compare.le(key7,pivot7)
+  branch test7 b9(key7) b10(key7)
+block b9(key9:u64)
+  v9_0:u64 = const() {"value":172897855}
+  ret(v9_0)
+block b10(key10:u64)
+  v10_0:u64 = const() {"value":6208}
+  ret(v10_0)
+block b8(key8:u64)
+  v8_0:u64 = const() {"value":25600}
+  ret(v8_0)
+block b6(key6:u64)
+  pivot6:u64 = const() {"value":3}
+  test6:bool = compare.le(key6,pivot6)
+  branch test6 b11(key6) b12(key6)
+block b11(key11:u64)
+  v11_0:u64 = const() {"value":606076992}
+  ret(v11_0)
+block b12(key12:u64)
+  v12_0:u64 = const() {"value":0}
+  ret(v12_0)
+block b4(key4:u64)
+  pivot4:u64 = const() {"value":7}
+  test4:bool = compare.le(key4,pivot4)
+  branch test4 b13(key4) b14(key4)
+block b13(key13:u64)
+  pivot13:u64 = const() {"value":6}
+  test13:bool = compare.le(key13,pivot13)
+  branch test13 b15(key13) b16(key13)
+block b15(key15:u64)
+  pivot15:u64 = const() {"value":5}
+  test15:bool = compare.le(key15,pivot15)
+  branch test15 b17(key15) b18(key15)
+block b17(key17:u64)
+  v17_0:u64 = const() {"value":201326592}
+  ret(v17_0)
+block b18(key18:u64)
+  v18_0:u64 = const() {"value":2194150272}
+  ret(v18_0)
+block b16(key16:u64)
+  v16_0:u64 = const() {"value":1582096415}
+  ret(v16_0)
+block b14(key14:u64)
+  pivot14:u64 = const() {"value":8}
+  test14:bool = compare.le(key14,pivot14)
+  branch test14 b19(key14) b20(key14)
+block b19(key19:u64)
+  v19_0:u64 = const() {"value":3610310159}
+  ret(v19_0)
+block b20(key20:u64)
+  v20_0:u64 = const() {"value":27}
+  ret(v20_0)
+block b2(key2:u64)
+  pivot2:u64 = const() {"value":14}
+  test2:bool = compare.le(key2,pivot2)
+  branch test2 b21(key2) b22(key2)
+block b21(key21:u64)
+  pivot21:u64 = const() {"value":12}
+  test21:bool = compare.le(key21,pivot21)
+  branch test21 b23(key21) b24(key21)
+block b23(key23:u64)
+  pivot23:u64 = const() {"value":11}
+  test23:bool = compare.le(key23,pivot23)
+  branch test23 b25(key23) b26(key23)
+block b25(key25:u64)
+  pivot25:u64 = const() {"value":10}
+  test25:bool = compare.le(key25,pivot25)
+  branch test25 b27(key25) b28(key25)
+block b27(key27:u64)
+  v27_0:u64 = const() {"value":0}
+  ret(v27_0)
+block b28(key28:u64)
+  v28_0:u64 = const() {"value":3455582204}
+  ret(v28_0)
+block b26(key26:u64)
+  v26_0:u64 = const() {"value":1854013912}
+  ret(v26_0)
+block b24(key24:u64)
+  pivot24:u64 = const() {"value":13}
+  test24:bool = compare.le(key24,pivot24)
+  branch test24 b29(key24) b30(key24)
+block b29(key29:u64)
+  v29_0:u64 = const() {"value":1087193041}
+  ret(v29_0)
+block b30(key30:u64)
+  v30_0:u64 = const() {"value":3680773377}
+  ret(v30_0)
+block b22(key22:u64)
+  pivot22:u64 = const() {"value":17}
+  test22:bool = compare.le(key22,pivot22)
+  branch test22 b31(key22) b32(key22)
+block b31(key31:u64)
+  pivot31:u64 = const() {"value":16}
+  test31:bool = compare.le(key31,pivot31)
+  branch test31 b33(key31) b34(key31)
+block b33(key33:u64)
+  pivot33:u64 = const() {"value":15}
+  test33:bool = compare.le(key33,pivot33)
+  branch test33 b35(key33) b36(key33)
+block b35(key35:u64)
+  v35_0:u64 = const() {"value":3341}
+  ret(v35_0)
+block b36(key36:u64)
+  v36_0:u64 = const() {"value":335815680}
+  ret(v36_0)
+block b34(key34:u64)
+  v34_0:u64 = const() {"value":1399928896}
+  ret(v34_0)
+block b32(key32:u64)
+  pivot32:u64 = const() {"value":18}
+  test32:bool = compare.le(key32,pivot32)
+  branch test32 b37(key32) b38(key32)
+block b37(key37:u64)
+  v37_0:u64 = const() {"value":293084596}
+  ret(v37_0)
+block b38(key38:u64)
+  v38_0:u64 = const() {"value":0}
+  ret(v38_0)
+end
+fn pow10_compute(i:u64) -> (u64,u64) effects(trap) entry(start)
+block start(i:u64)
+  ten:u64 = const() {"value":10}
+  stride:u64 = const() {"value":28}
+  shift31:u64 = const() {"value":31}
+  shift32idx:u64 = const() {"value":5}
+  shift63:u64 = const() {"value":63}
+  one:u64 = const() {"value":1}
+  zero:u64 = const() {"value":0}
+  j:u64 = int.add.wrap(i,ten)
+  minor_index:u64 = int.rem.checked(j,stride)
+  major_index:u64 = int.div.checked(j,stride)
+  m:u64 = call(minor_index) {"function":"minor"}
+  mh:u64,ml:u64 = call(major_index) {"function":"major"}
+  p0hi:u64,p0lo:u64 = call(ml,m) {"function":"mul128"}
+  p1hi:u64,p1lo:u64 = call(mh,m) {"function":"mul128"}
+  c1:u64 = int.add.wrap(p0hi,p1lo)
+  carryb:bool = compare.lt(c1,p0hi)
+  carry:u64 = select(carryb,one,zero)
+  c2:u64 = int.add.wrap(p1hi,carry)
+  top:u64 = int.shr.checked(c2,shift63)
+  unshifted:bool = compare.ne(top,zero)
+  c2shift:u64 = int.shl.checked(c2,one)
+  c1top:u64 = int.shr.checked(c1,shift63)
+  normhi:u64 = bit.or(c2shift,c1top)
+  c1shift:u64 = int.shl.checked(c1,one)
+  c0top:u64 = int.shr.checked(p0lo,shift63)
+  normlo:u64 = bit.or(c1shift,c0top)
+  hi:u64 = select(unshifted,c2,normhi)
+  prelo:u64 = select(unshifted,c1,normlo)
+  fix_index:u64 = int.shr.checked(i,shift32idx)
+  fix_shift:u64 = bit.and(i,shift31)
+  fix_word:u64 = call(fix_index) {"function":"fixup"}
+  fix_read:u64 = int.shr.checked(fix_word,fix_shift)
+  fix_bit:u64 = bit.and(fix_read,one)
+  lo:u64 = int.sub.wrap(prelo,fix_bit)
+  ret(hi,lo)
+end
+fn pow10_pair(k:i64) -> (u64,u64) effects(trap) entry(start)
+block start(k:i64)
+  lo_bound:i64 = const() {"value":-293}
+  hi_bound:i64 = const() {"value":324}
+  ge_lo:bool = compare.ge(k,lo_bound)
+  le_hi:bool = compare.le(k,hi_bound)
+  valid:bool = bool.and(ge_lo,le_hi)
+  branch valid admitted(k) refused()
+block refused()
+  zero:u64 = const() {"value":0}
+  ret(zero,zero)
+block admitted(kk:i64)
+  offset:i64 = const() {"value":293}
+  index_signed:i64 = int.add.wrap(kk,offset)
+  index:u64 = int.cast(index_signed) {"mode":"wrap"}
+  hi:u64,lo:u64 = call(index) {"function":"pow10_compute"}
+  ret(hi,lo)
+end
+fn pow10_hi(k:i64) -> (u64) effects(trap) entry(start)
+block start(k:i64)
+  hi:u64,lo:u64 = call(k) {"function":"pow10_pair"}
+  ret(hi)
+end
+fn pow10_lo(k:i64) -> (u64) effects(trap) entry(start)
+block start(k:i64)
+  hi:u64,lo:u64 = call(k) {"function":"pow10_pair"}
+  ret(lo)
+end
+fn to_decimal(bin_sig:u64,raw_exp:i64,regular:bool) -> (u64,i64,u64,bool) effects(trap) entry(start)
+block start(bin_sig:u64,raw_exp:i64,regular:bool)
+  izero:i64 = const() {"value":0}
+  ione:i64 = const() {"value":1}
+  raw_bias:i64 = const() {"value":1075}
+  log10_2:i64 = const() {"value":315653}
+  log10_adjust:i64 = const() {"value":131072}
+  log10_shift:i64 = const() {"value":20}
+  log2_10:i64 = const() {"value":217707}
+  log2_shift:i64 = const() {"value":16}
+  base_shift:i64 = const() {"value":7}
+  bin_exp:i64 = int.sub.wrap(raw_exp,raw_bias)
+  pexp:i64 = int.mul.wrap(bin_exp,log10_2)
+  adjust:i64 = select(regular,izero,log10_adjust)
+  shifted_exp:i64 = int.sub.wrap(pexp,adjust)
+  dec_exp:i64 = int.shr.checked(shifted_exp,log10_shift)
+  negexp:i64 = int.sub.wrap(izero,dec_exp)
+  k:i64 = int.sub.wrap(negexp,ione)
+  powbin_raw:i64 = int.mul.wrap(k,log2_10)
+  powbin:i64 = int.shr.checked(powbin_raw,log2_shift)
+  shift0:i64 = int.add.wrap(bin_exp,powbin)
+  shift_signed:i64 = int.add.wrap(shift0,base_shift)
+  shift:u64 = int.cast(shift_signed) {"mode":"wrap"}
+  ph:u64,pl:u64 = call(k) {"function":"pow10_pair"}
+  scaled:u64 = int.shl.checked(bin_sig,shift)
+  product_hi:u64,product_lo:u64 = call(ph,pl,scaled) {"function":"mul192"}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  ten:u64 = const() {"value":10}
+  left58:u64 = const() {"value":58}
+  max:u64 = const() {"value":18446744073709551615}
+  half_bias_regular:u64 = const() {"value":9223372036854775814}
+  half_bias_nonreg:u64 = const() {"value":9223372036854775807}
+  quarter:u64 = const() {"value":4611686018427387904}
+  two:u64 = const() {"value":2}
+  integral0:u64 = int.shr.checked(product_hi,six)
+  flo:u64 = int.shr.checked(product_lo,six)
+  fhi:u64 = int.shl.checked(product_hi,left58)
+  fractional:u64 = bit.or(fhi,flo)
+  half_shift:u64 = int.sub.wrap(seven,shift)
+  halfbase:u64 = int.shr.checked(ph,half_shift)
+  lowbit:u64 = bit.and(bin_sig,one)
+  even:u64 = int.sub.wrap(one,lowbit)
+  extra_even:u64 = select(regular,even,zero)
+  half_ulp:u64 = int.add.wrap(halfbase,extra_even)
+  sum:u64 = int.add.wrap(fractional,half_ulp)
+  round_up:bool = compare.lt(sum,fractional)
+  half_down_nonreg:u64 = int.shr.checked(half_ulp,one)
+  half_down:u64 = select(regular,half_ulp,half_down_nonreg)
+  round_down:bool = compare.gt(half_down,fractional)
+  inc:u64 = select(round_up,one,zero)
+  integral:u64 = int.add.wrap(integral0,inc)
+  digit_reg0:u64 = call(fractional,ten,half_bias_regular) {"function":"muladd128"}
+  quarter_case:bool = compare.eq(fractional,quarter)
+  digit_reg:u64 = select(quarter_case,two,digit_reg0)
+  digit_nr0:u64 = call(fractional,ten,half_bias_nonreg) {"function":"muladd128"}
+  nr_delta:u64 = int.sub.wrap(fractional,half_down_nonreg)
+  digit_nr_low:u64 = call(nr_delta,ten,max) {"function":"muladd128"}
+  nr_low_greater:bool = compare.gt(digit_nr_low,digit_nr0)
+  digit_nr:u64 = select(nr_low_greater,digit_nr_low,digit_nr0)
+  digit:u64 = select(regular,digit_reg,digit_nr)
+  short:bool = bool.or(round_up,round_down)
+  has_last:bool = bool.not(short)
+  ret(integral,dec_exp,digit,has_last)
+end
+fn normalize_subnormal(sig:u64,exp:i64,last:u64,has_last:bool) -> (u64,i64,u64,bool) effects(trap) entry(start)
+block start(sig:u64,exp:i64,last:u64,has_last:bool)
+  zero:u64 = const() {"value":0}
+  ten:u64 = const() {"value":10}
+  sig10:u64 = int.mul.wrap(sig,ten)
+  last_part:u64 = select(has_last,last,zero)
+  dec_sig:u64 = int.add.wrap(sig10,last_part)
+  nonzero:bool = compare.ne(dec_sig,zero)
+  branch nonzero grow(dec_sig,exp,zero) invalid()
+block invalid()
+  z0:u64 = const() {"value":0}
+  z1:i64 = const() {"value":0}
+  zb:bool = const() {"value":false}
+  ret(z0,z1,z0,zb)
+block grow(v:u64,e:i64,count:u64)
+  threshold:u64 = const() {"value":1000000000000000}
+  below:bool = compare.lt(v,threshold)
+  bound:u64 = const() {"value":16}
+  fits:bool = compare.lt(count,bound)
+  need:bool = bool.and(below,fits)
+  branch need step(v,e,count) finish_check(v,e,below)
+block step(sv:u64,se:i64,sc:u64)
+  t10:u64 = const() {"value":10}
+  i1:i64 = const() {"value":1}
+  u1:u64 = const() {"value":1}
+  grown:u64 = int.mul.wrap(sv,t10)
+  en:i64 = int.sub.wrap(se,i1)
+  cn:u64 = int.add.wrap(sc,u1)
+  jump grow(grown,en,cn)
+block finish_check(fv:u64,fe:i64,fb:bool)
+  branch fb invalid() done(fv,fe)
+block done(dv:u64,de:i64)
+  d10:u64 = const() {"value":10}
+  dzero:u64 = const() {"value":0}
+  dsig:u64 = int.div.checked(dv,d10)
+  dlast:u64 = int.rem.checked(dv,d10)
+  dhas:bool = compare.ne(dlast,dzero)
+  ret(dsig,de,dlast,dhas)
+end
+fn binary64_decimal(bits:u64) -> (u64,i64,u64,bool) effects(trap) entry(start)
+block start(bits:u64)
+  shift:u64 = const() {"value":52}
+  frac_mask:u64 = const() {"value":4503599627370495}
+  exp_mask:u64 = const() {"value":2047}
+  zero:u64 = const() {"value":0}
+  exp0:u64 = int.shr.checked(bits,shift)
+  exp:u64 = bit.and(exp0,exp_mask)
+  frac:u64 = bit.and(bits,frac_mask)
+  exp_zero:bool = compare.eq(exp,zero)
+  frac_zero:bool = compare.eq(frac,zero)
+  special:bool = compare.eq(exp,exp_mask)
+  is_zero:bool = bool.and(exp_zero,frac_zero)
+  empty:bool = bool.or(is_zero,special)
+  branch empty empty_result() select_path(exp,frac,exp_zero)
+block empty_result()
+  ez:u64 = const() {"value":0}
+  ei:i64 = const() {"value":0}
+  eb:bool = const() {"value":false}
+  ret(ez,ei,ez,eb)
+block select_path(pe:u64,pf:u64,pz:bool)
+  branch pz subnormal(pf) normal(pe,pf)
+block subnormal(sf:u64)
+  se:i64 = const() {"value":1}
+  sr:bool = const() {"value":true}
+  ssig:u64,sexp:i64,sdig:u64,shas:bool = call(sf,se,sr) {"function":"to_decimal"}
+  nsig:u64,nexp:i64,ndig:u64,nhas:bool = call(ssig,sexp,sdig,shas) {"function":"normalize_subnormal"}
+  ret(nsig,nexp,ndig,nhas)
+block normal(ne:u64,nf:u64)
+  hidden:u64 = const() {"value":4503599627370496}
+  nzero:u64 = const() {"value":0}
+  ns:u64 = bit.or(nf,hidden)
+  reg:bool = compare.ne(nf,nzero)
+  ne_signed:i64 = int.cast(ne) {"mode":"wrap"}
+  rsig:u64,rexp:i64,rdig:u64,rhas:bool = call(ns,ne_signed,reg) {"function":"to_decimal"}
+  ret(rsig,rexp,rdig,rhas)
+end
+fn decimal_sig(bits:u64) -> (u64) effects(trap) entry(start)
+block start(bits:u64)
+  sig:u64,exp:i64,last:u64,has:bool = call(bits) {"function":"binary64_decimal"}
+  ret(sig)
+end
+fn decimal_exp(bits:u64) -> (i64) effects(trap) entry(start)
+block start(bits:u64)
+  sig:u64,exp:i64,last:u64,has:bool = call(bits) {"function":"binary64_decimal"}
+  ret(exp)
+end
+fn decimal_last(bits:u64) -> (u64) effects(trap) entry(start)
+block start(bits:u64)
+  sig:u64,exp:i64,last:u64,has:bool = call(bits) {"function":"binary64_decimal"}
+  ret(last)
+end
+fn decimal_has_last(bits:u64) -> (bool) effects(trap) entry(start)
+block start(bits:u64)
+  sig:u64,exp:i64,last:u64,has:bool = call(bits) {"function":"binary64_decimal"}
+  ret(has)
+end
+fn trailing_decimal_zeros(input:u64) -> (u64) effects(trap) entry(start)
+block start(input:u64)
+  zero:u64 = const() {"value":0}
+  nonzero:bool = compare.ne(input,zero)
+  branch nonzero loop(input,zero) done(zero)
+block loop(v:u64,count:u64)
+  ten:u64 = const() {"value":10}
+  z:u64 = const() {"value":0}
+  rem:u64 = int.rem.checked(v,ten)
+  ends_zero:bool = compare.eq(rem,z)
+  branch ends_zero next(v,count) done(count)
+block next(nv:u64,ncount:u64)
+  nten:u64 = const() {"value":10}
+  one:u64 = const() {"value":1}
+  div:u64 = int.div.checked(nv,nten)
+  inc:u64 = int.add.wrap(ncount,one)
+  jump loop(div,inc)
+block done(result:u64)
+  ret(result)
+end
+fn json_finite_length(bits:u64) -> (u32) effects(trap) entry(start)
+block start(bits:u64)
+  shift:u64 = const() {"value":52}
+  exp_mask:u64 = const() {"value":2047}
+  mag_mask:u64 = const() {"value":9223372036854775807}
+  sign_mask:u64 = const() {"value":9223372036854775808}
+  zero:u64 = const() {"value":0}
+  one:u64 = const() {"value":1}
+  exp0:u64 = int.shr.checked(bits,shift)
+  exp:u64 = bit.and(exp0,exp_mask)
+  mag:u64 = bit.and(bits,mag_mask)
+  sign:u64 = bit.and(bits,sign_mask)
+  negative:bool = compare.ne(sign,zero)
+  signlen:u64 = select(negative,one,zero)
+  special:bool = compare.eq(exp,exp_mask)
+  branch special refused() finite(bits,mag,signlen)
+block refused()
+  fail:u32 = const() {"value":4294967295}
+  ret(fail)
+block finite(fb:u64,fmag:u64,fsign:u64)
+  fzero:u64 = const() {"value":0}
+  is_zero:bool = compare.eq(fmag,fzero)
+  branch is_zero zero_value(fsign) nonzero(fb,fsign)
+block zero_value(zsign:u64)
+  zero_three:u64 = const() {"value":3}
+  llen:u64 = int.add.wrap(zsign,zero_three)
+  result:u32 = int.cast(llen) {"mode":"wrap"}
+  ret(result)
+block nonzero(nb:u64,nsign:u64)
+  sig:u64,dexp:i64,dlast:u64,dhas:bool = call(nb) {"function":"binary64_decimal"}
+  nzero:u64 = const() {"value":0}
+  nz:bool = compare.ne(sig,nzero)
+  branch nz length_calc(sig,dexp,dhas,nsign) refused()
+block length_calc(lsig:u64,lexp:i64,lhas:bool,lsign:u64)
+  threshold:u64 = const() {"value":1000000000000000}
+  lone:u64 = const() {"value":1}
+  lzero:u64 = const() {"value":0}
+  sixteen:u64 = const() {"value":16}
+  seventeen:u64 = const() {"value":17}
+  iextra_base:i64 = const() {"value":15}
+  iminus5:i64 = const() {"value":-5}
+  imax15:i64 = const() {"value":15}
+  izero:i64 = const() {"value":0}
+  ione:i64 = const() {"value":1}
+  ithree:i64 = const() {"value":3}
+  extra:bool = compare.ge(lsig,threshold)
+  extra_num:u64 = select(extra,lone,lzero)
+  extra_i:i64 = int.cast(extra_num) {"mode":"wrap"}
+  normalized0:i64 = int.add.wrap(lexp,iextra_base)
+  normalized:i64 = int.add.wrap(normalized0,extra_i)
+  trailing:u64 = call(lsig) {"function":"trailing_decimal_zeros"}
+  numdigits:u64 = int.sub.wrap(sixteen,trailing)
+  diglen:u64 = select(lhas,seventeen,numdigits)
+  len0:u64 = int.add.wrap(extra_num,diglen)
+  digits:u64 = int.sub.wrap(len0,lone)
+  digits_i:i64 = int.cast(digits) {"mode":"wrap"}
+  minus1:i64 = int.sub.wrap(digits_i,ione)
+  in_fixed_low:bool = compare.ge(normalized,iminus5)
+  in_fixed_high:bool = compare.le(normalized,imax15)
+  fixed:bool = bool.and(in_fixed_low,in_fixed_high)
+  pad_integer:bool = compare.le(minus1,normalized)
+  integer_len_i:i64 = int.add.wrap(normalized,ithree)
+  integral_len:u64 = int.cast(integer_len_i) {"mode":"wrap"}
+  internal_decimal_len:u64 = int.add.wrap(digits,lone)
+  nonnegative:bool = compare.ge(normalized,izero)
+  before_digits:i64 = int.sub.wrap(ione,normalized)
+  before_digits_u:u64 = int.cast(before_digits) {"mode":"wrap"}
+  leading_zero_len:u64 = int.add.wrap(before_digits_u,digits)
+  nonpad_fixed:u64 = select(nonnegative,internal_decimal_len,leading_zero_len)
+  fixed_len:u64 = select(pad_integer,integral_len,nonpad_fixed)
+  absneg:i64 = int.sub.wrap(izero,normalized)
+  abs_exp:i64 = select(nonnegative,normalized,absneg)
+  i10:i64 = const() {"value":10}
+  i100:i64 = const() {"value":100}
+  exp_two:bool = compare.ge(abs_exp,i10)
+  exp_three:bool = compare.ge(abs_exp,i100)
+  exp_inc1:u64 = select(exp_two,lone,lzero)
+  exp_inc2:u64 = select(exp_three,lone,lzero)
+  three:u64 = const() {"value":3}
+  exp_len0:u64 = int.add.wrap(three,exp_inc1)
+  exp_len:u64 = int.add.wrap(exp_len0,exp_inc2)
+  has_point:bool = compare.gt(digits,lone)
+  point_len:u64 = select(has_point,lone,lzero)
+  sci0:u64 = int.add.wrap(digits,point_len)
+  scientific_len:u64 = int.add.wrap(sci0,exp_len)
+  body_len:u64 = select(fixed,fixed_len,scientific_len)
+  total:u64 = int.add.wrap(body_len,lsign)
+  result_len:u32 = int.cast(total) {"mode":"wrap"}
+  ret(result_len)
+end
