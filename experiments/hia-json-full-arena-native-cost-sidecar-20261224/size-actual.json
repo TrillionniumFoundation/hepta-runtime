@@ -1,0 +1,73 @@
+{
+  "core_sha256": "2e6b52644470f3c533e3038e9c2b02fed70c1e497448287142aa1a88941af4f9",
+  "counts": {
+    "actual_final_native_sizer_calls": 5520,
+    "actual_final_size_matches": 5513,
+    "actual_float_decoder_calls": 2866,
+    "actual_float_sizer_calls": 2864,
+    "actual_independent_test_arena_observations": 5515,
+    "actual_integer_decoder_calls": 2303,
+    "actual_integer_sizer_calls": 2303,
+    "actual_number_kind_calls": 5169,
+    "actual_old_integer_materializations": 2303,
+    "actual_raw_decoder_calls": 5515,
+    "actual_rust_raw_writer_calls": 5515,
+    "nonfinite_before_final_refusals": 2
+  },
+  "forged_in_range_sidecar_control": {
+    "actual_correct_size": 7,
+    "actual_forged_size": 8,
+    "provenance_required": true,
+    "safe_for_untrusted_sidecar": false
+  },
+  "linked_sha256": "3fe3e2d791440030ef52c04ab66e4c70544db99602bc795f7cbb888494e5926e",
+  "original_core_sha256": "2d1ea4d8c978181e87aa7eef040c856bd0780527d8d266e98a8133a3b205b545",
+  "proof": [
+    {
+      "name": "complete_sidecar_row_inside_exact_extent",
+      "result": "unsat",
+      "smt_sha256": "2a0748dc80583744ac0cbeb295023c8b4c78ad24a00269ede733c93bc7675e62"
+    },
+    {
+      "name": "sidecar_length_no_u64_wrap",
+      "result": "unsat",
+      "smt_sha256": "ed2c17ee416c870bde5185c92718c5b1ac4b023406bae157f5750f6155321ef4"
+    },
+    {
+      "name": "bounded_numeric_cost_no_u64_wrap",
+      "result": "unsat",
+      "smt_sha256": "6f3ef554adea5ff74c535f60a65d8725c2270c4824a5959c4374766581900024"
+    }
+  ],
+  "reference_sha256": "89216fd73c8379eb96d7ff6dc76be86f67e7a2fa7bd28afb37c5e04ce2e464c8",
+  "schema": "hepta.runtime.audit.full-number-native-arena-sidecar-size.v1",
+  "scope": "native full-number raw arena + actual native classifier and decimal/integer size + exact numerical cost sidecar transported by host + actual native final structural/string sizing. Existing original integer materializer retained on integer path. Independent fixture-only arena observation, no production source admission, no trusted native sidecar provenance or installed path.",
+  "sidecar_controls": [
+    {
+      "actual_refusal": 4294967295,
+      "name": "sidecar_truncated"
+    },
+    {
+      "actual_refusal": 4294967295,
+      "name": "sidecar_extra"
+    },
+    {
+      "actual_refusal": 4294967295,
+      "name": "zero_numeric"
+    },
+    {
+      "actual_refusal": 4294967295,
+      "name": "large_numeric"
+    },
+    {
+      "actual_refusal": 4294967295,
+      "name": "nonnumeric_nonzero"
+    },
+    {
+      "actual_refusal": 4294967295,
+      "name": "wrong_original_arena_version"
+    }
+  ],
+  "source_object_sha256": "d8933736956edc04c35342dbd32b4a1f20804d5074365047152794210c043ab5",
+  "source_sha256": "641ae212b2501156c10c78568eb0c384420d2a0886a52193bf95f3c639855829"
+}
