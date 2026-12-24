@@ -1,0 +1,631 @@
+{
+  "actual_published_tools_list_wire": {
+    "bytes": 208347,
+    "sha256": "2639ef7bbd57d6466224c7a111b3409cf393ab0ee853373f354a9a7e5d32cdb1"
+  },
+  "actual_request_and_schema_source_checks": "PASS",
+  "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+  "current_only_profile_examples": [
+    {
+      "case": "describe_observation_key",
+      "fixture_only_never_submit": true,
+      "synthetic_request": {
+        "id": "new_profile_describe_observation_key",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "observation_key": "schema-fixture",
+            "section": "manifest"
+          },
+          "name": "hia_describe"
+        }
+      },
+      "tool": "hia_describe"
+    },
+    {
+      "case": "candidate_core-workspace-json.v1",
+      "fixture_only_never_submit": true,
+      "synthetic_request": {
+        "id": "new_profile_candidate_core-workspace-json.v1",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "change": {
+              "format": "core-workspace-json.v1",
+              "kind": "import",
+              "source": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              }
+            },
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "request_key": "schema-fixture0"
+          },
+          "name": "hia_candidate"
+        }
+      },
+      "tool": "hia_candidate"
+    },
+    {
+      "case": "candidate_module-workspace-json.v1",
+      "fixture_only_never_submit": true,
+      "synthetic_request": {
+        "id": "new_profile_candidate_module-workspace-json.v1",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "change": {
+              "format": "module-workspace-json.v1",
+              "kind": "import",
+              "source": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              }
+            },
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "request_key": "schema-fixture0"
+          },
+          "name": "hia_candidate"
+        }
+      },
+      "tool": "hia_candidate"
+    },
+    {
+      "case": "emit_executable",
+      "fixture_only_never_submit": true,
+      "synthetic_request": {
+        "id": "new_profile_emit_executable",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "backend_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "candidate": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "codegen": {
+              "kind": "canonical",
+              "lowering_profile": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            },
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "output_kind": "executable",
+            "request_key": "schema-fixture0",
+            "verification_receipts": []
+          },
+          "name": "hia_emit"
+        }
+      },
+      "tool": "hia_emit"
+    },
+    {
+      "case": "emit_explicit_scalar_leaf",
+      "fixture_only_never_submit": true,
+      "synthetic_request": {
+        "id": "new_profile_emit_explicit_scalar_leaf",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "backend_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "candidate": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "codegen": {
+              "kind": "explicit_scalar_leaf",
+              "plan": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              },
+              "plan_profile": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            },
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "output_kind": "object",
+            "request_key": "schema-fixture0",
+            "verification_receipts": []
+          },
+          "name": "hia_emit"
+        }
+      },
+      "tool": "hia_emit"
+    },
+    {
+      "case": "emit_explicit_x64_scalar_leaf_module_plan",
+      "fixture_only_never_submit": true,
+      "synthetic_request": {
+        "id": "new_profile_emit_explicit_x64_scalar_leaf_module_plan",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "backend_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "candidate": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "codegen": {
+              "kind": "explicit_x64_scalar_leaf_module_plan",
+              "plan": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              },
+              "plan_profile": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            },
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "output_kind": "object",
+            "request_key": "schema-fixture0",
+            "verification_receipts": []
+          },
+          "name": "hia_emit"
+        }
+      },
+      "tool": "hia_emit"
+    },
+    {
+      "case": "slot_status_current_input",
+      "fixture_only_never_submit": true,
+      "synthetic_request": {
+        "id": "new_profile_slot_status_current_input",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "request_key": "schema-fixture0",
+            "target_slot": "schema-fixture0"
+          },
+          "name": "hia_slot_status"
+        }
+      },
+      "tool": "hia_slot_status"
+    }
+  ],
+  "fixture_only_never_submit_or_replace_business_authority": true,
+  "not_a_live_service_or_owner_claim": true,
+  "schema": "hepta.audit.portable-published-tool-request-fixtures.v1",
+  "tool_examples": [
+    {
+      "catalog_role": 1,
+      "fixture_only_never_submit": true,
+      "sdk_role": 1,
+      "synthetic_request": {
+        "id": "hia_describe_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "section": "manifest"
+          },
+          "name": "hia_describe"
+        }
+      },
+      "tool": "hia_describe"
+    },
+    {
+      "catalog_role": 2,
+      "fixture_only_never_submit": true,
+      "sdk_role": 2,
+      "synthetic_request": {
+        "id": "hia_artifact_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "artifact_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "request_key": "schema-fixture0",
+            "source": {
+              "kind": "utf8",
+              "text": "x"
+            }
+          },
+          "name": "hia_artifact"
+        }
+      },
+      "tool": "hia_artifact"
+    },
+    {
+      "catalog_role": 3,
+      "fixture_only_never_submit": true,
+      "sdk_role": 3,
+      "synthetic_request": {
+        "id": "hia_read_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "artifact": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171"
+          },
+          "name": "hia_read"
+        }
+      },
+      "tool": "hia_read"
+    },
+    {
+      "catalog_role": 4,
+      "fixture_only_never_submit": true,
+      "sdk_role": 4,
+      "synthetic_request": {
+        "id": "hia_context_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "baseline_program": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "budget": {
+              "cost_policy": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              },
+              "max_candidates": 1,
+              "max_memory_bytes": "0",
+              "max_model_tokens": 0,
+              "max_native_wall_ms": 1,
+              "max_total_wall_ms": 1
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "compiler_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "objective": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "request_key": "schema-fixture0",
+            "target_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "workload": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            }
+          },
+          "name": "hia_context"
+        }
+      },
+      "tool": "hia_context"
+    },
+    {
+      "catalog_role": 5,
+      "fixture_only_never_submit": true,
+      "sdk_role": 5,
+      "synthetic_request": {
+        "id": "hia_inspect_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "program": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "view": "summary"
+          },
+          "name": "hia_inspect"
+        }
+      },
+      "tool": "hia_inspect"
+    },
+    {
+      "catalog_role": 6,
+      "fixture_only_never_submit": true,
+      "sdk_role": 6,
+      "synthetic_request": {
+        "id": "hia_candidate_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "change": {
+              "format": "hia-asm.v1",
+              "kind": "import",
+              "source": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              }
+            },
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "request_key": "schema-fixture0"
+          },
+          "name": "hia_candidate"
+        }
+      },
+      "tool": "hia_candidate"
+    },
+    {
+      "catalog_role": 7,
+      "fixture_only_never_submit": true,
+      "sdk_role": 7,
+      "synthetic_request": {
+        "id": "hia_verify_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "base_program": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "candidate": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "claims": [
+              "core_admission"
+            ],
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "request_key": "schema-fixture0",
+            "subject": {
+              "kind": "core"
+            },
+            "validation_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            }
+          },
+          "name": "hia_verify"
+        }
+      },
+      "tool": "hia_verify"
+    },
+    {
+      "catalog_role": 8,
+      "fixture_only_never_submit": true,
+      "sdk_role": 8,
+      "synthetic_request": {
+        "id": "hia_emit_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "backend_profile": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "candidate": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "codegen": {
+              "kind": "canonical",
+              "lowering_profile": {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+              }
+            },
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "output_kind": "object",
+            "request_key": "schema-fixture0",
+            "verification_receipts": []
+          },
+          "name": "hia_emit"
+        }
+      },
+      "tool": "hia_emit"
+    },
+    {
+      "catalog_role": 9,
+      "fixture_only_never_submit": true,
+      "sdk_role": 9,
+      "synthetic_request": {
+        "id": "hia_evaluate_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "baseline_artifact": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "build_receipt": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "candidate_artifact": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "request_key": "schema-fixture0",
+            "verification_receipts": [
+              {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              }
+            ]
+          },
+          "name": "hia_evaluate"
+        }
+      },
+      "tool": "hia_evaluate"
+    },
+    {
+      "catalog_role": 10,
+      "fixture_only_never_submit": true,
+      "sdk_role": 10,
+      "synthetic_request": {
+        "id": "hia_adopt_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "candidate_artifact": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "evaluation_receipt": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+              "uri": "hia://artifacts/schema-fixture"
+            },
+            "expected_current": {
+              "epoch": "0",
+              "generation": "0"
+            },
+            "request_key": "schema-fixture0",
+            "target_slot": "schema-fixture0",
+            "verification_receipts": [
+              {
+                "id": "schema-fixture0",
+                "sha256": "0000000000000000000000000000000000000000000000000000000000000000",
+                "uri": "hia://artifacts/schema-fixture"
+              }
+            ]
+          },
+          "name": "hia_adopt"
+        }
+      },
+      "tool": "hia_adopt"
+    },
+    {
+      "catalog_role": 11,
+      "fixture_only_never_submit": true,
+      "sdk_role": 11,
+      "synthetic_request": {
+        "id": "hia_rollback_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "context": {
+              "id": "schema-fixture0",
+              "sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+            },
+            "expected_current": {
+              "epoch": "0",
+              "generation": "0"
+            },
+            "reason": "x",
+            "request_key": "schema-fixture0",
+            "retained_generation": "0",
+            "target_slot": "schema-fixture0"
+          },
+          "name": "hia_rollback"
+        }
+      },
+      "tool": "hia_rollback"
+    },
+    {
+      "catalog_role": 12,
+      "fixture_only_never_submit": true,
+      "sdk_role": 15,
+      "synthetic_request": {
+        "id": "hia_slot_status_portable_schema_example",
+        "jsonrpc": "2.0",
+        "method": "tools/call",
+        "params": {
+          "arguments": {
+            "catalog_sha256": "f8db4c9da2e5a2ee4d647df29bb145048e983423b2c846fa1cd25ecf2213e171",
+            "request_key": "schema-fixture0",
+            "target_slot": "schema-fixture0"
+          },
+          "name": "hia_slot_status"
+        }
+      },
+      "tool": "hia_slot_status"
+    }
+  ]
+}
