@@ -13,6 +13,7 @@ import json
 import os
 from pathlib import Path
 import subprocess
+import stat
 import sys
 import traceback
 
@@ -34,6 +35,43 @@ def require(condition, message):
 
 def sha(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
+
+
+def private_config_path(ssh):
+    """Only the original owned rootless fixture's ordinary client config."""
+    path = Path(ssh.ssh_config_file)
+    directory = Path(ssh.directory)
+    require(path.is_absolute() and path.resolve(strict=True) == path
+            and directory.resolve(strict=True) == directory
+            and path.parent == directory, "private SSH config path differs from original fixture")
+    info = path.lstat()
+    require(stat.S_ISREG(info.st_mode) and info.st_nlink == 1
+            and info.st_uid == os.getuid() and stat.S_IMODE(info.st_mode) == 0o600,
+            "private SSH config is not the original owned regular 0600 input")
+    return str(path)
+
+
+def verify_private_config(config, ssh, environment_profile):
+    selected = config["hosts"]["loopback"]
+    if environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        require(selected.get("ssh_config_file") == private_config_path(ssh),
+                "private-local Runtime requires the exact owned SSH config; default config is refused")
+        ssh.check_selection()
+    else:
+        require("ssh_config_file" not in selected, "private SSH config requires the explicit private-local profile")
+
+
+def bind_private_config(config, ssh, environment_profile):
+    selected = config["hosts"]["loopback"]
+    if environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        expected = private_config_path(ssh)
+        require("ssh_config_file" not in selected or selected["ssh_config_file"] == expected,
+                "conflicting private SSH config selection")
+        selected["ssh_config_file"] = expected
+    verify_private_config(config, ssh, environment_profile)
 
 
 def run_scene(transport, session, row, source, journal, support, output):
@@ -185,8 +223,12 @@ def main():
                         "working_directory":str(hepta),"state_root":str(state/"worker-state"),
                         "artifact_roots":[str(inputs)],**pins,FIELD:profile,
                         "timeout_seconds":120,"memory_max_bytes":1073741824}}
+                bind_private_config(config, ssh, args.environment_profile)
                 config_path=lane/"runtime-config.json";support.write_json(config_path,config)
                 def open_transport():
+                    retained=json.loads(config_path.read_bytes())
+                    require(retained==config, "Runtime config changed after the original binding")
+                    verify_private_config(retained, ssh, args.environment_profile)
                     return MCPStdio([str(runtime),"mcp","--path",str(output),"--runtime-config",str(config_path)],
                                     cwd=runtime_source,env=ssh.env,timeout=180)
                 transport=open_transport()
