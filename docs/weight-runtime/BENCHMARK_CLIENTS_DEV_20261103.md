@@ -194,14 +194,14 @@ fixtures and records MCP transcripts and admitted job IDs.
 - [Excluded preparation records](benchmarks/20261103-dev-preparation-failures.json)
 
 Full traces, MCP transcripts, logs and private executable remain at
-`/home/qian-qi/work/hepta-rea-benchmark-dev-20261103-formal-r1`. Keep the Python
+`/home/REDACTED_OPERATOR/work/hepta-rea-benchmark-dev-20261103-formal-r1`. Keep the Python
 venv pathname; resolving it to its system interpreter changes the environment.
 
 ~~~sh
 python3 scripts/weight_client_benchmark.py \
   --binary /path/to/exact/hepta-runtime \
-  --python /home/qian-qi/work/hepta-weight-runtime-20261103-venv/bin/python \
-  --worker /home/qian-qi/hepta-runtime-rea-full-20261103-r1/workers/weight/worker.py \
+  --python /home/REDACTED_OPERATOR/work/hepta-weight-runtime-20261103-venv/bin/python \
+  --worker /home/REDACTED_OPERATOR/hepta-runtime-rea-full-20261103-r1/workers/weight/worker.py \
   --output /new/private/benchmark-directory \
   --build-profile ACTUAL_BUILD_PROFILE \
   --source-revision ACTUAL_SOURCE_IDENTITY \

@@ -55,18 +55,18 @@ lint edits and does not claim tests were identical across earlier builds.
 Actual command from the isolated integration checkout:
 
 ~~~sh
-CARGO_HOME=/home/qian-qi/.cargo \
-CARGO_TARGET_DIR=/home/qian-qi/work/hepta-rea-full-20261103-r1-release-target \
+CARGO_HOME=/home/REDACTED_OPERATOR/.cargo \
+CARGO_TARGET_DIR=/home/REDACTED_OPERATOR/work/hepta-rea-full-20261103-r1-release-target \
 CARGO_BUILD_JOBS=2 \
-/home/qian-qi/.cargo/bin/cargo build \
+/home/REDACTED_OPERATOR/.cargo/bin/cargo build \
   --locked --offline --all-features --release --bin hepta-runtime \
   --jobs 2 \
-  --target-dir /home/qian-qi/work/hepta-rea-full-20261103-r1-release-target
+  --target-dir /home/REDACTED_OPERATOR/work/hepta-rea-full-20261103-r1-release-target
 ~~~
 
 The development gate used private cache
-`/home/qian-qi/work/hepta-rea-full-20261103-r1-cargo`. This release was already
-compiling normally with `/home/qian-qi/.cargo` when the difference was
+`/home/REDACTED_OPERATOR/work/hepta-rea-full-20261103-r1-cargo`. This release was already
+compiling normally with `/home/REDACTED_OPERATOR/.cargo` when the difference was
 confirmed, so it was not restarted. An audit found no Cargo `config` or
 `config.toml` in either cache, the repository or its ancestors. Recorded
 RUSTFLAGS/CARGO_ENCODED_RUSTFLAGS/RUSTUP_TOOLCHAIN overrides were empty.
@@ -243,7 +243,7 @@ speedup claim.
 - [Partial-window pressure](benchmarks/20261103-release-host-pressure.jsonl)
 
 The host retains full traces, MCP transcripts, logs and private executable at
-`/home/qian-qi/work/hepta-rea-benchmark-release-20261103-formal-r1`. Exact
+`/home/REDACTED_OPERATOR/work/hepta-rea-benchmark-release-20261103-formal-r1`. Exact
 benchmark arguments are in the build provenance: `--samples 20 --mcp-samples 5
 --with-mcp` with actual release profile and production-source digest.
 Development preparation failures remain documented in that report; they are

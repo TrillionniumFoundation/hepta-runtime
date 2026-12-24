@@ -75,6 +75,6 @@ v4 实测新增：
 - `INVOCATIONS.v4.private.json`：26 次实际 native 子进程原回执，SHA `0c2e6e653744250f525411fb49c733ca286677b4c09b6f869bcb3fc3f7d41ce0`。
 - `SOURCE_MANIFEST.v3.json` 与 `SOURCE_MANIFEST.json` 分别冻结 v3/v4；原 v3 文档保留为 `README.v3.zh.md`。
 - v4 H job `1a29cf3d929-d253-9044`、digest `710535b3c86d60add318751742bd12e3cbbd70d2ec6285d4ccf89706dbf7aaa0`，终末 exit 0。
-- v3 完整证据归档在 ROG `/home/qian-qi/wsp-hia-integration-20261222-a467/f32-paged-owner-evidence-v1/evidence.private.zip`，1,690,134 B，SHA `56f2d86fb8cb637b6a5a7c2c569d55e4a91ce43d521e37091a003dcafe5fb318`。
+- v3 完整证据归档在 ROG `/home/REDACTED_OPERATOR/wsp-hia-integration-20261222-a467/f32-paged-owner-evidence-v1/evidence.private.zip`，1,690,134 B，SHA `56f2d86fb8cb637b6a5a7c2c569d55e4a91ce43d521e37091a003dcafe5fb318`。
 
 v1 的默认 600s context 与外层硬 CPU 175s 冲突；受限重现得到与原失败逐字一致的 stderr SHA。修复是把 context 收紧为 120s，外层 1GiB/175CPU/180wall 不变。v2 的 scalar 全过（32 次 native），随后 71,187 B buffer 夹具被 65,536-character 内联门拒绝；v3 使用现有受限路径捕获和 expected SHA 接入相同字节。所有失败保留，失败控制面 CPU 未计量，不把它写成零成本。

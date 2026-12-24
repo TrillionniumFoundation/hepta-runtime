@@ -20,14 +20,14 @@ by this archival work.
 Both original jobs have complete, durable output and terminal records with
 `timed_out=false` and `cancelled=false`. The r3 failure is real: its cached
 command selected
-`/home/qian-qi/work/hepta-rea-reference-cache-20261104-r1`, and the original
+`/home/REDACTED_OPERATOR/work/hepta-rea-reference-cache-20261104-r1`, and the original
 stderr reports a missing
 `oracle/REA_6_8_0_ELF_NOTES_EVIDENCE.json` under that selected path. It is not
 recorded as a successful check or as a remote timeout. A transport-side read
 wait ending does not change the original job's terminal result.
 
 The root owner ran r4 with the already verified cache
-`/home/qian-qi/rea-ledger-inputs-20261104-r1`. Its three inner command arguments
+`/home/REDACTED_OPERATOR/rea-ledger-inputs-20261104-r1`. Its three inner command arguments
 and expected statuses are unchanged except for that cache argument. Output
 paths and durable job identities are separate; no r3 output was overwritten.
 The cached r4 stdout says `inventory_check: PASS` and
@@ -127,7 +127,7 @@ project name.
 The [actual npm LICENSE bytes](origin/npm-LICENSE) contain the MIT License
 and `Copyright (c) 2026 morluto`, including the copyright/permission-notice
 retention condition. Original location:
-`/home/qian-qi/work/hepta-rea-reference-20261103/install/node_modules/rea-agents/LICENSE`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-reference-20261103/install/node_modules/rea-agents/LICENSE`.
 Its size is 1,064 bytes and its SHA-256 is
 `798f9e4d18e49b30bf2f12696c8ced73dc4e1413da375a333d01281543a1ea8b`.
 The 27,209-byte package.json SHA-256 is

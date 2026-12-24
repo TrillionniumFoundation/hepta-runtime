@@ -50,7 +50,7 @@ includes the number of remaining issues.
 ## Verification retained for this change
 
 The actual installed REA 6.8.0 parser under
-`/home/qian-qi/work/hepta-rea-reference-20261103/install/node_modules/rea-agents`
+`/home/REDACTED_OPERATOR/work/hepta-rea-reference-20261103/install/node_modules/rea-agents`
 was called by Node v22.23.4. The finite final corpus contains 7,307 synthetic
 validation inputs: 416 accepted and 6,891 rejected. All native acceptance and
 full error descriptions match. This includes every populated shape field,
@@ -67,7 +67,7 @@ test, not a final runtime binary or public MCP test.
 The exact driver crate, lockfile, generated corpus, earlier failed receipts and
 final output remain under:
 
-`/home/qian-qi/work/hepta-rea-process-capture-evidence-ca464-20261105`
+`/home/REDACTED_OPERATOR/work/hepta-rea-process-capture-evidence-ca464-20261105`
 
 The final differential receipt is `differential-r3/summary.json`.
 The repository's `tests/rea_process_capture_differential.mjs` can rerun this

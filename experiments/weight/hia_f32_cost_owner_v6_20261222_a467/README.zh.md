@@ -41,7 +41,7 @@ r1 看门狗最终清理记账观测超过 150 ms。r2 新合同明确预留 10 
 - `ARCHIVE_MANIFEST.json` 列出两轮 78 个源码、SQLite、成本账本和子进程文件，解压合计 3,455,310 B。
 - 私仓 `hepta-private-ci/research/wsp_f32_cost_owner_v6_20261222_a467/evidence.private.zip` 为 683,293 B，SHA256 `8fe33e3f7d134c4bff39ba27dfd116e9610a5eac880f2842b64811514726ab65`。
 
-ROG 原目录：`/home/qian-qi/wsp-hia-integration-20261222-a467/f32-cost-owner-v6-r2/`。新资格必须使用新隔离 owner，不能清空旧 unknown 状态后重放。
+ROG 原目录：`/home/REDACTED_OPERATOR/wsp-hia-integration-20261222-a467/f32-cost-owner-v6-r2/`。新资格必须使用新隔离 owner，不能清空旧 unknown 状态后重放。
 
 ## Native 与宿主职责
 

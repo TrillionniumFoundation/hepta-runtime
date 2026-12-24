@@ -99,8 +99,8 @@ configuration was changed. Python used `-B` and
 directories, outputs and logs were outside the root checkout.
 
 Raw new evidence remains under
-`/home/qian-qi/work/hepta-rea-final-independent-20261104-r2/browser-r1/` and
-`/home/qian-qi/work/hepta-rea-final-independent-20261104-r2/ghidra-r1/`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2/browser-r1/` and
+`/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2/ghidra-r1/`.
 The wrapper is
 `/tmp/rea-final-independent-20261104-r2/run_engine_regressions.py`,
 SHA-256 `39ba0397665a0bbec695a89255812c9029fcfddb06476f9ee11d4413b77e1d8f`.

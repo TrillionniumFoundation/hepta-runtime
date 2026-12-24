@@ -14,13 +14,13 @@ This is a read-only source inventory, not an execution or equivalence qualificat
 | --- | --- |
 | Reference | `rea-agents@6.8.0` |
 | Recorded source commit | `93b8b82db70279e40f484114cff9dc1958dc14ee` |
-| Reference package root | `/home/qian-qi/work/hepta-rea-reference-20261103/install/node_modules/rea-agents` |
-| Packed release | `/home/qian-qi/work/hepta-rea-reference-20261103/pack/rea-agents-6.8.0.tgz` |
+| Reference package root | `/home/REDACTED_OPERATOR/work/hepta-rea-reference-20261103/install/node_modules/rea-agents` |
+| Packed release | `/home/REDACTED_OPERATOR/work/hepta-rea-reference-20261103/pack/rea-agents-6.8.0.tgz` |
 | Tarball SHA-256 | `8d542ec76a9cb350584b60a6c9c088706ff812d5bb5b094c20c95b6dc25698bb` |
 | Tarball bytes | 9944902 |
 | Package metadata SHA-256 | `b0fc212f6bea9b4ee6e2b3ab0b52dd95402c229da3b8652127e5f131c3445b39` |
 | Compared Rust source | `4bc561f36afe47f549c34b68871f532d75ec3620` |
-| Rust tree | `/home/qian-qi/work/hepta-rea-sixpack-ca464-20261105` |
+| Rust tree | `/home/REDACTED_OPERATOR/work/hepta-rea-sixpack-ca464-20261105` |
 | Working tree at inspection | Clean |
 | Complete machine-readable ledger | [PYTHON_HELPER_MIGRATION_20261105.json](PYTHON_HELPER_MIGRATION_20261105.json) |
 

@@ -11,11 +11,11 @@ import sys
 import time
 import traceback
 
-ROOT = Path("/home/qian-qi/hepta-runtime-rea-continuation-20261104-r2")
-BASE = Path("/home/qian-qi/work/hepta-rea-final-independent-20261104-r2")
+ROOT = Path("/home/REDACTED_OPERATOR/hepta-runtime-rea-continuation-20261104-r2")
+BASE = Path("/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2")
 BINARY = BASE / "prepared-r2/hepta-runtime"
 SHA = "aa580409a73bc2e0927ead93d32634239051a39fc951c3c2a92d5a1dece8347a"
-BUILD = Path("/home/qian-qi/work/hepta-rea-continuation-20261104-r2-evidence/final-release-r2/summary.json")
+BUILD = Path("/home/REDACTED_OPERATOR/work/hepta-rea-continuation-20261104-r2-evidence/final-release-r2/summary.json")
 BUILD_SHA = "0541d43b62f631b3ebcda4895bafc5cdc087ac94460780191c0e61a4f043292d"
 SOURCE_TREE_SHA = "4021ee22efdf2eac830e08afc45eddf37b264e7fd31a222c329b4950ef2d94b6"
 SCRIPTS = {
@@ -24,7 +24,7 @@ SCRIPTS = {
     "tests/rea_browser_deadline_external.py": "acd355c41cc0c60fb4a55e46427394603e8f7d2e1f113df06bde9190a235b4f8",
     "tests/rea_ghidra_analysis_external.py": "7932b234cd96decf2df522be161d4e03b11d4d129e50512f69949ce1eaa00c0a",
 }
-REFERENCE = Path("/home/qian-qi/work/hepta-rea-next-root-20261104-browser-python-reference-r1/qualification.json")
+REFERENCE = Path("/home/REDACTED_OPERATOR/work/hepta-rea-next-root-20261104-browser-python-reference-r1/qualification.json")
 
 
 def sha(path):
@@ -104,7 +104,7 @@ def main():
         else:
             workspace = output / "workspace"
             commands = [
-                ("ghidra-analysis", py + [str(ROOT / "tests/rea_ghidra_analysis_external.py"), "--runtime", str(BINARY), "--java-home", "/home/qian-qi/work/hepta-rea-engines-20261103-r1/jdk25/jdk-25.0.5+8", "--ghidra-home", "/home/qian-qi/work/hepta-rea-engines-20261103-r1/ghidra/ghidra_12.2_PUBLIC", "--workspace", str(workspace), "--execution-mode", "operator", "--allow-local-ssh"]),
+                ("ghidra-analysis", py + [str(ROOT / "tests/rea_ghidra_analysis_external.py"), "--runtime", str(BINARY), "--java-home", "/home/REDACTED_OPERATOR/work/hepta-rea-engines-20261103-r1/jdk25/jdk-25.0.5+8", "--ghidra-home", "/home/REDACTED_OPERATOR/work/hepta-rea-engines-20261103-r1/ghidra/ghidra_12.2_PUBLIC", "--workspace", str(workspace), "--execution-mode", "operator", "--allow-local-ssh"]),
             ]
         dump(output / "plan.json", {**receipt, "planned_commands": [{"name": name, "argv": command, "cwd": str(output)} for name, command in commands]})
         for index, (name, command) in enumerate(commands):

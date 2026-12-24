@@ -74,7 +74,7 @@
   },
   "locked_oxc_sources": [
     {
-      "path": "/home/qian-qi/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_semantic-0.144.0/src/builder.rs",
+      "path": "/home/REDACTED_OPERATOR/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/oxc_semantic-0.144.0/src/builder.rs",
       "sha256": "dcf940579091af5bcad559b2067a7742e3e13eb1e08d1301f10c51e70b84f7fb",
       "excerpt": "s: bool) -> Self {\n        self.check_syntax_error = yes;\n        self\n    }\n\n    /// Enable or disable building the full [`AstNodes`](crate::AstNodes) store.\n    ///\n    /// Disabled by default: [`Semantic::nodes`] is empty and only the ancestry\n    /// stack and node-id counter are maintained while traversing \u2014 cheaper for\n    /// the compiler pipeline, which does not need random access to nodes. Enable\n    /// it for the linter and mangler, which read [`Semantic::nodes`].\n    #[must_use]\n    pub fn with_build_nodes(mut self, yes: bool) -> Self {\n        self.node_store.set_build_nodes(yes);\n        self\n    }\n\n    /// Enable or disable evaluation of TypeScript enum mem"
     }

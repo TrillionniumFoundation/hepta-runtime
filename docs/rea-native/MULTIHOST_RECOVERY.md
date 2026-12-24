@@ -60,7 +60,7 @@ Observed on 2026-11-05 through the configured operator-host tools:
 | Machine ABI | x86_64, GLIBC 2.39 | x86_64, GLIBC 2.39 |
 | Kernel | 7.0.0-38-generic | 6.8.0-142-generic |
 | Login UID | 1000 | 1000 |
-| Home | `/home/qian-qi` | `/home/qian` |
+| Home | `/home/REDACTED_OPERATOR` | `/home/qian` |
 | CPU | Xeon E5-2673 v3 | Core i5-3230M |
 | Python | 3.12.3 | 3.12.3 |
 | User systemd bus | present | present |
@@ -105,7 +105,7 @@ already exist. The source binary is read-only and is never replaced:
 python3 scripts/rea_multihost_recovery.py run \
   --runtime /ABSOLUTE/FINAL/QUALIFIED/hepta-runtime \
   --runtime-sha256 EXACT_64_LOWERCASE_HEX_SHA256 \
-  --desktop-root /home/qian-qi/work/hepta-rea-multihost-final-UNIQUE_RUN \
+  --desktop-root /home/REDACTED_OPERATOR/work/hepta-rea-multihost-final-UNIQUE_RUN \
   --x230-root /home/qian/hepta-rea-multihost-final-UNIQUE_RUN \
   --x230-ssh-alias x230-ts
 ```
