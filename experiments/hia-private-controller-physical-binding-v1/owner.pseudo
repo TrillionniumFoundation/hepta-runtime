@@ -1,0 +1,49 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<32:
+        return SMALL
+    if length(s)!=496 or load(s,0)!=REQUEST or load(s,8)>4294967295 or load(s,16)>4294967295 or load(s,24)>4294967295 or load(s,32)>4095 or load(s,40)>4095 or load(s,48)>4095 or load(s,56)!=0:
+        return INVALID
+    if load(s,32)!=0:
+        return result(o,2,load(s,32))
+    if load(s,8)!=load(s,16) or (mode(s,64)&61440)!=16384 or (mode(s,136)&61440)!=16384 or same(s,64,136)==0:
+        return result(o,3,0)
+    i=0
+    while i<2:
+        if load(s,40+i*8)!=0:
+            return result(o,2,load(s,40+i*8))
+        at=208+i*144
+        named=at+72
+        if (mode(s,at)&61440)!=32768 or (mode(s,named)&61440)!=32768 or load(s,at+24)!=1 or load(s,named+24)!=1 or uid(s,at)!=load(s,24) or (mode(s,at)&63)!=0 or same(s,at,named)==0:
+            return result(o,4,i)
+        i=i+1
+    if uid(s,64)!=load(s,24) or (mode(s,64)&4095)!=448:
+        return result(o,5,0)
+    return result(o,0,0)
+
+def same(s:readbuf,a:u64,b:u64) -> u64:
+    if load(s,a)==load(s,b) and load(s,a+8)==load(s,b+8) and load(s,a+16)==load(s,b+16):
+        return 1
+    return 0
+
+def uid(s:readbuf,a:u64) -> u64:
+    return load(s,a+16)&4294967295
+
+def mode(s:readbuf,a:u64) -> u64:
+    return load(s,a+16)>>32
+
+def result(o:mutbuf,status:u64,index:u64) -> u32:
+    put(o,0,RESULT)
+    put(o,8,status)
+    put(o,16,index)
+    put(o,24,0)
+    return 32
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def put(o:mutbuf,at:u64,v:u64) -> u64:
+    i=0
+    while i<8:
+        store(o,at+i,(v>>(i*8))&255)
+        i=i+1
+    return 0
