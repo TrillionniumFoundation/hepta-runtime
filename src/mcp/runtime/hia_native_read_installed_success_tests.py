@@ -26,7 +26,7 @@ OLD_SUCCESS = "same-boot-native-read-system-manager-owned-parent-success-sudo-n-
 OLD_SCOPE = "system-manager-owned-parent-success-sudo-n-v1"
 KEYS = frozenset(("protocol", "native", "capture", "terminal", "directory", "custody", "manager"))
 SELECTED = {
-    "manager": (59526, "eb6a72d6175ad9229640d48b30a76eb65a093225774a622994c7193361aa6cc3"),
+    "manager": (59526, "5cc87dcb7ab3987cecf2e66b2d8a8ad2a00cdbd9d2c9295e4ba184963f60f319"),
     "native": (13047, "88002220d2137e3a519070175aebea226967eb7e2cb6d7c5af807e5ec2af3166"),
     "custody": (51852, "0c2aa18f93eaaf2a67cc1a4972549ba0fc501cdd7e5f9d892e76431a7ea2a2fb"),
 }
@@ -254,6 +254,31 @@ class InstalledSuccessSourceControls(unittest.TestCase):
             self.assertEqual(inverse.encode(), value["original"][key].encode())
             self.assertEqual(ast.dump(ast.parse(inverse), include_attributes=False),
                              ast.dump(ast.parse(value["original"][key]), include_attributes=False))
+
+
+        # Current Rust observation helpers are admitted by both the original
+        # success manager and its installed projection, with no source fallback.
+        jobs = (Path(__file__).resolve().parent / "jobs.rs").read_text(encoding="utf-8")
+        for selection in ("original", "selected"):
+            manager = module(value[selection]["manager"], "observation_" + selection)
+            for kind in ("status", "read", "cancel"):
+                with self.subTest(selection=selection, kind=kind):
+                    matches = re.findall(
+                        r'const ' + kind.upper() + r'_CODE: &str = r#"(.*?)"#;',
+                        jobs, re.S)
+                    self.assertEqual(len(matches), 1)
+                    source = matches[0]
+                    expanded = manager.observation_source(source, kind)
+                    self.assertIsInstance(ast.parse(expanded), ast.Module)
+                    if kind == "status":
+                        def identity(raw):
+                            return next(node for node in ast.parse(raw).body
+                                        if isinstance(node, ast.FunctionDef)
+                                        and node.name == "process_identity")
+                        self.assertEqual(ast.dump(identity(source), include_attributes=False),
+                                         ast.dump(identity(expanded), include_attributes=False))
+                    with self.assertRaises(ValueError):
+                        manager.observation_source(source + "\n", kind)
 
     def test_actual_seven_source_setup_requires_the_new_policy_manager_and_wire(self):
         custody = module(self.sources["custody"], "installed_custody_control")

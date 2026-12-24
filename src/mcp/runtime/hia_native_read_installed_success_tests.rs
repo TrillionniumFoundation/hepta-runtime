@@ -16,7 +16,7 @@ fn installed_success_projects_only_its_three_complete_members() {
 		(
 			"manager",
 			59526,
-			"eb6a72d6175ad9229640d48b30a76eb65a093225774a622994c7193361aa6cc3",
+			"5cc87dcb7ab3987cecf2e66b2d8a8ad2a00cdbd9d2c9295e4ba184963f60f319",
 		),
 		(
 			"native",
