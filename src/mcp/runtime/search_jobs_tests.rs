@@ -825,3 +825,54 @@ async fn refreshing_more_than_eight_receipts_ignores_unavailable_hosts() {
 	assert_eq!(records.len(), 12);
 	assert!(records.iter().all(|record| record.state == "running"));
 }
+
+#[test]
+fn selected_search_receipt_timestamp_wire_domain_is_checked() {
+	let mut r = record();
+	for timestamp in [0, 1, u64::MAX as u128] {
+		r.created_unix_ms = timestamp;
+		let value = brief(&r).unwrap();
+		assert_eq!(value["created_unix_ms"].as_u64(), Some(timestamp as u64));
+	}
+	for timestamp in [u64::MAX as u128 + 1, 1u128 << 80, u128::MAX] {
+		r.created_unix_ms = timestamp;
+		assert_eq!(
+			brief(&r).unwrap_err().to_string(),
+			"search receipt timestamp exceeds wire range"
+		);
+	}
+}
+
+#[test]
+fn unrepresentable_search_timestamp_preserves_existing_observed_effect() {
+	for durable in [false, true] {
+		let mut r = record();
+		r.created_unix_ms = u64::MAX as u128 + 1;
+		let remote = json!({"search_id":r.id,"action":"stop","backend":"native_search_worker", "state":"running","stop_requested":true});
+		let observed = retain_stop_effect(&mut r, Ok(remote));
+		let text = retain_search_effect_result(
+			&r,
+			observed,
+			if durable {
+				Ok(())
+			} else {
+				Err(anyhow!("fixture persistence failed"))
+			},
+		);
+		let value: Value = serde_json::from_str(&text).unwrap();
+		assert_eq!(value["search"]["search_id"], r.id);
+		assert_eq!(value["search"]["host"], r.host);
+		assert!(value["search"].get("created_unix_ms").is_none());
+		assert_eq!(value["automatic_retry"], false);
+		assert_eq!(value["metadata_durability_confirmed"], durable);
+		assert_eq!(value["effect_outcome"], "cancel_requested");
+		assert_eq!(value["observed_state"], "running");
+		assert_eq!(value["stop_requested"], true);
+		assert_eq!(value["effect_confirmed"], true);
+		assert_eq!(value["termination_confirmed"], false);
+		assert!(value["result_warning"]
+			.as_str()
+			.unwrap()
+			.contains("timestamp is unavailable"));
+	}
+}

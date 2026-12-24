@@ -1,0 +1,62 @@
+use anyhow::{Result,Context,bail};
+use std::{fs::File,os::fd::{AsRawFd,FromRawFd},time::{Duration,Instant},io::{BufRead,Write}};
+#[path="names.rs"]
+mod names;
+use names::Names;
+const MAX_INVENTORY_RETAINED_BYTES:usize=32*1024*1024;
+const MIN_INVENTORY_NAME_ENTRY_BYTES:usize=2;
+#[derive(Clone,Copy)]
+__LIMITS__
+__LIMITS_DEFAULT__
+__BUDGET__
+#[derive(Debug)]
+struct SourceTimeBudgetExceeded;
+__BUDGET_DISPLAY__
+impl std::error::Error for SourceTimeBudgetExceeded {}
+__BUDGET_IMPL__
+__OPEN_AT__
+__VISIT__
+__ENTRIES__
+__MEMBER_STRUCT__
+__MEMBER_IMPL__
+impl MemberWatch {
+ fn synthetic_batch(&self,names:&Names,capturing:bool,bytes:&[u8])->Result<()> {
+  let mut offset=0;let count=bytes.len();
+  __PARSER__
+  Ok(())
+ }
+}
+fn code(result:Result<()>)->(u64,i32) {
+ match result {
+  Ok(())=>(0,0),
+  Err(e)=>{
+   if let Some(v)=e.downcast_ref::<std::io::Error>() {return (2,v.raw_os_error().unwrap_or(0))}
+   (2,0)
+  }
+ }
+}
+pub fn run()->Result<()> {
+ let args:Vec<_>=std::env::args().collect();
+ let dir=unsafe{File::from_raw_fd(args[1].parse()?)};
+ if args[2]=="unavailable" {
+  let mut old=libc::rlimit{rlim_cur:0,rlim_max:0};assert_eq!(unsafe{libc::getrlimit(libc::RLIMIT_NOFILE,&mut old)},0);
+  let small=libc::rlimit{rlim_cur:3,rlim_max:old.rlim_max};assert_eq!(unsafe{libc::setrlimit(libc::RLIMIT_NOFILE,&small)},0);
+  let v=MemberWatch::new(&dir);assert_eq!(unsafe{libc::setrlimit(libc::RLIMIT_NOFILE,&old)},0);let e=v.err().expect("actual absent watch required");
+  println!("U {}",e.downcast_ref::<std::io::Error>().and_then(|e|e.raw_os_error()).unwrap_or(0));return Ok(())
+ }
+ let mut watch=MemberWatch::new(&dir)?;
+ let budget=Budget{started:Instant::now(),limits:InventoryLimits::default()};
+ let names=entries(&dir,&budget,MAX_INVENTORY_RETAINED_BYTES,|_|Ok(()))?;
+ let mut r=names.reader();println!("W {} {}",watch.descriptor,names.len());for i in 0..names.len(){for b in r.get(i)?.as_bytes(){print!("{b:02x}")};println!()};std::io::stdout().flush()?;
+ let mut input=std::io::stdin().lock().lines();while let Some(s)=input.next().transpose()?{
+  if s=="Q"{break}
+  let fields:Vec<_>=s.split_ascii_whitespace().collect();let capturing=fields[1]=="1";
+  let budget=Budget{started:Instant::now(),limits:InventoryLimits::default()};
+  let result=if fields[0]=="S" {
+   let hex=fields.get(2).copied().unwrap_or("");let bytes=(0..hex.len()).step_by(2).map(|i|u8::from_str_radix(&hex[i..i+2],16)).collect::<std::result::Result<Vec<_>,_>>()?;
+   watch.synthetic_batch(&names,capturing,&bytes)
+  }else{assert_eq!(fields[0],"D");watch.check(&names,capturing,&budget)};
+  let (status,e)=code(result);println!("R {status} {e}");std::io::stdout().flush()?;
+ }
+ Ok(())
+}

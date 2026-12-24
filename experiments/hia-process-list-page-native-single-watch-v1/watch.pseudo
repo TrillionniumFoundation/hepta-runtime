@@ -1,0 +1,82 @@
+def entry(s:readbuf,o:mutbuf,w:mutbuf) -> u32:
+    if length(o)<64:
+        return SMALL
+    if length(s)<80 or length(s)>16464 or load(s,0)!=REQUEST or load(s,8)>2147483647 or load(s,16)>=LIMIT or load(s,24)==0 or load(s,24)>load(s,16) or load(s,32)>1 or load(s,40)>=64 or load(s,48)>16384 or load(s,56)>4095 or load(s,72)!=0:
+        return INVALID
+    wd=load(s,8)
+    epoch=load(s,16)
+    gen=load(s,24)
+    dead=load(s,32)
+    reads=load(s,40)+1
+    processed=load(s,48)
+    err=load(s,56)
+    n=load(s,64)
+    if err!=0:
+        if n!=0 or length(s)!=80:
+            return INVALID
+        if err==11:
+            return result(o,1,0,epoch,gen,dead,reads,processed)
+        if err==4 and reads<64:
+            return result(o,0,0,epoch,gen,dead,reads,processed)
+        if err==4:
+            return failure(o,1,epoch,gen,dead,reads,processed)
+        return failure(o,2,epoch,gen,dead,reads,processed)
+    if n>16384:
+        if length(s)!=80:
+            return INVALID
+        return failure(o,3,epoch,gen,dead,reads,processed)
+    if length(s)!=80+n:
+        return INVALID
+    if n==0:
+        return failure(o,4,epoch,gen,dead,reads,processed)
+    at=80
+    while at<length(s):
+        if processed==16384:
+            return failure(o,5,epoch,gen,dead,reads,processed)
+        if length(s)-at<16:
+            return failure(o,6,epoch,gen,dead,reads,processed)
+        name=load32(s,at+12)
+        if name>length(s)-at-16:
+            return failure(o,7,epoch,gen,dead,reads,processed)
+        if epoch==LIMIT-1:
+            return failure(o,8,epoch,gen,dead,reads,processed)
+        mask=load32(s,at+4)
+        epoch=epoch+1
+        if load32(s,at)==wd or (mask&16384)!=0:
+            gen=epoch
+            if (mask&58368)!=0:
+                dead=1
+        processed=processed+1
+        at=at+16+name
+    if reads==64:
+        return failure(o,1,epoch,gen,dead,reads,processed)
+    return result(o,0,0,epoch,gen,dead,reads,processed)
+
+def failure(o:mutbuf,reason:u64,epoch:u64,gen:u64,dead:u64,reads:u64,processed:u64) -> u32:
+    if epoch==LIMIT-1:
+        return result(o,3,reason,epoch,gen,dead,reads,processed)
+    return result(o,2,reason,epoch+1,epoch+1,1,reads,processed)
+
+def result(o:mutbuf,status:u64,reason:u64,epoch:u64,gen:u64,dead:u64,reads:u64,processed:u64) -> u32:
+    put(o,0,RESULT)
+    put(o,8,status)
+    put(o,16,reason)
+    put(o,24,epoch)
+    put(o,32,gen)
+    put(o,40,dead)
+    put(o,48,reads)
+    put(o,56,processed)
+    return 64
+
+def load32(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)
+
+def load(s:readbuf,at:u64) -> u64:
+    return byte(s,at)|(byte(s,at+1)<<8)|(byte(s,at+2)<<16)|(byte(s,at+3)<<24)|(byte(s,at+4)<<32)|(byte(s,at+5)<<40)|(byte(s,at+6)<<48)|(byte(s,at+7)<<56)
+
+def put(o:mutbuf,at:u64,v:u64) -> u64:
+    i=0
+    while i<8:
+        store(o,at+i,(v>>(i*8))&255)
+        i=i+1
+    return 0

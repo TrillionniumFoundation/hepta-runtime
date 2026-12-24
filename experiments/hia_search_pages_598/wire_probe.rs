@@ -1,0 +1,1 @@
+fn main(){for t in ["", "{}", "\"", "\\", "é", "😀", "\n", "\u{2028}"]{let v=rmcp::model::CallToolResult::success(vec![rmcp::model::ContentBlock::text(t)]);let bytes=serde_json::to_vec(&v).unwrap();println!("{:?} {} {}",t,bytes.len(),String::from_utf8(bytes).unwrap());}}
