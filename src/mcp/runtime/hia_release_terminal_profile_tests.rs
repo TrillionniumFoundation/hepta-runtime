@@ -284,14 +284,27 @@ fn immutable_profile_selects_only_its_explicit_physical_terminal_outcome() {
 			Profile::SameBootSystemManagerOwnedParentSudoNV1,
 			Profile::SameBootSystemManagerInstalledGatewayV1,
 		] {
-			assert_eq!(
-				terminal_route(version, Some(profile), false).unwrap(),
-				TerminalRoute::Normal
-			);
-			assert_eq!(
-				terminal_route(version, Some(profile), true).unwrap(),
-				TerminalRoute::FailureCustody
-			);
+			if profile == Profile::SameBootSystemManagerInstalledGatewayV1
+				&& version == ReleaseVersion::NativeReadV2
+			{
+				for failure in [false, true] {
+					assert_eq!(
+						terminal_route(version, Some(profile), failure)
+							.unwrap_err()
+							.to_string(),
+						"legacy installed gateway custody cannot be selected by a native Read owner"
+					);
+				}
+			} else {
+				assert_eq!(
+					terminal_route(version, Some(profile), false).unwrap(),
+					TerminalRoute::Normal
+				);
+				assert_eq!(
+					terminal_route(version, Some(profile), true).unwrap(),
+					TerminalRoute::FailureCustody
+				);
+			}
 			assert!(!profile.accepts_outcome(Some(0)));
 			assert!(!profile.accepts_outcome(Some(4)));
 			assert!(!profile.accepts_outcome(None));
