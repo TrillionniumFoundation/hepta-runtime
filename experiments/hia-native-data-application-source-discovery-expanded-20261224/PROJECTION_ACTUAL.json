@@ -1,0 +1,189 @@
+{
+  "actual_describe": {
+    "registered_or_installed": false,
+    "tools": [
+      {
+        "description": "Read only the exact locally observed native HIA data application source candidates and evidence; no execution or admission authority. AArch64 results are emulated only.",
+        "inputSchema": {
+          "additionalProperties": false,
+          "properties": {
+            "operation": {
+              "enum": [
+                "size",
+                "canonical_bytes"
+              ]
+            },
+            "scope": {
+              "enum": [
+                "source_local_observed",
+                "source_emulated_observed"
+              ]
+            },
+            "stage_bytes": {
+              "maximum": 1048576,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "target": {
+              "enum": [
+                "x86_64-unknown-linux-gnu",
+                "aarch64-unknown-linux-gnu"
+              ]
+            },
+            "wire_bytes": {
+              "maximum": 1048576,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "operation",
+            "target",
+            "scope",
+            "wire_bytes"
+          ],
+          "type": "object"
+        },
+        "name": "hia_source_data_profiles"
+      }
+    ]
+  },
+  "actual_negative_controls": [
+    {
+      "name": "unknown",
+      "result": {
+        "reason": "unknown_tool",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "name": "extra_field",
+      "result": {
+        "reason": "argument_shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "name": "physical",
+      "result": {
+        "reason": "source_observation_scope",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "name": "bool_value",
+      "result": {
+        "reason": "source_observation_scope",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "name": "null_stage",
+      "result": {
+        "reason": "argument_shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "name": "missing_target",
+      "result": {
+        "reason": "argument_shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "name": "host_path",
+      "result": {
+        "reason": "argument_shape",
+        "status": "REFUSED"
+      }
+    },
+    {
+      "name": "duplicate_keys",
+      "result": "REFUSED"
+    },
+    {
+      "name": "modified_manifest_bytes",
+      "result": "REFUSED"
+    }
+  ],
+  "actual_request": {
+    "arguments": {
+      "operation": "canonical_bytes",
+      "scope": "source_emulated_observed",
+      "stage_bytes": 264,
+      "target": "aarch64-unknown-linux-gnu",
+      "wire_bytes": 10
+    },
+    "name": "hia_source_data_profiles"
+  },
+  "actual_result": {
+    "result": {
+      "choices": [
+        {
+          "actual_evidence": {
+            "bytes": 3158,
+            "path": "experiments/hia-json-native-canonical-full-writer-20261224/aarch64/ACTUAL.json",
+            "sha256": "d47362887939217f878ead64f0798d90594ed6a73d956abfeaa251d2dfa1c631"
+          },
+          "entry_signature": "fn canon_f0(v0:readbuf,v1:mutbuf,v2:mutbuf,v3:mutbuf,v4:mutbuf,v5:mutbuf) -> (u32) effects(read,write,trap) entry(b0)",
+          "profile": "full_writer",
+          "source": {
+            "bytes": 259665,
+            "path": "experiments/hia-json-native-canonical-full-writer-20261224/json_canonical_full_value_application.hepta",
+            "sha256": "614386d55f2723f83972fe39e2db619342452d1f3bf23cf2e09757931ce0c4c7"
+          }
+        },
+        {
+          "actual_evidence": {
+            "bytes": 1984,
+            "path": "experiments/hia-json-native-canonical-staged-quarter-aarch64-20261224/actual.json",
+            "sha256": "2f0c666dcbbe173941d85c7a3a3133ea45797b6deacd6cfea2516a3b6c9f6ae7"
+          },
+          "entry_signature": "fn json_canonical_staged(wire:readbuf,output:mutbuf,stage:mutbuf,arena:mutbuf,decodework:mutbuf,numericout:mutbuf,numericwork:mutbuf) -> (u32) effects(read,write,trap) entry(entry)",
+          "profile": "quarter",
+          "source": {
+            "bytes": 290722,
+            "path": "experiments/hia-json-native-canonical-staged-quarter-context-20261224/json_canonical_staged_quarter_application.hepta",
+            "sha256": "c130e26a8c9583a5a6abb8f3fdea42fa3f4ee13cd9439eaa0594cb94b819bf12"
+          }
+        },
+        {
+          "actual_evidence": {
+            "bytes": 1981,
+            "path": "experiments/hia-json-native-canonical-staged-word-aarch64-20261224/actual.json",
+            "sha256": "b86bf85beaed5ac70a8bcb9b857c7e22a5e78a4607a4ebe7f6882e205c98eb01"
+          },
+          "entry_signature": "fn json_canonical_staged(wire:readbuf,output:mutbuf,stage:mutbuf,arena:mutbuf,decodework:mutbuf,numericout:mutbuf,numericwork:mutbuf) -> (u32) effects(read,write,trap) entry(entry)",
+          "profile": "word",
+          "source": {
+            "bytes": 294856,
+            "path": "experiments/hia-json-native-canonical-staged-word-context-20261224/json_canonical_staged_word_application.hepta",
+            "sha256": "f55afc874a0af7e06cf0d60fbd7bbfb584ae223ff79eb3f4a7f3af2f562fa3b5"
+          }
+        },
+        {
+          "actual_evidence": {
+            "bytes": 1981,
+            "path": "experiments/hia-json-native-canonical-staged-sort-aarch64-20261224/actual.json",
+            "sha256": "5ce2a241305fe0bd67721c0b5157d94d48a949d336e4af23bc31b899647b9cc9"
+          },
+          "entry_signature": "fn json_canonical_staged(wire:readbuf,output:mutbuf,stage:mutbuf,arena:mutbuf,decodework:mutbuf,numericout:mutbuf,numericwork:mutbuf) -> (u32) effects(read,write,trap) entry(entry)",
+          "profile": "sort",
+          "source": {
+            "bytes": 296135,
+            "path": "experiments/hia-json-native-canonical-staged-sort-context-20261224/json_canonical_staged_sort_application.hepta",
+            "sha256": "2cb8ea324db4d5ccdfc740b96f23039996a5fa46ca4261f8749c717619acdac2"
+          }
+        }
+      ],
+      "default_selection": null,
+      "measurement_scope": "source_emulated_observed",
+      "no_execution_or_admission_authority": true,
+      "whole_language_qualified": false
+    },
+    "status": "SOURCE_CANDIDATES_ONLY"
+  },
+  "manifest_sha256": "d9a66cacd5b07aac14bbf5b11fee76ca4c18a5a5cd766aa9dd32a7904dd0511d",
+  "registered_mcp_tool": false
+}
