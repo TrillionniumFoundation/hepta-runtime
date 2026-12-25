@@ -219,6 +219,244 @@ def require_product_ancestry(runtime_source, expected, *, base=PRODUCT_BASE):
     return {"base": base, "selected": expected, "ancestry_observed": True}
 
 
+PRODUCT_ANCESTRY_SCHEMA = "hepta.runtime.product-ancestry.raw-commit-path.v1"
+PRODUCT_ANCESTRY_PATH = "config/hia-product-ancestry.json"
+PRODUCT_ANCESTRY_MAX_NODES = 256
+PRODUCT_ANCESTRY_MAX_COMMIT_BYTES = 65536
+PRODUCT_ANCESTRY_MAX_RAW_BYTES = 1 << 20
+PRODUCT_ANCESTRY_MAX_JSON_BYTES = 2 << 20
+
+
+def ancestry_time_left(deadline):
+    remaining = deadline - time.monotonic()
+    require(remaining > 0, "product ancestry deadline expired")
+    return remaining
+
+
+def product_commit(raw, oid, deadline):
+    """Decode actual Git commit bytes, without trusting shallow graph traversal."""
+    ancestry_time_left(deadline)
+    require(type(raw) is bytes and 0 < len(raw) <= PRODUCT_ANCESTRY_MAX_COMMIT_BYTES,
+            "bounded raw product commit required")
+    require(type(oid) is str and re.fullmatch("[0-9a-f]{40}", oid) is not None,
+            "invalid product commit OID")
+    require(sha1(b"commit " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest() == oid,
+            "product commit raw bytes differ from OID")
+    require(b"\n\n" in raw, "product commit header separator is missing")
+    header = raw.split(b"\n\n", 1)[0].split(b"\n")
+    require(header and re.fullmatch(b"tree [0-9a-f]{40}", header[0]) is not None
+            and all(b"\0" not in line and b"\r" not in line for line in header),
+            "invalid product commit header")
+    parents, cursor = [], 1
+    # Git reads only this contiguous parent prefix immediately after the tree.
+    while cursor < len(header) and header[cursor].startswith(b"parent "):
+        line = header[cursor]
+        require(re.fullmatch(b"parent [0-9a-f]{40}", line) is not None,
+                "invalid product commit parent")
+        parents.append(line[7:].decode("ascii"))
+        cursor += 1
+    require(not any(line.startswith(b"parent ") for line in header[cursor:]),
+            "product commit parent after contiguous prefix")
+    require(not any(line.startswith(b"tree ") for line in header[1:]),
+            "duplicate product commit tree")
+    require(len(parents) == len(set(parents)), "duplicate product commit parent")
+    require(cursor + 1 < len(header) and header[cursor].startswith(b"author ")
+            and header[cursor + 1].startswith(b"committer ")
+            and len(header[cursor]) > len(b"author ")
+            and len(header[cursor + 1]) > len(b"committer ")
+            and sum(line.startswith(b"author ") for line in header) == 1
+            and sum(line.startswith(b"committer ") for line in header) == 1,
+            "product commit author and committer headers required")
+    ancestry_time_left(deadline)
+    return {"oid": oid, "tree": header[0][5:].decode("ascii"), "parents": parents}
+
+
+def decode_product_ancestry(raw, *, expected, head_raw, deadline, base=PRODUCT_BASE):
+    """Verify a complete bounded raw parent path to the unchanged product base."""
+    import base64
+    import binascii
+
+    ancestry_time_left(deadline)
+    require(type(raw) is bytes and 0 < len(raw) <= PRODUCT_ANCESTRY_MAX_JSON_BYTES,
+            "bounded product ancestry JSON required")
+    value = decode_json(raw)
+    require(type(value) is dict and set(value) ==
+            {"schema", "anchor_commit", "required_ancestor", "commits"}
+            and value["schema"] == PRODUCT_ANCESTRY_SCHEMA,
+            "closed product ancestry schema required")
+    require(type(base) is str and re.fullmatch("[0-9a-f]{40}", base) is not None
+            and value["required_ancestor"] == base, "product ancestry base differs")
+    anchor = value["anchor_commit"]
+    require(type(anchor) is str and re.fullmatch("[0-9a-f]{40}", anchor) is not None,
+            "invalid product ancestry anchor")
+    rows = value["commits"]
+    require(type(rows) is list and 0 < len(rows) <= PRODUCT_ANCESTRY_MAX_NODES,
+            "product ancestry node bound exceeded or empty")
+    total, observed, seen, originals = 0, [], set(), []
+    for row in rows:
+        ancestry_time_left(deadline)
+        require(type(row) is dict and set(row) ==
+                {"oid", "bytes", "sha256", "raw_commit_base64"},
+                "closed product ancestry commit record required")
+        require(type(row["bytes"]) is int
+                and 0 < row["bytes"] <= PRODUCT_ANCESTRY_MAX_COMMIT_BYTES
+                and type(row["sha256"]) is str
+                and re.fullmatch("[0-9a-f]{64}", row["sha256"]) is not None
+                and type(row["raw_commit_base64"]) is str
+                and len(row["raw_commit_base64"]) <= 4 * ((PRODUCT_ANCESTRY_MAX_COMMIT_BYTES + 2) // 3),
+                "invalid product ancestry commit size or encoding")
+        try:
+            body = base64.b64decode(row["raw_commit_base64"], validate=True)
+        except (ValueError, binascii.Error) as error:
+            raise RuntimeError("invalid product ancestry base64") from error
+        require(base64.b64encode(body).decode("ascii") == row["raw_commit_base64"]
+                and len(body) == row["bytes"] and digest(body) == row["sha256"],
+                "product ancestry commit content differs")
+        total += len(body)
+        require(total <= PRODUCT_ANCESTRY_MAX_RAW_BYTES, "product ancestry total byte bound exceeded")
+        parsed = product_commit(body, row["oid"], deadline)
+        require(parsed["oid"] not in seen, "duplicate product ancestry commit")
+        seen.add(parsed["oid"])
+        observed.append(parsed)
+        originals.append(body)
+    require(observed[0]["oid"] == anchor and observed[-1]["oid"] == base,
+            "product ancestry endpoints differ")
+    require(all(right["oid"] in left["parents"] for left, right in zip(observed, observed[1:])),
+            "product ancestry parent edge is missing")
+    current = product_commit(head_raw, expected, deadline)
+    require(expected == anchor or anchor in current["parents"],
+            "product ancestry anchor is not current HEAD or its direct parent")
+    if expected == anchor:
+        require(originals[0] == head_raw, "product ancestry HEAD bytes differ")
+    ancestry_time_left(deadline)
+    return {"base": base, "selected": expected, "anchor": anchor,
+            "method": "bounded_raw_commit_parent_path", "ancestry_observed": True,
+            "nodes": len(observed), "raw_commit_bytes": total,
+            "evidence_bytes": len(raw), "evidence_sha256": digest(raw),
+            "complete_git_history_claimed": False}
+
+
+def read_product_ancestry(path, deadline):
+    """Read one owned evidence file with the source byte and descriptor boundary."""
+    ancestry_time_left(deadline)
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "product ancestry path must be canonical without symlinks")
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_uid == os.geteuid()
+            and before.st_nlink == 1 and not before.st_mode & 0o022
+            and 0 < before.st_size <= PRODUCT_ANCESTRY_MAX_JSON_BYTES,
+            "product ancestry requires one bounded owned regular file")
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+              "st_size", "st_mtime_ns", "st_ctime_ns")
+    signature = lambda item: tuple(getattr(item, key) for key in fields)
+    descriptor = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+    primary = None
+    try:
+        require(signature(os.fstat(descriptor)) == signature(before),
+                "product ancestry changed before read")
+        parts, length = [], 0
+        while True:
+            ancestry_time_left(deadline)
+            part = os.read(descriptor, min(65536, PRODUCT_ANCESTRY_MAX_JSON_BYTES + 1 - length))
+            if not part:
+                break
+            parts.append(part)
+            length += len(part)
+            require(length <= PRODUCT_ANCESTRY_MAX_JSON_BYTES, "product ancestry JSON exceeds bound")
+        raw = b"".join(parts)
+        require(len(raw) == before.st_size
+                and signature(os.fstat(descriptor)) == signature(before)
+                and signature(path.lstat()) == signature(before),
+                "product ancestry changed during read")
+    except BaseException as error:
+        primary = error
+        raise
+    finally:
+        try:
+            os.close(descriptor)
+        except BaseException as error:
+            if primary is None:
+                raise
+            primary.add_note("product ancestry descriptor close: " + repr(error))
+    ancestry_time_left(deadline)
+    return raw, {"path": str(path), "physical": signature(before),
+                 "bytes": len(raw), "sha256": digest(raw)}
+
+
+def refuse_product_promisor(raw):
+    """Keep implicit object retrieval outside this local proof boundary."""
+    require(type(raw) is bytes, "effective Git configuration bytes required")
+    for row in raw.split(b"\0"):
+        if not row:
+            continue
+        key = row.split(b"\n", 1)[0].lower()
+        require(key != b"extensions.partialclone"
+                and not (key.startswith(b"remote.")
+                         and (key.endswith(b".promisor") or key.endswith(b".partialclonefilter"))),
+                "product ancestry refuses partial or promisor Git configuration")
+
+
+def recorded_product_ancestry(runtime_source, expected, evidence, *, base=PRODUCT_BASE):
+    """Explicit shallow-checkout route; it never changes or repairs Git history."""
+    deadline = time.monotonic() + 10
+    require(base == PRODUCT_BASE, "recorded ancestry cannot select a different product base")
+    require(type(expected) is str and re.fullmatch("[0-9a-f]{40}", expected) is not None,
+            "complete expected Runtime commit required")
+    evidence = Path(evidence)
+    require(evidence == runtime_source / PRODUCT_ANCESTRY_PATH,
+            "recorded ancestry must use the declared tracked evidence path")
+    environment = dict(os.environ)
+    environment.update(GIT_OPTIONAL_LOCKS="0", GIT_NO_LAZY_FETCH="1", GIT_NO_REPLACE_OBJECTS="1")
+
+    def git(arguments, *, input_bytes=None):
+        result = subprocess.run(["git", "--no-replace-objects", "-C", str(runtime_source),
+            *arguments], input=input_bytes, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
+            env=environment, timeout=ancestry_time_left(deadline))
+        ancestry_time_left(deadline)
+        return result
+
+    config = git(["config", "--includes", "--null", "--list"])
+    require(config.returncode == 0, "effective Git configuration is unavailable")
+    refuse_product_promisor(config.stdout)
+    original = git(["merge-base", "--is-ancestor", base, expected])
+    require(original.returncode in (0, 1, 128), "original product ancestry command failed")
+    head = git(["rev-parse", "HEAD"])
+    require(head.returncode == 0 and head.stdout == (expected + "\n").encode(),
+            "recorded ancestry Runtime HEAD differs")
+    size = git(["cat-file", "-s", expected])
+    require(size.returncode == 0 and re.fullmatch(b"[1-9][0-9]*\n", size.stdout) is not None
+            and int(size.stdout) <= PRODUCT_ANCESTRY_MAX_COMMIT_BYTES,
+            "bounded current Runtime commit required")
+    head_raw = git(["cat-file", "commit", expected])
+    require(head_raw.returncode == 0, "current Runtime commit bytes are unavailable")
+    raw, custody = read_product_ancestry(evidence, deadline)
+    # Supplied evidence is always checked, including when merge-base succeeded.
+    observed = decode_product_ancestry(raw, expected=expected, head_raw=head_raw.stdout,
+                                      deadline=deadline, base=base)
+    blob = sha1(b"blob " + str(len(raw)).encode("ascii") + b"\0" + raw).hexdigest()
+    tracked = git(["ls-tree", "-z", expected, "--", PRODUCT_ANCESTRY_PATH])
+    mode = "100755" if custody["physical"][2] & 0o111 else "100644"
+    require(tracked.returncode == 0 and tracked.stdout ==
+            (mode + " blob " + blob + "\t" + PRODUCT_ANCESTRY_PATH + "\0").encode(),
+            "product ancestry evidence differs from exact HEAD source")
+    shallow = git(["rev-parse", "--is-shallow-repository"])
+    require(shallow.returncode == 0 and shallow.stdout in (b"true\n", b"false\n"),
+            "product ancestry shallow state is unavailable")
+    if original.returncode:
+        require(shallow.stdout == b"true\n", "recorded ancestry cannot replace a nonshallow rejection")
+        if original.returncode == 128:
+            missing = git(["cat-file", "--batch-check"],
+                          input_bytes=(base + "\n").encode())
+            require(missing.returncode == 0 and missing.stdout == (base + " missing\n").encode(),
+                    "original ancestry error is not an unavailable shallow ancestor")
+    observed.update(original_git_returncode=original.returncode,
+                    is_shallow_repository=shallow.stdout == b"true\n",
+                    evidence_path=PRODUCT_ANCESTRY_PATH, evidence_custody=custody)
+    ancestry_time_left(deadline)
+    return observed, raw, custody
+
+
 def validate_pins(pins, hepta, runtime_source):
     require(type(pins) is dict and set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
             and all(type(value) is str and re.fullmatch("[0-9a-f]{64}", value) for value in pins.values()),
@@ -1397,6 +1635,8 @@ def argument_parser():
     for name in ("runtime", "runtime-source", "hepta", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expected-runtime-source", required=True)
+    parser.add_argument("--ancestry-evidence", type=Path,
+                        help="explicit tracked raw-commit parent witness for a normal shallow checkout")
     parser.add_argument("--expected-runtime-binary-sha256", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
@@ -1419,7 +1659,12 @@ def main(argv=None):
             "the operator must freeze the actual Runtime binary SHA256")
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
     support, common, source_hashes = load_reviewed_support(runtime_source, args.expected_runtime_source)
-    ancestry = require_product_ancestry(runtime_source, args.expected_runtime_source)
+    ancestry_raw = ancestry_custody = None
+    if args.ancestry_evidence is None:
+        ancestry = require_product_ancestry(runtime_source, args.expected_runtime_source)
+    else:
+        ancestry, ancestry_raw, ancestry_custody = recorded_product_ancestry(
+            runtime_source, args.expected_runtime_source, args.ancestry_evidence)
     workspace = environment_workspace(args, os.environ, support, common)
     environment = common.preserved_environment(os.environ)
     os.umask(0o077)
@@ -1436,7 +1681,9 @@ def main(argv=None):
         "environment_profile": args.environment_profile,
         "environment_observation": {"GITHUB_ACTIONS": os.environ.get("GITHUB_ACTIONS"),
                                     "RUNNER_ENVIRONMENT": os.environ.get("RUNNER_ENVIRONMENT")},
-        "transport_sessions": [], "qualification_sources": source_hashes, "product_ancestry": ancestry,
+        "transport_sessions": [], "qualification_sources": {**source_hashes,
+            **({PRODUCT_ANCESTRY_PATH: digest(ancestry_raw)} if ancestry_raw is not None else {})},
+        "product_ancestry": ancestry,
         "scope": {"execution_profile": PROFILE, "transport": "actual_Rust_stdio_MCP_and_configured_SSH",
             "lease_consumer": "fixed_hosted_API_under_actual_Runtime_process_owner",
             "native_worker_release_qualified": False, "production_deployed": False,
@@ -1464,6 +1711,10 @@ def main(argv=None):
             save()
 
     def check_sources():
+        if ancestry_custody is not None:
+            current = read_product_ancestry(args.ancestry_evidence, time.monotonic() + 10)
+            require(current == (ancestry_raw, ancestry_custody),
+                    "original product ancestry evidence changed during qualification")
         observed = [support.source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"], "importable source changed during MCP qualification")
         require(digest(runtime.read_bytes()) == report["runtime_binary_sha256"],
@@ -1479,6 +1730,8 @@ def main(argv=None):
         return transport.call(tool, arguments)
 
     try:
+        if ancestry_raw is not None:
+            retain_bytes(output / "product-ancestry.json", ancestry_raw)
         save()
         journal = (output / "calls.jsonl").open("xb")
         report["sources"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
@@ -1495,6 +1748,8 @@ def main(argv=None):
         report["selected_inputs"].update({
             "runtime:" + name: digest((runtime_source / name).read_bytes()) for name in (
                 "src/mcp/hia_tool_catalog.json", "deploy/contracts/hepta-hia-agent-native-v1.json")})
+        if ancestry_raw is not None:
+            report["selected_inputs"]["runtime:" + PRODUCT_ANCESTRY_PATH] = digest(ancestry_raw)
         report["python_source_imports"] = support.prepare_source_imports(
             [hepta, runtime_source], private / "qualification-import-cache")
         sys.path.insert(0, str(hepta))
@@ -1716,6 +1971,13 @@ def main(argv=None):
                 cleanup_errors.append("SSH: " + str(exc))
         if active_leases:
             cleanup_errors.append("original acquired leases retained for owner reconciliation; no replacement consumer launched")
+        if ancestry_custody is not None:
+            try:
+                current = read_product_ancestry(args.ancestry_evidence, time.monotonic() + 10)
+                require(current == (ancestry_raw, ancestry_custody),
+                        "original product ancestry evidence changed before final report")
+            except Exception as exc:
+                cleanup_errors.append("product ancestry source: " + str(exc))
         report["cleanup_errors"] = cleanup_errors
         if cleanup_errors:
             report["status"] = "HOLD"

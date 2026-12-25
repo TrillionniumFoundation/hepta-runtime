@@ -172,6 +172,177 @@ class Retained61325Tests(unittest.TestCase):
 
 
 class BuildContractProfileTests(unittest.TestCase):
+
+    def _without_current_migration(self, actual):
+        # Remove only the three exact hosted migration declarations. The
+        # entire previous candidate remains bound after this inverse.
+        import hashlib
+        actual = copy.deepcopy(actual)
+        if actual["name"] != "hia_candidate":
+            return actual
+        self.assertEqual(actual["description"], "Create an isolated candidate by importing source, explicitly migrating through a declared hosted adapter, or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. Migration binds the exact original source artifact, adapter, legacy profile and target canonical Core version. It retains the original adapter relation separately from admission and proves no behavioral equivalence. Selected native or producer modes reject migration without fallback. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.")
+        artifact = {
+            "type": "object",
+            "properties": {
+                "id": {
+                    "type": "string",
+                    "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                },
+                "sha256": {
+                    "type": "string",
+                    "pattern": "^[0-9a-f]{64}$"
+                },
+                "uri": {
+                    "type": "string",
+                    "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                }
+            },
+            "required": [
+                "id",
+                "sha256",
+                "uri"
+            ],
+            "additionalProperties": False
+        }
+        expected = []
+        for adapter, target, profiles in (
+                ("upgrade_core_to_v6", "hepta.hia.program.v6",
+                 ["closed-ssa-integer-byte-resources-bulk-64-v2"]),
+                ("upgrade_core_to_v7", "hepta.hia.program.v7",
+                 ["closed-ssa-integer-byte-resources-bulk-64-v2"]),
+                ("import_legacy_composite_v2", "hepta.hia.program.v6", [])):
+            legacy = ({"anyOf": [{"type": "string", "enum": profiles}, {"type": "null"}]}
+                      if profiles else {"type": "null"})
+            expected.append({
+                "type": "object",
+                "properties": {
+                    "kind": {"const": "migrate"},
+                    "adapter": {"const": adapter},
+                    "source": copy.deepcopy(artifact),
+                    "target_core_schema": {"const": target},
+                    "legacy_profile": legacy,
+                    "source_map": {"type": "boolean"},
+                },
+                "required": ["kind", "adapter", "source", "target_core_schema"],
+                "additionalProperties": False,
+            })
+        branches = actual["inputSchema"]["properties"]["change"]["oneOf"]
+        self.assertEqual(len(branches), 5)
+        self.assertEqual(canonical(branches[2:]), canonical(expected))
+        actual["description"] = "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority."
+        actual["inputSchema"]["properties"]["change"]["oneOf"] = branches[:2]
+        original = copy.deepcopy(actual)
+        if "title" in original:
+            self.assertEqual(original.pop("title"), "HIA CANDIDATE")
+        self.assertEqual(hashlib.sha256(canonical(original)).hexdigest(),
+                         "3c524b00dc70201aaa130d15a40d54dc527cdb3f8286e77ae92f6bf8504b4e0f")
+        return actual
+
+    def _without_current_migration_catalog(self, raw):
+        value = json.loads(raw)
+        value["tools"] = [self._without_current_migration(tool) for tool in value["tools"]]
+        return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+
+    def test_current_migration_restores_every_byte_of_the_prior_complete_catalog(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        raw = catalog_path("default").read_bytes()
+        self.assertEqual(len(raw), 458481)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "26e19764ac8878faf97c5f901fa6b0265db436266a09243a3d917ba1a403f493")
+        restored = self._without_current_migration_catalog(raw)
+        self.assertEqual(len(restored), 452436)
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394")
+        original, prior = json.loads(raw), json.loads(restored)
+        self.assertEqual(len(original["tools"]), 12)
+        for current, previous in zip(original["tools"], prior["tools"], strict=True):
+            if current["name"] != "hia_candidate":
+                self.assertEqual(canonical(current), canonical(previous))
+
+    def test_current_migration_mapping_and_adapter_schema_drift_is_refused(self):
+        for index in (2, 3, 4):
+            for mutation in ("missing_map", "map_type", "map_required", "unknown_map_member",
+                             "unknown_source_member", "source_identity", "adapter", "target",
+                             "legacy_profile", "integer_additional_properties", "extra_branch"):
+                rows = registered_tools()
+                candidate = next(tool for tool in rows if tool["name"] == "hia_candidate")
+                branches = candidate["inputSchema"]["properties"]["change"]["oneOf"]
+                branch = branches[index]
+                properties = branch["properties"]
+                if mutation == "missing_map":
+                    properties.pop("source_map")
+                elif mutation == "map_type":
+                    properties["source_map"] = {"type": "integer"}
+                elif mutation == "map_required":
+                    branch["required"].append("source_map")
+                elif mutation == "unknown_map_member":
+                    properties["source_map"]["source_map"] = {"type": "boolean"}
+                elif mutation == "unknown_source_member":
+                    properties["source"]["properties"]["source_map"] = {"type": "boolean"}
+                elif mutation == "source_identity":
+                    properties["source"]["properties"]["sha256"]["pattern"] = ".*"
+                elif mutation == "adapter":
+                    properties["adapter"]["const"] = "unknown_adapter"
+                elif mutation == "target":
+                    properties["target_core_schema"]["const"] = "hepta.hia.program.v8"
+                elif mutation == "legacy_profile":
+                    properties["legacy_profile"] = {"type": "string"}
+                elif mutation == "integer_additional_properties":
+                    branch["additionalProperties"] = 0
+                else:
+                    branches.append(copy.deepcopy(branch))
+                with self.subTest(branch=index, mutation=mutation):
+                    with self.assertRaises(AssertionError):
+                        self._without_current_migration(candidate)
+                    with self.assertRaisesRegex(ValueError, "hia_candidate inputSchema"):
+                        verify_native(rows)
+
+    def test_current_migration_cannot_hide_changes_in_existing_candidate_semantics(self):
+        for mutation in ("import_format", "patch_schema", "same_named_nested_map",
+                         "result_schema", "annotation", "new_existing_property"):
+            rows = registered_tools()
+            candidate = next(tool for tool in rows if tool["name"] == "hia_candidate")
+            branches = candidate["inputSchema"]["properties"]["change"]["oneOf"]
+            if mutation == "import_format":
+                branches[0]["properties"]["format"]["enum"].append("unreviewed")
+            elif mutation == "patch_schema":
+                branches[1]["properties"]["patch_schema"]["enum"].append("hepta.hia.patch.v3")
+            elif mutation == "same_named_nested_map":
+                branches[1]["properties"]["patch"]["properties"]["source_map"] = {"type": "boolean"}
+            elif mutation == "result_schema":
+                candidate["outputSchema"]["additionalProperties"] = 0
+            elif mutation == "annotation":
+                candidate["annotations"]["readOnlyHint"] = int(candidate["annotations"]["readOnlyHint"])
+            else:
+                candidate["inputSchema"]["properties"]["source_map"] = {"type": "boolean"}
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(AssertionError):
+                    self._without_current_migration(candidate)
+                with self.assertRaisesRegex(ValueError, "hia_candidate"):
+                    verify_native(rows)
+
+    def test_current_migration_description_and_branch_order_are_exact(self):
+        for mutation in ("description_suffix", "description_old", "reordered", "missing", "duplicate"):
+            rows = registered_tools()
+            candidate = next(tool for tool in rows if tool["name"] == "hia_candidate")
+            branches = candidate["inputSchema"]["properties"]["change"]["oneOf"]
+            if mutation == "description_suffix":
+                candidate["description"] += " "
+            elif mutation == "description_old":
+                candidate["description"] = "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority."
+            elif mutation == "reordered":
+                branches[2], branches[3] = branches[3], branches[2]
+            elif mutation == "missing":
+                branches.pop()
+            else:
+                branches[3] = copy.deepcopy(branches[2])
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(AssertionError):
+                    self._without_current_migration(candidate)
+                with self.assertRaisesRegex(ValueError, "hia_candidate"):
+                    verify_native(rows)
+
     def _before_asm_v2(self):
         import hashlib
         raw = (ROOT / "src/mcp/hia_tool_catalog_retained_6b680_v1.json").read_bytes()
@@ -226,6 +397,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
                          "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd")
         current_raw = catalog_path("default").read_bytes()
+        current_raw = self._without_current_migration_catalog(current_raw)
         self.assertEqual(len(current_raw), 452436)
         self.assertEqual(hashlib.sha256(current_raw).hexdigest(),
                          "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394")
@@ -264,7 +436,8 @@ class BuildContractProfileTests(unittest.TestCase):
                     verify_native({"tools": rows})
 
     def _without_current_candidate_description(self, actual):
-        # Restore the newer observation layer before each retained catalog delta.
+        # Restore the reviewed migration and observation layers before retained deltas.
+        actual = self._without_current_migration(actual)
         actual = self._without_current_observation_key(actual)
         if actual["name"] == "hia_candidate":
             self.assertEqual(actual["description"], "Create an isolated candidate by importing source or applying an exact-base structured Core patch from a retained artifact. Existing HIA patch schemas define permitted edits and interface policy. Recheck the whole resulting Core. Success means admission only; it does not prove equivalence, execute native code, or adopt the candidate. Reuse a request key only with identical arguments. An explicitly selected Typed workspace producer accepts core-workspace-json.v1 or explicit module-workspace-json.v1 imports. The declared-module form checks exact interfaces through the same native graph and retains its original wrapper and deterministic legacy projection separately. It retains the original workspace separately from canonical Core, binds the compile-only context entry and actual installed three-owner identity, and invokes no module-object or linker entry during admission. Other producers reject those formats; patches do not carry authority to replace this binding. A separate operator-pinned complete-pipeline source profile imports primitive-v8 core-json only and retains one closed workspace with the exact source, cold report, pipeline manifest and executable originals. No tool argument selects these paths or grants execution authority.")
@@ -552,7 +725,7 @@ class BuildContractProfileTests(unittest.TestCase):
         # The current output admits the explicit v4 ARM64 owner profile.
         # The explicit C703 build contract remains a distinct, unchanged file.
         expected = {
-            "default": "a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394",
+            "default": "26e19764ac8878faf97c5f901fa6b0265db436266a09243a3d917ba1a403f493",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():

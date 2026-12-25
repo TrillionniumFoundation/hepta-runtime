@@ -5,7 +5,8 @@
 --check alone verifies the generated deployment contract. A production source
 pair additionally supplies --hepta-root and --expected-hepta-sha: the complete
 source catalog must match byte for byte, at the exact clean source revision.
---write copies that catalog and regenerates only the default deployment contract.
+--write copies that catalog, regenerates its deployment contract, and rebinds
+only the catalog identity in the nine current source Worker examples.
 Frozen C703 and retained owner catalogs are never selected or rewritten here.
 """
 from __future__ import annotations
@@ -32,6 +33,17 @@ DEPLOY_CONTRACT = Path("deploy/contracts/hepta-hia-agent-native-v1.json")
 MACOS_SOURCE_CATALOG = Path("docs/HIA_AGENT_MACOS_ARM64_SCALAR_TOOL_CATALOG.json")
 MACOS_RUNTIME_CATALOG = Path("src/mcp/hia_tool_catalog_macos_arm64_scalar_v1.json")
 MACOS_DEPLOY_CONTRACT = Path("deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json")
+CURRENT_WORKER_EXAMPLES = (
+    Path("config/hia-worker-arm64-object.example.json"),
+    Path("config/hia-worker-complete-pipeline-source.example.json"),
+    Path("config/hia-worker-scalar-call-execution.example.json"),
+    Path("config/hia-worker-selfhost-leaf-execution.example.json"),
+    Path("config/hia-worker-selfhost-leaf.example.json"),
+    Path("config/hia-worker-selfhost-shared-execution.example.json"),
+    Path("config/hia-worker-selfhost-shared.example.json"),
+    Path("config/hia-worker-selfhost.example.json"),
+    Path("config/hia-worker.example.json"),
+)
 
 
 def _selection(execution_mode):
@@ -236,6 +248,36 @@ def _replace_if_different(path, payload):
     return True
 
 
+
+def current_worker_example_targets(runtime_root, catalog_bytes):
+    """Rebind only the catalog identity in the nine shipped source examples.
+
+    These fixed repository paths are not installed operator configurations.
+    Missing or malformed inputs refuse before any generated target is written.
+    Every other JSON field and its existing deterministic encoding is retained.
+    """
+    from source_byte_boundary import read_indexed_file
+
+    targets = []
+    selected_digest = hashlib.sha256(catalog_bytes).hexdigest()
+    for relative in CURRENT_WORKER_EXAMPLES:
+        raw, _ = read_indexed_file(Path(runtime_root), relative.as_posix().encode("utf-8"))
+        value = json.loads(raw, object_pairs_hook=_unique_object,
+                           parse_constant=_invalid_constant)
+        worker = value.get("hia_worker") if type(value) is dict else None
+        if (type(worker) is not dict
+                or type(worker.get("catalog_sha256")) is not str
+                or re.fullmatch(r"[0-9a-f]{64}", worker["catalog_sha256"]) is None):
+            raise ValueError("Current Worker example lacks its catalog identity: " + str(relative))
+        encoded = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+        if encoded != raw:
+            raise ValueError("Current Worker example encoding is not deterministic: " + str(relative))
+        worker["catalog_sha256"] = selected_digest
+        payload = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+        targets.append((Path(runtime_root) / relative, payload))
+    return tuple(targets)
+
+
 def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, write=False,
                 execution_mode=None):
     runtime_root = Path(runtime_root)
@@ -253,6 +295,8 @@ def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, 
     generated = deployment_bytes(raw, execution_mode=execution_mode)
     targets = ((runtime_root / runtime_catalog, raw),
                (runtime_root / deploy_contract, generated))
+    if execution_mode is None:
+        targets += current_worker_example_targets(runtime_root, raw)
     changed = []
     if write:
         for path, payload in targets:

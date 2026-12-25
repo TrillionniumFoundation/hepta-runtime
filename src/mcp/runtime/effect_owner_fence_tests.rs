@@ -205,6 +205,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"search_start",
 		"search_stop",
 		"process_start",
+		"process_android_scalar_call",
 		"process_cancel",
 		"process_retire_unobserved",
 		"document_write",
@@ -364,6 +365,12 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				format!("{{self.dispatch_hia(\"{name}\",arguments,&context).await}}"),
 				"{name} must transfer to the audited native HIA route"
 			);
+		} else if name == "process_android_scalar_call" {
+			assert_android_scalar_dispatch_gate(
+				server_source,
+				include_str!("android_scalar_runtime.rs"),
+				include_str!("android_scalar_runtime_linux.rs"),
+			);
 		} else if cohort_native.contains(name) {
 			assert!(
 				body.contains("weight_artifact::cohort::"),
@@ -418,16 +425,18 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	// Preserve the reviewed 54 existing new-effect routes; the explicit Mac
-	// mutation is independently required and follows the audited HIA dispatcher.
+	// Preserve all 54 existing new-effect routes. The two platform routes are
+	// independently required and checked against their actual owner dispatchers.
 	assert_eq!(
 		actual
 			.difference(&retained)
-			.filter(|name| **name != "hia_scalar_slot")
+			.filter(|name| !["hia_scalar_slot", "process_android_scalar_call"].contains(&**name))
 			.count(),
 		54
 	);
 	assert!(actual.contains("hia_scalar_slot"));
+	assert!(actual.contains("process_android_scalar_call"));
+	assert!(!actual.contains("process_android_scalar_observe"));
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -477,6 +486,119 @@ fn owner_fence_impl_body<'a>(source: &'a str, implementation: &str) -> &'a str {
 	assert_eq!(source.matches(&header).count(), 1);
 	let start = source.find(&header).unwrap() + header.len() - 1;
 	owner_fence_tool_body(source, start)
+}
+
+fn assert_android_scalar_dispatch_gate(server: &str, frontend: &str, resident: &str) {
+	for (tool, function) in [
+		("process_android_scalar_call(", "call"),
+		("process_android_scalar_observe(", "observe"),
+	] {
+		let body = compact_owner_body(server, tool);
+		let binding =
+			"letscope=self.owner_binding.resolve(&context,self.search_owner.as_ref().as_deref())";
+		let dispatch = format!(
+			"letresult=runtime::android_scalar_runtime::{function}(params,scope.owner(),context.ct.clone()).await;"
+		);
+		assert_eq!(body.matches(binding).count(), 1);
+		assert_eq!(body.matches(&dispatch).count(), 1);
+		let bound = body.find(binding).unwrap();
+		let called = body.find(&dispatch).unwrap();
+		assert!(bound < called);
+		assert_eq!(
+			&body[bound..called],
+			[binding, ".map_err(|_|{ErrorData::internal_error(\"Androidoperatorauthorityunavailable\",None)})?;"].concat()
+		);
+		assert_eq!(body.matches("letscope=").count(), 1);
+		assert_eq!(body.matches("runtime::android_scalar_runtime::").count(), 1);
+		assert!(body.contains("result.and_then(|response|response.finish_mcp(hia_contract::wire))"));
+		assert!(body.contains("\"retry_action\":\"observe_original\""));
+	}
+	assert_eq!(
+		compact_owner_body(frontend, "call("),
+		concat!(
+			"{lettimeout=params.observation_timeout_seconds;",
+			"letrequest=serde_json::json!({\"action\":\"call_once\",\"call\":{",
+			"\"request_key\":params.request_key,\"installation_sha256\":params.installation_sha256,",
+			"\"arguments\":params.arguments,\"timeout_ms\":params.timeout_ms}});",
+			"dispatch(request,timeout,scope,cancelled,false).await}"
+		)
+	);
+	assert_eq!(
+		compact_owner_body(frontend, "observe("),
+		concat!(
+			"{lettimeout=params.observation_timeout_seconds;",
+			"dispatch(serde_json::json!({\"action\":\"observe_original\",\"original\":params.original}),",
+			"timeout,scope,cancelled,true,).await}"
+		)
+	);
+	let frontend_dispatch = compact_owner_body(frontend, "dispatch(");
+	assert_eq!(
+		frontend_dispatch.matches(
+			"linux::dispatch(raw,scope.to_owned(),deadline,cancelled.clone(),observation_only,).await?"
+		).count(),
+		1
+	);
+	let dispatch = compact_owner_body(resident, "dispatch(");
+	assert_eq!(
+		dispatch,
+		concat!(
+			"{letresident=RESIDENT.get().context(\"Androidresidentisnotexplicitlyadmitted\")?;",
+			"resident.request(raw,scope,deadline,cancelled,observation_only).await}"
+		)
+	);
+	let request = compact_owner_body(owner_fence_impl_body(resident, "Resident"), "request(");
+	let gate = request
+		.find("letadmission=ifobservation_only{None}else{")
+		.unwrap();
+	let admit = request
+		.find("permit=effect_owner_fence::admit_new_effect()=>permit?,")
+		.unwrap();
+	let queue = request
+		.find("self.sender.try_send(Work{admission,raw,scope,deadline,reply,state,})")
+		.unwrap();
+	assert!(gate < admit && admit < queue);
+	assert_eq!(
+		request
+			.matches("effect_owner_fence::admit_new_effect()")
+			.count(),
+		1
+	);
+	assert!(request[gate..queue].contains("Some(Arc::new(permit))"));
+	assert!(request[gate..queue].contains("cancelled.cancelled()"));
+	assert!(request[gate..queue].contains("tokio::time::sleep_until(deadline.into())"));
+	assert!(!request[gate..queue].contains("deadline="));
+}
+
+#[test]
+fn android_scalar_dispatch_source_gate_rejects_owner_or_admission_bypass() {
+	let server = include_str!("../server.rs");
+	let frontend = include_str!("android_scalar_runtime.rs");
+	let resident = include_str!("android_scalar_runtime_linux.rs");
+	assert_android_scalar_dispatch_gate(server, frontend, resident);
+	let changed = server.replace("scope.owner()", "\"replaced-owner\"");
+	assert_ne!(changed, server);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(&changed, frontend, resident)
+	})
+	.is_err());
+	let changed = frontend.replace(
+		"dispatch(request, timeout, scope, cancelled, false).await",
+		"dispatch(request, timeout, scope, cancelled, true).await",
+	);
+	assert_ne!(changed, frontend);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(server, &changed, resident)
+	})
+	.is_err());
+	let changed = resident.replace(
+		"effect_owner_fence::admit_new_effect()",
+		"caller_selected_admission()",
+	);
+	assert_ne!(changed, resident);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(server, frontend, &changed)
+	})
+	.is_err());
 }
 
 fn assert_original_hia_legacy_binding_gate(binding_source: &str) {
