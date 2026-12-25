@@ -1,0 +1,229 @@
+{
+  "SMT_calls": 0,
+  "accepted_parameters_already_known_development_scope_only": true,
+  "administrative_UUIDs": 1,
+  "bundle_manifest_sha256": "343ac3e08ed06c078df40f51baa3ffc1d4a9971929723e77862aab0c7e996c11",
+  "code_qualification": {
+    "bytes": 3518,
+    "sha256": "896c0de3e7943e5f44583c136618c8ba32862df45058e92efd53b76a03fdf814"
+  },
+  "code_qualification_reexecuted": false,
+  "context_total_wall_ms": 60000,
+  "cost_scope": "Stage and waited descendants separately measured. Pure native CPU is unavailable; no microsecond-kernel/whole-pipeline speedup claim.",
+  "count_formula": "13 + 18 + 2*L; L is one original root-drawn legal trace length in [1,7]",
+  "durability": "Source and original stage intent retained externally before the one dispatch. Faults affect only a fresh complete bundle clone and new isolated owner.",
+  "existing_foreign_buffer_cap_unchanged": 65536,
+  "existing_scalar_VM_step_cap_unchanged": 1000000,
+  "finite_fault_scope": [
+    "host identity refusals",
+    "native stale cursor/invalid terminal and continuation observations",
+    "lost native reply before owner commit",
+    "lost owner committed reply",
+    "complete graph replacement after native",
+    "original owner/native intent without dispatch",
+    "competing local file-lock connection",
+    "copied physical DB rejection",
+    "actual published parameter corruption, fenced parent recovery and lost recovery reply"
+  ],
+  "fixture_policy_selection_is_random_claim": false,
+  "fixtures": {
+    "1": {
+      "action": 1,
+      "first_legal_child": 2,
+      "node": 0,
+      "tick": 0,
+      "wrong_child": 1
+    },
+    "2": {
+      "action": 2,
+      "first_legal_child": 77,
+      "node": 29,
+      "tick": 4
+    },
+    "3": {
+      "action": 3,
+      "first_legal_child": 39,
+      "node": 15,
+      "tick": 3
+    }
+  },
+  "host_role": "Full graph/policy/model/source identity, physical owner locking, entropy custody, SQLite publication and durable I/O remain host responsibilities.",
+  "implementation": {
+    "files": {
+      "COMPILER_62649_OWNER_IDENTITY.json": {
+        "bytes": 124498,
+        "sha256": "5e64a355013d655fb050c4d5f8baa42bb2a96fbec06364e88f58a2ab401d1370"
+      },
+      "factored_batch_recovery_v1/durable.py": {
+        "bytes": 2413,
+        "sha256": "7ebd519c4742bb01b64fc864db530d0919db46ab7199554b0a8bd090dd886ba2"
+      },
+      "native/hia_builder.py": {
+        "bytes": 2696,
+        "sha256": "09ae8565d4e57c96a65f5d7f904a588e256c826ef805e171cf4989ff72e2f9c1"
+      },
+      "ndu_budget/budget_contract.py": {
+        "bytes": 8807,
+        "sha256": "83b1c2331964d8e3f569f62ccffe4264bd7acb9c1056bbc142d6f5bdd4a5a3f0"
+      },
+      "ndu_budget/generate_ndu_hia.py": {
+        "bytes": 8929,
+        "sha256": "a938351e28799ce5e1d2ec7ba18e528a8fee1b099f91d4ccf42f4a35b3b0b568"
+      },
+      "ndu_budget_select_q32.hia": {
+        "bytes": 32201,
+        "sha256": "65ddef2dc1eb1228bacb6370367dc4d0397960c9ec717922c23c8a3421dd519c"
+      },
+      "owner/service_worker.py": {
+        "bytes": 2758,
+        "sha256": "595e29c1a90da7ec5ac999087202faf7cffbdb9a2fcee7ad18d17944830e0c8c"
+      },
+      "owner/word_patch.hepta": {
+        "bytes": 8712,
+        "sha256": "91605d01e9ecd2cadb718ebb8ad87711b1e9a790155bb531384329c222dc379f"
+      },
+      "owner/word_patch.py": {
+        "bytes": 2111,
+        "sha256": "6e08bb380f9a80b3be473ba3c8069eb3b270394e5c1afef182f5de45cc82d62a"
+      },
+      "owner/wsp_parameter_owner.py": {
+        "bytes": 16984,
+        "sha256": "9e8001d43edfc295c1f8bcec65e4c6bfea86ed0d1c02d6eb552242e6fffa1dcf"
+      },
+      "root_lottery_v1/bootstrap.py": {
+        "bytes": 2235,
+        "sha256": "efb798e07a8870ca75ae2dd37f224cc4304cd04827c723a0287a55b638b46807"
+      },
+      "root_lottery_v1/build_bundle.py": {
+        "bytes": 3793,
+        "sha256": "0be87634f57b5f4d8a5f2df8bb34fcc6efbd1de06e6a8cb8ee284e1de38937c7"
+      },
+      "root_lottery_v1/bundle_contract.py": {
+        "bytes": 7054,
+        "sha256": "7156d9e891783ab5198886e54d8e8c898ec709609158ab146489eda64ac72dc3"
+      },
+      "root_lottery_v1/generate_selector.py": {
+        "bytes": 4575,
+        "sha256": "59f3cb095e524d5191e2c6ae050e0d2c5e54495c6e33513713a1b7ccbe174488"
+      },
+      "root_lottery_v1/lottery_owner.py": {
+        "bytes": 24616,
+        "sha256": "78a9e75977adc02dde036cd53b8baa7b0e0a8fb6adad104cc01b3772c2ed1562"
+      },
+      "root_lottery_v1/mixture_boxes.py": {
+        "bytes": 3282,
+        "sha256": "e3cbe2ef7e82ccdc01e18916bc0196cc04bb37e9b4d724e16dd9471a50db7fc8"
+      },
+      "root_lottery_v1/native_admission.py": {
+        "bytes": 9823,
+        "sha256": "8ccb5ac4defe8d3a0d0b7551dac246f62e3086854c7d9242073a60cfbab04e47"
+      },
+      "root_lottery_v1/native_bridge.py": {
+        "bytes": 4277,
+        "sha256": "358851ba086b9d0c8a02038a80c1cbadfbab64cb44caba20022b3493abfc2f1b"
+      },
+      "root_lottery_v1/qualify_owner.py": {
+        "bytes": 14899,
+        "sha256": "e681489bd5fd8fc30662c5ac9a720c9b50d9c1f74f3defe23649015a54393d51"
+      },
+      "root_lottery_v1/quality.py": {
+        "bytes": 4535,
+        "sha256": "51d020531a8e2d7bb8e45ea05154b4f79f73a4f8f7ab6149f1c24d9f72d41cd9"
+      },
+      "root_lottery_v1/selector_contract.py": {
+        "bytes": 4341,
+        "sha256": "7c0a5436ca225823df2d2391406ff0ee6b0eef15afc45213d4438de6c0549284"
+      },
+      "trajectory_owner_v1/scalar_bridge.py": {
+        "bytes": 8812,
+        "sha256": "7897f29a5146cb85d9d49ddab17026aad1f6ae4dced4f31609af1fd627a24892"
+      },
+      "trajectory_owner_v1/trajectory_owner.py": {
+        "bytes": 19549,
+        "sha256": "ab2a81506b4e0a52d2eecd92abe8f25914a97a0d31f7763da46aec9de847f9ea"
+      },
+      "trajectory_owner_v1/transition_contract.py": {
+        "bytes": 4779,
+        "sha256": "db28927a15209307decc9dea71dc9b65b38869fdfa5491d100d18ab25387fbb6"
+      }
+    },
+    "sha256": "e98f312a0b59f1185cfaf9bf8140938f8be23c52ea05ac709097c42c03e3e501"
+  },
+  "installed_MCP_calls": 0,
+  "loops": 0,
+  "native_calls_upper": 45,
+  "native_child_memory_bytes": 536870912,
+  "native_child_wall_ms": 10000,
+  "native_role": "HIA decides state/one-use-ticket transitions and next node; existing code leases execute these scalar calls.",
+  "new_Actor_DP_gradient_world_calls": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "original_parameter_patch_quality_selector_calls": 13,
+  "output_root": "/tmp/wsp-trajectory-owner-transactions-20261225-7b12-v1",
+  "payoff_or_observation_random_samples": 0,
+  "primary_k": 23357967425323,
+  "production_adoption": false,
+  "qualifications": {
+    "numeric": {
+      "path": "/workspace/scratch/7b12a506fb38/wsp_continue_20261225/runtime/root_lottery_v1/execution/numeric0001/RESULT.json",
+      "pin": {
+        "bytes": 2987,
+        "sha256": "54be117f46101db3fb776b0de3e3cd5ee16b48ccb728322499454d4044810fdc"
+      }
+    },
+    "patch": {
+      "path": "/workspace/scratch/7b12a506fb38/wsp_continue_20261225/runtime/root_lottery_v1/execution/patch0001/RESULT.json",
+      "pin": {
+        "bytes": 4431,
+        "sha256": "046007c1bd13866fdd350acb24cfcad735126a1d38d658de75e8d9b669da973f"
+      }
+    },
+    "selector": {
+      "path": "/workspace/scratch/7b12a506fb38/wsp_continue_20261225/runtime/root_lottery_v1/execution/selector0001/RESULT.json",
+      "pin": {
+        "bytes": 11706,
+        "sha256": "e91cd8e739a11e77881c3fdd1a3a5c0f37aefccf5d3cce4e8c9a3592f5df508a"
+      }
+    },
+    "trajectory": {
+      "path": "/tmp/wsp-trajectory-code-20261225-7b12-v4/code/RESULT.json",
+      "pin": {
+        "bytes": 3300,
+        "sha256": "d7e98dece088126384e741419cc91c8d05d0d81be3d64a303858b815a28f0798"
+      }
+    }
+  },
+  "quality_budget_reference": "E6",
+  "recovery": "Actual content corruption in new isolated parameter owner; fence failed generation and restore complete approved safe-k0 parent under larger generation and epoch.",
+  "request_prefix": "wsp25-7b12-native-trajectory-owner-v1",
+  "rollback_k": 0,
+  "root_OS_random_draws": 3,
+  "schema": "hepta-trajectory-owner-integration-protocol-v1",
+  "selection_J_objective": "learned_exact; secondary J is worse than support-safe",
+  "source_blocks": 16,
+  "source_step_upper": 245,
+  "stages": {
+    "owner": {
+      "CPU_soft_hard_seconds": [
+        90,
+        100
+      ],
+      "outer_wall_seconds": 190,
+      "stage_wall_seconds": 180
+    }
+  },
+  "successful_native_calls_range": [
+    33,
+    45
+  ],
+  "trajectory_calls_range": [
+    20,
+    32
+  ],
+  "transaction_parent": "support-safe k=0",
+  "transport": "Existing qualified HIAAgentService acquire_slot/invoke_lease/release_slot embedding. Not an installed MCP tool, controller capability or full Rust Runtime release.",
+  "unknown": "Incomplete original scalar requests are observe-only; no reissue and no lease release without confirmed child termination."
+}

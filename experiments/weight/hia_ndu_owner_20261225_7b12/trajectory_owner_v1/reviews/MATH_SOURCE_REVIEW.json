@@ -1,0 +1,79 @@
+{
+  "actual_import_compile_native_SMT_reference_model_DP_gradient_world_calls": [
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "checks": [
+    "The packed state/event/edge bounds and HIA extraction agree: reserved bits are rejected, action shifts occur only after action<6, masks and tick6 equivalence are checked, only 0/1/3 edges and unique active children are admitted. Successful output stays below 2^29 and rejection has no payload.",
+    "Issue requires ready/no-ticket/no-child and retains node/cursor/action. Completion requires ready/issued, original cursor, correct terminal or selected successor and tick+1; native determines next node/cursor/done.",
+    "Packed inputs are built from the bound complete graph/policy, never caller-supplied graph words. Owner/implementation/bundle/generation/epoch/episode hash/policy/qualification enter retained request facts and are revalidated before native, after native and before SQLite commit.",
+    "The physical owner lock serializes requests. Pending plus issuing/completing are committed before native dispatch; stable key cannot be rebound. Outstanding ticket blocks another issuance, and completed tickets cannot be consumed with another key.",
+    "Pending recovery only observes retained original INTENT/LEASE/DISPATCH/INVOCATION/RELEASE/COMPLETION and checks identities, returned termination and release. Missing records cause unresolved state, never a new native dispatch.",
+    "Lease release only occurs before dispatch or after confirmed original termination. Unknown dispatched termination retains an explicit release-unknown record. Successful owner publication requires original native completion and release.",
+    "Fenced generations are rejected through retained version state; ordinary publication does not falsely invalidate still-approved older in-flight generations. Completed replay is receipt-only, rechecks version/closure and reports a ticket usable only while original state is issued.",
+    "Root-lottery quality reference E6 and transaction parent safe-k0 remain inherited and distinct. Host SQLite, filesystem, entropy and external action authority are not misrepresented as HIA arithmetic."
+  ],
+  "current_code_phase_freeze": {
+    "bytes": 84915,
+    "sha256": "1cbf709292f9cea4bd8f3c0302877f4f57565d6365c29adc1b12d5690d8cb310"
+  },
+  "files_in_current_code_phase_freeze_verified": [
+    "transition_contract.py",
+    "generate_transition.py",
+    "CONTRACT.zh.md"
+  ],
+  "owner_adapter_not_claimed_in_current_code_phase_freeze": true,
+  "remaining_conditions": [
+    "This is source review only, not a finite native qualification or whole-u64 machine-code proof. Existing code-stage freeze explicitly excludes the owner adapter; freeze its complete implementation/typed bridge identities before owner fault qualification.",
+    "A pending request interrupted before native dispatch intentionally cannot be reissued; it can remain unresolved. This safe refusal is not a liveness guarantee.",
+    "ScalarLeaseBridge.observed_original_calls increments during invoke_once completion as well as later cold observation; report it as receipt observations, not as additional native calls.",
+    "Local tickets explicitly provide no external dispatch authority, and this adapter does not establish availability or permission of a live MCP invocation interface."
+  ],
+  "schema": "hepta-readonly-trajectory-owner-source-review-v1",
+  "source_files": {
+    "native/hia_builder.py": {
+      "bytes": 2696,
+      "sha256": "09ae8565d4e57c96a65f5d7f904a588e256c826ef805e171cf4989ff72e2f9c1"
+    },
+    "root_lottery_v1/bootstrap.py": {
+      "bytes": 2235,
+      "sha256": "efb798e07a8870ca75ae2dd37f224cc4304cd04827c723a0287a55b638b46807"
+    },
+    "root_lottery_v1/bundle_contract.py": {
+      "bytes": 7054,
+      "sha256": "7156d9e891783ab5198886e54d8e8c898ec709609158ab146489eda64ac72dc3"
+    },
+    "root_lottery_v1/lottery_owner.py": {
+      "bytes": 24616,
+      "sha256": "78a9e75977adc02dde036cd53b8baa7b0e0a8fb6adad104cc01b3772c2ed1562"
+    },
+    "trajectory_owner_v1/CONTRACT.zh.md": {
+      "bytes": 5880,
+      "sha256": "e9f39a84c6b162d250978c1e2aa0b767e897e84cac885dbfa14690d6e9458c99"
+    },
+    "trajectory_owner_v1/generate_transition.py": {
+      "bytes": 4062,
+      "sha256": "f85b414bc3cf4d22fb75408b2f1010bc19b4253ce97d413c9aa3a8d41fe9f1f7"
+    },
+    "trajectory_owner_v1/scalar_bridge.py": {
+      "bytes": 8812,
+      "sha256": "7897f29a5146cb85d9d49ddab17026aad1f6ae4dced4f31609af1fd627a24892"
+    },
+    "trajectory_owner_v1/trajectory_owner.py": {
+      "bytes": 19549,
+      "sha256": "ab2a81506b4e0a52d2eecd92abe8f25914a97a0d31f7763da46aec9de847f9ea"
+    },
+    "trajectory_owner_v1/transition_contract.py": {
+      "bytes": 4779,
+      "sha256": "db28927a15209307decc9dea71dc9b65b38869fdfa5491d100d18ab25387fbb6"
+    }
+  },
+  "status": "no_identified_source_level_blocker_with_stated_scope"
+}
