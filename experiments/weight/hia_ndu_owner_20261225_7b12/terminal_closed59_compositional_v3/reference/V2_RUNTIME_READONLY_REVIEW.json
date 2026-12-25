@@ -1,0 +1,73 @@
+{
+  "conclusion": "Loaded-library identity change is a source-bound correction. No identified path authorizes a rewrite after failed exact AST instantiation. The positive original refinement remains unproved in this round.",
+  "observations": [
+    "V1 failed at absent z3core._lib after original dependency verification/import, with zero solver checks. This is an identity API defect, not a mathematical negative result.",
+    "V2 extracts the existing fixed-62649 _solver_identity and its two helpers verbatim. It locates the unique live CDLL through Z3_get_version default wrapper .f._objects, checks version and exact complete binding/library hashes, and rejects ambiguity.",
+    "Only request identity and loaded-solver identity plumbing changed. Original lemma plan, engine, AST helpers, mathematics, subject Core/ELF/query bytes and solver budgets remain fixed.",
+    "Each rule requires an unconditional UNSAT record; two full low-score projection lemmas explicitly retain shared products. Whole-word abstraction demands exact reverse AST restoration, and unsigned inequalities are not moved across modular sums.",
+    "Rule applications instantiate the already proved typed relation and require its exact AST occurrence. The saved v2 result contains 18 completed UNSAT lemmas and four completed transformations, then an exact-instance ValueError; final and both witness query counts are zero.",
+    "This failure was retained as round_completed=false and positive_refinement_proved=false. It does not establish the full original mismatch UNSAT and cannot replace either original UNKNOWN receipt."
+  ],
+  "reviewed": {
+    "MATHEMATICS.zh.md": {
+      "bytes": 5844,
+      "sha256": "722478e8117b474bba8801a357e023f0da224943223fd6854f6fdfa283951e2d"
+    },
+    "PROTOCOL.json": {
+      "bytes": 7335,
+      "sha256": "a94cd16a1acf8e13b954480964a537676ca5a0488c2913749dc1508c1d716fa3"
+    },
+    "V1_TO_V2_EXACT_DIFF.txt": {
+      "bytes": 4851,
+      "sha256": "09a16a22cb33afc1d99a6d0385877df00ab7d9b0c277e1779a2289b8751403a7"
+    },
+    "engine.py": {
+      "bytes": 7800,
+      "sha256": "97480d9ec9101b29d04ce9f797e28840725b2f6ed4a3ac9341ecad26ac002aeb"
+    },
+    "loaded_solver_identity.py": {
+      "bytes": 1332,
+      "sha256": "3a9aa85207b7918ab93fc829c1c516461f598770ca80b828240aa3a545f56f4b"
+    },
+    "plan.py": {
+      "bytes": 12151,
+      "sha256": "8a37fbc2cb184b05bad5e01a87fd3b242e70629a3920ae033bbb15a999787f8d"
+    },
+    "reference/V1_RESULT.json": {
+      "bytes": 1059,
+      "sha256": "0b80d6e4bade0898b7491eec9b5c8d4d0e76c8061e68abddf6428075ae170a8c"
+    },
+    "run.py": {
+      "bytes": 7875,
+      "sha256": "2f9c972d58b7af0a98c2a490e85fd9b00a6b63cb9f2f34cf800e5924dfad9855"
+    },
+    "run/RESULT.json": {
+      "bytes": 22474,
+      "sha256": "6fcc00d706f7094c01c7bb257e3844ade7855c137ad62ab04f0bd3b1af51b6d0"
+    }
+  },
+  "reviewer_new_calls": {
+    "AST_parse_and_source_hash_only": true,
+    "DP": 0,
+    "Z3_imports": 0,
+    "model": 0,
+    "native": 0,
+    "solver_checks": 0
+  },
+  "schema": "hepta-independent-readonly-source-review-v1",
+  "scope_limits": [
+    "This is a byte/AST/source review, not a new solver run, proof checker or independent logical re-verification of the solver answers.",
+    "The helper relies on the pinned binding ctypes implementation; hashing the exact loaded library is the intended identity, not a general Python trust-boundary proof.",
+    "The stopped full-word comparison instance must be addressed under a new frozen revision without weakening .eq checks or reclassifying the existing failure as success."
+  ],
+  "source_checks": {
+    "all_50_frozen_files_exact": true,
+    "plan_engine_ast_tools_mathematics_identical_to_v1": true,
+    "three_identity_definitions_verbatim_from_pinned_62649": true
+  },
+  "source_freeze": {
+    "bytes": 10058,
+    "sha256": "0eea64b9c60395fe92fc92ed8cb43927abb9e91e7e9279447e00bc44a9e453f9"
+  },
+  "subject": "Closed59 compositional v2 identity revision and retained finite proof prefix"
+}

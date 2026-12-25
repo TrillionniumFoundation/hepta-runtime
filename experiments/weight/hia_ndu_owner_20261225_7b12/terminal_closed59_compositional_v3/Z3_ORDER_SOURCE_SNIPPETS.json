@@ -1,0 +1,38 @@
+{
+  "Z3_imports_or_solver_checks": 0,
+  "schema": "hepta-fixed-z3-ordered-equality-source-v1",
+  "snippets": {
+    "BitVecNumRef_class_header": {
+      "first_line": 4006,
+      "last_line": 4006,
+      "text": "class BitVecNumRef(BitVecRef):"
+    },
+    "BitVecRef_class_header": {
+      "first_line": 3593,
+      "last_line": 3593,
+      "text": "class BitVecRef(ExprRef):"
+    },
+    "ExprRef.__eq__": {
+      "first_line": 1041,
+      "last_line": 1056,
+      "text": "def __eq__(self, other):\n        \"\"\"Return a Z3 expression that represents the constraint `self == other`.\n\n        If `other` is `None`, then this method simply returns `False`.\n\n        >>> a = Int('a')\n        >>> b = Int('b')\n        >>> a == b\n        a == b\n        >>> a is None\n        False\n        \"\"\"\n        if other is None:\n            return False\n        a, b = _coerce_exprs(self, other)\n        return BoolRef(Z3_mk_eq(self.ctx_ref(), a.as_ast(), b.as_ast()), self.ctx)"
+    },
+    "ExprRef_class_header": {
+      "first_line": 1001,
+      "last_line": 1001,
+      "text": "class ExprRef(AstRef):"
+    },
+    "_coerce_exprs": {
+      "first_line": 1261,
+      "last_line": 1282,
+      "text": "def _coerce_exprs(a, b, ctx=None):\n    if not is_expr(a) and not is_expr(b):\n        a = _py2expr(a, ctx)\n        b = _py2expr(b, ctx)\n    if isinstance(a, str) and isinstance(b, SeqRef):\n        a = StringVal(a, b.ctx)\n    if isinstance(b, str) and isinstance(a, SeqRef):\n        b = StringVal(b, a.ctx)\n    if isinstance(a, float) and isinstance(b, ArithRef):\n        a = RealVal(a, b.ctx)\n    if isinstance(b, float) and isinstance(a, ArithRef):\n        b = RealVal(b, a.ctx)\n\n    if _check_same_sort(a, b, ctx):\n        return (a, b)\n\n    s = None\n    s = _coerce_expr_merge(s, a)\n    s = _coerce_expr_merge(s, b)\n    a = s.cast(a)\n    b = s.cast(b)\n    return (a, b)"
+    }
+  },
+  "source": {
+    "bytes": 348590,
+    "path": "/tmp/wsp-terminal-closed59-solver-20261225-7b12/deps/z3/z3.py",
+    "sha256": "928428b680721433616cd2ca6662c1ada979f4f322ccdd3825b09b5237dc7f26"
+  },
+  "source_reads_only": true,
+  "static_diagnosis": "Python reflected equality dispatch to the numerical right subtype reverses operands. Calling ExprRef.__eq__(left,right) directly bypasses that Python dispatch; the pinned function preserves same-sort argument order through Z3_mk_eq. Each resulting child is checked with .eq."
+}

@@ -1,0 +1,103 @@
+{
+  "checks": [
+    "ordered_eq explicitly invokes pinned ExprRef.__eq__ after exact BV same-sort checks; it then requires equality kind/arity and .eq of both requested child ASTs. It changes Python construction order, not the original subject query or the accepted equality semantics.",
+    "The three corrected sites are high-word equality to zero and the two whole-score modular equalities. Exact rule-instance checks, reverse abstraction guards and 18 unconditional lemma obligations remain; no guard was weakened.",
+    "run, engine, ast_tools, loaded identity helper and mathematics are byte-identical to v2. Original Core/object/ELF/queries remain source-freeze bound.",
+    "All 18 retained lemma records are UNSAT with zero assumptions. All 21 saved query files have the exact recorded length and SHA. Eight rewrite records form one continuous hash chain from original mismatch to final transformed goal; all 25 instances cite one of those proved lemma queries with positive exact occurrence counts.",
+    "Final positive record is UNSAT under the original three ABI fingerprints. The two fixed negative original-query records are SAT; each retained witness reports all four original assertions true and unequal original Core/ELF outputs.",
+    "Historical original UNKNOWN, v1 identity failure and v2 AST refusal remain separate. No new native, compiler, model, DP or world execution is inferred."
+  ],
+  "conclusion": "No identified source-level proof-authority defect in the minimal operand-order correction or retained complete chain. All record and byte-identity checks passed; this review does not independently rerun the solver.",
+  "retained_results": {
+    "lemma_UNSAT": 18,
+    "negative_original_query_SAT": 2,
+    "positive_final_UNSAT": 1,
+    "proved_rule_instances": 25,
+    "rewrites": 8,
+    "witnesses": {
+      "invalid_return": {
+        "receipt": {
+          "bytes": 672,
+          "sha256": "ff7581de1b41a428fe80155d830d8709886c973111c2c715df42724901fa0746"
+        },
+        "returns": [
+          0,
+          7
+        ],
+        "words": [
+          65537,
+          0,
+          0
+        ]
+      },
+      "omitted_last_cell_clip": {
+        "receipt": {
+          "bytes": 689,
+          "sha256": "be321b50e23608d277a3574320ceb48567fea7a609615319e39a5ae43b55e370"
+        },
+        "returns": [
+          6,
+          0
+        ],
+        "words": [
+          32768,
+          65537,
+          131072
+        ]
+      }
+    }
+  },
+  "reviewed": {
+    "PROTOCOL.json": {
+      "bytes": 7335,
+      "sha256": "2e4b38357712a3ca64e2cfe7ff2bdfae1ba8956f0ebfd519a38f9466d7b6587c"
+    },
+    "V2_TO_V3_EXACT_DIFF.txt": {
+      "bytes": 4289,
+      "sha256": "b141d7d95640f46c3e855952ee7ee7e37fa626a9125d3e15375dda894bd1e66c"
+    },
+    "Z3_ORDER_SOURCE_SNIPPETS.json": {
+      "bytes": 2439,
+      "sha256": "990bcfd1c7886fe4e885f74ac8ce53436d5329bd44e0d420076696de4a9f890f"
+    },
+    "ast_tools.py": {
+      "bytes": 4483,
+      "sha256": "b0a6f9c58b05b1b22c065458d2aea1d420c7dd6485c9ed055006be1eaa1a0eb8"
+    },
+    "engine.py": {
+      "bytes": 7800,
+      "sha256": "97480d9ec9101b29d04ce9f797e28840725b2f6ed4a3ac9341ecad26ac002aeb"
+    },
+    "plan.py": {
+      "bytes": 12760,
+      "sha256": "7d1e534684637c3bde0785e9818ae15f2c832ab2902e6b587a9ae0deab5fbfd6"
+    },
+    "run.py": {
+      "bytes": 7875,
+      "sha256": "2f9c972d58b7af0a98c2a490e85fd9b00a6b63cb9f2f34cf800e5924dfad9855"
+    },
+    "run/RESULT.json": {
+      "bytes": 34352,
+      "sha256": "d3209af1e90f14a2283ae35d5e5e6484d81038f05a50775ba3e897b45a74489a"
+    }
+  },
+  "reviewer_new_calls": {
+    "DP": 0,
+    "Z3_imports": 0,
+    "model": 0,
+    "native": 0,
+    "solver_checks": 0,
+    "source_AST_and_saved_record_hash_checks_only": true
+  },
+  "schema": "hepta-independent-readonly-source-review-v1",
+  "source_file_count": 67,
+  "source_freeze": {
+    "bytes": 12667,
+    "sha256": "262fcf3af58cf32348afb5a957a33dda390354f4684207046f40fd31308cb66a"
+  },
+  "subject": "Closed59 compositional v3 ordered equality revision and complete retained proof chain",
+  "trust_boundary": [
+    "Trust remains in pinned Z3, Python construction/substitution and original symbolic Core/x86/ELF models. This is not an independently kernel-checked proof or arbitrary hardware ISA theorem.",
+    "A proved machine-code gate is not model quality, installed MCP admission or production promotion authority."
+  ]
+}

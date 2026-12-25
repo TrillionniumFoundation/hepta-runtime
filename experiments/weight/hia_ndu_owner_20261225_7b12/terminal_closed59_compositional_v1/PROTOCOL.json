@@ -1,0 +1,172 @@
+{
+  "cases": [
+    "positive",
+    "invalid_return",
+    "omitted_last_cell_clip"
+  ],
+  "check_inventory": {
+    "complete_total_queries": 21,
+    "fixed_lemma_queries": 18,
+    "fixed_negative_witness_queries": 2,
+    "fixed_positive_final_queries": 1,
+    "individual_propositions": 18,
+    "parent_lemma_ceiling": 20,
+    "parent_total_ceiling": 23,
+    "unused_slots_are_not_an_adaptive_menu": true
+  },
+  "claims_excluded": [
+    "No replacement of original UNKNOWN receipts.",
+    "No unconditioned execution authority from a proof receipt.",
+    "No independently kernel-checked proof or complete hardware ISA guarantee.",
+    "No source/compiler/ABI guard weakening.",
+    "No model quality improvement inference from a machine-code proof."
+  ],
+  "durability": "External source retention and independent review before the single dispatch; fsynced run and per-check intents, original result records, atomic snapshots, child process-group and parent-death supervision. Missing results preserve unknown bounds.",
+  "lemma_order": [
+    "fee_order",
+    "admitted_mask",
+    "direction",
+    "center64",
+    "center35",
+    "center_clamp",
+    "last_cell",
+    "ITE64_complement",
+    "ITE35_complement",
+    "lower_score_low_projection",
+    "upper_score_low_projection",
+    "word_highlow_LE",
+    "word_highlow_GE",
+    "lower_modular_equality",
+    "upper_modular_equality",
+    "AND3_grouping",
+    "unsigned_strict_greater",
+    "unsigned_strict_less"
+  ],
+  "negative_witnesses": {
+    "invalid_return": [
+      65537,
+      0,
+      0
+    ],
+    "new_all_input_counterexample_search": false,
+    "omitted_last_cell_clip": [
+      32768,
+      65537,
+      131072
+    ],
+    "validation": "SAT of original complete query plus these exact words; model must satisfy all four original assertions and original Core/native return values must differ."
+  },
+  "original_published_reference": "TrillionniumFoundation/hepta-runtime@7442200c9f52cdf5c29f212a0fac3640c8d0abc1",
+  "proof_rules": {
+    "ITE_passes": "At most 32 passes per phase and 96 complete rewrite steps; no fallback simplifier or unproved equivalence authorization.",
+    "every_lemma": "No assumptions; UNSAT of inequality between exact two sides is mandatory before any rule can be constructed or applied.",
+    "failure": "Any UNKNOWN, unexpected SAT, missing AST, unbound variable, byte mismatch or resource failure ends this round and preserves its prefix. No changed source or budget retry.",
+    "final_positive": "The transformed original full return/abort/caller-bytes mismatch under the identical original three ABI assertions must be UNSAT.",
+    "multiplication_scope": "Only the two explicit score-projection lemmas may retain products with two nonconstant factors before solver simplification. Other lemma queries must be free of such products.",
+    "original_auxiliary_obligations": "Reuse only same-Core/ELF/query/report/source/solver hash-bound 00-03 records; no old 49-op obligations.",
+    "projection_bridge": "Two separate complete original low-score equality queries, each relating the original 35-bit word to Extract(34,0,Smin or Smax). They include the original numeric branches and shared multiplication explicitly; no low-bit relationship is assumed.",
+    "substitution": "Typed proved-rule instantiation plus exact AST occurrence and .eq checks; retain complete before/after mismatch fingerprints and proof-query identities.",
+    "unsigned_order": "Do not move terms across unsigned inequalities; only modular equalities are rearranged.",
+    "whole_word_abstraction": "For each modular equality, replace exactly two full u64 subterms. Both directions restore the identical original Z3 AST; no residual ABI variable or nonlinear product is allowed in the abstract lemma."
+  },
+  "request_id": "wsp25-7b12-closed59-compositional-v1",
+  "resources": {
+    "address_space_bytes": 2147483648,
+    "automatic_retries": 0,
+    "child_CPU_soft_hard_seconds": [
+      85,
+      90
+    ],
+    "child_wall_seconds": 115,
+    "final_and_witness_strategy": "Solver",
+    "final_timeout_ms": 15000,
+    "launcher_CPU_soft_hard_seconds": [
+      5,
+      100
+    ],
+    "lemma_strategy": "simplify,solve-eqs,smt",
+    "lemma_timeout_ms": 2000,
+    "max_cumulative_evidence_write_bytes": 25165824,
+    "max_file_bytes": 4194304,
+    "minimum_free_scratch_bytes": 67108864,
+    "outer_wall_seconds": 120,
+    "random_seed": 0,
+    "single_CPU": true,
+    "witness_timeout_ms": 2000
+  },
+  "schema": "hepta-closed59-compositional-proof-protocol-v1",
+  "solver_identity": {
+    "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+    "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+    "name": "Z3",
+    "version": "4.15.4"
+  },
+  "solver_version": "4.15.4",
+  "state": "frozen_before_any_new_solver_check",
+  "subject_origins": {
+    "invalid_return": {
+      "core": {
+        "bytes": 6638,
+        "sha256": "deaad1c54996fb46e4fe661d583c29955ca29749bb4e44dd8ecb693a094a57b2"
+      },
+      "final_query_sha256": "624639575fb017555d7c8e2f9032e962dd07aef5d6b94cea2aa5ae01aa5f6ac8",
+      "original_final_result": "sat",
+      "report": {
+        "bytes": 19214,
+        "sha256": "a5ab3ad48d9f69d0c74702734c48dc99004016f1637fc5d0d47a69ce6b1ba6fe"
+      },
+      "solver_identity": {
+        "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+        "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+        "name": "Z3",
+        "version": "4.15.4"
+      }
+    },
+    "omitted_last_cell_clip": {
+      "core": {
+        "bytes": 6615,
+        "sha256": "6ff4059705eb85561aa7aad4214f201ac87eded2a25a375a1e9af9a0d6f5b626"
+      },
+      "final_query_sha256": "100a179292edeedac5eba517d14741779b1f046cc159a8348c5d610db61d27b5",
+      "original_final_result": "unknown",
+      "report": {
+        "bytes": 19006,
+        "sha256": "ae860a86c75f123a06e8073406ec231d6d6d9a463023437b1b4fef4e588ace84"
+      },
+      "solver_identity": {
+        "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+        "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+        "name": "Z3",
+        "version": "4.15.4"
+      }
+    },
+    "positive": {
+      "core": {
+        "bytes": 6638,
+        "sha256": "260fe01d681a7b2c7fc3082575c4519e0784df347e0d1ff5cfaf62d92cf3c4f1"
+      },
+      "final_query_sha256": "305f09f6c0a5745359b9e8590538ee3f940a3aaa4efe60a692da022abb0ea5bb",
+      "original_final_result": "unknown",
+      "report": {
+        "bytes": 19008,
+        "sha256": "3da8d73c4b57ace6d67aba80247f332863432f8c3b4a0b726adc97a3038f2077"
+      },
+      "solver_identity": {
+        "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+        "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3",
+        "name": "Z3",
+        "version": "4.15.4"
+      }
+    }
+  },
+  "subject_policy": "Exact original Core, object, ELF, reports and all five queries per case; never regenerate or modify original bytes.",
+  "zero_new_work": [
+    "HIA compiler",
+    "native gate invocation",
+    "original model",
+    "DP",
+    "weight gradient",
+    "new world",
+    "live MCP admission"
+  ]
+}

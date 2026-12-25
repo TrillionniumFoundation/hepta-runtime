@@ -1,0 +1,18 @@
+; benchmark generated from python API
+(set-info :status unknown)
+(declare-fun abi_word_2 () (_ BitVec 64))
+(declare-fun abi_word_1 () (_ BitVec 64))
+(declare-fun abi_word_0 () (_ BitVec 64))
+(assert
+ (let ((?x36 ((_ extract 63 18) abi_word_2)))
+(let (($x37 (= ?x36 (_ bv0 46))))
+(let ((?x28 ((_ extract 63 18) abi_word_1)))
+(let (($x30 (= ?x28 (_ bv0 46))))
+(let (($x20 (= ((_ extract 63 17) abi_word_0) (_ bv0 47))))
+(let ((?x283 (bvor (ite (and $x20 (bvule ((_ extract 16 0) abi_word_0) (_ bv65536 17))) (_ bv18446744073709551614 64) (_ bv18446744073709551615 64)) (ite (and $x30 (bvule ((_ extract 17 0) abi_word_1) (_ bv131072 18))) (_ bv18446744073709551614 64) (_ bv18446744073709551615 64)) (ite (and $x37 (bvule ((_ extract 17 0) abi_word_2) (_ bv131072 18))) (_ bv18446744073709551614 64) (_ bv18446744073709551615 64)))))
+(let (($x131 (or (not (or (not $x37) (bvule (_ bv131072 18) ((_ extract 17 0) abi_word_2)))) (= abi_word_2 (_ bv131072 64)))))
+(let (($x127 (or (not (or (not $x30) (bvule (_ bv131072 18) ((_ extract 17 0) abi_word_1)))) (= abi_word_1 (_ bv131072 64)))))
+(let (($x122 (or (not (or (not $x20) (bvule (_ bv65536 17) ((_ extract 16 0) abi_word_0)))) (= abi_word_0 (_ bv65536 64)))))
+(let ((?x133 (bvor (ite $x122 (_ bv18446744073709551614 64) (_ bv18446744073709551615 64)) (ite $x127 (_ bv18446744073709551614 64) (_ bv18446744073709551615 64)) (ite $x131 (_ bv18446744073709551614 64) (_ bv18446744073709551615 64)))))
+(not (and (= ?x133 ?x283))))))))))))))
+(check-sat)

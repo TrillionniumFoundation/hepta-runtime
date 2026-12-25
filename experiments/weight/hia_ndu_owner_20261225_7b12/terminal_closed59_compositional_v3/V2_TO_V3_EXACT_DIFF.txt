@@ -1,0 +1,73 @@
+--- v2/PROTOCOL.json
++++ v3/PROTOCOL.json
+@@ -69,7 +69,7 @@
+     "unsigned_order": "Do not move terms across unsigned inequalities; only modular equalities are rearranged.",
+     "whole_word_abstraction": "For each modular equality, replace exactly two full u64 subterms. Both directions restore the identical original Z3 AST; no residual ABI variable or nonlinear product is allowed in the abstract lemma."
+   },
+-  "request_id": "wsp25-7b12-closed59-compositional-v2",
++  "request_id": "wsp25-7b12-closed59-compositional-v3",
+   "resources": {
+     "address_space_bytes": 2147483648,
+     "automatic_retries": 0,
+--- v2/PROTOCOL_SPEC.json
++++ v3/PROTOCOL_SPEC.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "hepta-closed59-compositional-proof-protocol-v1",
+-  "request_id": "wsp25-7b12-closed59-compositional-v2",
++  "request_id": "wsp25-7b12-closed59-compositional-v3",
+   "state": "frozen_before_any_new_solver_check",
+   "original_published_reference": "TrillionniumFoundation/hepta-runtime@7442200c9f52cdf5c29f212a0fac3640c8d0abc1",
+   "cases": ["positive", "invalid_return", "omitted_last_cell_clip"],
+--- v2/plan.py
++++ v3/plan.py
+@@ -9,6 +9,17 @@
+     'ITE64_complement', 'ITE35_complement', 'lower_score_low_projection', 'upper_score_low_projection',
+     'word_highlow_LE', 'word_highlow_GE', 'lower_modular_equality', 'upper_modular_equality',
+     'AND3_grouping', 'unsigned_strict_greater', 'unsigned_strict_less')
++
++
++def ordered_eq(left, right):
++    """Construct the requested BV equality order without reflected Python dispatch."""
++    if not z3.is_bv(left) or not z3.is_bv(right) or not left.sort().eq(right.sort()):
++        raise ValueError('ordered equality requires same-sort bit-vector operands')
++    result = z3.ExprRef.__eq__(left, right)
++    if (result.decl().kind() != z3.Z3_OP_EQ or result.num_args() != 2
++            or not result.arg(0).eq(left) or not result.arg(1).eq(right)):
++        raise ValueError('explicit equality constructor changed operand AST order')
++    return result
+ 
+ 
+ class Rule:
+@@ -161,7 +172,7 @@
+                                     ctx.translate(left), ctx.translate(right)))
+     ctx.apply('proved_low35_projection_family', projection_instances)
+     word = z3.BitVec('highlow_word', 64)
+-    high_zero = z3.Extract(63, 35, word) == z3.BitVecVal(0, 29)
++    high_zero = ordered_eq(z3.Extract(63, 35, word), z3.BitVecVal(0, 29))
+     lo, constant, low_constant = z3.Extract(34, 0, word), z3.BitVecVal(C, 64), z3.BitVecVal(C, 35)
+     le_rule = prove(rnd, 'word_highlow_LE',
+         [(z3.And(high_zero, z3.ULE(lo, low_constant)), z3.ULE(word, constant))], (word,))
+@@ -170,9 +181,9 @@
+     lower_not_equal = ctx.term('a!43', True)
+     if lower_not_equal.decl().kind() != z3.Z3_OP_NOT:
+         raise ValueError('original lower modular inequality shape')
+-    lower_eq = abstract_equality(rnd, 'lower_modular_equality', lower_not_equal.arg(0), smin == constant,
++    lower_eq = abstract_equality(rnd, 'lower_modular_equality', lower_not_equal.arg(0), ordered_eq(smin, constant),
+                                 (t(['bvmul', '#x0000000000070000', 'a!6']), t('a!8')))
+-    upper_eq = abstract_equality(rnd, 'upper_modular_equality', ctx.term('a!62', True), smax == constant,
++    upper_eq = abstract_equality(rnd, 'upper_modular_equality', ctx.term('a!62', True), ordered_eq(smax, constant),
+                                 (t(subject.bindings['a!21'][1]), t(subject.bindings['a!21'][2])))
+     p, q, r = z3.Bools('AND_first AND_second AND_last')
+     group = prove(rnd, 'AND3_grouping', [(z3.And(p, q, r), z3.And(z3.And(p, q), r))], (p, q, r))
+--- v2/run_once.py
++++ v3/run_once.py
+@@ -47,7 +47,7 @@
+         if pin((ROOT / name).read_bytes()) != expected:
+             raise ValueError('frozen source/subject changed')
+     intent = {'schema': 'hepta-closed59-compositional-run-intent-v1',
+-              'request_id': 'wsp25-7b12-closed59-compositional-v2', 'source_freeze': pin(freeze_raw),
++              'request_id': 'wsp25-7b12-closed59-compositional-v3', 'source_freeze': pin(freeze_raw),
+               'child_CPU_soft_hard_seconds': [85, 90], 'child_wall_seconds': 115,
+               'outer_wall_seconds': 120, 'launcher_CPU_soft_hard_seconds': [5, 100],
+               'single_CPU': True, 'address_space_bytes': 2 * 1024**3,

@@ -1,0 +1,98 @@
+--- v1/PROTOCOL.json
++++ v2/PROTOCOL.json
+@@ -69,7 +69,7 @@
+     "unsigned_order": "Do not move terms across unsigned inequalities; only modular equalities are rearranged.",
+     "whole_word_abstraction": "For each modular equality, replace exactly two full u64 subterms. Both directions restore the identical original Z3 AST; no residual ABI variable or nonlinear product is allowed in the abstract lemma."
+   },
+-  "request_id": "wsp25-7b12-closed59-compositional-v1",
++  "request_id": "wsp25-7b12-closed59-compositional-v2",
+   "resources": {
+     "address_space_bytes": 2147483648,
+     "automatic_retries": 0,
+--- v1/PROTOCOL_SPEC.json
++++ v2/PROTOCOL_SPEC.json
+@@ -1,6 +1,6 @@
+ {
+   "schema": "hepta-closed59-compositional-proof-protocol-v1",
+-  "request_id": "wsp25-7b12-closed59-compositional-v1",
++  "request_id": "wsp25-7b12-closed59-compositional-v2",
+   "state": "frozen_before_any_new_solver_check",
+   "original_published_reference": "TrillionniumFoundation/hepta-runtime@7442200c9f52cdf5c29f212a0fac3640c8d0abc1",
+   "cases": ["positive", "invalid_return", "omitted_last_cell_clip"],
+--- v1/run.py
++++ v2/run.py
+@@ -30,7 +30,7 @@
+ 
+ def execute(out):
+     import z3
+-    from z3 import z3core
++    from loaded_solver_identity import _solver_identity
+     from ast_tools import CASES, Subject, declarations, fingerprint, sha
+     from engine import DurableRound, checked_inputs, pin, reuse_obligations
+     from plan import LEMMA_ORDER, execute_plan
+@@ -39,8 +39,9 @@
+         protocol, freeze = checked_inputs(ROOT)
+         if Path(z3.__file__).resolve() != DEPS / 'z3/__init__.py':
+             raise ValueError('unbound Z3 Python package loaded')
+-        if Path(z3core._lib._name).resolve() != DEPS / 'z3/lib/libz3.so':
+-            raise ValueError('unbound solver dynamic library loaded')
++        observed_solver_identity = _solver_identity(z3)
++        if observed_solver_identity != protocol['solver_identity']:
++            raise ValueError('loaded solver binding or dynamic library identity differs')
+         ds = declarations()
+         subjects = {case: Subject(ROOT / 'subjects', case, ds) for case in CASES}
+         for subject in subjects.values():
+@@ -48,7 +49,7 @@
+                 raise ValueError('original shared ABI assertions differ')
+         rnd.put('REUSED_OBLIGATIONS.json', reuse_obligations(ROOT / 'subjects', protocol['solver_identity']))
+         rnd.data['subject_queries'] = {case: pin(s.raw) for case, s in subjects.items()}
+-        rnd.data['loaded_solver_identity'] = protocol['solver_identity']
++        rnd.data['loaded_solver_identity'] = observed_solver_identity
+         rnd.snapshot()
+         original = subjects['positive']
+         goal = execute_plan(original, rnd)
+--- v1/run_once.py
++++ v2/run_once.py
+@@ -47,7 +47,7 @@
+         if pin((ROOT / name).read_bytes()) != expected:
+             raise ValueError('frozen source/subject changed')
+     intent = {'schema': 'hepta-closed59-compositional-run-intent-v1',
+-              'request_id': 'wsp25-7b12-closed59-compositional-v1', 'source_freeze': pin(freeze_raw),
++              'request_id': 'wsp25-7b12-closed59-compositional-v2', 'source_freeze': pin(freeze_raw),
+               'child_CPU_soft_hard_seconds': [85, 90], 'child_wall_seconds': 115,
+               'outer_wall_seconds': 120, 'launcher_CPU_soft_hard_seconds': [5, 100],
+               'single_CPU': True, 'address_space_bytes': 2 * 1024**3,
+--- /dev/null
++++ v2/loaded_solver_identity.py
+@@ -0,0 +1,31 @@
++"""Verbatim fixed-62649 identity helpers; no compiler import."""
++from hashlib import sha256
++from pathlib import Path
++
++PINNED_Z3_VERSION = "4.15.4"
++
++
++class SafeCoreRejected(ValueError):
++    def __init__(self, message, *, counterexample=None, validation=None):
++        super().__init__("E_HIA_SAFE_CORE: " + message)
++        self.counterexample = counterexample
++        self.validation = validation
++
++
++def require(condition, message):
++    if not condition:
++        raise SafeCoreRejected(message)
++
++
++def _solver_identity(z):
++    require(z.get_version_string() == PINNED_Z3_VERSION, "the pinned Z3 version is required")
++    function = z.z3core.Z3_get_version.__defaults__[0].f
++    libraries = [item for item in function._objects.values() if hasattr(item, "_name")]
++    require(len(libraries) == 1, "ambiguous loaded solver library")
++    library = Path(libraries[0]._name).resolve(strict=True)
++    require(library.stat().st_size <= 128 * 1024 * 1024, "solver library size is outside the identity budget")
++    digest = sha256()
++    for path in sorted(Path(z.__file__).parent.glob("*.py")):
++        digest.update(path.name.encode() + b"\0" + path.read_bytes() + b"\0")
++    return {"name": "Z3", "version": z.get_version_string(), "binding_sha256": digest.hexdigest(),
++            "library_sha256": sha256(library.read_bytes()).hexdigest()}

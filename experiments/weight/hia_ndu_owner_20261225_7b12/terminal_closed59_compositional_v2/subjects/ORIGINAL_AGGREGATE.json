@@ -1,0 +1,315 @@
+{
+  "Core": {
+    "bytes": 6638,
+    "sha256": "260fe01d681a7b2c7fc3082575c4519e0784df347e0d1ff5cfaf62d92cf3c4f1"
+  },
+  "ELF": {
+    "bytes": 13712,
+    "sha256": "0fb33782dcbdddb95c25d887408d759594fb06ceff8cd98317f5e6997f00510b"
+  },
+  "UNKNOWN_claims_preserved_without_retry": [
+    "positive",
+    "omitted_last_cell_clip"
+  ],
+  "actual_Core_ops": 59,
+  "compiler_commit": "62649f3b05e84ef1309837de52958ca6df8fb923",
+  "compiler_files_verified": 513,
+  "complete_native_report": {
+    "bytes": 378211,
+    "sha256": "2f29f363b9c764df5f78af2ca9be5e0b7abb8246fb4037b7364e8f9eb91728f1"
+  },
+  "finite_negative_witnesses_distinguished": [
+    "invalid_return",
+    "omitted_last_cell_clip"
+  ],
+  "formal_negative_claim_refuted": [
+    "invalid_return"
+  ],
+  "future_runtime_limits_changed": false,
+  "live_MCP_or_production_admission": false,
+  "machine_text": {
+    "bytes": 1811,
+    "sha256": "46e66d852ffc0df1ce736d7b035e0c7963bf23b2a38b908e296b4809ae58f8b0"
+  },
+  "native_action_counts": {
+    "0": 486,
+    "4": 928,
+    "5": 946,
+    "6": 204,
+    "7": 37
+  },
+  "native_batches": 1,
+  "native_calls": 2601,
+  "native_fixed_negative_witnesses": 2,
+  "native_matched_calls": 2601,
+  "native_original_Q16_cases": 2599,
+  "new_explicit_emits": 1,
+  "new_model_DP_gradient_world_calls": [
+    0,
+    0,
+    0,
+    0
+  ],
+  "new_shared_compile_entrypoints": 1,
+  "object": {
+    "bytes": 2592,
+    "sha256": "47bb528955876aa9e8a2bbbdbff509f392fac896ccfa75b89e02fad7d43f58a6"
+  },
+  "old_49_op_proof_reused": false,
+  "positive_full_refinement_proved": false,
+  "proof_entrypoints": 3,
+  "proofs": {
+    "invalid_return": {
+      "complete": false,
+      "counterexample": {
+        "abi_words": [
+          8146408108203078535,
+          16382457407664476181,
+          10454293492930441216
+        ],
+        "initial_rsp": 4611686018427387912,
+        "obligation": "core_to_final_image_return_abort_and_caller_bytes"
+      },
+      "model_counts": {
+        "core_terminal_paths": 1,
+        "decoded_instructions": 295,
+        "machine_terminal_paths": 1,
+        "maximum_observed_stack_bytes": 632,
+        "symbolic_machine_steps": 293
+      },
+      "obligations": [
+        {
+          "elapsed_seconds": 0.016212274000281468,
+          "expected": "sat",
+          "name": "caller_contract_nonvacuous",
+          "query_file": "00-caller_contract_nonvacuous.smt2",
+          "query_sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+          "reason_unknown": null,
+          "result": "sat",
+          "solver_timeout_ms": 14953
+        },
+        {
+          "elapsed_seconds": 0.00017320400002063252,
+          "expected": "unsat",
+          "name": "machine_memory_access_bounds",
+          "query_file": "01-machine_memory_access_bounds.smt2",
+          "query_sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14935
+        },
+        {
+          "elapsed_seconds": 0.0005005359998904169,
+          "expected": "unsat",
+          "name": "sysv_stack_alignment_and_preservation",
+          "query_file": "02-sysv_stack_alignment_and_preservation.smt2",
+          "query_sha256": "9e6022e1e4fd43a7414623099ea3eb558add14bb344f5485ca47e59e03b5fc78",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14933
+        },
+        {
+          "elapsed_seconds": 0.000270988999545807,
+          "expected": "unsat",
+          "name": "all_inputs_reach_a_terminal_model_outcome",
+          "query_file": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+          "query_sha256": "a7b0bd0f7b5de5e0f401fe846254390d6b1b9951cee23541304f0df44dc91757",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14931
+        },
+        {
+          "elapsed_seconds": 4.243863886000327,
+          "expected": "unsat",
+          "name": "core_to_final_image_return_abort_and_caller_bytes",
+          "query_file": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+          "query_sha256": "624639575fb017555d7c8e2f9032e962dd07aef5d6b94cea2aa5ae01aa5f6ac8",
+          "reason_unknown": null,
+          "result": "sat",
+          "solver_timeout_ms": 14929
+        }
+      ],
+      "original_report": {
+        "bytes": 19214,
+        "sha256": "a5ab3ad48d9f69d0c74702734c48dc99004016f1637fc5d0d47a69ce6b1ba6fe"
+      },
+      "status": "refuted",
+      "subject": {
+        "core_sha256": "deaad1c54996fb46e4fe661d583c29955ca29749bb4e44dd8ecb693a094a57b2",
+        "entry_symbol": "gate",
+        "final_image_sha256": "0fb33782dcbdddb95c25d887408d759594fb06ceff8cd98317f5e6997f00510b",
+        "foreign_buffer_exports": [],
+        "input_sha256": "deaad1c54996fb46e4fe661d583c29955ca29749bb4e44dd8ecb693a094a57b2",
+        "object_sha256": "47bb528955876aa9e8a2bbbdbff509f392fac896ccfa75b89e02fad7d43f58a6"
+      }
+    },
+    "omitted_last_cell_clip": {
+      "complete": false,
+      "counterexample": null,
+      "model_counts": {
+        "core_terminal_paths": 1,
+        "decoded_instructions": 295,
+        "machine_terminal_paths": 1,
+        "maximum_observed_stack_bytes": 632,
+        "symbolic_machine_steps": 293
+      },
+      "obligations": [
+        {
+          "elapsed_seconds": 0.01928513700113399,
+          "expected": "sat",
+          "name": "caller_contract_nonvacuous",
+          "query_file": "00-caller_contract_nonvacuous.smt2",
+          "query_sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+          "reason_unknown": null,
+          "result": "sat",
+          "solver_timeout_ms": 14952
+        },
+        {
+          "elapsed_seconds": 0.00014576499961549416,
+          "expected": "unsat",
+          "name": "machine_memory_access_bounds",
+          "query_file": "01-machine_memory_access_bounds.smt2",
+          "query_sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14931
+        },
+        {
+          "elapsed_seconds": 0.00029809900115651544,
+          "expected": "unsat",
+          "name": "sysv_stack_alignment_and_preservation",
+          "query_file": "02-sysv_stack_alignment_and_preservation.smt2",
+          "query_sha256": "9e6022e1e4fd43a7414623099ea3eb558add14bb344f5485ca47e59e03b5fc78",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14929
+        },
+        {
+          "elapsed_seconds": 0.0001533960003143875,
+          "expected": "unsat",
+          "name": "all_inputs_reach_a_terminal_model_outcome",
+          "query_file": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+          "query_sha256": "a7b0bd0f7b5de5e0f401fe846254390d6b1b9951cee23541304f0df44dc91757",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14927
+        },
+        {
+          "elapsed_seconds": 15.045044197999232,
+          "expected": "unsat",
+          "name": "core_to_final_image_return_abort_and_caller_bytes",
+          "query_file": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+          "query_sha256": "100a179292edeedac5eba517d14741779b1f046cc159a8348c5d610db61d27b5",
+          "reason_unknown": "timeout",
+          "result": "unknown",
+          "solver_timeout_ms": 14926
+        }
+      ],
+      "original_report": {
+        "bytes": 19006,
+        "sha256": "ae860a86c75f123a06e8073406ec231d6d6d9a463023437b1b4fef4e588ace84"
+      },
+      "status": "unknown",
+      "subject": {
+        "core_sha256": "6ff4059705eb85561aa7aad4214f201ac87eded2a25a375a1e9af9a0d6f5b626",
+        "entry_symbol": "gate",
+        "final_image_sha256": "0fb33782dcbdddb95c25d887408d759594fb06ceff8cd98317f5e6997f00510b",
+        "foreign_buffer_exports": [],
+        "input_sha256": "6ff4059705eb85561aa7aad4214f201ac87eded2a25a375a1e9af9a0d6f5b626",
+        "object_sha256": "47bb528955876aa9e8a2bbbdbff509f392fac896ccfa75b89e02fad7d43f58a6"
+      }
+    },
+    "positive": {
+      "complete": false,
+      "counterexample": null,
+      "model_counts": {
+        "core_terminal_paths": 1,
+        "decoded_instructions": 295,
+        "machine_terminal_paths": 1,
+        "maximum_observed_stack_bytes": 632,
+        "symbolic_machine_steps": 293
+      },
+      "obligations": [
+        {
+          "elapsed_seconds": 0.0036764769993169466,
+          "expected": "sat",
+          "name": "caller_contract_nonvacuous",
+          "query_file": "00-caller_contract_nonvacuous.smt2",
+          "query_sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+          "reason_unknown": null,
+          "result": "sat",
+          "solver_timeout_ms": 14958
+        },
+        {
+          "elapsed_seconds": 9.376799971505534e-05,
+          "expected": "unsat",
+          "name": "machine_memory_access_bounds",
+          "query_file": "01-machine_memory_access_bounds.smt2",
+          "query_sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14953
+        },
+        {
+          "elapsed_seconds": 0.00012590500045916997,
+          "expected": "unsat",
+          "name": "sysv_stack_alignment_and_preservation",
+          "query_file": "02-sysv_stack_alignment_and_preservation.smt2",
+          "query_sha256": "9e6022e1e4fd43a7414623099ea3eb558add14bb344f5485ca47e59e03b5fc78",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14952
+        },
+        {
+          "elapsed_seconds": 9.633099944039714e-05,
+          "expected": "unsat",
+          "name": "all_inputs_reach_a_terminal_model_outcome",
+          "query_file": "03-all_inputs_reach_a_terminal_model_outcome.smt2",
+          "query_sha256": "a7b0bd0f7b5de5e0f401fe846254390d6b1b9951cee23541304f0df44dc91757",
+          "reason_unknown": null,
+          "result": "unsat",
+          "solver_timeout_ms": 14950
+        },
+        {
+          "elapsed_seconds": 15.080780640999365,
+          "expected": "unsat",
+          "name": "core_to_final_image_return_abort_and_caller_bytes",
+          "query_file": "04-core_to_final_image_return_abort_and_caller_bytes.smt2",
+          "query_sha256": "305f09f6c0a5745359b9e8590538ee3f940a3aaa4efe60a692da022abb0ea5bb",
+          "reason_unknown": "timeout",
+          "result": "unknown",
+          "solver_timeout_ms": 14950
+        }
+      ],
+      "original_report": {
+        "bytes": 19008,
+        "sha256": "3da8d73c4b57ace6d67aba80247f332863432f8c3b4a0b726adc97a3038f2077"
+      },
+      "status": "unknown",
+      "subject": {
+        "core_sha256": "260fe01d681a7b2c7fc3082575c4519e0784df347e0d1ff5cfaf62d92cf3c4f1",
+        "entry_symbol": "gate",
+        "final_image_sha256": "0fb33782dcbdddb95c25d887408d759594fb06ceff8cd98317f5e6997f00510b",
+        "foreign_buffer_exports": [],
+        "input_sha256": "260fe01d681a7b2c7fc3082575c4519e0784df347e0d1ff5cfaf62d92cf3c4f1",
+        "object_sha256": "47bb528955876aa9e8a2bbbdbff509f392fac896ccfa75b89e02fad7d43f58a6"
+      }
+    }
+  },
+  "protocol": {
+    "bytes": 5442,
+    "sha256": "d46fd5b68230e4e4348c744c69d887b77a1c6699b349185db783ff567a7427ea"
+  },
+  "schema": "hepta-closed59-observed-qualification-v1",
+  "scope": "Exact new 59-op image has finite native qualification; original all-input refinement remains open.",
+  "solver_checks": 15,
+  "solver_result_counts": {
+    "sat": 4,
+    "unknown": 2,
+    "unsat": 9
+  },
+  "source_freeze": {
+    "bytes": 86069,
+    "sha256": "5389bee740fd2fbbe60a2a10b8f2813615041207585d7b8a0ace9726fe464bd1"
+  }
+}

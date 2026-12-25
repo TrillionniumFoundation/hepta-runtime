@@ -1,0 +1,76 @@
+{
+  "schema": "hepta-closed59-compositional-proof-protocol-v1",
+  "request_id": "wsp25-7b12-closed59-compositional-v2",
+  "state": "frozen_before_any_new_solver_check",
+  "original_published_reference": "TrillionniumFoundation/hepta-runtime@7442200c9f52cdf5c29f212a0fac3640c8d0abc1",
+  "cases": ["positive", "invalid_return", "omitted_last_cell_clip"],
+  "subject_policy": "Exact original Core, object, ELF, reports and all five queries per case; never regenerate or modify original bytes.",
+  "solver_version": "4.15.4",
+  "solver_identity": {
+    "name": "Z3",
+    "version": "4.15.4",
+    "binding_sha256": "47a3218e5e032a0d5b3ea0fdd581a721d1cb64f2ab7b7320549a8e2f41c86f61",
+    "library_sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3"
+  },
+  "lemma_order": [
+    "fee_order", "admitted_mask", "direction", "center64", "center35", "center_clamp", "last_cell",
+    "ITE64_complement", "ITE35_complement", "lower_score_low_projection", "upper_score_low_projection",
+    "word_highlow_LE", "word_highlow_GE", "lower_modular_equality", "upper_modular_equality",
+    "AND3_grouping", "unsigned_strict_greater", "unsigned_strict_less"
+  ],
+  "check_inventory": {
+    "fixed_lemma_queries": 18,
+    "individual_propositions": 18,
+    "fixed_positive_final_queries": 1,
+    "fixed_negative_witness_queries": 2,
+    "complete_total_queries": 21,
+    "parent_lemma_ceiling": 20,
+    "parent_total_ceiling": 23,
+    "unused_slots_are_not_an_adaptive_menu": true
+  },
+  "proof_rules": {
+    "every_lemma": "No assumptions; UNSAT of inequality between exact two sides is mandatory before any rule can be constructed or applied.",
+    "projection_bridge": "Two separate complete original low-score equality queries, each relating the original 35-bit word to Extract(34,0,Smin or Smax). They include the original numeric branches and shared multiplication explicitly; no low-bit relationship is assumed.",
+    "multiplication_scope": "Only the two explicit score-projection lemmas may retain products with two nonconstant factors before solver simplification. Other lemma queries must be free of such products.",
+    "whole_word_abstraction": "For each modular equality, replace exactly two full u64 subterms. Both directions restore the identical original Z3 AST; no residual ABI variable or nonlinear product is allowed in the abstract lemma.",
+    "unsigned_order": "Do not move terms across unsigned inequalities; only modular equalities are rearranged.",
+    "substitution": "Typed proved-rule instantiation plus exact AST occurrence and .eq checks; retain complete before/after mismatch fingerprints and proof-query identities.",
+    "ITE_passes": "At most 32 passes per phase and 96 complete rewrite steps; no fallback simplifier or unproved equivalence authorization.",
+    "final_positive": "The transformed original full return/abort/caller-bytes mismatch under the identical original three ABI assertions must be UNSAT.",
+    "original_auxiliary_obligations": "Reuse only same-Core/ELF/query/report/source/solver hash-bound 00-03 records; no old 49-op obligations.",
+    "failure": "Any UNKNOWN, unexpected SAT, missing AST, unbound variable, byte mismatch or resource failure ends this round and preserves its prefix. No changed source or budget retry."
+  },
+  "negative_witnesses": {
+    "invalid_return": [65537, 0, 0],
+    "omitted_last_cell_clip": [32768, 65537, 131072],
+    "validation": "SAT of original complete query plus these exact words; model must satisfy all four original assertions and original Core/native return values must differ.",
+    "new_all_input_counterexample_search": false
+  },
+  "resources": {
+    "lemma_timeout_ms": 2000,
+    "final_timeout_ms": 15000,
+    "witness_timeout_ms": 2000,
+    "random_seed": 0,
+    "lemma_strategy": "simplify,solve-eqs,smt",
+    "final_and_witness_strategy": "Solver",
+    "single_CPU": true,
+    "child_CPU_soft_hard_seconds": [85, 90],
+    "child_wall_seconds": 115,
+    "outer_wall_seconds": 120,
+    "launcher_CPU_soft_hard_seconds": [5, 100],
+    "address_space_bytes": 2147483648,
+    "minimum_free_scratch_bytes": 67108864,
+    "max_file_bytes": 4194304,
+    "max_cumulative_evidence_write_bytes": 25165824,
+    "automatic_retries": 0
+  },
+  "durability": "External source retention and independent review before the single dispatch; fsynced run and per-check intents, original result records, atomic snapshots, child process-group and parent-death supervision. Missing results preserve unknown bounds.",
+  "zero_new_work": ["HIA compiler", "native gate invocation", "original model", "DP", "weight gradient", "new world", "live MCP admission"],
+  "claims_excluded": [
+    "No replacement of original UNKNOWN receipts.",
+    "No unconditioned execution authority from a proof receipt.",
+    "No independently kernel-checked proof or complete hardware ISA guarantee.",
+    "No source/compiler/ABI guard weakening.",
+    "No model quality improvement inference from a machine-code proof."
+  ]
+}
