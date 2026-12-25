@@ -96,7 +96,7 @@ SSH identity, production model or private runtime database contents.
 Only the reviewed result and outer-job receipt are copied. Actual fixture
 policy files, controller locks, request-audit/archive records, directories and
 logs are not included. Original fixtures remain on the development host under
-`/home/qian-qi/work/hepta-state-root-umask-repro-20261103-r1`. Parent temporary
+`/home/REDACTED_OPERATOR/work/hepta-state-root-umask-repro-20261103-r1`. Parent temporary
 directories were 0700. Both child environments were cleared; the configuration
 used explicit private state/workspace roots and a synthetic host with execution,
 PTY, writes and job networking disabled.

@@ -29,7 +29,7 @@ from unittest import mock
 
 REPOSITORY = Path(__file__).resolve().parents[1]
 ENTRYPOINT = REPOSITORY / 'deploy/hepta_computer_operator.py'
-DOCUMENT_PYTHON = Path('/home/qian-qi/.local/lib/hepta-runtime/document-env-formats-20261006/bin/python')
+DOCUMENT_PYTHON = (Path.home() / '.local/lib/hepta-runtime/document-env-formats-20261006/bin/python')
 CATALOG = REPOSITORY / 'deploy/dc_compat/catalog.json'
 FORBIDDEN_PATH_PARTS = ('node_modules', '/desktop-commander/', '/dc-0.2.52', '/.npm/')
 PNG = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII='

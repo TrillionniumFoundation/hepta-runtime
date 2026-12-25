@@ -328,9 +328,36 @@ def runtime_inventory(root, mapping):
             "source_files": records, "source_manifest_sha256": digest_json(records)}
 
 
+
+# This is one reviewed historical publication, not an open-ended redaction
+# language. Its metadata binds the two source snapshots, the exact 19 string
+# replacements, and separate original-stdout / published-payload identities.
+REDACTED_ENVIRONMENT_SCHEMA = "hepta.rea.compatibility-environment.redacted-discovery.v2"
+REDACTED_PUBLICATION_SHA256 = "aef68603a1ac279971f01ac75b32dd522194ca2b12ea5509d02698826b67faf8"
+
+
+def redacted_discovery_publication(environment):
+    publication = environment.get("publication")
+    require(type(publication) is dict
+            and digest_json(publication) == REDACTED_PUBLICATION_SHA256,
+            "unreviewed redacted discovery publication")
+    require(set(environment) == {
+        "schema", "scope", "probe", "observations", "selected_path_observation",
+        "components", "corpus_sources", "final_native_release_observations",
+        "publication",
+    }, "redacted environment fields changed")
+    return publication
+
+
 def validate_environment(root, environment):
-    require(environment.get("schema") == "hepta.rea.compatibility-environment.v1",
+    schema = environment.get("schema")
+    require(schema in {"hepta.rea.compatibility-environment.v1",
+                       REDACTED_ENVIRONMENT_SCHEMA},
             "unsupported environment observation schema")
+    publication = (redacted_discovery_publication(environment)
+                   if schema == REDACTED_ENVIRONMENT_SCHEMA else None)
+    identities = ({row["host"]: row for row in publication["observations"]}
+                  if publication is not None else {})
     probe = environment["probe"]
     require(sha256(relative_path(root, probe["path"]).read_bytes()) == probe["sha256"],
             "dependency probe source changed")
@@ -343,12 +370,44 @@ def validate_environment(root, environment):
         value = item["observation"]
         require(value.get("qualification") == "DISCOVERY_ONLY", "discovery cannot qualify a provider")
         raw = (json.dumps(value, sort_keys=True) + "\n").encode()
-        require(sha256(raw) == item["stdout_sha256"], "dependency observation stdout identity mismatch")
+        if publication is None:
+            require(sha256(raw) == item["stdout_sha256"], "dependency observation stdout identity mismatch")
+        else:
+            require(item["host"] in identities, "unknown redacted discovery host")
+            identity = identities[item["host"]]
+            require(item["job_id"] == identity["job_id"]
+                    and item["stdout_sha256"] == identity["original_stdout_sha256"],
+                    "original discovery stdout reference changed")
+            require(sha256(raw) == identity["published_payload_sha256"],
+                    "published discovery payload identity mismatch")
     require(seen, "environment observation set is empty")
+    if publication is not None:
+        require(seen == set(identities), "redacted discovery host set changed")
     for assessment in environment["components"].values():
         require(assessment["qualification"] == "NOT_ESTABLISHED", "dependency cannot declare parity")
         require(set(assessment["observed_hosts"]) <= seen, "unknown observed host in dependency assessment")
+    if publication is not None:
+        selected = environment["selected_path_observation"]
+        identity = publication["selected_path_observation"]
+        require(selected["host"] == identity["host"]
+                and selected["job_id"] == identity["job_id"],
+                "original selected-path record reference changed")
+        raw = (json.dumps(selected["observation"], sort_keys=True) + "\n").encode()
+        require(sha256(raw) == identity["published_payload_sha256"],
+                "published selected-path payload identity mismatch")
+        for replacement in publication["redactions"]:
+            value = environment
+            for part in replacement["path"].split("/")[1:]:
+                value = value[int(part)] if type(value) is list else value[part]
+            require(type(value) is str and value == replacement["published_value"],
+                    "redacted discovery replacement changed: " + replacement["path"])
+        payload = dict(environment)
+        del payload["publication"]
+        payload["schema"] = "hepta.rea.compatibility-environment.v1"
+        require(digest_json(payload) == publication["published_environment"]["payload_sha256"],
+                "published environment payload identity mismatch")
     return environment
+
 
 
 def remaining_blockers(scope, dependencies, gates):

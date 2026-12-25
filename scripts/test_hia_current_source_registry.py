@@ -107,16 +107,19 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
         frozen_rows = json.loads((HIA / registry.DECLARATION).read_bytes())
         frozen = {row["name"] for row in frozen_rows}
         self.assertEqual(len(names), len(set(names)))
-        self.assertEqual(len(names), 139)
+        self.assertEqual(len(names), 142)
         self.assertEqual(len(frozen_rows), len(frozen))
         self.assertEqual(len(frozen), 136)
         self.assertEqual(frozen - set(names), set())
-        self.assertEqual(set(names) - frozen,
-                         {"hia_slot_status", "process_retire_unobserved", "process_observe_hia"})
+        # Current Rust platform handlers remain outside the frozen HIA dispatch domain.
+        current_only = {
+            "hia_slot_status", "process_retire_unobserved", "process_observe_hia",
+            "hia_scalar_slot", "process_android_scalar_call", "process_android_scalar_observe",
+        }
+        self.assertEqual(set(names) - frozen, current_only)
         registered = set(self.expected["registered_tools"])
         self.assertTrue(registered <= frozen)
-        self.assertTrue(registered.isdisjoint(
-            {"hia_slot_status", "process_retire_unobserved", "process_observe_hia"}))
+        self.assertTrue(registered.isdisjoint(current_only))
 
     def test_runtime_ci_uses_current_source_guard_in_each_lane(self):
         workflow = (ROOT / ".github/workflows/ci.yml").read_text()

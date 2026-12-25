@@ -40,7 +40,7 @@ fn retained_676_is_explicit_observation_and_never_a_caller_selector() {
 		assert_eq!(catalog_sha256(), current_sha);
 		assert_eq!(
 			current_sha,
-			"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
+			current_catalog_tests::reviewed_default_catalog_sha256()
 		);
 		assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 	}
@@ -141,17 +141,18 @@ fn restore_current_describe_observation(mut current: Value) -> Value {
 fn current_describe_observation_extension_recovers_exact_12d_catalog() {
 	let current = include_bytes!("hia_tool_catalog.json");
 	let original = include_bytes!("hia_tool_catalog_retained_12d_v1.json");
-	assert_eq!(current.len(), 452436);
 	assert_eq!(
-		sha256(current),
-		"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
+		serde_json::from_slice::<Value>(current).unwrap(),
+		current_catalog_tests::reviewed_default_catalog()
 	);
 	assert_eq!(original.len(), 451805);
 	assert_eq!(
 		sha256(original),
 		"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd"
 	);
-	restore_current_describe_observation(serde_json::from_slice(current).unwrap());
+	restore_current_describe_observation(current_catalog_tests::restore_pre_migration_catalog(
+		serde_json::from_slice(current).unwrap(),
+	));
 }
 
 #[test]
@@ -167,8 +168,11 @@ fn current_describe_observation_extension_refuses_unreviewed_changes() {
 		"description",
 		"other_tool",
 	] {
-		let mut current: Value =
-			serde_json::from_slice(include_bytes!("hia_tool_catalog.json")).unwrap();
+		// Validate the migration prefix before mutating the original observation
+		// contract, so these nine controls still reach their own original guard.
+		let mut current = current_catalog_tests::restore_pre_migration_catalog(
+			current_catalog_tests::reviewed_default_catalog(),
+		);
 		let tool = current["tools"]
 			.as_array_mut()
 			.unwrap()

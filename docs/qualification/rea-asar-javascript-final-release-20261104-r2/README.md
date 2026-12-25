@@ -12,9 +12,9 @@ This archive records the ASAR and existing JavaScript gates executed against the
 - Verification inventory: 645 files, SHA256 `455b490f167deaa4e520ab29d9982d36730ca57c3b3542ae615279185b74f216`.
 - Source and verification inventories are identical before and after both gate runs. The original gate scripts, test executables, fixture goldens and reference dependency pins were checked without recompilation or gate changes.
 
-Original integrated checkout: `/home/qian-qi/hepta-runtime-rea-continuation-20261104-r2`.
+Original integrated checkout: `/home/REDACTED_OPERATOR/hepta-runtime-rea-continuation-20261104-r2`.
 
-Original evidence directory: `/home/qian-qi/work/hepta-rea-final-asar-js-20261104-r2-evidence`.
+Original evidence directory: `/home/REDACTED_OPERATOR/work/hepta-rea-final-asar-js-20261104-r2-evidence`.
 
 The preparation record, exact argv/environment plans, before/after inventories, per-command results, authoritative process statuses and final pin check are included. The independent command runner is the existing runner with SHA256 `f7f449dbcbd7705876c7cc953937411ad07d521117285db2159e646a1942dec1`.
 

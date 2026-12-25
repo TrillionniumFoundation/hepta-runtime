@@ -274,9 +274,9 @@ SHA-256 was checked before execution:
 
 The original qualification job was `1a1a2ba8ad3-96a-7501` (exit 0), and its
 receipt reports `qualified=true`. Evidence is retained on main under
-`/home/qian-qi/work/hepta-rea-blockers-20261103-r1/browser-qualification-r1`;
+`/home/REDACTED_OPERATOR/work/hepta-rea-blockers-20261103-r1/browser-qualification-r1`;
 the original request/job/artifact workspace remains
-`/home/qian-qi/work/hepta-rea-browser-native-20261103-r1`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-browser-native-20261103-r1`.
 
 | Check | Observed result |
 | --- | --- |

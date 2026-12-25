@@ -7,25 +7,20 @@
 use super::*;
 
 #[cfg(not(hia_c703_native_contract))]
-const REVIEWED_CURRENT_CATALOG_SHA256: &str =
-	"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394";
-#[cfg(not(hia_c703_native_contract))]
-const REVIEWED_CURRENT_CATALOG_BYTES: usize = 452436;
-#[cfg(not(hia_c703_native_contract))]
 const ORIGINAL_B0_CATALOG_SHA256: &str =
 	"12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd";
 
 #[cfg(not(hia_c703_native_contract))]
 fn require_current_observation_catalog() {
-	// This expected pair is copied from the independently captured Core catalog.
-	// It is never inferred from the request or response under validation.
+	// Check the authored source-pair pin and the complete independent original
+	// catalog relation before constructing any request or response fixture.
 	assert_eq!(
-		hia_contract::CATALOG_BYTES.len(),
-		REVIEWED_CURRENT_CATALOG_BYTES
+		hia_contract::CATALOG_BYTES,
+		include_bytes!("hia_tool_catalog.json")
 	);
 	assert_eq!(
 		hia_contract::catalog_sha256(),
-		REVIEWED_CURRENT_CATALOG_SHA256
+		hia_contract::current_catalog_tests::reviewed_default_catalog_sha256()
 	);
 	assert_ne!(hia_contract::catalog_sha256(), ORIGINAL_B0_CATALOG_SHA256);
 	let input = Value::Object((*hia_contract::input_schema("hia_describe")).clone());
@@ -801,7 +796,7 @@ fn current_keyed_module_observations_bind_all_five_profiles_and_complete_request
 			assert_eq!(request.profile.selfhost_module_profile, Some(selected));
 			assert_eq!(
 				request.profile.catalog_sha256,
-				REVIEWED_CURRENT_CATALOG_SHA256
+				hia_contract::current_catalog_tests::reviewed_default_catalog_sha256()
 			);
 			request.validate_frozen("hia_describe", &arguments).unwrap();
 			let original = report(&request);

@@ -6,6 +6,41 @@ in independent GitHub-hosted Ubuntu 24.04 and Ubuntu 22.04 jobs. The controller 
 subject and tiny native business programs are explicit test fixtures. This
 qualifies neither a complete HIA business Worker nor the default MCP route.
 
+## Current connected-exec-v2 qualification
+
+The separate `hia-worker-connected-v2.yml` workflow is the versioned CI entry
+for the current connected execution protocol. It runs on relevant `main` pushes
+and pull requests targeting `main`, and retains its experiment-branch and manual
+entries. Each run selects the exact Runtime event commit and the Core recorded
+in `config/hia-source-pair.json`. It passes
+`--worker-execution-protocol connected-exec-v2` explicitly; the qualifier's
+omitted-argument default remains `sealed-v1`.
+
+The connected job retains all six original steps and its 25-minute budget:
+connected source controls, hosted admission refusal controls, sealed diagnostic
+controls, bounded kernel-window controls, the original eight lifecycle cases,
+and the final Ubuntu 24 context assertion. The final assertion requires actual
+connected execution, both original `unprivileged_userns (enforce)` observations,
+`NoNewPrivs=1`, release of the first business instruction and no release after
+the original deadline. The three qualification stages retain their original
+600-second limits and three-second cleanup. Complete evidence is retained even
+when an earlier step fails.
+
+The Rust selected Legacy release path freezes
+`hepta.hia.worker-connected-exec.selection.v2` in the private
+`hia_worker_exec_protocol` field when admitting a new owner. Observation of an
+existing owner retains its original selection. An explicit manager selection
+continues to use its own authority. This does not describe every unselected
+Python call or the separate NativeRead protocol; NativeRead uses
+`hia_native_read_exec_protocol` and needs its own qualification.
+
+The sealed Ubuntu 22/24 matrix above remains a separate gate with its original
+commands and assessor. Retained Ubuntu 24 sealed-exec failures remain failures;
+a successful connected job does not resolve or replace them. This workflow's
+finite connected fixture result is not a sealed-inode execution result, a
+complete HIA business Worker result, cross-boot recovery, or whole-stack
+qualification. New Runtime or Core revisions require a new same-pair run.
+
 ## Environment and execution admission
 
 The runner must already have an unprivileged, same-UID systemd user manager,

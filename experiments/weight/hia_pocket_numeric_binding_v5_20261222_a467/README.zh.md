@@ -45,6 +45,6 @@ RESULT.json 4624B/SHA2ebcaab272fcbaafbfaca244faf67656cb9eeb43df94158363849f31f00
 
 ## 重现及后续
 
-qualify_binding.py 是固定材料资格驱动，读取上述v4依赖、实际compiler、v3原HIA state/inputs、A7 norm-anchor和A11原材料，均绑定SHA。原目录 /home/qian-qi/wsp-hia-integration-20261222-a467/f32-a11-binding-v5；重现须用新目录/身份，不覆盖或重放原作业。
+qualify_binding.py 是固定材料资格驱动，读取上述v4依赖、实际compiler、v3原HIA state/inputs、A7 norm-anchor和A11原材料，均绑定SHA。原目录 /home/REDACTED_OPERATOR/wsp-hia-integration-20261222-a467/f32-a11-binding-v5；重现须用新目录/身份，不覆盖或重放原作业。
 
 helper只形成可审核父绑定，不生成accepted、evaluation_complete、numeric_contract_verified或nested_forward_qualified的候选质量声明。生产质量callback、真实模型参数owner、整事务持久成本合同与默认v9配对接入继续单独推进。默认入口实测与源码差距见 DEFAULT_INTEGRATION_BOUNDARY.zh.md 和 DEFAULT_ENTRY_EVIDENCE.json。

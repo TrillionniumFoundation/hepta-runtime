@@ -1106,7 +1106,10 @@ fn current_catalog_adds_only_the_reviewed_observation_to_retained_12d() {
 	assert_eq!(RETAINED_12D_BYTES.len(), 451805);
 	assert_eq!(sha256(RETAINED_12D_BYTES), RETAINED_12D_SHA256);
 	let previous: Value = serde_json::from_slice(RETAINED_12D_BYTES).unwrap();
-	let mut restored: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
+	// The exact migration inverse precedes the original observation inverse.
+	let mut restored = current_catalog_tests::restore_pre_migration_catalog(
+		serde_json::from_slice(CATALOG_BYTES).unwrap(),
+	);
 	let original = previous["tools"]
 		.as_array()
 		.unwrap()

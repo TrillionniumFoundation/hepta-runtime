@@ -117,7 +117,7 @@ producer build or the final public Runtime operation. Those remain separate
 qualification work.
 
 All paths below are on the authorized desktop host under
-`/home/qian-qi/work/hepta-rea-static-elf-ca464-20261105/`:
+`/home/REDACTED_OPERATOR/work/hepta-rea-static-elf-ca464-20261105/`:
 
 | Evidence directory | Contents |
 | --- | --- |

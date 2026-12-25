@@ -70,7 +70,7 @@ automatic_retry false, without dispatching to V10. V10-only
 host_health remained available. The real V4 was NOT stopped.
 
 Private reproducible evidence and fixture source, NOT checked in:
- /home/qian-qi/hepta-runtime-stream-custody-evidence-r11-20261015/
+ /home/REDACTED_OPERATOR/hepta-runtime-stream-custody-evidence-r11-20261015/
  - result.json
  - full-archive.json
  - stream-source-unavailable-result.json

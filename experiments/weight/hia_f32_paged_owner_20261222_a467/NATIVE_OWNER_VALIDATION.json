@@ -1,0 +1,82 @@
+{
+  "schema": "hepta.wsp.native-owner.public-validation.v1",
+  "status": "COMPLETE_FRESH_OFFLINE_ORIGINAL_OWNER_REAL_NATIVE_LEASES",
+  "complete": true,
+  "code_source_inventory": "NATIVE_OWNER_SOURCE_PINS.json",
+  "scope": {
+    "synthetic_parent_bytes": 32,
+    "synthetic_F32_words": 8,
+    "changed_F32_words": 1,
+    "old_value": 2,
+    "new_value": 3,
+    "real_native_required": true,
+    "model_quality_issuer": false,
+    "model_quality_gain": false,
+    "production_applied": false,
+    "physical_crash_tested": false,
+    "general_Runtime_recovery_authority": false
+  },
+  "cases": [
+    {
+      "name": "native_commit_and_exact_replay",
+      "passed": true
+    },
+    {
+      "name": "strict_rejection_full_parent",
+      "passed": true
+    },
+    {
+      "name": "false_quality_receipt",
+      "passed": true
+    },
+    {
+      "name": "stale_head",
+      "passed": true
+    },
+    {
+      "name": "same_key_changed_request",
+      "passed": true
+    },
+    {
+      "name": "lost_real_COMMIT_response_and_database_reopen",
+      "passed": true
+    },
+    {
+      "name": "unknown_inverse_closed_scope_recovery",
+      "passed": true
+    },
+    {
+      "name": "noncanonical_native_return",
+      "passed": true
+    },
+    {
+      "name": "legacy_pending_stage_refused",
+      "passed": true
+    }
+  ],
+  "actual_invocations": {
+    "parameter": 11,
+    "control": 21,
+    "original_workload_cases": 84,
+    "original_workload_native_calls": 168,
+    "total": 200
+  },
+  "original_runtime": {
+    "source_and_configuration_postchecked": true,
+    "original_slots_or_head_changed": false,
+    "released_leases": [
+      "acceptance",
+      "parameter",
+      "transition"
+    ],
+    "all_three_released": true
+  },
+  "retained_evidence": {
+    "complete_archive_bytes": 916976,
+    "complete_archive_sha256": "0f1e66fb82e5fafcd3172e3eba6fee2b3f7fbaef2bf37cf48d5465935f36f2c6",
+    "original_files": 450,
+    "full_archive_readback_verified": true,
+    "raw_records_retained_by_original_owner": true
+  },
+  "proof_scope": "Original admitted unsigned scalar acyclic Core and emitted native subjects; does not establish end-to-end model quality, installed-service lifecycle or all physical-crash interleavings."
+}

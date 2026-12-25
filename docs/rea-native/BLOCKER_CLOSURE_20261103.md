@@ -60,7 +60,7 @@ output and no timeout, cancellation, truncation or log error. The summary
 reports `qualified=true`, a complete schedule and valid integrity. Both fixed
 executables were rehashed after execution; source and dirty-tree bindings
 remained unchanged. Child umask was observed as 0022. The private fixture root
-was `/home/qian-qi/work/ha-7nj3v_07` on the original main-host ext4 mount/device.
+was `/home/REDACTED_OPERATOR/work/ha-7nj3v_07` on the original main-host ext4 mount/device.
 
 Summary SHA-256:
 `317e98fd4a33974a5354bb1a7d547b817cbefbb42cae25d34fb48334a1fed2ae`.
@@ -210,7 +210,7 @@ harness corrections do not weaken product assertions.
 
 After Rust builds, the extended integration tree was preserved by a Git
 worktree move to
-`/home/qian-qi/hepta-runtime-rea-blockers-integration-20261103-r1`.
+`/home/REDACTED_OPERATOR/hepta-runtime-rea-blockers-integration-20261103-r1`.
 The original build path was restored as a frozen 23246-plus-six-file worktree;
 all 7,902 recorded source paths were rechecked against the build inventory
 before ext4 execution. Existing receipts and embedded build paths were not

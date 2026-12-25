@@ -6,9 +6,9 @@ use super::*;
 use serde_json::{json, Value};
 const PROFILE: &str = "android-static-scalar-adb-v1";
 const INPUT_SCHEMA: &str = "hepta.runtime.android-scalar-operator-plan.v1";
-const IMAGE_SHA256: &str = "468a2ad802aabca8f84d29fec26707f842589890a7c820cb825a10c30357af22";
+const IMAGE_SHA256: &str = "318e5013c9077becd58984858f807dfe83c2ea701c7da71eb2d47df27fdd9974";
 const NOFOLLOW_DRIVER_SHA256: &str =
-	"63bed0a9d2f9f396fc669300b1ac98547054c2e7dd9dfd7ae2d7afa6d1d4b134";
+	"d64956e876dc87b31afab2304f29113d5ef717e90dcbd460747c7579a79c264c";
 const FILE_BOUND: u64 = 2_097_152;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -235,7 +235,7 @@ impl Admission {
 			"operator and transport profiles differ"
 		);
 		ensure!(
-			image_pin.bytes == 5108 && image_pin.sha256 == IMAGE_SHA256,
+			image_pin.bytes == 5118 && image_pin.sha256 == IMAGE_SHA256,
 			"this finite controller admits only its frozen ARM image"
 		);
 		let probe = ScalarCall {
@@ -252,8 +252,8 @@ impl Admission {
 		let image = inputs.json(&image_pin)?;
 		ensure!(
 			image["schema"] == "hepta.runtime.android-scalar-installation-image.v1"
-				&& image["core_commit"] == "a33006713421152ae794f4421c713bb267a38c68"
-				&& image["core_tree"] == "285cd3332026906bd4febe1d5261891676552f43",
+				&& image["core_commit"] == "85274f6b439d49bb266f4c334a414f9146f9eaf9"
+				&& image["core_tree"] == "fa9d0bbb46a11bfb0b18d62414e5dd686b11a77c",
 			"frozen Core image source differs"
 		);
 		ensure!(

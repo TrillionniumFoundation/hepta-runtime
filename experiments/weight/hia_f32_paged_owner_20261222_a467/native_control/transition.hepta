@@ -1,0 +1,58 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_transaction_control_v1
+exports(wsp_transition)
+fn wsp_transition(phase:u64,event:u64,expected_epoch:u64,observed_epoch:u64,evidence_kind:u64,outcome:u64) -> (u64) effects() entry(entry)
+block entry(phase:u64,event:u64,expected_epoch:u64,observed_epoch:u64,evidence_kind:u64,outcome:u64)
+  one:u64 = const() {"value":1}
+  two:u64 = const() {"value":2}
+  three:u64 = const() {"value":3}
+  four:u64 = const() {"value":4}
+  five:u64 = const() {"value":5}
+  six:u64 = const() {"value":6}
+  seven:u64 = const() {"value":7}
+  eight:u64 = const() {"value":8}
+  nine:u64 = const() {"value":9}
+  phase_in_range:bool = compare.le(phase,seven)
+  event_in_range:bool = compare.le(event,nine)
+  evidence_in_range:bool = compare.le(evidence_kind,four)
+  outcome_in_range:bool = compare.le(outcome,three)
+  first_ranges:bool = bool.and(phase_in_range,event_in_range)
+  second_ranges:bool = bool.and(evidence_in_range,outcome_in_range)
+  ranges_valid:bool = bool.and(first_ranges,second_ranges)
+  epoch_matches:bool = compare.eq(expected_epoch,observed_epoch)
+  succeeded:bool = compare.eq(outcome,one)
+  failed_known:bool = compare.eq(outcome,two)
+  outcome_known:bool = bool.or(succeeded,failed_known)
+  identity_valid:bool = bool.and(ranges_valid,epoch_matches)
+  admission_valid:bool = bool.and(identity_valid,outcome_known)
+  was_unknown:bool = compare.eq(phase,seven)
+  failure_phase:u64 = select(was_unknown,seven,five)
+  advancing_phase:bool = compare.le(phase,three)
+  early_phase:bool = compare.le(phase,one)
+  next_phase:u64 = int.add.wrap(phase,one)
+  required_evidence:u64 = select(early_phase,next_phase,phase)
+  ordered_event:bool = compare.eq(event,next_phase)
+  exact_evidence:bool = compare.eq(evidence_kind,required_evidence)
+  step_matches:bool = bool.and(ordered_event,exact_evidence)
+  can_advance:bool = bool.and(advancing_phase,step_matches)
+  after_advance:u64 = select(can_advance,next_phase,failure_phase)
+  was_rollback_pending:bool = compare.eq(phase,five)
+  rollback_ack:bool = compare.eq(event,six)
+  parent_restored:bool = compare.eq(evidence_kind,four)
+  rollback_event:bool = bool.and(was_rollback_pending,rollback_ack)
+  rollback_confirmed:bool = bool.and(rollback_event,parent_restored)
+  after_rollback:u64 = select(rollback_confirmed,six,after_advance)
+  recovery_parent_event:bool = compare.eq(event,eight)
+  recovering_parent:bool = bool.and(was_unknown,recovery_parent_event)
+  parent_observed:bool = bool.and(recovering_parent,parent_restored)
+  after_parent_recovery:u64 = select(parent_observed,six,after_rollback)
+  recovery_candidate_event:bool = compare.eq(event,nine)
+  publication_confirmed:bool = compare.eq(evidence_kind,three)
+  recovering_candidate:bool = bool.and(was_unknown,recovery_candidate_event)
+  candidate_observed:bool = bool.and(recovering_candidate,publication_confirmed)
+  after_candidate_recovery:u64 = select(candidate_observed,five,after_parent_recovery)
+  observed_transition:u64 = select(succeeded,after_candidate_recovery,failure_phase)
+  was_rolled_back:bool = compare.eq(phase,six)
+  retained_terminal:u64 = select(was_rolled_back,six,observed_transition)
+  answer:u64 = select(admission_valid,retained_terminal,seven)
+  ret(answer)
+end

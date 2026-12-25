@@ -170,12 +170,21 @@ jobs:
           /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v
           /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
 
+      - name: Prepare fixed private historical source fixture
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \
+            --source hia --prepare-historical-fixture "$RUNNER_TEMP/hia-registry-history" \
+            --historical-git-root "$GITHUB_WORKSPACE" --fetch-missing-history
+
       - name: Current HIA source registration consistency
         run: |
           set -euo pipefail
           /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
           /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
-          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py \
+            --historical-fixture "$RUNNER_TEMP/hia-registry-history/MANIFEST.json"
 
       - name: Format
         run: cargo fmt --all -- --check
@@ -492,12 +501,21 @@ jobs:
           /usr/bin/python3 -I -B tests/mac_default_hia_policy_tests.py -v
           /usr/bin/python3 -I -B hia/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py
 
+      - name: Prepare fixed private historical source fixture
+        timeout-minutes: 2
+        run: |
+          set -euo pipefail
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \
+            --source hia --prepare-historical-fixture "$RUNNER_TEMP/hia-registry-history" \
+            --historical-git-root "$GITHUB_WORKSPACE" --fetch-missing-history
+
       - name: Current HIA source registration consistency
         run: |
           set -euo pipefail
           /usr/bin/python3 -I -B hia/scripts/hia_native_compact_dispatch_registry.py --source hia
           /usr/bin/python3 -I -B scripts/test_hia_current_source_registry.py -v
-          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
+          /usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py \
+            --historical-fixture "$RUNNER_TEMP/hia-registry-history/MANIFEST.json"
 
       - name: Format
         run: cargo fmt --all -- --check

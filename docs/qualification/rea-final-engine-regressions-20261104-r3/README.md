@@ -131,8 +131,8 @@ actual durable request files.
 
 All new working directories and outputs are outside the root checkout. Python
 uses `-B` and `PYTHONDONTWRITEBYTECODE=1`; no matrix-specific TMPDIR
-setting was added. Full new evidence remains under `/home/qian-qi/work/hepta-rea-final-independent-20261104-r2/browser-r3` and
-`/home/qian-qi/work/hepta-rea-final-independent-20261104-r2/ghidra-r3`. The retained r2 attempts remain in their own original
+setting was added. Full new evidence remains under `/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2/browser-r3` and
+`/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2/ghidra-r3`. The retained r2 attempts remain in their own original
 directories. The old `0595fbf0…` archive and original wrapper are unchanged,
 as recorded by the preserved-archive manifest. No production source, tests,
 harnesses, build target, engine installation or runtime configuration changed.

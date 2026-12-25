@@ -3,9 +3,11 @@
 """Physical source refusal controls, with no native or installed execution."""
 from __future__ import annotations
 
+import argparse
 import ast
 from contextlib import contextmanager
 import copy
+import hashlib
 import importlib.util
 import json
 import os
@@ -20,6 +22,7 @@ from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[2]
 HERE = "authoring/current_registry_source_v2/"
+HISTORICAL_FIXTURE = None
 # These three ordinary files existed in the retained physical reader domain,
 # outside its public binding. Their newly reviewed current entries must not
 # erase them when reconstructing that same 4532-file physical input.
@@ -46,6 +49,30 @@ def module(name, path):
     return result
 
 
+PUBLICATION_AUTHOR_FUNCTIONS = {'publication_declaration': '4a58f626eed64474e18894e59f202b83cf934fcf3bb58ca33b0ebbe11f5824e6', 'publication_leaf': 'd062ef41a3731f06bc8464f3ee2b65d52644a440bc4989820493250b097d72fc', 'published_summary': '83d4ec63c831a30a6a20ee72dd0388d1bb4a796137ba2e83154a5a1de71bcaaf', 'historical_summary_relation': '017aa3533e84cb943f0c1905dbe9764f4e01e34aab6766efdf0513f6fb042496', 'private_history_read': '930d46d0bcb7597de0d2190bd72a47d044458d77fbae2d4dd974089dcfe9bd99', 'HistoricalFixture': '1692f6c761e3a047a88a5b44e14a803c14af3842a9c74437a96095ec7ef73323', 'history_git': '87105d080fdf3d34c223474fca2bed515f555bd2aac7734dbd8b3c212fbe8bba', 'history_git_source': '3e455d5337efddc102c75aed9c046c276a739017f1a4b00c5353111fa930d0c2', 'prepare_historical_fixture': 'dff5fadbae43200f70f47e509a343fab2f9ab6af8aca8144a69a142742b0a6ed'}
+PUBLICATION_AUTHOR_EDITS = [['import json\nfrom pathlib import Path\nimport stat\nimport types\n', 'import json\nimport os\nfrom pathlib import Path\nimport signal\nimport stat\nimport subprocess\nimport tempfile\nimport time\nimport types\n'], ['                "new_source_paths": list(names), "programs": programs(api, capture, old),\n', '                "new_source_paths": list(names), "programs": programs(api, capture, old),\n                "historical_publication": published_summary(api, capture, old),\n'], ['    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n', '    publication = published_summary(api, capture, old)\n    require(relation["historical_publication"] == publication,\n            "historical publication source relation differs")\n    value["additions"][publication["path"]] = capture.record(publication["path"])\n    for name in relation["new_source_paths"]:\n        require(name not in value["additions"], "new attachment replaced an old source")\n'], ['    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["additions"][name] == publication["published_source"]["identity"]\n            and prior["additions"][name] == publication["original_source"]["identity"],\n            "historical publication map inverse differs")\n    value["additions"][name] = prior["additions"][name]\n    if BUILDER in CHANGED:\n        changes = relation["programs"][BUILDER]["changes"]\n'], ['    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n', '    publication = publication_declaration(api)\n    name = publication["path"]\n    require(relation["historical_publication"] == publication\n            and value["sources"][name] == {key: publication["published_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")}\n            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]\n                                           for key in ("bytes", "sha256")},\n            "historical publication binding inverse differs")\n    value["sources"][name] = prior["sources"][name]\n    value["public_hia_service_extension"] = prior["public_hia_service_extension"]\n'], ['    choice.add_argument("--check", action="store_true")\n    args = parser.parse_args()\n    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))\n', '    choice.add_argument("--check", action="store_true")\n    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")\n    parser.add_argument("--historical-git-root", type=Path)\n    parser.add_argument("--fetch-missing-history", action="store_true",\n                        help="explicitly fetch only the fixed predecessor into a new private Git repository")\n    args = parser.parse_args()\n    if args.prepare_historical_fixture is not None:\n        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,\n                                           args.historical_git_root, args.fetch_missing_history)\n    else:\n        if args.historical_git_root is not None or args.fetch_missing_history:\n            parser.error("historical preparation options require --prepare-historical-fixture")\n        value = generate(args.source, args.write)\n    print(json.dumps(value, sort_keys=True, indent=2))\n']]
+
+
+def inverse_publication_author(source, testcase):
+    tree = ast.parse(source)
+    selected = [node for node in tree.body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))
+                and node.name in PUBLICATION_AUTHOR_FUNCTIONS]
+    testcase.assertEqual(len(selected), len(PUBLICATION_AUTHOR_FUNCTIONS))
+    testcase.assertEqual({node.name for node in selected}, set(PUBLICATION_AUTHOR_FUNCTIONS))
+    captured_source = source
+    for node in selected:
+        segment = ast.get_source_segment(captured_source, node)
+        testcase.assertEqual(hashlib.sha256(segment.encode()).hexdigest(),
+                             PUBLICATION_AUTHOR_FUNCTIONS[node.name])
+        testcase.assertEqual(source.count(segment), 1)
+        source = source.replace(segment, "", 1)
+    for before, after in reversed(PUBLICATION_AUTHOR_EDITS):
+        testcase.assertEqual(source.count(after), 1)
+        source = source.replace(after, before, 1)
+    return source
+
+
 class CurrentServiceSourceControls(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -59,12 +86,16 @@ class CurrentServiceSourceControls(unittest.TestCase):
         cls.author = module("current_service_source_under_test", cls.source / HERE / "integrate_source.py")
         cls.api = cls.author.api_at(cls.source)
         cls.original = cls.api.decode((cls.source / HERE / "retained/native/runtime_mcp_sources.json").read_bytes())
+        cls.history = cls.author.HistoricalFixture(HISTORICAL_FIXTURE, ROOT, cls.author.api_at(ROOT))
         cls.reviewed = cls.api.decode((cls.source / HERE / "INPUTS.json").read_bytes())
         cls.verified = cls.author.generate(cls.source)
 
     @classmethod
     def tearDownClass(cls):
-        cls.temporary.cleanup()
+        try:
+            cls.history.recheck()
+        finally:
+            cls.temporary.cleanup()
 
     @contextmanager
     def changed(self, name, body=None, mode=None):
@@ -84,6 +115,21 @@ class CurrentServiceSourceControls(unittest.TestCase):
         with self.assertRaises((ValueError, FileNotFoundError, KeyError, TypeError)):
             self.author.generate(self.source)
 
+
+    @contextmanager
+    def private_history_case(self):
+        with tempfile.TemporaryDirectory(prefix="private-history-control-",
+                                         dir=self.base.parent) as temporary:
+            directory = Path(temporary)
+            directory.chmod(0o700)
+            for name, raw in (("MANIFEST.json", self.history.manifest[0]),
+                              ("summary.json", self.history.read()[0])):
+                path = directory / name
+                fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(raw)
+            yield directory
+
     def test_complete_replay_keeps_original_registration_and_false_qualification(self):
         result = self.author.generate(self.source)
         current = self.api.decode((self.source / self.author.BINDING).read_bytes())
@@ -98,6 +144,14 @@ class CurrentServiceSourceControls(unittest.TestCase):
     def test_author_function_bodies_preserve_original_checks(self):
         original = (self.source / "authoring/current_registry_source_v1/integrate_source.py").read_text()
         current = (self.source / self.author.SELF).read_text()
+        admitted_publication = current
+        current = inverse_publication_author(current, self)
+        altered = admitted_publication.replace(
+            'require(pin(api.encode(HISTORICAL_PUBLICATION)) == HISTORICAL_PUBLICATION_PIN,',
+            'require(True,', 1)
+        self.assertNotEqual(altered, admitted_publication)
+        with self.assertRaises(AssertionError):
+            inverse_publication_author(altered, self)
         # The only new author behavior is one complete preparation transform.
         # Verify the exact reviewed body and historical tuple before reversing it;
         # the final comparison still includes every original top-level function.
@@ -209,6 +263,62 @@ class CurrentServiceSourceControls(unittest.TestCase):
             path.write_bytes(raw)
             path.chmod(0o644)
 
+
+        with self.assertRaisesRegex(ValueError, "explicit --historical-fixture"):
+            self.author.HistoricalFixture(None, self.source, self.api)
+        for mutation in ("published payload masquerade", "changed original", "manifest extra key",
+                         "wrong fixed commit", "path escape", "duplicate key",
+                         "public file mode", "public directory mode", "hard link", "symlink"):
+            with self.subTest(private_fixture=mutation), self.private_history_case() as private:
+                manifest, payload = private / "MANIFEST.json", private / "summary.json"
+                if mutation == "published payload masquerade":
+                    payload.write_bytes((self.source / self.author.HISTORICAL_PUBLICATION["path"]).read_bytes())
+                elif mutation == "changed original":
+                    raw = payload.read_bytes()
+                    payload.write_bytes(b"[" + raw[1:])
+                elif mutation in ("manifest extra key", "wrong fixed commit", "path escape"):
+                    value = self.api.decode(manifest.read_bytes())
+                    if mutation == "manifest extra key":
+                        value["unreviewed"] = False
+                    elif mutation == "wrong fixed commit":
+                        value["original_source"]["commit"] = "0" * 40
+                    else:
+                        value["file"] = "../summary.json"
+                    manifest.write_bytes(self.api.encode(value))
+                elif mutation == "duplicate key":
+                    raw = manifest.read_bytes()
+                    manifest.write_bytes(raw.replace(b"{\n", b'{\n  "file": "summary.json",\n', 1))
+                elif mutation == "public file mode":
+                    payload.chmod(0o644)
+                elif mutation == "public directory mode":
+                    private.chmod(0o755)
+                elif mutation == "hard link":
+                    os.link(payload, private / "other-link")
+                else:
+                    raw = payload.read_bytes()
+                    payload.unlink()
+                    target = private / "other"
+                    target.write_bytes(raw)
+                    target.chmod(0o600)
+                    payload.symlink_to(target)
+                with self.assertRaises((ValueError, FileNotFoundError, KeyError, TypeError)):
+                    self.author.HistoricalFixture(manifest, self.source, self.api)
+        for mutation in ("same bytes new inode", "changed bytes after admission"):
+            with self.subTest(private_fixture=mutation), self.private_history_case() as private:
+                value = self.author.HistoricalFixture(private / "MANIFEST.json", self.source, self.api)
+                path = private / "summary.json"
+                raw = path.read_bytes()
+                if mutation == "same bytes new inode":
+                    replacement = private / "replacement"
+                    replacement.write_bytes(raw)
+                    replacement.chmod(0o600)
+                    os.replace(replacement, path)
+                else:
+                    path.write_bytes(b"[" + raw[1:])
+                with self.assertRaisesRegex(ValueError, "captured private historical fixture changed"):
+                    value.read()
+        self.history.recheck()
+
     def test_reviewed_manifest_is_complete_and_duplicate_json_is_refused(self):
         path = self.source / self.author.INPUTS
         original = path.read_bytes()
@@ -254,6 +364,49 @@ class CurrentServiceSourceControls(unittest.TestCase):
                 current["native_implementation_additions"].pop()
             with self.subTest(mutation=mutation), self.changed(self.author.MAP, self.api.encode(current)):
                 self.rejects()
+
+
+        name = self.author.HISTORICAL_PUBLICATION["path"]
+        published = (self.source / name).read_bytes()
+        declaration = self.author.publication_declaration(self.api)
+        self.assertEqual(self.author.historical_summary_relation(
+            self.api, self.history.read()[0], published), {
+                "string_leaf_changes": 4, "all_other_json_values_unchanged": True,
+                "complete_original_and_published_identities_checked": True,
+                "historical_qualification_transferred": False})
+        self.assertEqual(self.api.decode((self.source / self.author.RELATION).read_bytes())[
+            "historical_publication"], declaration)
+        for mutation in ("extra semantic key", "wrong published leaf", "wrong scalar type",
+                         "different serialization"):
+            value = self.api.decode(published)
+            if mutation == "extra semantic key":
+                value["undeclared_publication_change"] = True
+            elif mutation == "wrong published leaf":
+                value["actual_native_worker_processes"][0]["argv"][7] += "/changed"
+            elif mutation == "wrong scalar type":
+                value["actual_native_worker_processes"][0]["argv"][15] = False
+            raw = self.api.encode(value) if mutation != "different serialization" else published + b"\n"
+            with self.subTest(publication_mutation=mutation), self.changed(name, raw):
+                with self.assertRaisesRegex(ValueError, "complete published historical summary differs"):
+                    self.author.generate(self.source)
+        for mutation in ("self-signed public pin", "unknown publication member", "authority",
+                         "extra leaf", "old identity"):
+            changed = copy.deepcopy(declaration)
+            if mutation == "self-signed public pin":
+                changed["published_source"]["identity"] = self.api.record(published + b"\n")
+            elif mutation == "unknown publication member":
+                changed["unreviewed"] = {}
+            elif mutation == "authority":
+                changed["historical_qualification_transferred"] = True
+            elif mutation == "extra leaf":
+                changed["string_leaf_changes"].append(copy.deepcopy(
+                    changed["string_leaf_changes"][0]))
+            else:
+                changed["original_source"]["identity"]["sha256"] = "0" * 64
+            with self.subTest(publication_declaration=mutation), patch.object(
+                    self.author, "HISTORICAL_PUBLICATION", changed):
+                with self.assertRaisesRegex(ValueError, "fixed historical publication declaration differs"):
+                    self.author.generate(self.source)
 
     def test_original_source_owner_is_changed_only_at_its_explicit_map_pin(self):
         path = self.source / self.author.OWNER
@@ -367,7 +520,10 @@ class CurrentServiceSourceControls(unittest.TestCase):
         retained = self.author.retained(self.source, self.api, capture)
         names = set(self.original["sources"]) | set(self.author.RETAINED)
         for name in sorted(names):
-            if name in retained:
+            if name == self.author.HISTORICAL_PUBLICATION["path"]:
+                raw, _identity = self.history.read()
+                mode = 0o644
+            elif name in retained:
                 raw = retained[name]
                 mode = stat.S_IMODE((self.source / HERE / "retained" / name).stat().st_mode)
             else:
@@ -430,13 +586,18 @@ class CurrentServiceSourceControls(unittest.TestCase):
         for name in sorted(prior_paths):
             selected = physical_retained.get(name, HERE + "retained/" + name if name in retained else name)
             source = self.source / selected
-            raw, before = self.api.physical(source)
+            if name == self.author.HISTORICAL_PUBLICATION["path"]:
+                raw, before = self.history.read()
+                copied_mode = 0o644
+            else:
+                raw, before = self.api.physical(source)
+                copied_mode = stat.S_IMODE(source.stat().st_mode)
             if name in self.original["sources"]:
                 self.assertEqual(self.author.pin(raw), self.original["sources"][name])
             target = previous / name
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(raw)
-            target.chmod(stat.S_IMODE(source.stat().st_mode))
+            target.chmod(copied_mode)
             copied, after = self.api.physical(target)
             self.assertEqual(copied, raw)
             identities[name] = (selected, before, after)
@@ -453,7 +614,10 @@ class CurrentServiceSourceControls(unittest.TestCase):
         self.assertTrue(result.wasSuccessful())
         self.assertFalse(result.skipped or result.expectedFailures or result.unexpectedSuccesses)
         for name, (selected, before, after) in identities.items():
-            current, current_identity = self.api.physical(self.source / selected)
+            if name == self.author.HISTORICAL_PUBLICATION["path"]:
+                current, current_identity = self.history.read()
+            else:
+                current, current_identity = self.api.physical(self.source / selected)
             copied, copy_identity = self.api.physical(previous / name)
             self.assertEqual(current_identity, before)
             self.assertEqual(copy_identity, after)
@@ -467,6 +631,10 @@ class CurrentServiceSourceControls(unittest.TestCase):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--historical-fixture", required=True, type=Path,
+                        help="explicit task-private MANIFEST.json from the fixed 8dadd Git source")
+    HISTORICAL_FIXTURE = parser.parse_args().historical_fixture
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentServiceSourceControls)
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)

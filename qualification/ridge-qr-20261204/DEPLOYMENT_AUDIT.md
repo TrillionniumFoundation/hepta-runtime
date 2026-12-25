@@ -9,7 +9,7 @@ from the newer source executes all eight successfully, as recorded in
 ## Observed controller and release
 
 The launch configuration selects
-`/Users/qianqi/.local/lib/hepta-runtime/current/hepta-runtime`. The `current`
+`/Users/REDACTED_OPERATOR/.local/lib/hepta-runtime/current/hepta-runtime`. The `current`
 symlink resolves to the local successor release
 `09464736e815-macos-arm64-launch-retirement-f581-v3`. The selected disk executable
 is 17,135,680 bytes, SHA256

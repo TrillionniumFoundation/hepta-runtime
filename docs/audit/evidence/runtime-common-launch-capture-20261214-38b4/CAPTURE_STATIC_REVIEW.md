@@ -69,7 +69,7 @@
         "argv": [
           "/usr/bin/python3",
           "-B",
-          "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/root-cgroup-launch-integration-38b4-v1/src/mcp/runtime/hia_worker_entry_tests.py"
+          "/home/REDACTED_OPERATOR/hia-audit-38b4-20261211/evidence/runtime/root-cgroup-launch-integration-38b4-v1/src/mcp/runtime/hia_worker_entry_tests.py"
         ],
         "elapsed_ns": 180521645,
         "returncode": 0,
@@ -105,7 +105,7 @@
         "binding_rows": 3,
         "bytes": 680233,
         "compiled_Rust_all_three": false,
-        "path": "/home/qian-qi/hia-audit-38b4-20261211/evidence/runtime/core06-release-stdin-38b4/source-controls-v1/control-input.json",
+        "path": "/home/REDACTED_OPERATOR/hia-audit-38b4-20261211/evidence/runtime/core06-release-stdin-38b4/source-controls-v1/control-input.json",
         "sha256": "886511088150b488ad64e0bb20930a99d0bc121d855c26a77a9102545dbb04a3",
         "unchanged": true
       },

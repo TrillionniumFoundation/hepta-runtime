@@ -1077,3 +1077,7 @@ mod b23_retained_tests;
 #[cfg(test)]
 #[path = "hia_contract_676_retained_tests.rs"]
 mod retained_676_tests;
+
+#[cfg(test)]
+#[path = "hia_current_catalog_tests.rs"]
+pub(super) mod current_catalog_tests;
