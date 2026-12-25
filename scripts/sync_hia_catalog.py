@@ -23,6 +23,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
+# Isolated CLI execution omits this source directory from sys.path.
+sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "deploy"))
 from hia_mcp_catalog import MACOS_SCALAR_MODE, freeze_catalog  # noqa: E402
 from mcp_tool_contract import ToolContract  # noqa: E402
