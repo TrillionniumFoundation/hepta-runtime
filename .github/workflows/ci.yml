@@ -130,10 +130,16 @@ jobs:
       - name: Descriptor-relative file safety
         run: /usr/bin/python3 tests/file_capabilities.py
 
+      - name: Acquire fixed historical REA documentary source
+        env:
+          HEPTA_REA_SOURCE_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -B scripts/rea_environment_provenance.py fetch-source
+
       - name: Frozen REA local mapping checks
         run: |
           set -euo pipefail
           /usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v
+          /usr/bin/python3 -B tests/rea_environment_provenance_tests.py -v
           /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping
 
       - name: REA qualification evidence regressions
@@ -440,10 +446,16 @@ jobs:
       - name: Descriptor-relative file safety
         run: /usr/bin/python3 tests/file_capabilities.py
 
+      - name: Acquire fixed historical REA documentary source
+        env:
+          HEPTA_REA_SOURCE_TOKEN: ${{ github.token }}
+        run: /usr/bin/python3 -B scripts/rea_environment_provenance.py fetch-source
+
       - name: Frozen REA local mapping checks
         run: |
           set -euo pipefail
           /usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v
+          /usr/bin/python3 -B tests/rea_environment_provenance_tests.py -v
           /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping
 
       - name: REA qualification evidence regressions

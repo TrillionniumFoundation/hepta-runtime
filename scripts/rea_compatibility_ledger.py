@@ -328,7 +328,23 @@ def runtime_inventory(root, mapping):
             "source_files": records, "source_manifest_sha256": digest_json(records)}
 
 
+def environment_provenance_module():
+    source = Path(__file__).with_name("rea_environment_provenance.py")
+    spec = importlib.util.spec_from_file_location("rea_environment_provenance", source)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 def validate_environment(root, environment):
+    if environment.get("schema") == "hepta.rea.compatibility-environment.derived.v2":
+        provenance = environment_provenance_module()
+        try:
+            provenance.verify(root, environment, parse_json=parse_json,
+                              digest_json=digest_json, validate_original=validate_environment)
+        except provenance.ProvenanceError as error:
+            raise LedgerError(str(error)) from error
+        return environment
     require(environment.get("schema") == "hepta.rea.compatibility-environment.v1",
             "unsupported environment observation schema")
     probe = environment["probe"]
@@ -408,7 +424,8 @@ def assemble_ledger(root, pin, inputs, mapping, environment, snapshots):
     """Project already authenticated or repository-pinned immutable snapshots.
 
     The caller owns the distinction between full raw-input authentication and
-    local consistency checking. This function performs no download or execution.
+    local consistency checking. This function performs no download or target/provider execution.
+    Derived documentary environments read their fixed historical Git objects offline.
     """
     names = [row["upstream_tool"] for row in snapshots]
     validate_map(mapping, names, inputs["tool_families"])
