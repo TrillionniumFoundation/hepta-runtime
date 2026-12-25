@@ -134,7 +134,11 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v
-          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping
+          /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture_tests.py
+          /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture.py
+          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping \
+            --environment docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json \
+            --ledger docs/qualification/rea-original-discovery-20261225/LEDGER.json
 
       - name: REA qualification evidence regressions
         run: |
@@ -444,7 +448,11 @@ jobs:
         run: |
           set -euo pipefail
           /usr/bin/python3 -B tests/rea_compatibility_ledger_tests.py -v
-          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping
+          /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture_tests.py
+          /usr/bin/python3 -B docs/qualification/rea-original-discovery-20261225/check_capture.py
+          /usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping \
+            --environment docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json \
+            --ledger docs/qualification/rea-original-discovery-20261225/LEDGER.json
 
       - name: REA qualification evidence regressions
         run: |
