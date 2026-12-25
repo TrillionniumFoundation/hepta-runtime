@@ -1,0 +1,231 @@
+hia-asm.v1 hepta.hia.program.v8 risk53_exact_action_v1
+fn product(source:readbuf,scratch:mutbuf,left:usize,right:usize,base:usize) -> (u32) effects(read,write,trap) entry(entry)
+block entry(source:readbuf,scratch:mutbuf,left:usize,right:usize,base:usize)
+  zero:usize = const() {"value":0}
+  wide:usize = const() {"value":128}
+  fill:u8 = const() {"value":0}
+  _ = buffer.fill_range(scratch,base,wide,fill)
+  jump outer(source,scratch,left,right,base,zero)
+block outer(outer_source:readbuf,outer_scratch:mutbuf,outer_left:usize,outer_right:usize,outer_base:usize,outer_index:usize)
+  outer_limit:usize = const() {"value":64}
+  outer_more:bool = compare.lt(outer_index,outer_limit)
+  inner_zero:usize = const() {"value":0}
+  carry_zero:u32 = const() {"value":0}
+  branch outer_more inner(outer_source,outer_scratch,outer_left,outer_right,outer_base,outer_index,inner_zero,carry_zero) done()
+block inner(inner_source:readbuf,inner_scratch:mutbuf,inner_left:usize,inner_right:usize,inner_base:usize,inner_outer:usize,inner_index:usize,carry:u32)
+  left_at:usize = int.add.checked(inner_left,inner_outer)
+  right_at:usize = int.add.checked(inner_right,inner_index)
+  offset:usize = int.add.checked(inner_outer,inner_index)
+  target:usize = int.add.checked(inner_base,offset)
+  left_byte:u8 = buffer.load(inner_source,left_at)
+  right_byte:u8 = buffer.load(inner_source,right_at)
+  old_byte:u8 = buffer.load(inner_scratch,target)
+  left_word:u32 = int.cast(left_byte) {"mode":"wrap"}
+  right_word:u32 = int.cast(right_byte) {"mode":"wrap"}
+  old_word:u32 = int.cast(old_byte) {"mode":"wrap"}
+  multiplied:u32 = int.mul.checked(left_word,right_word)
+  accumulated:u32 = int.add.checked(multiplied,old_word)
+  total:u32 = int.add.checked(accumulated,carry)
+  low:u8 = int.cast(total) {"mode":"wrap"}
+  radix:u32 = const() {"value":256}
+  next_carry:u32 = int.div.checked(total,radix)
+  _ = buffer.store(inner_scratch,target,low)
+  inner_one:usize = const() {"value":1}
+  inner_limit:usize = const() {"value":64}
+  next_inner:usize = int.add.checked(inner_index,inner_one)
+  inner_more:bool = compare.lt(next_inner,inner_limit)
+  branch inner_more inner(inner_source,inner_scratch,inner_left,inner_right,inner_base,inner_outer,next_inner,next_carry) carry_out(inner_source,inner_scratch,inner_left,inner_right,inner_base,inner_outer,next_carry)
+block carry_out(carry_source:readbuf,carry_scratch:mutbuf,carry_left:usize,carry_right:usize,carry_base:usize,carry_outer:usize,carry_value:u32)
+  carry_width:usize = const() {"value":64}
+  carry_offset:usize = int.add.checked(carry_outer,carry_width)
+  carry_target:usize = int.add.checked(carry_base,carry_offset)
+  carry_byte:u8 = int.cast(carry_value) {"mode":"wrap"}
+  _ = buffer.store(carry_scratch,carry_target,carry_byte)
+  carry_one:usize = const() {"value":1}
+  next_outer:usize = int.add.checked(carry_outer,carry_one)
+  jump outer(carry_source,carry_scratch,carry_left,carry_right,carry_base,next_outer)
+block done()
+  product_status:u32 = const() {"value":0}
+  ret(product_status)
+end
+fn compare_ratios(source:readbuf,scratch:mutbuf,current:usize,best:usize) -> (u8) effects(read,write,trap) entry(entry)
+block entry(source:readbuf,scratch:mutbuf,current:usize,best:usize)
+  stride:usize = const() {"value":129}
+  numerator_start:usize = const() {"value":5}
+  width:usize = const() {"value":64}
+  current_offset:usize = int.mul.checked(current,stride)
+  best_offset:usize = int.mul.checked(best,stride)
+  current_numerator:usize = int.add.checked(current_offset,numerator_start)
+  best_numerator:usize = int.add.checked(best_offset,numerator_start)
+  current_denominator:usize = int.add.checked(current_numerator,width)
+  best_denominator:usize = int.add.checked(best_numerator,width)
+  first:usize = const() {"value":2}
+  second:usize = const() {"value":130}
+  first_status:u32 = call(source,scratch,current_numerator,best_denominator,first) {"function":"product"}
+  second_status:u32 = call(source,scratch,best_numerator,current_denominator,second) {"function":"product"}
+  digits:usize = const() {"value":128}
+  jump scan(scratch,digits)
+block scan(scan_scratch:mutbuf,remaining:usize)
+  scan_one:usize = const() {"value":1}
+  scan_index:usize = int.sub.checked(remaining,scan_one)
+  scan_first:usize = const() {"value":2}
+  scan_second:usize = const() {"value":130}
+  first_index:usize = int.add.checked(scan_first,scan_index)
+  second_index:usize = int.add.checked(scan_second,scan_index)
+  first_digit:u8 = buffer.load(scan_scratch,first_index)
+  second_digit:u8 = buffer.load(scan_scratch,second_index)
+  equal:bool = compare.eq(first_digit,second_digit)
+  branch equal equal_digit(scan_scratch,scan_index) unequal(first_digit,second_digit)
+block equal_digit(equal_scratch:mutbuf,equal_index:usize)
+  scan_zero:usize = const() {"value":0}
+  more_digits:bool = compare.gt(equal_index,scan_zero)
+  branch more_digits scan(equal_scratch,equal_index) tied()
+block tied()
+  tie:u8 = const() {"value":0}
+  ret(tie)
+block unequal(unequal_first:u8,unequal_second:u8)
+  greater:bool = compare.gt(unequal_first,unequal_second)
+  greater_code:u8 = const() {"value":1}
+  lesser_code:u8 = const() {"value":2}
+  ordering:u8 = select(greater,greater_code,lesser_code)
+  ret(ordering)
+end
+fn risk53_exact_action(source:readbuf,output:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(source:readbuf,output:mutbuf)
+  input_length:usize = buffer.len(source)
+  output_length:usize = buffer.len(output)
+  input_size:usize = const() {"value":778}
+  output_size:usize = const() {"value":258}
+  input_valid:bool = compare.eq(input_length,input_size)
+  output_valid:bool = compare.eq(output_length,output_size)
+  lengths_valid:bool = bool.and(input_valid,output_valid)
+  branch lengths_valid header(source,output) malformed()
+block header(header_source:readbuf,header_output:mutbuf)
+  position_zero:usize = const() {"value":0}
+  position_one:usize = const() {"value":1}
+  position_two:usize = const() {"value":2}
+  position_three:usize = const() {"value":3}
+  magic:u8 = buffer.load(header_source,position_zero)
+  version:u8 = buffer.load(header_source,position_one)
+  tick:u8 = buffer.load(header_source,position_two)
+  mask:u8 = buffer.load(header_source,position_three)
+  magic_expected:u8 = const() {"value":82}
+  version_expected:u8 = const() {"value":49}
+  magic_valid:bool = compare.eq(magic,magic_expected)
+  version_valid:bool = compare.eq(version,version_expected)
+  header_valid:bool = bool.and(magic_valid,version_valid)
+  branch header_valid shape(header_source,header_output,tick,mask) malformed()
+block shape(shape_source:readbuf,shape_output:mutbuf,shape_tick:u8,shape_mask:u8)
+  horizon:u8 = const() {"value":6}
+  terminal_mask:u8 = const() {"value":49}
+  wait_mask:u8 = const() {"value":51}
+  read_mask:u8 = const() {"value":55}
+  repair_mask:u8 = const() {"value":59}
+  terminal_tick:bool = compare.eq(shape_tick,horizon)
+  terminal_shape:bool = compare.eq(shape_mask,terminal_mask)
+  terminal_valid:bool = bool.and(terminal_tick,terminal_shape)
+  early_tick:bool = compare.lt(shape_tick,horizon)
+  wait_valid:bool = compare.eq(shape_mask,wait_mask)
+  read_valid:bool = compare.eq(shape_mask,read_mask)
+  repair_valid:bool = compare.eq(shape_mask,repair_mask)
+  optional_valid:bool = bool.or(read_valid,repair_valid)
+  early_mask:bool = bool.or(wait_valid,optional_valid)
+  early_valid:bool = bool.and(early_tick,early_mask)
+  shape_valid:bool = bool.or(early_valid,terminal_valid)
+  record_zero:usize = const() {"value":0}
+  branch shape_valid record(shape_source,shape_output,shape_mask,record_zero) bad_mask()
+block record(record_source:readbuf,record_output:mutbuf,record_mask:u8,record_index:usize)
+  record_stride:usize = const() {"value":129}
+  header_size:usize = const() {"value":4}
+  record_offset:usize = int.mul.checked(record_index,record_stride)
+  record_base:usize = int.add.checked(record_offset,header_size)
+  record_sign:u8 = buffer.load(record_source,record_base)
+  sign_limit:u8 = const() {"value":1}
+  sign_valid:bool = compare.le(record_sign,sign_limit)
+  digit_zero:usize = const() {"value":0}
+  byte_zero:u8 = const() {"value":0}
+  branch sign_valid validate(record_source,record_output,record_mask,record_index,record_base,record_sign,digit_zero,byte_zero,byte_zero) bad_record()
+block validate(validate_source:readbuf,validate_output:mutbuf,validate_mask:u8,validate_record:usize,validate_base:usize,validate_sign:u8,digit_index:usize,numerator_or:u8,denominator_or:u8)
+  digit_one:usize = const() {"value":1}
+  digit_width:usize = const() {"value":64}
+  digit_offset:usize = int.add.checked(validate_base,digit_index)
+  numerator_at:usize = int.add.checked(digit_offset,digit_one)
+  denominator_at:usize = int.add.checked(numerator_at,digit_width)
+  numerator_byte:u8 = buffer.load(validate_source,numerator_at)
+  denominator_byte:u8 = buffer.load(validate_source,denominator_at)
+  numerator_seen:u8 = bit.or(numerator_or,numerator_byte)
+  denominator_seen:u8 = bit.or(denominator_or,denominator_byte)
+  next_digit:usize = int.add.checked(digit_index,digit_one)
+  digits_left:bool = compare.lt(next_digit,digit_width)
+  branch digits_left validate(validate_source,validate_output,validate_mask,validate_record,validate_base,validate_sign,next_digit,numerator_seen,denominator_seen) validated(validate_source,validate_output,validate_mask,validate_record,validate_sign,numerator_seen,denominator_seen)
+block validated(checked_source:readbuf,checked_output:mutbuf,checked_mask:u8,checked_index:usize,checked_sign:u8,checked_numerator:u8,checked_denominator:u8)
+  checked_zero:u8 = const() {"value":0}
+  checked_zero_index:usize = const() {"value":0}
+  denominator_valid:bool = compare.ne(checked_denominator,checked_zero)
+  numerator_nonzero:bool = compare.ne(checked_numerator,checked_zero)
+  sign_zero:bool = compare.eq(checked_sign,checked_zero)
+  zero_canonical:bool = bool.or(numerator_nonzero,sign_zero)
+  not_stop:bool = compare.ne(checked_index,checked_zero_index)
+  numerator_zero:bool = compare.eq(checked_numerator,checked_zero)
+  stop_valid:bool = bool.or(not_stop,numerator_zero)
+  fraction_valid:bool = bool.and(denominator_valid,zero_canonical)
+  record_valid:bool = bool.and(fraction_valid,stop_valid)
+  branch record_valid next_record(checked_source,checked_output,checked_mask,checked_index) bad_record()
+block next_record(next_source:readbuf,next_output:mutbuf,next_mask:u8,previous:usize)
+  next_one:usize = const() {"value":1}
+  action_count:usize = const() {"value":6}
+  next_record_index:usize = int.add.checked(previous,next_one)
+  records_left:bool = compare.lt(next_record_index,action_count)
+  initial_best:usize = const() {"value":0}
+  initial_ties:u8 = const() {"value":1}
+  branch records_left record(next_source,next_output,next_mask,next_record_index) choose(next_source,next_output,next_mask,next_one,initial_best,initial_ties)
+block choose(choose_source:readbuf,choose_output:mutbuf,choose_mask:u8,action_index:usize,best_index:usize,ties:u8)
+  choose_stride:usize = const() {"value":129}
+  choose_header:usize = const() {"value":4}
+  choose_offset:usize = int.mul.checked(action_index,choose_stride)
+  choose_at:usize = int.add.checked(choose_offset,choose_header)
+  choose_sign:u8 = buffer.load(choose_source,choose_at)
+  choose_zero:u8 = const() {"value":0}
+  choose_one:u8 = const() {"value":1}
+  shift:u8 = int.cast(action_index) {"mode":"wrap"}
+  action_bit:u8 = int.shl.checked(choose_one,shift)
+  enabled_bit:u8 = bit.and(choose_mask,action_bit)
+  enabled:bool = compare.ne(enabled_bit,choose_zero)
+  nonnegative:bool = compare.eq(choose_sign,choose_zero)
+  consider:bool = bool.and(enabled,nonnegative)
+  branch consider compare_action(choose_source,choose_output,choose_mask,action_index,best_index,ties,action_bit) advance(choose_source,choose_output,choose_mask,action_index,best_index,ties)
+block compare_action(compare_source:readbuf,compare_output:mutbuf,compare_mask:u8,compare_index:usize,compare_best:usize,compare_ties:u8,compare_bit:u8)
+  relation:u8 = call(compare_source,compare_output,compare_index,compare_best) {"function":"compare_ratios"}
+  relation_zero:u8 = const() {"value":0}
+  relation_one:u8 = const() {"value":1}
+  improved:bool = compare.eq(relation,relation_one)
+  matched:bool = compare.eq(relation,relation_zero)
+  merged:u8 = bit.or(compare_ties,compare_bit)
+  retained_ties:u8 = select(matched,merged,compare_ties)
+  updated_ties:u8 = select(improved,compare_bit,retained_ties)
+  updated_best:usize = select(improved,compare_index,compare_best)
+  jump advance(compare_source,compare_output,compare_mask,compare_index,updated_best,updated_ties)
+block advance(advance_source:readbuf,advance_output:mutbuf,advance_mask:u8,advance_index:usize,advance_best:usize,advance_ties:u8)
+  advance_one:usize = const() {"value":1}
+  advance_limit:usize = const() {"value":6}
+  next_action:usize = int.add.checked(advance_index,advance_one)
+  actions_left:bool = compare.lt(next_action,advance_limit)
+  branch actions_left choose(advance_source,advance_output,advance_mask,next_action,advance_best,advance_ties) finish(advance_output,advance_best,advance_ties)
+block finish(finish_output:mutbuf,finish_best:usize,finish_ties:u8)
+  finish_zero:usize = const() {"value":0}
+  finish_one:usize = const() {"value":1}
+  selected:u8 = int.cast(finish_best) {"mode":"wrap"}
+  _ = buffer.store(finish_output,finish_zero,selected)
+  _ = buffer.store(finish_output,finish_one,finish_ties)
+  success:u32 = const() {"value":0}
+  ret(success)
+block malformed()
+  malformed_code:u32 = const() {"value":10}
+  ret(malformed_code)
+block bad_mask()
+  mask_code:u32 = const() {"value":11}
+  ret(mask_code)
+block bad_record()
+  record_code:u32 = const() {"value":12}
+  ret(record_code)
+end
