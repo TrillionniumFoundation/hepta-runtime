@@ -1,10 +1,13 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Runtime-only ownership and one-shot reservations above the original Journal.
-//! A fresh namespace cannot be reopened for business execution. Restart recovery
-//! is observation-only and requires the durable original and reservation.
+//! Fresh restart and ObserveOnly remain unable to dispatch business.
+//! ResumeOneCall additionally requires a separate operator-bound, one-use permit.
 use super::*;
 use std::collections::BTreeMap;
+#[path = "android_scalar_runtime_resume.rs"]
+mod resume;
+use resume::ResumePermit;
 
 const SESSION: &str = ".runtime-session";
 const OWNER: &str = ".runtime-owner";
@@ -14,6 +17,7 @@ const MAX_RESERVATIONS: usize = 1024;
 pub enum RuntimeMode {
 	Fresh,
 	ObserveOnly,
+	ResumeOneCall,
 }
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -79,6 +83,7 @@ pub(super) struct RuntimeNamespace {
 	session_held: Held,
 	owner: Option<(Owner, Held)>,
 	reservations: BTreeMap<String, Held>,
+	resume: Option<Box<ResumePermit>>,
 }
 impl RuntimeNamespace {
 	pub(super) fn open(
@@ -87,6 +92,10 @@ impl RuntimeNamespace {
 		mode: RuntimeMode,
 	) -> Result<Self> {
 		journal.check_identity()?;
+		ensure!(
+			mode != RuntimeMode::ResumeOneCall,
+			"explicit continuation permit is required"
+		);
 		if mode == RuntimeMode::Fresh {
 			// Starting a new Runtime is never permission to resume business dispatch.
 			for entry in std::fs::read_dir(&journal.root)? {
@@ -128,7 +137,52 @@ impl RuntimeNamespace {
 			session_held,
 			owner,
 			reservations: BTreeMap::new(),
+			resume: None,
 		})
+	}
+	pub(super) fn open_resume(
+		journal: &Journal,
+		plan: &controller::FilePin,
+		permit: &controller::FilePin,
+		physical_sha256: &str,
+		limits: &Limits<'_>,
+	) -> Result<Self> {
+		let mut value = Self::open(journal, plan, RuntimeMode::ObserveOnly)?;
+		let admitted = ResumePermit::load(journal, &value, permit, physical_sha256, limits)?;
+		value.reservations = admitted.reservations();
+		value.resume = Some(Box::new(admitted));
+		value.mode = RuntimeMode::ResumeOneCall;
+		value.recheck(journal)?;
+		limits.check()?;
+		Ok(value)
+	}
+	pub(super) fn reserve_selected(
+		&mut self,
+		journal: &Journal,
+		scope: &str,
+		call: &PreparedCall,
+		limits: &Limits<'_>,
+	) -> Result<()> {
+		if self.mode != RuntimeMode::ResumeOneCall {
+			return self.reserve(journal, scope, call);
+		}
+		self.bind_owner(journal, scope)?;
+		call.validate()?;
+		let name = Journal::name(&call.call.request_key, "runtime")?;
+		ensure!(
+			!self.reservations.contains_key(&name)
+				&& self.reservations.len() < MAX_RESERVATIONS
+				&& journal.read_member(&name)?.is_none(),
+			"continuation key already exists or namespace is full"
+		);
+		self.resume
+			.as_mut()
+			.context("continuation permit is missing")?
+			.authorize(journal, scope, call, limits)?;
+		// The permit is durably spent before this independent reservation.
+		// Failure at this point preserves both facts and cannot grant a retry.
+		limits.check()?;
+		self.publish_reservation(journal, scope, call)
 	}
 	pub(super) fn bind_owner(&mut self, journal: &Journal, scope: &str) -> Result<()> {
 		ensure!(
@@ -164,6 +218,14 @@ impl RuntimeNamespace {
 			self.mode == RuntimeMode::Fresh,
 			"recovery controller cannot dispatch business"
 		);
+		self.publish_reservation(journal, scope, call)
+	}
+	fn publish_reservation(
+		&mut self,
+		journal: &Journal,
+		scope: &str,
+		call: &PreparedCall,
+	) -> Result<()> {
 		self.bind_owner(journal, scope)?;
 		call.validate()?;
 		let name = Journal::name(&call.call.request_key, "runtime")?;
@@ -208,7 +270,7 @@ impl RuntimeNamespace {
 				"finite Runtime recovery capacity reached"
 			);
 			ensure!(
-				self.mode == RuntimeMode::ObserveOnly,
+				self.mode != RuntimeMode::Fresh,
 				"no original reservation in this live namespace"
 			);
 			self.reservations
@@ -233,6 +295,9 @@ impl RuntimeNamespace {
 		self.session_held.check(journal, SESSION)?;
 		if let Some((_, held)) = &self.owner {
 			held.check(journal, OWNER)?;
+		}
+		if let Some(permit) = &self.resume {
+			permit.recheck(journal)?;
 		}
 		for (name, held) in &self.reservations {
 			held.check(journal, name)?;

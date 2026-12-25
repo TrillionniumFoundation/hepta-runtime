@@ -12,13 +12,32 @@ pub const TOOL_NAMES: &[&str] = &[
 	"process_android_scalar_observe",
 ];
 pub const PROFILE: &str = "android-static-scalar-adb-v1";
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "snake_case")]
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
+#[serde(rename_all = "snake_case", deny_unknown_fields)]
 pub enum SessionMode {
 	Fresh,
 	ObserveOnly,
+	/// One exact new call in the original namespace, authorized by an operator-held permit.
+	ResumeOneCall {
+		permit: OperatorPlanPin,
+		physical_sha256: String,
+	},
 }
-#[derive(Debug, Clone, Serialize, Deserialize)]
+impl SessionMode {
+	/// Redacted discovery names contain no operator file paths or authorization pins.
+	pub fn as_str(&self) -> &'static str {
+		match self {
+			Self::Fresh => "fresh",
+			Self::ObserveOnly => "observe_only",
+			Self::ResumeOneCall { .. } => "resume_one_call",
+		}
+	}
+	#[cfg(target_os = "linux")]
+	fn permits_new_call(&self) -> bool {
+		matches!(self, Self::Fresh | Self::ResumeOneCall { .. })
+	}
+}
+#[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
 pub struct OperatorPlanPin {
 	pub path: PathBuf,
@@ -55,6 +74,24 @@ impl AndroidScalarProfile {
 				&& valid_scope(&self.operator_plan.sha256),
 			"Android operator plan pin is invalid"
 		);
+		if let SessionMode::ResumeOneCall {
+			permit,
+			physical_sha256,
+		} = &self.mode
+		{
+			ensure!(
+				permit.path.is_absolute()
+					&& permit.path != std::path::Path::new("/")
+					&& !permit
+						.path
+						.components()
+						.any(|c| matches!(c, Component::ParentDir))
+					&& (1..=1_048_576).contains(&permit.bytes)
+					&& valid_scope(&permit.sha256)
+					&& valid_scope(physical_sha256),
+				"Android one-call continuation requires its exact operator permit"
+			);
+		}
 		Ok(())
 	}
 }
@@ -67,7 +104,7 @@ fn valid_scope(scope: &str) -> bool {
 #[derive(Debug, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CallParams {
-	/// Unique key in this fresh Runtime namespace. A reserved key is never dispatched again.
+	/// Unique key in the operator-selected Runtime namespace. A reserved key is never dispatched again.
 	pub request_key: String,
 	/// Exact operator-admitted static installation digest.
 	pub installation_sha256: String,

@@ -346,10 +346,11 @@ impl<B: Backend + 'static> Entry<B> {
 				)?;
 				limits.check()?;
 				if let Some(namespace) = &mut state.runtime_namespace {
-					namespace.reserve(
+					namespace.reserve_selected(
 						&state.journal,
 						scope.context("Runtime scope missing")?,
 						&prepared,
+						&limits,
 					)?;
 					limits.check()?;
 				}
@@ -519,11 +520,31 @@ impl AndroidController {
 		})
 	}
 	pub fn open_for_runtime(pin: &FilePin, mode: RuntimeMode, deadline: Instant) -> Result<Self> {
+		Self::open_for_runtime_with_permit(pin, mode, None, deadline)
+	}
+	pub fn open_for_runtime_with_permit(
+		pin: &FilePin,
+		mode: RuntimeMode,
+		permit: Option<(&FilePin, &str)>,
+		deadline: Instant,
+	) -> Result<Self> {
+		ensure!(
+			(mode == RuntimeMode::ResumeOneCall) == permit.is_some(),
+			"continuation permit must be explicitly paired with resume-one-call mode"
+		);
 		let value = Self::open(pin, deadline)?;
 		let bound = (|| -> Result<()> {
 			let mut held = value.entry.lock_before(deadline)?;
 			let state = held.as_mut().context("controller is closed")?;
-			state.runtime_namespace = Some(RuntimeNamespace::open(&state.journal, pin, mode)?);
+			state.runtime_namespace = Some(if let Some((permit, identity)) = permit {
+				let limits = Limits {
+					deadline,
+					cancelled: &value.entry.cancelled,
+				};
+				RuntimeNamespace::open_resume(&state.journal, pin, permit, identity, &limits)?
+			} else {
+				RuntimeNamespace::open(&state.journal, pin, mode)?
+			});
 			ensure!(
 				Instant::now() < deadline,
 				"Runtime namespace admission deadline exhausted"
