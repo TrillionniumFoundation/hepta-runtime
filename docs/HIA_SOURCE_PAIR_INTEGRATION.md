@@ -2,14 +2,14 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`cb9167f7ccb31016b0b93e3b73fe09821dc56a27`. This exact source contains the default 451,950-byte catalog
+`31ee3bf8893e77efc850dc32b4e14b85afbb7fac`. This exact source contains the default 451,950-byte catalog
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
 This candidate includes the live scalar-call instruction lookup and the hosted
-Linux AArch64 v9 word-memory emitter. It retains the same twelve public tools.
-The preceding diagnostic pair selected Hepta `d4d660732de0cab17898d8c692e61d300519ed82`.
+Linux AArch64 v9 word-memory emitter. The selfhost compiler now admits a repeated mutable descriptor at a direct call only when both corresponding formals are read-only. The twelve public tools are unchanged.
+The preceding diagnostic pair selected Hepta `cb9167f7ccb31016b0b93e3b73fe09821dc56a27`.
 The language registry, support manifest and ordinary Worker identities
 are recorded in the pair file. No existing installation, historical owner, or execution profile
 changes as a result of this source selection.
