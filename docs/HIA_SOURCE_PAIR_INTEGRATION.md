@@ -2,12 +2,14 @@
 
 ## Current source selection
 
-The active common, audited, explicit product and ARM workflows, their manual
-source-pair wrapper, and the scalar-call and ARM drivers select Hepta
-`c55348220e0195db2ba6c14cf171e3a92dbe392d`. This exact source contains the default 452,436-byte catalog
-`a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394`,
-which is copied byte for byte into this Runtime source. It is an explicit
-pairing, not a moving `main` reference or an installed-service identity.
+[The source-pair manifest](../config/hia-source-pair.json) is the current
+selection record for the exact Core commit, default catalog, language registry,
+selfhost support and unextended Worker installation. The active common,
+audited, explicit product and ARM workflows, their manual source-pair wrapper,
+and the scalar-call and ARM drivers must agree with that record. Runtime
+embeds the selected default catalog byte for byte. Historical commit IDs in
+this document identify their original observations; use the manifest for the
+current selection and the actual run receipts for qualification.
 
 The Runtime half is the exact checked-out candidate supplied as
 `RUNTIME_SOURCE_SHA`; direct workflows use the immutable pushed or PR-head
@@ -40,11 +42,11 @@ The response catalogue and `observation_key` must match those original inputs.
 The reviewed 82f8 and E2f predecessors also retain their original five module
 profiles for these frozen observations.
 
-The current b0a7 source pair and its 12d7 catalogue reject `observation_key` in
-new requests. The keyed discovery logic from Runtime main c6eaadc is preserved
-for retained records; enabling it for a new current source pair remains a P1
-follow-up with a matching Core catalogue and its own original qualification.
-Restoring a predecessor does not create a new Worker admission.
+The retained b0a7 source pair and its 12d7 catalogue reject `observation_key`
+in new requests. The keyed discovery logic from Runtime main c6eaadc remains
+bound to the original retained records. Fresh discovery uses the input schema
+of the catalog selected by the current source-pair manifest; a historical
+response does not extend that schema or qualify a new Worker admission.
 
 ## Current Worker custody qualification
 
@@ -179,7 +181,7 @@ deployment. Never infer an installation's source from a compatible result shape.
 
 `config/hia-source-pair.json` binds the current Hepta commit, exact twelve-tool
 catalog, registry/SUPPORT bytes and the default unextended Worker/backend
-installation. The active-workflow regression checks all four source pins and
+installation. The active-workflow regression checks the workflow source pins and
 the scalar-call driver against this manifest. The default catalog sync also
 regenerates the deployment contract while preserving frozen C703 and original
 retained-owner catalogs.
@@ -207,8 +209,11 @@ and a fixed command search path. The caller's build/compiler environment is
 preserved for its subsequent real execution. This source observation does not
 qualify that execution environment or replace any cold, native or MCP gate.
 
-`hia-current-module-core.yml` is the separate current v9 composition gate. It
-reads this same pair, repeats original cold qualification, runs the original
+`hia-current-module-core.yml` is the separate current v9 composition gate.
+Its four matrix lanes are `module_core`, `generation`, `generation_core` and
+`generation_core_json`; each retains its own selected installation, Worker,
+object and MCP evidence. The `module_core` lane reads this same pair,
+repeats original cold qualification, runs the original
 38-call module installation, bridge/admission controls, both worker paths and
 native Core controls, then supplies each installation's actual manifest and
 both complete-subject object hashes to separate runs of the original Rust
@@ -311,9 +316,11 @@ observer. Every original catalog, source, owner, recovery and refusal check
 remains in that chain. Its record identifies both the dispatcher commit and
 the different Runtime commit actually built and invoked.
 
-The current source pair selects Core b0a7ad3ff2c01f1f68e4b03461c470bca355343b
-and catalog 12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd.
-The complete original Core language registry is retained in
+Core b0a7ad3ff2c01f1f68e4b03461c470bca355343b and catalog
+12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd
+identify an earlier source pair. The current Core, catalog and registry
+identities come from config/hia-source-pair.json. The complete selected
+Core language registry is retained in
 src/mcp/hia_core_language_registry.json. Its module_build_profiles declaration
 drives the five current module source capabilities reported by effective_config
 and checked at fresh administrator selection. scripts/sync_hia_module_sources.py
@@ -336,13 +343,15 @@ Likewise the explicit NativeRead installation and evidence domain for business
 Core826 remains a retained source domain. Pairing this Runtime with the current
 Core does not relabel that installation or its helper-author/seed provenance.
 
-For `classic-v9-native-core`, the original registry also carries the closed
-v1 and v2 source-count declarations. Its current build arguments explicitly
-select `--source-count-contract module-and-cold-source-domains-v2`. The module
-member bound remains 2048. The complete cold source domain and the separate
-generated support contract remain captured under the original source-map,
-manifest and per-file byte limits. Other profile rows do not acquire these
-fields. These are source declarations and grant no execution qualification.
+For `classic-v9-native-core`, the selected registry carries the versioned
+source-count declarations. The current-module workflow explicitly selects
+`--source-count-contract module-and-cold-source-domains-v3` for its native
+Core build, manifest admission, controls and complete-object admission. The
+module member bound remains 2048; the explicit v3 cold-source domain admits
+at most 4096 members. The original source-map, manifest and per-file byte
+limits still apply. Other profile rows do not acquire these fields, and an
+omitted selector preserves the original v1 contract. These declarations need
+their own actual build and admission results.
 
 Declared NativeRead uses an independently pinned source-domain declaration and
 an explicit Runtime authoring-package mapping. Its retained c245 and Core826

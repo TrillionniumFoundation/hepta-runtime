@@ -16,11 +16,13 @@ and finishes with the original strict `RetainedScalarSubjects` consumer.
 
 ## Current source selection
 
-The active ARM workflow and driver select Hepta
-`c55348220e0195db2ba6c14cf171e3a92dbe392d`, together with the exact Runtime
-candidate commit recorded by the run. This matches the common, audited and
-explicit product routes described in
-[current source-pair qualification](HIA_SOURCE_PAIR_INTEGRATION.md).
+The selected Core commit, catalog and default installation identities are
+recorded in [the source-pair manifest](../config/hia-source-pair.json).
+The [ARM workflow](../.github/workflows/hia-arm64-retained-subjects.yml) and
+[qualification driver](../tests/hia_arm64_github_qualification.py) must agree
+with that manifest. The Runtime half is the exact candidate commit recorded
+by the run. The common, audited and explicit product routes use the same
+[current source-pair contract](HIA_SOURCE_PAIR_INTEGRATION.md).
 The actual Runtime dependency bytes, complete catalogs and both source
 inventories are checked before the original producer starts. A fresh matching
 cold, both original target producers and the retained-subject device consumer

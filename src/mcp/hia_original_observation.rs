@@ -14,10 +14,8 @@ use serde_json::{json, Value};
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
-use super::{
-	hia_contract, operation, prepare_request, validate_report_with_contract, PreparedRequest,
-};
-use crate::mcp::hia_contract::{ContractView, MAX_WORKER_BYTES};
+use super::{operation, prepare_request, validate_report_with_contract, PreparedRequest};
+use crate::mcp::hia_contract;
 use crate::mcp::runtime::config::{runtime_config, valid_name, RuntimeConfig};
 use crate::mcp::runtime::jobs::{ProcessReadParams, ProcessStartParams};
 
@@ -77,7 +75,7 @@ fn prepare(config: &RuntimeConfig, input: &Params, workdir: &Path) -> Result<Pre
 			.launch_nonce
 			.bytes()
 			.all(|c| c.is_ascii_hexdigit())
-		|| !hia_contract::TOOLS.contains(&input.tool.as_str())
+		|| !super::selected_contract(config)?.contains_tool(&input.tool)
 	{
 		bail!("original HIA observation input is incomplete or outside its fixed bounds");
 	}
@@ -104,7 +102,7 @@ fn prepare(config: &RuntimeConfig, input: &Params, workdir: &Path) -> Result<Pre
 	{
 		bail!("original HIA host or request hash differs from the complete original input");
 	}
-	prepared.require_observation_contract(ContractView::current())?;
+	prepared.require_observation_contract(super::profile_contract(&prepared.profile)?)?;
 	Ok(prepared)
 }
 
@@ -179,7 +177,7 @@ where
 		)?;
 		let output = crate::native::observe_terminal_output_with_initial(
 			&prepared.params,
-			MAX_WORKER_BYTES,
+			hia_contract::MAX_WORKER_BYTES,
 			Some(&initial),
 			|| config.host(&prepared.params.host),
 			checked_lookup,
@@ -195,8 +193,12 @@ where
 		}
 		let exit_code = output.exit_code();
 		let (stdout, _) = output.into_streams();
-		let response =
-			validate_report_with_contract(ContractView::current(), &prepared, &stdout, exit_code)?;
+		let response = validate_report_with_contract(
+			super::profile_contract(&prepared.profile)?,
+			&prepared,
+			&stdout,
+			exit_code,
+		)?;
 		if response["status"] == "rejected"
 			&& matches!(
 				response["error"]["code"].as_str(),

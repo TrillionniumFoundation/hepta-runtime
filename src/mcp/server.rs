@@ -202,6 +202,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"hia_adopt",
 	"hia_rollback",
 	"hia_slot_status",
+	"hia_scalar_slot",
 	"execution_shadow_admit",
 	"effective_config",
 	"usage_stats",
@@ -435,7 +436,10 @@ impl OctofsServer {
 					None,
 				)
 			})?;
-		hia_contract::validate_input(tool, &arguments).map_err(|error| {
+		let contract = runtime::config::runtime_config()
+			.and_then(hia_provider::selected_contract)
+			.map_err(|_| ErrorData::internal_error("HIA selected contract is unavailable", None))?;
+		contract.validate_input(tool, &arguments).map_err(|error| {
 			ErrorData::invalid_params(
 				format!("HIA input does not match its advertised contract: {error}"),
 				None,
@@ -609,6 +613,22 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_read", arguments, &context).await
+	}
+
+	#[tool(
+		title = "HIA SCALAR SLOT",
+		input_schema = hia_contract::macos_scalar_input_schema("hia_scalar_slot"),
+		output_schema = hia_contract::macos_scalar_output_schema("hia_scalar_slot"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::macos_scalar_description("hia_scalar_slot")
+	)]
+	async fn hia_scalar_slot(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_scalar_slot", arguments, &context)
+			.await
 	}
 
 	#[tool(
@@ -4128,7 +4148,7 @@ impl ServerHandler for OctofsServer {
 		let known = router.get(request.name.as_ref());
 		let visible = known.is_some()
 			&& (!request.name.starts_with("hia_")
-				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
+				|| (hia_contract::registered_tool(request.name.as_ref())
 					&& runtime::config::maybe_runtime_config().is_some_and(|config| {
 						hia_provider::tool_enabled(config, request.name.as_ref())
 					}))) && if enabled {
@@ -4312,12 +4332,17 @@ impl ServerHandler for OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<ListToolsResult, ErrorData> {
 		let runtime_enabled = runtime::config::maybe_runtime_config().is_some();
-		let tools = Self::tool_router()
+		let contract = runtime::config::maybe_runtime_config()
+			.map(hia_provider::selected_contract)
+			.transpose()
+			.map_err(|_| ErrorData::internal_error("HIA selected contract is unavailable", None))?
+			.unwrap_or_else(hia_contract::ContractView::current);
+		let mut tools = Self::tool_router()
 			.list_all()
 			.into_iter()
 			.filter(|tool| {
 				if tool.name.starts_with("hia_")
-					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
+					&& (!hia_contract::registered_tool(tool.name.as_ref())
 						|| runtime::config::maybe_runtime_config().is_none_or(|config| {
 							!hia_provider::tool_enabled(config, tool.name.as_ref())
 						})) {
@@ -4342,7 +4367,7 @@ impl ServerHandler for OctofsServer {
 				}
 			})
 			.map(|mut tool| {
-				if hia_contract::TOOLS.contains(&tool.name.as_ref()) {
+				if hia_contract::registered_tool(tool.name.as_ref()) {
 					return tool;
 				}
 				// Frozen producer schemas are contracts, including nullable variants
@@ -4366,7 +4391,14 @@ impl ServerHandler for OctofsServer {
 				tool.input_schema = Arc::new(schema);
 				tool
 			})
-			.collect();
+			.collect::<Vec<_>>();
+		for tool in &mut tools {
+			if hia_contract::registered_tool(tool.name.as_ref()) {
+				contract.project_tool(tool).map_err(|_| {
+					ErrorData::internal_error("HIA selected tool definition is unavailable", None)
+				})?;
+			}
+		}
 		let result = ListToolsResult::with_all_items(tools);
 		if !supports_cache_hints(&context) {
 			return Ok(result);

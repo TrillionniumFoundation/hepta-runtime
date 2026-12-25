@@ -66,9 +66,24 @@ struct HiaWorkerSummary<'a> {
 	worker_probe_performed: bool,
 	installed_identity_verified: bool,
 	selected_profiles: HiaProfileSummary,
-	module_profiles: ModuleSourceCapabilities,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	module_profiles: Option<ModuleSourceCapabilities>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	ordinary_execution: Option<HiaOrdinaryExecutionSummary>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	terminal_deployment: Option<HiaTerminalDeploymentSummary>,
+}
+
+/// The explicit source view is discovery only. It neither probes a target nor
+/// grants a current-process lease or Linux containment on a Mac host.
+#[derive(Serialize)]
+struct HiaOrdinaryExecutionSummary {
+	execution_mode: &'static str,
+	tools: &'static [&'static str],
+	source_availability_only: bool,
+	linux_cgroup_limits: bool,
+	detached_descendant_containment: bool,
+	native_execution_qualified: bool,
 }
 
 /// Configuration requirements only. No target, installation or authority is
@@ -212,7 +227,9 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 	let hia_worker = config.hia_worker.as_ref().map(|profile| HiaWorkerSummary {
 		scope: "configured_profile_only",
 		host: &profile.host,
-		registered_contract: if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+		registered_contract: if let Some(mode) = profile.execution_mode {
+			mode.as_str()
+		} else if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
 			"c703-native-v1"
 		} else {
 			"default"
@@ -233,7 +250,20 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 			hosted_scalar_object_owner: profile.hosted_scalar_object_owner_profile,
 			hosted_scalar_object_proof: profile.hosted_scalar_object_proof_profile,
 		},
-		module_profiles: SelfhostModuleProfile::source_capabilities(),
+		module_profiles: profile
+			.execution_mode
+			.is_none()
+			.then(SelfhostModuleProfile::source_capabilities),
+		ordinary_execution: profile
+			.execution_mode
+			.map(|mode| HiaOrdinaryExecutionSummary {
+				execution_mode: mode.as_str(),
+				tools: crate::mcp::hia_contract::MACOS_SCALAR_TOOLS,
+				source_availability_only: true,
+				linux_cgroup_limits: false,
+				detached_descendant_containment: false,
+				native_execution_qualified: false,
+			}),
 		terminal_deployment: config
 			.hia_worker_terminal
 			.as_ref()
@@ -313,3 +343,7 @@ pub fn effective_config(_params: EffectiveConfigParams) -> Result<String> {
 #[cfg(test)]
 #[path = "effective_config_tests.rs"]
 mod tests;
+
+#[cfg(test)]
+#[path = "effective_config_macos_tests.rs"]
+mod macos_tests;

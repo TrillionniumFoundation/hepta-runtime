@@ -119,12 +119,12 @@ execution/terminal-consumer authority.
 
 ### Current source selection
 
-The selected Hepta source is
-[`c55348220e0195db2ba6c14cf171e3a92dbe392d`](https://github.com/TrillionniumFoundation/Hepta/commit/c55348220e0195db2ba6c14cf171e3a92dbe392d).
-Runtime embeds its exact 452,436-byte default catalog:
-`a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394`.
-This is the catalog's source identity, not an installed Worker identity or a
-claim that the selected source pair has passed its native qualification.
+The selected Core commit and the default catalog's complete size and digest
+are recorded in [the source-pair manifest](../config/hia-source-pair.json).
+Runtime embeds that exact catalog. The manifest separately records the
+unextended Worker installation identities from the selected source. Actual
+native qualification and installed-service identity require their own
+original run and installation receipts.
 
 The active common, audited, explicit product and ARM workflows and both
 execution drivers select this same revision. The Runtime half is the exact
