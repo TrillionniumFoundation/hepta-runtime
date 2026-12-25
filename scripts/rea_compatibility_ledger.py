@@ -32,6 +32,7 @@ INPUTS_PATH = "docs/rea-native/compatibility/REA_6_8_0_INPUTS.json"
 MAP_PATH = "docs/rea-native/compatibility/REA_6_8_0_CAPABILITY_MAP.json"
 LEDGER_PATH = "docs/rea-native/compatibility/REA_6_8_0_LEDGER.json"
 ENVIRONMENT_PATH = "docs/rea-native/compatibility/REA_6_8_0_ENVIRONMENT.json"
+PUBLIC_ENVIRONMENT_SCHEMA = "hepta.rea.compatibility-environment.public-projection.v1"
 STATES = {"operation_candidate", "partial_operation", "related_facility", "absent"}
 MAX_JSON_BYTES = 16 * 1024 * 1024
 HELPERS = "official|enhanced|native|artifact|session|functionWorkflow"
@@ -328,9 +329,44 @@ def runtime_inventory(root, mapping):
             "source_files": records, "source_manifest_sha256": digest_json(records)}
 
 
+def environment_observation_scope(environment):
+    """Keep a public discovery projection separate from original job evidence."""
+    if environment is None or environment.get("schema") != PUBLIC_ENVIRONMENT_SCHEMA:
+        return {}
+    return {"environment_observation_scope": {
+        "representation": "public_projection",
+        "use": "dependency_discovery_hints_only",
+        "original_stdout_revalidated": False,
+        "original_job_revalidated": False,
+        "redaction_relation_verified": False,
+        "current_environment_observed": False,
+        "operation_qualification": False,
+    }}
+
+
 def validate_environment(root, environment):
-    require(environment.get("schema") == "hepta.rea.compatibility-environment.v1",
+    public = environment.get("schema") == PUBLIC_ENVIRONMENT_SCHEMA
+    require(public or environment.get("schema") == "hepta.rea.compatibility-environment.v1",
             "unsupported environment observation schema")
+    if public:
+        projection = environment.get("public_projection")
+        scope = environment_observation_scope(environment)["environment_observation_scope"]
+        source_keys = {"source_repository", "source_commit", "source_path", "source_sha256"}
+        require(isinstance(projection, dict) and set(projection) == set(scope) | source_keys,
+                "public environment projection requires its complete explicit scope and source")
+        require(all(type(projection[key]) is type(value) and projection[key] == value
+                    for key, value in scope.items()),
+                "public environment projection cannot claim original evidence or qualification")
+        require(projection["source_repository"] == "TrillionniumFoundation/hepta-runtime"
+                and projection["source_path"] == ENVIRONMENT_PATH
+                and isinstance(projection["source_commit"], str)
+                and re.fullmatch(r"[0-9a-f]{40}", projection["source_commit"]) is not None
+                and isinstance(projection["source_sha256"], str)
+                and re.fullmatch(r"[0-9a-f]{64}", projection["source_sha256"]) is not None,
+                "invalid public environment source reference")
+    else:
+        require("public_projection" not in environment,
+                "original environment schema does not admit a public projection")
     probe = environment["probe"]
     require(sha256(relative_path(root, probe["path"]).read_bytes()) == probe["sha256"],
             "dependency probe source changed")
@@ -343,7 +379,16 @@ def validate_environment(root, environment):
         value = item["observation"]
         require(value.get("qualification") == "DISCOVERY_ONLY", "discovery cannot qualify a provider")
         raw = (json.dumps(value, sort_keys=True) + "\n").encode()
-        require(sha256(raw) == item["stdout_sha256"], "dependency observation stdout identity mismatch")
+        if public:
+            require(isinstance(item.get("stdout_sha256"), str)
+                    and re.fullmatch(r"[0-9a-f]{64}", item["stdout_sha256"]) is not None,
+                    "public observation must retain its original stdout digest")
+            require(sha256(raw) == item.get("projected_observation_sha256"),
+                    "public dependency observation identity mismatch")
+        else:
+            require("projected_observation_sha256" not in item,
+                    "original observation schema does not admit a public projection digest")
+            require(sha256(raw) == item["stdout_sha256"], "dependency observation stdout identity mismatch")
     require(seen, "environment observation set is empty")
     for assessment in environment["components"].values():
         require(assessment["qualification"] == "NOT_ESTABLISHED", "dependency cannot declare parity")
@@ -468,6 +513,7 @@ def assemble_ledger(root, pin, inputs, mapping, environment, snapshots):
                          "source_only_tools": inputs["expected_source_only_tools"]},
             "runtime": runtime,
             "environment_observations_sha256": digest_json(environment) if environment is not None else None,
+            **environment_observation_scope(environment),
             "dependency_assessments": environment["components"] if environment is not None else {},
             "mapping_sha256": digest_json(mapping), "inputs_sha256": digest_json(inputs),
             "summary": {"published_tools": len(rows), "families": len(by_family),
@@ -618,6 +664,7 @@ def main(argv=None):
         stored = read_json(relative_path(args.root, args.ledger))
         ledger = check_mapping(args.root, inputs, mapping, environment, stored)
         print(json.dumps({"mapping_check": "PASS", "raw_reference_authenticity": "NOT_REVERIFIED",
+                          **environment_observation_scope(environment),
                           "parity_gate": "OPEN" if ledger["summary"]["open_tools"] else "QUALIFIED", **ledger["summary"]}, sort_keys=True))
         return 3 if args.require_parity and ledger["summary"]["open_tools"] else 0
     require(args.cache is not None, args.command + " requires --cache")
@@ -634,6 +681,7 @@ def main(argv=None):
     else:
         require(read_json(destination) == ledger, "stored ledger differs from current verified inputs/source mapping")
     print(json.dumps({"inventory_check": "PASS", "raw_reference_authenticity": "VERIFIED_AGAINST_PINS",
+                      **environment_observation_scope(environment),
                       "parity_gate": "OPEN" if ledger["summary"]["open_tools"] else "QUALIFIED", **ledger["summary"]}, sort_keys=True))
     return 3 if args.require_parity and ledger["summary"]["open_tools"] else 0
 

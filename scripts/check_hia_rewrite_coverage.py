@@ -11,15 +11,18 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path, PurePosixPath
 import re
 import stat
 import sys
+import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SERVER = "src/mcp/server.rs"
 REGISTRY = "hia/native/runtime_mcp_sources.json"
 MIGRATION = "hia/native/migration.json"
+CURRENT_DECLARATIONS = "current_production_declarations"
 RAW_STRING = re.compile(r'(?:br|cr|r)(#*)"')
 CHAR_LITERAL = re.compile(r"'(?:[^'\\\n]|\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.))'")
 
@@ -158,7 +161,46 @@ def checked_names(value, label):
     return set(value)
 
 
-def audit(runtime_root):
+def encoded(value):
+    return (json.dumps(value, indent=2, sort_keys=True) + "\n").encode()
+
+
+def production_declaration_projection(source, registration):
+    """Describe current declarations without changing the retained build input."""
+    current = declared_tools(source)
+    production = set(current)
+    registered = set(registration["registered_tools"])
+    retained = registered | set(registration["unregistered_tools"])
+    return {
+        "schema": "hepta.runtime.current-production-declarations.v1",
+        "source": {"path": SERVER, **identity(source)},
+        "retained_registration": {"source": REGISTRY + "#source_registration",
+                                  **identity(encoded(registration))},
+        "declared_tools": current,
+        "registered_tools": sorted(production & registered),
+        "unregistered_tools": sorted(production - registered),
+        "declaration_count": len(current),
+        "source_registered_route_count": len(production & registered),
+        "source_unregistered_route_count": len(production - registered),
+        "retained_declaration_count": len(retained),
+        "declarations_added_since_retained_input": sorted(production - retained),
+        "declarations_absent_from_current_source": sorted(retained - production),
+        "installed_service_observed": False,
+        "production_replacement_qualified": False,
+        "old_stack_removal_qualified": False,
+    }
+
+
+def production_declaration_binding(projection):
+    return {"source": "native/runtime_mcp_sources.json#" + CURRENT_DECLARATIONS,
+            "identity": identity(encoded(projection)),
+            **{key: projection[key] for key in (
+                "declaration_count", "source_registered_route_count",
+                "source_unregistered_route_count", "installed_service_observed",
+                "production_replacement_qualified", "old_stack_removal_qualified")}}
+
+
+def audit(runtime_root, *, check_current_projection=True):
     root = Path(runtime_root).resolve(strict=True)
     captured = {name: capture(root, name) for name in (SERVER, REGISTRY, MIGRATION)}
     current = declared_tools(captured[SERVER])
@@ -207,6 +249,13 @@ def audit(runtime_root):
         require(identity(captured[path]) == row.get("owner_source_identity"),
                 "native route source identity differs: " + name)
         source_verified.add(name)
+    projection = production_declaration_projection(captured[SERVER], registration)
+    if check_current_projection:
+        require(encoded(manifest.get(CURRENT_DECLARATIONS)) == encoded(projection),
+                "current production declaration projection is absent or stale")
+        require(encoded(migration.get(CURRENT_DECLARATIONS)) ==
+                encoded(production_declaration_binding(projection)),
+                "migration does not bind the current production declarations")
     for name, raw in captured.items():
         require(capture(root, name) == raw, "source changed during complete coverage observation: " + name)
     production = set(current)
@@ -215,6 +264,8 @@ def audit(runtime_root):
     return {
         "schema": "hepta.runtime.current-rewrite-coverage.v1",
         "scope": "current_production_declarations_and_retained_native_source_registration",
+        "current_declaration_projection_checked": check_current_projection,
+        "current_production_declarations": projection,
         "sources": {name: identity(raw) for name, raw in sorted(captured.items())},
         "current_declaration_count": len(current),
         "registry_declaration_count": len(registered | unregistered),
@@ -233,15 +284,53 @@ def audit(runtime_root):
     }
 
 
+def write_current_declarations(runtime_root):
+    """Refresh only current annotations after validating every retained owner."""
+    root = Path(runtime_root).resolve(strict=True)
+    result = audit(root, check_current_projection=False)
+    documents = {}
+    for name in (REGISTRY, MIGRATION):
+        raw = capture(root, name)
+        require(identity(raw) == result["sources"][name],
+                "registry changed before declaration refresh: " + name)
+        documents[name] = document(raw)
+    projection = result["current_production_declarations"]
+    documents[REGISTRY][CURRENT_DECLARATIONS] = projection
+    documents[MIGRATION][CURRENT_DECLARATIONS] = production_declaration_binding(projection)
+    for name, expected in result["sources"].items():
+        require(identity(capture(root, name)) == expected,
+                "source changed before declaration refresh: " + name)
+    for name, value in documents.items():
+        raw = encoded(value)
+        destination = root / name
+        if destination.read_bytes() == raw:
+            continue
+        descriptor, temporary = tempfile.mkstemp(prefix=".hia-declarations-", dir=destination.parent)
+        try:
+            with os.fdopen(descriptor, "wb") as stream:
+                stream.write(raw)
+                stream.flush()
+                os.fchmod(stream.fileno(), 0o644)
+                os.fsync(stream.fileno())
+            os.replace(temporary, destination)
+        finally:
+            if os.path.exists(temporary):
+                os.unlink(temporary)
+    return audit(root)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime-root", type=Path, default=ROOT)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--write-current-declarations", action="store_true",
+                        help="refresh current annotations; preserve all retained registrations and qualifications")
     parser.add_argument("--require-source-complete", action="store_true",
                         help="return 2 when current declarations lack source registration")
     args = parser.parse_args(argv)
     try:
-        result = audit(args.runtime_root)
+        result = (write_current_declarations(args.runtime_root)
+                  if args.write_current_declarations else audit(args.runtime_root))
         raw = json.dumps(result, indent=2, sort_keys=True) + "\n"
         if args.output:
             args.output.write_text(raw)

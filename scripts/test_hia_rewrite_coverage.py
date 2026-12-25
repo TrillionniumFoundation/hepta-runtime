@@ -46,18 +46,24 @@ class CurrentRewriteCoverageTests(unittest.TestCase):
         path.write_bytes(raw)
 
     def publish(self):
-        self.write(coverage.REGISTRY, encoded({"source_registration": self.registration}))
+        projection = coverage.production_declaration_projection(
+            (self.root / coverage.SERVER).read_bytes(), self.registration)
+        self.write(coverage.REGISTRY, encoded({"source_registration": self.registration,
+                   coverage.CURRENT_DECLARATIONS: projection}))
         binding = {"identity": coverage.identity(encoded(self.registration)),
                    **{field: self.registration[field] for field in
                       ("declaration_count", "source_registered_route_count", "source_unregistered_route_count")}}
-        self.write(coverage.MIGRATION, encoded({"current_source_registration": binding}))
+        self.write(coverage.MIGRATION, encoded({"current_source_registration": binding,
+                   coverage.CURRENT_DECLARATIONS: coverage.production_declaration_binding(projection)}))
 
     def test_new_production_tools_are_included_without_changing_historical_registry(self):
         original = (self.root / coverage.REGISTRY).read_bytes()
         with (self.root / coverage.SERVER).open("ab") as stream:
             stream.write(b'#[tool(description = "slot")] async fn hia_slot_status() {}\n'
                          b'#[tool(description = "retire")] async fn process_retire_unobserved() {}\n')
-        result = coverage.audit(self.root)
+        with self.assertRaisesRegex(ValueError, "projection is absent or stale"):
+            coverage.audit(self.root)
+        result = coverage.audit(self.root, check_current_projection=False)
         self.assertEqual(result["current_declaration_count"], 4)
         self.assertEqual(result["registry_declaration_count"], 2)
         self.assertEqual(result["current_registered_route_count"], 1)
@@ -105,6 +111,7 @@ pub(crate) async fn view() {}
 
     def test_removed_production_tool_remains_visible(self):
         self.write(coverage.SERVER, b'#[tool()] async fn view() {}')
+        self.publish()
         result = coverage.audit(self.root)
         self.assertEqual(result["registry_tools_absent_from_current_source"], ["workdir"])
         self.assertFalse(result["source_registration_complete"])
@@ -177,6 +184,56 @@ pub(crate) async fn view() {}
             self.assertEqual(coverage.main([*args, "--require-source-complete"]), 2)
             (self.root / coverage.SERVER).unlink()
             self.assertEqual(coverage.main(args), 1)
+
+    def test_current_declaration_refresh_preserves_retained_registration_and_is_idempotent(self):
+        retained = copy.deepcopy(self.registration)
+        with (self.root / coverage.SERVER).open("ab") as stream:
+            stream.write(b'#[tool()] async fn hia_slot_status() {}\n')
+        result = coverage.write_current_declarations(self.root)
+        self.assertTrue(result["current_declaration_projection_checked"])
+        self.assertEqual(result["current_declaration_count"], 3)
+        self.assertEqual(result["current_unregistered_route_count"], 2)
+        self.assertEqual(result["current_production_declarations"]["unregistered_tools"],
+                         ["hia_slot_status", "workdir"])
+        self.assertFalse(result["source_registration_complete"])
+        manifest = coverage.document((self.root / coverage.REGISTRY).read_bytes())
+        self.assertEqual(manifest["source_registration"], retained)
+        before = {name: ((self.root / name).read_bytes(), (self.root / name).stat().st_mtime_ns)
+                  for name in (coverage.REGISTRY, coverage.MIGRATION)}
+        coverage.write_current_declarations(self.root)
+        self.assertEqual(before, {name: ((self.root / name).read_bytes(),
+                                        (self.root / name).stat().st_mtime_ns) for name in before})
+
+    def test_missing_or_promoted_current_projection_and_wrong_binding_are_refused(self):
+        for mutation in ("missing", "count", "scope", "bool_as_number", "binding", "added_field"):
+            self.publish()
+            manifest = coverage.document((self.root / coverage.REGISTRY).read_bytes())
+            migration = coverage.document((self.root / coverage.MIGRATION).read_bytes())
+            current = manifest[coverage.CURRENT_DECLARATIONS]
+            if mutation == "missing":
+                del manifest[coverage.CURRENT_DECLARATIONS]
+            elif mutation == "count":
+                current["source_registered_route_count"] += 1
+            elif mutation == "scope":
+                current["production_replacement_qualified"] = True
+            elif mutation == "bool_as_number":
+                current["installed_service_observed"] = 0
+            elif mutation == "binding":
+                migration[coverage.CURRENT_DECLARATIONS]["identity"]["sha256"] = "0" * 64
+            else:
+                current["qualified"] = True
+            self.write(coverage.REGISTRY, encoded(manifest))
+            self.write(coverage.MIGRATION, encoded(migration))
+            with self.subTest(mutation=mutation), self.assertRaises(ValueError):
+                coverage.audit(self.root)
+
+    def test_refresh_refuses_changed_retained_owner_without_writing_manifests(self):
+        before = {name: (self.root / name).read_bytes()
+                  for name in (coverage.REGISTRY, coverage.MIGRATION)}
+        self.write("hia/native/view.hepta", b"changed owner\n")
+        with self.assertRaisesRegex(ValueError, "source identity differs"):
+            coverage.write_current_declarations(self.root)
+        self.assertEqual(before, {name: (self.root / name).read_bytes() for name in before})
 
 
 if __name__ == "__main__":

@@ -217,6 +217,114 @@ class LedgerIntegrityTests(unittest.TestCase):
         self.assertEqual([row["category"] for row in result], ["code_and_contracts", "behavioral_differential"])
         self.assertTrue(all(row["status"] == "OPEN" for row in result))
 
+    def public_environment(self, environment):
+        value = deepcopy(environment)
+        value["schema"] = ledger.PUBLIC_ENVIRONMENT_SCHEMA
+        value["public_projection"] = {
+            **ledger.environment_observation_scope(value)["environment_observation_scope"],
+            "source_repository": "TrillionniumFoundation/hepta-runtime",
+            "source_commit": "a" * 40, "source_path": ledger.ENVIRONMENT_PATH,
+            "source_sha256": ledger.digest_json(environment),
+        }
+        for item in value["observations"]:
+            item["observation"]["observed"] = ["/home/REDACTED_OPERATOR/tool"]
+            raw = (json.dumps(item["observation"], sort_keys=True) + "\n").encode()
+            item["projected_observation_sha256"] = ledger.sha256(raw)
+        return value
+
+    def test_public_projection_preserves_original_digest_and_stays_inventory_only(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            inputs, mapping, environment, stored = self.offline_fixture(root)
+            projected = self.public_environment(environment)
+            ledger.validate_environment(root, projected)
+            self.assertEqual(projected["observations"][0]["stdout_sha256"],
+                             environment["observations"][0]["stdout_sha256"])
+            self.assertNotEqual(projected["observations"][0]["projected_observation_sha256"],
+                                projected["observations"][0]["stdout_sha256"])
+            result = ledger.assemble_ledger(root, ledger.published_pin(root, inputs), inputs,
+                                           mapping, projected, ledger.snapshot_rows(stored["tools"]))
+            self.assertEqual(result["summary"]["qualified_tools"], 0)
+            self.assertEqual(result["summary"]["open_tools"], 2)
+            self.assertFalse(result["environment_observation_scope"]["original_stdout_revalidated"])
+            self.assertFalse(result["environment_observation_scope"]["operation_qualification"])
+            changed_reference = deepcopy(projected)
+            changed_reference["observations"][0]["stdout_sha256"] = "f" * 64
+            with self.assertRaisesRegex(ledger.LedgerError, "stored ledger differs"):
+                ledger.check_mapping(root, inputs, mapping, changed_reference, result)
+            ledger.write_json(root / ledger.ENVIRONMENT_PATH, projected)
+            ledger.write_json(root / ledger.LEDGER_PATH, result)
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(ledger.main(["check-mapping", "--root", str(root),
+                                              "--require-parity"]), 3)
+            self.assertFalse(json.loads(output.getvalue())["environment_observation_scope"]
+                             ["original_job_revalidated"])
+
+    def test_public_projection_missing_scope_digest_drift_or_promoted_claim_is_refused(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, _, environment, _ = self.offline_fixture(root)
+            projected = self.public_environment(environment)
+            for key in projected["public_projection"]:
+                changed = deepcopy(projected)
+                del changed["public_projection"][key]
+                with self.subTest(missing=key), self.assertRaises(ledger.LedgerError):
+                    ledger.validate_environment(root, changed)
+            for key in ("original_stdout_revalidated", "original_job_revalidated",
+                        "redaction_relation_verified", "current_environment_observed",
+                        "operation_qualification"):
+                for replacement in (True, 0):
+                    changed = deepcopy(projected)
+                    changed["public_projection"][key] = replacement
+                    with self.subTest(key=key, value=replacement), self.assertRaises(ledger.LedgerError):
+                        ledger.validate_environment(root, changed)
+            for mutation in ("missing_original", "invalid_original", "missing_projection",
+                             "forged_projection", "changed_bytes"):
+                changed = deepcopy(projected)
+                item = changed["observations"][0]
+                if mutation == "missing_original":
+                    del item["stdout_sha256"]
+                elif mutation == "invalid_original":
+                    item["stdout_sha256"] = "forged"
+                elif mutation == "missing_projection":
+                    del item["projected_observation_sha256"]
+                elif mutation == "forged_projection":
+                    item["projected_observation_sha256"] = "f" * 64
+                else:
+                    item["observation"]["observed"] = ["another engine"]
+                with self.subTest(mutation=mutation), self.assertRaises(ledger.LedgerError):
+                    ledger.validate_environment(root, changed)
+
+    def test_original_schema_cannot_accept_redacted_observation_or_projection_fields(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, _, environment, _ = self.offline_fixture(root)
+            projected = self.public_environment(environment)
+            projected["schema"] = environment["schema"]
+            with self.assertRaisesRegex(ledger.LedgerError, "does not admit"):
+                ledger.validate_environment(root, projected)
+            del projected["public_projection"]
+            with self.assertRaisesRegex(ledger.LedgerError, "does not admit"):
+                ledger.validate_environment(root, projected)
+            del projected["observations"][0]["projected_observation_sha256"]
+            with self.assertRaisesRegex(ledger.LedgerError, "stdout identity mismatch"):
+                ledger.validate_environment(root, projected)
+
+    def test_public_projection_cannot_replace_an_original_operation_receipt(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, _, environment, _ = self.offline_fixture(root)
+            projected = self.public_environment(environment)
+            source = MODULE_PATH.with_name("rea_operation_evidence.py")
+            spec = importlib.util.spec_from_file_location("rea_operation_evidence", source)
+            consumer = importlib.util.module_from_spec(spec)
+            spec.loader.exec_module(consumer)
+            ledger.write_json(root / "projection.json", projected)
+            digest = ledger.sha256((root / "projection.json").read_bytes())
+            with self.assertRaisesRegex(ValueError, "unknown operation qualification profile"):
+                consumer.validate_report(root, "projection.json", digest)
+
     def offline_fixture(self, root):
         """Synthetic local snapshot; no raw reference cache or Git checkout."""
         names = ["inspect_example", "inspect_second"]
