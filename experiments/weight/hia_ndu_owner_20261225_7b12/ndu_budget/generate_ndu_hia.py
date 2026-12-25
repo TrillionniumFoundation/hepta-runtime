@@ -80,7 +80,24 @@ def source_text():
                b.cmp("eq", row[13], b.add(b.cast(c["i"], "u64"), b.const(1, "u64"))),
                b.cmp("eq", row[14], b.const(0, "u64")),
                b.cmp("eq", row[15], b.const(0, "u64"))]
-    b.branch(b.all(*checks), "validate_next", list(c.values()), "bad_row", [c["i"]])
+    b.branch(b.all(*checks), "duplicate_start", list(c.values()), "bad_row", [c["i"]])
+    # Raw-wire callers cannot give one parameter identity conflicting rows.
+    # Check every earlier identity before any output store, including a final
+    # or non-adjacent duplicate. At most 128 candidates keep this bounded.
+    c = b.block("duplicate_start", validation)
+    duplicate = validation + [("j", "usize")]
+    b.jump("duplicate_loop", list(c.values()) + [b.const(0)])
+    c = b.block("duplicate_loop", duplicate)
+    b.branch(b.cmp("lt", c["j"], c["i"]), "duplicate_check", list(c.values()),
+             "validate_next", [c[k] for k, _ in validation])
+    c = b.block("duplicate_check", duplicate)
+    current_at = b.add(b.const(HEADER), b.mul(c["i"], b.const(ROW)))
+    previous_at = b.add(b.const(HEADER), b.mul(c["j"], b.const(ROW)))
+    different = b.any(*[b.cmp("ne", b.load(c["g"], current_at, 8 * j),
+                             b.load(c["g"], previous_at, 8 * j)) for j in range(4)])
+    b.branch(different, "duplicate_next", list(c.values()), "bad_row", [c["i"]])
+    c = b.block("duplicate_next", duplicate)
+    b.jump("duplicate_loop", [c[k] for k, _ in validation] + [b.add(c["j"], b.const(1))])
     c = b.block("validate_next", validation)
     b.jump("validate_loop", [c[k] for k, _ in common] + [b.add(c["i"], b.const(1))])
     c = b.block("validated", common)

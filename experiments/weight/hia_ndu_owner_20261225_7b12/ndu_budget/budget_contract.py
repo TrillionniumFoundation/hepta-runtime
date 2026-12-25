@@ -146,16 +146,18 @@ def reference(raw, extent):
     n = h[2]
     if len(raw) != HEADER + ROW * n or extent != OUT_HEADER + OUT_ROW * n:
         return 12, unchanged
-    rows = []
+    rows, seen_identities = [], set()
     for i in range(n):
         row = list(struct.unpack_from("<16Q", raw, HEADER + ROW * i))
         x = list(map(signed, row[4:12]))
         bad = any(not (0 if j >= 4 else -MAX_Q) <= v <= MAX_Q for j, v in enumerate(x))
         bad |= any(x[j] > x[j + 1] for j in (0, 2, 4, 6))
-        bad |= not any(row[:4]) or row[:4] == h[30:34]
+        identity = tuple(row[:4])
+        bad |= not any(identity) or row[:4] == h[30:34] or identity in seen_identities
         bad |= row[12] > 15 or row[13] != i + 1 or bool(row[14] or row[15])
         if bad:
             return 1000 + i, unchanged
+        seen_identities.add(identity)
         rows.append((row, x))
     out_rows = []
     best, best_score, count = 0, 0, 0

@@ -215,7 +215,13 @@ def main():
             return service.invoke_lease(lease, function, arguments)
     backend = Backend()
     patch_lease, selection_lease = service.acquire_slot(patch_slot), service.acquire_slot(selection_slot)
+    def missing_gate(_):
+        raise RuntimeError("quality gate has not been installed")
+    owner = SnapshotOwner(args.output / "owner.private.sqlite3", backend, quality_validator=missing_gate)
+    namespace = "isolated-20261225-Q147-dev177"
+    parameter_owner = owner.bind_identity(namespace)
     binding = {"schema":"hepta.wsp.ndu-owner-binding.v1", "namespace":"isolated-20261225-Q147-dev177",
+               "parameter_owner":parameter_owner,
                "parameter_words":196, "mutable_domain":list(Q_DOMAIN), "initial_parent_sha256":PARENT_SHA,
                "policy_sha256":digest(policy), "evidence_sha256":digest(evidence),
                "patch_lease":patch_lease, "selection_lease":selection_lease,
@@ -229,7 +235,7 @@ def main():
             artifact_profile=patch_session.profiles["artifact"], source={"kind":"path", "path":str(path),
             "expected_sha256":pin(path.read_bytes())["sha256"], "max_bytes":1048576}))["artifact"]
     parent_ref = capture("parent.private.f64le")
-    owner_holder = {}
+    owner_holder = {"owner":owner}
     observations = []
     def sink(law, raw, decoded, invocation):
         index = len(observations)
@@ -238,9 +244,23 @@ def main():
     gate = NduQualityGate(backend=backend, selection_lease=selection_lease, owner_binding=binding,
                          policy=policy, evidence=evidence, current_head=lambda:owner_holder["owner"].inspect(),
                          observation_sink=sink)
-    owner = SnapshotOwner(args.output / "owner.private.sqlite3", backend, quality_validator=gate)
-    owner_holder["owner"] = owner
+    owner.quality_validator = gate
     head0 = owner.initialize(parent_ref)
+    assert wire(head0["owner_identity"]) == wire(parameter_owner) == wire(owner.identity())
+    assert owner.bind_identity(namespace) == parameter_owner
+    try:
+        owner.bind_identity("different-namespace")
+        raise AssertionError("existing owner namespace rebound")
+    except OwnerRejected as exc:
+        assert exc.code == "E_WSP_OWNER_REBIND"
+    legacy = SnapshotOwner(args.output / "unbound-legacy.private.sqlite3", backend, quality_validator=missing_gate)
+    legacy.initialize(parent_ref)
+    try:
+        legacy.bind_identity(namespace)
+        raise AssertionError("initialized legacy owner silently received new authority")
+    except OwnerRejected as exc:
+        assert exc.code == "E_WSP_OWNER_LATE_BIND"
+    legacy.close()
     domain_cases = []
     for word in (144, 191, 195):
         damaged = list(words1)
@@ -253,6 +273,34 @@ def main():
             domain_cases.append({"word":word, "code":exc.code, "passed":True})
     stage = owner.stage("Q147-stage", head0, patch_lease, edits, candidate_sha256=CANDIDATE_SHA)
     assert stage["status"] == "staged" and backend.read(stage["head"]["artifact"]) == child
+    # A second real parameter database intentionally shares namespace, code
+    # leases, parent and candidate. Only its persisted owner identity differs.
+    other = SnapshotOwner(args.output / "other-owner.private.sqlite3", backend, quality_validator=missing_gate)
+    other_identity = other.bind_identity(namespace)
+    assert other_identity["id"] != parameter_owner["id"]
+    other_head0 = other.initialize(parent_ref)
+    other_stage = other.stage("Q147-stage", other_head0, patch_lease, edits, candidate_sha256=CANDIDATE_SHA)
+    assert other_stage["status"] == "staged" and backend.read(other_stage["head"]["artifact"]) == child
+    misrouted_gate = NduQualityGate(backend=backend, selection_lease=selection_lease, owner_binding=binding,
+        policy=policy, evidence=evidence, current_head=other.inspect)
+    forged = misrouted_gate.request(other_stage["head"], parent_sha256=PARENT_SHA, candidate_sha256=CANDIDATE_SHA)
+    before_cross = backend.attempts, backend.reads
+    try:
+        misrouted_gate(wire(forged))
+        raise AssertionError("same binding admitted another parameter database")
+    except OwnerRejected as exc:
+        assert exc.code == "E_WSP_NDU_OWNER" and before_cross == (backend.attempts, backend.reads)
+    other_binding = {**binding, "parameter_owner":other_identity}
+    other_gate = NduQualityGate(backend=backend, selection_lease=selection_lease, owner_binding=other_binding,
+        policy=policy, evidence=evidence, current_head=other.inspect, observation_sink=sink)
+    other.quality_validator = other_gate
+    other_request = other_gate.request(other_stage["head"], parent_sha256=PARENT_SHA, candidate_sha256=CANDIDATE_SHA)
+    other_ref = capture("other-forward-decision.private.json", other_request)
+    other_accepted = other.decide("Q147-accept", other_stage["head"], other_ref)
+    assert other_accepted["status"] == "quality_accepted"
+    assert other.db.execute("SELECT COUNT(*) FROM operations WHERE phase!='complete'").fetchone()[0] == 0
+    assert other.db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
+    other.close()
     forward_request = gate.request(stage["head"], parent_sha256=PARENT_SHA, candidate_sha256=CANDIDATE_SHA)
     binding_cases = []
     changes = [("wrong-owner", "owner_sha256", "1" * 64), ("wrong-policy", "policy_sha256", "1" * 64),
@@ -301,6 +349,7 @@ def main():
     backend.unavailable = True
     cold = SnapshotOwner(args.output / "owner.private.sqlite3", backend, quality_validator=gate)
     owner_holder["owner"] = cold
+    assert cold.identity() == parameter_owner and cold.bind_identity(namespace) == parameter_owner
     assert cold.db.execute("PRAGMA integrity_check").fetchone()[0] == "ok"
     assert cold.stage("Q147-stage", head0, patch_lease, edits, candidate_sha256=CANDIDATE_SHA) == stage
     assert cold.decide("Q147-accept", stage["head"], forward_ref) == accepted
@@ -313,6 +362,16 @@ def main():
     except OwnerRejected as exc:
         assert exc.code == "E_WSP_REQUEST_CONFLICT"
     cold.close()
+    cold_other = SnapshotOwner(args.output / "other-owner.private.sqlite3", backend, quality_validator=missing_gate)
+    assert cold_other.identity() == other_identity
+    assert cold_other.decide("Q147-accept", other_stage["head"], other_ref) == other_accepted
+    try:
+        cold_other.decide("Q147-accept", stage["head"], forward_ref)
+        raise AssertionError("same completed key accepted another database's decision")
+    except OwnerRejected as exc:
+        assert exc.code == "E_WSP_REQUEST_CONFLICT"
+    assert before_replay == (backend.attempts, backend.reads, gate.calls, gate.native_calls)
+    cold_other.close()
     backend.unavailable = False
     releases = [service.release_slot(patch_lease), service.release_slot(selection_lease)]
     assert all(row["released"] is True for row in releases)
@@ -323,7 +382,9 @@ def main():
         verify_pin(own.parent / relative, expected)
     save(args.output / "TRANSACTIONS.private.json", {"adoptions":adoptions, "binding":binding,
         "stage":stage, "accepted":accepted, "reverse_stage":reverse_stage, "rejected":rejected,
-        "observations":observations, "quality_reports":gate.reports, "releases":releases})
+        "observations":observations, "quality_reports":gate.reports, "releases":releases,
+        "other_binding":other_binding, "other_stage":other_stage, "other_accepted":other_accepted,
+        "other_quality_reports":other_gate.reports})
     result = {"schema":"hepta.wsp.ndu-owner-qualification.result.v1", "completed":True,
         "scope":SCOPE, "parent":pin(parent), "candidate":pin(child), "final_head_sha256":final_head["artifact"]["sha256"],
         "compiler":compiler_identity["provenance"], "compiler_manifest":pin(args.compiler_identity.read_bytes()),
@@ -334,13 +395,18 @@ def main():
         "parameter_generations":[head0["generation"],stage["head"]["generation"],reverse_stage["head"]["generation"],final_head["generation"]],
         "domain_negative_cases":domain_cases, "binding_negative_cases":binding_cases,
         "stale_head_rejected_without_execution":True, "completed_key_conflict_rejected":True,
+        "persistent_owner_identity":True, "owner_ids_distinct_with_same_namespace_and_leases":True,
+        "cross_database_same_binding_refused_before_native_or_backend_read":True,
+        "cross_database_completed_key_refused":True, "late_identity_binding_refused":True,
+        "namespace_rebinding_refused":True, "second_owner_incomplete_operations":0,
         "durable_log_integrity_checked":True, "incomplete_owner_operations":0,
-        "cold_completed_replays":3, "cold_replay_native_invocations":0, "cold_replay_backend_reads":0,
+        "cold_completed_replays":4, "cold_replay_native_invocations":0, "cold_replay_backend_reads":0,
         "cold_replay_quality_calls":0, "cold_replay_durable_log_reads":True,
         "official_worker_tool_calls":worker.sequence, "qualification_workload_cases":{"patch":3,"ndu":4},
         "owner_native_invocations":backend.attempts, "native_invocations_by_function":backend.functions,
-        "successful_quality_decisions":len(gate.reports), "quality_reports":gate.reports,
-        "new_scientific_candidates":0, "existing_candidate_materializations":3,
+        "successful_quality_decisions":len(gate.reports)+len(other_gate.reports), "quality_reports":gate.reports,
+        "second_owner_quality_reports":other_gate.reports,
+        "new_scientific_candidates":0, "existing_candidate_materializations":4,
         "new_worlds":0, "model_forward_calls":0, "gradient_steps":0, "production_applied":False,
         "population_confirmation_completed":False, "production_compute_price_known":False,
         "native_controller_self_hosted":False, "current_implementation":"native HIA arithmetic and edit kernels; trusted Python owner and evidence checker",

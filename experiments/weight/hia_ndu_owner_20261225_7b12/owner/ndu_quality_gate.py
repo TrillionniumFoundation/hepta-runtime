@@ -66,6 +66,13 @@ class NduQualityGate:
                 or self.binding.get("mutable_domain") != list(Q_DOMAIN)
                 or self.binding.get("parameter_words") != 196):
             raise OwnerRejected("E_WSP_NDU_BINDING", "trusted owner binding does not match frozen inputs")
+        identity = self.binding.get("parameter_owner")
+        if (type(identity) is not dict or set(identity) != {"schema", "id", "namespace"}
+                or identity.get("schema") != "hepta.wsp.parameter-owner-identity.v1"
+                or type(identity.get("id")) is not str or len(identity["id"]) != 32
+                or any(c not in "0123456789abcdef" for c in identity["id"])
+                or identity.get("namespace") != self.binding.get("namespace")):
+            raise OwnerRejected("E_WSP_NDU_OWNER", "database-bound persistent parameter owner identity required")
         if self.policy.get("law_names") != ["learned", "independent"]:
             raise OwnerRejected("E_WSP_NDU_LAWS", "both frozen evaluation laws are required")
         if (self.evidence.get("risk_definition") != "pooled loss-CVaR95 of the uniform 177-world mixture"
@@ -121,6 +128,8 @@ class NduQualityGate:
         parent_sha, candidate_sha = request.get("parent_sha256"), request.get("candidate_sha256")
         head = self.current_head()
         expected = self.request(head, parent_sha256=parent_sha, candidate_sha256=candidate_sha)
+        if wire(head.get("owner_identity")) != wire(self.binding["parameter_owner"]):
+            raise OwnerRejected("E_WSP_NDU_OWNER", "current parameter database is not the frozen owner")
         if (wire(request) != wire(expected) or head.get("state") != "quality_pending"
                 or head["artifact"]["sha256"] != candidate_sha or head.get("reservation") is not None):
             raise OwnerRejected("E_WSP_NDU_BINDING", "decision does not bind the current owner stage and frozen contract")

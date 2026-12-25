@@ -115,6 +115,14 @@ def cases():
         result.append({"name":name,"raw":bytes(changed),"extent":original["extent"]})
     changed=bytearray(raw);changed[HEADER:HEADER+32]=changed[240:272]
     result.append({"name":"candidate_is_parent","raw":bytes(changed),"extent":original["extent"]})
+    for name, source, ordinal in (("duplicate_identity_adjacent",original,1),
+                                  ("duplicate_identity_nonadjacent",original,2),
+                                  ("duplicate_identity_last_of_128",result[8],127)):
+        changed=bytearray(source["raw"])
+        offset=HEADER+ROW*ordinal
+        changed[offset:offset+32]=changed[HEADER:HEADER+32]
+        result.append({"name":name,"raw":bytes(changed),"extent":source["extent"],
+                       "must_return":1000+ordinal})
     result.extend([{"name":"short_header","raw":raw[:319],"extent":original["extent"]},
                    {"name":"short_body","raw":raw[:-1],"extent":original["extent"]},
                    {"name":"wrong_output_extent","raw":raw,"extent":original["extent"]-1}])
@@ -153,6 +161,7 @@ def main():
     items=cases();plans=[]
     for i,case in enumerate(items):
         code,expected=reference(case["raw"],case["extent"])
+        assert code == case.get("must_return",code)
         save(args.output/f"{i:02d}.input.bin",case["raw"])
         save(args.output/f"{i:02d}.expected.bin",expected)
         plans.append({"name":case["name"],"input":pin(case["raw"]),"expected":pin(expected),

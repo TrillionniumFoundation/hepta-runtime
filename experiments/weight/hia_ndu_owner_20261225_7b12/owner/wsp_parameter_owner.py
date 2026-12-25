@@ -14,6 +14,7 @@ import json
 from pathlib import Path
 import sqlite3
 import struct
+import uuid
 
 from word_patch import MAX_EDITS, MAX_WORDS, TARGET, finite, pack
 
@@ -49,6 +50,7 @@ class SnapshotOwner:
           CREATE TABLE IF NOT EXISTS versions(generation INTEGER PRIMARY KEY, body TEXT NOT NULL);
           CREATE TABLE IF NOT EXISTS operations(request_key TEXT PRIMARY KEY,
             request_sha256 TEXT NOT NULL, phase TEXT NOT NULL, request TEXT NOT NULL, reply TEXT);
+          CREATE TABLE IF NOT EXISTS owner_identity(id INTEGER PRIMARY KEY CHECK(id=1), body TEXT NOT NULL);
         """)
 
     def close(self):
@@ -56,6 +58,42 @@ class SnapshotOwner:
 
     def _json(self, value):
         return wire(value).decode()
+
+    def bind_identity(self, namespace):
+        """Create a durable identity before initialization, never rebind a log.
+
+        Namespaces may be descriptive and shared across databases. The generated
+        identity belongs to this database and survives reopen; callers cannot
+        provide a nonce or silently upgrade an already initialized old owner.
+        Copying an entire database remains an explicit migration/fencing task.
+        """
+        if type(namespace) is not str or not 1 <= len(namespace) <= 200:
+            raise OwnerRejected("E_WSP_OWNER_NAMESPACE", "bounded owner namespace required")
+        self.db.execute("BEGIN IMMEDIATE")
+        try:
+            row = self.db.execute("SELECT body FROM owner_identity WHERE id=1").fetchone()
+            if row is not None:
+                identity = json.loads(row["body"])
+                if identity["namespace"] != namespace:
+                    raise OwnerRejected("E_WSP_OWNER_REBIND", "existing owner identity has another namespace")
+            else:
+                if self.db.execute("SELECT 1 FROM head").fetchone() is not None:
+                    raise OwnerRejected("E_WSP_OWNER_LATE_BIND", "initialized owner cannot receive a new identity")
+                identity = {"schema":"hepta.wsp.parameter-owner-identity.v1",
+                            "id":uuid.uuid4().hex, "namespace":namespace}
+                self.db.execute("INSERT INTO owner_identity VALUES(1,?)", (self._json(identity),))
+            self.db.execute("COMMIT")
+            return identity
+        except BaseException:
+            if self.db.in_transaction:
+                self.db.execute("ROLLBACK")
+            raise
+
+    def identity(self):
+        row = self.db.execute("SELECT body FROM owner_identity WHERE id=1").fetchone()
+        if row is None:
+            raise OwnerRejected("E_WSP_OWNER_UNBOUND", "parameter owner has no persistent identity")
+        return json.loads(row["body"])
 
     def read(self, ref):
         data = self.backend.read(ref)
@@ -67,7 +105,11 @@ class SnapshotOwner:
         row = self.db.execute("SELECT body FROM head WHERE id=1").fetchone()
         if row is None:
             raise OwnerRejected("E_WSP_UNINITIALIZED", "parameter owner is not initialized")
-        return json.loads(row["body"])
+        head = json.loads(row["body"])
+        identity = self.db.execute("SELECT body FROM owner_identity WHERE id=1").fetchone()
+        if identity is not None and wire(head.get("owner_identity")) != wire(json.loads(identity["body"])):
+            raise OwnerRejected("E_WSP_OWNER_IDENTITY", "head and durable parameter owner identity disagree")
+        return head
 
     def initialize(self, artifact):
         artifact = json.loads(wire(artifact))
@@ -83,6 +125,9 @@ class SnapshotOwner:
         try:
             if self.db.execute("SELECT 1 FROM head").fetchone():
                 raise OwnerRejected("E_WSP_EXISTS", "owner already has a parameter object")
+            identity = self.db.execute("SELECT body FROM owner_identity WHERE id=1").fetchone()
+            if identity is not None:
+                head["owner_identity"] = json.loads(identity["body"])
             self.db.execute("INSERT INTO head VALUES(1,?)", (self._json(head),))
             self.db.execute("INSERT INTO versions VALUES(0,?)", (self._json(head),))
             self.db.execute("COMMIT")

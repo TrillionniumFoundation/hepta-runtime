@@ -612,6 +612,39 @@
     {
       "canaries_unchanged": true,
       "input_readonly_unchanged": true,
+      "name": "duplicate_identity_adjacent",
+      "output": {
+        "bytes": 416,
+        "sha256": "2fd02f706975322fb1997557e112d014dcbdb1ab386e61812e1c706c8604df29"
+      },
+      "passed": true,
+      "return_code": 1001
+    },
+    {
+      "canaries_unchanged": true,
+      "input_readonly_unchanged": true,
+      "name": "duplicate_identity_nonadjacent",
+      "output": {
+        "bytes": 416,
+        "sha256": "2fd02f706975322fb1997557e112d014dcbdb1ab386e61812e1c706c8604df29"
+      },
+      "passed": true,
+      "return_code": 1002
+    },
+    {
+      "canaries_unchanged": true,
+      "input_readonly_unchanged": true,
+      "name": "duplicate_identity_last_of_128",
+      "output": {
+        "bytes": 12416,
+        "sha256": "883cdadb343553ca2176fb7dfbc567e22322bf309eff518e422167c88e0c6e9c"
+      },
+      "passed": true,
+      "return_code": 1127
+    },
+    {
+      "canaries_unchanged": true,
+      "input_readonly_unchanged": true,
       "name": "short_header",
       "output": {
         "bytes": 416,
@@ -643,15 +676,16 @@
       "return_code": 12
     }
   ],
-  "children_cpu_seconds": 0.08763099999999999,
-  "cpu_seconds": 0.8904927469999999,
+  "children_cpu_seconds": 0.14259699999999997,
+  "cpu_seconds": 0.918545533,
+  "engineering_revision": 2,
   "exact_rational_bound_rows": 2062,
   "gradient_steps": 0,
-  "local_complete_result_sha256": "a5870a7650d4fdb9b902f96f63befb69618c715ad3778636f2c72ebcbee7b9da",
-  "malformed_unchanged_calls": 30,
+  "local_complete_result_sha256": "318c99695cc87edb97073f5edcea502ff593c561904a65a46b7072c5395cb059",
+  "malformed_unchanged_calls": 33,
   "model_forwards": 0,
-  "native_calls": 54,
-  "native_cpu_ns": 505847,
+  "native_calls": 57,
+  "native_cpu_ns": 5858010,
   "native_identity": {
     "compiler": {
       "commit": "62649f3b05e84ef1309837de52958ca6df8fb923",
@@ -659,46 +693,46 @@
       "repository": "TrillionniumFoundation/Hepta"
     },
     "compiler_manifest": {
-      "bytes": 123928,
-      "sha256": "92889744dfba6dab060bbdd6b4db26419ba031c70d5590319d31e24b00f8745c"
+      "bytes": 124498,
+      "sha256": "5e64a355013d655fb050c4d5f8baa42bb2a96fbec06364e88f58a2ab401d1370"
     },
     "elf": {
-      "bytes": 38312,
-      "sha256": "f932705338ade10c2f89d54084d104fb6c8ae7e8033dd3c738a7078d1ae71830"
+      "bytes": 42408,
+      "sha256": "8a1496a99d5fc42aec23e83857928151918d91501d015ddc4b7d1824fb9cebc8"
     },
     "implementation_sha256": "b657c65daaf6932af8847853e0952514b5ea973421d827917ef54504b2f52e98",
     "object": {
-      "bytes": 28264,
-      "sha256": "2c78ca21208f4179fa91da20d6125d9b8982e55ac48d3ade6615cdbde9dbe167"
+      "bytes": 30656,
+      "sha256": "27a6fc6dc04fdf5592d06c858a642b3e0381a7c786cc62f5acd7013579bdfe4a"
     },
     "source": {
-      "bytes": 30115,
-      "sha256": "91db9c6f53f08f7917a0a0cde95c184afcae93c4b6dbf88cfbac2c5b8e80c53e"
+      "bytes": 32201,
+      "sha256": "65ddef2dc1eb1228bacb6370367dc4d0397960c9ec717922c23c8a3421dd519c"
     }
   },
-  "native_wall_ns": 564244,
+  "native_wall_ns": 6106550,
   "oversized_host_quantization_refused": true,
   "passed": true,
   "production_changes": 0,
-  "publication_scope": "source and aggregate qualification only; raw weights, exact historical study tables, private owner ledger and worker transcript excluded",
+  "publication_scope": "source and aggregate qualification only; raw weights, exact historical study tables, private owner ledgers and worker transcripts excluded",
   "schema": "hepta.wsp.ndu-budget-qualification.result.v1",
   "source_pins": {
     "budget_contract.py": {
-      "bytes": 8679,
-      "sha256": "be14b193461a505b38cc0ce16f06c5cc437207a042d6099330e25d93fd653701"
+      "bytes": 8807,
+      "sha256": "83b1c2331964d8e3f569f62ccffe4264bd7acb9c1056bbc142d6f5bdd4a5a3f0"
     },
     "generate_ndu_hia.py": {
-      "bytes": 7801,
-      "sha256": "26f7b8e419a3d713c43ac96af16fc93fd0f066399407e8792e4832b88f1596c8"
+      "bytes": 8929,
+      "sha256": "a938351e28799ce5e1d2ec7ba18e528a8fee1b099f91d4ccf42f4a35b3b0b568"
     },
     "native_kernel.py": {
       "bytes": 4969,
       "sha256": "b53882b46b2a4937723ea04b184f4caabc0fce5df8b07f0761d70437b5f2568a"
     },
     "qualify_ndu_budget.py": {
-      "bytes": 12557,
-      "sha256": "28e0cf70dc26d32f9da125650b3d1871a953319bda5053b7bbb9f397a6cc49e5"
+      "bytes": 13123,
+      "sha256": "1fd935ca203b7ef5af284e12e99468b46ce241b62c07a001aa27e7cee22628fd"
     }
   },
-  "wall_seconds": 1.0858870619995287
+  "wall_seconds": 1.1963938489998327
 }
