@@ -1,0 +1,122 @@
+{
+  "schema": "hepta-root-closed-box-source-review-v1",
+  "scope": "Independent source, exact mathematical formula and identity review before the unique frozen static qualification; no functional execution",
+  "protocol_sha256": "ac8488cbe90152d754c40ff1b85edb91309b2101ec7f3c8e990b63da62326a24",
+  "source_freeze_sha256": "e9f63ff718fc4ab553743c7b6e8bf483c490b87c5a6d85a32589121bb6f5882a",
+  "local_source_and_fixture_files_checked": [
+    {
+      "file": "CORE_2.json",
+      "bytes": 6612,
+      "sha256": "c34f71fcad53b2c77ac5f744283c5e9df00bc56105e8a3c2a3ce83288bbcacd9"
+    },
+    {
+      "file": "CORE_4.json",
+      "bytes": 6612,
+      "sha256": "748809f6fc34b5b2250ded2eba0c57f994ae46a196ecc6eac3fcd60258c6afe7"
+    },
+    {
+      "file": "CORE_65536.json",
+      "bytes": 6638,
+      "sha256": "260fe01d681a7b2c7fc3082575c4519e0784df347e0d1ff5cfaf62d92cf3c4f1"
+    },
+    {
+      "file": "CORE_8.json",
+      "bytes": 6614,
+      "sha256": "17e60fa28e4d3e18195c49e9705c9e40bfc184218c1a34361989846b941a6480"
+    },
+    {
+      "file": "FIXTURES.json",
+      "bytes": 375258,
+      "sha256": "5b44b25ce83a7f225fb0e8abfcf60901906e13c24e9f46ba68020686b1516f6a"
+    },
+    {
+      "file": "MATHEMATICS.zh.md",
+      "bytes": 4373,
+      "sha256": "611bb389a5f88e273b35c03f56ea0e8585e27ff8c573199a8e65ca4229a55755"
+    },
+    {
+      "file": "NEGATIVE_invalid_return.json",
+      "bytes": 6638,
+      "sha256": "deaad1c54996fb46e4fe661d583c29955ca29749bb4e44dd8ecb693a094a57b2"
+    },
+    {
+      "file": "NEGATIVE_omitted_last_cell_clip.json",
+      "bytes": 6615,
+      "sha256": "6ff4059705eb85561aa7aad4214f201ac87eded2a25a375a1e9af9a0d6f5b626"
+    },
+    {
+      "file": "PROTOCOL.json",
+      "bytes": 3616,
+      "sha256": "ac8488cbe90152d754c40ff1b85edb91309b2101ec7f3c8e990b63da62326a24"
+    },
+    {
+      "file": "STATIC_PLAN.json",
+      "bytes": 532,
+      "sha256": "4323cc5a7ec53e7a4fd28cfd626f952053f04be83d1e9f4bb8405444f376c37c"
+    },
+    {
+      "file": "core_reference.py",
+      "bytes": 2047,
+      "sha256": "f844928be21f7e9c166203d8b8cde3a4f0a76b89d82f83a550cc5f3fd9f02e32"
+    },
+    {
+      "file": "fixtures.py",
+      "bytes": 1535,
+      "sha256": "3b7526421f93bcd049c5d177fbf9bdb0697d731202cacfc533bec07a6eaa4103"
+    },
+    {
+      "file": "generate.py",
+      "bytes": 4432,
+      "sha256": "fcc22c4c1a3bd102ce388d605609ce611894eedbc06eb2ef644355267e0ad841"
+    },
+    {
+      "file": "prepare.py",
+      "bytes": 8913,
+      "sha256": "3bd7b964a3f4424c5b2de19703b0ebe4965ce5b21c699f97bff62995086e41c9"
+    },
+    {
+      "file": "qualify.py",
+      "bytes": 9921,
+      "sha256": "8cc2e23ad02a483181b142faf5e0cc37b90a5c1cad026c9544f5f835d53d1796"
+    },
+    {
+      "file": "reference.py",
+      "bytes": 2616,
+      "sha256": "87eb215b103233109233acb41879bb68aa0286dfc7e99a69122dfce3196c1907"
+    },
+    {
+      "file": "run_once.py",
+      "bytes": 4401,
+      "sha256": "40cd73c8250b5f0e34448086294dfdaba914c4dd3f0623c60eb047f1444302c4"
+    }
+  ],
+  "compiler_source_files_checked": 309,
+  "decision": "ALLOW_FROZEN_STATIC_ONLY_ATTEMPT",
+  "review_summary": [
+    "The midpoint absolute-value construction gives exact a_min/a_max for every clipped even-scale p cell, including p=S and either cell touching p=1/2.",
+    "For nonzero fee/eta word distance, the sign of z is fixed; d_min=max(r-1,0), d_max=r+1[max(fee,eta)<2S] exactly include the clipped last cell. At r=0 the positive-side slope gives the worst maximum and z=0 gives the minimum.",
+    "The linear extension has the same strict sign as the saturated hinge outside |z|=1. The a_min>0 guard is necessary for strict trade; the formulas classify complete closed cells, including their boundaries.",
+    "On legal inputs each selected score lies in [0,27S^2], below 2^37 at S=65536. Unsigned intermediates on rejected inputs cannot affect the final invalid mask.",
+    "The three functional formulations are independently expressed: Core primitives, general left/right integer inequalities, and Fraction evaluation of original hinge extrema. Their agreement will be observed by the frozen run, not assumed by this review.",
+    "The launcher uses create-only dispatch intent, waits for a single bounded child, preserves failure, and accepts only complete identical summaries with exact detail hash and fixed case count.",
+    "The unchanged immutable compiler is used solely for six static verify_program calls. A selected live admission context is rejected, not bypassed."
+  ],
+  "new_functional_evaluations": 0,
+  "new_native_compile_SMT_model_DP_calls": [
+    0,
+    0,
+    0,
+    0,
+    0
+  ],
+  "budget_change": false,
+  "limitations": [
+    "Source review and algebraic proof do not establish full u64 machine-code refinement.",
+    "This qualification does not establish Belief accuracy, current-market quality, or deployment authority."
+  ],
+  "environment_interruption": {
+    "first_review_process_created": false,
+    "source_observed_after_reconnect": true,
+    "scientific_execution_retried": false
+  }
+}

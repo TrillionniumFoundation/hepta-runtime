@@ -1,0 +1,130 @@
+{
+  "acceptance": "exit0 plus identical completed RESULT/SUMMARY, all 5680 detail rows/hash, all 6 static calls and 2 controls",
+  "actual_Core_ops": 59,
+  "cell_semantics": "closed floor cell clipped at original domain endpoint",
+  "domains": {
+    "eta": [
+      0,
+      131072
+    ],
+    "fee": [
+      0,
+      131072
+    ],
+    "p": [
+      0,
+      65536
+    ]
+  },
+  "existing_profile_caps": {
+    "blocks": 1,
+    "borrowed_buffers": 0,
+    "effects": 0,
+    "functions": 1,
+    "max_Core_ops": 64
+  },
+  "expected": {
+    "Fraction_extrema_calls": 5680,
+    "families": {
+      "Q16_boundaries": 1539,
+      "Q16_fixed_prng": 1024,
+      "Q16_invalid": 36,
+      "small_exhaustive": 3081
+    },
+    "fixtures": 5680,
+    "negative_Core_calls": 2,
+    "negative_controls": 2,
+    "negative_general_integer_calls": 2,
+    "old_44_over_S_gate_calls": 5680,
+    "positive_Core_calls": 5680,
+    "positive_general_integer_calls": 5680,
+    "static_verifier_calls": 6
+  },
+  "failure": "single attempt, durable pre-dispatch intent and 64-fixture bounded checkpoints; partial is never qualified",
+  "limitations": [
+    "finite qualification supplements the analytic sign proof",
+    "D/2 is terminal trade advantage; score extension is only a sign certificate",
+    "no Belief accuracy or end-to-end quality assertion",
+    "no machine-code refinement or live admission in this phase"
+  ],
+  "negative_controls": [
+    {
+      "change": "constant 7 -> 0",
+      "expected_mutant": 0,
+      "expected_reference": 7,
+      "input": [
+        65537,
+        0,
+        0
+      ],
+      "name": "invalid_return"
+    },
+    {
+      "change": "fee/eta farther-end extension always 1",
+      "expected_mutant": 6,
+      "expected_reference": 0,
+      "input": [
+        32768,
+        65537,
+        131072
+      ],
+      "name": "omitted_last_cell_clip"
+    }
+  ],
+  "outputs": {
+    "0": "strict STOP",
+    "4": "strict PUT",
+    "5": "strict CALL",
+    "6": "ABSTAIN including equality",
+    "7": "invalid raw u64 domain"
+  },
+  "qualification": {
+    "bytecode": "fresh private pycache prefix, bytecode writes disabled before compiler import",
+    "constraints": [
+      "all three actions equal on every fixture",
+      "strict STOP/TRADE disjoint",
+      "legal selected intermediates satisfy exact integer bounds",
+      "old 44/S strict certifications retained",
+      "both fixed negative controls detected"
+    ],
+    "fixed_prng_seed": 2064785445,
+    "native_admission_selector": "reject if configured; never unset or bypass",
+    "new_entropy_draws": 0,
+    "official_static_entry": "hepta.hia_program.verify_program",
+    "paths": [
+      "explicit Core primitive interpreter",
+      "general L/R integer closed-box formula",
+      "exact Fraction original hinge function at all box extrema and piecewise kinks"
+    ]
+  },
+  "request_id": "wsp25-7b12-terminal-closed-box-static-v1",
+  "resources": {
+    "address_space_bytes": 1073741824,
+    "automatic_retries": 0,
+    "backend": "local isolated CPU, synthetic/static-only small task",
+    "child_CPU_soft_hard_seconds": [
+      18,
+      20
+    ],
+    "child_wall_seconds": 25,
+    "outer_wall_seconds": 30
+  },
+  "risk_multiplier": {
+    "denominator": 1,
+    "numerator": 5
+  },
+  "scale": 65536,
+  "schema": "hepta-terminal-closed-cell-static-protocol-v1",
+  "scope": {
+    "DP_calls": 0,
+    "SMT_calls": 0,
+    "gradient_calls": 0,
+    "model_calls": 0,
+    "native_calls": 0,
+    "new_compilation": 0,
+    "new_worlds": 0,
+    "production_or_live_admission": false,
+    "weight_edits": 0
+  },
+  "state": "frozen_before_functional_verification"
+}
