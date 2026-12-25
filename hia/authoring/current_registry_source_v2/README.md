@@ -32,9 +32,10 @@ changed admission and path aliases are refused before spawning. Both original
 unchanged. The 176 existing helper controls and three new environment controls
 run as one strict 179-test suite; this is not native helper qualification.
 
-Every v1 integration-author function and check is retained, with only explicit
-successor-schema and predecessor-count label changes within functions. The
-complete predecessor map and binding are reconstructed byte for byte. Original
+Every v1 integration-author function and check is preserved through explicit
+successor-schema, predecessor-count, preparation-profile and fixed historical
+publication inverses. The complete predecessor map and binding are reconstructed
+byte for byte. The publication boundary and private replay input are specified below. Original
 registration/layout/catalog records and migration state stay unchanged. One
 preparation tuple, `public-current-registry-source-v2`, is added. The native
 README's generated registration section carries the new complete source count.
@@ -53,7 +54,8 @@ From the Runtime root:
 
 ```sh
 python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py --source hia --check
-python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py
+python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py \
+  --historical-fixture /absolute/private/task/history/MANIFEST.json
 python3 -I -B scripts/test_hia_current_source_registry.py -v
 ```
 
@@ -283,3 +285,62 @@ The original `hepta_source` below this author's frozen 03b2 relation is unchange
 The product Core identity still comes from the complete current source-pair
 contract. Source assembly and historical admission do not qualify a native
 Worker, installed service, release package or recovery operation.
+
+## Exact public history and a private predecessor fixture
+
+The current checkout preserves main's redacted
+qualification/public_hia_worker_v1/summary.json exactly: 39722 bytes,
+SHA256 5f2e1aba907b72f4ee122eb5fc51c61a0ddcffa8ef17b15619a3dbee0e6e4b0c.
+This is a versioned historical publication, not the original captured payload.
+The author admits only this complete published identity and four declared
+string leaves in actual_native_worker_processes[0].argv (indices 0, 7, 15,
+17). The fixed original identity remains 39682 bytes,
+SHA256 f6aff61621faa573436e93a18b44c6b570bd1219175c0fc070a44bc9a4b6afcc,
+Git blob c05709ee33a842bd821c91668e5e64bb70105190. All other JSON keys,
+types, arrays and values remain unchanged. Original source artifact identity and
+published payload identity are distinct; neither grants current native,
+installed, production or historical qualification.
+
+Only that existing addition is projected into the current source map and
+binding. Both full predecessor metadata files still inverse to their original
+bytes, and the original 1554/1539/296 reader domains remain unchanged. The
+summary's original bytes are never embedded in the publication declaration,
+source inverse, public checkout or package.
+
+The original 3321-source author replay and all sixteen original physical
+source controls require the actual old summary. They accept an explicitly
+prepared task-private fixture. The normal Git source is fixed to Runtime
+8dadd4d2a2beb46cbe730bfeca941320ffdcf712, tree
+1f0a999685fd85e853d28cb5774e5f025bd49c38, and the exact path/blob above.
+Preparation verifies the complete raw commit OID, tree entry, byte length,
+SHA256, blob OID, original mode and all four string relations. A new private
+directory must have mode 0700; the closed manifest and payload have mode 0600.
+Controls recheck the complete private bytes and physical identities and copy
+the old bytes only into their owned temporary predecessor trees.
+
+Use a new directory outside the Runtime checkout and an explicit normal Git
+donor:
+
+~~~sh
+/usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/integrate_source.py \
+  --source hia --prepare-historical-fixture /absolute/private/task/history \
+  --historical-git-root /absolute/normal/runtime-git
+/usr/bin/python3 -I -B hia/authoring/current_registry_source_v2/source_controls.py \
+  --historical-fixture /absolute/private/task/history/MANIFEST.json
+~~~
+
+If the donor lacks the fixed commit, preparation refuses without network
+access. The explicit --fetch-missing-history option permits one fetch of
+that exact commit from the fixed public repository into a new task-private
+normal bare Git repository. It does not modify the qualification checkout,
+existing refs or shallow metadata. Each Git command has a 30-second bound
+and 3-second cleanup; the entire preparation has a 90-second bound. A missing
+object, timeout, changed payload, unexpected manifest field, alias, hard link,
+wrong owner or public fixture mode fails closed. No installation or ordinary
+Worker invocation implicitly downloads or substitutes a historical fixture.
+
+All four Linux CI source-registration entry points declare this preparation
+and pass its manifest explicitly. Their original 18 controls and nested 16
+remain complete; publication and private-fixture refusals are additional
+subtests. Normal current-source generation/checking uses the fixed published
+payload and does not need private history.

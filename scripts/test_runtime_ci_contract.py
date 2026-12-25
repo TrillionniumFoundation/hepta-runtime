@@ -308,7 +308,7 @@ class NativeReadLaunchCiContractTests(unittest.TestCase):
                              final, re.MULTILINE | re.DOTALL)
         self.assertEqual(len(scripts), 1)
         tree = ast.parse(textwrap.dedent(scripts[0]))
-        expected = "{name.lower(): os.environ[name] for name in ('SOURCE_BEFORE', 'TOOLCHAIN', 'NATIVE_LAUNCH_CONTROLS', 'FMT', 'CHECK', 'CLIPPY', 'NEXTEST', 'RELEASE')}"
+        expected = "{name.lower(): os.environ[name] for name in ('SOURCE_BEFORE', 'TOOLCHAIN', 'MACOS_CATALOG_CONTROLS', 'NATIVE_LAUNCH_CONTROLS', 'FMT', 'CHECK', 'CLIPPY', 'NEXTEST', 'RELEASE')}"
         self.assertEqual(self._assignment(tree, "outcomes"), self._expression(expected))
         self.assertEqual(self._assignment(tree, "required"),
                          self._expression("{name: 'success' for name in outcomes}"))
@@ -394,6 +394,133 @@ class NativeReadLaunchCiContractTests(unittest.TestCase):
                 with self.assertRaises(AssertionError):
                     self._mac(changed)
 
+
+
+
+class MacScalarCatalogCiContractTests(unittest.TestCase):
+    TEST = "tests/hia_macos_scalar_catalog_tests.py"
+    COMMAND = "/usr/bin/python3 -I -S -B " + TEST + " -v"
+    MAC_STEP = "Validate the explicit macOS scalar catalog and default boundaries"
+    MAC_LOG = ' 2>&1 | tee "$RUNNER_TEMP/hia-macos-rust/macos-scalar-catalog-controls.log"'
+    DEPENDENCIES = (
+        TEST,
+        "deploy/hia_mcp_catalog.py",
+        "deploy/mcp_tool_contract.py",
+        "scripts/sync_hia_catalog.py",
+        "deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json",
+        "deploy/contracts/hepta-hia-agent-native-v1.json",
+        "deploy/contracts/hepta-hia-agent-c703-native-v1.json",
+    )
+
+    @classmethod
+    def setUpClass(cls):
+        cls.main = WORKFLOW.read_text(encoding="utf-8")
+        cls.pending = {
+            name: WORKFLOW.with_name(name).read_text(encoding="utf-8")
+            for name in ("hia-pending-native.yml", "hia-pending-native-v2.yml")
+        }
+        cls.mac = WORKFLOW.with_name("hia-macos-runtime-ci.yml").read_text(encoding="utf-8")
+
+    def _block(self, source, name, step=False):
+        return NativeReadLaunchCiContractTests._block(self, source, name, step)
+
+    def _linux_catalog(self, source):
+        self.assertEqual(source.count(self.COMMAND), 1)
+        executable = r"^          " + re.escape(self.COMMAND) + r"[ \t]*$"
+        self.assertEqual(len(re.findall(executable, source, re.MULTILINE)), 1)
+        blocks = re.findall(
+            r"^      - name: [^\n]+\n(.*?)(?=^      - name:|\Z)",
+            source, re.MULTILINE | re.DOTALL,
+        )
+        selected = [block for block in blocks if self.COMMAND in block]
+        self.assertEqual(len(selected), 1)
+        self.assertIn("        run: |\n", selected[0])
+        self.assertIn("          set -euo pipefail\n", selected[0])
+        self.assertNotRegex(selected[0], r"(?m)^        (?:if|continue-on-error):")
+        self.assertLess(source.index(self.COMMAND), source.index("- name: Format"))
+
+    def _mac_catalog(self, source):
+        # Keep the complete original NativeRead/source/outcome contract.
+        native = NativeReadLaunchCiContractTests(
+            "test_mac_matrix_requires_decoder_outcome_and_retains_log"
+        )
+        native._mac(source)
+        for event in ("push", "pull_request"):
+            trigger = self._block(source, event)
+            for dependency in self.DEPENDENCIES:
+                self.assertEqual(trigger.count("      - '" + dependency + "'\n"), 1)
+        rust = self._block(source, "rust")
+        step = self._block(rust, self.MAC_STEP, True)
+        self.assertEqual(rust.count(self.COMMAND), 1)
+        self.assertIn("        id: macos_catalog_controls\n", step)
+        self.assertIn("        run: |\n", step)
+        self.assertIn("          set -euo pipefail\n", step)
+        self.assertEqual(step.count("          " + self.COMMAND + self.MAC_LOG + "\n"), 1)
+        self.assertNotRegex(step, r"(?m)^        (?:if|continue-on-error):")
+        self.assertLess(rust.index(self.MAC_STEP), rust.index("- name: Check original Rust formatting"))
+        final = self._block(
+            rust, "Recheck every tracked source byte and original stage outcome", True
+        )
+        binding = "          MACOS_CATALOG_CONTROLS: $" + "{{ steps.macos_catalog_controls.outcome }}\n"
+        self.assertEqual(final.count(binding), 1)
+
+    def test_catalog_runs_once_before_format_in_every_linux_lane(self):
+        for name in ("runtime-head-ci", "runtime-merge-ci"):
+            with self.subTest(lane=name):
+                self._linux_catalog(self._block(self.main, name))
+        for name, source in self.pending.items():
+            with self.subTest(lane=name):
+                self._linux_catalog(self._block(source, "pending-native"))
+
+    def test_mac_catalog_is_mandatory_in_both_feature_configurations(self):
+        self._mac_catalog(self.mac)
+
+    def test_linux_removed_duplicate_optional_or_late_catalog_is_rejected(self):
+        original = self._block(self.main, "runtime-head-ci")
+        self._linux_catalog(original)
+        line = "          " + self.COMMAND + "\n"
+        variants = (
+            original.replace(line, "", 1),
+            original.replace(line, line + line, 1),
+            original.replace(line, line.replace(" -S ", " "), 1),
+            original.replace(line, "", 1) + "\n" + line,
+            original.replace(
+                "      - name: Local qualification guard regressions\n",
+                "      - name: Local qualification guard regressions\n        if: success()\n", 1,
+            ),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, original)
+                with self.assertRaises(AssertionError):
+                    self._linux_catalog(changed)
+
+    def test_mac_removed_trigger_command_outcome_or_required_success_is_rejected(self):
+        original = self.mac
+        self._mac_catalog(original)
+        line = "          " + self.COMMAND + self.MAC_LOG + "\n"
+        binding = "          MACOS_CATALOG_CONTROLS: $" + "{{ steps.macos_catalog_controls.outcome }}\n"
+        variants = (
+            original.replace("      - '" + self.TEST + "'\n", "", 1),
+            original.replace(line, "", 1),
+            original.replace(line, line.replace(" -S ", " "), 1),
+            original.replace(
+                "      - name: " + self.MAC_STEP + "\n",
+                "      - name: " + self.MAC_STEP + "\n        if: success()\n", 1,
+            ),
+            original.replace(binding, "", 1),
+            original.replace("'MACOS_CATALOG_CONTROLS', ", "", 1),
+            original.replace(
+                "passed = before == after and outcomes == required",
+                "required['macos_catalog_controls'] = 'skipped'\n"
+                "          passed = before == after and outcomes == required", 1,
+            ),
+        )
+        for index, changed in enumerate(variants):
+            with self.subTest(case=index):
+                self.assertNotEqual(changed, original)
+                with self.assertRaises(AssertionError):
+                    self._mac_catalog(changed)
 
 
 if __name__ == "__main__":

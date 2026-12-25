@@ -28,7 +28,7 @@ PROFILE = current_profile.PROFILE
 FALSE_BOUNDARIES = current_profile.FALSE_BOUNDARIES
 require = current_profile.require
 canonical = current_profile.canonical
-CURRENT_SOURCE_EXTENSIONS = ('hepta/hia_producer_scope_state.py', 'hepta/hia_assembly_native_profile.py')
+CURRENT_SOURCE_EXTENSIONS = ('hepta/hia_producer_scope_state.py', 'hepta/hia_assembly_native_profile.py', 'hepta/hia_core_upgrade.py', 'hepta/hia_macos_scalar_profile.py')
 
 def load_inputs(core_root):
     baseline, baseline_raw = current_profile.load_manifest()
@@ -36,13 +36,13 @@ def load_inputs(core_root):
     manifest = json.loads(raw, object_pairs_hook=admission.unique_object)
     original = json.loads(admission.read_regular(RETAINED / 'REQUEST_SOURCE_PINS.json'), object_pairs_hook=admission.unique_object)
     require(canonical(manifest) == raw and manifest.get('schema') == 'hepta.hia.current-native-read-request-authors.v2' and (manifest.get('profile') == PROFILE) and (manifest.get('core') == current_profile.CORE) and (manifest.get('current_core_manifest') == admission.pin(baseline_raw)) and (manifest.get('catalog') == current_profile.CATALOG) and (manifest.get('historical') == original['historical']) and (manifest.get('historical_files') == original['historical_files']) and (tuple(manifest.get('historical_files', {})) == tuple(sorted(HISTORICAL))) and (manifest.get('programs') == list(PROGRAMS)) and (manifest.get('role_programs') == ROLE_PROGRAMS) and (manifest.get('role_modes') == ROLE_MODES) and (manifest.get('historical_full_worker_authority_selected') is False) and (set(manifest.get('current_files', {})) == set(original['current_files']) | set(CURRENT_SOURCE_EXTENSIONS)) and all((manifest.get(key) is False for key in FALSE_BOUNDARIES)), 'current request source profile differs')
-    require(len(manifest['current_files']) == 227, 'current request author input count differs')
+    require(len(manifest['current_files']) == 229, 'current request author input count differs')
     require(set(CURRENT_SOURCE_EXTENSIONS).isdisjoint(original['current_files']), 'additional request sources overlap retained input domain')
     for name, pin in manifest['current_files'].items():
         require(baseline['core_files'].get(name) == pin, 'request source is outside current Core')
     current = {name: admission.capture(core_root, name, pin) for name, pin in manifest['current_files'].items()}
     mcp = json.loads(current[MCP_MANIFEST], object_pairs_hook=admission.unique_object)
-    require(mcp['source_file_count'] == 220 and len(mcp['files']) == 220 and set(mcp['files']).issubset(current), 'current MCP author domain differs')
+    require(mcp['source_file_count'] == 222 and len(mcp['files']) == 222 and set(mcp['files']).issubset(current), 'current MCP author domain differs')
     for name, pin in mcp['files'].items():
         require(admission.pin(current[name]) == {key: pin[key] for key in ('bytes', 'sha256')} and pin['mode'] == 420, 'current MCP author source pin differs')
     require(admission.pin(current[current_author.CATALOG]) == current_profile.CATALOG, 'request schema does not use the exact current catalog')
@@ -142,7 +142,7 @@ def qualify(core_root, output):
     require(current_profile.capture_core(core_root, baseline) == before and admission.read_regular(HERE / 'CURRENT_REQUEST_SOURCE_PINS.json') == manifest_raw and (admission.read_regular(HERE / 'current_request_author.py') == driver), 'request source author or complete current Core changed')
     checked_manifest, checked_raw = current_profile.load_manifest()
     require(checked_manifest == baseline and admission.pin(checked_raw) == manifest['current_core_manifest'], 'complete current source manifest changed')
-    report = {'schema': 'hepta.hia.current-native-read-request-author-replay.v2', 'status': 'DECLARED_NATIVE_REQUEST_SOURCES_REPRODUCED', 'profile': PROFILE, 'core': manifest['core'], 'source_manifest': admission.pin(manifest_raw), 'driver': admission.pin(driver), 'complete_core_source_files': len(before), 'complete_core_snapshot': admission.pin(canonical(before)), 'current_source_inputs': {name: admission.pin(raw) for name, raw in current.items()}, 'retained_source_inputs': {name: admission.pin(raw) for name, raw in retained.items()}, 'current_mcp_author_source_count': 220, 'current_public_tool_count': 12, 'catalog': admission.pin(current[current_author.CATALOG]), 'request_adaptation': adaptation, 'schema_source_relation': {'catalog': current_profile.CATALOG, 'source_fixtures': source_fixtures, 'all_current_callers': 12, 'fixture_relabelled': False, 'native_relationship_qualified': False}, 'programs': programs, 'role_programs': ROLE_PROGRAMS, 'role_modes': ROLE_MODES, 'role_prefixes': prefixes, 'original_template_asts': template_asts, 'loaded_author_sources': loaded, 'opened_author_inputs': opened, 'native_target_entries': 0, 'elapsed_seconds': time.monotonic() - started, **{key: False for key in FALSE_BOUNDARIES}}
+    report = {'schema': 'hepta.hia.current-native-read-request-author-replay.v2', 'status': 'DECLARED_NATIVE_REQUEST_SOURCES_REPRODUCED', 'profile': PROFILE, 'core': manifest['core'], 'source_manifest': admission.pin(manifest_raw), 'driver': admission.pin(driver), 'complete_core_source_files': len(before), 'complete_core_snapshot': admission.pin(canonical(before)), 'current_source_inputs': {name: admission.pin(raw) for name, raw in current.items()}, 'retained_source_inputs': {name: admission.pin(raw) for name, raw in retained.items()}, 'current_mcp_author_source_count': 222, 'current_public_tool_count': 12, 'catalog': admission.pin(current[current_author.CATALOG]), 'request_adaptation': adaptation, 'schema_source_relation': {'catalog': current_profile.CATALOG, 'source_fixtures': source_fixtures, 'all_current_callers': 12, 'fixture_relabelled': False, 'native_relationship_qualified': False}, 'programs': programs, 'role_programs': ROLE_PROGRAMS, 'role_modes': ROLE_MODES, 'role_prefixes': prefixes, 'original_template_asts': template_asts, 'loaded_author_sources': loaded, 'opened_author_inputs': opened, 'native_target_entries': 0, 'elapsed_seconds': time.monotonic() - started, **{key: False for key in FALSE_BOUNDARIES}}
     require(len(json.loads(current[current_author.CATALOG])['tools']) == 12, 'current public catalog count differs')
     (output / 'REPORT.json').write_bytes(canonical(report))
     return report

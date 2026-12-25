@@ -20,7 +20,7 @@ import sys
 import tempfile
 import time
 
-ROOT = Path('/home/qian-qi/.local/state/hepta-runtime-optimization-20261017-0940')
+ROOT = (Path.home() / '.local/state/hepta-runtime-optimization-20261017-0940')
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from native_benchmark import Client, Receipt, PROTOCOL, canonical, catalog_summary, parse_endpoint, utc_now
 

@@ -39,7 +39,7 @@ The complete outer resource fields were read from the original durable requests 
 
 Here null means the request did not add that limit; it is not a claim about every possible inherited host limit. Original and new requests, exact exit records and matching publication witnesses are retained in [resource-profile](resource-profile/actual-profiles.json). The actual request SHA256 values are `18db14f18279965e714e2459312f94b27ab7e14df782df3d283fd8d2b0c7f593` and `c1d3d1c08700268fa7328c9c1896b7ee187b4b83ef051d61e17525f1c216207e`.
 
-The external tests used their original private workspace profile under `/home/qian-qi/work/hepta-rea-final-asar-js-20261104-r3-evidence`, with its own `tmp` directory. They did not adopt the functional tmpfs profile used for the separate Rust/Python matrices. No Cargo build or use of the root-owned target directory was performed by these seven gates. Gate retry count is zero.
+The external tests used their original private workspace profile under `/home/REDACTED_OPERATOR/work/hepta-rea-final-asar-js-20261104-r3-evidence`, with its own `tmp` directory. They did not adopt the functional tmpfs profile used for the separate Rust/Python matrices. No Cargo build or use of the root-owned target directory was performed by these seven gates. Gate retry count is zero.
 
 Both official controller terminal SDK payloads report succeeded/exit 0, no timeout/cancellation, confirmed terminal publication, complete durable output and no truncation. Exact original payloads are retained in [provenance](provenance/legacy-terminal.original-sdk.json).
 

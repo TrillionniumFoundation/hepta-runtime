@@ -186,6 +186,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_scalar_slot",
 		"request_start",
 		"request_cancel",
 		"operation_start",
@@ -204,6 +205,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"search_start",
 		"search_stop",
 		"process_start",
+		"process_android_scalar_call",
 		"process_cancel",
 		"process_retire_unobserved",
 		"document_write",
@@ -279,6 +281,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_scalar_slot",
 	]
 	.into_iter()
 	.collect();
@@ -362,6 +365,12 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 				format!("{{self.dispatch_hia(\"{name}\",arguments,&context).await}}"),
 				"{name} must transfer to the audited native HIA route"
 			);
+		} else if name == "process_android_scalar_call" {
+			assert_android_scalar_dispatch_gate(
+				server_source,
+				include_str!("android_scalar_runtime.rs"),
+				include_str!("android_scalar_runtime_linux.rs"),
+			);
 		} else if cohort_native.contains(name) {
 			assert!(
 				body.contains("weight_artifact::cohort::"),
@@ -416,7 +425,18 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	// Preserve all 54 existing new-effect routes. The two platform routes are
+	// independently required and checked against their actual owner dispatchers.
+	assert_eq!(
+		actual
+			.difference(&retained)
+			.filter(|name| !["hia_scalar_slot", "process_android_scalar_call"].contains(&**name))
+			.count(),
+		54
+	);
+	assert!(actual.contains("hia_scalar_slot"));
+	assert!(actual.contains("process_android_scalar_call"));
+	assert!(!actual.contains("process_android_scalar_observe"));
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -466,6 +486,119 @@ fn owner_fence_impl_body<'a>(source: &'a str, implementation: &str) -> &'a str {
 	assert_eq!(source.matches(&header).count(), 1);
 	let start = source.find(&header).unwrap() + header.len() - 1;
 	owner_fence_tool_body(source, start)
+}
+
+fn assert_android_scalar_dispatch_gate(server: &str, frontend: &str, resident: &str) {
+	for (tool, function) in [
+		("process_android_scalar_call(", "call"),
+		("process_android_scalar_observe(", "observe"),
+	] {
+		let body = compact_owner_body(server, tool);
+		let binding =
+			"letscope=self.owner_binding.resolve(&context,self.search_owner.as_ref().as_deref())";
+		let dispatch = format!(
+			"letresult=runtime::android_scalar_runtime::{function}(params,scope.owner(),context.ct.clone()).await;"
+		);
+		assert_eq!(body.matches(binding).count(), 1);
+		assert_eq!(body.matches(&dispatch).count(), 1);
+		let bound = body.find(binding).unwrap();
+		let called = body.find(&dispatch).unwrap();
+		assert!(bound < called);
+		assert_eq!(
+			&body[bound..called],
+			[binding, ".map_err(|_|{ErrorData::internal_error(\"Androidoperatorauthorityunavailable\",None)})?;"].concat()
+		);
+		assert_eq!(body.matches("letscope=").count(), 1);
+		assert_eq!(body.matches("runtime::android_scalar_runtime::").count(), 1);
+		assert!(body.contains("result.and_then(|response|response.finish_mcp(hia_contract::wire))"));
+		assert!(body.contains("\"retry_action\":\"observe_original\""));
+	}
+	assert_eq!(
+		compact_owner_body(frontend, "call("),
+		concat!(
+			"{lettimeout=params.observation_timeout_seconds;",
+			"letrequest=serde_json::json!({\"action\":\"call_once\",\"call\":{",
+			"\"request_key\":params.request_key,\"installation_sha256\":params.installation_sha256,",
+			"\"arguments\":params.arguments,\"timeout_ms\":params.timeout_ms}});",
+			"dispatch(request,timeout,scope,cancelled,false).await}"
+		)
+	);
+	assert_eq!(
+		compact_owner_body(frontend, "observe("),
+		concat!(
+			"{lettimeout=params.observation_timeout_seconds;",
+			"dispatch(serde_json::json!({\"action\":\"observe_original\",\"original\":params.original}),",
+			"timeout,scope,cancelled,true,).await}"
+		)
+	);
+	let frontend_dispatch = compact_owner_body(frontend, "dispatch(");
+	assert_eq!(
+		frontend_dispatch.matches(
+			"linux::dispatch(raw,scope.to_owned(),deadline,cancelled.clone(),observation_only,).await?"
+		).count(),
+		1
+	);
+	let dispatch = compact_owner_body(resident, "dispatch(");
+	assert_eq!(
+		dispatch,
+		concat!(
+			"{letresident=RESIDENT.get().context(\"Androidresidentisnotexplicitlyadmitted\")?;",
+			"resident.request(raw,scope,deadline,cancelled,observation_only).await}"
+		)
+	);
+	let request = compact_owner_body(owner_fence_impl_body(resident, "Resident"), "request(");
+	let gate = request
+		.find("letadmission=ifobservation_only{None}else{")
+		.unwrap();
+	let admit = request
+		.find("permit=effect_owner_fence::admit_new_effect()=>permit?,")
+		.unwrap();
+	let queue = request
+		.find("self.sender.try_send(Work{admission,raw,scope,deadline,reply,state,})")
+		.unwrap();
+	assert!(gate < admit && admit < queue);
+	assert_eq!(
+		request
+			.matches("effect_owner_fence::admit_new_effect()")
+			.count(),
+		1
+	);
+	assert!(request[gate..queue].contains("Some(Arc::new(permit))"));
+	assert!(request[gate..queue].contains("cancelled.cancelled()"));
+	assert!(request[gate..queue].contains("tokio::time::sleep_until(deadline.into())"));
+	assert!(!request[gate..queue].contains("deadline="));
+}
+
+#[test]
+fn android_scalar_dispatch_source_gate_rejects_owner_or_admission_bypass() {
+	let server = include_str!("../server.rs");
+	let frontend = include_str!("android_scalar_runtime.rs");
+	let resident = include_str!("android_scalar_runtime_linux.rs");
+	assert_android_scalar_dispatch_gate(server, frontend, resident);
+	let changed = server.replace("scope.owner()", "\"replaced-owner\"");
+	assert_ne!(changed, server);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(&changed, frontend, resident)
+	})
+	.is_err());
+	let changed = frontend.replace(
+		"dispatch(request, timeout, scope, cancelled, false).await",
+		"dispatch(request, timeout, scope, cancelled, true).await",
+	);
+	assert_ne!(changed, frontend);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(server, &changed, resident)
+	})
+	.is_err());
+	let changed = resident.replace(
+		"effect_owner_fence::admit_new_effect()",
+		"caller_selected_admission()",
+	);
+	assert_ne!(changed, resident);
+	assert!(std::panic::catch_unwind(|| {
+		assert_android_scalar_dispatch_gate(server, frontend, &changed)
+	})
+	.is_err());
 }
 
 fn assert_original_hia_legacy_binding_gate(binding_source: &str) {
@@ -1281,21 +1414,94 @@ fn hia_frozen_binding_source_gate_rejects_lost_job_protocol_or_refusal() {
 	);
 }
 
+fn assert_selected_hia_dispatch_gate(server: &str) {
+	let common = compact_owner_body(server, "dispatch_hia(");
+	let authority = common
+		.find("self.owner_binding.resolve(context,self.search_owner.as_ref().as_deref())")
+		.expect("HIA original caller authority missing");
+	let selection = concat!(
+		"letcontract=runtime::config::runtime_config()",
+		".and_then(hia_provider::selected_contract)",
+		".map_err(|_|ErrorData::internal_error(",
+		"\"HIAselectedcontractisunavailable\",None))?;"
+	);
+	let validation = concat!(
+		"contract.validate_input(tool,&arguments).map_err(|error|{",
+		"ErrorData::invalid_params(",
+		"format!(\"HIAinputdoesnotmatchitsadvertisedcontract:{error}\"),",
+		"None,)})?;"
+	);
+	let selected_at = common
+		.find(selection)
+		.expect("HIA operator-selected contract missing");
+	let validated_at = common
+		.find(validation)
+		.expect("HIA selected-contract input validation missing");
+	let dispatch = common
+		.find("hia_provider::execute(tool,arguments,&self.workdir.get_current()).await")
+		.expect("HIA original request dispatch missing");
+	assert!(authority < selected_at && selected_at < validated_at && validated_at < dispatch);
+	assert_eq!(
+		selected_at + selection.len(),
+		validated_at,
+		"nothing may replace the operator-selected contract before validation"
+	);
+	for call in [
+		"self.owner_binding.resolve(",
+		"hia_provider::selected_contract",
+		"contract.validate_input(",
+		"hia_provider::execute(",
+	] {
+		assert_eq!(common.matches(call).count(), 1, "unique HIA gate: {call}");
+	}
+}
+
+#[test]
+fn selected_hia_dispatch_gate_rejects_replaced_authority_contract_or_input() {
+	let original = format!(
+		"fn dispatch_hia() {}",
+		compact_owner_body(include_str!("../server.rs"), "dispatch_hia(")
+	);
+	assert_selected_hia_dispatch_gate(&original);
+	for (before, after) in [
+		(
+			"self.owner_binding.resolve(context,self.search_owner.as_ref().as_deref())",
+			"self.owner_binding.resolve(replacement,self.search_owner.as_ref().as_deref())",
+		),
+		(
+			".and_then(hia_provider::selected_contract)",
+			".and_then(hia_provider::caller_selected_contract)",
+		),
+		(
+			"contract.validate_input(tool,&arguments)",
+			"contract.validate_input(tool,&replacement)",
+		),
+		("})?;letrequest_key=", "}).ok();letrequest_key="),
+		(
+			"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await",
+			concat!(
+				"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await;",
+				"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await"
+			),
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{before}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_selected_hia_dispatch_gate(&changed)).is_err(),
+			"source audit admitted replacement or bypass of {before}"
+		);
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
-	let common = compact_owner_body(server, "dispatch_hia(");
-	let authority = common
-		.find(".owner_binding.resolve(")
-		.expect("HIA caller authority missing");
-	let validation = common
-		.find("hia_contract::validate_input(")
-		.expect("HIA input validation missing");
-	let dispatch = common
-		.find("hia_provider::execute(")
-		.expect("HIA native provider missing");
-	assert!(authority < validation && validation < dispatch);
-	for name in crate::mcp::hia_contract::TOOLS {
+	assert_selected_hia_dispatch_gate(server);
+	for name in crate::mcp::hia_contract::TOOLS
+		.iter()
+		.chain(crate::mcp::hia_contract::MACOS_SCALAR_TOOLS)
+	{
 		let body = compact_owner_body(server, &format!("{name}("));
 		assert_eq!(
 			body,

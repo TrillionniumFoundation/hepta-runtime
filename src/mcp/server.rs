@@ -202,6 +202,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"hia_adopt",
 	"hia_rollback",
 	"hia_slot_status",
+	"hia_scalar_slot",
 	"execution_shadow_admit",
 	"effective_config",
 	"usage_stats",
@@ -250,6 +251,8 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"process_start",
 	"process_status",
 	"process_observe_hia",
+	"process_android_scalar_call",
+	"process_android_scalar_observe",
 	"process_read",
 	"process_wait",
 	"process_cancel",
@@ -435,7 +438,10 @@ impl OctofsServer {
 					None,
 				)
 			})?;
-		hia_contract::validate_input(tool, &arguments).map_err(|error| {
+		let contract = runtime::config::runtime_config()
+			.and_then(hia_provider::selected_contract)
+			.map_err(|_| ErrorData::internal_error("HIA selected contract is unavailable", None))?;
+		contract.validate_input(tool, &arguments).map_err(|error| {
 			ErrorData::invalid_params(
 				format!("HIA input does not match its advertised contract: {error}"),
 				None,
@@ -609,6 +615,22 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_read", arguments, &context).await
+	}
+
+	#[tool(
+		title = "HIA SCALAR SLOT",
+		input_schema = hia_contract::macos_scalar_input_schema("hia_scalar_slot"),
+		output_schema = hia_contract::macos_scalar_output_schema("hia_scalar_slot"),
+		annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+		description = hia_contract::macos_scalar_description("hia_scalar_slot")
+	)]
+	async fn hia_scalar_slot(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_scalar_slot", arguments, &context)
+			.await
 	}
 
 	#[tool(
@@ -3163,6 +3185,63 @@ impl OctofsServer {
 	}
 
 	#[tool(
+		title = "Call Admitted Android Scalar",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = false,
+			open_world_hint = true
+		),
+		description = "Explicit finite Android scalar operation through this resident Rust controller. Available only after an operator-selected, qualified Linux-hosted ADB profile is admitted. The caller cannot select a device, executable, root, owner, capability profile or toolchain. Arguments follow the single pinned Core declaration and static installation. A fresh Runtime namespace reserves the request key durably before any business dispatch; a reserved key cannot be dispatched again, including after original journal loss. On cancellation, transport loss or unknown outcome, retain the original identity and use process_android_scalar_observe. Remaining observation_timeout_seconds (1..240) must come from the caller's original deadline; it does not renew a producer qualification budget. Default Core HIA tools and Linux/Mac Worker profiles are unchanged."
+	)]
+	async fn process_android_scalar_call(
+		&self,
+		Parameters(params): Parameters<runtime::android_scalar_runtime::CallParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		let scope = self
+			.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|_| {
+				ErrorData::internal_error("Android operator authority unavailable", None)
+			})?;
+		let result =
+			runtime::android_scalar_runtime::call(params, scope.owner(), context.ct.clone()).await;
+		result.and_then(|response| response.finish_mcp(hia_contract::wire)).map_err(|_| ErrorData::internal_error(
+			"Android original result unavailable or request refused. Preserve its key and identity; never automatically redispatch.",
+			Some(serde_json::json!({"code":"ANDROID_ORIGINAL_UNAVAILABLE","retry_action":"observe_original"}))))
+	}
+
+	#[tool(
+		title = "Observe Original Android Scalar",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = true
+		),
+		description = "Read a previously reserved Android scalar operation in the explicitly admitted resident controller. Supply the complete original identity including device epoch, request hash, job ID and nonce. The actual Runtime operator scope must match the durable namespace owner. Missing, deleted, rebound, invalid or foreign records fail before any ADB read; observation has no start/reconcile/relaunch capability. After Runtime restart the same namespace is observation-only. Device disconnection or reboot remains unknown rather than permission to execute again. This read's remaining 1..240-second deadline never resets the original operation budget."
+	)]
+	async fn process_android_scalar_observe(
+		&self,
+		Parameters(params): Parameters<runtime::android_scalar_runtime::ObserveParams>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		let scope = self
+			.owner_binding
+			.resolve(&context, self.search_owner.as_ref().as_deref())
+			.map_err(|_| {
+				ErrorData::internal_error("Android operator authority unavailable", None)
+			})?;
+		let result =
+			runtime::android_scalar_runtime::observe(params, scope.owner(), context.ct.clone())
+				.await;
+		result.and_then(|response| response.finish_mcp(hia_contract::wire)).map_err(|_| ErrorData::internal_error(
+			"Android original observation unavailable; preserve the original operation and complete identity.",
+			Some(serde_json::json!({"code":"ANDROID_ORIGINAL_OBSERVATION_REFUSED","retry_action":"observe_original"}))))
+	}
+
+	#[tool(
 		title = "Observe Original HIA Operation",
 		annotations(
 			read_only_hint = true,
@@ -4127,8 +4206,10 @@ impl ServerHandler for OctofsServer {
 		let enabled = runtime::config::maybe_runtime_config().is_some();
 		let known = router.get(request.name.as_ref());
 		let visible = known.is_some()
+			&& (!runtime::android_scalar_runtime::TOOL_NAMES.contains(&request.name.as_ref())
+				|| runtime::android_scalar_runtime::tool_enabled(request.name.as_ref()))
 			&& (!request.name.starts_with("hia_")
-				|| (hia_contract::TOOLS.contains(&request.name.as_ref())
+				|| (hia_contract::registered_tool(request.name.as_ref())
 					&& runtime::config::maybe_runtime_config().is_some_and(|config| {
 						hia_provider::tool_enabled(config, request.name.as_ref())
 					}))) && if enabled {
@@ -4312,12 +4393,22 @@ impl ServerHandler for OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<ListToolsResult, ErrorData> {
 		let runtime_enabled = runtime::config::maybe_runtime_config().is_some();
-		let tools = Self::tool_router()
+		let contract = runtime::config::maybe_runtime_config()
+			.map(hia_provider::selected_contract)
+			.transpose()
+			.map_err(|_| ErrorData::internal_error("HIA selected contract is unavailable", None))?
+			.unwrap_or_else(hia_contract::ContractView::current);
+		let mut tools = Self::tool_router()
 			.list_all()
 			.into_iter()
 			.filter(|tool| {
+				if runtime::android_scalar_runtime::TOOL_NAMES.contains(&tool.name.as_ref())
+					&& !runtime::android_scalar_runtime::tool_enabled(tool.name.as_ref())
+				{
+					return false;
+				}
 				if tool.name.starts_with("hia_")
-					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
+					&& (!hia_contract::registered_tool(tool.name.as_ref())
 						|| runtime::config::maybe_runtime_config().is_none_or(|config| {
 							!hia_provider::tool_enabled(config, tool.name.as_ref())
 						})) {
@@ -4342,7 +4433,7 @@ impl ServerHandler for OctofsServer {
 				}
 			})
 			.map(|mut tool| {
-				if hia_contract::TOOLS.contains(&tool.name.as_ref()) {
+				if hia_contract::registered_tool(tool.name.as_ref()) {
 					return tool;
 				}
 				// Frozen producer schemas are contracts, including nullable variants
@@ -4366,7 +4457,14 @@ impl ServerHandler for OctofsServer {
 				tool.input_schema = Arc::new(schema);
 				tool
 			})
-			.collect();
+			.collect::<Vec<_>>();
+		for tool in &mut tools {
+			if hia_contract::registered_tool(tool.name.as_ref()) {
+				contract.project_tool(tool).map_err(|_| {
+					ErrorData::internal_error("HIA selected tool definition is unavailable", None)
+				})?;
+			}
+		}
 		let result = ListToolsResult::with_all_items(tools);
 		if !supports_cache_hints(&context) {
 			return Ok(result);

@@ -236,15 +236,46 @@ class ActivePairControls(unittest.TestCase):
     def test_current_agent_documentation_uses_the_active_source(self):
         declared = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
         selected = selected_scalar_pair(ROOT, declared["hepta_source_sha"],
-                                        declared["catalog_sha256"])["hepta_source_sha"]
+                                        declared["catalog_sha256"])
+        self.assertEqual(selected, declared, "complete current manifest and scalar selection differ")
+
+        def current_selection(document, relative):
+            matches = list(re.finditer(r"^#{2,3} Current source selection\n(.*?)(?=^#{1,3} |\Z)",
+                                       document, re.MULTILINE | re.DOTALL))
+            if len(matches) != 1:
+                raise ValueError("one current selection section is required")
+            section = matches[0].group(1)
+            if re.search(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])", section):
+                raise ValueError("current selection must not duplicate a historical or changing SHA")
+            links = re.findall(r"\[[^\]\n]+\]\(([^)\n]+)\)", section)
+            target = "../config/hia-source-pair.json"
+            if links.count(target) != 1:
+                raise ValueError("one exact current source-pair manifest link is required")
+            actual = (ROOT / relative).parent / target
+            if actual.resolve(strict=True) != ROOT / "config/hia-source-pair.json":
+                raise ValueError("current manifest link resolves to a different source")
+            observed = selected_scalar_pair(ROOT, declared["hepta_source_sha"], declared["catalog_sha256"])
+            if observed != declared:
+                raise ValueError("complete current manifest and scalar selection differ")
+            return observed
+
         for path in ("docs/HIA_SOURCE_PAIR_INTEGRATION.md", "docs/HIA_AGENT_NATIVE_MCP.md",
                      "docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md", "docs/HIA_ARM64_GITHUB_QUALIFICATION.md"):
             with self.subTest(path=path):
-                match = re.search(r"^#{2,3} Current source selection\n(.*?)(?=^#{1,3} |\Z)",
-                                  (ROOT / path).read_text(), re.MULTILINE | re.DOTALL)
-                self.assertIsNotNone(match, "current selection must be separate from historical evidence")
-                pins = set(re.findall(r"(?<![0-9a-f])[0-9a-f]{40}(?![0-9a-f])", match.group(1)))
-                self.assertEqual(pins, {selected}, "Agent entry and actual product selection differ")
+                document = (ROOT / path).read_text()
+                self.assertEqual(current_selection(document, path), selected)
+                heading = re.search(r"^#{2,3} Current source selection\n", document, re.MULTILINE).group()
+                target = "../config/hia-source-pair.json"
+                mutations = (
+                    (document.replace(heading, "## Historical source selection\n", 1), "one current selection"),
+                    (document + "\n## Current source selection\n[manifest](" + target + ")\n", "one current selection"),
+                    (document.replace(target, "../config/other-source-pair.json"), "one exact current"),
+                    (document.replace(target + ")", target + ") [duplicate](" + target + ")"), "one exact current"),
+                    (document.replace(heading, heading + "\n" + declared["hepta_source_sha"] + "\n", 1),
+                     "must not duplicate"))
+                for changed, reason in mutations:
+                    with self.subTest(reason=reason), self.assertRaisesRegex(ValueError, reason):
+                        current_selection(changed, path)
 
     def test_common_gate_runs_on_main_and_shared_product_inputs(self):
         source = (ROOT / ".github/workflows/hia-common-native-integration.yml").read_text()

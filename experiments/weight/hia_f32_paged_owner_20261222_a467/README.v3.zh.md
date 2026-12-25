@@ -60,6 +60,6 @@ Buffer 源 SHA256 `566da7a3cd5362001e1e1d0bf5518a28bdade4b35489c97b6d9204a4a2caf
 
 v2 的 scalar 16-case native/VM baseline/candidate 全过，32 次 native 调用；随后 buffer 的 71,187 B 夹具被 65,536-character 内联工件门拒绝。v3 通过现有 artifact-root 路径捕获接口和完整 expected SHA 接入相同字节，没有放宽输入门或减少用例。
 
-完整远端证据归档：`/home/qian-qi/wsp-hia-integration-20261222-a467/f32-paged-owner-evidence-v1/evidence.private.zip`，1,690,134 B，SHA256 `56f2d86fb8cb637b6a5a7c2c569d55e4a91ce43d521e37091a003dcafe5fb318`。归档含三次冻结源、原 worker 请求/回执、完整 owner 结果和四组原始 measurement。完整 v3 RESULT 是 794,147 B，SHA256 `732c3362d6868eea4d0348be8764c6b50b84480e0e7d60fc2764ab179bae0e48`。
+完整远端证据归档：`/home/REDACTED_OPERATOR/wsp-hia-integration-20261222-a467/f32-paged-owner-evidence-v1/evidence.private.zip`，1,690,134 B，SHA256 `56f2d86fb8cb637b6a5a7c2c569d55e4a91ce43d521e37091a003dcafe5fb318`。归档含三次冻结源、原 worker 请求/回执、完整 owner 结果和四组原始 measurement。完整 v3 RESULT 是 794,147 B，SHA256 `732c3362d6868eea4d0348be8764c6b50b84480e0e7d60fc2764ab179bae0e48`。
 
 本目录的 RESULT_SUMMARY.json 是该完整结果的字段投影，保留实测负结果、原始全量结果身份及失败尝试。没有宣称全 HIA 自举、默认线上接入、所有 WSP blocker 关闭，或模型质量已经提高。

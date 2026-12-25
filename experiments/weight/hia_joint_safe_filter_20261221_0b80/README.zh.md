@@ -107,7 +107,7 @@ ROOT 独立核验 143 项冻结源码／输入 pin、40 组整页和真实 +32 �
 
 原字 ZIP 分片及各片 SHA 位于 [archives](https://github.com/TrillionniumFoundation/hepta-runtime/tree/b4c1fe33e72a7de54f74fb77f37e6cc0cb0ec651/experiments/weight/hia_joint_safe_filter_20261221_0b80/archives)。`reconstruct_archives.py` 只解码、核 SHA／CRC 并输出两个固定 ZIP，不导入模型、参考或原生模块。源码中的原执行路径及 key 是历史记录，不能直接作为新科学运行的权限。
 
-本地完整原件在 `/dev/shm/wsp0b80-recoverable-cache-v1/safe_filter_delivery/`；ROG 原件在 `/home/qian-qi/wsp0b80-hia-joint-safe-filter-v1/`。缓存不是唯一持久副本：Git 分片已完整读回并实际重建，远端原始输出也保留。
+本地完整原件在 `/dev/shm/wsp0b80-recoverable-cache-v1/safe_filter_delivery/`；ROG 原件在 `/home/REDACTED_OPERATOR/wsp0b80-hia-joint-safe-filter-v1/`。缓存不是唯一持久副本：Git 分片已完整读回并实际重建，远端原始输出也保留。
 
 ## 7. 对 WSP 子系统的贡献与剩余边界
 

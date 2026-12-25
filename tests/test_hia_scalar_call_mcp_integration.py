@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import ast
+import base64
 from contextlib import redirect_stderr
 from copy import deepcopy
 import importlib.util
@@ -14,6 +15,7 @@ import os
 from pathlib import Path
 import shutil
 import subprocess
+import sys
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -695,6 +697,391 @@ class SourceFlowControls(unittest.TestCase):
         self.assertIn('report["status"] = "HOLD"', text)
         self.assertIn('for name in CASES:', text)
 
+
+
+class ProductAncestryEvidenceControls(unittest.TestCase):
+    """Actual raw Git objects and normal local repositories; no product execution."""
+
+    @staticmethod
+    def raw_commit(parents=(), message="source fixture", tree="1" * 40):
+        raw = ("tree " + tree + "\n" + "".join("parent " + parent + "\n" for parent in parents)
+               + "author Source Control <control@invalid.example> 1700000000 +0000\n"
+               + "committer Source Control <control@invalid.example> 1700000000 +0000\n\n"
+               + message + "\n").encode()
+        return qualification.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest(), raw
+
+    @staticmethod
+    def row(oid, raw):
+        return {"oid": oid, "bytes": len(raw), "sha256": qualification.digest(raw),
+                "raw_commit_base64": base64.b64encode(raw).decode("ascii")}
+
+    def evidence(self):
+        base, base_raw = self.raw_commit(message="fixed product base")
+        anchor, anchor_raw = self.raw_commit([base], "real source parent")
+        head, head_raw = self.raw_commit([anchor], "tracked witness child")
+        value = {"schema": qualification.PRODUCT_ANCESTRY_SCHEMA, "anchor_commit": anchor,
+                 "required_ancestor": base,
+                 "commits": [self.row(anchor, anchor_raw), self.row(base, base_raw)]}
+        return value, head, head_raw, base
+
+    def decode(self, value=None, *, raw=None, head=None, head_raw=None, base=None, deadline=None):
+        original, actual_head, actual_raw, actual_base = self.evidence()
+        return qualification.decode_product_ancestry(
+            qualification.encoded(original if value is None else value) if raw is None else raw,
+            expected=actual_head if head is None else head,
+            head_raw=actual_raw if head_raw is None else head_raw,
+            base=actual_base if base is None else base,
+            deadline=qualification.time.monotonic() + 5 if deadline is None else deadline)
+
+    def test_complete_raw_path_accepts_only_head_or_real_direct_parent(self):
+        value, head, raw, base = self.evidence()
+        observed = self.decode(value)
+        self.assertEqual((observed["base"], observed["selected"], observed["nodes"]), (base, head, 2))
+        self.assertFalse(observed["complete_git_history_claimed"])
+        self.assertEqual(observed["method"], "bounded_raw_commit_parent_path")
+        anchor = value["anchor_commit"]
+        anchor_raw = base64.b64decode(value["commits"][0]["raw_commit_base64"])
+        self.decode(value, head=anchor, head_raw=anchor_raw)
+        merge, merge_raw = self.raw_commit(["2" * 40, anchor], "actual second parent")
+        self.decode(value, head=merge, head_raw=merge_raw)
+        unrelated, unrelated_raw = self.raw_commit(["2" * 40], "not linked")
+        with self.assertRaisesRegex(RuntimeError, "not current HEAD or its direct parent"):
+            self.decode(value, head=unrelated, head_raw=unrelated_raw)
+        with self.assertRaisesRegex(RuntimeError, "raw bytes differ from OID"):
+            self.decode(value, head="0" * 40)
+
+    def test_closed_json_duplicate_unknown_nonfinite_and_extra_document_refuse(self):
+        value, _, _, _ = self.evidence()
+        for changed in ({**value, "extra": True},
+                        {**value, "schema": "other"},
+                        {**value, "commits": [{**value["commits"][0], "extra": True},
+                                             value["commits"][1]]}):
+            with self.subTest(changed=changed), self.assertRaisesRegex(RuntimeError, "closed"):
+                self.decode(changed)
+        raw = qualification.encoded(value)
+        with self.assertRaisesRegex(RuntimeError, "duplicate"):
+            self.decode(raw=raw[:-1] + b',"schema":"duplicate"}')
+        with self.assertRaisesRegex(RuntimeError, "nonfinite"):
+            self.decode(raw=raw.replace(b'"bytes":', b'"bytes":NaN,"unused":', 1))
+        with self.assertRaisesRegex(json.JSONDecodeError, "Extra data"):
+            self.decode(raw=raw + b"\n{}\n")
+
+    def test_empty_duplicate_reordered_and_extra_nodes_refuse(self):
+        value, _, _, _ = self.evidence()
+        for rows, reason in (([], "node bound"),
+                             ([value["commits"][0], *value["commits"]], "duplicate product ancestry"),
+                             (list(reversed(value["commits"])), "endpoints"),
+                             ([*value["commits"], value["commits"][0]], "duplicate product ancestry")):
+            with self.subTest(reason=reason), self.assertRaisesRegex(RuntimeError, reason):
+                self.decode({**value, "commits": rows})
+        other, raw = self.raw_commit(message="extra unrelated row")
+        with self.assertRaisesRegex(RuntimeError, "parent edge"):
+            self.decode({**value, "commits": [value["commits"][0], self.row(other, raw), value["commits"][1]]})
+
+    def test_parent_edges_and_fixed_endpoints_are_required_after_rehash(self):
+        value, _, _, base = self.evidence()
+        bad, bad_raw = self.raw_commit(["2" * 40], "rehashed missing edge")
+        head, head_raw = self.raw_commit([bad], "actual child of mutated anchor")
+        changed = {**value, "anchor_commit": bad,
+                   "commits": [self.row(bad, bad_raw), value["commits"][1]]}
+        with self.assertRaisesRegex(RuntimeError, "parent edge"):
+            self.decode(changed, head=head, head_raw=head_raw)
+        with self.assertRaisesRegex(RuntimeError, "base differs"):
+            self.decode({**value, "required_ancestor": "2" * 40})
+        with self.assertRaisesRegex(RuntimeError, "endpoints"):
+            self.decode({**value, "anchor_commit": base})
+        with self.assertRaisesRegex(RuntimeError, "invalid product ancestry anchor"):
+            self.decode({**value, "anchor_commit": "A" * 40})
+
+    def test_content_oid_and_canonical_encoding_are_independently_bound(self):
+        value, _, _, _ = self.evidence()
+        mutations = (("oid", "0" * 40, "raw bytes differ from OID"),
+                     ("oid", "x" * 40, "invalid product commit OID"),
+                     ("bytes", True, "size or encoding"),
+                     ("bytes", value["commits"][0]["bytes"] + 1, "content differs"),
+                     ("sha256", "0" * 64, "content differs"),
+                     ("raw_commit_base64", "!!", "base64"),
+                     ("raw_commit_base64", value["commits"][0]["raw_commit_base64"] + "\n", "base64"))
+        for key, data, reason in mutations:
+            changed = deepcopy(value)
+            changed["commits"][0][key] = data
+            with self.subTest(key=key, data=data), self.assertRaisesRegex(RuntimeError, reason):
+                self.decode(changed)
+        changed = deepcopy(value)
+        raw = base64.b64decode(changed["commits"][0]["raw_commit_base64"]) + b"changed\n"
+        changed["commits"][0] = self.row(changed["commits"][0]["oid"], raw)
+        with self.assertRaisesRegex(RuntimeError, "raw bytes differ from OID"):
+            self.decode(changed)
+
+    def test_each_node_total_bytes_json_and_shared_deadline_have_finite_bounds(self):
+        value, _, _, _ = self.evidence()
+        with self.assertRaisesRegex(RuntimeError, "node bound"):
+            self.decode({**value, "commits": value["commits"] * 129})
+        with patch.object(qualification, "PRODUCT_ANCESTRY_MAX_COMMIT_BYTES", 16):
+            with self.assertRaisesRegex(RuntimeError, "size or encoding"):
+                self.decode(value)
+        with patch.object(qualification, "PRODUCT_ANCESTRY_MAX_RAW_BYTES", value["commits"][0]["bytes"]):
+            with self.assertRaisesRegex(RuntimeError, "total byte bound"):
+                self.decode(value)
+        with patch.object(qualification, "PRODUCT_ANCESTRY_MAX_JSON_BYTES", 16):
+            with self.assertRaisesRegex(RuntimeError, "bounded product ancestry JSON"):
+                self.decode(value)
+        with self.assertRaisesRegex(RuntimeError, "deadline expired"):
+            self.decode(value, deadline=qualification.time.monotonic() - 1)
+        calls = [0] * 3 + [1000] * 100
+        with patch.object(qualification.time, "monotonic", side_effect=calls):
+            with self.assertRaisesRegex(RuntimeError, "deadline expired"):
+                self.decode(value, deadline=100)
+
+    def test_parent_after_author_headers_cannot_supply_a_git_parent_edge(self):
+        value, _, _, base = self.evidence()
+        for insertion in ("after-author", "after-committer"):
+            raw = self.raw_commit(message="late parent")[1]
+            if insertion == "after-author":
+                raw = raw.replace(b"\ncommitter ", b"\nparent " + base.encode() + b"\ncommitter ", 1)
+            else:
+                raw = raw.replace(b"\n\n", b"\nparent " + base.encode() + b"\n\n", 1)
+            oid = qualification.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            child, child_raw = self.raw_commit([oid], "real direct edge to malformed header")
+            changed = {**value, "anchor_commit": oid,
+                       "commits": [self.row(oid, raw), value["commits"][1]]}
+            with self.subTest(insertion=insertion), self.assertRaisesRegex(RuntimeError, "parent after contiguous prefix"):
+                self.decode(changed, head=child, head_raw=child_raw)
+        value, _, _, _ = self.evidence()
+        current_raw = self.raw_commit(message="late HEAD parent")[1].replace(
+            b"\n\n", b"\nparent " + value["anchor_commit"].encode() + b"\n\n", 1)
+        current = qualification.sha1(
+            b"commit " + str(len(current_raw)).encode() + b"\0" + current_raw).hexdigest()
+        with self.assertRaisesRegex(RuntimeError, "parent after contiguous prefix"):
+            self.decode(value, head=current, head_raw=current_raw)
+        raw = self.raw_commit(message="duplicate tree")[1].replace(b"\n\n", b"\ntree " + b"2" * 40 + b"\n\n", 1)
+        oid = qualification.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+        with self.assertRaisesRegex(RuntimeError, "duplicate product commit tree"):
+            qualification.product_commit(raw, oid, qualification.time.monotonic() + 5)
+
+    def test_invalid_raw_header_and_duplicate_parent_refuse_even_matching_oid(self):
+        for raw, reason in ((b"not a commit\n", "header separator"),
+                            (b"tree " + b"1" * 40 + b"\n\nbody\n", "author and committer"),
+                            (self.raw_commit(["2" * 40, "2" * 40])[1], "duplicate product commit parent")):
+            oid = qualification.sha1(b"commit " + str(len(raw)).encode() + b"\0" + raw).hexdigest()
+            with self.subTest(reason=reason), self.assertRaisesRegex(RuntimeError, reason):
+                qualification.product_commit(raw, oid, qualification.time.monotonic() + 5)
+
+    def test_read_requires_original_regular_single_link_mode_and_nine_fields(self):
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-file-") as temporary:
+            root = Path(temporary).resolve()
+            path = root / "witness.json"
+            raw = qualification.encoded(self.evidence()[0])
+            path.write_bytes(raw)
+            original = qualification.read_product_ancestry(path, qualification.time.monotonic() + 5)
+            self.assertEqual(original[0], raw)
+            self.assertEqual(len(original[1]["physical"]), 9)
+            alias = root / "alias"
+            alias.symlink_to(path)
+            with self.assertRaisesRegex(RuntimeError, "canonical without symlinks"):
+                qualification.read_product_ancestry(alias, qualification.time.monotonic() + 5)
+            alias.unlink()
+            os.link(path, alias)
+            with self.assertRaisesRegex(RuntimeError, "one bounded owned regular file"):
+                qualification.read_product_ancestry(path, qualification.time.monotonic() + 5)
+            alias.unlink()
+            path.chmod(0o666)
+            with self.assertRaisesRegex(RuntimeError, "one bounded owned regular file"):
+                qualification.read_product_ancestry(path, qualification.time.monotonic() + 5)
+            path.chmod(0o644)
+            path.write_bytes(raw)
+            current = qualification.read_product_ancestry(path, qualification.time.monotonic() + 5)
+            self.assertEqual(current[0], original[0])
+            self.assertNotEqual(current[1]["physical"], original[1]["physical"])
+
+    @staticmethod
+    def git(root, *arguments):
+        result = subprocess.run(["git", "--no-replace-objects", "-C", str(root), *arguments],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=5)
+        return result.stdout
+
+    def actual_repository(self, directory):
+        root = Path(directory).resolve() / "source"
+        root.mkdir()
+        self.git(root, "init", "-q")
+        self.git(root, "config", "user.name", "HIA source control")
+        self.git(root, "config", "user.email", "source-control@invalid.example")
+        (root / "payload.txt").write_text("original current source\n")
+        self.git(root, "add", "payload.txt")
+        self.git(root, "commit", "-qm", "original product base")
+        base = self.git(root, "rev-parse", "HEAD").decode().strip()
+        base_raw = self.git(root, "cat-file", "commit", base)
+        value = {"schema": qualification.PRODUCT_ANCESTRY_SCHEMA, "anchor_commit": base,
+                 "required_ancestor": base, "commits": [self.row(base, base_raw)]}
+        path = root / qualification.PRODUCT_ANCESTRY_PATH
+        path.parent.mkdir()
+        path.write_bytes(qualification.encoded(value))
+        path.chmod(0o644)
+        self.git(root, "add", qualification.PRODUCT_ANCESTRY_PATH)
+        self.git(root, "commit", "-qm", "tracked parent witness")
+        head = self.git(root, "rev-parse", "HEAD").decode().strip()
+        return root, path, head, base
+
+    def select_actual(self, root, path, head, base):
+        with patch.object(qualification, "PRODUCT_BASE", base):
+            return qualification.recorded_product_ancestry(root, head, path, base=base)
+
+    def test_actual_shallow_checkout_uses_raw_path_without_fetch_or_history_changes(self):
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-local-") as directory:
+            root, _, head, base = self.actual_repository(directory)
+            shallow = Path(directory).resolve() / "shallow"
+            subprocess.run(["git", "clone", "-q", "--depth=1", root.as_uri(), str(shallow)],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+            before = (shallow / ".git/shallow").read_bytes()
+            with self.assertRaisesRegex(RuntimeError, "depth-one checkout is insufficient"):
+                qualification.require_product_ancestry(shallow, head, base=base)
+            result, raw, custody = self.select_actual(shallow, shallow / qualification.PRODUCT_ANCESTRY_PATH, head, base)
+            self.assertEqual(result["original_git_returncode"], 128)
+            self.assertTrue(result["is_shallow_repository"])
+            self.assertFalse(result["complete_git_history_claimed"])
+            self.assertEqual((shallow / ".git/shallow").read_bytes(), before)
+            self.assertEqual(custody["sha256"], qualification.digest(raw))
+            self.assertEqual(self.git(shallow, "status", "--porcelain"), b"")
+            missing = self.git(shallow, "cat-file", "--batch-check",
+                               "--batch-all-objects")
+            self.assertNotIn(base.encode() + b" commit ", missing)
+
+    def test_present_but_shallow_cut_base_is_distinct_from_an_unrelated_git_error(self):
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-cut-") as directory:
+            root, _, head, base = self.actual_repository(directory)
+            shallow = Path(directory).resolve() / "shallow"
+            subprocess.run(["git", "clone", "-q", "--depth=1", root.as_uri(), str(shallow)],
+                           check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+            self.git(shallow, "fetch", "--no-tags", "origin", base)
+            path = shallow / qualification.PRODUCT_ANCESTRY_PATH
+            result, _, _ = self.select_actual(shallow, path, head, base)
+            self.assertEqual(result["original_git_returncode"], 1)
+            self.assertTrue(result["is_shallow_repository"])
+            self.assertEqual(self.git(shallow, "cat-file", "-t", base), b"commit\n")
+            real_run = subprocess.run
+            def unrelated_error(command, **kwargs):
+                if "merge-base" in command:
+                    return subprocess.CompletedProcess(command, 128, b"", b"unrelated command failure")
+                return real_run(command, **kwargs)
+            with patch.object(subprocess, "run", unrelated_error):
+                with self.assertRaisesRegex(RuntimeError, "not an unavailable shallow ancestor"):
+                    self.select_actual(shallow, path, head, base)
+
+    def test_explicit_evidence_is_checked_even_when_original_git_succeeds(self):
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-known-") as directory:
+            root, path, head, base = self.actual_repository(directory)
+            result, _, _ = self.select_actual(root, path, head, base)
+            self.assertEqual(result["original_git_returncode"], 0)
+            value = qualification.decode_json(path.read_bytes())
+            value["commits"][0]["sha256"] = "0" * 64
+            path.write_bytes(qualification.encoded(value))
+            self.assertEqual(self.git(root, "merge-base", "--is-ancestor", base, head), b"")
+            with self.assertRaisesRegex(RuntimeError, "commit content differs"):
+                self.select_actual(root, path, head, base)
+
+    def test_exact_head_evidence_blob_and_mode_remain_required(self):
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-tracked-") as directory:
+            root, path, head, base = self.actual_repository(directory)
+            original = path.read_bytes()
+            path.write_bytes(original + b"\n")
+            with self.assertRaisesRegex(RuntimeError, "differs from exact HEAD source"):
+                self.select_actual(root, path, head, base)
+            path.write_bytes(original)
+            path.chmod(0o755)
+            with self.assertRaisesRegex(RuntimeError, "differs from exact HEAD source"):
+                self.select_actual(root, path, head, base)
+            path.chmod(0o644)
+            with self.assertRaisesRegex(RuntimeError, "declared tracked evidence path"):
+                self.select_actual(root, path.parent / "other.json", head, base)
+            with self.assertRaisesRegex(RuntimeError, "Runtime HEAD differs"):
+                self.select_actual(root, path, base, base)
+
+    def test_timeout_and_nonshallow_or_unrelated_git_errors_cannot_become_ancestry(self):
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-errors-") as directory:
+            root, path, head, base = self.actual_repository(directory)
+            self.select_actual(root, path, head, base)
+            real_run = subprocess.run
+            def selected_response(command, **kwargs):
+                if "merge-base" in command:
+                    return subprocess.CompletedProcess(command, returncode, b"", b"original command refusal")
+                return real_run(command, **kwargs)
+            for returncode, reason in ((1, "nonshallow rejection"), (128, "nonshallow rejection"),
+                                       (7, "original product ancestry command failed")):
+                with self.subTest(returncode=returncode), patch.object(subprocess, "run", selected_response):
+                    with self.assertRaisesRegex(RuntimeError, reason):
+                        self.select_actual(root, path, head, base)
+            def timed_out(command, **kwargs):
+                if "merge-base" in command:
+                    raise subprocess.TimeoutExpired(command, kwargs["timeout"])
+                return real_run(command, **kwargs)
+            with patch.object(subprocess, "run", timed_out):
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    self.select_actual(root, path, head, base)
+
+    def test_partial_promisor_and_filter_configuration_are_never_hidden(self):
+        qualification.refuse_product_promisor(b"core.repositoryformatversion\n0\0remote.origin.url\nfile:///source\0")
+        for raw in (b"extensions.partialclone\norigin\0", b"remote.origin.promisor\nfalse\0",
+                    b"remote.other.partialclonefilter\nblob:none\0"):
+            with self.subTest(raw=raw), self.assertRaisesRegex(RuntimeError, "partial or promisor"):
+                qualification.refuse_product_promisor(raw)
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-config-") as directory:
+            root, path, head, base = self.actual_repository(directory)
+            self.git(root, "config", "remote.origin.promisor", "false")
+            with self.assertRaisesRegex(RuntimeError, "partial or promisor"):
+                self.select_actual(root, path, head, base)
+
+    def test_explicit_cli_has_no_authority_to_change_the_fixed_base_or_budget(self):
+        parser = qualification.argument_parser()
+        args = ["--runtime", "/binary", "--runtime-source", "/source", "--hepta", "/core", "--output", "/output",
+                "--expected-runtime-source", "1" * 40, "--expected-runtime-binary-sha256", "2" * 64,
+                "--expected-hepta-source", qualification.HEPTA_SOURCE]
+        self.assertIsNone(parser.parse_args(args).ancestry_evidence)
+        self.assertEqual(parser.parse_args(args + ["--ancestry-evidence", "/source/config/hia-product-ancestry.json"])
+                         .ancestry_evidence, Path("/source/config/hia-product-ancestry.json"))
+        for extra in (["--ancestry-base", "2" * 40], ["--ancestry-timeout", "60"]):
+            with self.subTest(extra=extra), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+                parser.parse_args(args + extra)
+        with self.assertRaisesRegex(RuntimeError, "different product base"):
+            qualification.recorded_product_ancestry(Path("/source"), "1" * 40,
+                                                    Path("/source/config/hia-product-ancestry.json"), base="2" * 40)
+
+    def test_generator_writes_checks_and_reuses_only_real_parent_prefix(self):
+        with tempfile.TemporaryDirectory(prefix="hia-ancestry-author-") as directory:
+            root, path, head, base = self.actual_repository(directory)
+            driver = root / qualification.DRIVER
+            driver.parent.mkdir()
+            original = DRIVER.read_text()
+            old = 'PRODUCT_BASE = "' + qualification.PRODUCT_BASE + '"'
+            self.assertEqual(original.count(old), 1)
+            driver.write_text(original.replace(old, 'PRODUCT_BASE = "' + base + '"'))
+            pair = root / qualification.SOURCE_PAIR_PATH
+            shutil.copyfile(ROOT / qualification.SOURCE_PAIR_PATH, pair)
+            script = ROOT / "scripts/generate_hia_product_ancestry.py"
+            def author(mode):
+                return subprocess.run([sys.executable, "-I", "-B", str(script), "--runtime-source", str(root), mode],
+                    stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True, timeout=5)
+            author("--write")
+            first = path.read_bytes()
+            value = qualification.decode_json(first)
+            self.assertEqual(value["anchor_commit"], head)
+            self.assertEqual([row["oid"] for row in value["commits"]], [head, base])
+            before = path.stat()
+            author("--write")
+            self.assertEqual((path.stat().st_ino, path.stat().st_mtime_ns), (before.st_ino, before.st_mtime_ns))
+            author("--check")
+            self.git(root, "add", qualification.PRODUCT_ANCESTRY_PATH)
+            self.git(root, "commit", "-qm", "new tracked witness child")
+            child = self.git(root, "rev-parse", "HEAD").decode().strip()
+            author("--check")
+            author("--write")
+            self.assertEqual(qualification.decode_json(path.read_bytes())["anchor_commit"], child)
+            changed = qualification.decode_json(path.read_bytes())
+            changed["commits"][0]["sha256"] = "0" * 64
+            path.write_bytes(qualification.encoded(changed))
+            rejected = subprocess.run([sys.executable, "-I", "-B", str(script), "--runtime-source", str(root), "--check"],
+                                      stdout=subprocess.PIPE, stderr=subprocess.PIPE, timeout=5)
+            self.assertNotEqual(rejected.returncode, 0)
+            self.assertIn(b"commit content differs", rejected.stderr)
 
 if __name__ == "__main__":
     unittest.main()

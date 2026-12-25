@@ -1,7 +1,33 @@
-name: Worker connected execution v2 lifecycle experiment
+name: Worker connected execution v2 lifecycle qualification
 on:
   push:
-    branches: ['experiment/hia-connected-worker-v2-a79e']
+    branches: [main, 'experiment/hia-connected-worker-v2-a79e']
+    paths:
+      - '.github/workflows/hia-worker-connected-v2.yml'
+      - 'config/hia-source-pair.json'
+      - 'hia/authoring/worker_terminal_failure_v1/**'
+      - 'hia/authoring/public_process_wait_v1/diagnose_native.py'
+      - 'hia/native/worker_terminal_failure_policy_v1.hepta'
+      - 'src/mcp/hia_provider.rs'
+      - 'src/mcp/hia_worker*'
+      - 'src/mcp/hia_contract.rs'
+      - 'src/mcp/hia_tool_catalog.json'
+      - 'src/mcp/runtime/**'
+      - 'scripts/hia_release_formal_owner.py'
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/workflows/hia-worker-connected-v2.yml'
+      - 'config/hia-source-pair.json'
+      - 'hia/authoring/worker_terminal_failure_v1/**'
+      - 'hia/authoring/public_process_wait_v1/diagnose_native.py'
+      - 'hia/native/worker_terminal_failure_policy_v1.hepta'
+      - 'src/mcp/hia_provider.rs'
+      - 'src/mcp/hia_worker*'
+      - 'src/mcp/hia_contract.rs'
+      - 'src/mcp/hia_tool_catalog.json'
+      - 'src/mcp/runtime/**'
+      - 'scripts/hia_release_formal_owner.py'
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,7 +57,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: c38d04c806e0992004935bbf7930d866e59a5a29
+          ref: 85274f6b439d49bb266f4c334a414f9146f9eaf9
           path: Hepta
           persist-credentials: false
 

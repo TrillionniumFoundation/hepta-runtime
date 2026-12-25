@@ -62,7 +62,7 @@ this same directory, so those dependencies travel with the source bundle.
 All runtime input/output paths remain fixed under:
 
 ```text
-/home/qian-qi/.local/state/hepta-runtime-optimization-20261017-0940
+$HOME/.local/state/hepta-runtime-optimization-20261017-0940
 ```
 
 The deployment requires the original, privately maintained

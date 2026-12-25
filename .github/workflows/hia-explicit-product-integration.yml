@@ -26,6 +26,8 @@ on:
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
       - 'tests/hia_scalar_call_mcp_integration.py'
       - 'tests/test_hia_scalar_call_mcp_integration.py'
+      - 'scripts/generate_hia_product_ancestry.py'
+      - 'config/hia-product-ancestry.json'
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
@@ -58,6 +60,8 @@ on:
       - 'tests/test_hia_complete_pipeline_object_consumer.py'
       - 'tests/hia_scalar_call_mcp_integration.py'
       - 'tests/test_hia_scalar_call_mcp_integration.py'
+      - 'scripts/generate_hia_product_ancestry.py'
+      - 'config/hia-product-ancestry.json'
       - 'tests/hia_arm64_subject_export.py'
       - 'tests/test_hia_arm64_subject_export.py'
       - 'docs/ARM64_SIX_OWNER_SUBJECT_EXPORT.md'
@@ -81,7 +85,7 @@ permissions:
   contents: read
 
 env:
-  HEPTA_SOURCE_SHA: 'c38d04c806e0992004935bbf7930d866e59a5a29'
+  HEPTA_SOURCE_SHA: '85274f6b439d49bb266f4c334a414f9146f9eaf9'
   RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
@@ -119,7 +123,7 @@ jobs:
           persist-credentials: false
           ref: ${{ env.RUNTIME_SOURCE_SHA }}
           path: runtime-source
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Checkout the frozen Hepta candidate
         id: hepta_checkout
@@ -394,6 +398,7 @@ jobs:
           test "$recorded_path" = "target/debug/hepta-runtime"
           test "$(sha256sum target/debug/hepta-runtime)" = "$runtime_binary_sha256  $recorded_path"
           python -I -B tests/hia_scalar_call_mcp_integration.py \
+            --ancestry-evidence "$GITHUB_WORKSPACE/runtime-source/config/hia-product-ancestry.json" \
             --runtime "$GITHUB_WORKSPACE/runtime-source/target/debug/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE/runtime-source" \
             --hepta "$GITHUB_WORKSPACE/hepta-source" \

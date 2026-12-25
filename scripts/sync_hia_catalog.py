@@ -5,7 +5,8 @@
 --check alone verifies the generated deployment contract. A production source
 pair additionally supplies --hepta-root and --expected-hepta-sha: the complete
 source catalog must match byte for byte, at the exact clean source revision.
---write copies that catalog and regenerates only the default deployment contract.
+--write copies that catalog, regenerates its deployment contract, and rebinds
+only the catalog identity in the nine current source Worker examples.
 Frozen C703 and retained owner catalogs are never selected or rewritten here.
 """
 from __future__ import annotations
@@ -23,12 +24,34 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
-from hia_mcp_catalog import freeze_catalog  # noqa: E402
+from hia_mcp_catalog import MACOS_SCALAR_MODE, freeze_catalog  # noqa: E402
 from mcp_tool_contract import ToolContract  # noqa: E402
 
 SOURCE_CATALOG = Path("docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
 RUNTIME_CATALOG = Path("src/mcp/hia_tool_catalog.json")
 DEPLOY_CONTRACT = Path("deploy/contracts/hepta-hia-agent-native-v1.json")
+MACOS_SOURCE_CATALOG = Path("docs/HIA_AGENT_MACOS_ARM64_SCALAR_TOOL_CATALOG.json")
+MACOS_RUNTIME_CATALOG = Path("src/mcp/hia_tool_catalog_macos_arm64_scalar_v1.json")
+MACOS_DEPLOY_CONTRACT = Path("deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json")
+CURRENT_WORKER_EXAMPLES = (
+    Path("config/hia-worker-arm64-object.example.json"),
+    Path("config/hia-worker-complete-pipeline-source.example.json"),
+    Path("config/hia-worker-scalar-call-execution.example.json"),
+    Path("config/hia-worker-selfhost-leaf-execution.example.json"),
+    Path("config/hia-worker-selfhost-leaf.example.json"),
+    Path("config/hia-worker-selfhost-shared-execution.example.json"),
+    Path("config/hia-worker-selfhost-shared.example.json"),
+    Path("config/hia-worker-selfhost.example.json"),
+    Path("config/hia-worker.example.json"),
+)
+
+
+def _selection(execution_mode):
+    if execution_mode is None:
+        return SOURCE_CATALOG, RUNTIME_CATALOG, DEPLOY_CONTRACT
+    if execution_mode == MACOS_SCALAR_MODE:
+        return MACOS_SOURCE_CATALOG, MACOS_RUNTIME_CATALOG, MACOS_DEPLOY_CONTRACT
+    raise ValueError("Unknown reviewed HIA ordinary execution mode")
 
 
 def _unique_object(pairs):
@@ -44,7 +67,7 @@ def _invalid_constant(value):
     raise ValueError(f"non-JSON numeric constant: {value}")
 
 
-def deployment_bytes(catalog_bytes):
+def deployment_bytes(catalog_bytes, *, execution_mode=None):
     catalog = json.loads(catalog_bytes, object_pairs_hook=_unique_object,
                          parse_constant=_invalid_constant)
     if (not isinstance(catalog, dict)
@@ -53,7 +76,7 @@ def deployment_bytes(catalog_bytes):
             or any(not isinstance(tool, dict) or not isinstance(tool.get("name"), str)
                    for tool in catalog["tools"])):
         raise ValueError("invalid HIA source catalog envelope")
-    contract = freeze_catalog(catalog)
+    contract = freeze_catalog(catalog, execution_mode=execution_mode)
     ToolContract(contract).verify_integrity()
     return json.dumps(contract, ensure_ascii=False, indent=2, sort_keys=True,
                       allow_nan=False).encode() + b"\n"
@@ -155,11 +178,12 @@ import tempfile
 with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
     sys.pycache_prefix = cache
     sys.path.insert(0, sys.argv[1])
-    from sync_hia_catalog import SOURCE_CATALOG, _git, _git_bytes, _tracked_source_bytes
+    from sync_hia_catalog import _selection, _git, _git_bytes, _tracked_source_bytes
     from source_byte_boundary import read_indexed_file
 
     try:
         root, expected = Path(sys.argv[2]), sys.argv[3]
+        source_catalog, _, _ = _selection(sys.argv[4] if len(sys.argv) > 4 else None)
         if root.resolve(strict=True) != root:
             raise ValueError("Hepta source root must be a canonical checkout path")
         if Path(_git(root, "rev-parse", "--show-toplevel")) != root:
@@ -168,8 +192,8 @@ with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
         if actual != expected:
             raise ValueError(
                 f"Hepta source revision differs: expected {expected}, found {actual}")
-        catalog, _ = read_indexed_file(root, SOURCE_CATALOG.as_posix().encode("utf-8"))
-        if catalog != _git_bytes(root, "show", expected + ":" + SOURCE_CATALOG.as_posix()):
+        catalog, _ = read_indexed_file(root, source_catalog.as_posix().encode("utf-8"))
+        if catalog != _git_bytes(root, "show", expected + ":" + source_catalog.as_posix()):
             raise ValueError("Hepta catalog bytes differ from the pinned source blob")
         files = _tracked_source_bytes(root, expected)
         if _git(root, "rev-parse", "HEAD") != expected:
@@ -183,7 +207,8 @@ with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
 """
 
 
-def check_source_revision(hepta_root, expected_sha):
+def check_source_revision(hepta_root, expected_sha, *, execution_mode=None):
+    _selection(execution_mode)
     if not isinstance(expected_sha, str) or re.fullmatch(r"[0-9a-f]{40}", expected_sha) is None:
         raise ValueError("expected Hepta source SHA must be 40 lowercase hexadecimal characters")
     # CI's build and compiler selections remain in the caller. Only this
@@ -191,7 +216,8 @@ def check_source_revision(hepta_root, expected_sha):
     # a claim that those build selections or a Worker execution were qualified.
     result = subprocess.run(
         [sys.executable, "-I", "-B", "-S", "-c", _SOURCE_INSPECTION,
-         str(ROOT / "scripts"), str(Path(hepta_root).absolute()), expected_sha],
+         str(ROOT / "scripts"), str(Path(hepta_root).absolute()), expected_sha]
+        + ([execution_mode] if execution_mode is not None else []),
         env={"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
         capture_output=True, text=True, check=False, timeout=45,
     )
@@ -222,21 +248,55 @@ def _replace_if_different(path, payload):
     return True
 
 
-def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, write=False):
+
+def current_worker_example_targets(runtime_root, catalog_bytes):
+    """Rebind only the catalog identity in the nine shipped source examples.
+
+    These fixed repository paths are not installed operator configurations.
+    Missing or malformed inputs refuse before any generated target is written.
+    Every other JSON field and its existing deterministic encoding is retained.
+    """
+    from source_byte_boundary import read_indexed_file
+
+    targets = []
+    selected_digest = hashlib.sha256(catalog_bytes).hexdigest()
+    for relative in CURRENT_WORKER_EXAMPLES:
+        raw, _ = read_indexed_file(Path(runtime_root), relative.as_posix().encode("utf-8"))
+        value = json.loads(raw, object_pairs_hook=_unique_object,
+                           parse_constant=_invalid_constant)
+        worker = value.get("hia_worker") if type(value) is dict else None
+        if (type(worker) is not dict
+                or type(worker.get("catalog_sha256")) is not str
+                or re.fullmatch(r"[0-9a-f]{64}", worker["catalog_sha256"]) is None):
+            raise ValueError("Current Worker example lacks its catalog identity: " + str(relative))
+        encoded = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+        if encoded != raw:
+            raise ValueError("Current Worker example encoding is not deterministic: " + str(relative))
+        worker["catalog_sha256"] = selected_digest
+        payload = (json.dumps(value, ensure_ascii=False, indent=2, allow_nan=False) + "\n").encode()
+        targets.append((Path(runtime_root) / relative, payload))
+    return tuple(targets)
+
+
+def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, write=False,
+                execution_mode=None):
     runtime_root = Path(runtime_root)
+    source_catalog, runtime_catalog, deploy_contract = _selection(execution_mode)
     if hepta_root is None and (write or expected_hepta_sha is not None):
         raise ValueError("--hepta-root is required for --write or --expected-hepta-sha")
     source_sha = None
     if hepta_root is not None:
         hepta_root = Path(hepta_root)
         if expected_hepta_sha is not None:
-            source_sha = check_source_revision(hepta_root, expected_hepta_sha)
-        raw = (hepta_root / SOURCE_CATALOG).read_bytes()
+            source_sha = check_source_revision(hepta_root, expected_hepta_sha, execution_mode=execution_mode)
+        raw = (hepta_root / source_catalog).read_bytes()
     else:
-        raw = (runtime_root / RUNTIME_CATALOG).read_bytes()
-    generated = deployment_bytes(raw)
-    targets = ((runtime_root / RUNTIME_CATALOG, raw),
-               (runtime_root / DEPLOY_CONTRACT, generated))
+        raw = (runtime_root / runtime_catalog).read_bytes()
+    generated = deployment_bytes(raw, execution_mode=execution_mode)
+    targets = ((runtime_root / runtime_catalog, raw),
+               (runtime_root / deploy_contract, generated))
+    if execution_mode is None:
+        targets += current_worker_example_targets(runtime_root, raw)
     changed = []
     if write:
         for path, payload in targets:
@@ -256,7 +316,7 @@ def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, 
         "source_bytes_checked": expected_hepta_sha is not None,
         "catalog_sha256": hashlib.sha256(raw).hexdigest(),
         "deployment_contract_sha256": hashlib.sha256(generated).hexdigest(),
-        "tool_count": 12,
+        "tool_count": 12 if execution_mode is None else 4,
         "changed": changed,
     }
 
@@ -268,10 +328,12 @@ def main(argv=None):
     action.add_argument("--write", action="store_true")
     parser.add_argument("--hepta-root", type=Path)
     parser.add_argument("--expected-hepta-sha")
+    parser.add_argument("--execution-mode", choices=(MACOS_SCALAR_MODE,))
     args = parser.parse_args(argv)
     try:
         result = synchronize(hepta_root=args.hepta_root,
-                             expected_hepta_sha=args.expected_hepta_sha, write=args.write)
+                             expected_hepta_sha=args.expected_hepta_sha, write=args.write,
+                             execution_mode=args.execution_mode)
     except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         print(f"HIA catalog synchronization failed: {error}", file=sys.stderr)
         return 1

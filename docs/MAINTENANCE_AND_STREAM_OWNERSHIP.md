@@ -69,7 +69,7 @@ History files are account-owned, read-only at transfer time, size/hash/device/in
 
 ## Executed controller S5 / Wake-on-LAN maintenance cycle
 
-On 2026-10-07 the controller's Realtek RTL8111/8168 (`r8169`, `enp4s0`, MAC `00:e0:21:bc:b0:fe`) was configured and read back as `Supports Wake-on: pumbg`, `Wake-on: g`; the NetworkManager profile remained `magic` and the PCI wake sysfs node was `enabled`. A dedicated X230→controller SSH key was pinned to the controller's ED25519 host key and restricted to source `192.168.0.13` with agent/port/X11 forwarding and PTY disabled.
+On 2026-10-07 the controller's Realtek RTL8111/8168 (`r8169`, `enp4s0`, MAC `00:e0:21:bc:b0:fe`) was configured and read back as `Supports Wake-on: pumbg`, `Wake-on: g`; the NetworkManager profile remained `magic` and the PCI wake sysfs node was `enabled`. A dedicated X230→controller SSH key was pinned to the controller's ED25519 host key and restricted to source `192.0.2.1` with agent/port/X11 forwarding and PTY disabled.
 
 Before shutdown, an RTC wake alarm four minutes in the future was armed only as a recovery fallback. A normal-user observer was already running independently on X230. The controller then entered a real S5 shutdown through the dedicated maintenance SSH path. X230 required five consecutive SSH failures before acting, waited an additional eight seconds, then emitted 24 magic packets to the controller MAC. The controller boot ID changed from `a5cfd4f3-4a31-4fb1-b8cc-cf71ef25ea2d` to `41d33b85-01f6-4520-8c5f-208e9f068d89`; SSH returned before the RTC alarm time, so the RTC fallback was not the observed wake source. The wake-alarm file was empty after boot and PCI wake remained enabled.
 

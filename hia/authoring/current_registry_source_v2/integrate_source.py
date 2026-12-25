@@ -12,8 +12,13 @@ import ast
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
+import signal
 import stat
+import subprocess
+import tempfile
+import time
 import types
 
 HERE = "authoring/current_registry_source_v2/"
@@ -33,7 +38,7 @@ FROZEN_RETAINED = (
     "native/public_hia_service_current_sources.json",
 )
 BASELINE_PIN = {'bytes': 4514, 'sha256': '2fa4c4947d1a79658654f70ab512f09e00087f771c27df7d21dbf45f353fb82d'}
-INPUTS_PIN = {'bytes': 64969, 'sha256': '4b63d1361691391675b37844710f995910e3565c409ea14048dd9231f088ce6e'}
+INPUTS_PIN = {'bytes': 64969, 'sha256': 'e78f60242111f4eb3f43fdf6efa395300b8bd0a49015d3a02fc616d38bf72945'}
 BASE_API = "authoring/postfork_process_wait_v1/source_domain.py"
 BASE_API_PIN = {"bytes": 20546, "sha256": "863b3e2cb3ce8a78bd35b354f1fe0bdc352a5da12bf8500db1b864c3d306ab31"}
 BINDING = "native/runtime_mcp_sources.json"
@@ -62,6 +67,11 @@ FALSE_FLAGS = ("native_qualified", "complete_cold_qualified", "installed_qualifi
                "current_product_qualified", "production_activated",
                "historical_qualification_transferred", "whole_runtime_replaced",
                "old_stack_removal_qualified", "old_pins_changed")
+
+# Fixed historical publication: original private bytes are not embedded here.
+HISTORICAL_PUBLICATION = {'schema': 'hepta.runtime.historical-source-publication.v1', 'path': 'qualification/public_hia_worker_v1/summary.json', 'original_source': {'commit': '8dadd4d2a2beb46cbe730bfeca941320ffdcf712', 'tree': '1f0a999685fd85e853d28cb5774e5f025bd49c38', 'path': 'hia/qualification/public_hia_worker_v1/summary.json', 'identity': {'bytes': 39682, 'sha256': 'f6aff61621faa573436e93a18b44c6b570bd1219175c0fc070a44bc9a4b6afcc', 'git_blob': 'c05709ee33a842bd821c91668e5e64bb70105190', 'mode': 420}}, 'published_source': {'commit': '4e0225bf4d426743ee800189d326e4d68fed0a59', 'identity': {'bytes': 39722, 'sha256': '5f2e1aba907b72f4ee122eb5fc51c61a0ddcffa8ef17b15619a3dbee0e6e4b0c', 'git_blob': '8e71fcfcee22a13fad1be5e127fbe02a6fb4fadc', 'mode': 420}}, 'string_leaf_changes': [{'original_value_utf8': {'bytes': 136, 'sha256': '245373cfff34dc8ad1bd9898fe16191fa29222e39e5a3d94afec678f6dec7640'}, 'path': ['actual_native_worker_processes', 0, 'argv', 0], 'published_value': '/home/REDACTED_OPERATOR/HeptaRuntimeTasks/hia-provider-c523-20261204/worker-dispatch-f011c-install-v1/private/native-installation/hia-agent-worker', 'published_value_utf8': {'bytes': 146, 'sha256': '1107ef77e7ef5c335fe83f603150277ee67744b257c9250a5b58deed3be96893'}}, {'original_value_utf8': {'bytes': 107, 'sha256': 'ab58453903afbf88da438672fa4daf1208764ec33c145229203240022a0ec409'}, 'path': ['actual_native_worker_processes', 0, 'argv', 7], 'published_value': '/home/REDACTED_OPERATOR/HeptaRuntimeTasks/public-hia11-748da-20261204/public-eleven-cancellation/private/worker-state', 'published_value_utf8': {'bytes': 117, 'sha256': 'cca4dcac9882a00f81ed155d332af4469f1f7581bfc34f5b8fbbe47f79ae8add'}}, {'original_value_utf8': {'bytes': 106, 'sha256': 'd4c9b8221e20e5882c1f30565d4608c232fb56a0150debf18928811690b6c73d'}, 'path': ['actual_native_worker_processes', 0, 'argv', 15], 'published_value': '/home/REDACTED_OPERATOR/HeptaRuntimeTasks/hia-provider-c523-20261204/worker-dispatch-f011c-install-v1/private/inputs', 'published_value_utf8': {'bytes': 116, 'sha256': '326eadfc5b6b8bbadf8d4bc6138b0740747e79f1ad815e66c3f7d70f108559e4'}}, {'original_value_utf8': {'bytes': 131, 'sha256': '45e99c70a44acd4addb2e18e8d2aa7f60e765d9711794b5eae8de3b41b2a65ee'}, 'path': ['actual_native_worker_processes', 0, 'argv', 17], 'published_value': '/home/REDACTED_OPERATOR/HeptaRuntimeTasks/hia-provider-c523-20261204/worker-dispatch-f011c-install-v1/private/native-installation/worker.json', 'published_value_utf8': {'bytes': 141, 'sha256': '38a43ebfb7da4a526d0620552b8c111e2e09cfd9bd51d1b37822b7420956f04a'}}], 'native_qualified': False, 'installed_qualified': False, 'current_product_qualified': False, 'historical_qualification_transferred': False, 'production_activated': False, 'original_source_identity_replaced': False, 'published_payload_is_original_source': False}
+HISTORICAL_PUBLICATION_PIN = {'bytes': 3431, 'sha256': '677baeaf1c17ed9f78d49b953c04a215d74154e7af7202afc351ef286defc893'}
+
 
 
 def require(value, message):
@@ -109,6 +119,371 @@ class Capture:
         for name, expected in self.rows.items():
             actual = self.api.physical(self.api.source_path(self.root, name))
             require(actual == expected, "captured source changed after admission: " + name)
+
+
+def publication_declaration(api):
+    require(pin(api.encode(HISTORICAL_PUBLICATION)) == HISTORICAL_PUBLICATION_PIN,
+            "fixed historical publication declaration differs")
+    return copy.deepcopy(HISTORICAL_PUBLICATION)
+
+
+def publication_leaf(value, path):
+    for key in path:
+        if type(key) is str:
+            require(type(value) is dict and key in value,
+                    "historical publication object path differs")
+        else:
+            require(type(key) is int and type(value) is list and 0 <= key < len(value),
+                    "historical publication array path differs")
+        value = value[key]
+    require(type(value) is str, "historical publication leaf is not a string")
+    return value
+
+
+def published_summary(api, capture, old):
+    declaration = publication_declaration(api)
+    name = declaration["path"]
+    prior = declaration["original_source"]["identity"]
+    require(api.decode(old[MAP])["additions"][name] == prior
+            and api.decode(old[BINDING])["sources"][name] ==
+                {key: prior[key] for key in ("bytes", "sha256")},
+            "historical summary is not the fixed original addition")
+    raw = capture.take(name)
+    require(capture.record(name) == declaration["published_source"]["identity"],
+            "complete published historical summary differs")
+    value = api.decode(raw)
+    for row in declaration["string_leaf_changes"]:
+        leaf = publication_leaf(value, row["path"])
+        require(leaf == row["published_value"]
+                and pin(leaf.encode()) == row["published_value_utf8"],
+                "fixed published string leaf differs")
+    return declaration
+
+
+def historical_summary_relation(api, original_raw, published_raw):
+    declaration = publication_declaration(api)
+    require(api.record(original_raw) == declaration["original_source"]["identity"],
+            "complete private predecessor summary differs")
+    require(api.record(published_raw) == declaration["published_source"]["identity"],
+            "complete published historical summary differs")
+    original, published = api.decode(original_raw), api.decode(published_raw)
+    expected = {tuple(row["path"]): row for row in declaration["string_leaf_changes"]}
+    require(len(expected) == 4, "historical publication leaf domain differs")
+    changed = set()
+    def compare(left, right, path=()):
+        require(type(left) is type(right), "historical publication JSON type differs")
+        if type(left) is dict:
+            require(left.keys() == right.keys(), "historical publication JSON keys differ")
+            for key in left:
+                compare(left[key], right[key], (*path, key))
+        elif type(left) is list:
+            require(len(left) == len(right), "historical publication JSON length differs")
+            for index, (before, after) in enumerate(zip(left, right, strict=True)):
+                compare(before, after, (*path, index))
+        elif left != right:
+            require(type(left) is str and path in expected,
+                    "undeclared historical publication change")
+            row = expected[path]
+            require(pin(left.encode()) == row["original_value_utf8"]
+                    and right == row["published_value"]
+                    and pin(right.encode()) == row["published_value_utf8"],
+                    "historical publication string relation differs")
+            changed.add(path)
+    compare(original, published)
+    require(changed == set(expected), "historical publication change set differs")
+    return {"string_leaf_changes": 4, "all_other_json_values_unchanged": True,
+            "complete_original_and_published_identities_checked": True,
+            "historical_qualification_transferred": False}
+
+
+def private_history_read(path, maximum):
+    path = Path(path)
+    require(path.is_absolute() and path.resolve(strict=True) == path,
+            "absolute canonical private fixture path required")
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+              "st_size", "st_mtime_ns", "st_ctime_ns")
+    identity = lambda value: {key: getattr(value, key) for key in fields}
+    before = path.lstat()
+    require(stat.S_ISREG(before.st_mode) and before.st_nlink == 1
+            and before.st_uid == os.geteuid() and stat.S_IMODE(before.st_mode) == 0o600
+            and 0 < before.st_size <= maximum,
+            "owned single-link mode-0600 private fixture required")
+    expected = identity(before)
+    fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK | os.O_CLOEXEC)
+    try:
+        require(identity(os.fstat(fd)) == expected, "private fixture changed before read")
+        chunks, remaining = [], before.st_size + 1
+        while remaining:
+            part = os.read(fd, min(remaining, 65536))
+            if not part:
+                break
+            chunks.append(part)
+            remaining -= len(part)
+        raw = b"".join(chunks)
+        require(len(raw) == before.st_size and identity(os.fstat(fd)) == expected
+                and identity(path.lstat()) == expected
+                and path.resolve(strict=True) == path,
+                "private fixture changed during read")
+        return raw, expected
+    finally:
+        os.close(fd)
+
+
+class HistoricalFixture:
+    def __init__(self, manifest, source_root, api):
+        require(manifest is not None, "explicit --historical-fixture manifest is required; "
+                "prepare the fixed 8dadd predecessor fixture before original source controls")
+        self.path, self.root, self.api = Path(manifest), Path(source_root), api
+        require(self.path.is_absolute() and self.path.resolve(strict=True) == self.path
+                and self.path.name == "MANIFEST.json",
+                "canonical private history manifest required")
+        require(self.root.parent != self.path.parent
+                and self.root.parent not in self.path.parents,
+                "historical fixture must remain outside the Runtime source checkout")
+        directory = self.path.parent.lstat()
+        require(stat.S_ISDIR(directory.st_mode) and directory.st_uid == os.geteuid()
+                and stat.S_IMODE(directory.st_mode) == 0o700,
+                "owned mode-0700 private fixture directory required")
+        self.directory = (directory.st_dev, directory.st_ino, directory.st_mode,
+                          directory.st_uid, directory.st_gid)
+        declaration = publication_declaration(api)
+        self.expected = {
+            "schema": "hepta.runtime.private-historical-source-fixture.v1",
+            "original_source": declaration["original_source"],
+            "publication": HISTORICAL_PUBLICATION_PIN,
+            "file": "summary.json",
+            "task_private": True,
+            "native_qualified": False,
+            "installed_qualified": False,
+            "historical_qualification_transferred": False,
+        }
+        self.manifest = private_history_read(self.path, 16384)
+        require(api.decode(self.manifest[0]) == self.expected
+                and api.encode(self.expected) == self.manifest[0],
+                "private history manifest identity or scope differs")
+        self.payload_path = self.path.parent / self.expected["file"]
+        self.payload = private_history_read(self.payload_path, 39682)
+        self.published = api.physical(api.source_path(self.root, declaration["path"]))
+        historical_summary_relation(api, self.payload[0], self.published[0])
+        self.recheck()
+
+    def read(self):
+        self.recheck()
+        return self.payload
+
+    def recheck(self):
+        require(private_history_read(self.path, 16384) == self.manifest
+                and private_history_read(self.payload_path, 39682) == self.payload,
+                "captured private historical fixture changed")
+        directory = self.path.parent.lstat()
+        require((directory.st_dev, directory.st_ino, directory.st_mode,
+                 directory.st_uid, directory.st_gid) == self.directory
+                and self.path.parent.resolve(strict=True) == self.path.parent,
+                "private fixture directory changed")
+        require(self.api.physical(self.api.source_path(
+                    self.root, HISTORICAL_PUBLICATION["path"])) == self.published,
+                "published summary changed after private fixture admission")
+
+
+def history_git(root, arguments, end_at, observations, input_bytes=None):
+    require(os.name == "posix", "private historical preparation requires POSIX child custody")
+    available = min(30.0, end_at - time.monotonic())
+    require(available > 0, "private historical preparation deadline expired")
+    argv = ["/usr/bin/git", "--no-replace-objects", "-C", str(root), *arguments]
+    environment = {
+        "PATH": "/usr/bin:/bin", "LC_ALL": "C",
+        "GIT_CONFIG_NOSYSTEM": "1", "GIT_CONFIG_GLOBAL": os.devnull,
+        "GIT_NO_REPLACE_OBJECTS": "1", "GIT_NO_LAZY_FETCH": "1",
+        "GIT_TERMINAL_PROMPT": "0", "GIT_OPTIONAL_LOCKS": "0",
+    }
+    started, process, expired = time.monotonic(), None, False
+    with tempfile.TemporaryFile() as output, tempfile.TemporaryFile() as errors:
+        process = subprocess.Popen(argv, stdin=subprocess.PIPE if input_bytes is not None
+                                   else subprocess.DEVNULL,
+                                   stdout=output, stderr=errors, env=environment,
+                                   start_new_session=True)
+        try:
+            process.communicate(input_bytes, timeout=available)
+        except subprocess.TimeoutExpired:
+            expired = True
+            try:
+                os.killpg(process.pid, signal.SIGKILL)
+            except ProcessLookupError:
+                pass
+            process.wait(timeout=3)
+        finally:
+            if process.poll() is None:
+                try:
+                    os.killpg(process.pid, signal.SIGKILL)
+                except ProcessLookupError:
+                    pass
+                process.wait(timeout=3)
+        group_remaining = False
+        try:
+            os.killpg(process.pid, 0)
+        except ProcessLookupError:
+            pass
+        else:
+            group_remaining = True
+            os.killpg(process.pid, signal.SIGKILL)
+        reaped = False
+        try:
+            os.waitpid(process.pid, os.WNOHANG)
+        except ChildProcessError:
+            reaped = True
+        output.seek(0)
+        errors.seek(0)
+        stdout, stderr = output.read(524289), errors.read(524289)
+    observations.append({"argv": argv, "exit_code": process.returncode,
+                         "timed_out": expired, "elapsed_seconds": time.monotonic() - started,
+                         "budget_seconds": 30, "cleanup_seconds": 3,
+                         "original_child_reaped": reaped, "group_remaining": group_remaining,
+                         "stdout": pin(stdout), "stderr": pin(stderr)})
+    require(not expired and reaped and not group_remaining and process.returncode == 0
+            and len(stdout) <= 524288 and len(stderr) <= 524288,
+            "bounded normal Git history command failed: " + arguments[0])
+    require(time.monotonic() <= end_at, "private historical preparation deadline expired")
+    return stdout
+
+
+def history_git_source(root, end_at, observations):
+    root = Path(root)
+    require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
+            "canonical explicit historical Git root required")
+    raw = history_git(root, ["config", "--local", "--no-includes", "--null", "--list"],
+                      end_at, observations)
+    blocked = {"core.fsmonitor", "core.hookspath", "core.worktree", "core.sshcommand",
+               "core.gitproxy", "core.pager", "core.editor", "core.attributesfile",
+               "core.alternaterefscommand", "diff.external", "credential.helper",
+               "gpg.program", "sequence.editor", "extensions.partialclone", "include.path"}
+    for item in raw.split(b"\0"):
+        if not item:
+            continue
+        key, separator, _value = item.partition(b"\n")
+        require(separator, "malformed historical Git configuration")
+        key = key.decode("ascii").lower()
+        require(key not in blocked and not key.startswith(
+                    ("alias.", "pager.", "filter.", "includeif."))
+                and not (key.startswith("remote.")
+                         and key.endswith((".promisor", ".partialclonefilter")))
+                and not (key.startswith(("diff.", "merge.", "credential."))
+                         and key.endswith((".command", ".textconv", ".driver", ".helper"))),
+                "unreviewed historical Git configuration")
+    require(not history_git(root, ["for-each-ref", "--format=%(refname)", "refs/replace"],
+                            end_at, observations).strip(),
+            "historical Git replacement objects are not permitted")
+    alternate = history_git(root, ["rev-parse", "--git-path", "objects/info/alternates"],
+                            end_at, observations).decode().strip()
+    alternate_path = Path(alternate) if Path(alternate).is_absolute() else root / alternate
+    require(not alternate_path.exists() and not alternate_path.is_symlink(),
+            "historical Git alternates are not a declared fixture input")
+    return root
+
+
+def prepare_historical_fixture(root, output, git_root, fetch_missing=False):
+    started, end_at = time.monotonic(), time.monotonic() + 90.0
+    root, output = Path(root).resolve(strict=True), Path(output)
+    require(output.is_absolute() and output.parent.resolve(strict=True) == output.parent
+            and root.parent != output and root.parent not in output.parents,
+            "new private fixture directory must be outside the Runtime source checkout")
+    require(git_root is not None, "--historical-git-root is required for explicit preparation")
+    api = api_at(root)
+    capture = Capture(root, api)
+    capture.take(BASE_API)
+    old = retained(root, api, capture)
+    declaration = published_summary(api, capture, old)
+    observations = []
+    output.mkdir(mode=0o700)
+    report = {"schema": "hepta.runtime.private-historical-source-preparation.v1",
+              "passed": False, "fixed_original_source": declaration["original_source"],
+              "publication": HISTORICAL_PUBLICATION_PIN,
+              "whole_budget_seconds": 90, "commands": observations,
+              "network_fetch_requested": fetch_missing, "network_fetch_performed": False,
+              "whole_runtime_qualified": False, "historical_qualification_transferred": False}
+    def private_write(path, raw):
+        fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW
+                     | os.O_CLOEXEC, 0o600)
+        with os.fdopen(fd, "wb") as stream:
+            stream.write(raw)
+            stream.flush()
+            os.fsync(stream.fileno())
+    primary = None
+    try:
+        selected = history_git_source(git_root, end_at, observations)
+        commit = declaration["original_source"]["commit"]
+        probe = history_git(selected, ["cat-file", "--batch-check=%(objectname) %(objecttype)"],
+                            end_at, observations, (commit + "\n").encode())
+        if probe == (commit + " missing\n").encode():
+            require(fetch_missing,
+                    "fixed 8dadd Git object is missing; explicitly prepare from an admitted "
+                    "normal donor or request the bounded fixed-origin fetch")
+            selected = output / "source.git"
+            history_git(output, ["init", "--bare", "--quiet", str(selected)],
+                        end_at, observations)
+            # This fresh normal repository is task private. No existing refs,
+            # worktree, credentials, shallow file or qualification input is edited.
+            report["network_fetch_performed"] = True
+            history_git(output, ["-c", "core.hooksPath=/dev/null", "-c", "gc.auto=0",
+                        "-c", "maintenance.auto=false", "-c", "credential.helper=",
+                        "-C", str(selected), "fetch", "--no-tags", "--depth=1",
+                        "--no-write-fetch-head", "--no-auto-gc",
+                        "https://github.com/TrillionniumFoundation/hepta-runtime.git", commit],
+                        end_at, observations)
+            selected = history_git_source(selected, end_at, observations)
+            probe = history_git(selected, ["cat-file", "--batch-check=%(objectname) %(objecttype)"],
+                                end_at, observations, (commit + "\n").encode())
+        require(probe == (commit + " commit\n").encode(),
+                "fixed historical Git commit is not available")
+        raw_commit = history_git(selected, ["cat-file", "commit", commit], end_at, observations)
+        require(hashlib.sha1(b"commit " + str(len(raw_commit)).encode() + b"\0"
+                            + raw_commit).hexdigest() == commit
+                and raw_commit.startswith(("tree " + declaration["original_source"]["tree"]
+                                           + "\n").encode()),
+                "complete historical Git commit/tree identity differs")
+        original = declaration["original_source"]
+        expected_tree = ("100644 blob " + original["identity"]["git_blob"] + "\t"
+                         + original["path"] + "\0").encode()
+        require(history_git(selected, ["ls-tree", "-z", commit, "--", original["path"]],
+                            end_at, observations) == expected_tree,
+                "fixed historical tree entry differs")
+        raw = history_git(selected, ["cat-file", "blob", original["identity"]["git_blob"]],
+                          end_at, observations)
+        report["publication_relation"] = historical_summary_relation(
+            api, raw, capture.take(declaration["path"]))
+        manifest = {
+            "schema": "hepta.runtime.private-historical-source-fixture.v1",
+            "original_source": original, "publication": HISTORICAL_PUBLICATION_PIN,
+            "file": "summary.json", "task_private": True,
+            "native_qualified": False, "installed_qualified": False,
+            "historical_qualification_transferred": False,
+        }
+        private_write(output / "summary.json", raw)
+        private_write(output / "MANIFEST.json", api.encode(manifest))
+        fixture = HistoricalFixture(output / "MANIFEST.json", root, api)
+        fixture.recheck()
+        capture.recheck()
+        require(time.monotonic() <= end_at, "private historical preparation deadline expired")
+        report["manifest"] = {"path": str(output / "MANIFEST.json"), **pin(api.encode(manifest))}
+        report["private_payload"] = original["identity"]
+        report["source_git_root"] = str(selected)
+        report["original_source_checkout_write_requested"] = False
+        report["passed"] = True
+    except BaseException as error:
+        primary = error
+        report["error"] = type(error).__name__ + ": " + str(error)
+    finally:
+        try:
+            capture.recheck()
+        except BaseException as error:
+            report["passed"] = False
+            report["closure_error"] = type(error).__name__ + ": " + str(error)
+            if primary is None:
+                primary = error
+        report["elapsed_seconds"] = time.monotonic() - started
+        private_write(output / "PREPARATION.json", api.encode(report))
+    if primary is not None:
+        raise primary
+    return report
 
 
 def retained(root, api, capture):
@@ -253,6 +628,7 @@ def expected_relation(root, api, capture, old, reviewed):
                 "hepta_source": reviewed["hepta_source"],
                 "frozen_source_successor": frozen_source_relation(api, capture, reviewed),
                 "new_source_paths": list(names), "programs": programs(api, capture, old),
+                "historical_publication": published_summary(api, capture, old),
                 "source_inputs": {name: capture.record(name) for name in names if name != RELATION},
                 "whole_predecessor_binding_inverse_exact": True,
                 "whole_predecessor_map_inverse_exact": True,
@@ -278,6 +654,10 @@ def mapping_from(api, capture, old, relation, relation_raw):
         require(name in value["additions"] and value["additions"][name] == capture.record(HERE + "retained/" + name),
                 "retained addition is not originally bound: " + name)
         value["additions"][name] = capture.record(name)
+    publication = published_summary(api, capture, old)
+    require(relation["historical_publication"] == publication,
+            "historical publication source relation differs")
+    value["additions"][publication["path"]] = capture.record(publication["path"])
     for name in relation["new_source_paths"]:
         require(name not in value["additions"], "new attachment replaced an old source")
         value["additions"][name] = api.record(relation_raw) if name == RELATION else capture.record(name)
@@ -298,6 +678,13 @@ def inverse_mapping(api, old, current, relation):
     for name in CHANGED:
         if name not in (BUILDER, ENTRY):
             value["additions"][name] = prior["additions"][name]
+    publication = publication_declaration(api)
+    name = publication["path"]
+    require(relation["historical_publication"] == publication
+            and value["additions"][name] == publication["published_source"]["identity"]
+            and prior["additions"][name] == publication["original_source"]["identity"],
+            "historical publication map inverse differs")
+    value["additions"][name] = prior["additions"][name]
     if BUILDER in CHANGED:
         changes = relation["programs"][BUILDER]["changes"]
         require(value["builder_changes"][-len(changes):] == changes, "complete builder successor differs")
@@ -323,6 +710,15 @@ def inverse_binding(api, old, current, relation):
         del value["sources"][name]
     for name in (*CHANGED, OWNER, MAP):
         value["sources"][name] = pin(old[name])
+    publication = publication_declaration(api)
+    name = publication["path"]
+    require(relation["historical_publication"] == publication
+            and value["sources"][name] == {key: publication["published_source"]["identity"][key]
+                                           for key in ("bytes", "sha256")}
+            and prior["sources"][name] == {key: publication["original_source"]["identity"][key]
+                                           for key in ("bytes", "sha256")},
+            "historical publication binding inverse differs")
+    value["sources"][name] = prior["sources"][name]
     value["public_hia_service_extension"] = prior["public_hia_service_extension"]
     require(api.encode(value) == old[BINDING], "whole 3321-source binding inverse differs")
     return api.encode(value)
@@ -410,8 +806,19 @@ def main():
     choice = parser.add_mutually_exclusive_group(required=True)
     choice.add_argument("--write", action="store_true")
     choice.add_argument("--check", action="store_true")
+    choice.add_argument("--prepare-historical-fixture", type=Path, metavar="PRIVATE_DIRECTORY")
+    parser.add_argument("--historical-git-root", type=Path)
+    parser.add_argument("--fetch-missing-history", action="store_true",
+                        help="explicitly fetch only the fixed predecessor into a new private Git repository")
     args = parser.parse_args()
-    print(json.dumps(generate(args.source, args.write), sort_keys=True, indent=2))
+    if args.prepare_historical_fixture is not None:
+        value = prepare_historical_fixture(args.source, args.prepare_historical_fixture,
+                                           args.historical_git_root, args.fetch_missing_history)
+    else:
+        if args.historical_git_root is not None or args.fetch_missing_history:
+            parser.error("historical preparation options require --prepare-historical-fixture")
+        value = generate(args.source, args.write)
+    print(json.dumps(value, sort_keys=True, indent=2))
 
 
 if __name__ == "__main__":

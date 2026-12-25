@@ -27,9 +27,9 @@ are native extensions. See the [P0–P5 integration record](P0P5_CONTINUATION_20
 and [compatibility ledger](compatibility/REA_6_8_0_LEDGER.json).
 
 The original B2 evidence root is
-`/home/qian-qi/work/hepta-rea-p0p5-679ccf-20261105-evidence/candidate-b-r2`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-p0p5-679ccf-20261105-evidence/candidate-b-r2`.
 The fresh public differential root is
-`/home/qian-qi/work/hepta-rea-p0p5-679ccf-20261105-p1-checkpoint-evidence`.
+`/home/REDACTED_OPERATOR/work/hepta-rea-p0p5-679ccf-20261105-p1-checkpoint-evidence`.
 Paths below identify retained original receipts, rather than a newly generated
 substitute for those receipts.
 

@@ -22,7 +22,7 @@ from unittest import mock
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'deploy'))
 from dc_compat.filesystem import FileManager, TOOL_NAMES
 
-DOCUMENT_PYTHON = os.environ.get('HEPTA_DOCUMENT_PYTHON', '/home/qian-qi/.local/lib/hepta-runtime/document-env-formats-20261006/bin/python')
+DOCUMENT_PYTHON = os.environ.get('HEPTA_DOCUMENT_PYTHON', str(pathlib.Path.home() / '.local/lib/hepta-runtime/document-env-formats-20261006/bin/python'))
 
 
 def text(result):

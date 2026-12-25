@@ -46,10 +46,10 @@ After its terminal failure and exact error were read back, preparation moved to 
 
 All full outputs remain at:
 
-`/home/qian-qi/work/hepta-rea-final-independent-20261104-r2/gates-r2`
+`/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2/gates-r2`
 
 The independent prepared copy and build provenance remain at:
 
-`/home/qian-qi/work/hepta-rea-final-independent-20261104-r2/prepared-evidence-apk-r2`
+`/home/REDACTED_OPERATOR/work/hepta-rea-final-independent-20261104-r2/prepared-evidence-apk-r2`
 
 This archive qualifies the finite Evidence corpus, bounded APK signature-record behavior and the six stated public MCP lifecycle gates. It does not qualify complete upstream Evidence schema/view/retention parity, full Android installability or trust semantics, every APK signing scheme, the complete Rust matrix, or full REA parity. The recorded full-parity and full-Android flags remain false.

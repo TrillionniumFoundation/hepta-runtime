@@ -6,6 +6,11 @@
 
 #[cfg(any(target_os = "android", all(test, unix)))]
 mod android_file_backend;
+#[cfg(target_os = "linux")]
+pub mod android_scalar;
+#[cfg(all(test, target_os = "linux"))]
+mod android_scalar_effect_test_support;
+pub mod android_scalar_runtime;
 pub mod binary;
 pub mod caller_scope;
 pub mod checkpoint;
@@ -90,6 +95,7 @@ pub async fn shutdown_request_scoped() {
 	);
 	#[cfg(not(target_os = "macos"))]
 	tokio::join!(request_async::shutdown(), operation_async::shutdown());
+	android_scalar_runtime::shutdown().await;
 	crate::mcp::fs::shell::kill_all_shell_children();
 	pty::close_all_ptys().await;
 }

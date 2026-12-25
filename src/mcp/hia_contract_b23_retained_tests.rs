@@ -32,7 +32,7 @@ fn hia_b23_observation_view_is_exact_closed_and_not_an_admission_selector() {
 		assert_eq!(original.catalog().tools.len(), 12);
 		assert_eq!(
 			catalog_sha256(),
-			"a05277154cb444dafa2b986f53df6110a0949fbce15d2e0cf38e4c191ca76394"
+			current_catalog_tests::reviewed_default_catalog_sha256()
 		);
 		let mut caller = json!({"section":"manifest"});
 		for view in [original, ContractView::current()] {

@@ -15,6 +15,18 @@ from sync_hia_catalog import (DEPLOY_CONTRACT, ROOT, RUNTIME_CATALOG, SOURCE_CAT
                               deployment_bytes, synchronize)
 
 
+CURRENT_WORKER_EXAMPLES = (
+    Path("config/hia-worker-arm64-object.example.json"),
+    Path("config/hia-worker-complete-pipeline-source.example.json"),
+    Path("config/hia-worker-scalar-call-execution.example.json"),
+    Path("config/hia-worker-selfhost-leaf-execution.example.json"),
+    Path("config/hia-worker-selfhost-leaf.example.json"),
+    Path("config/hia-worker-selfhost-shared-execution.example.json"),
+    Path("config/hia-worker-selfhost-shared.example.json"),
+    Path("config/hia-worker-selfhost.example.json"),
+    Path("config/hia-worker.example.json"),
+)
+
 class CatalogSynchronizationTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-catalog-sync-")
@@ -42,10 +54,18 @@ class CatalogSynchronizationTests(unittest.TestCase):
         for path, raw in self.protected.items():
             path.write_bytes(raw)
         self.worker.write_text("VALUE = 7\n", encoding="utf-8")
+        self.examples = []
+        for relative in CURRENT_WORKER_EXAMPLES:
+            value = json.loads((ROOT / relative).read_bytes())
+            value["hia_worker"]["catalog_sha256"] = hashlib.sha256(self.raw).hexdigest()
+            path = self.runtime / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            self.examples.append(path)
 
     def snapshot(self):
         return {path: (path.read_bytes(), path.stat().st_mtime_ns)
-                for path in (self.catalog, self.contract, *self.protected) if path.exists()}
+                for path in (self.catalog, self.contract, *self.protected, *self.examples) if path.exists()}
 
     def write_source(self, catalog):
         self.source.write_text(json.dumps(catalog, ensure_ascii=False, indent=2) + "\n",
@@ -333,6 +353,96 @@ class CatalogSynchronizationTests(unittest.TestCase):
         for pin in ("main", "HEAD", "A" * 40, "0" * 39, "0" * 41):
             with self.subTest(pin=pin), self.assertRaisesRegex(ValueError, "40 lowercase"):
                 synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=pin)
+
+
+    def test_current_worker_example_author_has_one_closed_nine_path_domain(self):
+        import sync_hia_catalog
+        self.assertEqual(sync_hia_catalog.CURRENT_WORKER_EXAMPLES, CURRENT_WORKER_EXAMPLES)
+        self.assertEqual(len(set(CURRENT_WORKER_EXAMPLES)), 9)
+        self.assertTrue(all(path.parent == Path("config") for path in CURRENT_WORKER_EXAMPLES))
+
+    def test_current_example_write_changes_only_catalog_identity_and_is_idempotent(self):
+        prior = {}
+        for path in self.examples:
+            value = json.loads(path.read_bytes())
+            value["hia_worker"]["catalog_sha256"] = "0" * 64
+            path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+            prior[path] = value
+        with self.assertRaisesRegex(ValueError, "HIA catalog drift.*config/hia-worker"):
+            synchronize(self.runtime, hepta_root=self.hepta)
+        result = synchronize(self.runtime, hepta_root=self.hepta, write=True)
+        self.assertEqual(result["changed"], [str(path) for path in CURRENT_WORKER_EXAMPLES])
+        for path, original in prior.items():
+            actual = json.loads(path.read_bytes())
+            self.assertEqual(actual["hia_worker"].pop("catalog_sha256"), hashlib.sha256(self.raw).hexdigest())
+            original["hia_worker"].pop("catalog_sha256")
+            self.assertEqual(actual, original)
+        before = self.snapshot()
+        self.assertEqual(synchronize(self.runtime, hepta_root=self.hepta, write=True)["changed"], [])
+        synchronize(self.runtime, hepta_root=self.hepta)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_example_catalog_check_is_read_only_and_drift_names_the_exact_member(self):
+        path = self.examples[-1]
+        value = json.loads(path.read_bytes())
+        value["hia_worker"]["catalog_sha256"] = "f" * 64
+        path.write_text(json.dumps(value, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "HIA catalog drift.*config/hia-worker.example.json"):
+            synchronize(self.runtime)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_unlisted_operator_configuration_is_outside_the_writer(self):
+        path = self.runtime / "config/operator-installed.json"
+        path.write_bytes(b"unlisted operator configuration is not JSON\n")
+        before = (path.read_bytes(), path.stat())
+        self.assertEqual(synchronize(self.runtime, hepta_root=self.hepta, write=True)["changed"], [])
+        synchronize(self.runtime)
+        self.assertEqual((path.read_bytes(), path.stat()), before)
+
+    def test_malformed_examples_refuse_before_any_catalog_or_contract_write(self):
+        path = self.examples[0]
+        original = path.read_bytes()
+        mutations = [
+            b'{"hia_worker":{},"hia_worker":{}}\n',
+            b'{"hia_worker":{"catalog_sha256":NaN}}\n',
+            (json.dumps({"hia_worker": {"catalog_sha256": True}}, indent=2) + "\n").encode(),
+            (json.dumps({"hia_worker": {"catalog_sha256": "unbound"}}, indent=2) + "\n").encode(),
+            b'{"hia_worker":{}}\n',
+            original + b"\n",
+        ]
+        for raw in mutations:
+            path.write_bytes(raw)
+            before = self.snapshot()
+            with self.subTest(raw=raw[:80]), self.assertRaises(ValueError):
+                synchronize(self.runtime, hepta_root=self.hepta, write=True)
+            self.assertEqual(self.snapshot(), before)
+        path.write_bytes(original)
+        path.unlink()
+        before = self.snapshot()
+        with self.assertRaisesRegex(ValueError, "no-follow descriptor admission"):
+            synchronize(self.runtime, hepta_root=self.hepta, write=True)
+        self.assertEqual(self.snapshot(), before)
+
+    def test_example_symlink_and_hardlink_aliases_refuse_before_any_write(self):
+        path = self.examples[0]
+        original = path.read_bytes()
+        outside = self.root / "operator-example.json"
+        outside.write_bytes(original)
+        for link in ("symbolic", "hard"):
+            path.unlink()
+            if link == "symbolic":
+                os.symlink(outside, path)
+                error = "no-follow descriptor admission"
+            else:
+                os.link(outside, path)
+                error = "unreviewed hard links"
+            protected = {p: (p.read_bytes(), p.stat()) for p in (self.catalog, self.contract, outside)}
+            with self.subTest(link=link), self.assertRaisesRegex(ValueError, error):
+                synchronize(self.runtime, hepta_root=self.hepta, write=True)
+            self.assertEqual({p: (p.read_bytes(), p.stat()) for p in protected}, protected)
+            path.unlink()
+            path.write_bytes(original)
 
 
 if __name__ == "__main__":

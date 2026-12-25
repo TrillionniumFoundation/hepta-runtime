@@ -54,8 +54,30 @@ pub(super) const TOOLS: &[&str] = &[
 	"hia_slot_status",
 ];
 
+pub(super) const MACOS_SCALAR_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_scalar_slot",
+];
+const MACOS_SCALAR_CATALOG_BYTES: &[u8] =
+	include_bytes!("hia_tool_catalog_macos_arm64_scalar_v1.json");
+
+pub(super) fn registered_tool(name: &str) -> bool {
+	TOOLS.contains(&name) || MACOS_SCALAR_TOOLS.contains(&name)
+}
+
+pub(super) fn macos_scalar_declaration() -> &'static Value {
+	static SOURCE: OnceLock<Value> = OnceLock::new();
+	&SOURCE.get_or_init(|| {
+		serde_json::from_slice(MACOS_SCALAR_CATALOG_BYTES)
+			.expect("embedded ordinary Mac catalog JSON")
+	})["execution_declaration"]
+}
+
 struct ToolSchemas {
 	description: String,
+	annotations: Value,
 	input: Arc<JsonObject>,
 	output: Arc<JsonObject>,
 }
@@ -84,6 +106,7 @@ fn parse_catalog_with_tools(bytes: &[u8], expected_tools: &[&str]) -> Catalog {
 				.expect("unsupported embedded HIA schema vocabulary");
 		}
 		let schemas = ToolSchemas {
+			annotations: tool["annotations"].clone(),
 			description: tool["description"]
 				.as_str()
 				.expect("HIA tool description")
@@ -199,6 +222,7 @@ const RETAINED_12D_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_12d_
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
+	MacosScalar,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained61325,
 	#[cfg(not(hia_c703_native_contract))]
@@ -240,6 +264,38 @@ impl ContractView {
 		Self {
 			kind: ContractKind::Current,
 		}
+	}
+
+	pub(crate) fn macos_scalar() -> Self {
+		Self {
+			kind: ContractKind::MacosScalar,
+		}
+	}
+
+	pub(crate) fn is_macos_scalar(self) -> bool {
+		self.kind == ContractKind::MacosScalar
+	}
+
+	pub(crate) fn contains_tool(self, name: &str) -> bool {
+		self.catalog().tools.contains_key(name)
+	}
+
+	/// Apply every selected HIA definition field; the default view is unchanged.
+	pub(super) fn project_tool(self, tool: &mut rmcp::model::Tool) -> Result<()> {
+		if !self.is_macos_scalar() {
+			return Ok(());
+		}
+		let schema = self
+			.catalog()
+			.tools
+			.get(tool.name.as_ref())
+			.context("tool is outside the selected ordinary Mac catalog")?;
+		tool.title = Some(tool.name.replace('_', " ").to_uppercase());
+		tool.description = Some(schema.description.clone().into());
+		tool.input_schema = Arc::clone(&schema.input);
+		tool.output_schema = Some(Arc::clone(&schema.output));
+		tool.annotations = Some(serde_json::from_value(schema.annotations.clone())?);
+		Ok(())
 	}
 
 	pub(crate) fn for_retained_owner(digest: &str) -> Result<Self> {
@@ -343,6 +399,7 @@ impl ContractView {
 	pub(crate) fn permits_typed_workspace_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => true,
+			ContractKind::MacosScalar => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEcba => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -379,6 +436,7 @@ impl ContractView {
 	pub(crate) fn permits_complete_pipeline_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			ContractKind::MacosScalar => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5
 			| ContractKind::RetainedEbe
@@ -397,6 +455,7 @@ impl ContractView {
 	pub(crate) fn permits_scalar_call_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			ContractKind::MacosScalar => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe
 			| ContractKind::Retained6b68
@@ -416,6 +475,7 @@ impl ContractView {
 	pub(crate) fn permits_module_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
+			ContractKind::MacosScalar => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained82f8 | ContractKind::RetainedE2f | ContractKind::Retained12d => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -426,6 +486,7 @@ impl ContractView {
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),
+			ContractKind::MacosScalar => sha256(MACOS_SCALAR_CATALOG_BYTES),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained61325 => RETAINED_61325_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
@@ -458,6 +519,12 @@ impl ContractView {
 	fn catalog(self) -> &'static Catalog {
 		match self.kind {
 			ContractKind::Current => catalog(),
+			ContractKind::MacosScalar => {
+				static MACOS: OnceLock<Catalog> = OnceLock::new();
+				MACOS.get_or_init(|| {
+					parse_catalog_with_tools(MACOS_SCALAR_CATALOG_BYTES, MACOS_SCALAR_TOOLS)
+				})
+			}
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained61325 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
@@ -601,6 +668,33 @@ pub(super) fn catalog_sha256() -> String {
 /// The real router uses the same build-selected contract as its schema validators.
 pub(super) fn description(name: &str) -> String {
 	catalog()
+		.tools
+		.get(name)
+		.map(|tool| tool.description.clone())
+		.unwrap_or_default()
+}
+
+pub(super) fn macos_scalar_input_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::macos_scalar()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.input))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn macos_scalar_output_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::macos_scalar()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.output))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn macos_scalar_description(name: &str) -> String {
+	ContractView::macos_scalar()
+		.catalog()
 		.tools
 		.get(name)
 		.map(|tool| tool.description.clone())
@@ -983,3 +1077,7 @@ mod b23_retained_tests;
 #[cfg(test)]
 #[path = "hia_contract_676_retained_tests.rs"]
 mod retained_676_tests;
+
+#[cfg(test)]
+#[path = "hia_current_catalog_tests.rs"]
+pub(super) mod current_catalog_tests;

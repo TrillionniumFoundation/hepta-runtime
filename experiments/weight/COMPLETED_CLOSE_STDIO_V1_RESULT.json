@@ -1,0 +1,88 @@
+{
+  "schema": "hepta.weight.completed-close.public-validation.v1",
+  "source_base_commit": "8851e60101ab33a1418e14145c66c67141036a0f",
+  "status": "ACTUAL_FIXED_REGRESSION_VERIFIED",
+  "environment": {
+    "provider": "Colab",
+    "requested_accelerator": "cpu",
+    "python": "3.13.18",
+    "torch": "2.14.1+cpu",
+    "safetensors": "0.8.0",
+    "dependency_installations": 0
+  },
+  "runner": {
+    "blob": "5d611cb1f09a52e820b9a8c326edba68045c4e36",
+    "bytes": 26508,
+    "sha256": "aa3f2ea58dd66274ac1b9ea5ef95951ab305a9691c6c17abb162f24e02f6eeb5"
+  },
+  "packages": {
+    "r1": "969bf13fc6e388f6d0a2b9117e83972748a53fd7c81f2f981cbadde80c9216e1",
+    "r2": "44a043003a93e85da426f03bbb6955bd0e6a6e008a6e44c8ce95728c28f6c622"
+  },
+  "phases": {
+    "r1": {
+      "status": "BASELINE_CLOSE_REPLAY_LIMITATION_OBSERVED",
+      "worker_processes": 2,
+      "requests": 9,
+      "checks": [
+        "original_close_replay_reopens_and_cached_close_does_not_end_live_session"
+      ],
+      "exact_replay_responses": 3,
+      "expected_errors": {},
+      "all_worker_exits": 0,
+      "close_termination_observed_before_stdin_EOF": 2,
+      "explicit_EOF_setup_phases": 0,
+      "model_forward_calls": 0,
+      "parameter_edits": 0
+    },
+    "r2": {
+      "status": "COMPLETED_CLOSE_REGRESSION_PASSED",
+      "worker_processes": 7,
+      "requests": 28,
+      "checks": [
+        "closed_replay_needs_no_model_file_and_cached_close_exits_before_stdin_EOF",
+        "pending_unknown_precedes_close_without_fake_completion",
+        "malformed_close_admission_fails_closed_without_new_request_records"
+      ],
+      "exact_replay_responses": 6,
+      "expected_errors": {
+        "IDEMPOTENCY_CONFLICT": 3,
+        "INVALID_LEDGER": 1,
+        "SESSION_CLOSED": 6,
+        "UNKNOWN_OPERATION_STATE": 3
+      },
+      "all_worker_exits": 0,
+      "close_termination_observed_before_stdin_EOF": 6,
+      "explicit_EOF_setup_phases": 1,
+      "model_forward_calls": 0,
+      "parameter_edits": 0
+    }
+  },
+  "owner_observation": {
+    "compute_succeeded": true,
+    "cloud_execution_stopped": true,
+    "collected": true,
+    "allocated_runtime_release_confirmed": true,
+    "submit_attempts": 1
+  },
+  "evidence": {
+    "archive_sha256": "ca9a1dcb7fa2d4d82d4ab920bfb26853823c40f8a59ce4a645a87840715a7348",
+    "archive_bytes": 312243,
+    "archive_members": 203,
+    "full_original_payloads_reverified": 203,
+    "original_payload_bytes": 998978,
+    "source_files_reverified": 29,
+    "wire_requests_reverified": 37,
+    "raw_artifacts_retained_by_original_owner": true
+  },
+  "scope": {
+    "fixture": "existing public deterministic CPU Torch fixture",
+    "private_model_inputs": false,
+    "model_quality_measured": false,
+    "production_adoption": false,
+    "physical_mid_operation_crash_tested": false,
+    "MCP_or_original_owner_qualified": false,
+    "positive_spent_budget_recovery_tested": false,
+    "timing_comparison_is_speedup": false
+  }
+}

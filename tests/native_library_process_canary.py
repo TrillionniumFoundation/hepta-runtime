@@ -45,7 +45,7 @@ def source_snapshot(root):
             'binary_source_match': 'must be established by the separate build log'}
 
 def main():
-    parser=argparse.ArgumentParser(); parser.add_argument('--checked-entry',action='store_true',help='exercise owned final-entry fixture without claiming Hepta issuer qualification'); parser.add_argument('--driver',required=True); parser.add_argument('--ssh-target',default='localhost'); parser.add_argument('--evidence-root',default='/home/qian-qi/workspace/hepta-runtime-native-integration-evidence-20261024'); parser.add_argument('--source-root',default=str(pathlib.Path(__file__).resolve().parents[1])); a=parser.parse_args()
+    parser=argparse.ArgumentParser(); parser.add_argument('--checked-entry',action='store_true',help='exercise owned final-entry fixture without claiming Hepta issuer qualification'); parser.add_argument('--driver',required=True); parser.add_argument('--ssh-target',default='localhost'); parser.add_argument('--evidence-root',default=str(pathlib.Path.home() / 'workspace/hepta-runtime-native-integration-evidence-20261024')); parser.add_argument('--source-root',default=str(pathlib.Path(__file__).resolve().parents[1])); a=parser.parse_args()
     binary=pathlib.Path(a.driver).resolve()
     if not binary.is_file(): raise RuntimeError('compiled driver missing')
     evidence=pathlib.Path(a.evidence_root).resolve(); evidence.mkdir(parents=True,exist_ok=True,mode=0o700)
