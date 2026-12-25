@@ -2,10 +2,16 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`17a779bd834e64f50acdef296e2813e9d23daea1`. This exact source contains the default 451,950-byte catalog
+`d4d660732de0cab17898d8c692e61d300519ed82`. This exact source contains the default 451,950-byte catalog
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
+
+This candidate pairs the live scalar-call instruction lookup with the same
+twelve tools. The prior Hepta pin was `17a779bd834e64f50acdef296e2813e9d23daea1`.
+The new support manifest and ordinary Worker identities are recorded in the
+pair file. No existing installation, historical owner, or execution profile
+changes as a result of this source selection.
 
 The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
 
