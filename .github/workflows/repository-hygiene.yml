@@ -92,7 +92,11 @@ jobs:
       - name: Retained REA evidence consumers
         run: |
           set -euo pipefail
-          python3 -B scripts/rea_compatibility_ledger.py check-mapping
+          python3 -B docs/qualification/rea-original-discovery-20261225/check_capture_tests.py
+          python3 -B docs/qualification/rea-original-discovery-20261225/check_capture.py
+          python3 -B scripts/rea_compatibility_ledger.py check-mapping \
+            --environment docs/qualification/rea-original-discovery-20261225/ENVIRONMENT.json \
+            --ledger docs/qualification/rea-original-discovery-20261225/LEDGER.json
           python3 -B -m unittest discover -s tests -p 'rea_*tests.py' -v
       - name: Retained DC evidence consumers
         run: |
