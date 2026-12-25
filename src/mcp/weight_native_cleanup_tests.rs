@@ -316,9 +316,10 @@ async fn status_is_bound_read_only_and_keeps_worker_termination_separate() {
 	)
 	.unwrap();
 	assert_eq!(result, again);
-	let state = io.0.lock().unwrap();
-	assert_eq!((state.starts, state.reads), (1, 1));
-	drop(state);
+	{
+		let state = io.0.lock().unwrap();
+		assert_eq!((state.starts, state.reads), (1, 1));
+	}
 	assert_eq!(
 		before,
 		tokio::fs::read(root.join(call_intent_name(&intent.session_id, "close")))

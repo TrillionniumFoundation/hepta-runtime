@@ -259,7 +259,6 @@ fn decode_observation(
 }
 
 fn reply(
-	intent: &SessionIntent,
 	worker: &JobBinding,
 	input: &WeightCleanupParams,
 	client: Option<&JobBinding>,
@@ -268,10 +267,11 @@ fn reply(
 	phase: &str,
 	cancel_recorded: bool,
 ) -> Result<String> {
+	// request_for already bound input.session_id to the immutable session intent.
 	let cleanup = observation.is_some_and(|value| value.cleanup_confirmed);
 	let stopped = terminal(worker_state, worker);
 	Ok(serde_json::to_string(&json!({
-		"schema":"hepta.weight.native-cleanup-receipt.v1", "session_id":intent.session_id,
+		"schema":"hepta.weight.native-cleanup-receipt.v1", "session_id":input.session_id,
 		"request_id":input.request_id, "op":operation(&input.op), "state":phase,
 		"closed_to_new_calls":true, "cleanup_confirmed":cleanup,
 		"worker_termination_confirmed":stopped, "closed":cleanup && stopped,
@@ -320,7 +320,6 @@ async fn cleanup_using(
 			let state = observe(io, worker, 0).await?;
 			if !identified(&state, worker) || state["state"] != "running" {
 				return reply(
-					intent,
 					worker,
 					&input,
 					None,
@@ -375,7 +374,6 @@ async fn cleanup_using(
 		if !complete_client(&state, &client) {
 			let worker_state = observe(io, worker, 0).await?;
 			return reply(
-				intent,
 				worker,
 				&input,
 				Some(&client),
@@ -470,7 +468,6 @@ async fn finish_observation(
 	};
 	let cancelled = old_recorded || tokio::fs::try_exists(root.join(cancel_file)).await?;
 	reply(
-		intent,
 		worker,
 		input,
 		Some(client),
