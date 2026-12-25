@@ -43,6 +43,7 @@ NATIVE_WALL_MS = 20000
 WORKER_WALL_SECONDS = 120
 GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
 EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
+PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
 
 
 def require(condition, message):
@@ -95,7 +96,32 @@ def preserved_environment(environment):
     return dict(environment)
 
 
+def private_local_workspace(args, environment):
+    require(args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT
+            and getattr(args, "allow_private_local_sshd", False)
+            and not args.allow_disposable_sshd
+            and getattr(args, "existing_dev_root", None) is None
+            and getattr(args, "existing_dev_ssh_target", None) is None,
+            "private local SSH requires its explicit profile and authorization without other SSH selections")
+    require(not any(key.startswith(("HEPTA_HIA_", "HIA_TRANSPORT_")) for key in environment),
+            "private local qualification rejects inherited producer overrides")
+    root = getattr(args, "private_local_root", None)
+    require(isinstance(root, Path) and root.is_absolute()
+            and root.resolve(strict=True) == root and root.is_dir(),
+            "private local root must be an existing canonical directory")
+    observed = root.stat()
+    require(os.getuid() != 0 and observed.st_uid == os.getuid()
+            and stat.S_IMODE(observed.st_mode) & 0o022 == 0,
+            "private local root must belong to the current non-root user without other writers")
+    return root
+
+
 def environment_workspace(args, environment):
+    if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        return private_local_workspace(args, environment)
+    require(not getattr(args, "allow_private_local_sshd", False)
+            and getattr(args, "private_local_root", None) is None,
+            "private local fields require their explicit environment profile")
     if args.environment_profile == GITHUB_ENVIRONMENT:
         require(args.existing_dev_root is None and args.existing_dev_ssh_target is None,
                 "existing dev fields require their explicit environment profile")
@@ -503,10 +529,12 @@ def main(argv=None):
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
-    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT),
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
     parser.add_argument("--existing-dev-root", type=Path)
+    parser.add_argument("--allow-private-local-sshd", action="store_true")
+    parser.add_argument("--private-local-root", type=Path)
     parser.add_argument("--execute-reviewed-object", action="store_true",
         help="separately consume the reviewed loop/call fixture with the same-source HIA linker")
     continuation = parser.add_mutually_exclusive_group()
@@ -567,7 +595,7 @@ def main(argv=None):
     def check_sources():
         observed = [support.source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"], "importable source changed during MCP qualification")
-        if args.environment_profile == EXISTING_DEV_ENVIRONMENT and ssh is not None:
+        if args.environment_profile in (EXISTING_DEV_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT) and ssh is not None:
             ssh.check_selection()
 
     def checked_call(tool, arguments):
@@ -590,10 +618,15 @@ def main(argv=None):
         report["python_source_imports"] = support.prepare_source_imports(
             [hepta, runtime_source], private / "qualification-import-cache")
         sys.path.insert(0, str(hepta))
-        if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
-            ssh = support.ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+        if args.environment_profile in (EXISTING_DEV_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT):
+            ssh = support.environment_ssh(args, runtime_source=runtime_source,
+                private=private, output=output, environment=environment)
             ssh.start()
-            report["checks"]["existing_same_host_SSH_and_user_resource_properties"] = True
+            if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+                report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
+                report["checks"]["private_same_host_SSH_and_user_resource_properties"] = True
+            else:
+                report["checks"]["existing_same_host_SSH_and_user_resource_properties"] = True
             save()
         compiler, cold_raw, report["cold_source_binding"] = support.admit_cold_compiler(hepta, args.cold_report)
         from tools import build_hia_core_workspace_pipeline as builder
@@ -669,6 +702,8 @@ def main(argv=None):
                 "working_directory": str(hepta), "state_root": str(private / "worker-state"),
                 "artifact_roots": [str(inputs)], **pins, **selection,
                 "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": 1073741824}}
+        if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+            config["hosts"]["loopback"]["ssh_config_file"] = str(ssh.ssh_config_file)
         config_path = output / "runtime-config.json"
         write_json(config_path, config)
 
