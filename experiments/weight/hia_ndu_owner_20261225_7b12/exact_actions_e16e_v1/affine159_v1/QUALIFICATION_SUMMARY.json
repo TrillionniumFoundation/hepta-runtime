@@ -1,0 +1,180 @@
+{
+  "CPU_seconds": 25.828838,
+  "CPU_total_limit_seconds": 120,
+  "F64_comparison_scope": "pinned original saved F64 actions only; no rounded F64 score-bit equivalence claim",
+  "actual_native_calls": 1188,
+  "budget_bias_experiment_used": false,
+  "candidate_count": 3,
+  "candidate_set_changed": false,
+  "codec_refusal_tests": 6,
+  "command_exit": 0,
+  "compiler_files_verified": 513,
+  "completed": true,
+  "contract": {
+    "bytes": 2533,
+    "sha256": "a63c468af855584f505f3f285f0f370c61e8b5c8bcef6111e4c6b14f93459b7d"
+  },
+  "ctypes_and_formal_calls_separately_counted": true,
+  "ctypes_calls": 3268,
+  "cumulative_CPU_seconds": 34.76825883,
+  "current_source_pins_match_executed_sources": true,
+  "domain_scalar_refusals": {
+    "candidate_0.f64le": 0,
+    "candidate_1.f64le": 0,
+    "candidate_2.f64le": 0,
+    "features.f64le": 0,
+    "parents.f64le": 0
+  },
+  "exact_oracle_mismatches": 0,
+  "exact_oracle_vs_saved_F64_mismatches": 0,
+  "execution_finished": true,
+  "expected_codec_refusals": [
+    {
+      "native_calls": 0,
+      "refusal": "Q96_UNREPRESENTABLE",
+      "value_hex": "0x1.0000000000000p-97"
+    },
+    {
+      "native_calls": 0,
+      "refusal": "Q96_UNREPRESENTABLE",
+      "value_hex": "-0x1.0000000000000p-97"
+    },
+    {
+      "native_calls": 0,
+      "refusal": "Q96_UNREPRESENTABLE",
+      "value_hex": "0x0.0000000000001p-1022"
+    },
+    {
+      "native_calls": 0,
+      "refusal": "ABS_VALUE_OVER_32",
+      "value_hex": "0x1.0000000000001p+5"
+    },
+    {
+      "native_calls": 0,
+      "refusal": "NONFINITE",
+      "value_hex": "-inf"
+    },
+    {
+      "native_calls": 0,
+      "refusal": "NONFINITE",
+      "value_hex": "nan"
+    }
+  ],
+  "failed_attempt_explanation": "v1 used a v9-only wide load under the v8 schema; v2 uses v8 byte load/shift/OR and preserves the Q96 contract",
+  "feature_words": 53,
+  "formal_admission_native_calls": 6,
+  "formal_generation": "1",
+  "formal_worker_calls": 16,
+  "fresh_population_result_used": false,
+  "full_encoder_or_planner_claim": false,
+  "hia_source": {
+    "bytes": 21493,
+    "sha256": "fed59c13b8dc9c69266838769817d31957beb1b360e742c3fc1f12dbf8447048"
+  },
+  "input_manifest": {
+    "bytes": 4024,
+    "sha256": "a0b004ecfe96cac1fda4f3697331b800b7cb992dac6ed9484a44eb7dc4f1480e"
+  },
+  "input_preparation_CPU_seconds": 0.19719583000000002,
+  "kernel_selftests_passed": true,
+  "main_attempts": [
+    {
+      "CPU_seconds": 8.742225,
+      "attempt": 1,
+      "completed": false,
+      "error_code": "E_HIA_OPCODE",
+      "exit": 1
+    },
+    {
+      "CPU_seconds": 25.828838,
+      "attempt": 2,
+      "completed": true,
+      "error_code": null,
+      "exit": 0
+    }
+  ],
+  "malformed_atomic_refusals": 2052,
+  "model_quality_admission": false,
+  "native_image": {
+    "bytes": 34456,
+    "sha256": "a0ee4cc7e816b752c0cc0ec7fcb80dd7ade7498d1e8cbdc24013be1f75f52e0f"
+  },
+  "native_score_denominator_bits": 192,
+  "native_vs_saved_F64_mismatches": 0,
+  "new_PMFs": 0,
+  "new_candidate_F64_forwards": 0,
+  "new_encoder_calls": 0,
+  "new_worlds": 0,
+  "official_lease_released": true,
+  "oracle_comparison_scope": "all six exact rational scores, selected action and full tie mask",
+  "parameter_words": 159,
+  "parent_scores": 6,
+  "per_candidate": {
+    "teacher_support_adam": {
+      "actual_native_tie_rows": 0,
+      "exact_score_or_action_mismatches": 0,
+      "native_calls": 396,
+      "rows": 396,
+      "saved_F64_action_mismatches": 0,
+      "transport_refusals": 0
+    },
+    "teacher_support_direct": {
+      "actual_native_tie_rows": 0,
+      "exact_score_or_action_mismatches": 0,
+      "native_calls": 396,
+      "rows": 396,
+      "saved_F64_action_mismatches": 0,
+      "transport_refusals": 0
+    },
+    "teacher_support_direct__both_budgets": {
+      "actual_native_tie_rows": 0,
+      "exact_score_or_action_mismatches": 0,
+      "native_calls": 396,
+      "rows": 396,
+      "saved_F64_action_mismatches": 0,
+      "transport_refusals": 0
+    }
+  },
+  "private_failure_ledger_retained": true,
+  "production_adoption": false,
+  "qualified_exact_native": true,
+  "redzones_checked_for_every_ctypes_call": true,
+  "rows": 396,
+  "schema": "hepta.wsp.affine159.q96.qualification.v1",
+  "service_calls": 3,
+  "source_contract_unchanged_across_attempts": true,
+  "source_freeze": {
+    "bytes": 1468,
+    "sha256": "4967359dc0c9054529f4c8d6756a86400af0cf70930af443548d42eb7caffc43"
+  },
+  "source_pins": {
+    "CONTRACT.json": {
+      "bytes": 2533,
+      "sha256": "a63c468af855584f505f3f285f0f370c61e8b5c8bcef6111e4c6b14f93459b7d"
+    },
+    "affine159.hia": {
+      "bytes": 21493,
+      "sha256": "fed59c13b8dc9c69266838769817d31957beb1b360e742c3fc1f12dbf8447048"
+    },
+    "codec.py": {
+      "bytes": 2388,
+      "sha256": "52a24c6a6ddfa180828cb6939232be5fbccbbce0179951f3775418d4f931ea09"
+    },
+    "generate.py": {
+      "bytes": 15401,
+      "sha256": "58e469c5d6169958709add7d9cc86d565740bc43db89c99e0282385462fc7807"
+    },
+    "prepare_inputs.py": {
+      "bytes": 5898,
+      "sha256": "3ff7c0171ee5b50ab63912be9486e45fd28c8f0ecb6e644c8287d7f684520ae8"
+    },
+    "qualify.py": {
+      "bytes": 17893,
+      "sha256": "2e4ebf703dccce211ac3ae6292636664d83fdda3b7a1308f58f11fdeac6b9b87"
+    }
+  },
+  "synthetic_cases": 28,
+  "transport_domain_widened": false,
+  "transport_refusals": 0,
+  "wall_seconds": 26.271772029002022
+}

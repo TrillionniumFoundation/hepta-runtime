@@ -1,0 +1,188 @@
+import argparse
+import hashlib
+from pathlib import Path
+import sys
+
+def generate(builder_root):
+    raw = (builder_root / "hia_builder.py").read_bytes()
+    if hashlib.sha256(raw).hexdigest() != "a0e3be19d4eb7f9890e5929676c8248b713759749ea4dc61396e589ececd79c8":
+        raise ValueError("frozen HIA builder required")
+    sys.path.insert(0, str(builder_root))
+    from hia_builder import Builder
+    builder = Builder()
+    builder.lines[0] = "hia-asm.v1 hepta.hia.program.v8 affine159_q96_v1"
+    def constant(value, kind="usize"): return builder.const(value, kind)
+    def subtract(left, right): return builder.binary("int.sub.checked", left, right)
+    def select(test, yes, no): return builder.op("select", [test, yes, no], yes.typ)
+    def byte(buffer, offset): return builder.op("buffer.load", [buffer, offset], "u8")
+    def store(buffer, offset, value): builder.op("buffer.store", [buffer, offset, value])
+    def fill(buffer, offset, length, value=0): builder.op("buffer.fill_range", [buffer, constant(offset), constant(length), constant(value, "u8")])
+    def call(name, values, kind="u32"): return builder.op("call", values, kind, dict(function=name))
+    def values(context, names): return [context[name] for name in names]
+    def wide(source, offset): return call("load64le", [source, offset], "u64")
+    context = builder.fn("load64le", [("source", "readbuf"), ("base", "usize")], ["read", "trap"], "u64")
+    accumulated = constant(0, "u64")
+    for offset in range(8):
+        digit = builder.cast(byte(context["source"], builder.add(context["base"], constant(offset))), "u64")
+        shifted = builder.binary("int.shl.checked", digit, constant(8 * offset, "u64"))
+        accumulated = builder.binary("bit.or", accumulated, shifted)
+    builder.ret(accumulated)
+    builder.end()
+    spec = [("source", "readbuf"), ("output", "mutbuf"), ("base", "usize"), ("enabled", "bool")]
+    context = builder.fn("subtract_upper", spec, ["read", "write", "trap"])
+    loop = spec + [("index", "usize"), ("borrow", "u32")]
+    builder.jump("loop", list(context.values()) + [constant(0), constant(0, "u32")])
+    context = builder.block("loop", loop)
+    target = builder.add(constant(216), context["index"])
+    old = builder.cast(byte(context["output"], target), "u32")
+    digit = builder.cast(byte(context["source"], builder.add(context["base"], context["index"])), "u32")
+    amount = builder.add(select(context["enabled"], digit, constant(0, "u32")), context["borrow"])
+    difference = builder.binary("int.sub.wrap", old, amount)
+    store(context["output"], target, builder.cast(difference, "u8"))
+    borrow = select(builder.cmp("lt", old, amount), constant(1, "u32"), constant(0, "u32"))
+    next_index = builder.add(context["index"], constant(1))
+    builder.branch(builder.cmp("lt", next_index, constant(16)), "loop", values(context, [name for name, kind in spec]) + [next_index, borrow], "done", [])
+    builder.block("done", [])
+    builder.ret(constant(0, "u32"))
+    builder.end()
+    spec = [("source", "readbuf"), ("output", "mutbuf"), ("left", "usize"), ("right", "usize")]
+    context = builder.fn("signed_product", spec, ["read", "write", "trap"])
+    nonzero = [builder.cmp("ne", builder.binary("bit.or", wide(context["source"], context[name]),
+               wide(context["source"], builder.add(context[name], constant(8)))), constant(0, "u64")) for name in ("left", "right")]
+    builder.branch(builder.all(*nonzero), "start", list(context.values()), "zero", [])
+    builder.block("zero", [])
+    builder.ret(constant(0, "u32"))
+    context = builder.block("start", spec)
+    fill(context["output"], 200, 32)
+    outer = spec + [("outer", "usize")]
+    inner = outer + [("inner", "usize"), ("carry", "u32")]
+    builder.jump("outer", list(context.values()) + [constant(0)])
+    context = builder.block("outer", outer)
+    builder.branch(builder.cmp("lt", context["outer"], constant(16)), "inner", list(context.values()) + [constant(0), constant(0, "u32")], "signed", values(context, [name for name, kind in spec]))
+    context = builder.block("inner", inner)
+    target = builder.add(constant(200), builder.add(context["outer"], context["inner"]))
+    left = builder.cast(byte(context["source"], builder.add(context["left"], context["outer"])), "u32")
+    right = builder.cast(byte(context["source"], builder.add(context["right"], context["inner"])), "u32")
+    total = builder.add(builder.add(builder.mul(left, right), builder.cast(byte(context["output"], target), "u32")), context["carry"])
+    store(context["output"], target, builder.cast(total, "u8"))
+    carry = builder.binary("int.div.checked", total, constant(256, "u32"))
+    next_index = builder.add(context["inner"], constant(1))
+    builder.branch(builder.cmp("lt", next_index, constant(16)), "inner", values(context, [name for name, kind in outer]) + [next_index, carry], "carry", values(context, [name for name, kind in outer]) + [carry])
+    context = builder.block("carry", outer + [("carry", "u32")])
+    store(context["output"], builder.add(constant(216), context["outer"]), builder.cast(context["carry"], "u8"))
+    builder.jump("outer", values(context, [name for name, kind in spec]) + [builder.add(context["outer"], constant(1))])
+    context = builder.block("signed", spec)
+    for sign_name, operand_name in (("left", "right"), ("right", "left")):
+        negative = builder.cmp("ge", byte(context["source"], builder.add(context[sign_name], constant(15))), constant(128, "u8"))
+        call("subtract_upper", [context["source"], context["output"], context[operand_name], negative])
+    builder.ret(constant(1, "u32"))
+    builder.end()
+    spec = [("output", "mutbuf"), ("base", "usize")]
+    context = builder.fn("accumulate_product", spec, ["read", "write", "trap"])
+    loop = spec + [("index", "usize"), ("carry", "u32")]
+    builder.jump("loop", list(context.values()) + [constant(0), constant(0, "u32")])
+    context = builder.block("loop", loop)
+    target = builder.add(context["base"], context["index"])
+    total = builder.add(builder.add(builder.cast(byte(context["output"], target), "u32"),
+                        builder.cast(byte(context["output"], builder.add(constant(200), context["index"])), "u32")), context["carry"])
+    store(context["output"], target, builder.cast(total, "u8"))
+    carry = builder.binary("int.div.checked", total, constant(256, "u32"))
+    next_index = builder.add(context["index"], constant(1))
+    builder.branch(builder.cmp("lt", next_index, constant(32)), "loop", values(context, [name for name, kind in spec]) + [next_index, carry], "done", [])
+    builder.block("done", [])
+    builder.ret(constant(0, "u32"))
+    builder.end()
+    spec = [("output", "mutbuf"), ("current", "usize"), ("best", "usize")]
+    context = builder.fn("compare_signed256", spec, ["read", "trap"], "u8")
+    current_sign = builder.cmp("ge", byte(context["output"], builder.add(context["current"], constant(31))), constant(128, "u8"))
+    best_sign = builder.cmp("ge", byte(context["output"], builder.add(context["best"], constant(31))), constant(128, "u8"))
+    builder.branch(builder.cmp("eq", current_sign, best_sign), "scan", list(context.values()) + [constant(32)], "sign", [current_sign])
+    signed = builder.block("sign", [("negative", "bool")])
+    builder.ret(select(signed["negative"], constant(2, "u8"), constant(1, "u8")))
+    context = builder.block("scan", spec + [("remaining", "usize")])
+    offset = subtract(context["remaining"], constant(1))
+    current = byte(context["output"], builder.add(context["current"], offset))
+    best = byte(context["output"], builder.add(context["best"], offset))
+    builder.branch(builder.cmp("eq", current, best), "equal", values(context, [name for name, kind in spec]) + [offset], "unequal", [current, best])
+    context = builder.block("equal", spec + [("remaining", "usize")])
+    builder.branch(builder.cmp("gt", context["remaining"], constant(0)), "scan", list(context.values()), "tied", [])
+    builder.block("tied", [])
+    builder.ret(constant(0, "u8"))
+    context = builder.block("unequal", [("current", "u8"), ("best", "u8")])
+    builder.ret(select(builder.cmp("gt", context["current"], context["best"]), constant(1, "u8"), constant(2, "u8")))
+    builder.end()
+    spec = [("source", "readbuf"), ("output", "mutbuf")]
+    context = builder.fn("affine159_q96", spec, ["read", "write", "trap"])
+    context = builder.guard(builder.all(builder.cmp("eq", builder.op("buffer.len", [context["source"]], "usize"), constant(3496)),
+                           builder.cmp("eq", builder.op("buffer.len", [context["output"]], "usize"), constant(232))), 10, context)
+    context["tick"], context["mask"] = byte(context["source"], constant(2)), byte(context["source"], constant(3))
+    context = builder.guard(builder.all(builder.cmp("eq", byte(context["source"], constant(0)), constant(65, "u8")),
+        builder.cmp("eq", byte(context["source"], constant(1)), constant(49, "u8")),
+        builder.cmp("eq", builder.binary("int.shr.checked", wide(context["source"], constant(0)), constant(32, "u64")), constant(0, "u64"))), 10, context)
+    early = builder.all(builder.cmp("lt", context["tick"], constant(6, "u8")), builder.any(*[builder.cmp("eq", context["mask"], constant(mask, "u8")) for mask in (51, 55, 59)]))
+    terminal = builder.all(builder.cmp("eq", context["tick"], constant(6, "u8")), builder.cmp("eq", context["mask"], constant(49, "u8")))
+    context = builder.guard(builder.any(early, terminal), 11, context)
+    common = spec + [("mask", "u8")]
+    builder.jump("validate", values(context, [name for name, kind in common]) + [constant(0)])
+    context = builder.block("validate", common + [("index", "usize")])
+    builder.branch(builder.cmp("lt", context["index"], constant(218)), "check", list(context.values()), "initialize", values(context, [name for name, kind in common]))
+    context = builder.block("check", common + [("index", "usize")])
+    base = builder.add(constant(8), builder.mul(context["index"], constant(16)))
+    low, high = wide(context["source"], base), builder.cast(wide(context["source"], builder.add(base, constant(8))), "i64")
+    valid = builder.all(builder.cmp("ge", high, constant(-(1 << 37), "i64")), builder.any(builder.cmp("lt", high, constant(1 << 37, "i64")),
+        builder.all(builder.cmp("eq", high, constant(1 << 37, "i64")), builder.cmp("eq", low, constant(0, "u64")))))
+    builder.branch(valid, "validate", values(context, [name for name, kind in common]) + [builder.add(context["index"], constant(1))], "error_12", [])
+    builder.errors.add(12)
+    context = builder.block("initialize", common)
+    fill(context["output"], 0, 232)
+    builder.jump("seed", list(context.values()) + [constant(0)])
+    context = builder.block("seed", common + [("action", "usize")])
+    builder.branch(builder.cmp("lt", context["action"], constant(6)), "seed_record", list(context.values()), "action", values(context, [name for name, kind in common]) + [constant(1)])
+    context = builder.block("seed_record", common + [("action", "usize")])
+    source_base = builder.add(constant(3400), builder.mul(context["action"], constant(16)))
+    output_base = builder.add(constant(8), builder.mul(context["action"], constant(32)))
+    for offset in range(16):
+        store(context["output"], builder.add(output_base, constant(12 + offset)), byte(context["source"], builder.add(source_base, constant(offset))))
+    sign = select(builder.cmp("ge", byte(context["source"], builder.add(source_base, constant(15))), constant(128, "u8")), constant(255, "u8"), constant(0, "u8"))
+    builder.op("buffer.fill_range", [context["output"], builder.add(output_base, constant(28)), constant(4), sign])
+    builder.jump("seed", values(context, [name for name, kind in common]) + [builder.add(context["action"], constant(1))])
+    context = builder.block("action", common + [("action", "usize")])
+    builder.branch(builder.cmp("lt", context["action"], constant(4)), "term", list(context.values()) + [constant(0)], "choose", [context["output"], context["mask"], constant(1), constant(0), constant(1, "u8")])
+    terms = common + [("action", "usize"), ("term", "usize")]
+    context = builder.block("term", terms)
+    builder.branch(builder.cmp("lt", context["term"], constant(53)), "multiply", list(context.values()), "action", values(context, [name for name, kind in common]) + [builder.add(context["action"], constant(1))])
+    context = builder.block("multiply", terms)
+    weight = builder.add(constant(8), builder.mul(builder.add(builder.mul(subtract(context["action"], constant(1)), constant(53)), context["term"]), constant(16)))
+    feature = builder.add(constant(2552), builder.mul(context["term"], constant(16)))
+    product = call("signed_product", [context["source"], context["output"], weight, feature])
+    builder.branch(builder.cmp("eq", product, constant(1, "u32")), "accumulate", list(context.values()), "next_term", list(context.values()))
+    context = builder.block("accumulate", terms)
+    call("accumulate_product", [context["output"], builder.add(constant(8), builder.mul(context["action"], constant(32)))])
+    builder.jump("next_term", list(context.values()))
+    context = builder.block("next_term", terms)
+    builder.jump("term", values(context, [name for name, kind in terms[:-1]]) + [builder.add(context["term"], constant(1))])
+    selection = [("output", "mutbuf"), ("mask", "u8"), ("action", "usize"), ("best", "usize"), ("ties", "u8")]
+    context = builder.block("choose", selection)
+    action_bit = builder.binary("int.shl.checked", constant(1, "u8"), builder.cast(context["action"], "u8"))
+    enabled = builder.cmp("ne", builder.binary("bit.and", context["mask"], action_bit), constant(0, "u8"))
+    builder.branch(enabled, "compare", list(context.values()) + [action_bit], "advance", list(context.values()))
+    context = builder.block("compare", selection + [("bit", "u8")])
+    relation = call("compare_signed256", [context["output"], builder.add(constant(8), builder.mul(context["action"], constant(32))),
+                   builder.add(constant(8), builder.mul(context["best"], constant(32)))], "u8")
+    better, equal = builder.cmp("eq", relation, constant(1, "u8")), builder.cmp("eq", relation, constant(0, "u8"))
+    ties = select(better, context["bit"], select(equal, builder.binary("bit.or", context["ties"], context["bit"]), context["ties"]))
+    builder.jump("advance", [context["output"], context["mask"], context["action"], select(better, context["action"], context["best"]), ties])
+    context = builder.block("advance", selection)
+    next_action = builder.add(context["action"], constant(1))
+    builder.branch(builder.cmp("lt", next_action, constant(6)), "choose", [context["output"], context["mask"], next_action, context["best"], context["ties"]], "finish", [context["output"], context["best"], context["ties"]])
+    context = builder.block("finish", [("output", "mutbuf"), ("best", "usize"), ("ties", "u8")])
+    store(context["output"], constant(0), builder.cast(context["best"], "u8"))
+    store(context["output"], constant(1), context["ties"])
+    builder.ret(constant(0, "u32"))
+    builder.end()
+    return "\n".join(builder.lines) + "\n"
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--builder-root", type=Path, required=True)
+    print(generate(parser.parse_args().builder_root), end="")
