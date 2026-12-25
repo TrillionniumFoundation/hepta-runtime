@@ -218,7 +218,7 @@ impl Fixture {
 			&root.path().join("nofollow-input.json"),
 			&json!({
 				"schema":"hepta.audit.android-finite-owner-device-nofollow.v1.input","ready":true,
-				"driver":{"bytes":25783,"sha256":"ad7e4569bceee0bfb67e3fed788de32d3ae7f81d42c8f63a7860bceeb74133d5"},
+				"driver":{"bytes":25783,"sha256":"63bed0a9d2f9f396fc669300b1ac98547054c2e7dd9dfd7ae2d7afa6d1d4b134"},
 				"budgets":{"whole":240,"read":5,"push":10,"call":23,"native_work":20,"cleanup":3,"closure_reserve":30},
 				"installation_image":image_pin,"device_namespace":selection.remote_namespace
 			}),
@@ -613,7 +613,7 @@ fn synchronous_tail_crossing_deadline_does_not_publish_a_success_response() {
 }
 
 #[test]
-fn frozen_28fb_image_is_admitted_without_device_dispatch() {
+fn frozen_a330_image_is_admitted_without_device_dispatch() {
 	let f = Fixture::new();
 	let image: Value = serde_json::from_slice(include_bytes!(
 		"android_scalar_controller_image_fixture.json"
@@ -621,11 +621,11 @@ fn frozen_28fb_image_is_admitted_without_device_dispatch() {
 	.unwrap();
 	assert_eq!(
 		image["core_commit"],
-		"28fbeefbeabd0f382b783385af986b789f27f6eb"
+		"a33006713421152ae794f4421c713bb267a38c68"
 	);
 	assert_eq!(
 		image["core_tree"],
-		"08df39ad6330c012237b78a9dc9b63de9fe842e9"
+		"285cd3332026906bd4febe1d5261891676552f43"
 	);
 	let entry = f.open().unwrap();
 	assert_eq!(f.counts.opens.load(Ordering::SeqCst), 1);
