@@ -3112,7 +3112,7 @@ impl OctofsServer {
 			idempotent_hint = true,
 			open_world_hint = false
 		),
-		description = "Close a stored session to new calls and request cancellation of only its original resident worker through the existing process owner. Inspect weight_status for terminal confirmation. Candidate artifacts and all prior records remain available; this identity cannot be reused to relaunch."
+		description = "Durably close admission and request graceful cleanup from the original worker with one fixed close identity. Reuse the same session_id to reconcile the original job; unknown operations are never replayed. Cleanup requires a confirmed close response, and process termination is reported separately. Cancellation may follow confirmed cleanup and a verified live worker. Artifacts and prior records remain available; this identity cannot relaunch."
 	)]
 	async fn weight_close(
 		&self,

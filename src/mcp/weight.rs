@@ -810,26 +810,15 @@ pub async fn read(input: WeightReadParams) -> Result<String> {
 	.await
 }
 
+#[path = "weight_close.rs"]
+mod close_coordinator;
+
 pub async fn close(input: WeightCloseParams) -> Result<String> {
 	let root = state_directory().await?;
 	let _session = lock_session(&root, &input.session_id).await?;
 	let intent = load_intent(&root, &input.session_id, false).await?;
 	let binding = load_binding(&root, &intent, None).await?;
-	publish_record(
-		&root,
-		&close_name(&intent.session_id),
-		&json!({"session_id":intent.session_id,"worker_job_id":binding.job_id,"state":"close_requested"}),
-	)
-	.await?;
-	let result = jobs::cancel_job(ProcessCancelParams {
-		host: binding.host,
-		job_id: binding.job_id,
-		grace_seconds: Some(10),
-	})
-	.await?;
-	Ok(serde_json::to_string(
-		&json!({"session_id":intent.session_id,"closed_to_new_calls":true,"cancellation":serde_json::from_str::<Value>(&result)?,"terminal_confirmation":"weight_status"}),
-	)?)
+	close_coordinator::close(&root, &intent, &binding).await
 }
 
 #[cfg(all(test, target_os = "linux"))]

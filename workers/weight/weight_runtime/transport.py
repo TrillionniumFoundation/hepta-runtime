@@ -21,9 +21,10 @@ MAX_MESSAGE_BYTES = 1048576
 
 
 @contextmanager
-def model_logs_to_stderr():
+def model_logs_to_stderr(*, flush_stdout=True):
     """Redirect Python and native-library stdout without corrupting the JSONL channel."""
-    sys.stdout.flush()
+    if flush_stdout:
+        sys.stdout.flush()
     libc = ctypes.CDLL(None)
     fflush = libc.fflush
     fflush.argtypes = [ctypes.c_void_p]
@@ -225,6 +226,28 @@ class Dispatcher:
                 self._abort_open()
 
 
+def close_session(dispatcher):
+    """Close on EOF and exception unwind while preserving the primary error.
+
+    SIGKILL, os._exit and default process-termination signals cannot run Python
+    finally blocks. Durable provider ownership must recover those paths.
+    """
+    primary = sys.exc_info()[1]
+    try:
+        with model_logs_to_stderr(flush_stdout=False):
+            dispatcher.session.close({})
+    except BaseException as cleanup:
+        if primary is None:
+            raise
+        if hasattr(primary, "add_note"):
+            primary.add_note("session cleanup also failed: " + type(cleanup).__name__)
+        try:
+            os.write(2, canonical({"event": "session_cleanup_error",
+                                   "exception_type": type(cleanup).__name__}) + b"\n")
+        except OSError:
+            pass
+
+
 def request_timeout(request, maximum):
     params = request.get("params", {})
     need(isinstance(params, dict), "INVALID_REQUEST", "params must be an object")
@@ -314,14 +337,16 @@ def serve(args):
                 except (BrokenPipeError, ConnectionResetError):
                     pass  # Completion is durable even if the requesting client disconnected.
                 last_activity = time.monotonic()
-        dispatcher.session.close({})
-        gc.collect()
         return 0
     finally:
         lifetime.cancel()
         stop.set()
-        server.close()
-        path.unlink(missing_ok=True)
+        try:
+            close_session(dispatcher)
+            gc.collect()
+        finally:
+            server.close()
+            path.unlink(missing_ok=True)
 
 
 def client(args):
@@ -358,22 +383,25 @@ def client(args):
 
 def stdio(args):
     dispatcher = Dispatcher(args.session_id)
-    while True:
-        data = sys.stdin.buffer.readline(MAX_MESSAGE_BYTES + 1)
-        if not data:
-            return 0
-        try:
-            need(len(data) <= MAX_MESSAGE_BYTES and data.endswith(b"\n"), "MESSAGE_LIMIT", "Invalid JSONL frame")
-            request = loads(data)
-            need(isinstance(request, dict), "INVALID_REQUEST", "Expected object")
-            with Deadline(request_timeout(request, args.max_request_ms)):
-                response = dispatcher.handle(request)
-        except WeightError as exc:
-            response = {"id": None, "ok": False, "error": exc.as_dict()}
-        sys.stdout.buffer.write(response_bytes(response))
-        sys.stdout.buffer.flush()
-        if dispatcher.session.closed:
-            return 0
+    try:
+        while True:
+            data = sys.stdin.buffer.readline(MAX_MESSAGE_BYTES + 1)
+            if not data:
+                return 0
+            try:
+                need(len(data) <= MAX_MESSAGE_BYTES and data.endswith(b"\n"), "MESSAGE_LIMIT", "Invalid JSONL frame")
+                request = loads(data)
+                need(isinstance(request, dict), "INVALID_REQUEST", "Expected object")
+                with Deadline(request_timeout(request, args.max_request_ms)):
+                    response = dispatcher.handle(request)
+            except WeightError as exc:
+                response = {"id": None, "ok": False, "error": exc.as_dict()}
+            sys.stdout.buffer.write(response_bytes(response))
+            sys.stdout.buffer.flush()
+            if dispatcher.session.closed:
+                return 0
+    finally:
+        close_session(dispatcher)
 
 
 def package_identity(entry):
