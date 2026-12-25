@@ -1,9 +1,34 @@
 # HIA native runtime
 
 This directory holds the current HIA implementations, ABI contracts and
-reproducible qualification inputs. The production target has **136 MCP
+reproducible qualification inputs. The retained production target has **136 MCP
 handlers**; no production handler is declared replaced. `whole_runtime_replaced`,
 `production_activated` and `old_stack_removal_qualified` remain **false**.
+
+## Current production declarations
+
+The separate `current_production_declarations` projection in
+`runtime_mcp_sources.json`, bound by `migration.json`, reads the current
+repository-level `src/mcp/server.rs`. On 25 December 2026 it contains **138
+declarations: 39 with retained HIA source registration and 99 unregistered**.
+`hia_slot_status` and `process_retire_unobserved` are included as unregistered
+current declarations. Their presence does not create a native owner or change
+the retained 136-declaration build input below.
+
+The existing CI coverage command checks the complete current projection,
+source bytes and migration binding by default:
+
+```sh
+python3 -B scripts/check_hia_rewrite_coverage.py
+```
+
+Run that command from the repository root. After a reviewed source declaration
+change, add `--write-current-declarations` to refresh only these two current
+annotations. The refresh first verifies every retained direct owner and leaves
+historical registrations, build inputs and qualification flags unchanged.
+Missing or stale projections fail the normal check. The stricter
+`--require-source-complete` gate continues to fail while unregistered routes
+remain; current inventory consistency does not qualify production replacement.
 
 ## Source identities and coverage
 

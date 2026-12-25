@@ -15,6 +15,27 @@ python3 -B scripts/rea_compatibility_ledger.py check-mapping
 
 The success result deliberately says `mapping_check: PASS` and `raw_reference_authenticity: NOT_REVERIFIED`. It establishes repository consistency with a previously authenticated snapshot; it does **not** read or reauthenticate the original schemas, npm tarball, upstream source bytes or behavioral oracle. The normal CI gate does not depend on the expiring Actions artifact described below. Runtime commit metadata records the sampling baseline only; the gate binds file contents and never requires the current Git HEAD to equal an embedded commit SHA.
 
+### Public dependency observations
+
+The current ENVIRONMENT uses the explicit
+`hepta.rea.compatibility-environment.public-projection.v1` schema. Earlier public
+redaction changed host-directory strings while retaining the original stdout
+hashes. Those changed JSON values cannot be authenticated as the old stdout.
+The public schema therefore keeps every original `stdout_sha256` as a historical
+reference and binds the published observation separately with
+`projected_observation_sha256`. Its source reference identifies the preceding
+public document at Runtime `4e0225bf4d426743ee800189d326e4d68fed0a59`.
+
+The mapping result explicitly reports that original stdout, original jobs,
+the redaction relation and current host state have not been revalidated. The
+projection supplies dependency-discovery hints only; it supplies no operation
+qualification. Missing scope fields, altered projection bytes and claimed
+original-evidence or qualification flags are refused. The original environment
+schema continues to require its exact stdout digest and refuses public
+projection fields. The separate operation-receipt consumer still requires its
+original complete qualification report and refuses this public projection even
+when the projection's own file hash matches. All 229 operation rows remain OPEN.
+
 ## Concurrent execution source refresh
 
 The [2026-11-09 source projection refresh](../../qualification/rea-concurrency-source-projection-20261109-r1/README.md)
@@ -62,7 +83,7 @@ The original desktop cache is `/home/REDACTED_OPERATOR/rea-ledger-inputs-2026110
 - `REA_6_8_0_INPUTS.json` pins raw reference bytes, original npm catalog/name digests, the authenticated immutable catalog projection, the exact Git declaration files, additional reviewed corpus sources and the recoverable GitHub artifact.
 - `REA_6_8_0_CAPABILITY_MAP.json` is the maintained semantic mapping. Family defaults are overridden for individual upstream tools. A related facility is not counted as an equivalent operation.
 - `REA_6_8_0_LEDGER.json` is generated. It contains all 229 names in original catalog order, both input-schema fingerprints, output-schema fingerprints, family/source bindings, native scope, required gates and remaining code/provider/differential work.
-- `REA_6_8_0_ENVIRONMENT.json` preserves exact bounded discovery output from seven configured host aliases, durable job identities and selected installation-path observations, then separately records pinned finite observations from the final native release. Its discovery probe source and stdout bytes stay hashed and unchanged. Aliases are not asserted to represent seven independent machines; component parity qualification remains NOT_ESTABLISHED.
+- `REA_6_8_0_ENVIRONMENT.json` retains the public redacted discovery projection from seven configured host aliases, original stdout digests and job references, selected installation-path observations and separate historical finite-release metadata. The public representation has its own hashes and explicit scope; it is not the original job stdout. Aliases are not asserted to represent seven independent machines; component parity qualification remains NOT_ESTABLISHED.
 - `REA_6_8_0_VALIDATION.json`, `REA_6_8_0_INTEGRATED_VALIDATION_INTERIM.json` and `REA_6_8_0_PREBUILD_VALIDATION.json` retain their historical results. The exact eight pre-update files, including their old ENVIRONMENT and LEDGER inputs, are preserved in the [prebuild snapshot](../../qualification/rea-next-compatibility-prebuild-20261104-r1/). [REA_6_8_0_FINAL_NATIVE_VALIDATION.json](REA_6_8_0_FINAL_NATIVE_VALIDATION.json) retains the later native-only validation. Its complete original input bytes are preserved in the [native-final compatibility snapshot](../../qualification/rea-next-compatibility-native-final-20261104-r1/). [REA_6_8_0_FINAL_MATRIX_VALIDATION.json](REA_6_8_0_FINAL_MATRIX_VALIDATION.json) records the independent completed historical matrix and the full/offline/strict mapping checks sampled at that time. Successful historical Evidence digest replay does not qualify `inspect_elf_notes` or any other complete upstream tool.
 
 The script checks all discovered Rust `rea_*` MCP handlers against the map and refuses an unmapped added/deleted handler. It also discovers REA CLI variants separately, so internal workers and the native browser capture helper cannot inflate the 229-tool count. Optional mapped CLI entries are reported ABSENT until their actual source/dispatch is integrated. The selected-source AST handler maps only part of analyze_javascript_application; lexical scope does not implement semantic tracing, browser URL/import-map resolution or live Electron observation. Update the capability map and regenerate whenever mapped source or contract facts change; the ledger does not silently describe another worktree.
