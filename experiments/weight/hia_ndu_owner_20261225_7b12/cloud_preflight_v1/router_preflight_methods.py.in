@@ -1,0 +1,49 @@
+def colab_preflight_arguments(record):
+    identity = record.get("allocation_preflight_identity")
+    if identity is None:
+        return []
+    if (public_preflight_identity(identity) is None
+            or identity["account_identity_sha256"] != record.get("account_identity_sha256")):
+        raise RouterError("PREFLIGHT_OWNER_BINDING_INVALID")
+    return ["--preflight-owner-sha256", preflight_digest(identity)]
+
+
+def retire_preflight_not_dispatched(self, record, receipt):
+    """Close only a new plan-bound owner certificate, after a formal owner call."""
+    identity = record.get("allocation_preflight_identity")
+    if (record.get("provider") != "colab" or identity is None
+            or public_preflight_identity(identity) is None
+            or identity["account_identity_sha256"] != record.get("account_identity_sha256")
+            or set(record.get("effects", {})) != {"allocate"} or record.get("adapter_job_id")
+            or record["effects"]["allocate"].get("status") not in ("started", "unknown")):
+        return False
+    for name in ("allocate", "allocation_origin", "provision_observation"):
+        prior = record.get("receipts", {}).get(name, {})
+        if (prior.get("owned_runtime") is True or prior.get("owned_kernel") is True
+                or any(prior.get(field) is not None
+                       and (type(prior[field]) is not int or prior[field] != 0)
+                       for field in ("runtime_submit_attempts", "kernel_submit_attempts"))
+                or any(prior.get(field) is not None for field in
+                       ("endpoint", "kernel_id", "profile_path", "profile_hash"))):
+            return False
+    model = "NONE" if record["intent"]["accelerator"] == "cpu" else record["intent"]["accelerator"]
+    intent = {"kind": "cpu" if model == "NONE" else "gpu", "accelerator": model, "shape": "standard"}
+    contract = colab_resource_contract(record["intent"], "colab") or resources.contract(resources.LEGACY)
+    if contract["name"] != resources.LEGACY:
+        intent["resource_profile"] = contract["name"]
+    if not preflight_not_dispatched_certificate(receipt, identity, record["provision_key"], intent, contract):
+        return False
+    # No provider resources are released or claimed absent. This terminal state
+    # records that the new owner positively stopped before its first assign.
+    record["receipts"]["allocate"] = safe_receipt(receipt)
+    record["effects"]["allocate"]["status"] = "rejected"
+    record.update(state="REJECTED", lease_until=0, last_error=receipt["error_code"],
+                  reservation_disposition="released_not_dispatched")
+    record["outcome"] = {"provider_terminal_state": "not_dispatched", "compute_succeeded": False,
+                         "error_code": receipt["error_code"], "resource_released": False,
+                         "never_dispatched": True, "original_request_must_not_be_replayed": True,
+                         "proof_schema": PREFLIGHT_SCHEMA,
+                         "allocation_preflight_identity_sha256": preflight_digest(identity)}
+    self.store.save(record, {"event": "original_preflight_failed_before_dispatch",
+                            "error_code": receipt["error_code"], "reservation_released": True})
+    return True

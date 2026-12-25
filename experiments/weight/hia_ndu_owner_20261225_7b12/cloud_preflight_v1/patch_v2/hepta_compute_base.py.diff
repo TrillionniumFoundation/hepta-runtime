@@ -1,0 +1,284 @@
+--- original/hepta_compute_base.py
++++ prospective/hepta_compute_base.py
+@@ -30,7 +30,7 @@
+ import colab_private_owned_encoder as colab_owned
+ import resource_profiles as resources
+ 
+-VERSION = "0.1.11-private-owned-encoder-v1"
++VERSION = "0.1.11-private-owned-encoder-v1+preflight-owner-v1"
+ SAFE_ID = re.compile(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,63}\Z")
+ PROVIDERS = ("kaggle", "colab")
+ RETIRED_REMOTE_ABSENT = "RETIRED_REMOTE_ABSENT"
+@@ -454,10 +454,148 @@
+             raise RouterError("COLAB_ARTIFACT_CONTRACT_INVALID")
+ 
+ 
++# BEGIN exact allocation-preflight-v1 shared contract
++"""Exact prospective allocation-preflight receipt shared by generated patches.
++
++The builder embeds these definitions into both existing modules. There is no
++unmanifested runtime import and no claim about receipts created before this
++protocol. A digest binds an identity; the private original owner supplies trust.
++"""
++import hashlib
++import json
++import re
++
++PREFLIGHT_SCHEMA = "hepta-colab-allocation-preflight-v1"
++PREFLIGHT_IDENTITY_SCHEMA = "hepta-colab-allocation-preflight-owner-v1"
++PREFLIGHT_PHASES = frozenset({"preflight_pending", "preflight_ready", "preflight_failed"})
++PREFLIGHT_HASH = re.compile(r"[0-9a-f]{64}\Z")
++PREFLIGHT_CLASS = re.compile(r"[A-Za-z_][A-Za-z0-9_.]{0,159}\Z")
++PREFLIGHT_TIME = re.compile(r"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?\+00:00\Z")
++PREFLIGHT_FAILURE_STAGES = frozenset({"PREFLIGHT_INVENTORY", "PREFLIGHT_SELECTION"})
++
++
++def preflight_digest(value):
++    raw = json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False).encode()
++    return hashlib.sha256(raw).hexdigest()
++
++
++def public_preflight_identity(value):
++    fields = {"schema", "owner_id", "root_sha256", "directory_device", "directory_inode",
++              "effective_uid", "account_identity_sha256", "program_sha256"}
++    if (type(value) is not dict or set(value) != fields
++            or value.get("schema") != PREFLIGHT_IDENTITY_SCHEMA
++            or type(value.get("owner_id")) is not str
++            or re.fullmatch(r"[0-9a-f]{32}", value["owner_id"]) is None):
++        return None
++    for name in ("root_sha256", "account_identity_sha256", "program_sha256"):
++        if type(value[name]) is not str or PREFLIGHT_HASH.fullmatch(value[name]) is None:
++            return None
++    for name in ("directory_device", "directory_inode", "effective_uid"):
++        if type(value[name]) is not int or not 0 <= value[name] <= 2**64 - 1:
++            return None
++    return dict(value)
++
++
++def public_allocation_preflight(value):
++    fields = {"schema", "identity", "key_sha256", "intent_sha256",
++              "resource_contract_sha256", "started_at", "status",
++              "failure_stage", "failure_exception_class"}
++    if (type(value) is not dict or set(value) != fields
++            or value.get("schema") != PREFLIGHT_SCHEMA
++            or public_preflight_identity(value.get("identity")) is None
++            or value.get("status") not in {"pending", "selected", "dispatch_intent", "failed_not_dispatched"}
++            or type(value.get("started_at")) is not str
++            or PREFLIGHT_TIME.fullmatch(value["started_at"]) is None):
++        return None
++    for name in ("key_sha256", "intent_sha256", "resource_contract_sha256"):
++        if type(value[name]) is not str or PREFLIGHT_HASH.fullmatch(value[name]) is None:
++            return None
++    if value["status"] == "failed_not_dispatched":
++        if (value["failure_stage"] not in PREFLIGHT_FAILURE_STAGES
++                or type(value["failure_exception_class"]) is not str
++                or PREFLIGHT_CLASS.fullmatch(value["failure_exception_class"]) is None):
++            return None
++    elif value["failure_stage"] is not None or value["failure_exception_class"] is not None:
++        return None
++    return json.loads(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False))
++
++
++def preflight_exception_class(error):
++    cls = type(error)
++    value = cls.__module__ + "." + cls.__qualname__
++    return value if PREFLIGHT_CLASS.fullmatch(value) else "UnclassifiedException"
++
++
++def preflight_not_dispatched_certificate(receipt, identity, key, intent, resource_contract):
++    """Only a returned, durable, original-owner terminal preflight is eligible.
++
++    The caller must already hold its original request/account custody locks.
++    Missing records, elapsed time, an idle account, or a zero counter alone are
++    never evidence for this predicate.
++    """
++    expected = public_preflight_identity(identity)
++    proof = public_allocation_preflight(receipt.get("allocation_preflight"))
++    if (expected is None or proof is None or proof["identity"] != expected
++            or proof["status"] != "failed_not_dispatched"
++            or receipt.get("phase") != "preflight_failed" or receipt.get("key") != key
++            or proof["key_sha256"] != hashlib.sha256(key.encode()).hexdigest()
++            or proof["intent_sha256"] != preflight_digest(intent)
++            or proof["resource_contract_sha256"] != resource_contract.get("sha256")
++            or receipt.get("resource_contract") != resource_contract
++            or receipt.get("created_at") != proof["started_at"]
++            or receipt.get("account_identity_sha256") != expected["account_identity_sha256"]
++            or receipt.get("owned_runtime") is not False or receipt.get("owned_kernel") is not False
++            or type(receipt.get("runtime_submit_attempts")) is not int
++            or receipt["runtime_submit_attempts"] != 0
++            or type(receipt.get("kernel_submit_attempts")) is not int
++            or receipt["kernel_submit_attempts"] != 0
++            or (receipt.get("release_submit_attempts") is not None
++                and (type(receipt["release_submit_attempts"]) is not int
++                     or receipt["release_submit_attempts"] != 0))
++            or any(receipt.get(name) is not None for name in
++                   ("endpoint", "kernel_id", "server_session_id", "profile_path",
++                    "profile_hash", "bound_resource_contract_sha256"))
++            or type(receipt.get("error_code")) is not str
++            or re.fullmatch(r"[A-Z0-9_]{1,96}", receipt["error_code"]) is None):
++        return False
++    evidence = receipt.get("allocation_evidence")
++    if (type(evidence) is not dict
++            or set(evidence) != {"schema", "program_sha256", "sdk_client_sha256",
++                                  "persistence_failed", "events", "first_failure"}
++            or type(evidence.get("schema")) is not int or evidence["schema"] != 1
++            or evidence["program_sha256"] != expected["program_sha256"]
++            or evidence["sdk_client_sha256"] is not None
++            or evidence["persistence_failed"] is not False
++            or type(evidence["events"]) is not list):
++        return False
++    stages = [("PREFLIGHT_INVENTORY", "begin")]
++    if proof["failure_stage"] == "PREFLIGHT_SELECTION":
++        stages += [("PREFLIGHT_INVENTORY", "complete"), ("PREFLIGHT_SELECTION", "begin")]
++    stages.append((proof["failure_stage"], "exception"))
++    if len(evidence["events"]) != len(stages):
++        return False
++    for index, (event, (stage, phase)) in enumerate(zip(evidence["events"], stages), 1):
++        fields = {"seq", "stage", "phase", "at"}
++        if phase == "exception":
++            fields.add("exception_class")
++        if (type(event) is not dict or set(event) != fields
++                or type(event.get("seq")) is not int or event["seq"] != index
++                or event.get("stage") != stage or event.get("phase") != phase
++                or type(event.get("at")) is not str or PREFLIGHT_TIME.fullmatch(event["at"]) is None
++                or (phase == "exception"
++                    and event.get("exception_class") != proof["failure_exception_class"])):
++            return False
++    return (evidence["events"][0]["at"] == proof["started_at"]
++            and evidence["first_failure"] == evidence["events"][-1])
++
++# END exact allocation-preflight-v1 shared contract
++
++
+ EVIDENCE_BODY_LIMIT = 65536
+ EVIDENCE_EVENT_LIMIT = 32
+ EVIDENCE_STAGES = frozenset({"SDK_PARAMETERS", "ASSIGNMENT_GET", "ASSIGNMENT_POST",
+-                             "ASSIGNMENT_RESULT", "OWNERSHIP_VERIFY"})
++                             "ASSIGNMENT_RESULT", "OWNERSHIP_VERIFY",
++                             "PREFLIGHT_INVENTORY", "PREFLIGHT_SELECTION"})
+ EVIDENCE_PHASES = frozenset({"begin", "parameters_ready", "dispatch_intent", "response",
+                              "exception", "complete", "evidence_write_failed"})
+ EVIDENCE_BODY_STATES = frozenset({"hashed", "omitted_over_limit", "not_cached", "unavailable"})
+@@ -568,6 +706,16 @@
+                "mount_verification_required", "observations", "private_inputs", "remote_dir"}
+     out = {k: v for k, v in data.items() if k in allowed}
+     out.update(resources.safe_receipt_fields(data))
++    preflight = public_allocation_preflight(data.get("allocation_preflight"))
++    if preflight is not None:
++        out["allocation_preflight"] = preflight
++        if type(data.get("created_at")) is str and PREFLIGHT_TIME.fullmatch(data["created_at"]):
++            out["created_at"] = data["created_at"]
++        contract = data.get("resource_contract")
++        if type(contract) is dict and contract.get("name") in resources.NAMES:
++            expected = resources.contract(contract["name"])
++            if contract == expected and preflight["resource_contract_sha256"] == expected["sha256"]:
++                out["resource_contract"] = expected
+     if isinstance(out.get("last_error"), dict):
+         out["last_error"] = {k: v for k, v in out["last_error"].items() if k in ("code", "type")}
+     evidence = public_allocation_evidence(data.get("allocation_evidence"))
+@@ -693,6 +841,16 @@
+         return False
+ 
+ 
++def colab_preflight_arguments(record):
++    identity = record.get("allocation_preflight_identity")
++    if identity is None:
++        return []
++    if (public_preflight_identity(identity) is None
++            or identity["account_identity_sha256"] != record.get("account_identity_sha256")):
++        raise RouterError("PREFLIGHT_OWNER_BINDING_INVALID")
++    return ["--preflight-owner-sha256", preflight_digest(identity)]
++
++
+ def task_owned_colab_allocation(record, receipt):
+     """Only the original provisioner's one confirmed allocation grants custody."""
+     return (receipt.get("phase") in COLAB_READY_PHASES
+@@ -1083,6 +1241,46 @@
+ 
+ 
+ class Router:
++    def retire_preflight_not_dispatched(self, record, receipt):
++        """Close only a new plan-bound owner certificate, after a formal owner call."""
++        identity = record.get("allocation_preflight_identity")
++        if (record.get("provider") != "colab" or identity is None
++                or public_preflight_identity(identity) is None
++                or identity["account_identity_sha256"] != record.get("account_identity_sha256")
++                or set(record.get("effects", {})) != {"allocate"} or record.get("adapter_job_id")
++                or record["effects"]["allocate"].get("status") not in ("started", "unknown")):
++            return False
++        for name in ("allocate", "allocation_origin", "provision_observation"):
++            prior = record.get("receipts", {}).get(name, {})
++            if (prior.get("owned_runtime") is True or prior.get("owned_kernel") is True
++                    or any(prior.get(field) is not None
++                           and (type(prior[field]) is not int or prior[field] != 0)
++                           for field in ("runtime_submit_attempts", "kernel_submit_attempts"))
++                    or any(prior.get(field) is not None for field in
++                           ("endpoint", "kernel_id", "profile_path", "profile_hash"))):
++                return False
++        model = "NONE" if record["intent"]["accelerator"] == "cpu" else record["intent"]["accelerator"]
++        intent = {"kind": "cpu" if model == "NONE" else "gpu", "accelerator": model, "shape": "standard"}
++        contract = colab_resource_contract(record["intent"], "colab") or resources.contract(resources.LEGACY)
++        if contract["name"] != resources.LEGACY:
++            intent["resource_profile"] = contract["name"]
++        if not preflight_not_dispatched_certificate(receipt, identity, record["provision_key"], intent, contract):
++            return False
++        # No provider resources are released or claimed absent. This terminal state
++        # records that the new owner positively stopped before its first assign.
++        record["receipts"]["allocate"] = safe_receipt(receipt)
++        record["effects"]["allocate"]["status"] = "rejected"
++        record.update(state="REJECTED", lease_until=0, last_error=receipt["error_code"],
++                      reservation_disposition="released_not_dispatched")
++        record["outcome"] = {"provider_terminal_state": "not_dispatched", "compute_succeeded": False,
++                             "error_code": receipt["error_code"], "resource_released": False,
++                             "never_dispatched": True, "original_request_must_not_be_replayed": True,
++                             "proof_schema": PREFLIGHT_SCHEMA,
++                             "allocation_preflight_identity_sha256": preflight_digest(identity)}
++        self.store.save(record, {"event": "original_preflight_failed_before_dispatch",
++                                "error_code": receipt["error_code"], "reservation_released": True})
++        return True
++
+     def __init__(self, home=None, state=None, launcher=None):
+         self.home = Path(home or Path.home()).absolute()
+         self.store = Store(state or self.home / ".local/state/hepta-compute")
+@@ -1140,6 +1338,12 @@
+                 elif result["active_runtime_count"]:
+                     result["blockers"].append("EXISTING_RUNTIME_REQUIRES_EXPLICIT_BINDING")
+                 readiness = self.launcher.call(provider, account, ["manage", "readiness"])
++                identity = readiness.get("allocation_preflight_identity")
++                if identity is not None:
++                    if (public_preflight_identity(identity) is None
++                            or identity["account_identity_sha256"] != result["account_identity_sha256"]):
++                        raise RouterError("PREFLIGHT_OWNER_BINDING_INVALID")
++                    result["allocation_preflight_identity"] = identity
+                 result["profile_binding_ready"] = readiness.get("job_profile_supported") is True
+                 result["allocation_blockers"] = [
+                     {k: item.get(k) for k in ("key", "phase", "error_code") if item.get(k) is not None}
+@@ -1331,6 +1535,8 @@
+                           "source": str(frozen), "state": "PLANNED", "created_at": now(), "updated_at": now(),
+                           "lease_until": time.time() + 900, "evaluation": evaluation, "effects": {}, "receipts": {},
+                           "events": [{"at": now(), "event": "planned"}]}
++                if selected.get("allocation_preflight_identity") is not None:
++                    record["allocation_preflight_identity"] = selected["allocation_preflight_identity"]
+                 if input_manifest_bytes is not None:
+                     record["private_input_manifest"] = str(directory / "private-input-manifest.json")
+                 add_kaggle_artifact_envelope(record, directory)
+@@ -1510,6 +1716,8 @@
+                     receipt = self.call(record, ["manage", "reconcile", "--key", record["provision_key"]])
+                     record["receipts"]["provision_observation"] = safe_receipt(receipt)
+                     verify_colab_resource_receipt(record, receipt, "allocate")
++                    if self.retire_preflight_not_dispatched(record, receipt):
++                        return record
+                     if receipt.get("phase") in COLAB_READY_PHASES:
+                         if not self.require_colab_ownership(record, receipt):
+                             return record
+@@ -1756,7 +1964,9 @@
+                         model = "NONE" if intent["accelerator"] == "cpu" else intent["accelerator"]
+                         allocation = self.effect(record, "allocate", ["manage", "create", "--key", record["provision_key"],
+                             "--kind", "cpu" if model == "NONE" else "gpu", "--accelerator", model, "--shape", "standard",
+-                            *colab_allocation_arguments(intent)], timeout=150)
++                            *colab_allocation_arguments(intent), *colab_preflight_arguments(record)], timeout=150)
++                        if self.retire_preflight_not_dispatched(record, allocation):
++                            return record
+                         if allocation.get("phase") not in COLAB_READY_PHASES:
+                             raise RouterError("ALLOCATION_NOT_CONFIRMED")
+                         if not self.require_colab_ownership(record, allocation):
