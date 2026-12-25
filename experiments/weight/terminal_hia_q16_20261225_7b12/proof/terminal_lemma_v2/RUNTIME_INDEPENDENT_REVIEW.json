@@ -1,0 +1,75 @@
+{
+  "freeze_files_hash_verified": 61,
+  "new_execution_counts": {
+    "DP": 0,
+    "compiler": 0,
+    "model": 0,
+    "native": 0,
+    "solver": 0,
+    "world": 0
+  },
+  "observed_recorded_results": {
+    "final_cases": [
+      "unsat",
+      "sat",
+      "sat"
+    ],
+    "new_lemmas": [
+      "unsat",
+      "unsat",
+      "unsat",
+      "unsat",
+      "unsat",
+      "unsat"
+    ],
+    "reused_v1_proofs": 7,
+    "v1_unknown_retained": true
+  },
+  "query_bytes_verified": 9,
+  "reviewed_pins": {
+    "MATHEMATICS.zh.md": {
+      "bytes": 2421,
+      "sha256": "6b402fb0252c45f4e5492fc26825da9f2c67c61cafcc914e8ad381fb6371fc5b"
+    },
+    "PROTOCOL.json": {
+      "bytes": 3081,
+      "sha256": "8109426cfa7c757316e9567a6ebefce82528ef0a266b0a82fcf668cb1cb693be"
+    },
+    "SOURCE_FREEZE.json": {
+      "bytes": 11592,
+      "sha256": "353b08b8b4ab493a9a12a587555b65787f1527cc51d2559c51fd8bdad7bd27f6"
+    },
+    "congruence.py": {
+      "bytes": 8306,
+      "sha256": "18a4a5047e2ad6f3468accd91558b5e084d576fb04c80fffac665941af9b86b7"
+    },
+    "engine.py": {
+      "bytes": 6805,
+      "sha256": "9af3219efbff8ea600a52543c505868cd2b2683a34389c586b5bd2614b23d38b"
+    },
+    "run.py": {
+      "bytes": 16434,
+      "sha256": "55a3a0f1e1a0228b5fa78cd8cb3b79ca337281b90c725e2252a4aba3fd1fecdb"
+    },
+    "run/RESULT.json": {
+      "bytes": 34626,
+      "sha256": "cddadeab225b12d9272a3907d968ed0046a33333b989c50dc7c48e2242d7478d"
+    }
+  },
+  "schema": "hepta-terminal-composition-v2-independent-source-review-v1",
+  "scope_limits": [
+    "This independent source and record audit does not rerun Z3 or check a proof-assistant certificate; the original Z3 binary and expression parser remain trusted.",
+    "The result applies to pinned saved Core/object/final ELF and the declared x64 model and ABI, not all hardware or live installation admission.",
+    "The round CPU_seconds starts after imports and checked_inputs; use the separate process receipt for full process CPU. The process-wide hard CPU cap remains 90 seconds."
+  ],
+  "source_findings": [
+    "The six v1 word equalities and strict comparison lemma require identical unconditional UNSAT, identical goal AST, original query bytes, per-check result and solver identity. The old UNKNOWN is not reused.",
+    "Whole-word stop abstraction checks exact AST restoration in both original equality expressions and rejects remaining uninterpreted inputs/nonlinear products. Both unconditional implications must be UNSAT before rewriting equality.",
+    "Negative-constant-product, equality symmetry, unsigned-order complement and ITE complement are instantiated with exact structural equality; no arithmetic inequality is rearranged modulo 2^64.",
+    "All global rewrites are instances of unconditional proved equalities, followed by exact congruence. Final queries keep all three original ABI assertions and the complete original mismatch subject.",
+    "Both SAT results require all four original assertions and distinct original Core/machine return values. A changed, restricted or truncated final goal cannot be reported as the original subject.",
+    "Intent and query bytes are durable before every solver dispatch. UNKNOWN aborts any dependent rewrite. RESULT persistence failure leaves completed false in independently flushed SUMMARY."
+  ],
+  "status": "no_source_level_blocker_found",
+  "transform_chain_continuity_verified": 24
+}

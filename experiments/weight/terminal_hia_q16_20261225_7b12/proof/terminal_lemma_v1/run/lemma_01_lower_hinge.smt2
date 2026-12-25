@@ -1,0 +1,15 @@
+; benchmark generated from python API
+(set-info :status unknown)
+(declare-fun abi_word_2 () (_ BitVec 64))
+(declare-fun abi_word_1 () (_ BitVec 64))
+(assert
+ (let ((?x51 (bvmul (_ bv18446744073709551615 64) abi_word_2)))
+(let ((?x89 (bvadd (_ bv18446744073709486080 64) abi_word_1 ?x51)))
+(let ((?x31 ((_ extract 17 0) abi_word_1)))
+(let ((?x65 (bvadd (_ bv131072 18) ?x31 (bvmul (_ bv262143 18) ((_ extract 17 0) abi_word_2)))))
+(let (($x62 (= ((_ extract 63 18) (bvadd (_ bv131072 64) abi_word_1 ?x51)) (_ bv0 46))))
+(let ((?x90 (ite (and $x62 (bvule ?x65 (_ bv196608 18))) (_ bv0 64) ?x89)))
+(let (($x114 (and (or (not $x62) (bvule (_ bv196608 18) ?x65)) (not (= abi_word_1 (bvadd (_ bv65536 64) abi_word_2))))))
+(let ((?x139 (ite $x114 ?x89 (_ bv0 64))))
+(not (= ?x139 ?x90)))))))))))
+(check-sat)

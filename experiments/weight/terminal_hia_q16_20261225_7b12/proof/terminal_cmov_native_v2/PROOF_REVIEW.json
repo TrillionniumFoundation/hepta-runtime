@@ -1,0 +1,52 @@
+{
+  "schema": "hepta.wsp.independent-compositional-proof-review.v1",
+  "reviewer": "root; independent read of complete run.py, engine.py, congruence.py and sexpr.py",
+  "source_freeze_sha256": "353b08b8b4ab493a9a12a587555b65787f1527cc51d2559c51fd8bdad7bd27f6",
+  "result_sha256": "cddadeab225b12d9272a3907d968ed0046a33333b989c50dc7c48e2242d7478d",
+  "frozen_files_verified": 61,
+  "solver_checks_in_review": 0,
+  "native_calls_in_review": 0,
+  "model_calls_in_review": 0,
+  "transformation_chain_lengths": [
+    8,
+    8,
+    8
+  ],
+  "new_unconditional_lemmas": 6,
+  "reused_unconditional_lemmas": 7,
+  "reused_other_obligations_per_case": [
+    "nonvacuous SAT",
+    "memory bounds UNSAT",
+    "ABI UNSAT",
+    "terminal coverage UNSAT"
+  ],
+  "final_original_abi_outcomes": [
+    "positive UNSAT",
+    "wrong risk SAT",
+    "wrong invalid SAT"
+  ],
+  "negative_original_assertion_evaluation": "all four true, as retained by executed proof; audit does not re-run solver",
+  "manual_source_findings": [
+    "All substitutions reference already-unconditionally-proved equalities.",
+    "Whole-word abstractions are restored and checked by exact AST identity.",
+    "Ring manipulations establish equality, not an ordering change modulo 2^64.",
+    "The original three ABI assumptions and complete return/abort/caller-memory mismatch remain.",
+    "SAT models are evaluated in the unmodified original assertions before accepting negative controls.",
+    "Reused obligations, Core, object and final ELF are individually digest-bound.",
+    "UNKNOWN and historical attempts stay in their original versions."
+  ],
+  "trusted_boundary": [
+    "identified Z3 implementation and its simplifier",
+    "Python Core/x86/ELF models and canonical Core verifier",
+    "declared SysV caller and immediate-binding loader assumptions"
+  ],
+  "not_established": [
+    "kernel-checked proof",
+    "complete hardware ISA refinement",
+    "live admission profile upgrade",
+    "model quality",
+    "production execution authority"
+  ],
+  "decision": "No blocking error found for the stated composite proof. Eligible for separately frozen finite qualification of this exact already-built CMOV ELF, not for production adoption.",
+  "audit_CPU_seconds": 0.005686968000000001
+}

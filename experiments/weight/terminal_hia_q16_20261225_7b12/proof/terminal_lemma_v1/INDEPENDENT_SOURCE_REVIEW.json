@@ -1,0 +1,52 @@
+{
+  "blocking_findings": [],
+  "checks": [
+    "Frozen unquoted SMT parser preserves five declarations and four assertions; rejects quoted tokens, shadowed let names, wrong arity/count and excessive depth/tokens. Z3 itself parses the restored assertions.",
+    "Six concrete word/Boolean equalities are checked with no assumptions; replacement is authorized only after each negation is UNSAT. Same resolved AST pairs and original ABI assumptions are compared across all three cases.",
+    "Modular linear normal form is only a proposal filter. Constants and coefficients are modulo 2^64 and no inequality is rearranged based on this algebra.",
+    "The complete nonlinear word expressions become independent opaque 64-bit atoms. Abstract equality equivalence is a stronger unconditional statement; replacing placeholders with original terms must reconstruct both original ASTs with Z3.eq.",
+    "Ring cache is populated only after UNSAT. Generic ULE-and-not-equal iff ULT is separately proved and both concrete sides must exactly instantiate the proved schema.",
+    "Replacing an equality globally is valid congruence because its equivalence was proved without assumptions. Final mismatch retains the original three ABI assumptions and full original goal context.",
+    "SAT witnesses must make all four original assertions true, and must exhibit different original Core and final-image return values.",
+    "The four previously completed obligations are reused by their retained query hashes and Core/object/final-image/source identity. This remains a trusted-Z3 symbolic-model proof, not proof-assistant checking or full ISA hardware correctness.",
+    "At most six concrete, one strict, six ring and three final solver calls are structurally possible. The fixed 85/90 CPU and 115 wall alarm limits remain; UNKNOWN ring results cannot authorize a rewrite."
+  ],
+  "cost_note": "Reported CPU_seconds and wall_seconds start at DurableRound, after checked_inputs and module imports; they are round-window costs rather than complete process end-to-end measurement. Process CPU hard cap remains 90 seconds.",
+  "limitations": [
+    "No solver invocation, native execution, original-query truth recomputation or qualification rerun in this review.",
+    "No claim that positive refinement succeeded: actual outcomes are separate immutable solver receipts; message-reported ring UNKNOWN does not change this source review.",
+    "Trust remains in pinned Python/Z3 parser/AST substitution/solver and original retained symbolic model; no live MCP admission granted."
+  ],
+  "new_Actor_DP_gradient_world_calls": 0,
+  "new_native_calls": 0,
+  "new_solver_calls": 0,
+  "review_kind": "independent read-only source and mathematical reasoning; no solver or qualification replay",
+  "schema": "hepta.wsp.independent-source-review.v1",
+  "source_pins": {
+    "MATHEMATICS.zh.md": {
+      "bytes": 3294,
+      "sha256": "2e9740305ebcde58999baf8309cb27d81522e6c4c0edd0e59090084695ce252e"
+    },
+    "PROTOCOL.json": {
+      "bytes": 4388,
+      "sha256": "81811b3eb2da57e3d3b04924158231cc49e841bb728f74392d39f8bfdc0f3d58"
+    },
+    "SOURCE_FREEZE.json": {
+      "bytes": 7340,
+      "sha256": "43fe9bbbd0f09153a51eed25021c547487bbfa2bba8dc1f727a42ce9a19fc858"
+    },
+    "congruence.py": {
+      "bytes": 8306,
+      "sha256": "18a4a5047e2ad6f3468accd91558b5e084d576fb04c80fffac665941af9b86b7"
+    },
+    "run.py": {
+      "bytes": 15717,
+      "sha256": "f044d51b3fc6840ec63a5c5f8e558e851c45c35c567bded5dfb563ea2d342101"
+    },
+    "sexpr.py": {
+      "bytes": 1717,
+      "sha256": "d6c0b4a7f420c4af26174715a02471341fb085704e231b7c0fe222127d661f70"
+    }
+  },
+  "subject": "terminal-lemma-v1 exact SMT AST congruence composition"
+}

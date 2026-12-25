@@ -1,0 +1,9 @@
+{
+  "schema": "hepta-wsp-preexecution-source-review-v1",
+  "native_calls": 0,
+  "native_intent_created": false,
+  "scientific_execution": false,
+  "source_archive_sha256": "5c314138d8b5c6ede0e530f56373a8339c7a4a303cef6ffbb93ef866ef759e36",
+  "blocking_source_issue": "The immutable runner emits ordered observations without a case index; v1 postprocessing incorrectly required observation[case]. Found by reading runner before dispatch.",
+  "resolution": "Explicit v2 postprocessing checks the complete ordered list and frozen expected values; no native retry."
+}

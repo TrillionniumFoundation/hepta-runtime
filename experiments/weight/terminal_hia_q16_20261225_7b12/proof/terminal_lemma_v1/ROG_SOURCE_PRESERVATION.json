@@ -1,0 +1,40 @@
+{
+  "process": {
+    "content": [
+      {
+        "text": "{\n  \"audit_recorded\": true,\n  \"job\": {\n    \"args\": [\n      \"-c\",\n      \"import os,sys,json,base64,hashlib\\nfrom pathlib import Path\\np=json.load(sys.stdin); raw=base64.b64decode(p['base64'],validate=True)\\nassert len(raw)==p['bytes'] and hashlib.sha256(raw).hexdigest()==p['sha256']\\nd=Path('/home/qian-qi/hepta-wsp-continue-20261225-7b12/terminal_lemma_v1');d.mkdir(parents=True,exist_ok=True)\\nf=d/'SOURCE_AND_SUBJECT_FROZEN.private.zip'\\nfd=os.open(f,os.O_WRONLY|os.O_CREAT|os.O_EXCL,0o600)\\nwith os.fdopen(fd,'wb') as w:w.write(raw);w.flush();os.fsync(w.fileno())\\nfd=os.open(d,os.O_RDONLY|os.O_DIRECTORY);os.fsync(fd);os.close(fd)\\nr=f.read_bytes();assert r==raw\\nprint(json.dumps({'path':str(f),'bytes':len(r),'sha256':hashlib.sha256(r).hexdigest(),'durable':True}))\\n\"\n    ],\n    \"created_unix_ms\": 1798210474639,\n    \"cwd\": null,\n    \"env_keys\": [],\n    \"executable\": \"/usr/bin/python3\",\n    \"execution_mode\": \"operator\",\n    \"host\": \"rog\",\n    \"id\": \"1a2adb2528f-d253-274e1\",\n    \"idempotency_key\": \"wsp25-7b12-terminal-lemma-source-v1\",\n    \"launch_error\": null,\n    \"launch_state\": \"launched\",\n    \"remote_job_dir\": \"/home/qian-qi/.local/state/hepta-runtime-mac-worker/jobs/1a2adb2528f-d253-274e1\",\n    \"request_digest\": \"cd4f8298ace5a472274adedbc0db49bef7729786351dc1e3bd3e8505e2566702\",\n    \"request_fingerprint\": 14794186893182739570,\n    \"ssh_target\": \"rog-ts\",\n    \"system_jobctl\": false,\n    \"unit\": \"hepta-runtime-job-1a2adb2528f-d253-274e1\"\n  },\n  \"launch\": {\n    \"backend\": \"systemd\",\n    \"launcher_pid\": null,\n    \"ok\": true,\n    \"unit\": \"hepta-runtime-job-1a2adb2528f-d253-274e1\"\n  },\n  \"local_record_pending\": false,\n  \"reused\": false\n}",
+        "type": "text"
+      }
+    ],
+    "isError": false,
+    "structuredContent": null
+  },
+  "verification": [
+    {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "text": "{\n  \"at_unix_ms\": 1798210475001,\n  \"audit_recorded\": true,\n  \"automatic_retry\": false,\n  \"cancelled\": false,\n  \"exit_code\": 0,\n  \"job_id\": \"1a2adb2528f-d253-274e1\",\n  \"launch_nonce\": \"43ecd17e197a6cecf2514ff2c3daf8a0\",\n  \"log_bytes\": {\n    \"stderr\": {\n      \"seen\": 0,\n      \"stored\": 0\n    },\n    \"stdout\": {\n      \"seen\": 226,\n      \"stored\": 226\n    }\n  },\n  \"log_errors\": {\n    \"stderr\": null,\n    \"stdout\": null\n  },\n  \"log_synced\": {\n    \"stderr\": true,\n    \"stdout\": true\n  },\n  \"log_truncated\": {\n    \"stderr\": false,\n    \"stdout\": false\n  },\n  \"output_complete\": true,\n  \"output_durable\": true,\n  \"state\": \"succeeded\",\n  \"terminal_publication_confirmed\": true,\n  \"terminal_publication_protocol\": 1,\n  \"timed_out\": false\n}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": null
+      }
+    },
+    {
+      "status": "fulfilled",
+      "value": {
+        "content": [
+          {
+            "text": "{\n  \"audit_recorded\": true,\n  \"job_id\": \"1a2adb2528f-d253-274e1\",\n  \"stderr\": {\n    \"bytes_hex\": \"\",\n    \"eof\": true,\n    \"next_offset\": 0,\n    \"offset\": 0,\n    \"size\": 0,\n    \"text\": \"\"\n  },\n  \"stdout\": {\n    \"bytes_hex\": \"7b2270617468223a20222f686f6d652f7169616e2d71692f68657074612d7773702d636f6e74696e75652d32303236313232352d376231322f7465726d696e616c5f6c656d6d615f76312f534f555243455f414e445f5355424a4543545f46524f5a454e2e707269766174652e7a6970222c20226279746573223a2037363933302c2022736861323536223a202266363766373863363633306430626537306637633434336237353364366635613430626464613361303232346466336162313731366137363765643864386431222c202264757261626c65223a20747275657d0a\",\n    \"eof\": true,\n    \"next_offset\": 226,\n    \"offset\": 0,\n    \"size\": 226,\n    \"text\": \"{\\\"path\\\": \\\"/home/qian-qi/hepta-wsp-continue-20261225-7b12/terminal_lemma_v1/SOURCE_AND_SUBJECT_FROZEN.private.zip\\\", \\\"bytes\\\": 76930, \\\"sha256\\\": \\\"f67f78c6630d0be70f7c443b753d6f5a40bdda3a0224df3ab1716a767ed8d8d1\\\", \\\"durable\\\": true}\\n\"\n  }\n}",
+            "type": "text"
+          }
+        ],
+        "isError": false,
+        "structuredContent": null
+      }
+    }
+  ]
+}

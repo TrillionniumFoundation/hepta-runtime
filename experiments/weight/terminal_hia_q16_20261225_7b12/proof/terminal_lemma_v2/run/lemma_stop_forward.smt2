@@ -1,0 +1,16 @@
+; benchmark generated from python API
+(set-info :status unknown)
+(declare-fun stop_word_2 () (_ BitVec 64))
+(declare-fun stop_word_1 () (_ BitVec 64))
+(declare-fun stop_word_0 () (_ BitVec 64))
+(declare-fun stop_word_3 () (_ BitVec 64))
+(assert
+ (let ((?x293 (bvadd stop_word_0 stop_word_1 stop_word_2)))
+(let ((?x292 (bvadd (_ bv2883584 64) stop_word_3)))
+(let (($x294 (= ?x292 ?x293)))
+(let ((?x258 (bvmul (_ bv18446744073709551615 64) stop_word_3)))
+(let ((?x290 (bvadd (_ bv18446744073706668032 64) stop_word_1 stop_word_2 ?x258)))
+(let ((?x259 (bvmul (_ bv18446744073709551615 64) stop_word_0)))
+(let (($x291 (= ?x259 ?x290)))
+(and $x291 (not $x294))))))))))
+(check-sat)

@@ -1,0 +1,15 @@
+; benchmark generated from python API
+(set-info :status unknown)
+(declare-fun ring_atom_3 () (_ BitVec 64))
+(declare-fun ring_atom_1 () (_ BitVec 64))
+(declare-fun ring_atom_0 () (_ BitVec 64))
+(declare-fun ring_atom_2 () (_ BitVec 64))
+(assert
+ (let ((?x4000 (bvmul (_ bv18446744073708896256 64) ring_atom_1)))
+(let ((?x761 (bvmul (_ bv327680 64) ring_atom_0)))
+(let ((?x3667 (bvmul (_ bv327680 64) ring_atom_2)))
+(let ((?x2875 (bvadd (_ bv2883584 64) ?x3667 ?x761 ?x4000)))
+(let (($x2235 (= ?x2875 ring_atom_3)))
+(let (($x3793 (= ring_atom_3 ?x2875)))
+(not (= $x3793 $x2235)))))))))
+(check-sat)
