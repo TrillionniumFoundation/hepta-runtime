@@ -432,5 +432,407 @@ class ProfileGroupTests(unittest.TestCase):
             with self.assertRaises(FileExistsError), contextlib.redirect_stdout(io.StringIO()):
                 gate.main(args)
 
+
+# These synthetic retained files exercise the explicit local record contract.
+# They do not establish an SSH listener, execute a Worker, or claim qualification.
+from unittest import mock
+import shlex
+
+def local_invocation_fixture():
+    return {"schema": "hepta.audit.local-product-invocation.v1", "namespace": "local-product-replay",
+            "github_hosted": False, "numeric_GITHUB_fields_mean": "this real local invocation only; no GitHub run identity",
+            "runtime_commit": RUNTIME, "core_commit": CORE, "uuid_hex": "%032x" % int(RUN_ID),
+            "run_id": RUN_ID, "attempt": ATTEMPT, "uid": 1000,
+            "boot_id": "01234567-89ab-cdef-0123-456789abcdef", "created_unix_ns": 123456789,
+            "artifact_root": "/fixture/artifacts", "claim_root": "/fixture/claims"}
+
+class LocalGroupFixture:
+    def __init__(self, root):
+        self.root, self.runtime = root, root / "Runtime"
+        native = self.runtime / gate.NATIVE_SOURCE[0]
+        native.parent.mkdir(parents=True)
+        native.write_bytes((ROOT / gate.NATIVE_SOURCE[0]).read_bytes())
+        self.source_pins = {}
+        for name in gate.LOCAL_SOURCE_PINS:
+            path = self.runtime / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            raw = ((ROOT / name).read_bytes() if name == "tests/hia_private_local_ssh.py"
+                   else ("synthetic-offline-source:" + name + "\n").encode())
+            path.write_bytes(raw)
+            p = gate.pin(raw)
+            self.source_pins[name] = (p["bytes"], p["sha256"])
+        self.catalog = b'{"offline_admission_fixture":true}\n'
+        path = self.runtime / "src/mcp/hia_tool_catalog.json"
+        path.parent.mkdir(parents=True)
+        path.write_bytes(self.catalog)
+        self.catalog_sha = hashlib.sha256(self.catalog).hexdigest()
+        self.invocation = local_invocation_fixture()
+        self.invocation_path = root / "INVOCATION.json"
+        json_file(self.invocation_path, self.invocation)
+        self.invocation_pin = {"path": str(self.invocation_path), **gate.pin(self.invocation_path.read_bytes())}
+
+    def make(self, route):
+        stage = self.root / route / "hia-common-stage"
+        stage.mkdir(parents=True)
+        for role in ("runtime", "hepta"):
+            for field in ("commit", "tree"):
+                (stage / (role + "-" + field + ".txt")).write_text(SOURCES[role][field] + "\n")
+        json_file(stage / "stage-outcomes.json", stage_report(route))
+        if route != "complete-pipeline":
+            (stage / "native-profile-arguments.txt").write_text(
+                "".join(flag + "\n" for flag in gate.native_flags(route)))
+        names = (("hia-complete-pipeline-mcp", False), ("hia-complete-pipeline-object-consumer", True)) \
+            if route == "complete-pipeline" else (("hia-common-native", False),)
+        for relative, consumer in names:
+            self.report(stage.parent / relative, route, consumer)
+        return argparse.Namespace(route=route, stage_dir=stage, runtime_source=self.runtime,
+            runtime_sha=RUNTIME, hepta_sha=CORE, run_id=RUN_ID, attempt=ATTEMPT,
+            environment_contract=gate.LOCAL_ENVIRONMENT, local_invocation=self.invocation_path,
+            local_invocation_sha256=self.invocation_pin["sha256"], output=stage / "profile-group.json")
+
+    def report(self, directory, route, consumer):
+        private = route != "complete-pipeline"
+        profile, extra = gate.local_profile(route)
+        report = report_fixture(route, consumer)
+        report.update(schema="hepta.runtime.hia-native-helper-integration.v1" if private
+                      else "hepta.runtime.complete-pipeline-source-mcp.v1",
+                      environment_profile=profile,
+                      environment_observation={"GITHUB_ACTIONS": None, "RUNNER_ENVIRONMENT": None},
+                      original_github_qualification_inherited=False,
+                      python={"executable": "/fixture/python", "version": "3.14.10"})
+        report["checks"][extra] = True
+        installation = {"worker_sha256": "7" * 64, "backend_sha256": "8" * 64,
+                        "catalog_sha256": self.catalog_sha}
+        if private:
+            installation["native_helpers_sha256"] = "9" * 64
+            report["private_local_ssh_fixture_sha256"] = self.source_pins["tests/hia_private_local_ssh.py"][1]
+        report["installation"] = installation
+        json_file(directory / "report.json", report)
+        private_dir = Path(str(directory) + ".private")
+        ssh_dir = private_dir / "ssh"
+        ssh_dir.mkdir(parents=True)
+        observed = {"uid": 1000, "platform": "linux", "machine": "x86_64", **report["python"],
+                    "boot_sha256": hashlib.sha256((self.invocation["boot_id"] + "\n").encode()).hexdigest(),
+                    "original_sha256": "a" * 64, "original_dev": 1, "original_ino": 2, "original_bytes": 32}
+        observed["python"] = observed.pop("executable")
+        target = "ssh://fixture@127.0.0.1:" + ("22222" if private else "22")
+        unit = ("hia-private-local-probe-" if private else "hia-existing-dev-probe-") \
+            + hashlib.sha256(str(ssh_dir if private else private_dir).encode()).hexdigest()[:24]
+        identity = {"observed": observed, "ssh_target": target, "systemd_unit": unit, "scope": gate.LOCAL_SCOPE}
+        if private:
+            identity.update(schema="hepta.runtime.private-local-ssh.v1", profile=profile, rootless_daemon=True,
+                            private_authentication_created=True, existing_system_or_user_ssh_configuration_changed=False,
+                            existing_authentication_changed=False, github_qualification_inherited=False)
+            json_file(directory / "private-local-ssh-cleanup.json", {
+                "schema": "hepta.runtime.private-local-ssh-cleanup.v1", "original_daemon_pid": 123,
+                "original_daemon_returncode": -15, "removed_private_credentials": ["client_key", "host_key", "authorized_keys"],
+                "errors": [], "existing_ssh_configuration_restored_or_modified": False})
+        else:
+            identity.update(system_configuration_changed=False, authentication_changed=False)
+        json_file(directory / ("private-local-ssh-identity.json" if private else "existing-dev-identity.json"), identity)
+        host = {"ssh_target": target, "execution_mode": "operator", "platform": "linux", "allow_detached_fallback": False}
+        if private:
+            host["ssh_config_file"] = str(ssh_dir / "ssh_config")
+        json_file(directory / "runtime-config.json", {"hosts": {"loopback": host},
+            "hia_worker": {"host": "loopback", "python_executable": observed["python"], **installation}})
+        labels = ("create-client_key", "create-host_key", "validate-daemon-config", "effective-policy",
+                  "same-host-original", "existing-user-resource-controls", "policy-recheck") if private else (
+                  "effective-policy", "policy-recheck", "same-host-original", "existing-user-resource-controls", "policy-recheck")
+        events = []
+        for index, label in enumerate(labels, 1):
+            prefix = ("private-ssh-" if private else "dev-ssh-") + "%03d-" % index + label
+            stdout = b""
+            if label in ("create-client_key", "create-host_key", "validate-daemon-config"):
+                argv = ["/synthetic/nonexecuted/prerequisite", label]
+            else:
+                argv = ["/usr/bin/ssh", *(["-G"] if label in ("effective-policy", "policy-recheck") else []),
+                        *(["-F", str(ssh_dir / "ssh_config")] if private else []),
+                        "-T", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", "-o", "StrictHostKeyChecking=yes",
+                        "-o", "ForwardAgent=no", "-o", "UpdateHostKeys=no", target]
+                if label in ("effective-policy", "policy-recheck"):
+                    stdout = b"synthetic fixed effective policy\n"
+                elif label == "same-host-original":
+                    import ast
+                    source = self.runtime / ("tests/hia_private_local_ssh.py" if private else gate.NATIVE_SOURCE[0])
+                    cls, method = ("PrivateLocalSSH", "observe_same_host") if private else ("ExistingDevSSH", "start")
+                    body = next(n.body for c in ast.parse(source.read_bytes()).body
+                                if isinstance(c, ast.ClassDef) and c.name == cls
+                                for n in c.body if isinstance(n, ast.FunctionDef) and n.name == method)
+                    script = next(n.value.value for n in body if isinstance(n, ast.Assign)
+                                  and any(isinstance(t, ast.Name) and t.id == "script" for t in n.targets))
+                    marker = ssh_dir / "original-inode" if private else private_dir / "existing-dev-original"
+                    argv.append(shlex.join([observed["python"], "-I", "-B", "-c", script, str(marker)]))
+                    stdout = (json.dumps(observed, sort_keys=True) + "\n").encode()
+                else:
+                    argv.append(shlex.join(["/usr/bin/env", "XDG_RUNTIME_DIR=/run/user/1000",
+                        "DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus", "/usr/bin/systemd-run",
+                        "--user", "--quiet", "--collect", "--wait", "--unit=" + unit,
+                        "--property=CPUQuota=100%", "--property=MemoryMax=67108864", "/usr/bin/true"]))
+            streams = {"stdout": stdout, "stderr": b""}
+            event = {"argv": argv, "label": label, "status": "COMPLETED", "capture_prefix": prefix, "returncode": 0,
+                     **{k + "_sha256": hashlib.sha256(v).hexdigest() for k, v in streams.items()}}
+            receipt = {"argv": argv, "status": "COMPLETED", "returncode": 0, "wall_limit_seconds": 30,
+                       "wall_seconds": 0.01, "leader_reaped": True, "owned_process_group_cleanup_returned": True,
+                       "stdout_limit_bytes": 131072, "stderr_limit_bytes": 65536,
+                       "capture_source_sha256": self.source_pins["hia-source/hepta/clang_capture.py"][1],
+                       "capture_implementation": "hepta.clang_capture.run_bounded",
+                       "capture_scope": "owned_process_group_and_direct_leader", "detached_descendant_containment": False}
+            for name, raw in streams.items():
+                (directory / (prefix + "." + name)).write_bytes(raw)
+                receipt[name] = {"path": prefix + "." + name, **gate.pin(raw)}
+            json_file(directory / (prefix + ".json"), receipt)
+            events.append(event)
+        json_file(directory / ("private-local-ssh-commands.json" if private else "existing-dev-ssh.json"), events)
+
+    def record(self, args):
+        with mock.patch.object(gate, "LOCAL_SOURCE_PINS", self.source_pins), contextlib.redirect_stdout(io.StringIO()):
+            rc = gate.record_group(args)
+        return rc, gate.decode(gate.read(args.output))
+
+    def all_records(self):
+        result = []
+        for route in gate.GROUPS:
+            args = self.make(route)
+            rc, row = self.record(args)
+            if rc:
+                raise AssertionError(row)
+            result.append(row)
+        return result
+
+class LocalEnvironmentGroupTests(unittest.TestCase):
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        return LocalGroupFixture(Path(temporary.name).resolve())
+
+    def test_original_default_rejects_extra_checks_without_local_selection(self):
+        for route in gate.GROUPS:
+            f = self.fixture()
+            args = f.make(route)
+            args.environment_contract = gate.HOSTED_ENVIRONMENT
+            args.local_invocation = args.local_invocation_sha256 = args.output = None
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(gate.record_group(args), 1)
+            row = gate.decode(gate.read(args.stage_dir / "profile-group.json"))
+            self.assertEqual(row["schema"], gate.SCHEMA)
+            self.assertEqual(row["status"], "HOLD")
+            self.assertIn("check inventory differs", row["error"]["message"])
+            self.assertNotIn("local_invocation", row)
+
+    def test_explicit_local_record_retains_every_check_and_owner_capture(self):
+        f = self.fixture()
+        for row in f.all_records():
+            self.assertEqual(row["status"], "PASS_LOCAL_GROUP")
+            self.assertEqual(row["local_input_closure_errors"], [])
+            self.assertFalse(row["hosted_qualified"])
+            self.assertFalse(row["resource_enforcement_proved"])
+            for index, report in enumerate(row["reports"]):
+                self.assertEqual(report["checks"], gate.selected_checks(row["route"], index == 1,
+                                 environment_contract=gate.LOCAL_ENVIRONMENT))
+                self.assertGreaterEqual(len(report["local_environment"]["command_captures"]), 5)
+            self.assertEqual(row["local_invocation"], f.invocation_pin)
+
+    def test_local_cli_record_and_aggregate_are_explicit_and_default_verify_refuses(self):
+        f = self.fixture()
+        artifacts = f.root / "artifacts"
+        artifacts.mkdir()
+        common = ["--runtime-sha", RUNTIME, "--hepta-sha", CORE, "--run-id", RUN_ID, "--attempt", ATTEMPT]
+        local = ["--environment-contract", gate.LOCAL_ENVIRONMENT, "--local-invocation", str(f.invocation_path),
+                 "--local-invocation-sha256", f.invocation_pin["sha256"]]
+        with mock.patch.object(gate, "LOCAL_SOURCE_PINS", f.source_pins), contextlib.redirect_stdout(io.StringIO()):
+            for route in gate.GROUPS:
+                args = f.make(route)
+                folder = artifacts / ("hia-audited-group-" + route + "-" + RUN_ID + "-" + ATTEMPT)
+                folder.mkdir()
+                output = folder / "profile-group.json"
+                self.assertEqual(gate.main(["record", "--route", route, "--stage-dir", str(args.stage_dir),
+                    "--runtime-source", str(f.runtime), "--output", str(output), *common, *local]), 0)
+            output = f.root / "aggregate.json"
+            self.assertEqual(gate.main(["verify", "--records", str(artifacts), "--output", str(output),
+                                        *common, *local]), 0)
+            row = gate.decode(gate.read(output))
+            self.assertEqual(row["status"], "PASS_LOCAL_GROUPS")
+            self.assertEqual(row["original_native_checks"], 123)
+            self.assertFalse(row["hosted_qualified"])
+            with self.assertRaises(ValueError):
+                gate.main(["verify", "--records", str(artifacts), "--output", str(f.root / "hosted.json"), *common])
+
+    def test_local_invocation_is_closed_and_binds_source_attempt_uid_and_boot(self):
+        good = local_invocation_fixture()
+        for field, value in (("runtime_commit", "a" * 40), ("core_commit", "b" * 40),
+                ("attempt", "2"), ("run_id", "42"), ("uuid_hex", "f" * 32), ("uid", 0),
+                ("boot_id", "missing"), ("github_hosted", True), ("namespace", "github")):
+            bad = copy.deepcopy(good)
+            bad[field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gate.validate_local_invocation(bad, RUNTIME, CORE, RUN_ID, ATTEMPT)
+        bad = dict(good, extra=True)
+        with self.assertRaises(ValueError):
+            gate.validate_local_invocation(bad, RUNTIME, CORE, RUN_ID, ATTEMPT)
+
+    def test_local_missing_false_extra_or_unknown_checks_refused(self):
+        for route in gate.GROUPS:
+            good = report_fixture(route)
+            good["checks"][gate.local_profile(route)[1]] = True
+            variants = []
+            for name in (next(iter(good["checks"])), gate.local_profile(route)[1]):
+                bad = copy.deepcopy(good); del bad["checks"][name]; variants.append(bad)
+            bad = copy.deepcopy(good); bad["checks"][gate.local_profile(route)[1]] = False; variants.append(bad)
+            bad = copy.deepcopy(good); bad["checks"]["unknown"] = True; variants.append(bad)
+            for bad in variants:
+                with self.subTest(route=route), self.assertRaises(ValueError):
+                    gate.validate_report(bad, SOURCES, route, environment_contract=gate.LOCAL_ENVIRONMENT)
+
+    def test_same_source_consumer_execution_guards_remain_required_in_local_mode(self):
+        good = report_fixture("complete-pipeline", True)
+        good["checks"][gate.local_profile("complete-pipeline")[1]] = True
+        for field, value in (("leader_reaped", False), ("returncode", 99),
+                             ("wall_limit_seconds", 6), ("exact_sealed_bytes_before_and_after", False)):
+            bad = copy.deepcopy(good); bad["external_object_consumer"]["cases"][0]["execution"][field] = value
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gate.validate_report(bad, SOURCES, "complete-pipeline", consumer=True,
+                                     environment_contract=gate.LOCAL_ENVIRONMENT)
+
+    def test_fake_environment_and_same_host_identity_refused(self):
+        for private in (False, True):
+            route = "native-scalar" if private else "complete-pipeline"
+            for field, value in (("uid", 2000), ("boot_sha256", "f" * 64),
+                                 ("python", "/other/python"), ("original_bytes", 0)):
+                f = self.fixture(); args = f.make(route)
+                directory = args.stage_dir.parent / ("hia-common-native" if private else "hia-complete-pipeline-mcp")
+                path = directory / ("private-local-ssh-identity.json" if private else "existing-dev-identity.json")
+                identity = json.loads(path.read_bytes()); identity["observed"][field] = value; json_file(path, identity)
+                rc, row = f.record(args)
+                self.assertEqual(rc, 1, row); self.assertEqual(row["status"], "HOLD")
+            f = self.fixture(); args = f.make(route)
+            path = args.stage_dir.parent / ("hia-common-native" if private else "hia-complete-pipeline-mcp") / "report.json"
+            report = json.loads(path.read_bytes()); report["environment_profile"] = gate.HOSTED_ENVIRONMENT
+            json_file(path, report)
+            self.assertEqual(f.record(args)[0], 1)
+
+    def test_private_original_cleanup_cannot_be_replaced_by_success_declaration(self):
+        for field, value in (("removed_private_credentials", ["client_key"]), ("errors", ["live daemon"]),
+                             ("original_daemon_returncode", None), ("original_daemon_pid", 0)):
+            f = self.fixture(); args = f.make("native-scalar")
+            path = args.stage_dir.parent / "hia-common-native/private-local-ssh-cleanup.json"
+            cleanup = json.loads(path.read_bytes()); cleanup[field] = value; json_file(path, cleanup)
+            with self.subTest(field=field):
+                rc, row = f.record(args); self.assertEqual(rc, 1, row)
+
+    def test_actual_configuration_and_fixture_source_are_bound(self):
+        for changed in ("target", "installation", "source", "profile-pin"):
+            f = self.fixture(); args = f.make("native-scalar")
+            directory = args.stage_dir.parent / "hia-common-native"
+            if changed == "source":
+                path = f.runtime / "tests/hia_private_local_ssh.py"; path.write_bytes(b"different source\n")
+            elif changed == "profile-pin":
+                path = directory / "report.json"; value = json.loads(path.read_bytes())
+                value["private_local_ssh_fixture_sha256"] = "0" * 64; json_file(path, value)
+            else:
+                path = directory / "runtime-config.json"; value = json.loads(path.read_bytes())
+                if changed == "target": value["hosts"]["loopback"]["ssh_target"] = "ssh://fixture@127.0.0.1:22"
+                else: value["hia_worker"]["worker_sha256"] = "0" * 64
+                json_file(path, value)
+            with self.subTest(changed=changed):
+                rc, row = f.record(args); self.assertEqual(rc, 1, row)
+
+    def test_real_command_receipt_stream_and_cleanup_are_required(self):
+        for changed in ("stream", "leader", "deadline", "source", "argv", "missing"):
+            f = self.fixture(); args = f.make("complete-pipeline")
+            directory = args.stage_dir.parent / "hia-complete-pipeline-mcp"
+            receipt_path = directory / "dev-ssh-003-same-host-original.json"
+            if changed == "stream":
+                (directory / "dev-ssh-003-same-host-original.stdout").write_bytes(b"changed\n")
+            elif changed == "missing":
+                receipt_path.unlink()
+            else:
+                value = json.loads(receipt_path.read_bytes())
+                key, replacement = {"leader": ("leader_reaped", False), "deadline": ("wall_seconds", 31),
+                    "source": ("capture_source_sha256", "0" * 64), "argv": ("argv", ["/bin/true"])}[changed]
+                value[key] = replacement; json_file(receipt_path, value)
+            with self.subTest(changed=changed):
+                rc, row = f.record(args); self.assertEqual(rc, 1, row)
+
+    def test_self_consistent_wrong_resource_command_is_refused(self):
+        f = self.fixture(); args = f.make("complete-pipeline")
+        directory = args.stage_dir.parent / "hia-complete-pipeline-mcp"
+        commands_path = directory / "existing-dev-ssh.json"
+        commands = json.loads(commands_path.read_bytes())
+        commands[3]["argv"][-1] = commands[3]["argv"][-1].replace("MemoryMax=67108864", "MemoryMax=99999999")
+        json_file(commands_path, commands)
+        path = directory / "dev-ssh-004-existing-user-resource-controls.json"
+        receipt = json.loads(path.read_bytes()); receipt["argv"] = commands[3]["argv"]; json_file(path, receipt)
+        self.assertEqual(f.record(args)[0], 1)
+
+    def test_self_consistent_nonobserving_remote_probe_is_refused(self):
+        for private in (False, True):
+            with self.subTest(private=private):
+                f = self.fixture(); args = f.make("native-scalar" if private else "complete-pipeline")
+                directory = args.stage_dir.parent / ("hia-common-native" if private else "hia-complete-pipeline-mcp")
+                commands_path = directory / ("private-local-ssh-commands.json" if private else "existing-dev-ssh.json")
+                commands = json.loads(commands_path.read_bytes())
+                event = next(e for e in commands if e["label"] == "same-host-original")
+                original_stdout = (directory / (event["capture_prefix"] + ".stdout")).read_bytes()
+                # This command merely prints the preexisting JSON. It never reads
+                # the original marker or observes a remote UID, boot or inode.
+                event["argv"][-1] = shlex.join(["/fixture/python", "-I", "-B", "-c",
+                                               "print(" + repr(original_stdout.decode().rstrip("\n")) + ")"])
+                json_file(commands_path, commands)
+                receipt_path = directory / (event["capture_prefix"] + ".json")
+                receipt = json.loads(receipt_path.read_bytes())
+                receipt["argv"] = event["argv"]; json_file(receipt_path, receipt)
+                self.assertEqual(event["stdout_sha256"], hashlib.sha256(original_stdout).hexdigest())
+                self.assertEqual(receipt["stdout"]["sha256"], event["stdout_sha256"])
+                rc, row = f.record(args)
+                self.assertEqual(rc, 1, "nonobserving probe must be refused")
+                self.assertEqual(row["status"], "HOLD")
+
+    def test_local_final_byte_and_inode_custody_are_required(self):
+        f = self.fixture(); p = f.root / "identity"; p.write_bytes(b"same")
+        inputs = gate.LocalInputs(); inputs.read(p)
+        replacement = f.root / "replacement"; replacement.write_bytes(b"same"); os.replace(replacement, p)
+        with self.assertRaises(ValueError):
+            inputs.close()
+        args = f.make("complete-pipeline")
+        with mock.patch.object(gate.LocalInputs, "close", side_effect=ValueError("final identity changed")):
+            rc, row = f.record(args)
+        self.assertEqual(rc, 1); self.assertEqual(row["status"], "HOLD")
+        self.assertTrue(row["local_input_closure_errors"])
+
+    def test_local_aggregate_refuses_mixed_attempt_profile_or_incomplete_evidence(self):
+        f = self.fixture(); records = f.all_records()
+        def checked(rows, **kwargs):
+            with mock.patch.object(gate, "LOCAL_SOURCE_PINS", f.source_pins):
+                return gate.validate_records(rows, RUNTIME, CORE, RUN_ID, ATTEMPT,
+                    environment_contract=gate.LOCAL_ENVIRONMENT, local_invocation=f.invocation_pin,
+                    invocation_value=f.invocation, **kwargs)
+        self.assertEqual(checked(records)["status"], "PASS_LOCAL_GROUPS")
+        for changed in ("attempt", "invocation", "profile", "capture", "source", "uid", "scope"):
+            bad = copy.deepcopy(records)
+            if changed == "attempt": bad[0]["run_attempt"] = "2"
+            elif changed == "invocation": bad[0]["local_invocation"]["sha256"] = "0" * 64
+            else:
+                e = bad[0]["reports"][0]["local_environment"]
+                if changed == "profile": e["profile"] = gate.HOSTED_ENVIRONMENT
+                elif changed == "capture": e["command_captures"].pop()
+                elif changed == "source": e["source_pins"].pop(next(iter(e["source_pins"])))
+                elif changed == "uid": e["uid"] = 2000
+                elif changed == "scope": e["resource_enforcement_proved"] = True
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                checked(bad)
+        for bad in (records[:2], [records[0], records[0], records[2]]):
+            with self.assertRaises(ValueError):
+                checked(bad)
+
+    def test_local_selector_requires_exact_invocation_digest_and_create_only_output(self):
+        f = self.fixture(); args = f.make("complete-pipeline")
+        args.local_invocation_sha256 = "0" * 64
+        self.assertEqual(f.record(args)[0], 1)
+        with self.assertRaises(FileExistsError):
+            f.record(args)
+        f = self.fixture(); args = f.make("complete-pipeline")
+        args.environment_contract = gate.HOSTED_ENVIRONMENT
+        self.assertEqual(f.record(args)[0], 1)
+
 if __name__ == "__main__":
     unittest.main()
