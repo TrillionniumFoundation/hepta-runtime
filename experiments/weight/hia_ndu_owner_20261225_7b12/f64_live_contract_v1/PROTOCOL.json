@@ -1,0 +1,47 @@
+{
+  "schema": "hepta-native-f64-live-contract-v1",
+  "purpose": "Check whether the installed native MCP artifact service accepts exact finite F64 words; distinguish source capability from deployed capability.",
+  "source_commit": "4e0225bf4d426743ee800189d326e4d68fed0a59",
+  "source_blob": "486671079f61297bb12df998ec7aff4e7779046b",
+  "installed_tool_description_advertises": [
+    "F32",
+    "F16",
+    "BF16"
+  ],
+  "fixture": {
+    "synthetic": true,
+    "bytes": 144,
+    "dtype": "F64",
+    "elements": 2,
+    "source_sha256": "45dda692adb77613a7e76bb6135a0087f7a307f177b73d4bb611d95d085d8d6e",
+    "candidate_sha256": "e58d49ad35cb03bce6db02b1e3228f9075fc4091d8f3a246f8ef9395fafa74a8",
+    "source_words_le_hex": [
+      "303030303030303f",
+      "313131313131313f"
+    ],
+    "replacement_word_le_hex": "313030303030303f",
+    "changed_byte_count": 1,
+    "utf8_encodable": true
+  },
+  "controller_path": "/tmp/wsp-f64-live-contract-20261225-7b12/source.safetensors",
+  "actions": [
+    "Create the chosen workspace directory and synthetic file without overwrite.",
+    "Inspect full SHA and tensor layout; stop if not admitted.",
+    "Request one exact F64 element replacement. On explicit unsupported rejection, retain the result and stop; no precision conversion or permission change.",
+    "On verified success only: repeat the identical patch to check artifact reuse, restore the exact original artifact, and reject one NaN replacement.",
+    "Read the original source identity again to confirm immutability."
+  ],
+  "limits": {
+    "directory_create": 1,
+    "source_create": 1,
+    "model_inspect": 2,
+    "artifact_patch": 3,
+    "artifact_restore": 1,
+    "inference": 0,
+    "gradient": 0,
+    "production_activation": 0,
+    "schema_or_permission_changes": 0
+  },
+  "unknown_outcomes": "Retain exact response identity and observe it; no blind retry or alternate key.",
+  "scope": "Synthetic byte-artifact compatibility and reversal only. No model-quality, F64 inference, multi-tensor transaction or HIA-native claim."
+}

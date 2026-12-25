@@ -1,0 +1,40 @@
+{
+  "schema": "hepta-native-f64-live-contract-result-v1",
+  "observed_at_utc": "2026-12-25 16:18:06 UTC",
+  "completed": false,
+  "status": "BLOCKED_AT_CONTROLLER_DIRECTORY_PLATFORM_GUARD",
+  "native_dtype_qualification_reached": false,
+  "source_file_published": false,
+  "artifact_created": false,
+  "production_changed": false,
+  "observed_error": {
+    "content": [
+      {
+        "type": "text",
+        "text": "Scoped directory creation currently requires Linux"
+      }
+    ],
+    "structuredContent": {
+      "error_code": "INVALID_ARGUMENT"
+    },
+    "isError": true
+  },
+  "counts": {
+    "directory_create": 1,
+    "source_create": 0,
+    "model_inspect": 0,
+    "artifact_patch": 0,
+    "artifact_restore": 0,
+    "inference": 0,
+    "gradient": 0
+  },
+  "scope": "The connected directory API refused the Linux-only operation. No F64 artifact request was issued; the deployed patch handler's dtype support was not empirically measured.",
+  "source_contract": {
+    "commit": "4e0225bf4d426743ee800189d326e4d68fed0a59",
+    "weight_tensor_blob": "486671079f61297bb12df998ec7aff4e7779046b",
+    "weight_artifact_blob": "af46af453495ff4f23a50c0a4eb317c80303e828",
+    "supports_f64_source": true,
+    "artifact_publication_source_linux_only": true
+  },
+  "next_requirement": "Qualify the same artifact operation on an explicitly configured Linux execution backend, retaining exact source/binary/profile identities. This result grants no configuration or deployment change."
+}
