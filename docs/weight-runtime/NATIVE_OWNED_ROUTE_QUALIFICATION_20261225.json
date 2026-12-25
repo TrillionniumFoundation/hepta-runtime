@@ -1,0 +1,359 @@
+{
+  "base_commit": "dd1bf07fb48f5f3ac66d64ca2d3c362e206d8402",
+  "boundaries": [
+    "Existing Rust artifact patch/restore and REA model snapshots predate this route.",
+    "The first close acknowledgement and unknown invocation identity remain immutable.",
+    "Cleanup confirmation is distinct from independently confirmed process termination.",
+    "No new cleanup executor is admitted when the original worker is unavailable.",
+    "An outer close fence without a committed inner native close intent remains unconfirmed.",
+    "No full 159-coordinate scientific provider, actual F32 transfer, model improvement or trading result is claimed here.",
+    "The later F32 byte-path qualification and full original release gates require separate source-bound receipts."
+  ],
+  "checkpoint_edited": false,
+  "date": "2026-12-25",
+  "full_repository_release_gate_passed": false,
+  "gates": {
+    "final_locked_offline_binary_build": {
+      "Cargo.lock_unchanged": true,
+      "commands": [
+        {
+          "exit_code": 0,
+          "normalized_command": [
+            "cargo",
+            "+1.95.0",
+            "fetch",
+            "--locked",
+            "--target",
+            "x86_64-unknown-linux-gnu"
+          ],
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 0.6659891989547759
+        },
+        {
+          "exit_code": 0,
+          "normalized_command": [
+            "cargo",
+            "+1.95.0",
+            "build",
+            "--locked",
+            "--offline",
+            "--bin",
+            "hepta-runtime",
+            "--bin",
+            "hepta-runtime-jobctl"
+          ],
+          "stderr_sha256": "1b9a751052a80d4efd297e631fae4a781ec2afb4e217138f4556f926736eec56",
+          "stdout_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "wall_seconds": 657.7987513649277
+        },
+        {
+          "exit_code": 0,
+          "normalized_command": [
+            "python3",
+            "workers/weight/qualify_native_route_mcp.py",
+            "--runtime-binary",
+            "<QUALIFIED_RUNTIME_BINARY>",
+            "--hepta-source",
+            "<PINNED_HEPTA_SOURCE>",
+            "--output",
+            "<NEW_PRIVATE_OUTPUT>",
+            "--sessions-parent",
+            "<PRIVATE_SESSION_PARENT>",
+            "--authorized-existing-loopback"
+          ],
+          "stderr_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "stdout_sha256": "1fee7dad01c331e7b7a5dae04e28e9e7a5630ee5687c83013f3f518f7cda5090",
+          "wall_seconds": 47.29373057093471
+        }
+      ],
+      "private_public_registry_snapshot_sha256": "804d5383f254ca893e7d2322607a639f3070c4442cb4a3a35c8922e4566b7afb",
+      "result": {
+        "bytes": 6978,
+        "sha256": "82bb8e9300bf8366ccf74961d9fc410150377e67887bf00bad710911d52a9c59"
+      }
+    },
+    "python_cleanup_error_priority": {
+      "result": {
+        "bytes": 2330,
+        "sha256": "1d922a19ed213ff51bd179758b0353909ab33f19e56bf88ecccf58b58f67bb95"
+      },
+      "tests_passed": 8
+    },
+    "real_Rust_MCP_final_source": {
+      "actual_u8_probes": 9,
+      "cases": [
+        {
+          "actual_native_u8_probes": 3,
+          "cleanup_status_database_unchanged": null,
+          "controller_restart_reused_original_job": true,
+          "duplicate_extra_invocations": 0,
+          "final_active_leases": 0,
+          "final_owned_call_records": 3,
+          "first_native_ack_unchanged": true,
+          "fresh_role_leases": 3,
+          "label": "normal",
+          "lost_transport_completion": false,
+          "original_close_observation": "closed",
+          "original_request_binding_preserved": true,
+          "original_transport_ack_unchanged": true,
+          "passed": true,
+          "torch_initialized": false,
+          "worker_terminal": {
+            "exit_code": 0,
+            "state": "succeeded",
+            "terminal_publication_confirmed": true
+          }
+        },
+        {
+          "actual_native_u8_probes": 3,
+          "cleanup_status_database_unchanged": true,
+          "controller_restart_reused_original_job": true,
+          "duplicate_extra_invocations": 0,
+          "final_active_leases": 0,
+          "final_owned_call_records": 3,
+          "first_native_ack_unchanged": true,
+          "fresh_role_leases": 3,
+          "label": "false_ack",
+          "lost_transport_completion": false,
+          "original_close_observation": "tool_error",
+          "original_request_binding_preserved": true,
+          "original_transport_ack_unchanged": true,
+          "passed": true,
+          "torch_initialized": false,
+          "worker_terminal": {
+            "exit_code": 0,
+            "state": "succeeded",
+            "terminal_publication_confirmed": true
+          }
+        },
+        {
+          "actual_native_u8_probes": 3,
+          "cleanup_status_database_unchanged": true,
+          "controller_restart_reused_original_job": true,
+          "duplicate_extra_invocations": 0,
+          "final_active_leases": 0,
+          "final_owned_call_records": 3,
+          "first_native_ack_unchanged": true,
+          "fresh_role_leases": 3,
+          "label": "lost_ack",
+          "lost_transport_completion": true,
+          "original_close_observation": "close_failed_cleanup_unconfirmed",
+          "original_request_binding_preserved": true,
+          "original_transport_ack_unchanged": true,
+          "passed": true,
+          "torch_initialized": false,
+          "worker_terminal": {
+            "exit_code": 0,
+            "state": "succeeded",
+            "terminal_publication_confirmed": true
+          }
+        }
+      ],
+      "cases_passed": 3,
+      "result": {
+        "bytes": 27743,
+        "sha256": "7df6f342b11f0bb4bc2cdbe9854fe7d98f7806df25a74e1210c42763c45c1ef3"
+      },
+      "wall_seconds": 46.772817022167146
+    },
+    "real_python_AF_UNIX": {
+      "actual_u8_probes": 9,
+      "cases_passed": 3,
+      "result": {
+        "bytes": 53412,
+        "sha256": "4820716e24e00e1116ab7579cf3305dad2972b4bee296114feedaecc29884681"
+      },
+      "wall_seconds": 13.949435180984437
+    },
+    "rust_final_discovery_and_owner_fence": {
+      "distinct_discovery_cases": 2,
+      "owner_fence_recheck": 1,
+      "progress_record": {
+        "bytes": 4855,
+        "sha256": "2a101f9cdec6c387856fe30fdacad3da748a11764bed92b1c38b5f4658b06036"
+      },
+      "tests_passed": 3,
+      "whole_original_job_successful": false
+    },
+    "rust_global_owner_fence": {
+      "ordinary_mutating_tools": 55,
+      "result": {
+        "bytes": 2704,
+        "sha256": "59b3b7102bd91671a311503b7ceb48daf045095586831352499be3fa45745aa0"
+      },
+      "retained_exemption_added": false,
+      "tests_passed": 1
+    },
+    "rust_native_client_binding": {
+      "result": {
+        "bytes": 3701,
+        "sha256": "fb15669bda5cd63fa4fd204254a6b461aea95b67abb35e5b7eef349be9cc8dce"
+      },
+      "tests_passed": 1
+    },
+    "rust_weight_related": {
+      "failed": 0,
+      "includes_existing_28_tests": true,
+      "new_native_cases": 9,
+      "result": {
+        "bytes": 3701,
+        "sha256": "fb15669bda5cd63fa4fd204254a6b461aea95b67abb35e5b7eef349be9cc8dce"
+      },
+      "tests_passed": 37,
+      "wall_seconds_with_build": 1069.1488565071486
+    }
+  },
+  "hepta_owned_source_commit": "4c1b7b8775acbbf4d68b36a42a313bb3a362e7a3",
+  "installed_service_changed": false,
+  "model_quality_evaluated": false,
+  "preserved_non_success": {
+    "cache_snapshot_v1": "Required an unavailable Android archive despite Linux-only execution. Original failure retained; v2 copied only available fixed public archives and all fixed sparse-index records, then official locked Linux fetch succeeded.",
+    "external_cancellations": [
+      {
+        "attribution": "External cancellation record; no code-failure inference.",
+        "caller_or_reason_recorded": false,
+        "evidence": {
+          "bytes": 732,
+          "sha256": "502d39ef8624c98d80a88ca70fe0f0ae609390337076e991b601d30c63f00610"
+        },
+        "exit_code": -15,
+        "state": "cancelled",
+        "timed_out": false
+      },
+      {
+        "attribution": "External cancellation record; no code-failure inference.",
+        "caller_or_reason_recorded": false,
+        "evidence": {
+          "bytes": 728,
+          "sha256": "a47892dbcd7ecced41f937eb7705aa617e5ab55a5b61d85e6b6f2c32d73c75c9"
+        },
+        "exit_code": -15,
+        "state": "cancelled",
+        "timed_out": false
+      }
+    ],
+    "mcp_q1": {
+      "cause": "Qualification configuration asserted unsupported operator sandbox properties; refused before native admission.",
+      "result": {
+        "bytes": 3767,
+        "sha256": "413ef58125e384f5475db9b942bec3072672cc065f07c64fbe9621b3efc259e8"
+      }
+    },
+    "mcp_q2": {
+      "cause": "Qualification read the wrong close-journal envelope after the normal path completed; qualifier corrected without production edits.",
+      "result": {
+        "bytes": 3124,
+        "sha256": "ad595f166ed37910765c2c1f0e54a6f95036c4375910e98cffab849726c83ca6"
+      }
+    }
+  },
+  "private_host_configuration_and_raw_ledgers_published": false,
+  "production_adoption": false,
+  "qualified_binaries": {
+    "hepta-runtime": {
+      "bytes": 553256688,
+      "sha256": "a8cc49e27df503ab03e05800006e629742026ccd710709d604cc78160ebe5634"
+    },
+    "hepta-runtime-jobctl": {
+      "bytes": 13458520,
+      "sha256": "bdcddf7672b20ddea01dea2338c941bef839c25f705f5e3c094de0e512342e29"
+    }
+  },
+  "raw_evidence_archive": {
+    "archive": {
+      "bytes": 13834813,
+      "sha256": "4b1ae13df16e77ee0c0e0e7de4bd77d22bcfb492dab33c6631449b0dbf8a2616"
+    },
+    "files": 3917,
+    "kept_private": true,
+    "manifest": {
+      "bytes": 1008589,
+      "sha256": "8fb3956dce01152e9910cd80de42603c5a5959b4c468555d4f0639c40874fe40"
+    },
+    "receipt": {
+      "bytes": 969,
+      "sha256": "8ee66ece4f3dfa8d86176e12ea40b63c9426d00a85f4f1e13b2c84e267ba5486"
+    },
+    "uncompressed_bytes": 75802771
+  },
+  "schema": "hepta.weight.native-owned-route-public-qualification.v1",
+  "scope": "Targeted Runtime MCP, AF_UNIX, typed native session and official owned HIA lifecycle; fixed synthetic u8 fixtures.",
+  "source_pins": {
+    "Cargo.lock": {
+      "bytes": 90199,
+      "sha256": "d3cda2ac15280c6c5dc864dee1a2eb8481ccbca790d71c54d7ed698c12e79050"
+    },
+    "src/mcp/runtime/effect_owner_fence_tests.rs": {
+      "bytes": 48445,
+      "sha256": "0c8baac305e9c9cc6df9a596b4f82263e3dd7515831ba63c5d2064f465691804"
+    },
+    "src/mcp/server.rs": {
+      "bytes": 194900,
+      "sha256": "bcbb9773545a6e14868b2e2bcab31f8e47ba36101120bb633d59439f11ec81ad"
+    },
+    "src/mcp/server_tests.rs": {
+      "bytes": 60397,
+      "sha256": "b6045129ceafd0238c5c470d57ed0d724828240d31b8df9425a2a9f42ac09616"
+    },
+    "src/mcp/weight.rs": {
+      "bytes": 29882,
+      "sha256": "f25947800fa139793f98b52b17b1899469d360ed195630f596ec00462c0ce031"
+    },
+    "src/mcp/weight_close.rs": {
+      "bytes": 12805,
+      "sha256": "b63a13189a046bcf49563aa1e431389f41534f0f92ed5e1b79272dbf502faf81"
+    },
+    "src/mcp/weight_config.rs": {
+      "bytes": 7957,
+      "sha256": "5f745b180fecf1cd6700e4022e2154132ed4581cce7fb8f23353b601557bbdac"
+    },
+    "src/mcp/weight_native.rs": {
+      "bytes": 16055,
+      "sha256": "a830cdd8f09cae9655c97d94aa4d64885054240ae01431f86a8941703c96ae8e"
+    },
+    "src/mcp/weight_native_cleanup.rs": {
+      "bytes": 16228,
+      "sha256": "31b33e070d98690d58637f0a136b6f91e40e616f2b4e6592d494a162326059fd"
+    },
+    "src/mcp/weight_native_cleanup_tests.rs": {
+      "bytes": 15989,
+      "sha256": "4ad0483f22479468c9f379a73bf0f2d2dd158404d4b091cfbb70c742034b77e2"
+    },
+    "src/mcp/weight_native_tests.rs": {
+      "bytes": 10769,
+      "sha256": "6e78516af486d3808001490610d5ff863c769acd45ddc55cd803df1eb74ff7b9"
+    },
+    "workers/weight/qualify_native_route.py": {
+      "bytes": 19005,
+      "sha256": "0e6c461d31f85743295cdd5e816c7039bbb44868532eaa22f136502f47137fae"
+    },
+    "workers/weight/qualify_native_route_mcp.py": {
+      "bytes": 19166,
+      "sha256": "ac52f43ff78ad4750f5343ac59954ea54b0b6871b731453764bd3a71ceb1a5c6"
+    },
+    "workers/weight/tests/test_native_cleanup_errors.py": {
+      "bytes": 5435,
+      "sha256": "6a313f314e9c08a4c5bb838649b580692130d282dc74af0fb768db73466398ad"
+    },
+    "workers/weight/weight_runtime/native_factory.py": {
+      "bytes": 14313,
+      "sha256": "080c151a056e7b0d608b5ef862435bd141727412a065cd7b84639f145b5fb026"
+    },
+    "workers/weight/weight_runtime/native_lifecycle.py": {
+      "bytes": 26555,
+      "sha256": "3119c75e0ba8325228357ccb86eea0a5dd1063ea3be65b4f5731de8d8712a2cc"
+    },
+    "workers/weight/weight_runtime/transport.py": {
+      "bytes": 25178,
+      "sha256": "297a9759cda1a22d423ee53f4cfa7b720877f73cb60ec7b11e378790f174c01a"
+    }
+  },
+  "source_stage_notes": [
+    "The 37-test related suite precedes the later discovery-list additions and Python exception-priority fixes; its original source pins remain in its receipt.",
+    "The final Python modules passed the eight exception tests and three AF_UNIX cases before the unchanged final-source MCP qualification.",
+    "The final Rust source separately passed both discovery cases and the 55-tool owner-fence check; final-source MCP uses the rebuilt binary.",
+    "These targeted stages are not represented as an all-test run on one final head."
+  ],
+  "training_run": false
+}

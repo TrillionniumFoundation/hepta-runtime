@@ -8,14 +8,14 @@ use std::future::Future;
 
 const CLOSE_RESPONSE_BYTES: u64 = 16 * 1024;
 
-trait CloseJobs: Sync {
+pub(super) trait CloseJobs: Sync {
 	fn start(&self, params: ProcessStartParams) -> impl Future<Output = Result<String>> + Send;
 	fn wait(&self, params: ProcessWaitParams) -> impl Future<Output = Result<String>> + Send;
 	fn read(&self, params: ProcessReadParams) -> impl Future<Output = Result<String>> + Send;
 	fn cancel(&self, params: ProcessCancelParams) -> impl Future<Output = Result<String>> + Send;
 }
 
-struct RuntimeJobs;
+pub(super) struct RuntimeJobs;
 
 impl CloseJobs for RuntimeJobs {
 	async fn start(&self, params: ProcessStartParams) -> Result<String> {
@@ -74,14 +74,14 @@ fn state_name(session: &str, phase: &str) -> String {
 	format!("{session}.close-{phase}.json")
 }
 
-fn identified(value: &Value, binding: &JobBinding) -> bool {
+pub(super) fn identified(value: &Value, binding: &JobBinding) -> bool {
 	value["job_id"].as_str() == Some(binding.job_id.as_str())
 		&& value["status_authoritative"] != false
 		&& value["outcome"] != "unknown"
 		&& value["effect_outcome"] != "unknown"
 }
 
-fn terminal(value: &Value, binding: &JobBinding) -> bool {
+pub(super) fn terminal(value: &Value, binding: &JobBinding) -> bool {
 	identified(value, binding)
 		&& value["terminal_publication_confirmed"] == true
 		&& value["exit_code"].as_i64().is_some()
@@ -91,7 +91,7 @@ fn terminal(value: &Value, binding: &JobBinding) -> bool {
 		)
 }
 
-fn complete_client(value: &Value, binding: &JobBinding) -> bool {
+pub(super) fn complete_client(value: &Value, binding: &JobBinding) -> bool {
 	terminal(value, binding)
 		&& value["state"] == "succeeded"
 		&& value["exit_code"] == 0
@@ -99,7 +99,7 @@ fn complete_client(value: &Value, binding: &JobBinding) -> bool {
 		&& value["output_durable"] == true
 }
 
-async fn observe(io: &impl CloseJobs, binding: &JobBinding, wait: u64) -> Result<Value> {
+pub(super) async fn observe(io: &impl CloseJobs, binding: &JobBinding, wait: u64) -> Result<Value> {
 	let response = io
 		.wait(ProcessWaitParams {
 			host: binding.host.clone(),

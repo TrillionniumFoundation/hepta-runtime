@@ -1,6 +1,6 @@
 # Weight experiment MCP owner integration
 
-The six weight tools coordinate a resident model worker through the existing
+The weight tools coordinate a resident model worker through the existing
 `runtime::jobs` authority. They do not introduce another process supervisor,
 install dependencies, train a model or promote a candidate. A successful process
 or sealed research artifact is not an evaluation pass.
@@ -8,7 +8,7 @@ or sealed research artifact is not an evaluation pass.
 ## Administrator configuration
 
 The existing runtime JSON gains a default-empty `weight_workers` map. When empty,
-the six tools are absent from discovery. Each profile refers to an existing host
+the worker tools are absent from discovery. Each profile refers to an existing host
 with execution and write permission. The worker/input/session paths must remain
 inside that host's read/write/cwd policy. The session root must already exist; its
 length plus 40 bytes cannot exceed 103 bytes because it contains a Unix socket.
@@ -72,8 +72,11 @@ silently invoke Python or select another host.
 Omitting `native_client` retains the existing Python client and historical profile
 serialization, including previously recorded profile digests. Enabling or changing
 it changes the profile digest and requires a new experiment admission; existing
-session status/read/close still refer to the original jobs. The resident model
-worker remains the same pinned Python/PyTorch process in both modes.
+session status/read/close still refer to the original jobs. For Torch providers,
+the resident model worker remains the same pinned Python/PyTorch process in both
+transport modes. The separate administrator-owned
+[HIA provider and close reconciliation route](../../workers/weight/NATIVE_OWNED_ROUTE.md)
+use a typed native session; `native_client` alone does not select that provider.
 
 The Rust client verifies its running executable identity (`/proc/self/exe` on
 Linux), the worker entry hash and the configured package hash before connecting.
@@ -110,6 +113,7 @@ and socket connection, as well as the exchange timeout.
 | `weight_status` | Existing owner's lifecycle observation, optionally waiting up to 30 seconds |
 | `weight_read` | Existing owner's stdout/stderr pages with independent byte cursors |
 | `weight_close` | Closes admission, reconciles one graceful close RPC, and reports cleanup separately from worker termination |
+| `weight_cleanup` | Observes or explicitly continues the original native close under its retained identity; ordinary calls remain fenced |
 
 Open uses `{profile, idempotency_key, params}`. `params` contains the provider/model
 schema from `workers/weight/PROTOCOL.md`; Rust injects policy-owned paths and limits.

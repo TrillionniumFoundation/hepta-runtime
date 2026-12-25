@@ -21,7 +21,7 @@ use super::runtime::config::{runtime_config, RuntimeConfig};
 use super::runtime::jobs::{
 	self, ProcessCancelParams, ProcessReadParams, ProcessStartParams, ProcessWaitParams,
 };
-use super::weight_config::WeightWorkerProfile;
+use super::weight_config::{WeightWorkerProfile, NATIVE_PROVIDER};
 
 const MAX_REQUEST_BYTES: usize = 64 * 1024;
 const MAX_RECORD_BYTES: usize = 128 * 1024;
@@ -86,6 +86,24 @@ pub struct WeightReadParams {
 #[serde(deny_unknown_fields)]
 pub struct WeightCloseParams {
 	pub session_id: String,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, schemars::JsonSchema)]
+#[serde(rename_all = "snake_case")]
+pub enum WeightCleanupOperation {
+	CleanupStatus,
+	ResumeOriginalClose,
+}
+
+#[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
+#[serde(deny_unknown_fields)]
+pub struct WeightCleanupParams {
+	pub session_id: String,
+	/// A new observation/continuation identity; identical retries never replay effects.
+	pub request_id: String,
+	pub op: WeightCleanupOperation,
+	/// Required only for explicit continuation, 1 or 2. Status performs no release.
+	pub attempt: Option<u8>,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq)]
@@ -190,6 +208,15 @@ fn prepare_intent(config: &RuntimeConfig, input: WeightOpenParams) -> Result<Ses
 		"run_dir",
 		"socket",
 		"session_id",
+		"native_provider",
+		"native_manifest",
+		"native_manifest_sha256",
+		"hepta_source",
+		"hepta_source_sha256",
+		"service_state_roots",
+		"native_service_roots",
+		"owner",
+		"role_plan",
 	] {
 		if object.contains_key(name) {
 			bail!("{name} is owned by the configured worker profile");
@@ -201,6 +228,22 @@ fn prepare_intent(config: &RuntimeConfig, input: WeightOpenParams) -> Result<Ses
 		.ok_or_else(|| anyhow!("open requires a provider name"))?;
 	if !profile.allowed_providers.iter().any(|p| p == provider) {
 		bail!("provider is not allowed by the worker profile");
+	}
+	if provider == NATIVE_PROVIDER {
+		if profile.native_provider.is_none() || profile.worker_package_sha256.is_none() {
+			bail!("native provider requires administrator compute authority and a package pin");
+		}
+		for name in object.keys() {
+			if !matches!(
+				name.as_str(),
+				"provider"
+					| "expected_profile_sha256"
+					| "timeout_ms" | "idle_timeout_s"
+					| "cpu_threads" | "max_memory_bytes"
+			) {
+				bail!("native open accepts only profile identity and bounded resource requests");
+			}
+		}
 	}
 	let request_digest = digest(&json!({"profile":input.profile,"params":params}))?;
 	let key_digest = digest(&json!({"profile":input.profile,"key":input.idempotency_key}))?;
@@ -280,23 +323,26 @@ fn worker_start(intent: &SessionIntent) -> Result<ProcessStartParams> {
 	Ok(ProcessStartParams {
 		host: p.host.clone(),
 		executable: p.python_executable.clone(),
-		args: with_package_pin(
-			p,
-			vec![
-				p.worker_path.clone(),
-				"--serve".into(),
-				"--socket".into(),
-				intent.socket_path.clone(),
-				"--session-id".into(),
-				intent.session_id.clone(),
-				"--expected-worker-sha256".into(),
-				p.worker_sha256.clone(),
-				"--max-request-ms".into(),
-				p.max_request_ms.to_string(),
-				"--lifetime-s".into(),
-				p.max_lifetime_seconds.to_string(),
-			],
-		),
+		args: with_native_authority(
+			intent,
+			with_package_pin(
+				p,
+				vec![
+					p.worker_path.clone(),
+					"--serve".into(),
+					"--socket".into(),
+					intent.socket_path.clone(),
+					"--session-id".into(),
+					intent.session_id.clone(),
+					"--expected-worker-sha256".into(),
+					p.worker_sha256.clone(),
+					"--max-request-ms".into(),
+					p.max_request_ms.to_string(),
+					"--lifetime-s".into(),
+					p.max_lifetime_seconds.to_string(),
+				],
+			),
+		)?,
 		cwd: Some(p.session_root.clone()),
 		env: thread_env(threads, &p.worker_sha256),
 		stdin: Some(bounded_request(&intent.worker_request)?),
@@ -385,6 +431,30 @@ fn client_start(
 		cpu_quota_percent: Some(50),
 		memory_max_bytes: Some(512 * 1024 * 1024),
 	})
+}
+
+fn with_native_authority(intent: &SessionIntent, mut args: Vec<String>) -> Result<Vec<String>> {
+	if intent.worker_request["params"]["provider"] == NATIVE_PROVIDER {
+		let native = intent
+			.profile
+			.native_provider
+			.as_ref()
+			.context("native compute authority missing from original profile")?;
+		args.extend([
+			"--native-manifest".into(),
+			native.manifest_path.clone(),
+			"--native-manifest-sha256".into(),
+			native.manifest_sha256.clone(),
+			"--hepta-source".into(),
+			native.hepta_source_root.clone(),
+			"--hepta-source-sha256".into(),
+			native.hepta_source_sha256.clone(),
+		]);
+		for root in &native.service_state_roots {
+			args.extend(["--native-service-root".into(), root.clone()]);
+		}
+	}
+	Ok(args)
 }
 
 fn with_package_pin(profile: &WeightWorkerProfile, mut args: Vec<String>) -> Vec<String> {
@@ -812,6 +882,21 @@ pub async fn read(input: WeightReadParams) -> Result<String> {
 
 #[path = "weight_close.rs"]
 mod close_coordinator;
+
+#[path = "weight_native_cleanup.rs"]
+mod native_cleanup;
+
+pub async fn cleanup(input: WeightCleanupParams) -> Result<String> {
+	check_request_id(&input.request_id)?;
+	if input.request_id == "open" || input.request_id == "close" {
+		bail!("reserved weight request identity");
+	}
+	let root = state_directory().await?;
+	let _session = lock_session(&root, &input.session_id).await?;
+	let intent = load_intent(&root, &input.session_id, true).await?;
+	let worker = load_binding(&root, &intent, None).await?;
+	native_cleanup::cleanup(&root, &intent, &worker, input).await
+}
 
 pub async fn close(input: WeightCloseParams) -> Result<String> {
 	let root = state_directory().await?;

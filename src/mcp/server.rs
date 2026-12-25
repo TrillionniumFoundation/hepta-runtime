@@ -318,6 +318,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"weight_status",
 	"weight_read",
 	"weight_close",
+	"weight_cleanup",
 ];
 const CLAUDE_CHANNEL_NOTIFICATION: &str = "notifications/claude/channel";
 const WEIGHT_WORKER_TOOL_NAMES: &[&str] = &[
@@ -327,6 +328,7 @@ const WEIGHT_WORKER_TOOL_NAMES: &[&str] = &[
 	"weight_status",
 	"weight_read",
 	"weight_close",
+	"weight_cleanup",
 ];
 
 /// Push a finished job to Claude Code as a channel message carrying what
@@ -3119,6 +3121,28 @@ impl OctofsServer {
 		Parameters(params): Parameters<weight::WeightCloseParams>,
 	) -> Result<String, String> {
 		weight::close(params)
+			.await
+			.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Reconcile Original Native Weight Close",
+		annotations(
+			read_only_hint = false,
+			destructive_hint = false,
+			idempotent_hint = true,
+			open_world_hint = false
+		),
+		description = "Observe or explicitly continue the original close of an administrator-bound hia_owned_v1 session. Only cleanup_status and resume_original_close are accepted after its close fence. The coordinator binds the original close request, worker job and pinned native manifest; callers cannot supply paths, owners, functions or arbitrary parameters. Status performs no lease release or worker signal. Resume takes bounded attempt 1 or 2 and never replays unknown native calls. Same request_id returns the original observation; use a new identity for fresh status. The first false close ACK stays immutable. Cleanup and worker termination are separate. No worker relaunch, tensor patch, 159 quality claim or production activation. Normal effect-owner admission still applies to the transport process."
+	)]
+	async fn weight_cleanup(
+		&self,
+		Parameters(params): Parameters<weight::WeightCleanupParams>,
+	) -> Result<String, String> {
+		let _owner_admission = runtime::effect_owner_fence::admit_new_effect()
+			.await
+			.map_err(|error| error.to_string())?;
+		weight::cleanup(params)
 			.await
 			.map_err(|error| error.to_string())
 	}

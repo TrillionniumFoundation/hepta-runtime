@@ -602,6 +602,75 @@ fn every_rea_handler_is_runtime_only() {
 	);
 }
 
+/// An empty worker grant must hide the recovery route as well as ordinary calls.
+#[tokio::test(flavor = "multi_thread")]
+async fn native_cleanup_hidden_without_worker_profiles() {
+	const CHILD: &str = "HEPTA_NATIVE_CLEANUP_DISCOVERY_TEST_CHILD";
+	if std::env::var_os(CHILD).is_none() {
+		let mut command = tokio::process::Command::new(std::env::current_exe().unwrap());
+		command
+			.args([
+				"mcp::server::server_tests::native_cleanup_hidden_without_worker_profiles",
+				"--exact",
+				"--test-threads=1",
+			])
+			.env(CHILD, "1")
+			.kill_on_drop(true);
+		let output = tokio::time::timeout(Duration::from_secs(30), command.output())
+			.await
+			.expect("isolated discovery test completes")
+			.unwrap();
+		assert!(
+			output.status.success(),
+			"{}\n{}",
+			String::from_utf8_lossy(&output.stdout),
+			String::from_utf8_lossy(&output.stderr)
+		);
+		return;
+	}
+	let root = tempfile::Builder::new()
+		.tempdir_in(std::env::temp_dir().canonicalize().unwrap())
+		.unwrap();
+	let state = root.path().join("state");
+	tokio::fs::create_dir(&state).await.unwrap();
+	#[cfg(unix)]
+	{
+		use std::os::unix::fs::PermissionsExt;
+		tokio::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700))
+			.await
+			.unwrap();
+	}
+	let config_path = root.path().join("runtime.json");
+	let config_json = json!({"state_dir": state,
+		"hosts":{"fixture":{"ssh_target":"never-connect.invalid",
+			"remote_state_dir":"/never-launch","allow_execute":false,"allow_write":false}}});
+	tokio::fs::write(&config_path, serde_json::to_vec(&config_json).unwrap())
+		.await
+		.unwrap();
+	let config = crate::mcp::runtime::RuntimeConfig::load(&config_path).unwrap();
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	let (client, _server_task, _) = connect().await;
+	let tools = client.list_tools(None).await.unwrap();
+	for name in [
+		"weight_profiles",
+		"weight_open",
+		"weight_call",
+		"weight_status",
+		"weight_read",
+		"weight_close",
+		"weight_cleanup",
+	] {
+		assert!(
+			!tools.tools.iter().any(|tool| tool.name == name),
+			"{name} requires an enabled worker profile"
+		);
+	}
+	assert!(tools
+		.tools
+		.iter()
+		.any(|tool| tool.name == "weight_artifact_patch"));
+}
+
 /// The served tool list carries no generator noise and keeps every parameter.
 #[tokio::test(flavor = "multi_thread")]
 async fn served_tool_schemas_carry_no_generator_noise() {
