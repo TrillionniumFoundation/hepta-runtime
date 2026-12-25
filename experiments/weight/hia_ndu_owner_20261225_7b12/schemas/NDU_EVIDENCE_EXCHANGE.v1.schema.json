@@ -1,0 +1,332 @@
+{
+  "$defs": {
+    "candidate": {
+      "additionalProperties": false,
+      "properties": {
+        "edit_cost": {
+          "oneOf": [
+            {
+              "additionalProperties": false,
+              "properties": {
+                "basis": {
+                  "enum": [
+                    "frozen_research_hypothesis",
+                    "measured_and_priced"
+                  ]
+                },
+                "interval": {
+                  "$ref": "#/$defs/interval"
+                },
+                "status": {
+                  "const": "known"
+                }
+              },
+              "required": [
+                "status",
+                "basis",
+                "interval"
+              ],
+              "type": "object"
+            },
+            {
+              "additionalProperties": false,
+              "properties": {
+                "reason": {
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "status": {
+                  "const": "unknown"
+                }
+              },
+              "required": [
+                "status",
+                "reason"
+              ],
+              "type": "object"
+            }
+          ]
+        },
+        "model": {
+          "$ref": "#/$defs/model"
+        }
+      },
+      "required": [
+        "model",
+        "edit_cost"
+      ],
+      "type": "object"
+    },
+    "interval": {
+      "description": "Closed [lower,upper]; trusted adapter must verify exact lower<=upper. These are not automatically confidence bounds.",
+      "items": false,
+      "maxItems": 2,
+      "minItems": 2,
+      "prefixItems": [
+        {
+          "$ref": "#/$defs/rational"
+        },
+        {
+          "$ref": "#/$defs/rational"
+        }
+      ],
+      "type": "array"
+    },
+    "law": {
+      "additionalProperties": false,
+      "properties": {
+        "baseline": {
+          "$ref": "#/$defs/model"
+        },
+        "candidates": {
+          "items": {
+            "$ref": "#/$defs/candidate"
+          },
+          "maxItems": 128,
+          "minItems": 1,
+          "type": "array"
+        },
+        "coverage_receipt_sha256": {
+          "anyOf": [
+            {
+              "pattern": "^[0-9a-f]{64}$",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "dataset_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "evaluation_complete": {
+          "type": "boolean"
+        },
+        "evaluator_source_manifest_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "interval_kind": {
+          "enum": [
+            "exact_finite_statistic",
+            "outward_numeric_enclosure",
+            "simultaneous_statistical_bound"
+          ]
+        },
+        "law_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "name": {
+          "minLength": 1,
+          "type": "string"
+        },
+        "risk_definition": {
+          "const": "pooled loss-CVaR95 from the complete declared world mixture"
+        },
+        "split_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "law_sha256",
+        "dataset_sha256",
+        "split_sha256",
+        "evaluator_source_manifest_sha256",
+        "risk_definition",
+        "interval_kind",
+        "coverage_receipt_sha256",
+        "evaluation_complete",
+        "baseline",
+        "candidates"
+      ],
+      "type": "object"
+    },
+    "metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "expected_calls": {
+          "$ref": "#/$defs/interval"
+        },
+        "mean": {
+          "$ref": "#/$defs/interval"
+        },
+        "pooled_loss_CVaR95": {
+          "$ref": "#/$defs/interval"
+        }
+      },
+      "required": [
+        "mean",
+        "pooled_loss_CVaR95",
+        "expected_calls"
+      ],
+      "type": "object"
+    },
+    "model": {
+      "additionalProperties": false,
+      "properties": {
+        "checkpoint_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        "metrics": {
+          "$ref": "#/$defs/metrics"
+        },
+        "parameter_object_sha256": {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        }
+      },
+      "required": [
+        "checkpoint_sha256",
+        "parameter_object_sha256",
+        "metrics"
+      ],
+      "type": "object"
+    },
+    "policy": {
+      "additionalProperties": false,
+      "properties": {
+        "call_price": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        "calls_delta_ceiling": {
+          "pattern": "^-?[0-9]+(/[1-9][0-9]*)?$",
+          "type": "string"
+        },
+        "edit_cost_ceiling": {
+          "pattern": "^-?[0-9]+(/[1-9][0-9]*)?$",
+          "type": "string"
+        },
+        "epsilon": {
+          "pattern": "^-?[0-9]+(/[1-9][0-9]*)?$",
+          "type": "string"
+        },
+        "gamma": {
+          "items": false,
+          "maxItems": 2,
+          "minItems": 2,
+          "prefixItems": [
+            {
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "maximum": 65535,
+              "minimum": 1,
+              "type": "integer"
+            }
+          ],
+          "type": "array"
+        },
+        "mean_delta_floor": {
+          "pattern": "^-?[0-9]+(/[1-9][0-9]*)?$",
+          "type": "string"
+        },
+        "production_adoption": {
+          "const": false
+        },
+        "required_coverage": {
+          "enum": [
+            "numeric_enclosure_only",
+            "verified_simultaneous_statistical_bound"
+          ]
+        },
+        "risk_delta_ceiling": {
+          "pattern": "^-?[0-9]+(/[1-9][0-9]*)?$",
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "finite_development_study",
+            "independent_confirmation"
+          ]
+        }
+      },
+      "required": [
+        "scope",
+        "gamma",
+        "call_price",
+        "epsilon",
+        "mean_delta_floor",
+        "risk_delta_ceiling",
+        "calls_delta_ceiling",
+        "edit_cost_ceiling",
+        "required_coverage",
+        "production_adoption"
+      ],
+      "type": "object"
+    },
+    "rational": {
+      "pattern": "^-?[0-9]+(/[1-9][0-9]*)?$",
+      "type": "string"
+    }
+  },
+  "$id": "https://hepta.invalid/research/ndu-evidence-exchange-v1.schema.json",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": false,
+  "description": "Interchange schema for a trusted evidence adapter. JSON schema validates syntax, not authorization, interval coverage, statistical claims, full model identity or artifact availability. Unknown cost never maps to native PRICED. Compute pooled CVaR on the full mixture, not by averaging per-world CVaR. The current Q147 development gate does not yet accept this interchange directly.",
+  "properties": {
+    "evidence_manifest_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "expected_owner_head_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "laws": {
+      "items": {
+        "$ref": "#/$defs/law"
+      },
+      "maxItems": 16,
+      "minItems": 1,
+      "type": "array"
+    },
+    "owner_binding_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "policy": {
+      "$ref": "#/$defs/policy"
+    },
+    "policy_sha256": {
+      "pattern": "^[0-9a-f]{64}$",
+      "type": "string"
+    },
+    "schema": {
+      "const": "hepta.wsp.ndu-evidence-exchange.v1"
+    }
+  },
+  "required": [
+    "schema",
+    "owner_binding_sha256",
+    "expected_owner_head_sha256",
+    "policy_sha256",
+    "evidence_manifest_sha256",
+    "policy",
+    "laws"
+  ],
+  "title": "Hepta WSP rational NDU evidence exchange v1",
+  "type": "object"
+}
