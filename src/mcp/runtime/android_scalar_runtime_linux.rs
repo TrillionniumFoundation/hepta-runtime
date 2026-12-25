@@ -4,6 +4,7 @@
 use super::super::android_scalar::controller::{
 	AndroidController, FilePin, Lifecycle, RuntimeMode,
 };
+use super::super::effect_owner_fence::{self, AdmissionPermit};
 use super::*;
 use anyhow::Context;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -16,6 +17,9 @@ static RESIDENT: OnceLock<Arc<Resident>> = OnceLock::new();
 trait Controller: Send + Sync + 'static {
 	fn admit_scope(&self, scope: &str, deadline: Instant) -> Result<()>;
 	fn handle(&self, request: &[u8], scope: &str, deadline: Instant) -> Result<Vec<u8>>;
+	fn pending_cleanup(&self) -> Result<bool> {
+		Ok(false)
+	}
 	fn cancel(&self);
 	fn close(&self, deadline: Instant) -> Lifecycle;
 }
@@ -25,6 +29,9 @@ impl Controller for AndroidController {
 	}
 	fn handle(&self, request: &[u8], scope: &str, deadline: Instant) -> Result<Vec<u8>> {
 		self.handle_owned_request(request, scope, deadline)
+	}
+	fn pending_cleanup(&self) -> Result<bool> {
+		self.pending_command_cleanup()
 	}
 	fn cancel(&self) {
 		self.cancel();
@@ -39,6 +46,7 @@ struct RequestState {
 	admitted: AtomicBool,
 }
 struct Work {
+	admission: Option<Arc<AdmissionPermit>>,
 	state: Arc<RequestState>,
 	raw: Vec<u8>,
 	scope: String,
@@ -67,13 +75,16 @@ impl Resident {
 		let spawned = thread::Builder::new()
 			.name("hia-android-resident".to_owned())
 			.spawn(move || {
+				// This outlives an unwinding request and stays owned through collection.
+				let mut admitted_effect: Option<Arc<AdmissionPermit>> = None;
 				let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
 					while !stopping.load(Ordering::Acquire) {
-						let work = match receiver.recv_timeout(Duration::from_millis(10)) {
+						let mut work = match receiver.recv_timeout(Duration::from_millis(10)) {
 							Ok(work) => work,
 							Err(mpsc::RecvTimeoutError::Timeout) => continue,
 							Err(mpsc::RecvTimeoutError::Disconnected) => break,
 						};
+						admitted_effect = work.admission.take();
 						let result =
 							(|| -> Result<Vec<u8>> {
 								ensure!(
@@ -91,14 +102,30 @@ impl Resident {
 									owned.cancel();
 									anyhow::bail!("admitted Android RPC was cancelled before business dispatch");
 								}
-								let result = owned.handle(&work.raw, &work.scope, work.deadline);
+								let inherited = admitted_effect
+									.as_deref()
+									.map(effect_owner_fence::retain_owned_lock)
+									.transpose()?
+									.flatten();
+								let result = super::super::android_scalar::adb::with_effect_lock(
+									inherited,
+									|| owned.handle(&work.raw, &work.scope, work.deadline),
+								);
 								if result.is_err() {
 									stopping.store(true, Ordering::Release);
 									owned.cancel();
 								}
 								result
 							})();
-						work.state.admitted.store(false, Ordering::Release);
+						let admitted = work.state.admitted.swap(false, Ordering::AcqRel);
+						if admitted && !matches!(owned.pending_cleanup(), Ok(false)) {
+							// UNKNOWN delivery is not evidence that an original child was reaped.
+							stopping.store(true, Ordering::Release);
+							owned.cancel();
+						}
+						if !admitted || !stopping.load(Ordering::Acquire) {
+							admitted_effect = None;
+						}
 						let _ = work.reply.send(result);
 					}
 				}));
@@ -138,6 +165,7 @@ impl Resident {
 					thread::sleep(Duration::from_millis(2));
 					close_deadline = Instant::now() + Duration::from_millis(20);
 				}
+				drop(admitted_effect);
 				done.store(true, Ordering::Release);
 			});
 		let worker = match spawned {
@@ -210,6 +238,23 @@ impl Resident {
 			!cancelled.is_cancelled() && Instant::now() < deadline,
 			"Android request expired before queue"
 		);
+		// A read of an original remains available after the new-effect owner freezes.
+		// New calls must pass this before scope binding, namespace reservation or queueing.
+		let admission = if observation_only {
+			None
+		} else {
+			let permit = tokio::select! {
+				biased;
+				_ = cancelled.cancelled() => anyhow::bail!("Android admission cancelled; no dispatch"),
+				_ = tokio::time::sleep_until(deadline.into()) => anyhow::bail!("Android admission deadline expired; no dispatch"),
+				permit = effect_owner_fence::admit_new_effect() => permit?,
+			};
+			Some(Arc::new(permit))
+		};
+		ensure!(
+			!cancelled.is_cancelled() && Instant::now() < deadline,
+			"Android admission crossed its original deadline"
+		);
 		let (reply, response) = oneshot::channel();
 		let state = Arc::new(RequestState::default());
 		let mut cancellation = CancelOnDrop {
@@ -219,6 +264,7 @@ impl Resident {
 		};
 		self.sender
 			.try_send(Work {
+				admission,
 				raw,
 				scope,
 				deadline,

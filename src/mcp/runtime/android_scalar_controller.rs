@@ -566,6 +566,16 @@ impl AndroidController {
 			.bind_owner(&state.journal, scope)?;
 		limits.check()
 	}
+	/// Read only the actual command-owner collection state; uncertainty retains admission.
+	pub fn pending_command_cleanup(&self) -> Result<bool> {
+		let held = self
+			.entry
+			.state
+			.try_lock()
+			.map_err(|_| anyhow::anyhow!("Android command collection state unavailable"))?;
+		held.as_ref()
+			.map_or(Ok(false), |state| state.backend.pending_cleanup())
+	}
 	pub fn handle_owned_request(
 		&self,
 		raw: &[u8],

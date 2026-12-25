@@ -9,6 +9,13 @@ use std::time::Duration;
 mod process;
 use process::AdbProcess;
 pub use process::CleanupObservation;
+/// Retain an existing Runtime admission only around this synchronous dispatch.
+pub(crate) fn with_effect_lock<T>(
+	lock: Option<File>,
+	run: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+	process::with_effect_lock(lock, run)
+}
 /// Internal same-executable OS owner entry; not an MCP dispatch surface.
 #[doc(hidden)]
 pub fn command_keeper_entry(args: &[std::ffi::OsString]) -> Option<Result<()>> {

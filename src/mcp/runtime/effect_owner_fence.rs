@@ -81,6 +81,19 @@ pub struct AdmissionPermit {
 	epoch: Option<u64>,
 }
 
+/// Duplicate only the already-admitted shared lock for an exact owned subprocess.
+/// This never acquires or authorizes a new effect. The independent owner retains
+/// the same open-file description through original child collection.
+#[cfg(target_os = "linux")]
+pub(crate) fn retain_owned_lock(permit: &AdmissionPermit) -> Result<Option<File>> {
+	permit
+		._locked
+		.as_ref()
+		.map(File::try_clone)
+		.transpose()
+		.context("retain original effect-owner admission")
+}
+
 #[cfg(unix)]
 fn open_component(base: &File, name: &std::ffi::OsStr) -> Result<File> {
 	use std::os::unix::ffi::OsStrExt;

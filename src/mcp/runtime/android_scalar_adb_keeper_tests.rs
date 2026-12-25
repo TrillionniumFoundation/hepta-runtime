@@ -11,7 +11,7 @@ const DEATH_ENV: &str = "HEPTA_ANDROID_TEST_KEEPER_CONTROLLER";
 fn test_name(name: &str) -> String {
 	format!("{}::{name}", module_path!().split_once("::").unwrap().1)
 }
-pub(super) fn select_entry(command: &mut Command, numbers: [i32; 4]) {
+pub(super) fn select_entry(command: &mut Command, numbers: &[i32]) {
 	command.args([
 		"--exact",
 		&test_name("keeper_subprocess_entry"),
@@ -638,4 +638,198 @@ fn keeper_entry_is_explicit_and_rejects_stdio_or_repeated_descriptors() {
 		args.extend(tail.into_iter().map(std::ffi::OsString::from));
 		assert!(entry(&args).unwrap().is_err());
 	}
+}
+
+#[test]
+fn business_child_never_inherits_the_original_global_admission_fd() {
+	let fence = crate::mcp::runtime::android_scalar_effect_test_support::FenceFixture::new(
+		"admitting",
+		"v4",
+	);
+	let permit =
+		crate::mcp::runtime::android_scalar_effect_test_support::actual_admission().unwrap();
+	let path = serde_json::to_string(&fence.root.join(".owner.lock").to_string_lossy()).unwrap();
+	let script=format!("import os,sys\ns=os.stat({path});n=0\nfor x in os.listdir('/proc/self/fd'):\n try:\n  t=os.fstat(int(x));n+=((t.st_dev,t.st_ino)==(s.st_dev,s.st_ino))\n except OSError: pass\nos.write(1,str(n).encode()+b'|'+sys.stdin.buffer.read())");
+	let inherited = crate::mcp::runtime::effect_owner_fence::retain_owned_lock(&permit).unwrap();
+	let mut fixture = with_effect_lock(inherited, || {
+		Ok(Fixture::new(&script, Duration::from_secs(2), true))
+	})
+	.unwrap();
+	drop(permit);
+	wait_file(
+		&fixture.root.path().join("keeper-ready.json"),
+		Duration::from_secs(1),
+	);
+	let global_blocked = !fence.exclusive_available();
+	fixture.release_barrier();
+	let out = fixture.finish().unwrap();
+	assert!(
+		global_blocked,
+		"keeper did not retain the original shared authority FD"
+	);
+	assert_eq!(out.stdout, b"0|finite-frame");
+	assert!(out.stderr.is_empty());
+	assert_eq!(out.returncode, 0);
+	assert!(out.leader_reaped && out.original_group_empty && out.stdout_eof && out.stderr_eof);
+	assert!(fixture.flight.as_ref().unwrap().collection_complete);
+	assert!(fence.exclusive_available());
+}
+
+#[test]
+fn controller_sigkill_retains_global_effect_fence_until_original_child_is_collected() {
+	if let Some(root) = std::env::var_os(DEATH_ENV) {
+		let root = PathBuf::from(root);
+		assert_eq!(root.canonicalize().unwrap(), root);
+		let _fence =
+			crate::mcp::runtime::android_scalar_effect_test_support::FenceFixture::for_subprocess(
+				&root,
+			);
+		let permit =
+			crate::mcp::runtime::android_scalar_effect_test_support::actual_admission().unwrap();
+		let custody = super::super::tests::controller_custody(&root);
+		let now = Instant::now();
+		let request = CommandRequest {
+			args: vec![
+				"-I".into(),
+				"-S".into(),
+				"-c".into(),
+				"import time;time.sleep(30)".into(),
+			],
+			input: Vec::new(),
+			role: Role::Prerequisite,
+			work_deadline: now + Duration::from_secs(5),
+			hard_deadline: now + Duration::from_secs(8),
+		};
+		let cancel = AtomicBool::new(false);
+		let limits = Limits {
+			deadline: now + Duration::from_secs(9),
+			cancelled: &cancel,
+		};
+		let inherited =
+			crate::mcp::runtime::effect_owner_fence::retain_owned_lock(&permit).unwrap();
+		let keeper = with_effect_lock(inherited, || {
+			let mut packet = Packet::new(&custody, &request, &limits)?;
+			packet.host_fixture = true;
+			packet.pause_before_collection = true;
+			KeeperFlight::spawn_packet(&custody, packet, &request, &limits)
+		})
+		.unwrap();
+		assert!(keeper.error.is_none());
+		let _owner = AdbProcess {
+			custody,
+			pending: None,
+			keeper: Some(keeper),
+			faulted: false,
+		};
+		let ready = wait_file(&root.join("keeper-ready.json"), Duration::from_secs(2));
+		publish(&root,"controller-ready.json",&serde_json::json!({"controller":std::process::id(),"keeper":ready["keeper"],"child":ready["child"]})).unwrap();
+		loop {
+			thread::sleep(Duration::from_millis(5));
+		}
+	}
+	let root = tempfile::tempdir().unwrap();
+	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
+	let _subreaper = Subreaper::enter();
+	let mut tree = DeathTree {
+		parent: None,
+		keeper: None,
+		original: None,
+		root: root.path().to_path_buf(),
+	};
+	let out = OpenOptions::new()
+		.write(true)
+		.create_new(true)
+		.mode(0o600)
+		.open(root.path().join("controller.stdout"))
+		.unwrap();
+	let err = OpenOptions::new()
+		.write(true)
+		.create_new(true)
+		.mode(0o600)
+		.open(root.path().join("controller.stderr"))
+		.unwrap();
+	let parent = Command::new(std::env::current_exe().unwrap())
+		.args([
+			"--exact",
+			&test_name(
+				"controller_sigkill_retains_global_effect_fence_until_original_child_is_collected",
+			),
+			"--nocapture",
+			"--test-threads",
+			"1",
+		])
+		.env_clear()
+		.env("PATH", "/usr/bin:/bin")
+		.env(DEATH_ENV, root.path())
+		.stdin(Stdio::null())
+		.stdout(Stdio::from(out))
+		.stderr(Stdio::from(err))
+		.spawn()
+		.unwrap();
+	let parent_id = parent.id();
+	tree.parent = Some(parent);
+	let a = wait_file(
+		&root.path().join("controller-ready.json"),
+		Duration::from_secs(3),
+	);
+	assert_eq!(a["controller"], parent_id);
+	let ready = wait_file(
+		&root.path().join("keeper-ready.json"),
+		Duration::from_secs(1),
+	);
+	let kid = u32::try_from(ready["keeper"].as_u64().unwrap()).unwrap();
+	let pid = u32::try_from(ready["child"].as_u64().unwrap()).unwrap();
+	tree.keeper = Some(ExactChild::bind(
+		kid,
+		parent_id,
+		ready["keeper_start"].as_u64().unwrap(),
+	));
+	tree.original = Some(ExactChild::bind(
+		pid,
+		kid,
+		ready["start_ticks"].as_u64().unwrap(),
+	));
+	assert!(!pidfd_exited(&tree.original.as_ref().unwrap().fd).unwrap());
+	let lease = OpenOptions::new()
+		.read(true)
+		.write(true)
+		.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+		.open(root.path().join("controller-device.lock"))
+		.unwrap();
+	assert!(lease.try_lock().is_err());
+	let effect = OpenOptions::new()
+		.read(true)
+		.write(true)
+		.custom_flags(libc::O_NOFOLLOW | libc::O_CLOEXEC)
+		.open(root.path().join("global-effect/.owner.lock"))
+		.unwrap();
+	assert!(!crate::mcp::runtime::android_scalar_effect_test_support::exclusive(&effect));
+	let mut parent = tree.parent.take().unwrap();
+	parent.kill().unwrap();
+	assert_eq!(parent.wait().unwrap().signal(), Some(libc::SIGKILL));
+	wait_file(
+		&root.path().join("keeper-unreaped.json"),
+		Duration::from_secs(2),
+	);
+	assert_eq!(proc_stat(pid).unwrap().0, 'Z');
+	assert_eq!(parent_pid(pid).unwrap(), kid);
+	assert_eq!(parent_pid(kid).unwrap(), std::process::id());
+	assert!(!pidfd_exited(&tree.keeper.as_ref().unwrap().fd).unwrap());
+	let blocked = lease.try_lock().is_err();
+	let global_blocked =
+		!crate::mcp::runtime::android_scalar_effect_test_support::exclusive(&effect);
+	assert!(
+		global_blocked,
+		"controller death released global admission before exact keeper collection"
+	);
+	assert!(
+		blocked,
+		"parent SIGKILL must not release the lease while the keeper has an unreaped original child"
+	);
+	let observed = serde_json::json!({"controller_killed":true,"direct_keeper_alive":true,"original_child_unreaped":true,"lease_still_unavailable":blocked,"global_fence_still_unavailable":global_blocked});
+	tree.close().unwrap();
+	assert!(!Path::new(&format!("/proc/{pid}")).exists());
+	assert!(lease.try_lock().is_ok());
+	assert!(crate::mcp::runtime::android_scalar_effect_test_support::exclusive(&effect));
+	println!("{observed}");
 }

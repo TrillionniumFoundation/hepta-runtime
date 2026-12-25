@@ -396,3 +396,202 @@ fn mcp_completed_and_running_preserve_their_exact_distinct_envelopes() {
 		assert_eq!(result.structured_content, Some(value));
 	}
 }
+
+use crate::mcp::runtime::android_scalar_effect_test_support::FenceFixture;
+
+#[tokio::test]
+async fn frozen_global_owner_refuses_before_android_scope_reservation_or_dispatch() {
+	let fence = FenceFixture::new("frozen", "v4");
+	let (_temp, fake, resident) = setup();
+	let result = resident
+		.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_secs(1),
+			CancellationToken::new(),
+			false,
+		)
+		.await;
+	let started = fake.started.load(Ordering::SeqCst);
+	let admitted = fake.admissions.load(Ordering::SeqCst);
+	ResidentGuard { resident }.close().expect("close");
+	assert!(
+		result.is_err(),
+		"frozen global authority admitted a business operation"
+	);
+	assert_eq!((admitted, started), (0, 0));
+	assert!(fence.exclusive_available());
+}
+#[tokio::test]
+async fn wrong_global_owner_refuses_before_android_scope_reservation_or_dispatch() {
+	let fence = FenceFixture::new("admitting", "v11");
+	let (_temp, fake, resident) = setup();
+	let result = resident
+		.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_secs(1),
+			CancellationToken::new(),
+			false,
+		)
+		.await;
+	let counts = (
+		fake.admissions.load(Ordering::SeqCst),
+		fake.started.load(Ordering::SeqCst),
+	);
+	ResidentGuard { resident }.close().expect("close");
+	assert!(
+		result.is_err(),
+		"wrong global owner admitted a business operation"
+	);
+	assert_eq!(counts, (0, 0));
+	assert!(fence.exclusive_available());
+}
+#[tokio::test]
+async fn required_partial_global_configuration_refuses_before_android_queue() {
+	let fence = FenceFixture::new("admitting", "v4");
+	unsafe {
+		std::env::remove_var("HEPTA_EFFECT_OWNER_SELF");
+	}
+	let (_temp, fake, resident) = setup();
+	let result = resident
+		.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_secs(1),
+			CancellationToken::new(),
+			false,
+		)
+		.await;
+	let counts = (
+		fake.admissions.load(Ordering::SeqCst),
+		fake.started.load(Ordering::SeqCst),
+	);
+	ResidentGuard { resident }.close().expect("close");
+	assert!(result.is_err());
+	assert_eq!(counts, (0, 0));
+	assert!(fence.exclusive_available());
+}
+#[tokio::test]
+async fn blocked_global_admission_uses_original_deadline_and_never_queues() {
+	let fence = FenceFixture::new("admitting", "v4");
+	let exclusive = fence.lock();
+	assert!(crate::mcp::runtime::android_scalar_effect_test_support::exclusive(&exclusive));
+	let (_temp, fake, resident) = setup();
+	let result = resident
+		.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_millis(30),
+			CancellationToken::new(),
+			false,
+		)
+		.await;
+	assert!(result.is_err());
+	assert_eq!(fake.started.load(Ordering::SeqCst), 0);
+	assert_eq!(fake.admissions.load(Ordering::SeqCst), 0);
+	drop(exclusive);
+	ResidentGuard { resident }.close().expect("close");
+}
+#[tokio::test]
+async fn cancelled_rpc_retains_original_global_permit_through_resident_collection() {
+	let fence = FenceFixture::new("admitting", "v4");
+	let (_temp, fake, resident) = setup();
+	fake.release_work.store(false, Ordering::SeqCst);
+	fake.release_cleanup.store(false, Ordering::SeqCst);
+	let r = Arc::clone(&resident);
+	let task = tokio::spawn(async move {
+		r.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_secs(2),
+			CancellationToken::new(),
+			false,
+		)
+		.await
+	});
+	wait_started(&fake).await;
+	let before = fence.exclusive_available();
+	task.abort();
+	let _ = task.await;
+	let after_cancel = fence.exclusive_available();
+	fake.release_cleanup.store(true, Ordering::SeqCst);
+	ResidentGuard { resident }.close().expect("close");
+	assert!(
+		!before && !after_cancel,
+		"global admission ended before original collection"
+	);
+	assert!(fence.exclusive_available());
+	assert_eq!(fake.started.load(Ordering::SeqCst), 1);
+}
+struct UnknownController(Arc<Fake>);
+impl Controller for UnknownController {
+	fn admit_scope(&self, scope: &str, deadline: Instant) -> Result<()> {
+		self.0.admit_scope(scope, deadline)
+	}
+	fn handle(&self, raw: &[u8], scope: &str, deadline: Instant) -> Result<Vec<u8>> {
+		self.0.handle(raw, scope, deadline)?;
+		Ok(br#"{"state":"UNKNOWN","automatic_business_retry":false}"#.to_vec())
+	}
+	fn pending_cleanup(&self) -> Result<bool> {
+		Ok(!self.0.release_cleanup.load(Ordering::SeqCst))
+	}
+	fn cancel(&self) {
+		self.0.cancel();
+	}
+	fn close(&self, deadline: Instant) -> Lifecycle {
+		self.0.close(deadline)
+	}
+}
+#[tokio::test]
+async fn unknown_with_pending_collection_cannot_release_the_global_guard() {
+	let fence = FenceFixture::new("admitting", "v4");
+	let temp = tempfile::tempdir().expect("root");
+	let fake = Fake::new(&temp.path().join("lease"), &"a".repeat(64));
+	fake.release_cleanup.store(false, Ordering::SeqCst);
+	let resident = Resident::start(
+		Arc::new(UnknownController(Arc::clone(&fake))),
+		SessionMode::Fresh,
+	)
+	.expect("resident");
+	let result = resident
+		.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_secs(1),
+			CancellationToken::new(),
+			false,
+		)
+		.await
+		.expect("original unknown");
+	let blocked = !fence.exclusive_available();
+	fake.release_cleanup.store(true, Ordering::SeqCst);
+	ResidentGuard { resident }.close().expect("collection");
+	assert_eq!(result["state"], "UNKNOWN");
+	assert!(blocked);
+	assert!(fence.exclusive_available());
+	assert_eq!(fake.started.load(Ordering::SeqCst), 1);
+}
+#[tokio::test]
+async fn original_observation_remains_available_when_new_effect_owner_is_frozen() {
+	let fence = FenceFixture::new("frozen", "v4");
+	let temp = tempfile::tempdir().expect("root");
+	let fake = Fake::new(&temp.path().join("lease"), &"a".repeat(64));
+	let resident = Resident::start(fake.clone(), SessionMode::ObserveOnly).expect("resident");
+	let result = resident
+		.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_secs(1),
+			CancellationToken::new(),
+			true,
+		)
+		.await;
+	ResidentGuard { resident }.close().expect("close");
+	assert!(result.is_ok());
+	assert_eq!(fake.started.load(Ordering::SeqCst), 1);
+	assert!(
+		fence.exclusive_available(),
+		"an original read acquired a new-effect permit"
+	);
+}

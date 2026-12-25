@@ -38,6 +38,7 @@ struct Packet {
 	schema: String,
 	selection: Selection,
 	lease: Physical,
+	effect_fence: Option<Physical>,
 	tool: Physical,
 	root: (u64, u64, u32, u32, u32),
 	args: Vec<String>,
@@ -67,6 +68,10 @@ impl Packet {
 			schema: KEEP_SCHEMA.into(),
 			selection: c.selection.clone(),
 			lease: c.lease_identity.clone(),
+			effect_fence: inherited_effect_lock()?
+				.as_ref()
+				.map(Physical::of)
+				.transpose()?,
 			tool: c.tool_identity.clone(),
 			root: c.root_identity,
 			args: r.args.clone(),
@@ -321,6 +326,17 @@ fn serve(mut socket: UnixStream, files: Vec<File>) -> Result<()> {
 		let tool = fds.next().context("keeper tool absent")?;
 		let root = fds.next().context("keeper root absent")?;
 		let server_pidfd = fds.next().context("keeper original server pidfd absent")?;
+		let effect_fence = match packet.effect_fence {
+			Some(expected) => {
+				let held = fds.next().context("original effect-owner lock absent")?;
+				ensure!(
+					Physical::of(&held)? == expected,
+					"inherited effect-owner lock differs"
+				);
+				Some(held)
+			}
+			None => None,
+		};
 		ensure!(fds.next().is_none(), "unexpected keeper descriptors");
 		ensure!(
 			Physical::of(&lease)? == packet.lease && Physical::of(&tool)? == packet.tool,
@@ -421,6 +437,8 @@ fn serve(mut socket: UnixStream, files: Vec<File>) -> Result<()> {
 				.collect(&request, &limits)
 		})();
 		owned.close();
+		// The inherited admission cannot end before original Child/descendant collection.
+		drop(effect_fence);
 		stop.store(true, Ordering::Release);
 		let shutdown = socket.shutdown(Shutdown::Read);
 		let joined = monitor.join();
@@ -460,7 +478,10 @@ pub(super) fn entry(args: &[std::ffi::OsString]) -> Option<Result<()>> {
 		return None;
 	}
 	Some((|| -> Result<()> {
-		ensure!(args.len() == 5, "keeper descriptor argument count");
+		ensure!(
+			matches!(args.len(), 5 | 6),
+			"keeper descriptor argument count"
+		);
 		let mut numbers = Vec::new();
 		for arg in &args[1..] {
 			let fd: i32 = arg
@@ -540,13 +561,25 @@ impl KeeperFlight {
 		let (parent, child_socket) = UnixStream::pair()?;
 		parent.set_nonblocking(true)?;
 		child_socket.set_nonblocking(true)?;
-		let inherited = [
+		let mut inherited = vec![
 			custody.lease.try_clone()?,
 			custody.tool.try_clone()?,
 			custody.root.try_clone()?,
 			custody.server_pidfd.try_clone()?,
 		];
-		let numbers = inherited.each_ref().map(|fd| fd.as_raw_fd());
+		if let Some(lock) = inherited_effect_lock()? {
+			ensure!(
+				Some(Physical::of(&lock)?) == packet.effect_fence,
+				"original effect-owner FD differs"
+			);
+			inherited.push(lock);
+		} else {
+			ensure!(
+				packet.effect_fence.is_none(),
+				"original effect-owner FD missing"
+			);
+		}
+		let numbers: Vec<_> = inherited.iter().map(AsRawFd::as_raw_fd).collect();
 		ensure!(
 			numbers.iter().all(|fd| *fd > 2),
 			"keeper inherited descriptor overlaps stdio"
@@ -567,20 +600,20 @@ impl KeeperFlight {
 		#[cfg(not(test))]
 		command.arg(ENTRY).args(numbers.iter().map(i32::to_string));
 		#[cfg(test)]
-		tests::select_entry(&mut command, numbers);
+		tests::select_entry(&mut command, &numbers);
 		command
 			.current_dir(format!("/proc/self/fd/{}", custody.root.as_raw_fd()))
 			.stdin(Stdio::from(std::os::fd::OwnedFd::from(child_socket)))
 			.stdout(Stdio::null())
 			.stderr(Stdio::piped());
-		// SAFETY: setsid/fcntl are async-signal-safe; only our four duplicated
+		// SAFETY: setsid/fcntl are async-signal-safe; only our explicitly duplicated
 		// descriptors lose CLOEXEC. All private socket write endpoints keep it.
 		unsafe {
 			command.pre_exec(move || {
 				if libc::setsid() < 0 {
 					return Err(std::io::Error::last_os_error());
 				}
-				for fd in numbers {
+				for &fd in &numbers {
 					if libc::fcntl(fd, libc::F_SETFD, 0) < 0 {
 						return Err(std::io::Error::last_os_error());
 					}

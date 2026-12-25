@@ -8,6 +8,8 @@
 mod android_file_backend;
 #[cfg(target_os = "linux")]
 pub mod android_scalar;
+#[cfg(all(test, target_os = "linux"))]
+mod android_scalar_effect_test_support;
 pub mod android_scalar_runtime;
 pub mod binary;
 pub mod caller_scope;

@@ -10,6 +10,46 @@ use std::process::{Child, ChildStderr, ChildStdout, Command, Stdio};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
 
+thread_local! {
+	// Only the synchronous resident dispatch installs this dynamic scope. The
+	// original permit stays in its Work owner; each keeper duplicates the same OFD.
+	static EFFECT_LOCK: std::cell::RefCell<Option<Option<File>>> = const { std::cell::RefCell::new(None) };
+}
+struct EffectScope;
+impl Drop for EffectScope {
+	fn drop(&mut self) {
+		EFFECT_LOCK.with(|held| {
+			held.replace(None);
+		});
+	}
+}
+pub(super) fn with_effect_lock<T>(
+	lock: Option<File>,
+	run: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+	EFFECT_LOCK.with(|held| -> Result<()> {
+		let mut held = held
+			.try_borrow_mut()
+			.context("effect-owner scope is borrowed")?;
+		ensure!(held.is_none(), "nested effect-owner dispatch scope");
+		*held = Some(lock);
+		Ok(())
+	})?;
+	let _scope = EffectScope;
+	run()
+}
+fn inherited_effect_lock() -> Result<Option<File>> {
+	EFFECT_LOCK.with(|held| -> Result<Option<File>> {
+		held.try_borrow()
+			.context("effect-owner scope is borrowed")?
+			.as_ref()
+			.and_then(Option::as_ref)
+			.map(File::try_clone)
+			.transpose()
+			.context("duplicate original effect-owner shared lock")
+	})
+}
+
 const PROC_BOUND: u64 = 1_048_576;
 const PIPE_CHUNK: usize = 8192;
 #[path = "android_scalar_adb_keeper.rs"]
