@@ -5,15 +5,18 @@
 from __future__ import annotations
 
 from copy import deepcopy
+import ast
 import importlib.util
 import json
 import os
 from pathlib import Path
+import stat
 import struct
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 
 SPEC = importlib.util.spec_from_file_location("complete_pipeline_mcp_controls",
@@ -28,6 +31,119 @@ PREPARED_SPEC.loader.exec_module(prepared)
 
 def ref(raw, label="data-fixture"):
     return {"id": label, "sha256": integration.digest(raw), "uri": "hia://artifacts/" + label}
+
+
+class PrivateLocalProfileControls(unittest.TestCase):
+    """Source/control coverage only; no SSH endpoint or MCP worker is started."""
+
+    def arguments(self, root, **changes):
+        return SimpleNamespace(**{"environment_profile": integration.PRIVATE_LOCAL_ENVIRONMENT,
+            "allow_private_local_sshd": True, "private_local_root": root,
+            "allow_disposable_sshd": False, "existing_dev_root": None,
+            "existing_dev_ssh_target": None, **changes})
+
+    def test_private_authorization_is_explicit_and_ambient_overrides_refuse(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory).resolve()
+            owner = SimpleNamespace(st_uid=1000, st_mode=stat.S_IFDIR | 0o700)
+            with patch.object(integration.os, "getuid", return_value=1000), \
+                    patch.object(Path, "stat", return_value=owner):
+                self.assertEqual(integration.environment_workspace(self.arguments(root), {}), root)
+                for change in ({"allow_private_local_sshd": False}, {"allow_disposable_sshd": True},
+                        {"existing_dev_root": root}, {"existing_dev_ssh_target": "ssh://fixture@127.0.0.1:22"}):
+                    with self.subTest(change=change), self.assertRaisesRegex(RuntimeError, "explicit profile"):
+                        integration.environment_workspace(self.arguments(root, **change),
+                            {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"})
+                for key in ("HEPTA_HIA_AGENT_WORKER", "HEPTA_HIA_CONTROL_MANIFEST", "HIA_TRANSPORT_TEST"):
+                    with self.subTest(key=key), self.assertRaisesRegex(RuntimeError, "inherited producer"):
+                        integration.environment_workspace(self.arguments(root), {key: ""})
+                for change in ({"st_uid": 999}, {"st_mode": stat.S_IFDIR | 0o777}):
+                    bad = SimpleNamespace(**{**vars(owner), **change})
+                    with patch.object(Path, "stat", return_value=bad), self.assertRaises(RuntimeError):
+                        integration.environment_workspace(self.arguments(root), {})
+                with patch.object(integration.os, "getuid", return_value=0), self.assertRaises(RuntimeError):
+                    integration.environment_workspace(self.arguments(root), {})
+            linked = root / "linked"
+            linked.symlink_to(root)
+            for value in (None, Path("relative"), linked):
+                with self.subTest(root=value), self.assertRaisesRegex(RuntimeError, "canonical directory"):
+                    integration.environment_workspace(self.arguments(value), {})
+
+    def test_other_profiles_cannot_inherit_private_authorization_or_root(self):
+        for profile in (integration.GITHUB_ENVIRONMENT, integration.EXISTING_DEV_ENVIRONMENT):
+            for authorization, root in ((True, None), (False, Path("/private/fixture"))):
+                args = self.arguments(root, environment_profile=profile,
+                    allow_private_local_sshd=authorization)
+                with self.subTest(profile=profile, authorization=authorization), \
+                        self.assertRaisesRegex(RuntimeError, "their explicit environment profile"):
+                    integration.environment_workspace(args, {})
+
+    def test_cli_selects_private_fields_before_any_setup(self):
+        argv = [part for name in ("runtime", "runtime-source", "hepta", "cold-report", "output")
+                for part in ("--" + name, "/unexecuted/" + name)]
+        argv += ["--expected-runtime-source", "a" * 40, "--expected-hepta-source", "b" * 40,
+                 "--environment-profile", integration.PRIVATE_LOCAL_ENVIRONMENT,
+                 "--allow-private-local-sshd", "--private-local-root", "/unexecuted/private"]
+        with patch.object(integration, "environment_workspace", side_effect=RuntimeError("control stops before setup")) as admission:
+            with self.assertRaisesRegex(RuntimeError, "control stops before setup"):
+                integration.main(argv)
+        selected = admission.call_args.args[0]
+        self.assertEqual(selected.environment_profile, integration.PRIVATE_LOCAL_ENVIRONMENT)
+        self.assertTrue(selected.allow_private_local_sshd)
+        self.assertEqual(selected.private_local_root, Path("/unexecuted/private"))
+        self.assertFalse(selected.allow_disposable_sshd)
+        self.assertIsNone(selected.existing_dev_root)
+        self.assertIsNone(selected.existing_dev_ssh_target)
+
+    def test_actual_main_wiring_keeps_profile_config_and_selection_distinct(self):
+        # Execute the original main's selected wiring statements with inert doubles.
+        # This checks configuration delivery and revalidation, not native execution.
+        tree = ast.parse(Path(integration.__file__).read_text())
+        main = next(node for node in tree.body if isinstance(node, ast.FunctionDef) and node.name == "main")
+        body = next(node for node in main.body if isinstance(node, ast.Try)).body
+        start = next(node for node in body if isinstance(node, ast.If)
+            and any(isinstance(child, ast.Call) and isinstance(child.func, ast.Attribute)
+                    and child.func.attr == "environment_ssh" for child in ast.walk(node)))
+        guard = next(node for node in main.body if isinstance(node, ast.FunctionDef) and node.name == "check_sources")
+        config_at = next(index for index, node in enumerate(body) if isinstance(node, ast.Assign)
+            and any(isinstance(target, ast.Name) and target.id == "config" for target in node.targets))
+        configuration = body[config_at:config_at + 2]
+        for profile in (integration.PRIVATE_LOCAL_ENVIRONMENT, integration.EXISTING_DEV_ENVIRONMENT,
+                        integration.GITHUB_ENVIRONMENT):
+            with self.subTest(profile=profile):
+                fixture = Mock(source_sha256="c" * 64, ssh_config_file=Path("/private/ssh_config"),
+                    target="ssh://fixture@127.0.0.1:2222")
+                support = Mock()
+                support.environment_ssh.return_value = fixture
+                support.source_import_inventory.side_effect = ["core inventory", "runtime inventory"]
+                report = {"checks": {}, "python_source_imports": ["core inventory", "runtime inventory"]}
+                args = self.arguments(Path("/private"), environment_profile=profile)
+                args.cold_report = Path("/private/cold.json")
+                values = {**vars(integration), "args": args, "support": support, "report": report,
+                    "private": Path("/private"), "output": Path("/output"), "hepta": Path("/core"),
+                    "runtime_source": Path("/runtime"), "environment": {}, "save": Mock(),
+                    "prepared_context": None, "inputs": Path("/output/inputs"), "pins": {},
+                    "selection": {}, "ssh": fixture}
+                exec(compile(ast.Module(body=[start, guard, *configuration], type_ignores=[]),
+                    integration.__file__, "exec"), values)
+                values["check_sources"]()
+                if profile == integration.GITHUB_ENVIRONMENT:
+                    support.environment_ssh.assert_not_called()
+                    fixture.start.assert_not_called()
+                    fixture.check_selection.assert_not_called()
+                else:
+                    support.environment_ssh.assert_called_once_with(args, runtime_source=Path("/runtime"),
+                        private=Path("/private"), output=Path("/output"), environment={})
+                    fixture.start.assert_called_once_with()
+                    fixture.check_selection.assert_called_once_with()
+                host = values["config"]["hosts"]["loopback"]
+                if profile == integration.PRIVATE_LOCAL_ENVIRONMENT:
+                    self.assertEqual(host["ssh_config_file"], "/private/ssh_config")
+                    self.assertEqual(report["private_local_ssh_fixture_sha256"], "c" * 64)
+                    self.assertNotIn("existing_same_host_SSH_and_user_resource_properties", report["checks"])
+                else:
+                    self.assertNotIn("ssh_config_file", host)
+                    self.assertNotIn("private_local_ssh_fixture_sha256", report)
 
 
 class SourceBoundaryTests(unittest.TestCase):

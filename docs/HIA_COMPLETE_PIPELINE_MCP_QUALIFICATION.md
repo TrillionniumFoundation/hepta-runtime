@@ -215,6 +215,42 @@ succeeds; a skipped, timed-out or failed stage remains HOLD. All three new nativ
 evidence directories are included in the retained artifact even on failure.
 This wiring schedules the gates; it is not an observed native or MCP PASS.
 
+## Explicit private local SSH profile
+
+`private-local-ssh-v1` uses the existing source-pinned
+`tests/hia_private_local_ssh.py` fixture for this complete-pipeline driver.
+Select it with `--environment-profile private-local-ssh-v1`,
+`--allow-private-local-sshd`, and `--private-local-root` naming an existing
+absolute canonical directory owned by the current non-root user without
+group or other write access. The new `--output` must be beneath that root.
+Omit `--allow-disposable-sshd` and both `--existing-dev-*` fields. Inherited
+`HEPTA_HIA_*` and `HIA_TRANSPORT_*` selectors refuse admission before setup.
+
+The fixture owns a temporary loopback SSH endpoint, credentials, known-host
+file, and explicit client configuration. Runtime receives that configuration
+through `hosts.loopback.ssh_config_file`, preserving the fixture's `-F`
+selection. It does not edit the user's SSH configuration, authorized keys,
+known-host files, or an existing daemon. It uses the existing user systemd
+bus and preserves the original same-UID, boot, Python, source-byte, file
+identity and resource-property checks. Every checked call revalidates the
+selected private endpoint. Cleanup retains errors and removes only the
+fixture's original owned process and credential identities.
+
+For the invocation above, replace `--allow-disposable-sshd` with:
+
+```sh
+  --environment-profile private-local-ssh-v1 \
+  --allow-private-local-sshd \
+  --private-local-root /absolute/current-user-workspace
+```
+
+Keep the exact source pair, Runtime binary, original same-host cold paths,
+all other arguments, budgets, complete readback, owner replay and cleanup
+gates unchanged. This profile is separate evidence for its task-private
+endpoint; it does not establish that the existing system SSH service or the
+GitHub-hosted environment passed. It does not expand the default source-only
+producer or authorize the optional reviewed-object scene implicitly.
+
 ## Explicit existing-development-host profile
 
 `existing-dev-ssh-v1` is an independent qualification environment for a
