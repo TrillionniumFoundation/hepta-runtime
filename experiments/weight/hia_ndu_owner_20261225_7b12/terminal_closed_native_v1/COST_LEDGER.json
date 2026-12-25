@@ -1,0 +1,93 @@
+{
+  "avoid_double_counting": "Waited-stage CPU includes all waited descendants; do not add the stage decomposition again.",
+  "full_end_to_end_CPU_seconds": null,
+  "native_plus_ctypes_ns": "2049916",
+  "observed_launcher_postdispatch_CPU_subtotal_seconds": 0.132147312,
+  "observed_stage_wait_wall_sum_seconds": 38.71941633199822,
+  "observed_waited_stage_CPU_subtotal_seconds": 38.386277,
+  "pure_kernel_CPU_seconds": null,
+  "schema": "hepta-closed59-cost-ledger-v1",
+  "software_costs_are_separate": true,
+  "stages": [
+    {
+      "attempt_completed": true,
+      "launcher_postdispatch_CPU_seconds": 0.0024920740000000108,
+      "launcher_wait_wall_seconds": 0.6200107550012035,
+      "launcher_waited_stage_and_descendant_CPU_seconds": 0.61656,
+      "qualified": true,
+      "result": {
+        "bytes": 1603,
+        "sha256": "5d25ee5cc954c87d88ba53f452b416524d790a460e263684398b8baa12fd051e"
+      },
+      "stage": "build",
+      "stage_self_CPU_seconds": 0.41677431,
+      "stage_waited_descendant_CPU_seconds": 0.096757,
+      "stage_wall_seconds": 0.5149768179999228
+    },
+    {
+      "attempt_completed": true,
+      "launcher_postdispatch_CPU_seconds": 0.002313690000000007,
+      "launcher_wait_wall_seconds": 0.8228289679991576,
+      "launcher_waited_stage_and_descendant_CPU_seconds": 0.7917679999999999,
+      "qualified": true,
+      "result": {
+        "bytes": 1703,
+        "sha256": "282211215f281b031af673f8d30b9cb6a1fa8493a9f89929a6e8b10a88900570"
+      },
+      "stage": "native",
+      "stage_self_CPU_seconds": 0.45384002999999995,
+      "stage_waited_descendant_CPU_seconds": 0.267702,
+      "stage_wall_seconds": 0.7237280689987529
+    },
+    {
+      "attempt_completed": true,
+      "launcher_postdispatch_CPU_seconds": 0.061195846,
+      "launcher_wait_wall_seconds": 16.017369791999954,
+      "launcher_waited_stage_and_descendant_CPU_seconds": 15.939805999999999,
+      "qualified": false,
+      "result": {
+        "bytes": 3127,
+        "sha256": "7fdf8cf435293f45d16cd29f88616cbc4aec9bd5407c3814782039a514be2a74"
+      },
+      "stage": "proof_positive",
+      "stage_self_CPU_seconds": 15.849472802,
+      "stage_waited_descendant_CPU_seconds": 0.0,
+      "stage_wall_seconds": 15.916722983
+    },
+    {
+      "attempt_completed": true,
+      "launcher_postdispatch_CPU_seconds": 0.013095208999999997,
+      "launcher_wait_wall_seconds": 5.243880021998848,
+      "launcher_waited_stage_and_descendant_CPU_seconds": 5.17267,
+      "qualified": true,
+      "result": {
+        "bytes": 3136,
+        "sha256": "8b9192991ed86cadb1d8f371704a0999273bc249423aed8e304c6b9dc91c40b2"
+      },
+      "stage": "proof_invalid_return",
+      "stage_self_CPU_seconds": 5.017835744,
+      "stage_waited_descendant_CPU_seconds": 0.0,
+      "stage_wall_seconds": 5.049334805999024
+    },
+    {
+      "attempt_completed": true,
+      "launcher_postdispatch_CPU_seconds": 0.053050492999999976,
+      "launcher_wait_wall_seconds": 16.015326794999055,
+      "launcher_waited_stage_and_descendant_CPU_seconds": 15.865473,
+      "qualified": false,
+      "result": {
+        "bytes": 3146,
+        "sha256": "05ab359e55f3911ac9bf6fddf2f3bc46a7c24e2d4217e03abb32af3633ca88d6"
+      },
+      "stage": "proof_omitted_last_cell_clip",
+      "stage_self_CPU_seconds": 15.780601973,
+      "stage_waited_descendant_CPU_seconds": 0.0,
+      "stage_wall_seconds": 15.88041675599925
+    }
+  ],
+  "unmeasured": [
+    "launcher preflight/source hashing before wait window",
+    "client/tool/transport CPU",
+    "archive construction and Library retention CPU"
+  ]
+}
