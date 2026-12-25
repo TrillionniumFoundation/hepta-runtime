@@ -1,0 +1,44 @@
+{
+  "schema": "hepta.wsp.recursive-research-profile.v1",
+  "scope": "finite-frozen-benchmark-path-engineering",
+  "world_selection": "first case in the historical dataset: development_000; no performance search",
+  "world_name": "development_000",
+  "law_names": ["learned", "independent"],
+  "model_names": ["e6", "target_012"],
+  "objective": {
+    "name": "discounted benchmark payment with observed transition fees",
+    "instant": "negative exact frozen transition fee rounded once to signed Q32 nearest ties-even",
+    "terminal": "each supported gross benchmark payment atom: +1 correct, -1 wrong, 0 abstain; excludes accumulated fees",
+    "terminal_event": "instant zero, discount one; retains the terminal action as an event",
+    "recursion": "U[t]=clip(instant[t]+round_ties_even(discount[t]*U[t+1]),lower,upper)"
+  },
+  "coefficient": {
+    "continuation_discount_q32": 3435973837,
+    "terminal_discount_q32": 4294967296,
+    "source": "the fixed discount from upstream NDU-GV-001; a research hypothesis, not fitted to candidate outcomes"
+  },
+  "units": {
+    "utility_unit": "one frozen benchmark terminal payment unit",
+    "fee_unit": "same benchmark payment unit",
+    "fractional_bits": 32,
+    "rounding": "nearest ties-even, signed symmetric",
+    "lower_q32": -34359738368,
+    "upper_q32": 34359738368,
+    "normalization": "identity; no currency or production compute-price conversion"
+  },
+  "preference": {
+    "kind": "constant explicit research preference",
+    "terminal_payment_weight": "1",
+    "fee_weight": "1",
+    "production_preference_known": false
+  },
+  "aggregation": "exact rational probability-weighted sum of quantized path U[0]; all positive-mass paths, no pruning",
+  "acceptance": "complete identity-bound recursive evidence required; numerical recursive deltas are advisory and do not change the separately frozen historical risk-budget gate or ranking",
+  "unit_discount_control": "gross terminal minus transition fees recovers the original complete net payoff PMF; Q32 differs only within recorded conversion error bounds",
+  "path_cap_per_model_law": 128,
+  "maximum_events": 7,
+  "terminal_evidence_kind": "finite benchmark law atom, not an observed production outcome",
+  "population_coverage_verified": false,
+  "general_stochastic_FBSDE_claim": false,
+  "production_adoption": false
+}
