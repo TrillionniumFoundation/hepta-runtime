@@ -39,7 +39,19 @@ struct EffectiveConfigSummary<'a> {
 	hia_worker: Option<HiaWorkerSummary<'a>>,
 	#[serde(skip_serializing_if = "Option::is_none")]
 	hia_native_read: Option<HiaNativeReadSummary<'a>>,
+	#[serde(skip_serializing_if = "Option::is_none")]
+	android_scalar: Option<AndroidScalarSummary>,
 	limits: SummaryLimits,
+}
+
+#[derive(Serialize)]
+struct AndroidScalarSummary {
+	profile: &'static str,
+	mode: super::android_scalar_runtime::SessionMode,
+	scope: &'static str,
+	default_hia_contract_changed: bool,
+	device_execution_qualified: bool,
+	restart_business_retry: bool,
 }
 
 #[derive(Serialize)]
@@ -305,6 +317,14 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 		hosts,
 		hia_worker,
 		hia_native_read,
+		android_scalar: config.android_scalar.as_ref().map(|selection| AndroidScalarSummary {
+			profile: super::android_scalar_runtime::PROFILE,
+			mode: selection.mode,
+			scope: "configured_finite_device_adapter_only",
+			default_hia_contract_changed: false,
+			device_execution_qualified: false,
+			restart_business_retry: false,
+		}),
 		limits: SummaryLimits {
 			concurrent_execution: "unbounded_by_runtime",
 			maximum_summary_host_entries: MAX_HOST_ENTRIES,
