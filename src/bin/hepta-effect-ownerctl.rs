@@ -389,7 +389,9 @@ mod tests {
 		}
 
 		fn create(lease: Option<std::sync::RwLockReadGuard<'static, ()>>) -> Self {
-			let t = tempfile::tempdir().unwrap();
+			// Authority traversal rejects symlink ancestors, including macOS temp aliases.
+			let base = std::env::temp_dir().canonicalize().unwrap();
+			let t = tempfile::tempdir_in(base).unwrap();
 			let root = t.path().join("authority");
 			let state = t.path().join("v4");
 			for d in [&root, &state] {
