@@ -1,0 +1,31 @@
+{
+  "schema": "confirmed-owner-cost-ledger.v3",
+  "CPU_limit_seconds": 120,
+  "execution_wall_limit_seconds": 240,
+  "entries": [
+    {"operation": "source_freeze_v1", "exit": 0, "CPU_seconds": 0.233469, "command_wall_seconds_reported_by_tool": 0.204626053},
+    {"operation": "qualification_run1", "exit": 1, "CPU_seconds": 5.427912, "wall_seconds": 4.974561925999296, "failure": "Old exact-action STOP=0 contract rejected arbitrary metric endpoint score with native status12", "native_calls": 18, "leases_acquired": 3, "leases_released": 3},
+    {"operation": "source_freeze_v2", "exit": 0, "CPU_seconds": 0.191658, "command_wall_seconds_reported_by_tool": 0.110466194},
+    {"operation": "qualification_run2", "exit": 0, "CPU_seconds": 67.749297, "wall_seconds": 68.16125764000026, "completed": true, "native_calls": 255, "leases_acquired": 33, "leases_released": 33, "planned_SIGKILLs": 5}
+  ],
+  "cumulative_preparation_CPU_seconds": 0.425127,
+  "cumulative_execution_CPU_seconds": 73.177209,
+  "cumulative_measured_preparation_and_execution_CPU_seconds": 73.602336,
+  "cumulative_qualification_execution_wall_seconds": 73.13581956599955,
+  "current_qualification_native_calls": {"actual_affine_and_affine_boundaries": 45, "quality_and_quality_boundaries": 198, "word_patch_and_inverse": 12},
+  "all_attempt_native_calls": 273,
+  "all_attempt_official_leases_acquired": 36,
+  "all_attempt_official_leases_released": 36,
+  "all_attempt_new_compiler_emissions": 0,
+  "all_attempt_new_Worker_admissions": 0,
+  "all_attempt_ctypes_calls": 0,
+  "new_training_steps": 0,
+  "new_worlds": 0,
+  "new_PMFS": 0,
+  "prior_root_explicit_replay_CPU_seconds_reference_only": 218.888919699,
+  "root_replay_reexecuted": false,
+  "BP_fit_and_evaluation_reexecuted": false,
+  "postrun_static_review_record": "STATIC_REVIEW.public.json",
+  "cost_scope": "Measured freeze and qualification processes, including terminated subprocesses and their completed native descendants. Static packaging is reported separately; historical HIA admissions and root scientific runs are reused, not rerun.",
+  "production_adoption": false
+}
