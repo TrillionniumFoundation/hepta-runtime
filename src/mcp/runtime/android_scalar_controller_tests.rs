@@ -218,7 +218,7 @@ impl Fixture {
 			&root.path().join("nofollow-input.json"),
 			&json!({
 				"schema":"hepta.audit.android-finite-owner-device-nofollow.v1.input","ready":true,
-				"driver":{"bytes":25783,"sha256":"eae60e24afe7be36258f434809dc7b9889e8632b5107776ce75cb7ccf0bfc950"},
+				"driver":{"bytes":25783,"sha256":"beed5a16ecf81872c41b596711d2b0bf5124a8625381c0aa2bf2119e8935882b"},
 				"budgets":{"whole":240,"read":5,"push":10,"call":23,"native_work":20,"cleanup":3,"closure_reserve":30},
 				"installation_image":image_pin,"device_namespace":selection.remote_namespace
 			}),
@@ -610,4 +610,47 @@ fn synchronous_tail_crossing_deadline_does_not_publish_a_success_response() {
 	);
 	assert_eq!(f.counts.starts.load(Ordering::SeqCst), 1);
 	entry.close(deadline());
+}
+
+#[test]
+fn frozen_bab5_image_is_admitted_without_device_dispatch() {
+	let f = Fixture::new();
+	let image: Value = serde_json::from_slice(include_bytes!(
+		"android_scalar_controller_image_fixture.json"
+	))
+	.unwrap();
+	assert_eq!(
+		image["core_commit"],
+		"bab5c68ac9f0a9028af9514db814b8c990714523"
+	);
+	assert_eq!(
+		image["core_tree"],
+		"aadbc5c06403cd455dfb98e46230eb4e31fce8c5"
+	);
+	let entry = f.open().unwrap();
+	assert_eq!(f.counts.opens.load(Ordering::SeqCst), 1);
+	assert_eq!(f.counts.starts.load(Ordering::SeqCst), 0);
+	assert_eq!(f.counts.reads.load(Ordering::SeqCst), 0);
+	assert!(entry.close(deadline()).collection_complete);
+	assert!(f.unlockable());
+}
+#[test]
+fn historical_nofollow_producer_is_refused_before_backend_or_journal() {
+	let mut f = Fixture::new();
+	let old_input: FilePin = serde_json::from_value(f.nofollow_value["input"].clone()).unwrap();
+	let mut input: Value =
+		serde_json::from_slice(&std::fs::read(&old_input.path).unwrap()).unwrap();
+	input["driver"]["sha256"] =
+		json!("eae60e24afe7be36258f434809dc7b9889e8632b5107776ce75cb7ccf0bfc950");
+	let rebound = json_file(&old_input.path, &input);
+	f.nofollow_value["input"] = serde_json::to_value(rebound).unwrap();
+	f.report_changed();
+	let error = f.open().err().unwrap();
+	assert!(error
+		.to_string()
+		.contains("NOFOLLOW producer source differs"));
+	assert_eq!(f.counts.opens.load(Ordering::SeqCst), 0);
+	assert_eq!(f.counts.starts.load(Ordering::SeqCst), 0);
+	assert_eq!(f.counts.reads.load(Ordering::SeqCst), 0);
+	assert!(!f.journal.join(".owner.lock").exists());
 }
