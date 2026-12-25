@@ -186,6 +186,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_scalar_slot",
 		"request_start",
 		"request_cancel",
 		"operation_start",
@@ -279,6 +280,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_evaluate",
 		"hia_adopt",
 		"hia_rollback",
+		"hia_scalar_slot",
 	]
 	.into_iter()
 	.collect();
@@ -416,7 +418,16 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	assert_eq!(actual.difference(&retained).count(), 54);
+	// Preserve the reviewed 54 existing new-effect routes; the explicit Mac
+	// mutation is independently required and follows the audited HIA dispatcher.
+	assert_eq!(
+		actual
+			.difference(&retained)
+			.filter(|name| **name != "hia_scalar_slot")
+			.count(),
+		54
+	);
+	assert!(actual.contains("hia_scalar_slot"));
 	let cohort = include_str!("../weight_artifact_cohort.rs");
 	assert!(cohort.contains("runtime::effect_owner_fence::admit_new_effect().await?"));
 	assert_eq!(
@@ -1281,21 +1292,94 @@ fn hia_frozen_binding_source_gate_rejects_lost_job_protocol_or_refusal() {
 	);
 }
 
+fn assert_selected_hia_dispatch_gate(server: &str) {
+	let common = compact_owner_body(server, "dispatch_hia(");
+	let authority = common
+		.find("self.owner_binding.resolve(context,self.search_owner.as_ref().as_deref())")
+		.expect("HIA original caller authority missing");
+	let selection = concat!(
+		"letcontract=runtime::config::runtime_config()",
+		".and_then(hia_provider::selected_contract)",
+		".map_err(|_|ErrorData::internal_error(",
+		"\"HIAselectedcontractisunavailable\",None))?;"
+	);
+	let validation = concat!(
+		"contract.validate_input(tool,&arguments).map_err(|error|{",
+		"ErrorData::invalid_params(",
+		"format!(\"HIAinputdoesnotmatchitsadvertisedcontract:{error}\"),",
+		"None,)})?;"
+	);
+	let selected_at = common
+		.find(selection)
+		.expect("HIA operator-selected contract missing");
+	let validated_at = common
+		.find(validation)
+		.expect("HIA selected-contract input validation missing");
+	let dispatch = common
+		.find("hia_provider::execute(tool,arguments,&self.workdir.get_current()).await")
+		.expect("HIA original request dispatch missing");
+	assert!(authority < selected_at && selected_at < validated_at && validated_at < dispatch);
+	assert_eq!(
+		selected_at + selection.len(),
+		validated_at,
+		"nothing may replace the operator-selected contract before validation"
+	);
+	for call in [
+		"self.owner_binding.resolve(",
+		"hia_provider::selected_contract",
+		"contract.validate_input(",
+		"hia_provider::execute(",
+	] {
+		assert_eq!(common.matches(call).count(), 1, "unique HIA gate: {call}");
+	}
+}
+
+#[test]
+fn selected_hia_dispatch_gate_rejects_replaced_authority_contract_or_input() {
+	let original = format!(
+		"fn dispatch_hia() {}",
+		compact_owner_body(include_str!("../server.rs"), "dispatch_hia(")
+	);
+	assert_selected_hia_dispatch_gate(&original);
+	for (before, after) in [
+		(
+			"self.owner_binding.resolve(context,self.search_owner.as_ref().as_deref())",
+			"self.owner_binding.resolve(replacement,self.search_owner.as_ref().as_deref())",
+		),
+		(
+			".and_then(hia_provider::selected_contract)",
+			".and_then(hia_provider::caller_selected_contract)",
+		),
+		(
+			"contract.validate_input(tool,&arguments)",
+			"contract.validate_input(tool,&replacement)",
+		),
+		("})?;letrequest_key=", "}).ok();letrequest_key="),
+		(
+			"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await",
+			concat!(
+				"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await;",
+				"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await"
+			),
+		),
+	] {
+		assert_eq!(original.matches(before).count(), 1, "{before}");
+		let changed = original.replacen(before, after, 1);
+		assert!(
+			std::panic::catch_unwind(|| assert_selected_hia_dispatch_gate(&changed)).is_err(),
+			"source audit admitted replacement or bypass of {before}"
+		);
+	}
+}
+
 #[test]
 fn hia_routes_retain_native_owner_admission_and_never_relaunch_an_existing_binding() {
 	let server = include_str!("../server.rs");
-	let common = compact_owner_body(server, "dispatch_hia(");
-	let authority = common
-		.find(".owner_binding.resolve(")
-		.expect("HIA caller authority missing");
-	let validation = common
-		.find("hia_contract::validate_input(")
-		.expect("HIA input validation missing");
-	let dispatch = common
-		.find("hia_provider::execute(")
-		.expect("HIA native provider missing");
-	assert!(authority < validation && validation < dispatch);
-	for name in crate::mcp::hia_contract::TOOLS {
+	assert_selected_hia_dispatch_gate(server);
+	for name in crate::mcp::hia_contract::TOOLS
+		.iter()
+		.chain(crate::mcp::hia_contract::MACOS_SCALAR_TOOLS)
+	{
 		let body = compact_owner_body(server, &format!("{name}("));
 		assert_eq!(
 			body,
