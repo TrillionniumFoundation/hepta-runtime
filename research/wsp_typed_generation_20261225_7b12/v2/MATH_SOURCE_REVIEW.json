@@ -1,0 +1,80 @@
+{
+  "schema": "hepta-typed-generation-v2-independent-source-review-v1",
+  "decision": "NO_IDENTIFIED_BLOCKER_IN_REVIEWED_SOURCE_SCOPE",
+  "source_freeze": {
+    "sha256": "aae3c036fbf18b08bff1e9fc3a6805789baa7e0725b87eb48f6eb6e370bf8afc",
+    "files": 48,
+    "python_AST_parsed": 26
+  },
+  "review_scope": [
+    "generation_contract.py and generate_reducer.py",
+    "journal_admission.py and complete JOURNAL_EXACT_DIFF.txt plus changed journal transaction bodies",
+    "six_tensor_endpoint.py",
+    "native_generation_bridge.py original-call identity, replay, release, observe and detach",
+    "weight_runtime/generation.py, Session generation/dispatch/close methods, Dispatcher generation handling and serve/stdio lifecycle conditions",
+    "CLOSE_LIFECYCLE.md, PROTOCOL.json and REVISION.json"
+  ],
+  "identity_checks": {
+    "frozen_file_bytes_and_SHA256_verified": 48,
+    "changed_existing_v1_v2_pairs_verified": 17,
+    "byte_identical_v1_core_files": [
+      "generation_contract.py",
+      "generation.hia",
+      "generate_reducer.py",
+      "WORKLOAD.json",
+      "CASE_TAGS.json",
+      "generation_journal_cas.py",
+      "journal_admission.py"
+    ],
+    "compiler_523_runtime_closure_record_pinned": true,
+    "compiler_source_files_reexecuted_or_requalified": false
+  },
+  "findings": [
+    {
+      "id": "bounded-state-reducer",
+      "result": "PASS_SOURCE",
+      "detail": "The three u64 words encode phases 0..5 and two 28-bit last-reserved counters. Invalid state, stale expected word, invalid control, phase mismatch, exact-facts mismatch and counter overflow have the same ordered refusal priority in the Python reference and generated HIA. Checked increments and shifts stay below bit60; error payloads use bit63. This is a conditional transition proposal, not an effect or publication receipt."
+    },
+    {
+      "id": "authority-and-CAS",
+      "result": "PASS_SOURCE",
+      "detail": "Wire data cannot supply the factory, receiver, quality boolean, native facts or NativeAdmission. The endpoint derives facts only after full snapshot/profile/original-evidence checks. Inside the existing journal transaction, admission rechecks the complete descriptor hash and before word, closing the gap between native return and durable effect intent. The endpoint also checks the completed retained word against the returned proposal. Original full snapshot and quality checks remain in the journal."
+    },
+    {
+      "id": "unknown-and-replay",
+      "result": "PASS_SOURCE",
+      "detail": "Unreturned executor/native calls and failed completion persistence preserve pending and UNKNOWN instead of writing done. An original native acquisition without complete call cannot be redispatched. Completed native replay uses the same request/owner/arguments and confirms release. Historical observations and returned control receipts expressly carry no execution permit."
+    },
+    {
+      "id": "v2-close",
+      "result": "PASS_SOURCE",
+      "detail": "Session.closed fences model work before cleanup. An unresolved detach retains the original binding. A confirmed owner close is cached; provider-close attempts are marked before invoking cleanup, and an unreturned attempt is not silently repeated. Only confirmed owner and provider cleanup clears the binding/provider. Closing observations use the original endpoint and read-only owner observation, not reconstructed authority. The old v1 zero-dispatch hold remains preserved."
+    },
+    {
+      "id": "transport-close",
+      "result": "PASS_SOURCE",
+      "detail": "Dispatcher restricts unresolved sessions to the closed observation/close set. Closing exceptions and failure to persist a close response remain UNKNOWN. Serve/stdio retain only the closing binding; idle or EOF cannot turn unresolved cleanup into success or silently retry it. A hard process death still loses the in-process observation route and is not claimed recoverable by hash."
+    },
+    {
+      "id": "full-parent-recovery",
+      "result": "PASS_SOURCE",
+      "detail": "Recovery remains the original bounded contract: an already published candidate must be fenced, its original private resident must still be readable, and the full approved direct parent is loaded into a fresh generation/epoch with a single final SQLite publication. Unreadable device state and arbitrary ancestry are not covered. Current real false-quality evidence is not changed into acceptance."
+    }
+  ],
+  "limitations": [
+    "Source review only; no HIA assembly, native/VM qualification, Torch import, model forward, solver, new DP, world or optimizer update.",
+    "This review does not execute Unix-socket/stdio process loops, installed MCP integration, Rust compilation, actual ROCm adapter effects or positive scientific-quality publication.",
+    "The optional admission argument preserves the old trusted journal API. Safety of the new wire path depends on the reviewed process-local binding and endpoint; hashes and pure u64 results do not create that authority.",
+    "This review does not independently requalify the original 523-file compiler closure or all unchanged owner machinery."
+  ],
+  "counts": {
+    "new_native": 0,
+    "new_VM": 0,
+    "new_HIA_assembly": 0,
+    "new_model": 0,
+    "new_solver": 0,
+    "new_DP": 0,
+    "new_fixture_execution": 0
+  },
+  "reviewed_at_utc": "2026-12-25 19:45:45 UTC"
+}

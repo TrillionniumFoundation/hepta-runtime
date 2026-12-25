@@ -1,0 +1,15 @@
+{
+  "schema": "wsp-readonly-audit-correction-v1",
+  "failed_source": {
+    "bytes": 7249,
+    "sha256": "6cd6ed6778319c26d9eff0003d422a246cf55f91ed80f2ea6e26e2c5f8da1874"
+  },
+  "failure": "Audit incorrectly required raw RESULT/SUMMARY identity; original frozen Evidence.finish appends the RESULT receipt then refreshes costs_so_far before final SUMMARY.",
+  "original_run_unchanged": true,
+  "new_native_VM_model_calls": [
+    0,
+    0,
+    0
+  ],
+  "correction": "Require all non-artifact/non-cost fields identical, SUMMARY artifacts exactly RESULT list plus its actual SHA record, and monotone final cost windows. Hash the original helper."
+}

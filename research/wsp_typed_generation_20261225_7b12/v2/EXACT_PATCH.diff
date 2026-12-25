@@ -1,0 +1,318 @@
+--- src/mcp/mod.rs
++++ src/mcp/mod.rs
+@@ -77,6 +77,7 @@
+ pub mod weight_certificate;
+ pub mod weight_config;
+ pub mod weight_forward;
++pub mod weight_generation;
+ pub mod weight_guard;
+ pub mod weight_guard_journal;
+ pub mod weight_native;
+--- src/mcp/server.rs
++++ src/mcp/server.rs
+@@ -315,6 +315,7 @@
+ 	"weight_semantic_certificate",
+ 	"weight_open",
+ 	"weight_call",
++	"weight_generation",
+ 	"weight_status",
+ 	"weight_read",
+ 	"weight_close",
+@@ -324,6 +325,7 @@
+ 	"weight_profiles",
+ 	"weight_open",
+ 	"weight_call",
++	"weight_generation",
+ 	"weight_status",
+ 	"weight_read",
+ 	"weight_close",
+@@ -3052,7 +3054,7 @@
+ 			idempotent_hint = true,
+ 			open_world_hint = false
+ 		),
+-		description = "Submit a typed inspect/probe/intervene/analyze/patch/seal/query request to an existing resident worker. The bounded client is an original durable job and uses the worker Unix socket. Reuse the same request_id after uncertainty; changed payloads conflict. Results and large-array artifact references arrive through weight_read with that request_id. No arbitrary code, executable choice or production activation."
++		description = "Submit a typed inspect/probe/intervene/analyze/patch/seal/query/generation request to an existing resident worker. The bounded client is an original durable job and uses the worker Unix socket. Reuse the same request_id after uncertainty; changed payloads conflict. Results and large-array artifact references arrive through weight_read with that request_id. No arbitrary code, executable choice or production activation."
+ 	)]
+ 	async fn weight_call(
+ 		&self,
+@@ -3062,6 +3064,28 @@
+ 			.await
+ 			.map_err(|error| error.to_string())?;
+ 		weight::call(params)
++			.await
++			.map_err(|error| error.to_string())
++	}
++
++	#[tool(
++		title = "Call Bound Weight Generation Owner",
++		annotations(
++			read_only_hint = false,
++			destructive_hint = false,
++			idempotent_hint = true,
++			open_world_hint = false
++		),
++		description = "Route a closed generation command through an existing weight session and durable client request. Requires a trusted in-process generation owner already bound to that worker; the default worker has none. A caller cannot supply model paths, executables, native facts, quality flags or an authority. Preserve the original request after uncertainty and observe it with weight_status/weight_read. Results are isolated workflow evidence, not a new execution ticket or production activation."
++	)]
++	async fn weight_generation(
++		&self,
++		Parameters(params): Parameters<super::weight_generation::WeightGenerationParams>,
++	) -> Result<String, String> {
++		let _owner_admission = runtime::effect_owner_fence::admit_new_effect()
++			.await
++			.map_err(|error| error.to_string())?;
++		super::weight_generation::call(params)
+ 			.await
+ 			.map_err(|error| error.to_string())
+ 	}
+--- src/mcp/weight.rs
++++ src/mcp/weight.rs
+@@ -49,6 +49,7 @@
+ 	Patch,
+ 	Seal,
+ 	Query,
++	Generation,
+ }
+ 
+ #[derive(Clone, Debug, Deserialize, schemars::JsonSchema)]
+@@ -748,6 +749,9 @@
+ 		intent.profile.max_request_ms,
+ 	)?;
+ 	params["timeout_ms"] = json!(timeout);
++	if matches!(&input.op, WeightOperation::Generation) {
++		super::weight_generation::validate_params(&params)?;
++	}
+ 	let request =
+ 		json!({"id":input.request_id,"op":input.op,"session_id":input.session_id,"params":params});
+ 	bounded_request(&request)?;
+--- src/mcp/weight_native.rs
++++ src/mcp/weight_native.rs
+@@ -165,7 +165,7 @@
+ 					| "inspect" | "probe"
+ 					| "intervene" | "analyze"
+ 					| "patch" | "seal"
+-					| "query" | "close"
++					| "query" | "close" | "generation"
+ 			)
+ 		) {
+ 		bail!("weight request session, operation or fields differ from the fixed contract");
+--- workers/weight/weight_runtime/session.py
++++ workers/weight/weight_runtime/session.py
+@@ -20,6 +20,9 @@
+         self.closed = False
+         self.forward_examples = self.patch_candidates = 0
+         self.limits = dict(DEFAULT_LIMITS)
++        self._generation_binding = None
++        self._generation_provider_close_attempted = False
++        self._generation_provider_close_confirmed = False
+ 
+     def open(self, params):
+         need(self.provider is None and not self.closed, "SESSION_STATE", "Session already opened/closed")
+@@ -84,6 +87,36 @@
+                 "backend_id": self.provider.backend_id if self.provider else None,
+                 "created_at_ms": int(time.time() * 1000), **data}
+         return self.store.put_json(body, kind)
++
++    def bind_generation(self, binding):
++        """Trusted embedding only; never selected by an open/call JSON field."""
++        self._active()
++        from .generation import GenerationBinding
++        need(type(binding) is GenerationBinding and self._generation_binding is None,
++             "GENERATION_BINDING", "One exact process-local generation binding is required")
++        binding.attach(self)
++        self._generation_binding = binding
++        return {"schema":"hepta.weight.generation-binding.v1", "domain":binding.identity['domain'],
++                "binding_sha256":binding.binding_sha256, "exclusive_generation_mode":True,
++                "execution_permit":False, "production_authority":False}
++
++    def generation(self, params, *, request_id):
++        from .generation import read_only_request
++        closing_observation = (self.closed and self._generation_binding is not None
++            and self._generation_binding._closing and read_only_request(params))
++        if not closing_observation:
++            self._active()
++        if self._generation_binding is None:
++            from .generation import GenerationPrecondition
++            raise GenerationPrecondition("GENERATION_UNBOUND",
++                "The admitted worker has no trusted generation owner binding")
++        return self._generation_binding.dispatch(self, params, request_id)
++
++    def generation_closing(self):
++        """Retain this process for original-owner observation, never model work."""
++        return (self.closed and self._generation_binding is not None
++                and self._generation_binding._closing
++                and not self._generation_binding._detached)
+ 
+     def inspect(self, params):
+         self._active()
+@@ -337,6 +370,28 @@
+         return {"artifact": reference, "historical_evidence": True, "source_file_reopened": False}
+ 
+     def close(self, params):
++        if self._generation_binding is not None:
++            # A detached binding never permits a stale provider to resume model
++            # work. Native ownership remains with its original durable owner.
++            self.closed = True
++            binding = self._generation_binding
++            binding.detach(self)
++            if not self._generation_provider_close_confirmed:
++                from .generation import GenerationPending
++                if self._generation_provider_close_attempted:
++                    raise GenerationPending("original_provider_cleanup_unresolved")
++                self._generation_provider_close_attempted = True
++                try:
++                    if self.provider is not None:
++                        self.provider.close()
++                except Exception as exc:
++                    raise GenerationPending("original_provider_cleanup_unresolved") from exc
++                self._generation_provider_close_confirmed = True
++            binding.finish_detach(self)
++            # An unconfirmed detach leaves the original binding available only
++            # for historical observation and the original owner's cleanup.
++            self._generation_binding = None
++            self.provider = None
+         if self.provider is not None:
+             self.provider.close()
+             self.provider = None
+@@ -344,7 +399,12 @@
+         return {"session_id": self.session_id, "closed": True, "forward_examples": self.forward_examples,
+                 "patch_candidates": self.patch_candidates, "artifacts_retained": self.store is not None}
+ 
+-    def dispatch(self, op, params):
++    def dispatch(self, op, params, *, request_id=None):
++        if self._generation_binding is not None:
++            need(op in ("generation", "query", "close"), "GENERATION_SESSION_EXCLUSIVE",
++                 "Bound generation mode cannot use the original provider without a current generation ticket")
++        if op == "generation":
++            return self.generation(params, request_id=request_id)
+         handlers = {"open": self.open, "inspect": self.inspect, "probe": self.probe,
+                     "intervene": lambda p: self.probe(p, intervention=True), "analyze": self.analyze,
+                     "patch": self.patch, "seal": self.seal, "query": self.query, "close": self.close}
+--- workers/weight/weight_runtime/transport.py
++++ workers/weight/weight_runtime/transport.py
+@@ -16,6 +16,7 @@
+ from .artifacts import PathPolicy, atomic_create, file_sha256
+ from .errors import canonical, digest, identifier, integer, loads, need, WeightError
+ from .session import Session
++from .generation import GenerationPending, GenerationPrecondition, GenerationRejected, read_only_request
+ 
+ MAX_MESSAGE_BYTES = 1048576
+ 
+@@ -149,6 +150,7 @@
+         if not isinstance(request_id, str) or len(request_id) > 128:
+             request_id = None
+         opening = opened = False
++        generation_close = False
+         try:
+             identifier(request_id, "request id")
+             need(set(request) <= {"id", "op", "session_id", "params"}, "INVALID_REQUEST", "Unknown request fields")
+@@ -185,15 +187,18 @@
+                 raise WeightError("UNKNOWN_OPERATION_STATE", "An earlier attempt has no completion receipt; it will not be rerun", {"request_id": request_id})
+             need(not self.completed_close, "SESSION_CLOSED",
+                  "A completed close permits historical response replay only; use a new experiment")
+-            need(not self.unknown_pending or request["op"] in ("inspect", "query", "close"),
++            need(not self.unknown_pending or request["op"] in ("inspect", "query", "close")
++                 or (request["op"] == "generation" and read_only_request(request["params"])),
+                  "UNKNOWN_OPERATION_STATE", "Recovered session has unresolved operations; use a new experiment for computation")
+             atomic_create(pending, canonical({"request_sha256": request_hash, "request": request,
+                                              "started_at_ms": int(time.time() * 1000)}) + b"\n")
++            generation_close = (request["op"] == "close"
++                                and self.session._generation_binding is not None)
+             started, cpu_started = time.monotonic(), time.process_time()
+             opening = request["op"] == "open"
+             try:
+                 with model_logs_to_stderr():
+-                    result = self.session.dispatch(request["op"], request["params"])
++                    result = self.session.dispatch(request["op"], request["params"], request_id=request_id)
+                 result["cost"] = {"worker_wall_seconds": time.monotonic() - started,
+                                   "worker_cpu_seconds": time.process_time() - cpu_started,
+                                   "forward_examples_total": self.session.forward_examples,
+@@ -201,16 +206,47 @@
+                 result["session_id"] = self.session.session_id
+                 response = {"id": request_id, "ok": True, "result": result}
+                 response_bytes(response)
++            except GenerationPending as exc:
++                # Preserve pending/effect uncertainty in the original ledger.
++                # A typed failure response is not a completed generation effect.
++                if pending.name not in self.unknown_pending:
++                    self.unknown_pending.append(pending.name)
++                return {"id": request_id, "ok": False, "error": exc.as_dict()}
++            except (GenerationPrecondition, GenerationRejected) as exc:
++                response = {"id": request_id, "ok": False, "error": exc.as_dict()}
+             except WeightError as exc:
++                if request["op"] == "generation" or generation_close:
++                    if pending.name not in self.unknown_pending:
++                        self.unknown_pending.append(pending.name)
++                    return {"id": request_id, "ok": False,
++                            "error": GenerationPending("generation_unclassified_failure").as_dict()}
+                 response = {"id": request_id, "ok": False, "error": exc.as_dict()}
+             except (KeyError, ValueError, TypeError, IndexError, AttributeError) as exc:
++                if request["op"] == "generation" or generation_close:
++                    if pending.name not in self.unknown_pending:
++                        self.unknown_pending.append(pending.name)
++                    return {"id": request_id, "ok": False,
++                            "error": GenerationPending("generation_result_not_completed").as_dict()}
+                 response = failure(request_id, "INVALID_ARGUMENT", str(exc)[:2048])
+             except Exception as exc:
++                if request["op"] == "generation" or generation_close:
++                    if pending.name not in self.unknown_pending:
++                        self.unknown_pending.append(pending.name)
++                    return {"id": request_id, "ok": False,
++                            "error": GenerationPending("generation_result_not_completed").as_dict()}
+                 response = failure(request_id, "MODEL_EXECUTION_ERROR", str(exc)[:2048], {"exception_type": type(exc).__name__})
+-            atomic_create(done, canonical({"request_sha256": request_hash, "response": response,
+-                                          "counts": {"forward_examples": self.session.forward_examples,
+-                                                     "patch_candidates": self.session.patch_candidates},
+-                                          "completed_at_ms": int(time.time() * 1000)}) + b"\n")
++            try:
++                atomic_create(done, canonical({"request_sha256": request_hash, "response": response,
++                                              "counts": {"forward_examples": self.session.forward_examples,
++                                                         "patch_candidates": self.session.patch_candidates},
++                                              "completed_at_ms": int(time.time() * 1000)}) + b"\n")
++            except Exception:
++                if request["op"] != "generation" and not generation_close:
++                    raise
++                if pending.name not in self.unknown_pending:
++                    self.unknown_pending.append(pending.name)
++                return {"id": request_id, "ok": False,
++                        "error": GenerationPending("generation_completion_persistence").as_dict()}
+             opened = opening and response["ok"]
+             return response
+         except WeightError as exc:
+@@ -283,7 +319,7 @@
+         if not response["ok"]:
+             return 1
+         last_activity = time.monotonic()
+-        while not dispatcher.session.closed:
++        while not dispatcher.session.closed or dispatcher.session.generation_closing():
+             remaining = idle - (time.monotonic() - last_activity)
+             if remaining <= 0:
+                 os.write(2, canonical({"event": "idle_timeout", "session_id": args.session_id}) + b"\n")
+@@ -314,6 +350,10 @@
+                 except (BrokenPipeError, ConnectionResetError):
+                     pass  # Completion is durable even if the requesting client disconnected.
+                 last_activity = time.monotonic()
++        if dispatcher.session.generation_closing():
++            os.write(2, canonical({"event":"generation_cleanup_unresolved_worker_exit",
++                                  "session_id":args.session_id}) + b"\n")
++            return 1
+         dispatcher.session.close({})
+         gc.collect()
+         return 0
+@@ -361,7 +401,7 @@
+     while True:
+         data = sys.stdin.buffer.readline(MAX_MESSAGE_BYTES + 1)
+         if not data:
+-            return 0
++            return 1 if dispatcher.session.generation_closing() else 0
+         try:
+             need(len(data) <= MAX_MESSAGE_BYTES and data.endswith(b"\n"), "MESSAGE_LIMIT", "Invalid JSONL frame")
+             request = loads(data)
+@@ -372,7 +412,7 @@
+             response = {"id": None, "ok": False, "error": exc.as_dict()}
+         sys.stdout.buffer.write(response_bytes(response))
+         sys.stdout.buffer.flush()
+-        if dispatcher.session.closed:
++        if dispatcher.session.closed and not dispatcher.session.generation_closing():
+             return 0
+ 
+ 

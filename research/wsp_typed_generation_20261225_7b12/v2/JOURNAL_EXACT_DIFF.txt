@@ -1,0 +1,102 @@
+--- f32_generation_bridge_v3/generation_journal.py
++++ typed_generation_v1/generation_journal_cas.py
+@@ -236,10 +236,13 @@
+                 'body': self._decode(row['body']),
+                 'response': None if row['response'] is None else self._decode(row['response'])}
+ 
+-    def patch(self, key, expected):
++    def patch(self, key, expected, *, admission=None):
+         self._guard()
+         request = {'expected': deepcopy(expected), 'plan': self.bridge.plan.identity()}
+         with self.store.transaction():
++            if admission is not None:
++                from journal_admission import check_admission
++                check_admission(self, admission, 'prepare')
+             old = self._operation(key)
+             if old is not None:
+                 need(old['request'] == request, 'operation key binds another complete request')
+@@ -278,9 +281,12 @@
+         return {'phase': 'patched', 'body': deepcopy(body), 'historical_replay': False,
+                 'new_native_calls': new_calls, 'execution_permit': False}
+ 
+-    def load(self, key, factory):
+-        self._guard()
+-        with self.store.transaction():
++    def load(self, key, factory, *, admission=None):
++        self._guard()
++        with self.store.transaction():
++            if admission is not None:
++                from journal_admission import check_admission
++                check_admission(self, admission, 'load')
+             operation = self._operation(key)
+             need(operation is not None and operation['phase'] == 'patched', 'one completed native stage required')
+             head = self._head()
+@@ -330,7 +336,7 @@
+                                   (canonical(row['body']), self.owner, key))
+         return deepcopy(receipt)
+ 
+-    def qualify(self, key, evidence_bytes):
++    def qualify(self, key, evidence_bytes, *, admission=None):
+         """Consume the controller-frozen original report; no new model scoring."""
+         self._guard()
+         need(type(evidence_bytes) is bytes and 0 < len(evidence_bytes) <= 4 * 1024**2
+@@ -339,6 +345,9 @@
+                             self.registry.profile) == self.quality,
+              'a caller flag cannot replace the trusted frozen report projection')
+         with self.store.transaction():
++            if admission is not None:
++                from journal_admission import check_admission
++                check_admission(self, admission, 'validate')
+             operation = self._operation(key)
+             need(operation is not None, 'original candidate stage required')
+             if operation['phase'] in ('qualified', 'published', 'rejected'):
+@@ -368,9 +377,12 @@
+             self.registry.discard(operation['body']['worker'])
+         return deepcopy(verdict)
+ 
+-    def publish(self, key):
+-        self._guard()
+-        with self.store.transaction():
++    def publish(self, key, *, admission=None):
++        self._guard()
++        with self.store.transaction():
++            if admission is not None:
++                from journal_admission import check_admission
++                check_admission(self, admission, 'publish')
+             operation = self._operation(key)
+             need(operation is not None, 'original stage required')
+             if operation['phase'] == 'published':
+@@ -411,10 +423,13 @@
+                                   (canonical(reply), self.owner, key))
+         return deepcopy(reply)
+ 
+-    def fence(self, expected, trigger):
++    def fence(self, expected, trigger, *, admission=None):
+         self._guard()
+         need(type(trigger) is dict and 0 < len(canonical(trigger)) <= 16384, 'bounded complete failure trigger required')
+         with self.store.transaction():
++            if admission is not None:
++                from journal_admission import check_admission
++                check_admission(self, admission, 'fence')
+             head = self._expect(expected)
+             epoch = self.store.db.execute('SELECT next_epoch FROM ' + PREFIX + 'owners WHERE owner=?',
+                                          (self.owner,)).fetchone()['next_epoch']
+@@ -486,7 +501,7 @@
+                                   (canonical(reply), self.owner, ticket['key']))
+         return deepcopy(reply)
+ 
+-    def recover_verified_parent(self, key, expected_fenced, factory):
++    def recover_verified_parent(self, key, expected_fenced, factory, *, admission=None):
+         """After publication: load the complete approved parent into a new head.
+ 
+         The current generation must already be durably fenced. This bounded
+@@ -498,6 +513,9 @@
+                    'expected_fenced': deepcopy(expected_fenced),
+                    'parent_snapshot': self.bridge.plan.parent.identity()}
+         with self.store.transaction():
++            if admission is not None:
++                from journal_admission import check_admission
++                check_admission(self, admission, 'recover_parent')
+             old = self._operation(key)
+             if old is not None:
+                 need(old['request'] == request, 'recovery key binds another original request')
