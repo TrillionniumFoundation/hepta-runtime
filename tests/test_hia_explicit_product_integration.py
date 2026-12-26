@@ -158,6 +158,49 @@ def selected_scalar_pair(runtime: Path, expected_core: str, expected_catalog: st
     return chosen
 
 
+def assert_manifest_source_bindings(root):
+    """Keep current workflows on one manifest; old retained routes are separate."""
+    root = Path(root)
+    for name in ("hia-common-native-integration.yml", "hia-audited-candidate-integration.yml",
+                 "hia-explicit-product-integration.yml"):
+        source = (root / ".github/workflows" / name).read_text()
+        checkouts = re.findall(r"^      - name: Checkout the frozen Hepta candidate\n"
+                               r"(?:(?!^      - ).)*", source, re.M | re.S)
+        assert len(checkouts) == 1, (name, "one Hepta checkout required")
+        assert "repository: TrillionniumFoundation/Hepta" in checkouts[0], name
+        assert re.findall(r"^          ref: (.+)$", checkouts[0], re.M) == [
+            "${{ steps.pair.outputs.hepta_source_sha }}"], (name, "checkout must use the admitted selector")
+        selectors = re.findall(r"^      - name: Select exact Hepta commit from the Runtime manifest\n"
+                              r"(?:(?!^      - ).)*", source, re.M | re.S)
+        assert len(selectors) == 1, (name, "one manifest selector required")
+        selected = selectors[0]
+        assert "        id: pair\n" in selected, name
+        assert "python3 -I -B scripts/hia_current_module_core_ci.py source" in selected, name
+        assert "--pair config/hia-source-pair.json --github-env" in selected, name
+        assert not re.search(r"^  HEPTA_SOURCE_SHA:", source, re.M), (name, "no competing global source")
+        if name == "hia-audited-candidate-integration.yml":
+            assert source.count("${{ inputs.hepta_source_sha }}") == 1, name
+            assert "HIA_REQUESTED_HEPTA_SOURCE: ${{ inputs.hepta_source_sha }}" in selected, name
+            assert '--hepta-source-sha "$HIA_REQUESTED_HEPTA_SOURCE"' in selected, name
+            declaration = source.split("  workflow_call:\n", 1)[1].split("permissions:", 1)[0]
+            assert "required: false" in declaration and "required: true" not in declaration, name
+    wrapper = (root / ".github/workflows/hia-source-pair-integration.yml").read_text()
+    assert wrapper.count("uses: ./.github/workflows/hia-audited-candidate-integration.yml") == 1
+    assert "hepta_source_sha:" not in wrapper, "wrapper cannot own another source pin"
+    driver = ast.parse((root / "tests/hia_scalar_call_mcp_integration.py").read_text())
+    constants = {node.targets[0].id: node.value for node in driver.body
+                 if isinstance(node, ast.Assign) and len(node.targets) == 1
+                 and isinstance(node.targets[0], ast.Name)}
+    assert ast.literal_eval(constants["SOURCE_PAIR_PATH"]) == "config/hia-source-pair.json"
+    for name, expression in (
+        ("SELECTED_SOURCE_PAIR", "selected_source_pair(ROOT)"),
+        ("HEPTA_SOURCE", 'SELECTED_SOURCE_PAIR["hepta_source_sha"]'),
+        ("CATALOG_SHA256", 'SELECTED_SOURCE_PAIR["catalog_sha256"]'),
+    ):
+        assert ast.dump(constants[name]) == ast.dump(ast.parse(expression, mode="eval").body), (
+            name, "scalar selections must derive from the admitted manifest")
+
+
 class ActivePairControls(unittest.TestCase):
     def test_current_worker_profile_matches_the_active_pair_and_keeps_historical_selection(self):
         profiles = runpy.run_path(str(
@@ -310,28 +353,14 @@ class ActivePairControls(unittest.TestCase):
                 self.assertIn("      - '" + dependency + "'\n", events["pull_request"])
 
     def test_active_workflows_and_scalar_driver_select_one_exact_source_and_catalog(self):
+        assert_manifest_source_bindings(ROOT)
         declared = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
         scalar = selected_scalar_pair(ROOT, declared["hepta_source_sha"], declared["catalog_sha256"])
-        assignments = {"HEPTA_SOURCE": scalar["hepta_source_sha"],
-                       "CATALOG_SHA256": scalar["catalog_sha256"]}
-        selected = assignments["HEPTA_SOURCE"]
-        self.assertRegex(selected, r"^[0-9a-f]{40}$")
-        for name, marker in (
-            ("hia-common-native-integration.yml", "HEPTA_SOURCE_SHA:"),
-            ("hia-audited-candidate-integration.yml", "HEPTA_SOURCE_SHA:"),
-            ("hia-source-pair-integration.yml", "hepta_source_sha:"),
-            ("hia-ubuntu2204-source-pair.yml", "hepta_source_sha:"),
-            ("hia-explicit-product-integration.yml", "HEPTA_SOURCE_SHA:"),
-        ):
-            lines = (ROOT / ".github/workflows" / name).read_text().splitlines()
-            pins = [pin for line in lines if marker in line
-                    for pin in re.findall(r"'([0-9a-f]{40})'", line)]
-            self.assertEqual(pins, [selected], name)
-        catalog = ROOT / "src/mcp/hia_tool_catalog.json"
-        self.assertEqual(assignments["CATALOG_SHA256"], hashlib.sha256(catalog.read_bytes()).hexdigest())
+        selected = scalar["hepta_source_sha"]
         pair = json.loads((ROOT / "config/hia-source-pair.json").read_bytes())
-        self.assertEqual(pair["hepta_source_sha"], selected)
-        self.assertEqual(pair["catalog_sha256"], assignments["CATALOG_SHA256"])
+        catalog = ROOT / "src/mcp/hia_tool_catalog.json"
+        self.assertRegex(pair["hepta_source_sha"], r"^[0-9a-f]{40}$")
+        self.assertEqual(pair["catalog_sha256"], hashlib.sha256(catalog.read_bytes()).hexdigest())
         self.assertEqual(pair["catalog_bytes"], catalog.stat().st_size)
         self.assertEqual(pair["default_worker_installation"]["catalog_sha256"], pair["catalog_sha256"])
         self.assertIs(pair["production_activated"], False)
@@ -354,6 +383,37 @@ class ActivePairControls(unittest.TestCase):
         self.assertEqual(len(expression.args), 1)
         self.assertFalse(expression.keywords)
         self.assertIn(selected, ast.literal_eval(expression.args[0]))
+
+
+    def test_different_source_wrong_selector_or_duplicate_checkout_is_refused(self):
+        names = ("hia-common-native-integration.yml", "hia-audited-candidate-integration.yml",
+                 "hia-explicit-product-integration.yml", "hia-source-pair-integration.yml")
+        with tempfile.TemporaryDirectory(prefix="hia-pair-binding-") as directory:
+            root = Path(directory)
+            for relative in ("tests/hia_scalar_call_mcp_integration.py", *(
+                    ".github/workflows/" + name for name in names)):
+                target = root / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_bytes((ROOT / relative).read_bytes())
+            for name in names[:3]:
+                path = root / ".github/workflows" / name
+                original = path.read_text()
+                checkout = re.search(r"^      - name: Checkout the frozen Hepta candidate\n"
+                                     r"(?:(?!^      - ).)*", original, re.M | re.S).group()
+                for label, changed in (
+                    ("other_commit", original.replace("${{ steps.pair.outputs.hepta_source_sha }}", "'" + "0" * 40 + "'")),
+                    ("wrong_selector", original.replace("${{ steps.pair.outputs.hepta_source_sha }}", "${{ inputs.unreviewed_core }}")),
+                    ("duplicate_checkout", original.replace(checkout, checkout + checkout)),
+                    ("other_manifest", original.replace("--pair config/hia-source-pair.json", "--pair config/other.json")),
+                ):
+                    path.write_text(changed)
+                    with self.subTest(name=name, case=label), self.assertRaises(AssertionError):
+                        assert_manifest_source_bindings(root)
+                    path.write_text(original)
+            wrapper = root / ".github/workflows/hia-source-pair-integration.yml"
+            wrapper.write_text(wrapper.read_text() + "    with:\n      hepta_source_sha: '" + "0" * 40 + "'\n")
+            with self.assertRaises(AssertionError):
+                assert_manifest_source_bindings(root)
 
 
 class SourcePairControls(unittest.TestCase):
@@ -927,17 +987,17 @@ class DeclaredScalarSourceSelectionControls(unittest.TestCase):
         left.write_bytes(raw)
         right.write_bytes(raw)
         pins = dict(selected["default_worker_installation"])
-        namespace["validate_pins"](pins, core, runtime)
+        namespace["validate_pins"](pins, core, runtime, namespace["SELECTED_SOURCE_PAIR"])
         right.write_bytes(raw + b" ")
         with self.assertRaises(RuntimeError):
-            namespace["validate_pins"](pins, core, runtime)
+            namespace["validate_pins"](pins, core, runtime, namespace["SELECTED_SOURCE_PAIR"])
         right.write_bytes(raw)
         for change in (dict(pins, catalog_sha256="0" * 64), dict(pins, worker_sha256=True)):
             with self.subTest(change=change), self.assertRaises(RuntimeError):
-                namespace["validate_pins"](change, core, runtime)
+                namespace["validate_pins"](change, core, runtime, namespace["SELECTED_SOURCE_PAIR"])
         namespace["SELECTED_SOURCE_PAIR"]["catalog_bytes"] += 1
         with self.assertRaises(RuntimeError):
-            namespace["validate_pins"](pins, core, runtime)
+            namespace["validate_pins"](pins, core, runtime, namespace["SELECTED_SOURCE_PAIR"])
         eleven = json.dumps({"tools": list(range(11))}).encode()
         left.write_bytes(eleven)
         right.write_bytes(eleven)
@@ -945,7 +1005,7 @@ class DeclaredScalarSourceSelectionControls(unittest.TestCase):
         namespace["SELECTED_SOURCE_PAIR"]["catalog_bytes"] = len(eleven)
         pins["catalog_sha256"] = namespace["CATALOG_SHA256"]
         with self.assertRaises(RuntimeError):
-            namespace["validate_pins"](pins, core, runtime)
+            namespace["validate_pins"](pins, core, runtime, namespace["SELECTED_SOURCE_PAIR"])
 
 
 if __name__ == "__main__":

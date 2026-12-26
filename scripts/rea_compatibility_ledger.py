@@ -349,6 +349,33 @@ def redacted_discovery_publication(environment):
     return publication
 
 
+def public_environment_derivative(root, environment):
+    """Identify a reviewed public derivative without admitting its old receipts.
+
+    The caller has already found an original stdout mismatch. Classification is
+    available only when the actual published file, its complete parsed value and
+    its immutable publication relation all match. Any unavailable or changed
+    provenance retains the original rejection instead of supplying an exception.
+    """
+    publication_record = Path(root) / "docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json"
+    if not publication_record.exists():
+        return None
+    try:
+        source = Path(__file__).with_name("public_evidence_state.py")
+        spec = importlib.util.spec_from_file_location("public_evidence_state", source)
+        consumer = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(consumer)
+        state = consumer.original_input_state(root, ENVIRONMENT_PATH)
+        if state is None:
+            return None
+        published = read_json(relative_path(root, ENVIRONMENT_PATH))
+        if digest_json(published) != digest_json(environment):
+            return None
+        return state
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError):
+        return None
+
+
 def validate_environment(root, environment):
     schema = environment.get("schema")
     require(schema in {"hepta.rea.compatibility-environment.v1",
@@ -371,7 +398,15 @@ def validate_environment(root, environment):
         require(value.get("qualification") == "DISCOVERY_ONLY", "discovery cannot qualify a provider")
         raw = (json.dumps(value, sort_keys=True) + "\n").encode()
         if publication is None:
-            require(sha256(raw) == item["stdout_sha256"], "dependency observation stdout identity mismatch")
+            if sha256(raw) != item["stdout_sha256"]:
+                derivative = public_environment_derivative(root, environment)
+                if derivative is not None:
+                    raise LedgerError(
+                        "ORIGINAL_EVIDENCE_REQUIRED: the dependency observation is a verified public "
+                        "documentary derivative; its original stdout bytes are unavailable from that "
+                        "publication. Use the original restricted evidence or a fresh qualification. "
+                        "No execution qualification was imported.")
+                raise LedgerError("dependency observation stdout identity mismatch")
         else:
             require(item["host"] in identities, "unknown redacted discovery host")
             identity = identities[item["host"]]

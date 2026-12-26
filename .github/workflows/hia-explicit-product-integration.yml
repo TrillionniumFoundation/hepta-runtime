@@ -6,6 +6,8 @@ on:
   push:
     branches: [main]
     paths:
+      - 'config/hia-source-pair.json'
+      - 'scripts/hia_current_module_core_ci.py'
       - 'src/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -40,6 +42,8 @@ on:
       - 'scripts/qualification_path_fence.py'
   pull_request:
     paths:
+      - 'config/hia-source-pair.json'
+      - 'scripts/hia_current_module_core_ci.py'
       - 'src/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -85,7 +89,6 @@ permissions:
   contents: read
 
 env:
-  HEPTA_SOURCE_SHA: '2c709ca06a1bacae6aaf836644401a57364edd10'
   RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
@@ -108,12 +111,11 @@ jobs:
       matrix:
         route: [complete-pipeline, scalar-call]
     steps:
-      - name: Require exact source pair commits
+      - name: Require an exact Runtime source commit
         working-directory: ${{ github.workspace }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$HEPTA_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
           [[ "$RUNTIME_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
 
       - name: Checkout exact Runtime candidate
@@ -125,12 +127,20 @@ jobs:
           path: runtime-source
           fetch-depth: 1
 
+      - name: Select exact Hepta commit from the Runtime manifest
+        id: pair
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_current_module_core_ci.py source \
+            --pair config/hia-source-pair.json --github-env \
+            --output "$RUNNER_TEMP/hia-consumer-stage/source-pair-selection.json"
+
       - name: Checkout the frozen Hepta candidate
         id: hepta_checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          ref: ${{ steps.pair.outputs.hepta_source_sha }}
           path: hepta-source
           persist-credentials: false
 

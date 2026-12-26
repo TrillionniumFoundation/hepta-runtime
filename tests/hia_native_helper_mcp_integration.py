@@ -57,9 +57,14 @@ def digest(path):
     return sha256(Path(path).read_bytes()).hexdigest()
 
 
-def write_json(path, value):
+def write_json(path, value, *, compact=False):
     with Path(path).open("w", encoding="utf-8") as stream:
-        json.dump(value, stream, sort_keys=True, indent=2, ensure_ascii=False)
+        if compact:
+            # Large checkpoints otherwise spend the qualification wall budget
+            # rendering indentation through Python's streaming encoder.
+            stream.write(json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=False))
+        else:
+            json.dump(value, stream, sort_keys=True, indent=2, ensure_ascii=False)
         stream.write("\n")
         stream.flush()
         os.fsync(stream.fileno())
