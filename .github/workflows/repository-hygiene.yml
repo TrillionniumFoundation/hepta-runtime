@@ -11,6 +11,7 @@ on:
       - 'scripts/public_evidence_state.py'
       - 'scripts/test_public_evidence_state.py'
       - 'docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json'
+      - 'scripts/retained_successor_custody.py'
       - 'deploy/dc_replacement_gate.py'
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
@@ -34,6 +35,7 @@ on:
       - 'scripts/public_evidence_state.py'
       - 'scripts/test_public_evidence_state.py'
       - 'docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json'
+      - 'scripts/retained_successor_custody.py'
       - 'deploy/dc_replacement_gate.py'
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
@@ -114,9 +116,10 @@ jobs:
         run: |
           set -euo pipefail
           # The V9/V10 harnesses run with their original helper and pins.
-          # Scripts and contracts remain byte-identical. The published custody
-          # document is bound to both fixed publication and retained original
-          # blobs; it is never used as an original execution receipt.
+          # Retained source is byte-and-mode identical. The one public
+          # custody projection must satisfy both the fixed publication
+          # relation and the exact two-field original/public digest check.
+          # Neither check imports historical execution as current authority.
           python3 -B -m unittest discover -s scripts -p 'test_public_evidence_state.py' -v
           RETAINED_SOURCE=69b34953bc4fd3bedc2170374a993df08c2fad69
           RETAINED_ROOT="$(mktemp -d "$RUNNER_TEMP/hepta-retained-contracts.XXXXXX")"
@@ -157,6 +160,12 @@ jobs:
           print('Retained successor files byte-and-mode identical:', len(expected) - documentary_derivatives)
           print('Publication-bound documentary copies, not execution receipts:', documentary_derivatives)
           PYCODE
+          python3 -B tests/retained_successor_custody_tests.py \
+            --retained-record "$RETAINED_ROOT/docs/qualification/v9-harness-drafts-20261013/original-active-script-baseline-r1.json" \
+            --public-record docs/qualification/v9-harness-drafts-20261013/original-active-script-baseline-r1.json
+          python3 -B scripts/retained_successor_custody.py \
+            --retained "$RETAINED_ROOT" --candidate . \
+            | tee "$RUNNER_TEMP/retained-successor-custody.json"
           (
           cd "$RETAINED_ROOT"
           test "$(git rev-parse HEAD)" = "$RETAINED_SOURCE"

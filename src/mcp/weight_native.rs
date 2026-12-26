@@ -166,9 +166,34 @@ fn request_identity(frame: &[u8], session: &str) -> Result<String> {
 					| "intervene" | "analyze"
 					| "patch" | "seal"
 					| "query" | "close"
+					| "cleanup_status"
+					| "resume_original_close"
 			)
 		) {
 		bail!("weight request session, operation or fields differ from the fixed contract");
+	}
+	if matches!(
+		value["op"].as_str(),
+		Some("cleanup_status" | "resume_original_close")
+	) {
+		let params = value["params"]
+			.as_object()
+			.context("cleanup params missing")?;
+		let resume = value["op"] == "resume_original_close";
+		if params.len() != if resume { 4 } else { 3 }
+			|| !value["params"]["original_close_request_sha256"]
+				.as_str()
+				.is_some_and(valid_sha256)
+			|| !value["params"]["expected_manifest_sha256"]
+				.as_str()
+				.is_some_and(valid_sha256)
+			|| !value["params"]["timeout_ms"]
+				.as_u64()
+				.is_some_and(|n| (1..=600_000).contains(&n))
+			|| (resume && !matches!(value["params"]["attempt"].as_u64(), Some(1 | 2)))
+		{
+			bail!("native cleanup accepts only the original close binding and bounded attempt");
+		}
 	}
 	Ok(id.to_owned())
 }

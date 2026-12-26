@@ -5,6 +5,26 @@
 
 use super::*;
 
+#[test]
+fn cleanup_client_accepts_only_fixed_original_binding_fields() {
+	let session = "ws_000000000000000000000001";
+	for resume in [false, true] {
+		let mut params = json!({"timeout_ms":1000,"original_close_request_sha256":"a".repeat(64),
+			"expected_manifest_sha256":"b".repeat(64)});
+		if resume {
+			params["attempt"] = json!(1);
+		}
+		let mut request = json!({"id":"cleanup-1","op":if resume {"resume_original_close"} else {"cleanup_status"},
+			"session_id":session,"params":params});
+		assert_eq!(
+			request_identity(format!("{request}\n").as_bytes(), session).unwrap(),
+			"cleanup-1"
+		);
+		request["params"]["owner"] = json!("caller-owner");
+		assert!(request_identity(format!("{request}\n").as_bytes(), session).is_err());
+	}
+}
+
 fn options(socket: PathBuf) -> WeightClientArgs {
 	WeightClientArgs {
 		socket,

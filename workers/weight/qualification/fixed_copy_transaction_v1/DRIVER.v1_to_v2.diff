@@ -1,0 +1,13 @@
+--- v1/DRIVER.py
++++ v2/DRIVER.py
+@@ -457,8 +457,8 @@
+         call_key=digest(request["request_id"])
+         intent=receipt_file(nr/("call-"+call_key+".intent.json"))
+         done=receipt_file(nr/("call-"+call_key+".done.json"))
+-        from record_bridge import inner_quality_result
+-        returned=inner_quality_result(response,done["result"])
++        from PATCH_REPLY_BRIDGE import inner_patch_result
++        returned=inner_patch_result(response,done["result"],endpoint.session)
+         plan=receipt_file(nr/"role-plan.json")
+         params={k:v for k,v in request["params"].items() if k!="timeout_ms"}
+         expected={"request_id":request["request_id"],"session_id":endpoint.session,

@@ -16,14 +16,16 @@ from . import PROTOCOL_VERSION
 from .artifacts import PathPolicy, atomic_create, file_sha256
 from .errors import canonical, digest, identifier, integer, loads, need, WeightError
 from .session import Session
+from .native_factory import PROVIDER, RECOVERY_OPS, authority_from_args, session_factory
 
 MAX_MESSAGE_BYTES = 1048576
 
 
 @contextmanager
-def model_logs_to_stderr():
+def model_logs_to_stderr(*, flush_stdout=True):
     """Redirect Python and native-library stdout without corrupting the JSONL channel."""
-    sys.stdout.flush()
+    if flush_stdout:
+        sys.stdout.flush()
     libc = ctypes.CDLL(None)
     fflush = libc.fflush
     fflush.argtypes = [ctypes.c_void_p]
@@ -79,8 +81,9 @@ class Deadline:
 
 
 class Dispatcher:
-    def __init__(self, session_id):
-        self.session = Session(session_id)
+    def __init__(self, session_id, native_authority=None):
+        self.session = (Session(session_id) if native_authority is None
+                        else session_factory(session_id, native_authority))
         self.ledger = None
         self.unknown_pending = []
         self.completed_close = False
@@ -92,6 +95,8 @@ class Dispatcher:
             policy = PathPolicy(params["input_roots"], params["output_root"])
             self.ledger = policy.output / "requests"
             self.ledger.mkdir(exist_ok=True, mode=0o700)
+            if getattr(self.session, "is_native", False):
+                self.session.attach_ledger(self.ledger)
             try:
                 self._restore_counts()
             except BaseException:
@@ -101,6 +106,18 @@ class Dispatcher:
 
     def _abort_open(self):
         """Failed admission cannot leave a callable model, even if cleanup also fails."""
+        if getattr(self.session, "is_native", False):
+            try:
+                with model_logs_to_stderr():
+                    self.session.abort_open()
+            except BaseException as exc:
+                self.session.closed = True
+                try:
+                    os.write(2, canonical({"event": "failed_native_open_cleanup_unknown",
+                                           "exception_type": type(exc).__name__}) + b"\n")
+                except OSError:
+                    pass
+            return
         try:
             with model_logs_to_stderr():
                 self.session.close({})
@@ -132,6 +149,9 @@ class Dispatcher:
                 pending_path = path.with_name(path.name.replace(".done.json", ".pending.json"))
                 pending = loads(pending_path.read_bytes())
                 request = pending.get("request", {})
+                if (getattr(self.session, "is_native", False)
+                        and request.get("op") in RECOVERY_OPS):
+                    continue  # Recovery never rewrites or replaces the first close ACK.
                 need(isinstance(request, dict) and request.get("op") == "close"
                      and request.get("session_id", self.session.session_id) == self.session.session_id
                      and isinstance(request.get("id"), str)
@@ -156,6 +176,12 @@ class Dispatcher:
                  "SESSION_IDENTITY", "Request session_id differs")
             need(isinstance(request.get("op"), str) and isinstance(request.get("params", {}), dict), "INVALID_REQUEST", "Invalid op/params")
             request = {**request, "params": request.get("params", {})}
+            if request["op"] == "open" and request["params"].get("provider") == PROVIDER:
+                need(getattr(self.session, "is_native", False), "NATIVE_AUTHORITY",
+                     "Native provider requires administrator startup authority")
+            if request["op"] in RECOVERY_OPS:
+                need(getattr(self.session, "is_native", False), "NATIVE_AUTHORITY",
+                     "Recovery is available only for an administrator-bound native session")
             self._prepare_ledger(request)
             key, request_hash = digest(request_id), digest(request)
             pending, done = self.ledger / (key + ".pending.json"), self.ledger / (key + ".done.json")
@@ -173,10 +199,13 @@ class Dispatcher:
                     opening = True
                     if saved["response"]["ok"]:
                         with model_logs_to_stderr():
-                            result = self.session.open(request["params"])
-                        for field in ("model_id", "backend_id", "open_spec_id"):
-                            need(result[field] == saved["response"]["result"][field],
-                                 "IDENTITY_MISMATCH", "Restored session identity differs", field=field)
+                            if getattr(self.session, "is_native", False):
+                                self.session.restore_open(request["params"], saved["response"]["result"])
+                            else:
+                                result = self.session.open(request["params"])
+                                for field in ("model_id", "backend_id", "open_spec_id"):
+                                    need(result[field] == saved["response"]["result"][field],
+                                         "IDENTITY_MISMATCH", "Restored session identity differs", field=field)
                         opened = True
                 return saved["response"]
             if pending.exists():
@@ -185,7 +214,8 @@ class Dispatcher:
                 raise WeightError("UNKNOWN_OPERATION_STATE", "An earlier attempt has no completion receipt; it will not be rerun", {"request_id": request_id})
             need(not self.completed_close, "SESSION_CLOSED",
                  "A completed close permits historical response replay only; use a new experiment")
-            need(not self.unknown_pending or request["op"] in ("inspect", "query", "close"),
+            need(not self.unknown_pending or request["op"] in ("inspect", "query", "close")
+                 or (getattr(self.session, "is_native", False) and request["op"] in RECOVERY_OPS),
                  "UNKNOWN_OPERATION_STATE", "Recovered session has unresolved operations; use a new experiment for computation")
             atomic_create(pending, canonical({"request_sha256": request_hash, "request": request,
                                              "started_at_ms": int(time.time() * 1000)}) + b"\n")
@@ -193,7 +223,10 @@ class Dispatcher:
             opening = request["op"] == "open"
             try:
                 with model_logs_to_stderr():
-                    result = self.session.dispatch(request["op"], request["params"])
+                    if getattr(self.session, "requires_request_id", False):
+                        result = self.session.dispatch(request["op"], request["params"], request_id=request_id)
+                    else:
+                        result = self.session.dispatch(request["op"], request["params"])
                 result["cost"] = {"worker_wall_seconds": time.monotonic() - started,
                                   "worker_cpu_seconds": time.process_time() - cpu_started,
                                   "forward_examples_total": self.session.forward_examples,
@@ -223,6 +256,36 @@ class Dispatcher:
         finally:
             if opening and not opened:
                 self._abort_open()
+
+
+def close_session(dispatcher):
+    """Close on EOF and exception unwind while preserving the primary error.
+
+    SIGKILL, os._exit and default process-termination signals cannot run Python
+    finally blocks. Durable provider ownership must recover those paths.
+    """
+    primary = sys.exc_info()[1]
+    failure = primary
+    actions = [lambda: dispatcher.session.close({})]
+    if getattr(dispatcher.session, "is_native", False):
+        actions.append(dispatcher.session.detach)
+    for action in actions:
+        try:
+            with model_logs_to_stderr(flush_stdout=False):
+                action()
+        except BaseException as cleanup:
+            if failure is None:
+                failure = cleanup
+            else:
+                if hasattr(failure, "add_note"):
+                    failure.add_note("session cleanup also failed: " + type(cleanup).__name__)
+                try:
+                    os.write(2, canonical({"event": "session_cleanup_error",
+                                           "exception_type": type(cleanup).__name__}) + b"\n")
+                except OSError:
+                    pass
+    if primary is None and failure is not None:
+        raise failure
 
 
 def request_timeout(request, maximum):
@@ -265,7 +328,9 @@ def serve(args):
             test.close()
     idle = integer(params.get("idle_timeout_s", 900), "idle_timeout_s", 1, 3600)
     memory = integer(params.get("max_memory_bytes", 4294967296), "max_memory_bytes", 134217728, 137438953472)
-    dispatcher = Dispatcher(args.session_id)
+    authority = getattr(args, "native_authority", None)
+    dispatcher = (Dispatcher(args.session_id) if authority is None
+                  else Dispatcher(args.session_id, native_authority=authority))
     server = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     server.bind(str(path))
     os.chmod(path, 0o600)
@@ -314,14 +379,16 @@ def serve(args):
                 except (BrokenPipeError, ConnectionResetError):
                     pass  # Completion is durable even if the requesting client disconnected.
                 last_activity = time.monotonic()
-        dispatcher.session.close({})
-        gc.collect()
         return 0
     finally:
         lifetime.cancel()
         stop.set()
-        server.close()
-        path.unlink(missing_ok=True)
+        try:
+            close_session(dispatcher)
+            gc.collect()
+        finally:
+            server.close()
+            path.unlink(missing_ok=True)
 
 
 def client(args):
@@ -357,23 +424,28 @@ def client(args):
 
 
 def stdio(args):
-    dispatcher = Dispatcher(args.session_id)
-    while True:
-        data = sys.stdin.buffer.readline(MAX_MESSAGE_BYTES + 1)
-        if not data:
-            return 0
-        try:
-            need(len(data) <= MAX_MESSAGE_BYTES and data.endswith(b"\n"), "MESSAGE_LIMIT", "Invalid JSONL frame")
-            request = loads(data)
-            need(isinstance(request, dict), "INVALID_REQUEST", "Expected object")
-            with Deadline(request_timeout(request, args.max_request_ms)):
-                response = dispatcher.handle(request)
-        except WeightError as exc:
-            response = {"id": None, "ok": False, "error": exc.as_dict()}
-        sys.stdout.buffer.write(response_bytes(response))
-        sys.stdout.buffer.flush()
-        if dispatcher.session.closed:
-            return 0
+    authority = getattr(args, "native_authority", None)
+    dispatcher = (Dispatcher(args.session_id) if authority is None
+                  else Dispatcher(args.session_id, native_authority=authority))
+    try:
+        while True:
+            data = sys.stdin.buffer.readline(MAX_MESSAGE_BYTES + 1)
+            if not data:
+                return 0
+            try:
+                need(len(data) <= MAX_MESSAGE_BYTES and data.endswith(b"\n"), "MESSAGE_LIMIT", "Invalid JSONL frame")
+                request = loads(data)
+                need(isinstance(request, dict), "INVALID_REQUEST", "Expected object")
+                with Deadline(request_timeout(request, args.max_request_ms)):
+                    response = dispatcher.handle(request)
+            except WeightError as exc:
+                response = {"id": None, "ok": False, "error": exc.as_dict()}
+            sys.stdout.buffer.write(response_bytes(response))
+            sys.stdout.buffer.flush()
+            if dispatcher.session.closed:
+                return 0
+    finally:
+        close_session(dispatcher)
 
 
 def package_identity(entry):
@@ -399,6 +471,11 @@ def main(entry):
     parser.add_argument("--lifetime-s", type=int, default=1800)
     parser.add_argument("--expected-worker-sha256")
     parser.add_argument("--expected-package-sha256")
+    parser.add_argument("--native-manifest")
+    parser.add_argument("--native-manifest-sha256")
+    parser.add_argument("--hepta-source")
+    parser.add_argument("--hepta-source-sha256")
+    parser.add_argument("--native-service-root", action="append")
     args = parser.parse_args()
     os.umask(0o077)
     try:
@@ -410,6 +487,9 @@ def main(entry):
         integer(args.connect_timeout_ms, "connect_timeout_ms", 1, 600000)
         integer(args.max_request_ms, "max_request_ms", 1, 600000)
         integer(args.lifetime_s, "lifetime_s", 1, 7200)
+        args.native_authority = authority_from_args(args, identity)
+        need(args.native_authority is None or (not args.client and not args.print_identity),
+             "NATIVE_AUTHORITY", "Native service authority is for resident worker admission only")
         if args.print_identity:
             sys.stdout.buffer.write(canonical(identity) + b"\n")
             return 0
