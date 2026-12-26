@@ -13,7 +13,7 @@ import struct
 from fractions import Fraction
 
 from .errors import canonical, checksum, digest, identifier, integer, loads, need, WeightError
-from .native_lifecycle import QUALITY_SCHEMA
+from .native_lifecycle import QUALITY_SCHEMA, TRANSACTION_SCHEMA
 
 CONTRACT_SCHEMA = "hepta.weight.act2-b-cache-quality-contract.v1"
 ANALYSIS_KIND = "act2_b_cache_quality.v1"
@@ -388,7 +388,7 @@ class NativeQualityAdapter:
     """One quality-only session, fixed administrator cache and three allowed candidates."""
 
     def __init__(self, native, policy, contract_descriptor):
-        need(native.schema == QUALITY_SCHEMA, "NATIVE_QUALITY_PROFILE", "Quality-only lifecycle schema required")
+        need(native.schema in (QUALITY_SCHEMA, TRANSACTION_SCHEMA), "NATIVE_QUALITY_PROFILE", "Quality-only lifecycle schema required")
         self.native, self.policy = native, policy
         self.descriptor = loads(canonical(contract_descriptor))
         _descriptor(self.descriptor)
@@ -511,6 +511,12 @@ class NativeQualityAdapter:
                 "v2_mode": "historical_exact_identity"}
 
     def analyze(self, params, *, request_id):
+        need(self.native.schema == QUALITY_SCHEMA, "UNSUPPORTED_OPERATION",
+             "Transaction sessions expose the combined controller only")
+        with self.native._locked():
+            return self._analyze_locked(params, request_id=request_id)
+
+    def _analyze_locked(self, params, *, request_id, actual_candidate=None):
         params = loads(canonical(params))
         _fields(params, ("analysis_kind", "expected_contract_sha256", "candidate_ref"), "quality request")
         _fields(params["candidate_ref"], ("key",), "candidate selector")
@@ -523,99 +529,113 @@ class NativeQualityAdapter:
                    "candidate_key": params["candidate_ref"]["key"]}
         need(request["contract_sha256"] == self.descriptor["sha256"],
              "NATIVE_QUALITY_IDENTITY", "Caller contract expectation differs from administrator authority")
+        if self.native.schema == TRANSACTION_SCHEMA:
+            _fields(actual_candidate, ("bytes", "source"), "actual transaction candidate")
+            need(type(actual_candidate["bytes"]) is bytes and len(actual_candidate["bytes"]) == 9988
+                 and type(actual_candidate["source"]) is dict
+                 and len(canonical(actual_candidate["source"])) <= 2048,
+                 "NATIVE_TRANSACTION_SOURCE", "Complete bounded native candidate provenance required")
+            request["actual_candidate"] = {"adapter": pin(actual_candidate["bytes"]),
+                                           "source": loads(canonical(actual_candidate["source"]))}
+        else:
+            need(actual_candidate is None, "NATIVE_TRANSACTION_SOURCE", "Ordinary quality has no injected candidate")
         native, key = self.native, digest(request_id)
         stem = "quality-" + key
-        with native._locked():
-            plan = native._execution_plan_locked()
-            intent = native._read(stem+".intent.json", optional=True)
-            done = native._read(stem+".done.json", optional=True)
-            refusal = native._read(stem+".not-evaluated.json", optional=True)
-            if intent is not None:
-                need(intent["request"] == request, "IDEMPOTENCY_CONFLICT", "Quality key has different content")
-                if done is not None:
-                    need(done["request_sha256"] == digest(request), "NATIVE_RECORD", "Quality receipt differs")
-                    return done["result"]
-                prior = native._read(stem+".unknown.json", optional=True)
-                if prior is not None:
-                    need(prior["request_sha256"] == digest(request), "NATIVE_RECORD", "Unknown receipt differs")
-                return prior["result"] if prior is not None else self._result(
-                    request, status="UNKNOWN", reason="ORIGINAL_QUALITY_ATTEMPT_UNFINISHED")
-            need(done is None, "NATIVE_RECORD", "Quality receipt has no original intent")
-            if refusal is not None:
-                need(refusal["request"] == request, "IDEMPOTENCY_CONFLICT", "Quality key has different content")
-                return refusal["result"]
-            for path in native.root.glob("quality-*.intent.json"):
-                if native._read(path.name.replace(".intent.json", ".done.json"), optional=True) is None:
-                    return self._result(request, status="UNKNOWN", reason="EARLIER_QUALITY_ATTEMPT_UNFINISHED")
-            try:
-                need(native._available_calls_locked() >= ROWS,
-                     "NATIVE_BUDGET", "The complete 72-row budget is required before the first invocation")
-                snapshot = self._snapshot(request["candidate_key"])
-                row_keys = ["quality." + digest(request) + "." + str(i) for i in range(ROWS)]
-                lease_record = native._read("role-quality.done.json")
-                lease_intent = native._read("role-quality.intent.json")
-                need(lease_record["request_sha256"] == digest(lease_intent),
-                     "NATIVE_QUALITY_PROFILE", "Original role acquisition receipt differs")
-                lease = lease_record["lease"]
-                role = native.profile["roles"]["quality"]
-                need(lease["slot"] == role["target_slot"] and lease["generation"] == role["expected_generation"]
-                     and lease["artifact"] == role["expected_artifact"],
-                     "NATIVE_QUALITY_PROFILE", "Quality lease differs from the original role plan")
-            except Exception as error:
-                reason = getattr(error, "code", "EVIDENCE_UNAVAILABLE")
-                status = "UNKNOWN" if reason in {"UNKNOWN_OPERATION_STATE", "NATIVE_OPEN_UNKNOWN"} else "NOT_EVALUATED"
-                result = self._result(request, status=status, reason=reason)
-                result["error_type"] = type(error).__name__
-                native._write(stem+".not-evaluated.json", {"request": request, "result": result})
-                return result
-            intent = {"schema": CONTRACT_SCHEMA+"/intent", "request": request, "plan_sha256": digest(plan),
-                      "candidate": snapshot["candidate"], "function_cache_key_sha256":
-                      snapshot["contract"]["function_cache_key_sha256"],
-                      "decision_evidence_key_sha256": snapshot["contract"]["decision_evidence_key_sha256"],
-                      "input_pins": snapshot["bound"]["pins"], "row_request_ids": row_keys,
-                      "budget_reserved_before_first_call": ROWS, "lease": lease}
-            native._write(stem+".intent.json", intent)
-            confirmed, outputs, native_records = 0, [], []
-            try:
-                payload = snapshot["candidate_bytes"][472:]
-                for i, row_id in enumerate(row_keys):
-                    inputs = snapshot["raw"]["BASE"][8*i:8*i+8] + snapshot["raw"]["T"][4*i:4*i+4] + payload[256:264]
-                    call = {"role": "quality", "function": FUNCTION,
-                            "arguments": [{"bytes_hex": inputs.hex()}, {"bytes_hex": (b"\xa5"*8).hex()}]}
-                    response = native._invoke_locked(call, request_id=row_id)
-                    output = self._output(response, inputs, snapshot["service"], lease)
-                    outputs.append(output)
-                    native_records.append({"row": i, "request_id": row_id, "input": pin(inputs), "output": pin(output),
-                                           "response_sha256": digest(response)})
-                    confirmed += 1
-                vector = b"".join(outputs)
-                self._after(snapshot)
-                decision = quality_decision(vector, snapshot["name"], snapshot["raw"],
-                                            snapshot["labels"], snapshot["records"])
-                result = self._result(request, status="EVALUATED", confirmed=confirmed)
-                result.update(decision)
-                evaluation = {"contract_sha256": self.descriptor["sha256"],
-                              "function_cache_key_sha256": snapshot["contract"]["function_cache_key_sha256"],
-                              "candidate_key": request["candidate_key"], "kernel_image": snapshot["image"],
-                              "lease": lease, "logits": pin(vector),
-                              "decision_evidence_key_sha256": snapshot["contract"]["decision_evidence_key_sha256"]}
-                result["evaluation_key"] = digest(evaluation)
-                result["function_cache_key_sha256"] = evaluation["function_cache_key_sha256"]
-                result["source_inputs_before_after_equal"] = True
-                result["logits"] = pin(vector)
-                result["logits_artifact"] = snapshot["service"].store.put(vector, "runtime-act2-b-cache-logits",
-                    {"schema": RESULT_SCHEMA+"/logits", "evaluation_key": result["evaluation_key"],
-                     "session_id": native.session_id, "request_sha256": digest(request)})
-                result["profile"] = snapshot["name"]
-                native._write(stem+".rows.json", {"request_sha256": digest(request), "rows": native_records})
-                native._write(stem+".done.json", {"request_sha256": digest(request), "evaluation": evaluation,
-                                                "result": result})
-                return result
-            except Exception as error:
-                # No retry, alternate key, release, model REJECT or invented terminal.
-                result = self._result(request, status="UNKNOWN",
-                    reason=getattr(error, "code", "INCOMPLETE_NATIVE_QUALITY_ATTEMPT"), confirmed=confirmed)
-                result["error_type"] = type(error).__name__
-                native._write(stem+".unknown.json", {"request_sha256": digest(request), "rows": native_records,
-                                                   "result": result})
-                return result
+        plan = native._execution_plan_locked()
+        intent = native._read(stem+".intent.json", optional=True)
+        done = native._read(stem+".done.json", optional=True)
+        refusal = native._read(stem+".not-evaluated.json", optional=True)
+        if intent is not None:
+            need(intent["request"] == request, "IDEMPOTENCY_CONFLICT", "Quality key has different content")
+            if done is not None:
+                need(done["request_sha256"] == digest(request), "NATIVE_RECORD", "Quality receipt differs")
+                return done["result"]
+            prior = native._read(stem+".unknown.json", optional=True)
+            if prior is not None:
+                need(prior["request_sha256"] == digest(request), "NATIVE_RECORD", "Unknown receipt differs")
+            return prior["result"] if prior is not None else self._result(
+                request, status="UNKNOWN", reason="ORIGINAL_QUALITY_ATTEMPT_UNFINISHED")
+        need(done is None, "NATIVE_RECORD", "Quality receipt has no original intent")
+        if refusal is not None:
+            need(refusal["request"] == request, "IDEMPOTENCY_CONFLICT", "Quality key has different content")
+            return refusal["result"]
+        for path in native.root.glob("quality-*.intent.json"):
+            if native._read(path.name.replace(".intent.json", ".done.json"), optional=True) is None:
+                return self._result(request, status="UNKNOWN", reason="EARLIER_QUALITY_ATTEMPT_UNFINISHED")
+        try:
+            need(native._available_calls_locked() >= ROWS,
+                 "NATIVE_BUDGET", "The complete 72-row budget is required before the first invocation")
+            snapshot = self._snapshot(request["candidate_key"])
+            if actual_candidate is not None:
+                need(actual_candidate["bytes"] == snapshot["candidate_bytes"],
+                     "NATIVE_TRANSACTION_SOURCE", "Actual native bytes differ from the registered candidate")
+                # Compute from the actual returned buffer, after complete identity matching.
+                snapshot["candidate_bytes"] = actual_candidate["bytes"]
+            row_keys = ["quality." + digest(request) + "." + str(i) for i in range(ROWS)]
+            lease_record = native._read("role-quality.done.json")
+            lease_intent = native._read("role-quality.intent.json")
+            need(lease_record["request_sha256"] == digest(lease_intent),
+                 "NATIVE_QUALITY_PROFILE", "Original role acquisition receipt differs")
+            lease = lease_record["lease"]
+            role = native.profile["roles"]["quality"]
+            need(lease["slot"] == role["target_slot"] and lease["generation"] == role["expected_generation"]
+                 and lease["artifact"] == role["expected_artifact"],
+                 "NATIVE_QUALITY_PROFILE", "Quality lease differs from the original role plan")
+        except Exception as error:
+            reason = getattr(error, "code", "EVIDENCE_UNAVAILABLE")
+            status = "UNKNOWN" if reason in {"UNKNOWN_OPERATION_STATE", "NATIVE_OPEN_UNKNOWN"} else "NOT_EVALUATED"
+            result = self._result(request, status=status, reason=reason)
+            result["error_type"] = type(error).__name__
+            native._write(stem+".not-evaluated.json", {"request": request, "result": result})
+            return result
+        intent = {"schema": CONTRACT_SCHEMA+"/intent", "request": request, "plan_sha256": digest(plan),
+                  "candidate": snapshot["candidate"], "function_cache_key_sha256":
+                  snapshot["contract"]["function_cache_key_sha256"],
+                  "decision_evidence_key_sha256": snapshot["contract"]["decision_evidence_key_sha256"],
+                  "input_pins": snapshot["bound"]["pins"], "row_request_ids": row_keys,
+                  "budget_reserved_before_first_call": ROWS, "lease": lease}
+        native._write(stem+".intent.json", intent)
+        confirmed, outputs, native_records = 0, [], []
+        try:
+            payload = snapshot["candidate_bytes"][472:]
+            for i, row_id in enumerate(row_keys):
+                inputs = snapshot["raw"]["BASE"][8*i:8*i+8] + snapshot["raw"]["T"][4*i:4*i+4] + payload[256:264]
+                call = {"role": "quality", "function": FUNCTION,
+                        "arguments": [{"bytes_hex": inputs.hex()}, {"bytes_hex": (b"\xa5"*8).hex()}]}
+                response = native._invoke_locked(call, request_id=row_id)
+                output = self._output(response, inputs, snapshot["service"], lease)
+                outputs.append(output)
+                native_records.append({"row": i, "request_id": row_id, "input": pin(inputs), "output": pin(output),
+                                       "response_sha256": digest(response)})
+                confirmed += 1
+            vector = b"".join(outputs)
+            self._after(snapshot)
+            decision = quality_decision(vector, snapshot["name"], snapshot["raw"],
+                                        snapshot["labels"], snapshot["records"])
+            result = self._result(request, status="EVALUATED", confirmed=confirmed)
+            result.update(decision)
+            evaluation = {"contract_sha256": self.descriptor["sha256"],
+                          "function_cache_key_sha256": snapshot["contract"]["function_cache_key_sha256"],
+                          "candidate_key": request["candidate_key"], "kernel_image": snapshot["image"],
+                          "lease": lease, "logits": pin(vector),
+                          "decision_evidence_key_sha256": snapshot["contract"]["decision_evidence_key_sha256"]}
+            result["evaluation_key"] = digest(evaluation)
+            result["function_cache_key_sha256"] = evaluation["function_cache_key_sha256"]
+            result["source_inputs_before_after_equal"] = True
+            result["logits"] = pin(vector)
+            result["logits_artifact"] = snapshot["service"].store.put(vector, "runtime-act2-b-cache-logits",
+                {"schema": RESULT_SCHEMA+"/logits", "evaluation_key": result["evaluation_key"],
+                 "session_id": native.session_id, "request_sha256": digest(request)})
+            result["profile"] = snapshot["name"]
+            native._write(stem+".rows.json", {"request_sha256": digest(request), "rows": native_records})
+            native._write(stem+".done.json", {"request_sha256": digest(request), "evaluation": evaluation,
+                                            "result": result})
+            return result
+        except Exception as error:
+            # No retry, alternate key, release, model REJECT or invented terminal.
+            result = self._result(request, status="UNKNOWN",
+                reason=getattr(error, "code", "INCOMPLETE_NATIVE_QUALITY_ATTEMPT"), confirmed=confirmed)
+            result["error_type"] = type(error).__name__
+            native._write(stem+".unknown.json", {"request_sha256": digest(request), "rows": native_records,
+                                               "result": result})
+            return result

@@ -16,6 +16,7 @@ from .errors import canonical, checksum, digest, loads, need
 PROVIDER = "hia_owned_v1"
 AUTHORITY_SCHEMA = "hepta.weight.native-authority-manifest.v1"
 QUALITY_AUTHORITY_SCHEMA = "hepta.weight.native-quality-authority-manifest.v2"
+TRANSACTION_AUTHORITY_SCHEMA = "hepta.weight.native-transaction-authority-manifest.v3"
 RECOVERY_OPS = {"cleanup_status", "resume_original_close"}
 COMMON_OPEN = {"provider", "expected_profile_sha256", "output_root", "input_roots",
                "timeout_ms", "idle_timeout_s", "cpu_threads", "max_memory_bytes"}
@@ -102,6 +103,7 @@ class NativeTransportSession:
         self.request_ledger = None
         self._manifest = None
         self.quality = None
+        self.transaction = None
 
     def attach_ledger(self, ledger):
         self.request_ledger = ledger
@@ -127,15 +129,21 @@ class NativeTransportSession:
             need(manifest["profile"].get("schema") == SCHEMA,
                  "NATIVE_MANIFEST", "Legacy authority requires the original three-role profile")
         else:
-            need(manifest.get("schema") == QUALITY_AUTHORITY_SCHEMA
-                 and set(manifest) == {"schema", "provider", "profile", "quality_contract"},
-                 "NATIVE_MANIFEST", "Unsupported quality authority")
-            from .native_lifecycle import QUALITY_SCHEMA
+            transaction = manifest.get("schema") == TRANSACTION_AUTHORITY_SCHEMA
+            need(manifest.get("schema") in (QUALITY_AUTHORITY_SCHEMA, TRANSACTION_AUTHORITY_SCHEMA)
+                 and set(manifest) == ({"schema", "provider", "profile", "quality_contract", "transaction_contract"}
+                     if transaction else {"schema", "provider", "profile", "quality_contract"}),
+                 "NATIVE_MANIFEST", "Unsupported quality/transaction authority")
+            from .native_lifecycle import QUALITY_SCHEMA, TRANSACTION_SCHEMA
             from .native_quality import _descriptor
             _descriptor(manifest["quality_contract"])
-            need(manifest["profile"].get("schema") == QUALITY_SCHEMA
+            need(manifest["profile"].get("schema") == (TRANSACTION_SCHEMA if transaction else QUALITY_SCHEMA)
                  and manifest["profile"].get("quality_contract_sha256") == manifest["quality_contract"]["sha256"],
-                 "NATIVE_MANIFEST", "Quality authority requires its exact administrator contract")
+                 "NATIVE_MANIFEST", "Authority requires its exact administrator quality contract")
+            if transaction:
+                _descriptor(manifest["transaction_contract"])
+                need(manifest["profile"].get("transaction_contract_sha256") == manifest["transaction_contract"]["sha256"],
+                     "NATIVE_MANIFEST", "Authority requires its exact administrator transaction contract")
         profile = manifest["profile"]
         need(type(profile) is dict and profile.get("worker_package_sha256") == authority["worker_package_sha256"],
              "NATIVE_MANIFEST_IDENTITY", "Manifest belongs to another worker package")
@@ -170,7 +178,7 @@ class NativeTransportSession:
         need(self.native is None and not self.closed, "SESSION_STATE", "Native session already initialized")
         self.policy = PathPolicy(params["input_roots"], params["output_root"])
         profile = self._admit_manifest()
-        if self._manifest["schema"] == QUALITY_AUTHORITY_SCHEMA:
+        if self._manifest["schema"] in (QUALITY_AUTHORITY_SCHEMA, TRANSACTION_AUTHORITY_SCHEMA):
             # Validate the original roots too; PathPolicy's resolved paths do
             # not authorize traversing a caller-selected symlink.
             for value in params["input_roots"]:
@@ -193,6 +201,10 @@ class NativeTransportSession:
             if self._manifest["schema"] == QUALITY_AUTHORITY_SCHEMA:
                 from .native_quality import NativeQualityAdapter
                 self.quality = NativeQualityAdapter(self.native, self.policy, self._manifest["quality_contract"])
+            elif self._manifest["schema"] == TRANSACTION_AUTHORITY_SCHEMA:
+                from .native_transaction import NativeEditTransaction
+                self.transaction = NativeEditTransaction(self.native, self.policy,
+                    self._manifest["transaction_contract"], self._manifest["quality_contract"])
             self.open_spec_id = digest(params)
             original = self.native._read("open.done.json", optional=True)
             if original is not None:
@@ -248,6 +260,11 @@ class NativeTransportSession:
             return {**result, "original_close_request_sha256": values["original_close_request_sha256"],
                     "native_manifest_sha256": self.authority["native_manifest_sha256"],
                     "first_close_ACK_unchanged": True}
+        if op == "analyze" and self.transaction is not None:
+            return self.transaction.analyze(values, request_id=request_id)
+        if op == "inspect" and self.transaction is not None:
+            return {**self.native.dispatch(op, values, request_id=request_id),
+                    "transaction": self.transaction.observe()}
         if op == "analyze" and self.quality is not None:
             return self.quality.analyze(values, request_id=request_id)
         result = self.native.dispatch(op, values, request_id=request_id)

@@ -18,6 +18,7 @@ from .errors import canonical, digest, identifier, integer, loads, need, WeightE
 
 SCHEMA = "hepta.weight.native-owned-lifecycle.v1"
 QUALITY_SCHEMA = "hepta.weight.native-owned-quality.v2"
+TRANSACTION_SCHEMA = "hepta.weight.native-owned-transaction.v3"
 ROLES = {"patch", "quality", "affine"}
 RECORD_LIMIT = 262144
 
@@ -35,23 +36,30 @@ class NativeOwnedSession:
         self.session_id = identifier(session_id, "session_id")
         self.profile = loads(canonical(profile))
         self.schema = self.profile.get("schema")
-        need(self.schema in (SCHEMA, QUALITY_SCHEMA), "NATIVE_PROFILE", "Unsupported lifecycle profile")
+        need(self.schema in (SCHEMA, QUALITY_SCHEMA, TRANSACTION_SCHEMA), "NATIVE_PROFILE", "Unsupported lifecycle profile")
         fields = {"schema", "worker_package_sha256", "program_manifest_sha256",
                   "control_profile_sha256", "evidence_sha256", "parameter_sha256",
                   "services", "roles", "max_native_invocations", "max_cleanup_attempts"}
-        self.role_names = ROLES if self.schema == SCHEMA else {"quality"}
-        if self.schema == QUALITY_SCHEMA:
+        self.role_names = (ROLES if self.schema == SCHEMA else
+                           {"quality"} if self.schema == QUALITY_SCHEMA else {"patch", "quality"})
+        if self.schema in (QUALITY_SCHEMA, TRANSACTION_SCHEMA):
             fields.add("quality_contract_sha256")
+        if self.schema == TRANSACTION_SCHEMA:
+            fields.add("transaction_contract_sha256")
         need(set(self.profile) == fields, "NATIVE_PROFILE", "Unexpected native lifecycle profile fields")
         for field in ("worker_package_sha256", "program_manifest_sha256", "control_profile_sha256",
                       "evidence_sha256", "parameter_sha256"):
             value = self.profile[field]
             need(type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value),
                  "NATIVE_PROFILE", "Expected a complete fixed identity", field=field)
-        if self.schema == QUALITY_SCHEMA:
+        if self.schema in (QUALITY_SCHEMA, TRANSACTION_SCHEMA):
             value = self.profile["quality_contract_sha256"]
             need(type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value),
                  "NATIVE_PROFILE", "Quality-only profiles require an administrator contract digest")
+        if self.schema == TRANSACTION_SCHEMA:
+            value = self.profile["transaction_contract_sha256"]
+            need(type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value),
+                 "NATIVE_PROFILE", "Transactions require an administrator contract digest")
         need(type(self.profile["roles"]) is dict and set(self.profile["roles"]) == self.role_names,
              "NATIVE_PROFILE", "Role set differs from the explicit lifecycle schema")
         need(type(self.profile["services"]) is dict and 1 <= len(self.profile["services"]) <= 3,
@@ -215,7 +223,7 @@ class NativeOwnedSession:
                 for alias, descriptor in sorted(plan["owners"].items()):
                     self._write("owner-" + alias + ".intent.json", {"plan_sha256": digest(plan), **descriptor})
                     owner = self._owner(plan, alias)
-                    if self.schema == QUALITY_SCHEMA:
+                    if self.schema in (QUALITY_SCHEMA, TRANSACTION_SCHEMA):
                         self._admitted_owners[alias] = owner
                     self._write("owner-" + alias + ".done.json", {"plan_sha256": digest(plan), **descriptor})
                 for name in sorted(self.role_names):
@@ -223,7 +231,7 @@ class NativeOwnedSession:
                     request = {"plan_sha256": digest(plan), "role": name,
                                "acquisition_key": plan["acquisition_keys"][name], "request": role}
                     self._write("role-" + name + ".intent.json", request)
-                    owner = (self._admitted_owners[role["service"]] if self.schema == QUALITY_SCHEMA
+                    owner = (self._admitted_owners[role["service"]] if self.schema in (QUALITY_SCHEMA, TRANSACTION_SCHEMA)
                              else self._owner(plan, role["service"]))
                     lease = owner.acquire(plan["acquisition_keys"][name], role["target_slot"],
                                           expected_generation=role["expected_generation"],
@@ -300,7 +308,7 @@ class NativeOwnedSession:
         self._write("call-" + key + ".intent.json", request)
         self.native_invocations = consumed + 1
         alias = self.profile["roles"][name]["service"]
-        if self.schema == QUALITY_SCHEMA:
+        if self.schema in (QUALITY_SCHEMA, TRANSACTION_SCHEMA):
             need(alias in self._admitted_owners, "UNKNOWN_OPERATION_STATE",
                  "Original quality owner handle is unavailable")
             # Reuse the admitted handle. Never create an owner to recover a call.
