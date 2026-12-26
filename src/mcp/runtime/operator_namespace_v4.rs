@@ -253,6 +253,16 @@ fn validate_request_capacity(
 	Ok(())
 }
 
+fn digest_hex(bytes: &[u8]) -> String {
+	let mut hex = String::with_capacity(64);
+	const HEX: &[u8; 16] = b"0123456789abcdef";
+	for byte in bytes {
+		hex.push(HEX[(byte >> 4) as usize] as char);
+		hex.push(HEX[(byte & 15) as usize] as char);
+	}
+	hex
+}
+
 fn compact_receipt(
 	params: &jobs::ProcessStartParams,
 	host: &config::HostConfig,
@@ -292,7 +302,7 @@ fn compact_receipt(
 		bail!("original native request fields or observation semantics differ");
 	}
 	let receipt = json!({"schema":"hepta.operator.bound-receipt.v4","job":job,
-		"native_result_sha256":format!("{:x}",Sha256::digest(raw.as_bytes())),
+		"native_result_sha256":digest_hex(&Sha256::digest(raw.as_bytes())),
 		"binding_only":true,"execution_state_included":false,"observation_only":observation_only,
 		"reused":value.get("reused").and_then(Value::as_bool).unwrap_or(false),
 		"retried_launch":false,"launch":null});

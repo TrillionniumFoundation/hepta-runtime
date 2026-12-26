@@ -142,6 +142,79 @@ class Controls(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
         self.assertEqual([], self.backend.starts)
 
+    def sixteen_bounded_endpoints(self, extra=0):
+        values = []
+        for index in range(16):
+            state = self.root / ("bounded-state-%02d" % index)
+            state.mkdir(mode=0o700, exist_ok=True)
+            value = copy.deepcopy(self.endpoints[1])
+            value["generation"] = "bounded-%02d" % index
+            value["controller_state"] = {"path":str(state), **N.directory_identity(state)}
+            value["remote_job_root"] = "/fixture/bounded-%02d/" % index + ("x" * extra + "/" if extra else "") + "jobs"
+            value["remote_namespace"]["path"] = value["remote_job_root"]
+            value["remote_namespace"]["inode"] = 1000 + index
+            value["remote_namespace"]["ancestors"] = [{"device":17,"inode":1}, {"device":17,"inode":1000+index}]
+            self.assertEqual(value, N._endpoint(value))
+            values.append(value)
+        return values
+
+    def test_aggregate_manifest_overflow_refuses_and_removes_only_new_directory(self):
+        endpoints = self.sixteen_bounded_endpoints(extra=1800)
+        before = self.snapshot()
+        destination = self.root / "manifest-overflow"
+        with self.assertRaisesRegex(ValueError, "manifest.*bounded"):
+            N.RouteJournal.create(destination, endpoints)
+        self.assertFalse(destination.exists())
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual([], self.backend.starts)
+        self.assertEqual(set(), self.authority.keys)
+
+    def test_successful_manifest_near_original_limit_reopens_and_has_no_authority(self):
+        endpoints = self.sixteen_bounded_endpoints()
+        calibration = N.RouteJournal.create(self.root / "manifest-calibration", endpoints)
+        self.opened(calibration).close()
+        baseline = len((Path(calibration["path"]) / "manifest.json").read_bytes())
+        extra = (N.MAX_REQUEST - baseline - 512) // 32
+        endpoints = self.sixteen_bounded_endpoints(extra=extra)
+        receipt = N.RouteJournal.create(self.root / "manifest-near-limit", endpoints)
+        raw = (Path(receipt["path"]) / "manifest.json").read_bytes()
+        self.assertLessEqual(len(raw), N.MAX_REQUEST)
+        self.assertGreaterEqual(len(raw), N.MAX_REQUEST - 600)
+        journal = self.opened(receipt)
+        before = {path.name:path.read_bytes() for path in Path(receipt["path"]).iterdir()}
+        gate = N.DispatchGate(journal, self.backend)
+        with self.assertRaisesRegex(ValueError, "legacy key ownership"):
+            gate.submit("process_start", "not-new-authority", self.args("not-new-authority"), endpoints[0]["generation"])
+        self.assertEqual(before, {path.name:path.read_bytes() for path in Path(receipt["path"]).iterdir()})
+        self.assertEqual([], self.backend.starts)
+        print(json.dumps({"scope":"bounded real manifest reopen", "bytes":len(raw), "limit":N.MAX_REQUEST,
+                          "endpoints":len(endpoints), "authority_granted":False}, sort_keys=True))
+
+    def test_create_requires_successful_reopen_before_returning_a_manifest_pin(self):
+        destination = self.root / "manifest-reopen-refused"
+        before = self.snapshot()
+        with patch.object(N.RouteJournal, "__init__", side_effect=ValueError("fixture reopen refused")):
+            with self.assertRaisesRegex(ValueError, "fixture reopen refused"):
+                N.RouteJournal.create(destination, self.endpoints)
+        self.assertFalse(destination.exists())
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual([], self.backend.starts)
+
+    def test_partial_manifest_publication_refuses_and_cleans_owned_inodes(self):
+        destination = self.root / "manifest-publication-refused"
+        original = N.U.guard
+        def failed_guard(path, *args, **kwargs):
+            if Path(path) == destination / "manifest.json":
+                raise OSError("fixture publication verification failed")
+            return original(path, *args, **kwargs)
+        before = self.snapshot()
+        with patch.object(N.U, "guard", side_effect=failed_guard):
+            with self.assertRaisesRegex(OSError, "fixture publication verification failed"):
+                N.RouteJournal.create(destination, self.endpoints)
+        self.assertFalse(destination.exists())
+        self.assertEqual(before, self.snapshot())
+        self.assertEqual([], self.backend.starts)
+
     def test_intent_is_durable_before_the_fixture_dispatch(self):
         gate = self.gate()
         original = self.backend.dispatch_original

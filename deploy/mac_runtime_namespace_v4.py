@@ -195,12 +195,57 @@ class RouteJournal:
         with U.parent(path) as (parent, name):
             os.mkdir(name, 0o700, dir_fd=parent)
             os.fsync(parent)
-        lock = U.publish(path, "owner.lock", b"")
-        manifest = {"schema": SCHEMA, "directory": directory_identity(path), "lock": lock,
-                    "endpoints": values, "legacy_authority_required": True}
-        U.publish(path, "manifest.json", encode(manifest))
-        U.publish(path, "cursor.json", encode({"count": 0, "tail": "0" * 64}))
-        return {"path": str(path), "manifest_sha256": U.sha(encode(manifest))}
+            directory = os.open(name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=parent)
+            root_identity = os.fstat(directory)
+            owned = {}
+            def publish_owned(leaf, raw):
+                descriptor = os.open(leaf, os.O_WRONLY | os.O_CREAT | os.O_EXCL |
+                                     os.O_NOFOLLOW | os.O_CLOEXEC, 0o600, dir_fd=directory)
+                metadata = os.fstat(descriptor)
+                owned[leaf] = (metadata.st_dev, metadata.st_ino)
+                with os.fdopen(descriptor, "wb") as stream:
+                    os.fchmod(stream.fileno(), 0o600)
+                    require(stream.write(raw) == len(raw), "incomplete new route manifest publication")
+                    stream.flush()
+                    os.fsync(stream.fileno())
+                os.fsync(directory)
+                return U.guard(path / leaf)[1]
+            try:
+                lock = publish_owned("owner.lock", b"")
+                manifest = {"schema": SCHEMA, "directory": directory_identity(path), "lock": lock,
+                            "endpoints": values, "legacy_authority_required": True}
+                raw_manifest = encode(manifest)
+                require(len(raw_manifest) <= MAX_REQUEST,
+                        "route manifest exceeds bounded snapshot input (%d bytes)" % len(raw_manifest))
+                publish_owned("manifest.json", raw_manifest)
+                publish_owned("cursor.json", encode({"count": 0, "tail": "0" * 64}))
+                receipt = {"path": str(path), "manifest_sha256": U.sha(raw_manifest)}
+                # Creation grants no authority and returns a pin only after the
+                # ordinary bounded reader can reopen and close this journal.
+                with RouteJournal(path, receipt["manifest_sha256"]):
+                    pass
+                return receipt
+            except BaseException as error:
+                try:
+                    current = os.stat(name, dir_fd=parent, follow_symlinks=False)
+                    require((current.st_dev, current.st_ino) == (root_identity.st_dev, root_identity.st_ino)
+                            and stat.S_ISDIR(current.st_mode), "new route directory changed during cleanup")
+                    require(set(os.listdir(directory)) == set(owned), "unexpected new route creation member")
+                    for leaf, identity in owned.items():
+                        current = os.stat(leaf, dir_fd=directory, follow_symlinks=False)
+                        require((current.st_dev, current.st_ino) == identity and stat.S_ISREG(current.st_mode)
+                                and current.st_uid == os.geteuid() and current.st_nlink == 1,
+                                "new route creation member was replaced")
+                    for leaf in owned:
+                        os.unlink(leaf, dir_fd=directory)
+                    os.fsync(directory)
+                    os.rmdir(name, dir_fd=parent)
+                    os.fsync(parent)
+                except BaseException as cleanup_error:
+                    raise error from cleanup_error
+                raise
+            finally:
+                os.close(directory)
 
     def __init__(self, path, manifest_sha256):
         self.path = U.P.absolute(path)

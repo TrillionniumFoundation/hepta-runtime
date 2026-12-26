@@ -59,6 +59,8 @@ with open(root / "fixture-calls.jsonl", "ab", buffering=0) as calls:
         else:
             assert method == "tools/call"
             name = request["params"]["name"]
+            if mode == "capture-streams":
+                os.write(2, b"fixture stderr: \\x00\\xff\\n")
             if name not in allowed:
                 print(json.dumps({"jsonrpc":"2.0","id":request["id"],"error":{"code":-32602,"message":"closed fixture"}}),flush=True)
                 continue
@@ -122,6 +124,164 @@ class IPCControls(unittest.TestCase):
                               evidence=self.root / name, role=role, deadline=time.monotonic()+60)
         self.addCleanup(child.close)
         return child
+
+    def test_short_capture_writes_preserve_all_actual_pipe_bytes(self):
+        class ShortWrites:
+            def __init__(self, stream):
+                self.stream = stream
+            def __getattr__(self, name):
+                return getattr(self.stream, name)
+            def write(self, raw):
+                return self.stream.write(raw[:7])
+        endpoint, binary, config = self.native_fixture("capture-streams")
+        child = self.child(endpoint, binary, config, "short-write-owner")
+        child.streams = {name: ShortWrites(stream) for name, stream in child.streams.items()}
+        child.call_tool(endpoint, "process_status", {"host":"fixture-host", "job_id":"original"})
+        child.close()
+        evidence = self.root / "short-write-owner"
+        requests = Path(endpoint["controller_state"]["path"]) / "fixture-calls.jsonl"
+        self.assertEqual(requests.read_bytes(), (evidence / "stdin.bin").read_bytes())
+        replies = [json.loads(line) for line in (evidence / "stdout.bin").read_bytes().splitlines()]
+        self.assertEqual([1, 2], [reply["id"] for reply in replies])
+        self.assertEqual(b"fixture stderr: \\x00\\xff\\n", (evidence / "stderr.bin").read_bytes())
+        self.assertTrue(child.receipt["clean_natural_eof"])
+        for name in ("stdin", "stdout", "stderr"):
+            self.assertEqual(child.receipt["stream_bytes"][name], child.receipt["stored_bytes"][name])
+            self.assertEqual(0, child.receipt["discarded_bytes"][name])
+
+    def test_failed_or_invalid_capture_write_cannot_claim_complete_natural_eof(self):
+        class FaultyWrites:
+            def __init__(self, stream, mode):
+                self.stream, self.mode = stream, mode
+            def __getattr__(self, name):
+                return getattr(self.stream, name)
+            def write(self, raw):
+                if self.mode == "partial-exception":
+                    self.stream.write(raw[:3])
+                    raise OSError("fixture capture write failed after three stored bytes")
+                return {"zero":0, "none":None, "negative":-1, "bool":True,
+                        "float":1.0, "too-large":len(raw)+1}[self.mode]
+        for mode in ("zero", "none", "negative", "bool", "float", "too-large", "partial-exception"):
+            with self.subTest(mode=mode):
+                endpoint, binary, config = self.native_fixture()
+                child = self.child(endpoint, binary, config, "capture-failed-" + mode)
+                child.streams["stdout"] = FaultyWrites(child.streams["stdout"], mode)
+                try:
+                    with self.assertRaises((ValueError, OSError)):
+                        child.call_tool(endpoint, "process_status", {"host":"fixture-host", "job_id":"original"})
+                finally:
+                    child.close()
+                receipt = child.receipt
+                self.assertTrue(receipt["wait_confirmed"])
+                self.assertFalse(receipt["clean_natural_eof"])
+                self.assertTrue(receipt["capture_incomplete"])
+                actual = (self.root / ("capture-failed-" + mode) / "stdout.bin").stat().st_size
+                self.assertEqual(actual, receipt["stored_bytes"]["stdout"])
+                self.assertEqual(receipt["stream_bytes"]["stdout"],
+                                 receipt["stored_bytes"]["stdout"] + receipt["discarded_bytes"]["stdout"])
+
+    def gateway_deadline_fixture(self, scenario):
+        evidence = self.root / (scenario + "-evidence")
+        evidence.mkdir(mode=0o700)
+        deployments = {e["generation"]:{"binary":"/not-used", "configuration":"/not-used",
+                        "evidence_root":str(evidence)} for e in self.endpoints}
+        config = self.root / (scenario + "-deployments.json")
+        config.write_bytes(N.encode(deployments)); config.chmod(0o600)
+        audit = self.root / (scenario + "-audit.json")
+        reading = self.root / (scenario + "-reading")
+        wrapper = self.root / (scenario + "-wrapper.py")
+        code = r'''
+import importlib.util, json, pathlib, sys, time, types
+spec = importlib.util.spec_from_file_location('deadline_gateway', GATEWAY)
+G = importlib.util.module_from_spec(spec); spec.loader.exec_module(G)
+clock = time.monotonic
+facts = {'scenario':SCENARIO, 'started':clock(), 'native_children':0}
+def forbid_native(*args, **kwargs):
+    facts['native_children'] += 1
+    raise AssertionError('deadline fixture must not create native effects')
+G.S.NativeChild = forbid_native
+if SCENARIO == 'slow-pool':
+    original = G.NativeOwnerPool.__init__
+    def slow(self, *args, **kwargs):
+        facts['admission_started'] = clock()
+        original(self, *args, **kwargs)
+        time.sleep(0.75)
+    G.NativeOwnerPool.__init__ = slow
+elif SCENARIO == 'slow-journal':
+    original = G.N.RouteJournal._check
+    first = [True]
+    def slow(self):
+        if first[0]:
+            first[0] = False
+            facts['admission_started'] = clock()
+            time.sleep(1.5)
+        return original(self)
+    G.N.RouteJournal._check = slow
+elif SCENARIO == 'late-eof':
+    original_input = sys.stdin.buffer
+    class LateEOF:
+        def readline(self, limit):
+            pathlib.Path(READING).write_text('actual pipe read ready')
+            raw = original_input.readline(limit)
+            facts['actual_eof'] = raw == b''
+            G.time.monotonic = lambda: clock() + 2
+            return raw
+    sys.stdin = types.SimpleNamespace(buffer=LateEOF())
+try:
+    G.main()
+finally:
+    facts['ended'] = clock()
+    try:
+        journal = G.N.RouteJournal(JOURNAL, PIN)
+        journal.close()
+        facts['journal_reopened_after_main'] = True
+    except BaseException as error:
+        facts['journal_reopened_after_main'] = False
+        facts['reopen_error'] = type(error).__name__ + ': ' + str(error)
+    facts['remaining_itimer'] = G.signal.getitimer(G.signal.ITIMER_REAL)[0]
+    pathlib.Path(AUDIT).write_text(json.dumps(facts, sort_keys=True))
+'''
+        bindings = {"GATEWAY":str(ROOT / "deploy/mac_runtime_namespace_v4_gateway.py"),
+                    "SCENARIO":scenario, "READING":str(reading), "JOURNAL":self.receipt["path"],
+                    "PIN":self.receipt["manifest_sha256"], "AUDIT":str(audit)}
+        wrapper.write_text("\n".join(name + " = " + repr(value) for name, value in bindings.items()) + "\n" + code)
+        argv = [sys.executable, "-I", "-B", str(wrapper), "--journal", self.receipt["path"],
+                "--manifest-sha256", self.receipt["manifest_sha256"], "--deployments", str(config),
+                "--deployments-sha256", N.U.sha(config.read_bytes()), "--active-generation", "new",
+                "--role", "recovery", "--session-seconds", "1"]
+        child = subprocess.Popen(argv, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        self.children.append(child)
+        if scenario == "late-eof":
+            end = time.monotonic() + 5
+            while not reading.exists() and child.poll() is None and time.monotonic() < end:
+                time.sleep(0.005)
+            self.assertTrue(reading.exists(), "actual EOF fixture never reached stdin")
+            child.stdin.close(); child.stdin = None
+        child.wait(timeout=5)
+        stdout, stderr = child.communicate(timeout=2)
+        facts = json.loads(audit.read_bytes())
+        print(json.dumps({**facts, "returncode":child.returncode, "stdout_hex":stdout.hex(),
+                          "stderr":stderr.decode(errors="replace")}, sort_keys=True))
+        self.assertEqual(b"", stdout)
+        self.assertNotEqual(0, child.returncode)
+        self.assertIn(b"OwnerInterrupted", stderr)
+        self.assertEqual(0, facts["native_children"])
+        self.assertTrue(facts["journal_reopened_after_main"])
+        self.assertEqual(0, facts["remaining_itimer"])
+        self.assertEqual([], list(evidence.iterdir()))
+        return facts
+
+    def test_one_gateway_deadline_includes_slow_pool_admission_and_silent_stdin(self):
+        facts = self.gateway_deadline_fixture("slow-pool")
+        self.assertLess(facts["ended"] - facts["admission_started"], 1.35)
+
+    def test_one_gateway_deadline_interrupts_journal_admission_and_releases_owner(self):
+        facts = self.gateway_deadline_fixture("slow-journal")
+        self.assertLess(facts["ended"] - facts["admission_started"], 1.35)
+
+    def test_actual_pipe_eof_resumed_after_session_deadline_is_not_success(self):
+        facts = self.gateway_deadline_fixture("late-eof")
+        self.assertTrue(facts["actual_eof"])
 
     def test_real_private_stdio_preserves_full_frames_and_natural_eof_wait(self):
         endpoint, binary, config = self.native_fixture()

@@ -169,26 +169,33 @@ def main():
     parser.add_argument("--session-seconds", type=int, default=3600)
     args = parser.parse_args()
     N.require(1 <= args.session_seconds <= 3600, "bounded private session required")
-    raw, _ = N.U.P.snapshot(args.deployments, N.MAX_REQUEST, private=True)
-    N.require(N.U.sha(raw) == args.deployments_sha256, "private deployment binding changed")
-    deployments = N.U.P.decode(raw)
     deadline = time.monotonic() + args.session_seconds
     def terminated(*unused):
         raise OwnerInterrupted("private gateway owner terminated")
+    previous_term, previous_alarm = signal.getsignal(signal.SIGTERM), signal.getsignal(signal.SIGALRM)
     signal.signal(signal.SIGTERM, terminated)
-    journal = N.RouteJournal(args.journal, args.manifest_sha256)
-    pool = None
+    signal.signal(signal.SIGALRM, terminated)
+    journal, pool = None, None
     cleanup_errors = []
     try:
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            raise OwnerInterrupted("private gateway session deadline expired during admission")
+        # This one timer includes admission and blocking stdin. No later phase
+        # receives a fresh session allowance; cleanup has its own bounded clock.
+        signal.setitimer(signal.ITIMER_REAL, remaining)
+        raw, _ = N.U.P.snapshot(args.deployments, N.MAX_REQUEST, private=True)
+        N.require(N.U.sha(raw) == args.deployments_sha256, "private deployment binding changed")
+        deployments = N.U.P.decode(raw)
+        journal = N.RouteJournal(args.journal, args.manifest_sha256)
         pool = NativeOwnerPool(journal.manifest["endpoints"], deployments, args.active_generation, args.role, deadline)
         gateway = Gateway(journal, pool, args.role, args.active_generation)
-        # An OS alarm bounds a blocking stdin read as well as all child RPCs.
-        signal.signal(signal.SIGALRM, terminated)
-        signal.alarm(args.session_seconds)
         while True:
             if time.monotonic() >= deadline:
                 raise OwnerInterrupted("private gateway session deadline expired")
             raw = sys.stdin.buffer.readline(2 * N.MAX_REQUEST + 1)
+            if time.monotonic() >= deadline:
+                raise OwnerInterrupted("private gateway input arrived after its session deadline")
             if not raw:
                 break
             N.require(len(raw) <= 2 * N.MAX_REQUEST and raw.endswith(b"\n"), "bounded complete gateway frame required")
@@ -211,12 +218,17 @@ def main():
             N.require(len(raw_reply) <= N.MAX_MCP_RESPONSE_FRAME, "bounded gateway response frame exceeded")
             sys.stdout.buffer.write(raw_reply); sys.stdout.buffer.flush()
     finally:
-        signal.alarm(0)
+        signal.setitimer(signal.ITIMER_REAL, 0)
         try:
-            if pool is not None:
-                cleanup_errors = pool.close()
+            try:
+                if pool is not None:
+                    cleanup_errors = pool.close()
+            finally:
+                if journal is not None:
+                    journal.close()
         finally:
-            journal.close()
+            signal.signal(signal.SIGTERM, previous_term)
+            signal.signal(signal.SIGALRM, previous_alarm)
     N.require(not cleanup_errors, "one or more original native children lack natural EOF cleanup")
 
 

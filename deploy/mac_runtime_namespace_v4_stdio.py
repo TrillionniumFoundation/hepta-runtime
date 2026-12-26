@@ -27,8 +27,10 @@ class NativeChild:
         self.evidence, self.role, self.deadline = N.U.P.absolute(evidence), role, deadline
         self.process, self.selector, self.streams = None, None, {}
         self.sequence, self.buffer, self.eof = 0, bytearray(), set()
-        self.totals, self.discarded = {"stdin":0,"stdout":0,"stderr":0}, {"stdout":0,"stderr":0}
-        self.closed, self.receipt = False, {"role":role, "cleanup_errors":[]}
+        self.totals = {"stdin":0,"stdout":0,"stderr":0}
+        self.stored = {"stdin":0,"stdout":0,"stderr":0}
+        self.discarded = {"stdin":0,"stdout":0,"stderr":0}
+        self.closed, self.receipt = False, {"role":role, "cleanup_errors":[], "capture_accounting_complete":True}
         self.pins = {}
         self._pins(initial=True)
         config, _ = N.U.P.snapshot(self.configuration, 1024 * 1024, private=True)
@@ -90,12 +92,42 @@ class NativeChild:
 
     def _record(self, name, raw):
         self.totals[name] += len(raw)
-        available = max(0, 32 * 1024 * 1024 - self.streams[name].tell())
-        self.streams[name].write(raw[:available])
-        if len(raw) > available:
-            if name in self.discarded:
-                self.discarded[name] += len(raw) - available
+        previous = self.stored[name]
+        available = max(0, 32 * 1024 * 1024 - previous)
+        selected = memoryview(raw)[:available]
+        offset, original_error = 0, None
+        try:
+            while offset < len(selected):
+                count = self.streams[name].write(selected[offset:])
+                N.require(type(count) is int and 0 < count <= len(selected) - offset,
+                          "invalid or incomplete original stream capture write")
+                offset += count
+        except BaseException as error:
+            original_error = error
             self.receipt["capture_incomplete"] = True
+            self.receipt.setdefault("capture_errors", []).append({"stream":name,
+                "error":type(error).__name__ + ": " + str(error)})
+            raise
+        finally:
+            try:
+                # FileIO can fail after storing a prefix. Count actual retained
+                # bytes, including that prefix, rather than trusting its return.
+                actual = os.fstat(self.streams[name].fileno()).st_size
+                N.require(previous <= actual <= previous + len(selected),
+                          "original capture file length changed outside its write")
+                self.stored[name] = actual
+                self.discarded[name] += len(raw) - (actual - previous)
+                if self.discarded[name]:
+                    self.receipt["capture_incomplete"] = True
+                if original_error is None:
+                    N.require(actual - previous == offset, "original capture write count differs from stored bytes")
+            except BaseException as accounting_error:
+                self.receipt["capture_incomplete"] = True
+                self.receipt["capture_accounting_complete"] = False
+                self.receipt.setdefault("capture_errors", []).append({"stream":name,
+                    "error":type(accounting_error).__name__ + ": " + str(accounting_error)})
+                if original_error is None:
+                    raise
 
     def _pump(self, deadline, parsing=True):
         remaining = deadline - time.monotonic()
@@ -265,7 +297,8 @@ class NativeChild:
                     self.receipt["wait_confirmed"] = True
                 except Exception as error:
                     errors.append(type(error).__name__ + ": " + str(error))
-            self.receipt.update(eof=sorted(self.eof), stream_bytes=self.totals, discarded_bytes=self.discarded,
+            self.receipt.update(eof=sorted(self.eof), stream_bytes=self.totals, stored_bytes=self.stored,
+                discarded_bytes=self.discarded,
                 ended_monotonic_ns=time.monotonic_ns(), new_effects_cancelled=False)
             for stream in self.streams.values():
                 try:
