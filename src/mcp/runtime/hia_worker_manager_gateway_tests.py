@@ -200,4 +200,70 @@ class InstalledManagerControls(unittest.TestCase):
             with self.subTest(profile=profile), self.assertRaises(ValueError): self.manager.validate_request(changed)
 
 
+    def test_frozen_launch_nanoseconds_survive_lossy_seconds_round_trip(self):
+        m = self.manager
+        changed = copy.deepcopy(self.request)
+        del changed["system_manager_owner"]
+        with mock.patch.object(m.time, "monotonic", return_value=2153.0):
+            m.freeze_request(changed, 2163.7967632130003)
+            frozen = changed["system_manager_owner"]["launch_deadline_monotonic_ns"]
+            self.assertEqual(frozen, 2163796763213)
+            self.assertEqual(int((frozen / 1e9) * 1e9), frozen - 1)
+            before = m.canonical(changed)
+            argv = m.launch_command(changed, "original supervisor bytes", "original binding", "/usr/bin/python3.12")
+            direct = m.installed_gateway_request(argv, changed, changed["system_manager_owner"], 2163.7967632130003)
+            self.assertEqual(direct["deadline_monotonic_ns"], frozen)
+            with mock.patch.object(m.subprocess, "run", side_effect=self.returned) as run:
+                result = m.launch(changed, "original supervisor bytes", "original binding", "/usr/bin/python3.12")
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(json.loads(run.call_args.kwargs["input"])["deadline_monotonic_ns"], frozen)
+        self.assertEqual(result.manager_command["deadline_monotonic_ns"], frozen)
+        self.assertEqual(m.canonical(changed), before)
+
+    def test_valid_integer_launch_deadline_is_not_rounded_up(self):
+        m = self.manager
+        changed = copy.deepcopy(self.request)
+        frozen = 8388608000000001
+        changed["system_manager_owner"]["launch_deadline_monotonic_ns"] = frozen
+        self.assertEqual(int((frozen / 1e9) * 1e9), frozen + 1)
+        with mock.patch.object(m.time, "monotonic", return_value=8388598.0):
+            m.validate_request(changed)
+            before = m.canonical(changed)
+            with mock.patch.object(m.subprocess, "run", side_effect=self.returned) as run:
+                result = m.launch(changed, "original supervisor bytes", "original binding", "/usr/bin/python3.12")
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(json.loads(run.call_args.kwargs["input"])["deadline_monotonic_ns"], frozen)
+        self.assertEqual(result.manager_command["deadline_monotonic_ns"], frozen)
+        self.assertEqual(m.canonical(changed), before)
+
+    def test_installed_launch_refuses_an_independently_changed_deadline(self):
+        m = self.manager
+        original = self.request["system_manager_owner"]["launch_deadline_monotonic_ns"] / 1e9
+        argv = m.launch_command(self.request, "original supervisor bytes", "original binding", "/usr/bin/python3.12")
+        for delta in (-0.25, 0.25):
+            with self.subTest(delta=delta), mock.patch.object(m.subprocess, "run", side_effect=self.returned) as run:
+                with self.assertRaisesRegex(ValueError, "frozen launch deadline"):
+                    m.command(argv, original + delta, request=self.request)
+                run.assert_not_called()
+
+    def test_installed_lifecycle_retains_its_own_earlier_and_later_deadlines(self):
+        m = self.manager
+        owner = self.request["system_manager_owner"]
+        original = owner["launch_deadline_monotonic_ns"] / 1e9
+        for action, unit, operation in (("start", owner["parent_unit"], "parent-start"),
+            ("stop", owner["parent_unit"], "parent-stop"),
+            ("stop", self.request["unit"] + ".service", "worker-stop")):
+            for delta in (-1.0, 1.0):
+                deadline = original + delta
+                with self.subTest(operation=operation, delta=delta), mock.patch.object(
+                    m.subprocess, "run", side_effect=self.returned) as run:
+                    result = m.control(action, unit, deadline, request=self.request)
+                body = json.loads(run.call_args.kwargs["input"])
+                self.assertEqual(body["operation"], operation)
+                self.assertEqual(body["deadline_monotonic_ns"], int(deadline * 1e9))
+                self.assertNotEqual(body["deadline_monotonic_ns"], owner["launch_deadline_monotonic_ns"])
+                self.assertIsNone(result)
+
+
+
 if __name__ == "__main__": unittest.main()
