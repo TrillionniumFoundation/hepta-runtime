@@ -71,10 +71,51 @@ async fn observe_reaped(pid: u32) {
 
 #[tokio::test]
 async fn worker_stderr_open_writer_cannot_escape_the_provider_deadline() {
-	let (child, keeper) = child_with_retained_stderr(
-		"/bin/cat >/dev/null; printf 'retained diagnostics' >&2; printf '{\"report\":{}}'",
+	use std::os::fd::AsRawFd;
+	let (mut child, keeper) = child_with_retained_stderr(
+		"printf 'retained diagnostics' >&2; /bin/cat >/dev/null; printf '{\"report\":{}}'",
 	);
 	let pid = child.id().unwrap();
+	let stderr_fd = child.stderr.as_ref().unwrap().as_raw_fd();
+	// Child startup is a fixture prerequisite, not part of the provider deadline.
+	// Peek without consuming: the supervised reader must retain the real child's
+	// diagnostics while the independent keeper prevents EOF after that child exits.
+	let ready = tokio::time::timeout(Duration::from_secs(2), async {
+		loop {
+			let mut bytes = [0_u8; b"retained diagnostics".len()];
+			let count = unsafe {
+				libc::recv(
+					stderr_fd,
+					bytes.as_mut_ptr().cast(),
+					bytes.len(),
+					libc::MSG_PEEK | libc::MSG_DONTWAIT,
+				)
+			};
+			if count == bytes.len() as isize {
+				return Ok::<_, io::Error>(bytes);
+			}
+			if count < 0 {
+				let error = io::Error::last_os_error();
+				if !matches!(
+					error.kind(),
+					io::ErrorKind::WouldBlock | io::ErrorKind::Interrupted
+				) {
+					return Err(error);
+				}
+			}
+			tokio::time::sleep(Duration::from_millis(1)).await;
+		}
+	})
+	.await;
+	match ready {
+		Ok(Ok(bytes)) if bytes == *b"retained diagnostics" => {}
+		other => {
+			child.kill().await.unwrap();
+			drop(keeper);
+			assert_reaped(pid);
+			panic!("fixture child did not produce diagnostics: {other:?}");
+		}
+	}
 	let result = tokio::time::timeout(
 		Duration::from_secs(2),
 		supervise_child(
