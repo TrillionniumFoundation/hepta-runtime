@@ -1,0 +1,63 @@
+{
+  "calibration_sha256": "06ce4ded68ec6a3dcab13a424c22c3ec92bd57aead13c0e267521561123bce58",
+  "core_sha256": "8ed5cabde567c93b74119472c54bba6761c882a8d2a213c2dde79b7765a74487",
+  "kernel_sha256": "8f76ea696d3f2987ec277997fa3ada68fbd72112431355b0a6a452c8722f5837",
+  "native_calls": {
+    "certificate": 74,
+    "patch_word": 1069,
+    "rejection": 10,
+    "walsh4": 3302
+  },
+  "negative_controls": [
+    "missing_pivot",
+    "negative_page",
+    "norm",
+    "padding",
+    "protected",
+    "rank_two",
+    "tampered_page"
+  ],
+  "outcomes": {
+    "correct": {
+      "accept_local": true,
+      "candidate_sha256": "7aed82b3c2ff13850cc8e3cea3a9cb8e08a38e240193d88f520f70037616775d",
+      "heldout_mismatch": 0,
+      "inverse_byte_match": true,
+      "norm_squared": "2557107155/549755813888",
+      "patch_words": 126,
+      "protected_mismatch": 0,
+      "reject_mask": 0,
+      "restore_reason": "research_close",
+      "restored_sha256": "d3c54f51a1e6771d698848ebcead02cedd64e5eaeed9a3a041034b338c9b7575",
+      "source_sha256": "d3c54f51a1e6771d698848ebcead02cedd64e5eaeed9a3a041034b338c9b7575"
+    },
+    "wrong": {
+      "accept_local": false,
+      "candidate_sha256": "154768e4aee1e526b4e93674548826ad4faa6312fdc02bd96c2b50f4128f4f13",
+      "heldout_mismatch": 48,
+      "inverse_byte_match": true,
+      "norm_squared": "2557107155/549755813888",
+      "patch_words": 126,
+      "protected_mismatch": 0,
+      "reject_mask": 1,
+      "restore_reason": "reject",
+      "restored_sha256": "d3c54f51a1e6771d698848ebcead02cedd64e5eaeed9a3a041034b338c9b7575",
+      "source_sha256": "d3c54f51a1e6771d698848ebcead02cedd64e5eaeed9a3a041034b338c9b7575"
+    }
+  },
+  "production_adopted": false,
+  "runtime_sha256": "1a02551386a9f2f02723c98f816470ebd836348cd5a30061e010219d0a633b52",
+  "scripts": {
+    "model.py": "8d20cbe5091e4311443660ad22285fd94279d2de61fdce6948f47f08fa53366d",
+    "qualify.py": "1be7905535b867090f9a65c6a9df963567fad181622ffc80140f013d7ae38754",
+    "rpc.py": "42eedacf624204e46bfa8315f2c216cd14b321f899da72e23e5e37d299726f7a"
+  },
+  "source_sha256": "32f5ff26edcba8496e13c64040382dc3eda9158d4badcef63af7e3631e39ac78",
+  "tools": [
+    "weight_artifact_patch",
+    "weight_artifact_restore",
+    "weight_artifact_patch",
+    "weight_artifact_restore"
+  ],
+  "trace_sha256": "0bf567d33f9bb4fc10e4d31428a706d5455e1ebc2edf13c06dcb1cb501709593"
+}
