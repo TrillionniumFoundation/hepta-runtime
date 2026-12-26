@@ -52,7 +52,10 @@ class FakeService:
 
 class ActivationProtocol(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="hepta-mac-transition-fixture-")
+        # The upgrade protocol deliberately refuses shared writable ancestors.
+        # Use the same owned test parent as its existing protocol fixtures.
+        self.temp = tempfile.TemporaryDirectory(
+            prefix="hepta-mac-transition-fixture-", dir=ROOT / "tests")
         self.addCleanup(self.temp.cleanup)
         self.root = pathlib.Path(self.temp.name)
         self.root.chmod(0o700)
