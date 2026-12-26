@@ -28,6 +28,17 @@ directory must stay empty. The exact root directory also has read permission so
 the descriptor-based input checker can open its starting directory; that rule
 grants no write or execution permission.
 
+The named profile allows only `sys_admin` in its capability rules. systemd's
+unprivileged namespace helper must open the new namespace's `setgroups` file
+before writing its single-user GID and UID mappings. The kernel requires
+`CAP_SYS_ADMIN` in that owned namespace for this open. AppArmor permission
+does not grant a capability missing from the kernel credentials and does not
+give the operator account administrative capabilities in the initial user
+namespace. No `setuid` or `setgid` capability rule is added. Qualification must
+record the helper's initial-namespace capability sets, unchanged host identity,
+and the actual one-account mapping; an empty mapping or UID 65534 remains a
+refusal under the original keeper and context checks.
+
 **A pathname rule does not authenticate an ELF hash or its seals.** The original
 capture/custody implementation still checks complete bytes, expected hashes,
 seals and inherited descriptors. The manifest binds those source bytes, tools,

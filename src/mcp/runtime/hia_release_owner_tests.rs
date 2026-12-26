@@ -46,6 +46,7 @@ fn admission(root: &Path, text: &str) -> (RuntimeConfig, Admission) {
 	};
 	let value = Admission {
 		execution_protocol: None,
+		verity_protocol: None,
 		terminal: None,
 		lock,
 		prepared,

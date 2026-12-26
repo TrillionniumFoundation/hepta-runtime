@@ -18,7 +18,7 @@ use crate::mcp::hia_contract::{sha256, ContractView};
 use crate::mcp::hia_provider::{canonical, PreparedRequest};
 use crate::mcp::hia_worker_release::{WorkerEntryCapture, WorkerReleaseSubject};
 
-use super::hia_release_selection::connected;
+use super::hia_release_selection::{connected, verity};
 
 const OWNER_SCHEMA: &str = "hepta.hia.worker-release-request-owner.v1";
 const OWNER_DIRECTORY: &str = "hia-worker-release-owners";
@@ -102,6 +102,12 @@ pub(crate) struct FrozenOwner {
 		deserialize_with = "connected::optional_non_null"
 	)]
 	pub execution_protocol: Option<connected::Selection>,
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "verity::optional_non_null"
+	)]
+	pub verity_protocol: Option<verity::Selection>,
 }
 
 impl FrozenOwner {
@@ -175,6 +181,12 @@ impl FrozenOwner {
 				bail!("connected Worker protocol does not select an installed manager");
 			}
 			protocol.validate()?;
+		}
+		if let Some(protocol) = &self.verity_protocol {
+			if self.execution_protocol.is_some() || self.manager_scope.is_some() {
+				bail!("immutable-image execution conflicts with another frozen route");
+			}
+			protocol.validate_terminal(self.terminal.as_ref())?;
 		}
 		Ok(())
 	}
@@ -635,6 +647,7 @@ pub(crate) struct Admission {
 	pub tool: String,
 	pub transport_arguments: Value,
 	pub execution_protocol: Option<connected::Selection>,
+	pub verity_protocol: Option<verity::Selection>,
 }
 
 impl Admission {
@@ -654,6 +667,7 @@ impl Admission {
 			tool: self.tool.clone(),
 			transport_arguments: self.transport_arguments.clone(),
 			execution_protocol: self.execution_protocol.clone(),
+			verity_protocol: self.verity_protocol.clone(),
 			prepared: self.prepared.clone(),
 			capture: self.capture.clone(),
 			ledger: self.ledger.clone(),

@@ -2767,11 +2767,22 @@ async fn execute_selected(
 	if let Some(owner) = lock.read().await? {
 		return observe_frozen(owner, lock.clone(), tool, &arguments, config).await;
 	}
-	let execution_protocol = super::runtime::hia_release_selection::connected::first_admission(
+	let verity_protocol = super::runtime::hia_release_selection::verity::first_admission(
+		config,
 		selected.terminal.as_ref(),
-	)?;
+		&selected.capture,
+	)
+	.await?;
+	let execution_protocol = if verity_protocol.is_none() {
+		super::runtime::hia_release_selection::connected::first_admission(
+			selected.terminal.as_ref(),
+		)?
+	} else {
+		None
+	};
 	let admission = std::sync::Arc::new(Admission {
 		execution_protocol,
+		verity_protocol,
 		lock: lock.clone(),
 		prepared: prepared.clone(),
 		capture: selected.capture,

@@ -143,6 +143,7 @@ fn legacy_at(root: &Path) -> (Arc<OwnerLock>, FrozenOwner) {
 	};
 	let admission = Admission {
 		execution_protocol: None,
+		verity_protocol: None,
 		lock: lock.clone(),
 		terminal: None,
 		prepared,

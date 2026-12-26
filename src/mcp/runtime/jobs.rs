@@ -272,6 +272,8 @@ macro_rules! job_record_schema {
 			launch_error: Option<$text>,
 			#[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "super::hia_release_selection::connected::optional_non_null")]
 			hia_worker_execution_protocol: Option<super::hia_release_selection::connected::Selection>,
+			#[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "super::hia_release_selection::verity::optional_non_null")]
+			hia_worker_verity_execution_protocol: Option<super::hia_release_selection::verity::Selection>,
 			#[serde(default, skip_serializing_if = "Option::is_none", deserialize_with = "crate::mcp::hia_native_read_contract::present_option")]
 			hia_native_read_execution_protocol: Option<super::hia_native_read_sources::connected::Selection>,
 		}
@@ -316,6 +318,7 @@ impl JobRecordData<BorrowedJobString<'_>> {
 			launch_state: self.launch_state,
 			launch_error: self.launch_error.map(BorrowedJobString::into_owned),
 			hia_worker_execution_protocol: self.hia_worker_execution_protocol,
+			hia_worker_verity_execution_protocol: self.hia_worker_verity_execution_protocol,
 			hia_native_read_execution_protocol: self.hia_native_read_execution_protocol,
 		}
 	}
@@ -4535,6 +4538,8 @@ where
 		!= selected.and_then(|owner| owner.execution_protocol())
 		|| record.hia_native_read_execution_protocol.as_ref()
 			!= selected.and_then(|owner| owner.native_execution_protocol())
+		|| record.hia_worker_verity_execution_protocol.as_ref()
+			!= selected.and_then(|owner| owner.verity_execution_protocol())
 	{
 		bail!("original job execution protocol differs from its frozen selected owner");
 	}
@@ -4789,6 +4794,8 @@ pub(crate) async fn consume_hia_release_terminal<O: OriginalReleaseOwner>(
 			|| record.system_jobctl
 			|| record.manager_scope != owner.manager_scope()
 			|| record.hia_worker_execution_protocol.as_ref() != owner.legacy_execution_protocol()
+			|| record.hia_worker_verity_execution_protocol.as_ref()
+				!= owner.legacy_verity_execution_protocol()
 			|| record.hia_native_read_execution_protocol.as_ref()
 				!= owner.native_read_execution_protocol()
 			|| record.unit != format!("hepta-runtime-job-{}", owner.job_id())
@@ -5040,6 +5047,10 @@ where
 		hia_worker_execution_protocol: selected
 			.as_ref()
 			.and_then(|owner| owner.execution_protocol())
+			.cloned(),
+		hia_worker_verity_execution_protocol: selected
+			.as_ref()
+			.and_then(|owner| owner.verity_execution_protocol())
 			.cloned(),
 		hia_native_read_execution_protocol: selected
 			.as_ref()
@@ -5377,6 +5388,7 @@ fn validate_retirement_authorization(
 		|| record.manager_scope.is_some()
 		// The original nine-source fence is not a connected-exec qualification.
 		|| record.hia_worker_execution_protocol.is_some()
+		|| record.hia_worker_verity_execution_protocol.is_some()
 		|| record.hia_native_read_execution_protocol.is_some()
 		|| record.execution_mode != ExecutionMode::Operator
 	{

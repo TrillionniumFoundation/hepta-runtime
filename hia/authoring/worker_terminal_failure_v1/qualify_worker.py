@@ -142,7 +142,152 @@ def assess_connected_capture(row,selection):
         "original sealed reference, stdin or full request binding differs")
     return True
 
-def source_closure(runtime, source_profile=source_profiles.CURRENT, execution_protocol="sealed-v1"):
+def verity_execution(runtime, installation):
+    """Build the explicit compiled adapter and capture root authority once."""
+    image_raw=(runtime/"src/mcp/runtime/hia_worker_verity_image_v1.py").read_bytes()
+    exec_raw=(runtime/"src/mcp/runtime/hia_worker_verity_exec_v1.py").read_bytes()
+    entry=(runtime/"src/mcp/runtime/hia_worker_entry.py").read_text()
+    connected_raw=(runtime/"src/mcp/runtime/hia_worker_connected_exec_v2.py").read_bytes()
+    jobs=(runtime/"src/mcp/runtime/jobs.rs").read_text()
+    original,=re.findall(r'const START_CODE: &str = r#"(.*?)"#;',jobs,re.S)
+    image=types.ModuleType("captured_verity_image_v1")
+    exec(compile(image_raw,"<actual-runtime:verity-image-v1>","exec",dont_inherit=True,optimize=0),
+         image.__dict__)
+    adapter=types.ModuleType("captured_verity_exec_v1")
+    exec(compile(entry+"\n"+connected_raw.decode()+"\n"+exec_raw.decode(),
+                 "<actual-runtime:verity-worker-v1>","exec",dont_inherit=True,optimize=0),
+         adapter.__dict__)
+    require(sha(entry.encode())==adapter._HC_ORIGINAL_ENTRY_SHA256,
+            "complete original sealed capture differs")
+    projected=adapter.project_hia_connected_verity_start(original)
+    pins={path:{"bytes":len((runtime/path).read_bytes()),"sha256":sha((runtime/path).read_bytes())}
+          for path in adapter._HV_SOURCE_PATHS}
+    capture=image.capture_installation(installation["path"],installation["sha256"],time.monotonic()+15)
+    manifest=image.validate_capture(capture)
+    require(manifest["runtime_sources"]==pins,"installed sources differ from the compiled adapter")
+    selection={"schema":adapter._HV_PROTOCOL,"protocol":1,"source_pins":pins,
+               "projected_start_sha256":sha(projected.encode()),
+               "original_start_sha256":adapter._HC_ORIGINAL_START_SHA256,"installation":capture}
+    encoded=lambda value:json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=False)
+    bundle=(entry+"\n"+connected_raw.decode()+"\nimport types as _hv_types\n"
+        "_hv_image_contract=_hv_types.ModuleType('_compiled_hia_verity_image_v1')\n"
+        "exec(compile("+encoded(image_raw.decode())+",'<compiled-runtime:verity-image-v1>',"
+        "'exec',dont_inherit=True,optimize=0),_hv_image_contract.__dict__)\n"
+        +exec_raw.decode()+"\nbind_hia_connected_verity(_hv_image_contract, "
+        +encoded(pins)+", "+encoded(sha(projected.encode()))+")\n")
+    return {"selection":selection,"projected":projected,"entry":bundle,
+            "pack_launch":adapter.pack_hia_connected_launch_source}
+
+def explicit_verity_installation(profile, protocol, path, pin):
+    selected=profile==source_profiles.CONNECTED_VERITY
+    require(selected==(protocol=="connected-fsverity-v1"),
+            "immutable-image protocol requires its explicit source profile")
+    require(selected==(path is not None and pin is not None)
+            and (selected or path is None and pin is None),
+            "immutable-image installation requires both explicit pins")
+    if not selected:return None
+    require(isinstance(path,Path) and path.is_absolute()
+            and re.fullmatch(r"/etc/hepta-worker-connected-verity/[a-z][a-z0-9-]{0,63}/manifest.json",str(path))
+            and type(pin) is str and re.fullmatch("[0-9a-f]{64}",pin)
+            and pin!="0"*64,"canonical complete immutable-image installation required")
+    return {"path":str(path),"sha256":pin}
+
+def assess_verity_capture(row,selection):
+    import math
+    require(row.get("actual_sealed_worker_exec") is False,
+        "connected execution cannot be described as sealed-inode execution")
+    evidence=row.get("connected_verity_custody")
+    require(type(evidence) is dict and set(evidence)=={"prepared","released"},
+        "complete connected custody pair absent")
+    prepared,released=evidence["prepared"],evidence["released"]
+    keys={"schema","selection","job_id","request_digest","subject_sha256",
+        "reference_entry_sha256","stdin_sha256","original_deadline_monotonic",
+        "protocol","gate_opened","ptrace_seized","first_business_instruction_released",
+        "parent_security_context","sealed_reference","connected_image","entry_capture_schema",
+        "child_birth","pidfd_opened","ptrace_options","initial_wait_status","child",
+        "mapped_image","kernel_fs_verity","kernel_exec_stop","capture_complete_monotonic",
+        "installation_sha256","fs_verity","image_path","read_only_nosuid_nodev_mount",
+        "same_boot_administrator_profile"}
+    extra={"release_submitted_monotonic","ptrace_detach_returned",
+        "release_returned_monotonic","released_after_deadline"}
+    require(type(prepared) is dict and set(prepared)==keys
+        and type(released) is dict and set(released)==keys|extra,
+        "connected custody fields differ")
+    comparison={key:value for key,value in released.items() if key not in extra}
+    comparison["first_business_instruction_released"]=False
+    require(comparison==prepared and prepared["selection"]==selection
+        and prepared["schema"]=="hepta.hia.worker-connected-fsverity-custody.v1"
+        and prepared["protocol"]==1 and type(prepared["protocol"]) is int
+        and prepared["entry_capture_schema"]=="hepta.hia.worker-release-entry-capture.v1",
+        "connected capture/release/source binding differs")
+    require(prepared["first_business_instruction_released"] is False
+        and released["first_business_instruction_released"] is True
+        and released["ptrace_detach_returned"] is True
+        and released["released_after_deadline"] is False,
+        "kernel release was not verified under the original deadline")
+    for field in ("gate_opened","ptrace_seized","pidfd_opened"):
+        require(prepared[field] is True,"connected original custody incomplete")
+    require(type(prepared["ptrace_options"]) is int and prepared["ptrace_options"]==0x100010
+        and type(prepared["kernel_exec_stop"]) is int and prepared["kernel_exec_stop"]==4
+        and prepared["kernel_fs_verity"]==prepared["fs_verity"]
+        and prepared["read_only_nosuid_nodev_mount"] is True,
+        "kernel EXEC-stop or write-exclusion witness differs")
+    status=prepared["initial_wait_status"]
+    require(type(status) is int and os.WIFSTOPPED(status)
+        and os.WSTOPSIG(status)==signal.SIGTRAP and status>>16==4,
+        "original kernel wait is not the EXEC stop")
+    times=[prepared["capture_complete_monotonic"],released["release_submitted_monotonic"],
+        released["release_returned_monotonic"],prepared["original_deadline_monotonic"]]
+    require(all(type(value) in (int,float) and math.isfinite(value) and value>0 for value in times)
+        and times[0]<=times[1]<=times[2]<times[3],"connected original execution deadline differs")
+    entry=row["entry"];identity=row["original_child"]
+    require(prepared["child"]==prepared["child_birth"]
+        and prepared["child"]["pid"]==identity["pid"]
+        and prepared["child"]["process_group"]==identity["pid"]
+        and prepared["child"]["session"]==identity["pid"]
+        and prepared["child"]["parent_pid"]==row["origin"]["supervisor_pid"],
+        "connected child birth differs from the original supervisor")
+    for field in ("status","profile","namespaces","cgroup"):
+        require(prepared["child"][field]==prepared["parent_security_context"][field],
+            "original security context changed at execution")
+    require(prepared["child"]["status"]["NoNewPrivs"]=="1"
+        and prepared["child"]["status"]["Seccomp"]=="2"
+        and bool(prepared["child"]["profile"]),"original protection unavailable")
+    require(prepared["mapped_image"]==prepared["connected_image"]
+        and prepared["mapped_image"]["mode"]==0o555
+        and prepared["mapped_image"]["links"]==1,
+        "mapped complete connected inode differs")
+    require(prepared["sealed_reference"]["seals"]==15
+        and prepared["sealed_reference"]["sha256"]==prepared["mapped_image"]["sha256"]==entry["entry_sha256"]
+        and prepared["sealed_reference"]["bytes"]==prepared["mapped_image"]["bytes"]==entry["image_bytes"]
+        and prepared["reference_entry_sha256"]==entry["entry_sha256"]
+        and prepared["stdin_sha256"]==entry["stdin_sha256"]
+        and prepared["subject_sha256"]==entry["subject_sha256"]
+        and prepared["job_id"]==entry["job_id"]
+        and prepared["request_digest"]==entry["request_digest"]
+        and prepared["original_deadline_monotonic"]==entry["original_deadline_monotonic"],
+        "original sealed reference, stdin or full request binding differs")
+    captured=selection["installation"]
+    manifest=json.loads(captured["manifest_json"])
+    require(sha(captured["manifest_json"].encode())==captured["sha256"]
+        and prepared["installation_sha256"]==captured["sha256"]
+        and prepared["same_boot_administrator_profile"]==manifest["profile"]
+        and prepared["child"]["profile"]==manifest["profile"]+" (enforce)",
+        "root installation, immutable selection or enforcing profile differs")
+    images=[image for image in manifest["images"] if image["sha256"]==entry["entry_sha256"]]
+    require(len(images)==1,"executed image is not unique in the original administrator inventory")
+    image=images[0]
+    require(prepared["image_path"]==image["path"] and prepared["fs_verity"]==image["verity"]
+        and prepared["fs_verity"]["algorithm"]==1 and prepared["fs_verity"]["block_size"]==4096
+        and type(prepared["fs_verity"]["digest"]) is str
+        and re.fullmatch("[0-9a-f]{64}",prepared["fs_verity"]["digest"])
+        and prepared["mapped_image"]["device"]==image["physical"]["st_dev"]
+        and prepared["mapped_image"]["inode"]==image["physical"]["st_ino"],
+        "kernel-executed immutable inode or verity descriptor differs")
+    return True
+
+
+def source_closure(runtime, source_profile=source_profiles.CURRENT, execution_protocol="sealed-v1", verity=None):
     scope=source_profiles.manager_scope(source_profile)
     jobs=(runtime/"src/mcp/runtime/jobs.rs").read_text()
     capture=lambda name:re.findall(r'const '+name+r': &str = r#"(.*?)"#;',jobs,re.S)
@@ -160,7 +305,10 @@ def source_closure(runtime, source_profile=source_profiles.CURRENT, execution_pr
         require(scope is None,"connected protocol does not select a manager authority")
         connected=connected_execution(runtime)
         entry,start=connected["entry"],connected["projected"]
-    else:require(execution_protocol=="sealed-v1","unknown execution protocol")
+    elif execution_protocol=="connected-fsverity-v1":
+        require(scope is None and type(verity) is dict,"explicit immutable source bundle required")
+        entry,start=verity["entry"],verity["projected"]
+    else:require(execution_protocol=="sealed-v1" and verity is None,"unknown execution protocol")
     launcher+="HIA_WORKER_ENTRY_SOURCE="+repr(entry)+"\n"
     launcher+="HIA_WORKER_TERMINAL_SOURCE="+repr((runtime/"src/mcp/runtime/hia_worker_terminal.py").read_text())+"\n"
     if scope is None:
@@ -180,6 +328,8 @@ def source_closure(runtime, source_profile=source_profiles.CURRENT, execution_pr
         require(len(launcher.encode())+1<=128*1024,"actual manager launch exceeds the original argv bound")
     if execution_protocol=="connected-exec-v2":
         launcher=connected["pack_launch"](launcher)
+    elif execution_protocol=="connected-fsverity-v1":
+        launcher=verity["pack_launch"](launcher)
     ast.parse(launcher)
     return sources,launcher
 
@@ -517,6 +667,8 @@ def run_case(case,args,sources,launcher,closure):
     if scope is not None:fixture_owner["manager_scope"]=scope
     if args.execution_protocol=="connected-exec-v2":
         fixture_owner["execution_protocol"]=connected_execution(args.runtime)["selection"]
+    if args.execution_protocol=="connected-fsverity-v1":
+        fixture_owner["verity_protocol"]=args.verity_selection
     p.publish(root/"controller-owner.json",p.canonical(fixture_owner))
     bindings={"owner_key":key,"owner_sha256":sha(p.canonical(fixture_owner)),"job_id":job_id,
         "job_dir":str(directory),"unit":"hepta-runtime-job-"+job_id,"request_digest":digest,
@@ -534,6 +686,8 @@ def run_case(case,args,sources,launcher,closure):
     if scope is not None:request["manager_scope"]=scope
     if args.execution_protocol=="connected-exec-v2":
         request["hia_worker_exec_protocol"]=fixture_owner["execution_protocol"]
+    if args.execution_protocol=="connected-fsverity-v1":
+        request["hia_worker_verity_protocol"]=fixture_owner["verity_protocol"]
     initialized=lease.helper(selected,config)
     bound=lease.helper(selected,config,bindings)
     require(initialized["status"]=="INITIALIZED" and bound["status"]=="BOUND","original native ledger binding failed")
@@ -632,6 +786,12 @@ def run_case(case,args,sources,launcher,closure):
                     "released":p.decode(p.capture(directory/"worker-connected-exec-release.json",65536))}
                 assess_connected_capture(report,request["hia_worker_exec_protocol"])
                 report["actual_connected_worker_exec"]=True
+            elif args.execution_protocol=="connected-fsverity-v1":
+                report["connected_verity_custody"]={
+                    "prepared":p.decode(p.capture(directory/"worker-connected-verity.json",65536)),
+                    "released":p.decode(p.capture(directory/"worker-connected-verity-release.json",65536))}
+                assess_verity_capture(report,request["hia_worker_verity_protocol"])
+                report["actual_connected_verity_worker_exec"]=True
             else:report["actual_sealed_worker_exec"]=True
         if case=="lost_keeper":
             signal.pidfd_send_signal(keeper_fd,signal.SIGKILL)
@@ -755,12 +915,16 @@ def main():
     for name in ("runtime","hepta","terminal-candidate","ledger-image","output"):
         parser.add_argument("--"+name,type=Path,required=True)
     parser.add_argument("--case",action="append")
-    parser.add_argument("--execution-protocol",choices=("sealed-v1","connected-exec-v2"),default="sealed-v1")
+    parser.add_argument("--execution-protocol",choices=("sealed-v1","connected-exec-v2","connected-fsverity-v1"),default="sealed-v1")
     parser.add_argument("--source-profile",choices=tuple(source_profiles.SOURCE_PROFILES),
         default=source_profiles.CURRENT)
     parser.add_argument("--manager-installation",type=Path)
     parser.add_argument("--manager-installation-sha256")
+    parser.add_argument("--verity-installation",type=Path)
+    parser.add_argument("--verity-installation-sha256")
     args=parser.parse_args()
+    verity_installation=explicit_verity_installation(args.source_profile,args.execution_protocol,
+        args.verity_installation,args.verity_installation_sha256)
     installed=args.source_profile==source_profiles.SYSTEM_MANAGER_INSTALLED
     require(installed==(args.manager_installation is not None and args.manager_installation_sha256 is not None)
         and (installed or args.manager_installation is None and args.manager_installation_sha256 is None),
@@ -783,7 +947,9 @@ def main():
         "connected execution only selects the original default manager profile")
     require(args.execution_protocol=="sealed-v1" or not args.case or "exec_refused" not in args.case,
         "old sealed EACCES is not connected execution qualification")
-    sources,launcher=source_closure(args.runtime,args.source_profile,args.execution_protocol)
+    verity=verity_execution(args.runtime,verity_installation) if verity_installation is not None else None
+    args.verity_selection=verity["selection"] if verity is not None else None
+    sources,launcher=source_closure(args.runtime,args.source_profile,args.execution_protocol,verity)
     closure=json.loads((args.hepta/"docs/HIA_INSTALLED_RELEASE_SOURCE_RESTORATION_A205.json").read_text())
     report={"schema":"hepta.runtime.worker-terminal-formal-development.v1","status":"RUNNING",
         "kernel":os.uname().release,"cases":[],"source_sha256":{k:sha(v.encode()) for k,v in sources.items()},
@@ -801,6 +967,9 @@ def main():
     if args.execution_protocol=="connected-exec-v2":
         report["execution_protocol"]=args.execution_protocol
         report["execution_selection"]=connected_execution(args.runtime)["selection"]
+    if verity is not None:
+        report["execution_protocol"]=args.execution_protocol
+        report["execution_selection"]=verity["selection"]
     if installed:
         report["manager_installation"]={"path":str(args.manager_installation),"sha256":args.manager_installation_sha256}
     try:

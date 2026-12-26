@@ -203,7 +203,9 @@ def render_profile(manifest, manifest_sha256):
         "abi <abi/4.0>,",
         "profile " + loc["profile_name"] + " flags=(attach_disconnected.path="
         + loc["disconnected"] + "/) {",
-        "  audit deny capability,",
+        # systemd writes setgroups in its owned user namespace before the ID maps.
+        # This LSM permission does not grant capabilities in the initial namespace.
+        "  audit capability sys_admin,",
         "  audit deny change_profile,",
         "  allow network,",
         "  allow signal,",

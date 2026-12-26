@@ -137,6 +137,13 @@ pub struct RuntimeConfig {
 	/// Optional original-custody development profile for newly selected Workers.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub hia_worker_terminal: Option<super::hia_release_terminal_profile::OperatorProfile>,
+	/// Explicit administrator-installed immutable image; absent keeps the original route.
+	#[serde(
+		default,
+		skip_serializing_if = "Option::is_none",
+		deserialize_with = "super::hia_release_selection::verity::optional_operator_non_null"
+	)]
+	pub hia_worker_connected_verity: Option<super::hia_release_selection::verity::OperatorImage>,
 	/// Explicit finite Android device adapter, owned by this resident controller.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub android_scalar: Option<super::android_scalar_runtime::AndroidScalarProfile>,
@@ -317,6 +324,9 @@ impl RuntimeConfig {
 		super::hia_native_read_release::validate_config(self)?;
 		crate::mcp::hia_provider::validate_legacy_observation(self)?;
 		if let Some(profile) = &self.hia_worker_terminal {
+			profile.validate(self)?;
+		}
+		if let Some(profile) = &self.hia_worker_connected_verity {
 			profile.validate(self)?;
 		}
 		if let Some(profile) = &self.android_scalar {

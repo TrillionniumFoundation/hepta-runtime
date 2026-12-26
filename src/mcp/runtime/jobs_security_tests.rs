@@ -68,6 +68,7 @@ fn record(id: &str) -> JobRecord {
 		launch_state: "pending".into(),
 		launch_error: None,
 		hia_worker_execution_protocol: None,
+		hia_worker_verity_execution_protocol: None,
 		hia_native_read_execution_protocol: None,
 	}
 }

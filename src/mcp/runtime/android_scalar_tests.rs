@@ -8,6 +8,72 @@ use std::os::unix::fs::{symlink, PermissionsExt};
 use std::time::Duration;
 use tempfile::TempDir;
 
+// Only these deadline controls select a clock. It stays fixed through the real
+// journal I/O, then advances at the transport boundary being exercised.
+thread_local! {
+	static OBSERVATION_NOW: std::cell::Cell<Option<Instant>> = const { std::cell::Cell::new(None) };
+}
+pub(super) fn observation_now(real_now: Instant) -> Instant {
+	OBSERVATION_NOW.with(|clock| clock.get().unwrap_or(real_now))
+}
+struct ObservationClock {
+	previous: Option<Instant>,
+	// A guard must restore the same thread whose clock it selected.
+	_thread: std::marker::PhantomData<std::rc::Rc<()>>,
+}
+impl ObservationClock {
+	fn at(now: Instant) -> Self {
+		Self {
+			previous: OBSERVATION_NOW.with(|clock| clock.replace(Some(now))),
+			_thread: std::marker::PhantomData,
+		}
+	}
+	fn advance_to(now: Instant) {
+		OBSERVATION_NOW.with(|clock| {
+			let previous = clock.get().expect("a scoped observation clock");
+			assert!(now >= previous);
+			clock.set(Some(now));
+		});
+	}
+}
+impl Drop for ObservationClock {
+	fn drop(&mut self) {
+		OBSERVATION_NOW.with(|clock| clock.set(self.previous));
+	}
+}
+
+#[test]
+fn deadline_test_clock_is_thread_local_and_restored_after_scope_or_panic() {
+	let real_now = Instant::now();
+	assert_eq!(observation_now(real_now), real_now);
+	{
+		let selected = real_now + Duration::from_secs(1);
+		let _clock = ObservationClock::at(selected);
+		assert_eq!(observation_now(real_now), selected);
+		std::thread::spawn(move || {
+			assert_eq!(observation_now(real_now), real_now);
+			let result = std::panic::catch_unwind(|| {
+				let other = real_now + Duration::from_secs(2);
+				let _clock = ObservationClock::at(other);
+				assert_eq!(observation_now(real_now), other);
+				panic!("exercise scoped test-clock restoration");
+			});
+			assert!(result.is_err());
+			assert_eq!(observation_now(real_now), real_now);
+		})
+		.join()
+		.unwrap();
+		assert_eq!(observation_now(real_now), selected);
+		{
+			let nested = selected + Duration::from_millis(100);
+			let _clock = ObservationClock::at(nested);
+			assert_eq!(observation_now(real_now), nested);
+		}
+		assert_eq!(observation_now(real_now), selected);
+	}
+	assert_eq!(observation_now(real_now), real_now);
+}
+
 fn device() -> DeviceIdentity {
 	DeviceIdentity {
 		binding_sha256: "a".repeat(64),
@@ -487,14 +553,21 @@ fn a_late_synchronous_read_cannot_publish_a_terminal() {
 	let mut f = Fake::default();
 	let mut j = Journal::open(r.path()).unwrap();
 	let original = started(&mut j, &mut f, &c);
-	f.on_read = Some(Box::new(|| std::thread::sleep(Duration::from_millis(100))));
+	let now = Instant::now();
+	let _clock = ObservationClock::at(now);
+	f.on_read = Some(Box::new(move || {
+		ObservationClock::advance_to(now + Duration::from_millis(100));
+	}));
 	let l = Limits {
-		deadline: Instant::now() + Duration::from_millis(50),
+		deadline: now + Duration::from_millis(50),
 		cancelled: &c,
 	};
-	assert!(j
-		.observe_original(&original, &device(), &mut f, &l)
-		.is_err());
+	assert_eq!(
+		j.observe_original(&original, &device(), &mut f, &l)
+			.unwrap_err()
+			.to_string(),
+		"original observation deadline exhausted"
+	);
 	assert_eq!(f.reads, 1);
 	assert_eq!(f.starts, 1);
 	assert!(!r.path().join("original_key.terminal").exists());
@@ -505,14 +578,19 @@ fn a_late_start_is_unknown_and_never_replayed() {
 	let c = AtomicBool::new(false);
 	let mut f = Fake::default();
 	let mut j = Journal::open(r.path()).unwrap();
-	f.on_start = Some(Box::new(|| std::thread::sleep(Duration::from_millis(100))));
+	let now = Instant::now();
+	let _clock = ObservationClock::at(now);
+	f.on_start = Some(Box::new(move || {
+		ObservationClock::advance_to(now + Duration::from_millis(100));
+	}));
 	let l = Limits {
-		deadline: Instant::now() + Duration::from_millis(50),
+		deadline: now + Duration::from_millis(50),
 		cancelled: &c,
 	};
 	assert!(matches!(
 		j.call_once(prepared(), &mut f, &l).unwrap(),
-		Outcome::Unknown { .. }
+		Outcome::Unknown { ref reason, .. }
+			if reason == "original observation deadline exhausted"
 	));
 	assert!(matches!(
 		j.call_once(prepared(), &mut f, &limits(&c)).unwrap(),

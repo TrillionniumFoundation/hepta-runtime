@@ -8,6 +8,7 @@ must reproduce the same pinned terminal and ledger policy bytes.
 from __future__ import annotations
 
 CURRENT = "current"
+CONNECTED_VERITY = "current-connected-fsverity-user-manager"
 SEALED_APPARMOR = "current-sealed-apparmor-user-manager"
 HISTORICAL = "historical-e813"
 SYSTEM_MANAGER = "current-system-manager-owned-parent"
@@ -31,6 +32,7 @@ SOURCE_PROFILES = {
         "compiler_image_sha256": "b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96",
     },
 }
+SOURCE_PROFILES[CONNECTED_VERITY] = dict(SOURCE_PROFILES[CURRENT])
 SOURCE_PROFILES[SEALED_APPARMOR] = dict(SOURCE_PROFILES[CURRENT])
 SOURCE_PROFILES[SYSTEM_MANAGER] = {
     **SOURCE_PROFILES[CURRENT],

@@ -1,0 +1,295 @@
+#!/usr/bin/env python3
+# Copyright 2026 Muvon Un Limited
+# SPDX-License-Identifier: Apache-2.0
+"""Source/contract controls. Kernel execution is a separate privileged VM gate."""
+import copy
+import importlib.util
+import json
+import os
+import stat
+import sys
+import tempfile
+import time
+import types
+import unittest
+from pathlib import Path
+from unittest import mock
+
+HERE = Path(__file__).resolve(strict=True).parent
+ROOT = HERE.parents[1]
+sys.path.insert(0, str(HERE))
+import policy
+
+def load_module(name, filename):
+    module = types.ModuleType(name)
+    module.__file__ = str(filename)
+    exec(compile(filename.read_bytes(), str(filename), "exec", dont_inherit=True, optimize=0),
+         module.__dict__)
+    return module
+
+IMAGE_PATH = ROOT / "src/mcp/runtime/hia_worker_verity_image_v1.py"
+image = load_module("_verity_contract_controls", IMAGE_PATH)
+
+def fixture():
+    deployment = "contract-control"
+    root = "/opt/hepta-worker-connected-verity/" + deployment + "/images"
+    pins = {name: {"bytes": len((ROOT/name).read_bytes()), "sha256": policy.sha((ROOT/name).read_bytes())}
+            for name in policy.SOURCE_PATHS}
+    def pin(path, raw=b"test source\n"):
+        return {"path": path, "bytes": len(raw), "sha256": policy.sha(raw)}
+    tools = {role: pin("/usr/bin/verity-test-" + role) for role in policy.ROLES}
+    for role, path in (("systemd", "/usr/lib/systemd/systemd"),
+                       ("executor", "/usr/lib/systemd/systemd-executor"),
+                       ("apparmor_parser", "/usr/sbin/apparmor_parser")):
+        tools[role]["path"] = path
+    digest = "a" * 64
+    info = {"st_dev": 1, "st_ino": 21, "st_uid": 0, "st_gid": 0, "st_mode": 0o100555,
+            "st_nlink": 1, "st_size": 976, "st_mtime_ns": 100000000000000001,
+            "st_ctime_ns": 100000000000000002}
+    config = "/etc/hepta-worker-connected-verity/" + deployment
+    contract_pin = pins["src/mcp/runtime/hia_worker_verity_image_v1.py"]
+    return {
+        "schema": image.MANIFEST_SCHEMA, "mode": image.MODE, "deployment": deployment,
+        "uid": 1000, "gid": 1000, "boot_id": "12345678-1234-1234-1234-123456789abc",
+        "initial_user_namespace": "user:[4026531837]",
+        "profile": "hepta-connected-verity-" + deployment, "image_root": root,
+        "images": [{"path": root + "/" + digest + ".elf", "bytes": 976, "sha256": digest,
+                    "physical": info, "verity": {"algorithm": 1, "digest": "b" * 64, "block_size": 4096}}],
+        "runtime_sources": pins, "tools": tools,
+        "distribution": {"id": "ubuntu", "version_id": "24.04", "kernel": "6.8.0-test",
+                         "systemd": "255.4-test", "apparmor": "4.0.1-test"},
+        "original_policy": pin("/etc/apparmor.d/unprivileged_userns"),
+        "manager_template": pin("/usr/lib/systemd/system/user@.service"),
+        "policy": pin("/etc/apparmor.d/hepta-connected-verity-" + deployment),
+        "dropin": pin("/etc/systemd/system/user@1000.service.d/70-hepta-connected-verity-" + deployment + ".conf"),
+        "installed_support": {
+            "image_contract": {"path": config + "/image_contract.py", **contract_pin},
+            "preflight": pin(config + "/preflight.py", (HERE/"preflight.py").read_bytes())}
+    }
+
+def capture(value=None):
+    value = fixture() if value is None else value
+    raw = image.canonical(value)
+    info = {"st_dev": 1, "st_ino": 31, "st_uid": 0, "st_gid": 0, "st_mode": 0o100444,
+            "st_nlink": 1, "st_size": len(raw), "st_mtime_ns": 100000000000000003,
+            "st_ctime_ns": 100000000000000004}
+    return {"path": "/etc/hepta-worker-connected-verity/" + value["deployment"] + "/manifest.json",
+            "bytes": len(raw), "sha256": image.digest(raw), "physical": info,
+            "manifest_json": raw.decode()}
+
+class ImmutableContractControls(unittest.TestCase):
+    def test_canonical_capture_keeps_large_integer_identity(self):
+        original = fixture()
+        self.assertEqual(image.validate_capture(capture(original)), original)
+        self.assertEqual(image.parse(image.canonical(original)), original)
+
+    def test_duplicate_or_nonfinite_json_is_rejected(self):
+        for raw in ('{"x":1,"x":2}', '{"x":NaN}', '{"x":Infinity}'):
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                image.parse(raw)
+
+    def test_wrong_protocol_or_unknown_manifest_field_is_rejected(self):
+        for update in ({"mode":"sealed-v1"}, {"schema":"old"}, {"fallback":True}):
+            value = fixture()
+            value.update(update)
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                image.validate_capture(capture(value))
+
+    def test_mutable_linked_or_nonroot_image_is_rejected(self):
+        for update in ({"st_mode":0o100755}, {"st_nlink":2}, {"st_uid":1000},
+                       {"st_gid":1000}, {"st_ino":0}, {"st_size":977}):
+            value = fixture()
+            value["images"][0]["physical"].update(update)
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                image.validate_capture(capture(value))
+
+    def test_image_path_digest_and_extent_cannot_be_substituted(self):
+        for update in ({"path":"/tmp/image"}, {"sha256":"0"*64}, {"bytes":True},
+                       {"bytes":183}, {"bytes":(1<<20)+1}):
+            value = fixture()
+            value["images"][0].update(update)
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                image.validate_capture(capture(value))
+
+    def test_unknown_or_mutated_verity_descriptor_is_rejected(self):
+        for update in ({"algorithm":2}, {"algorithm":True}, {"digest":"0"*64},
+                       {"block_size":1024}, {"signature":"claimed"}):
+            value = fixture()
+            value["images"][0]["verity"].update(update)
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                image.validate_capture(capture(value))
+
+    def test_duplicate_and_unordered_images_are_rejected(self):
+        value = fixture()
+        value["images"].append(copy.deepcopy(value["images"][0]))
+        with self.assertRaises(ValueError):
+            image.validate_capture(capture(value))
+        second = copy.deepcopy(value["images"][0])
+        second["sha256"] = "9" * 64
+        second["path"] = value["image_root"] + "/" + second["sha256"] + ".elf"
+        value["images"][1] = second
+        with self.assertRaises(ValueError):
+            image.validate_capture(capture(value))
+
+    def test_manifest_bytes_and_physical_record_are_both_required(self):
+        for mutate in (
+            lambda x: x.update(sha256="c"*64),
+            lambda x: x.update(manifest_json=x["manifest_json"]+" "),
+            lambda x: x["physical"].update(st_nlink=2),
+            lambda x: x["physical"].update(st_mode=0o100644),
+            lambda x: x["physical"].update(st_uid=1000),
+            lambda x: x.update(path="/tmp/manifest.json"),
+        ):
+            value = capture()
+            mutate(value)
+            with self.assertRaises(ValueError):
+                image.validate_capture(value)
+
+    def test_preflight_contract_cannot_differ_from_compiled_image_source(self):
+        value = fixture()
+        value["installed_support"]["image_contract"]["sha256"] = "c"*64
+        with self.assertRaises(ValueError):
+            image.validate_capture(capture(value))
+
+    def test_policy_tool_alias_and_platform_substitution_are_rejected(self):
+        for mutate in (
+            lambda x: x["tools"]["executor"].update(path=x["tools"]["python"]["path"]),
+            lambda x: x["tools"].pop("dbus"),
+            lambda x: x["distribution"].update(version_id="22.04"),
+            lambda x: x.update(profile="unconfined"),
+            lambda x: x["dropin"].update(path="/etc/systemd/system/user@1001.service.d/other.conf"),
+        ):
+            value = fixture()
+            mutate(value)
+            with self.assertRaises(ValueError):
+                image.validate_capture(capture(value))
+
+    def test_initial_and_exact_private_mapping_have_distinct_root_views(self):
+        manifest = fixture()
+        initial = {"boot_id":manifest["boot_id"], "user_namespace":manifest["initial_user_namespace"],
+                   "uid_map":"0 0 4294967295\n", "gid_map":"0 0 4294967295\n"}
+        self.assertEqual(image._view_ids(manifest, initial, time.monotonic()+2, True), (0,0))
+        private = {**initial, "user_namespace":"user:[42]", "uid_map":"1000 1000 1\n", "gid_map":"1000 1000 1\n"}
+        with mock.patch.object(image, "_text", return_value="65534\n"):
+            self.assertEqual(image._view_ids(manifest, private, time.monotonic()+2), (65534,65534))
+
+    def test_wrong_boot_owner_extent_and_capture_namespace_are_rejected(self):
+        value = fixture()
+        context = {"boot_id":value["boot_id"], "user_namespace":"user:[42]",
+                   "uid_map":"1000 1000 1\n", "gid_map":"1000 1000 1\n"}
+        for update, initial in (({"boot_id":"another"},False),
+                                ({"uid_map":"0 1000 1\n"},False),
+                                ({"gid_map":"1000 1000 2\n"},False), ({},True)):
+            with self.subTest(update=update), self.assertRaises(ValueError):
+                image._view_ids(value, {**context, **update}, time.monotonic()+2, initial)
+
+class InputPhysicalControls(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="hepta-verity-contract-")
+        self.root = Path(self.temp.name)
+        self.path = self.root/"input"
+        self.raw = b"complete bytes\n"
+        self.path.write_bytes(self.raw)
+        self.path.chmod(0o600)
+        self.pin = {"path":str(self.path), "bytes":len(self.raw), "sha256":policy.sha(self.raw)}
+
+    def tearDown(self):
+        self.temp.cleanup()
+
+    def capture(self, filename=None):
+        return policy.capture(str(filename or self.path), self.pin, os.getuid(), time.monotonic()+2)
+
+    def test_complete_regular_input_is_captured_with_exact_nine_fields(self):
+        result = self.capture()
+        self.assertEqual(result["physical"], policy.physical(self.path.stat()))
+        self.assertEqual(result["sha256"], self.pin["sha256"])
+        self.assertEqual(set(result["physical"]), set(policy.FIELDS))
+
+    def test_final_symlink_and_ancestor_symlink_are_refused(self):
+        alias = self.root/"alias"
+        alias.symlink_to(self.path)
+        with self.assertRaises(OSError):
+            self.capture(alias)
+        directory = self.root/"directory"
+        directory.symlink_to(self.root, target_is_directory=True)
+        with self.assertRaises(OSError):
+            self.capture(directory/"input")
+
+    def test_hardlinked_input_is_refused(self):
+        os.link(self.path, self.root/"other")
+        with self.assertRaises(ValueError):
+            self.capture()
+
+    def test_same_bytes_name_replacement_is_refused_and_closes_descriptors(self):
+        replacement = self.root/"replacement"
+        replacement.write_bytes(self.raw)
+        replacement.chmod(0o600)
+        read = os.read
+        changed = False
+        def replace_after_read(descriptor, count):
+            nonlocal changed
+            raw = read(descriptor,count)
+            if raw and not changed:
+                changed = True
+                os.replace(replacement,self.path)
+            return raw
+        before = len(os.listdir("/proc/self/fd"))
+        with mock.patch.object(policy.os,"read",side_effect=replace_after_read):
+            with self.assertRaisesRegex(ValueError,"changed while held|name changed"):
+                self.capture()
+        self.assertEqual(len(os.listdir("/proc/self/fd")),before)
+
+    def test_wrong_complete_digest_and_deadline_are_refused(self):
+        self.pin["sha256"] = "c"*64
+        with self.assertRaisesRegex(ValueError,"bytes differ"):
+            self.capture()
+        with self.assertRaises(TimeoutError):
+            policy.capture(str(self.path),self.pin,os.getuid(),time.monotonic()-1)
+
+class ExplicitPolicyControls(unittest.TestCase):
+    def provision(self):
+        observed = fixture()
+        return {"schema":policy.SCHEMA,"mode":policy.MODE,"deployment":observed["deployment"],
+            "account":{"uid":1000,"gid":1000,"name":"hepta"},
+            "runtime":{"root":str(ROOT),"commit":"a"*40,"tree":"b"*40},
+            "runtime_sources":{name:{"path":str(ROOT/name),**pin}
+                               for name,pin in observed["runtime_sources"].items()},
+            "images":[{"path":"/tmp/selected-entry","bytes":976,"sha256":"a"*64}],
+            "tools":observed["tools"],"distribution":observed["distribution"],
+            "original_policy":observed["original_policy"],"manager_template":observed["manager_template"]}
+
+    def test_profile_grants_only_the_fixed_tools_and_exact_image_paths(self):
+        value = self.provision()
+        policy.validate(value)
+        text = policy.render_profile(value).decode()
+        execute = [line.strip() for line in text.splitlines() if line.endswith('" ix,')]
+        expected = {value["tools"][role]["path"] for role in policy.EXEC_ROLES}
+        expected.add(policy.locations(value)["images"]+"/"+"a"*64+".elf")
+        self.assertEqual(set(execute), {'"'+path+'" ix,' for path in expected})
+        self.assertEqual(len(execute),len(expected))
+        self.assertFalse(any("*" in line or "memfd:" in line for line in execute))
+        self.assertEqual([line.strip() for line in text.splitlines() if "capability" in line],
+                         ["capability sys_admin,"])
+        self.assertEqual(text.count('  "/" r,'),1)
+        self.assertIn("audit deny change_profile,",text)
+
+    def test_only_named_instance_dropin_selects_mode_without_start_or_stop(self):
+        value = self.provision()
+        text = policy.render_dropin(value).decode()
+        self.assertIn("AppArmorProfile=hepta-connected-verity-contract-control",text)
+        self.assertIn(" -I -B ",text)
+        self.assertIn(" --before-manager\n",text)
+        self.assertNotIn("ProtectControlGroups=",text)
+        self.assertNotIn("ExecStart=",text)
+        self.assertNotIn("systemctl",text)
+
+    def test_policy_syntax_and_alternate_mode_cannot_enter_manifest_paths(self):
+        for update in ({"deployment":"escape\nprofile other"},
+                       {"mode":"sealed-v1"}, {"mode":"connected-exec-v2"}):
+            value = self.provision()
+            value.update(update)
+            with self.assertRaises(ValueError):
+                policy.render_profile(value)
+
+if __name__ == "__main__":
+    unittest.main()

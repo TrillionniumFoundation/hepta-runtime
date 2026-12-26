@@ -47,6 +47,12 @@ pub(crate) trait OriginalReleaseOwner:
 		None
 	}
 
+	fn legacy_verity_execution_protocol(
+		&self,
+	) -> Option<&super::hia_release_selection::verity::Selection> {
+		None
+	}
+
 	fn native_read_execution_protocol(
 		&self,
 	) -> Option<&super::hia_native_read_sources::connected::Selection> {
@@ -97,9 +103,20 @@ pub(crate) fn validate_observed_execution_protocols<O: OriginalReleaseOwner>(
 		.native_read_execution_protocol()
 		.map(serde_json::to_value)
 		.transpose()?;
-	if (legacy.is_some() && native.is_some())
+	let verity = owner
+		.legacy_verity_execution_protocol()
+		.map(serde_json::to_value)
+		.transpose()?;
+	if [legacy.is_some(), native.is_some(), verity.is_some()]
+		.into_iter()
+		.filter(|value| *value)
+		.count()
+		> 1 || (owner.version() == ReleaseVersion::NativeReadV2
+		&& (legacy.is_some() || verity.is_some()))
+		|| (owner.version() == ReleaseVersion::LegacyV1 && native.is_some())
 		|| job.get("hia_worker_execution_protocol") != legacy.as_ref()
 		|| job.get("hia_native_read_execution_protocol") != native.as_ref()
+		|| job.get("hia_worker_verity_execution_protocol") != verity.as_ref()
 	{
 		bail!("observed execution protocol differs from the complete original owner");
 	}
@@ -114,6 +131,11 @@ impl OriginalReleaseOwner for FrozenOwner {
 		&self,
 	) -> Option<&super::hia_release_selection::connected::Selection> {
 		self.execution_protocol.as_ref()
+	}
+	fn legacy_verity_execution_protocol(
+		&self,
+	) -> Option<&super::hia_release_selection::verity::Selection> {
+		self.verity_protocol.as_ref()
 	}
 	fn validate_current(&self) -> Result<()> {
 		self.validate()

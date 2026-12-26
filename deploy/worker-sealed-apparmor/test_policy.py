@@ -90,7 +90,7 @@ class PolicyInputs(unittest.TestCase):
         obj = sample_manifest()
         text = policy.render_profile(obj, "a"*64).decode()
         loc = policy.locations(obj)
-        self.assertIn("audit deny capability,", text)
+        self.assertIn("audit capability sys_admin,", text)
         self.assertIn("audit deny change_profile,", text)
         self.assertIn("allow userns,", text)
         self.assertIn("attach_disconnected.path="+loc["disconnected"]+"/", text)
@@ -122,8 +122,26 @@ class PolicyInputs(unittest.TestCase):
         root_read = '  "/" r,\n'
         previous_without_root_read = "# Explicit sealed Worker installation; original policy is unchanged.\n# Administrator manifest SHA256: aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\nabi <abi/4.0>,\nprofile hepta-sealed-test-sealed-001 flags=(attach_disconnected.path=/run/hepta-worker-sealed/test-sealed-001/disconnected/) {\n  audit deny capability,\n  audit deny change_profile,\n  allow network,\n  allow signal,\n  allow dbus,\n  allow file rwlkm /**,\n  allow unix,\n  allow mqueue,\n  allow ptrace,\n  allow userns,\n  \"/usr/bin/dbus-daemon\" ix,\n  \"/usr/bin/dpkg-query\" ix,\n  \"/usr/bin/python3.12\" ix,\n  \"/usr/bin/systemctl\" ix,\n  \"/usr/bin/systemd-run\" ix,\n  \"/usr/lib/systemd/systemd\" ix,\n  \"/usr/lib/systemd/systemd-executor\" ix,\n  \"/run/hepta-worker-sealed/test-sealed-001/disconnected/memfd:hepta-selected-worker-entry\" ix,\n}\n"
         self.assertEqual(text.count(root_read), 1)
-        self.assertEqual(text.replace(root_read, "", 1), previous_without_root_read)
+        prior_capability = "  audit capability sys_admin,\n"
+        self.assertEqual(text.count(prior_capability), 1)
+        previous = text.replace(prior_capability, "  audit deny capability,\n", 1)
+        self.assertEqual(previous.replace(root_read, "", 1), previous_without_root_read)
         self.assertNotIn('  "/" ix,', text)
+
+
+    def test_user_namespace_mapping_capability_is_closed(self):
+        obj = sample_manifest()
+        rendered = policy.render_profile(obj, "a"*64).decode()
+        capabilities = [line.strip() for line in rendered.splitlines()
+                        if "capability" in line and not line.lstrip().startswith("#")]
+        self.assertEqual(capabilities, ["audit capability sys_admin,"])
+        self.assertIn("audit deny change_profile,", rendered)
+        self.assertNotIn("capability setuid", rendered)
+        self.assertNotIn("capability setgid", rendered)
+        self.assertNotIn("capability,", rendered)
+        for field in ("capability", "capabilities", "ambient_capabilities"):
+            with self.subTest(field=field):
+                self.rejects(lambda manifest: manifest.update({field: ["all"]}))
 
 if __name__ == "__main__":
     unittest.main()

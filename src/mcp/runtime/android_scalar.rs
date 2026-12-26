@@ -366,8 +366,11 @@ impl Limits<'_> {
 			!self.cancelled.load(Ordering::Acquire),
 			"observation cancelled"
 		);
+		let now = Instant::now();
+		#[cfg(test)]
+		let now = android_scalar_tests::observation_now(now);
 		ensure!(
-			Instant::now() < self.deadline,
+			now < self.deadline,
 			"original observation deadline exhausted"
 		);
 		Ok(())

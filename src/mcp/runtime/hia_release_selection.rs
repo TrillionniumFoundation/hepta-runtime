@@ -15,6 +15,8 @@ use std::sync::Arc;
 
 #[path = "hia_worker_connected_sources.rs"]
 pub(crate) mod connected;
+#[path = "hia_worker_verity_sources.rs"]
+pub(crate) mod verity;
 
 #[derive(Debug)]
 pub(crate) enum SelectedAdmission {
@@ -67,6 +69,13 @@ fn launch_source_transport(
 }
 
 impl SelectedAdmission {
+	pub(crate) fn verity_execution_protocol(&self) -> Option<&verity::Selection> {
+		match self {
+			Self::Legacy(owner) => owner.verity_protocol.as_ref(),
+			Self::NativeRead(_) => None,
+		}
+	}
+
 	pub(crate) fn execution_protocol(&self) -> Option<&connected::Selection> {
 		match self {
 			Self::Legacy(owner) => owner.execution_protocol.as_ref(),
@@ -157,6 +166,10 @@ impl SelectedAdmission {
 					protocol.validate()?;
 					request["hia_worker_exec_protocol"] = serde_json::to_value(protocol)?;
 				}
+				if let Some(protocol) = &owner.verity_protocol {
+					protocol.validate_terminal(owner.terminal.as_ref())?;
+					request["hia_worker_verity_protocol"] = serde_json::to_value(protocol)?;
+				}
 				add_terminal(&owner, &admission.lock, request, job_dir, unit)
 			}
 			Self::NativeRead(admission) => {
@@ -178,6 +191,13 @@ impl SelectedAdmission {
 		if let Some(protocol) = connected_selection {
 			protocol.validate()?;
 		}
+		let verity_selection = self.verity_execution_protocol();
+		if let Some(protocol) = verity_selection {
+			protocol.validate_terminal(self.terminal())?;
+			if connected_selection.is_some() || self.manager_scope().is_some() {
+				bail!("immutable-image execution conflicts with the original route");
+			}
+		}
 		let native_selection = self.native_execution_protocol();
 		if let Some(protocol) = native_selection {
 			protocol.validate()?;
@@ -186,6 +206,9 @@ impl SelectedAdmission {
 			}
 		}
 		let (entry, start) = match self.version() {
+			ReleaseVersion::LegacyV1 if verity_selection.is_some() => {
+				verity::launch_sources(original_start)?
+			}
 			ReleaseVersion::LegacyV1 if connected_selection.is_some() => {
 				connected::launch_sources(original_start)?
 			}
@@ -212,6 +235,10 @@ impl SelectedAdmission {
 			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
 			start
 		);
-		launch_source_transport(self.version(), connected_selection.is_some(), complete)
+		launch_source_transport(
+			self.version(),
+			connected_selection.is_some() || verity_selection.is_some(),
+			complete,
+		)
 	}
 }

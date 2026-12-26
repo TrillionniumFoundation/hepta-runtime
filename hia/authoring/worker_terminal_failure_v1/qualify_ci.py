@@ -631,6 +631,139 @@ def execute_stage(output, report, name, command, *, timeout=600):
     require(done.returncode == 0, "actual qualification step failed: " + name)
 
 
+def assess_verity_formal(report, expected_selection):
+    import qualify_worker as worker
+    require(report.get("execution_protocol")=="connected-fsverity-v1"
+        and report.get("execution_selection")==expected_selection,
+        "explicit compiled connected execution selection differs")
+    require(type(report) is dict and report.get("status") == "PASS",
+            "formal Worker controls did not pass")
+    rows = report.get("cases")
+    require(type(rows) is list and len(rows) == len(CASES)
+            and all(type(row) is dict for row in rows)
+            and [row.get("case") for row in rows] == list(CASES),
+            "complete original ordered controls are required")
+    require(report.get("expected_exec_refusal_cases") == [],
+            "exec refusal controls cannot substitute for actual Worker execution")
+    for row in rows:
+        require(row.get("status") == "PASS"
+                and row.get("actual_production_start_source") is True
+                and row.get("actual_sealed_entry_capture") is True
+                and row.get("actual_connected_verity_worker_exec") is True
+                and worker.assess_verity_capture(row,expected_selection) is True
+                and row.get("fixture_worker_business_program") is True,
+                "original connected Worker exec is missing: " + row["case"])
+        entry = row["entry"]
+        require(type(entry["image_seals"]) is int and entry["image_seals"] == 15
+                and type(entry["stdin_seals"]) is int and entry["stdin_seals"] == 15,
+                "original complete image or stdin seals differ")
+        required_properties = (
+            ("NoNewPrivileges", "yes"), ("ProtectControlGroups", "yes"),
+            ("Delegate", "no"), ("KillMode", "control-group"),
+            ("Restart", "no"), ("RemainAfterExit", "yes"),
+        )
+        loaded = row["unit_loaded"]
+        origin = row["origin"]
+        require(loaded.get("schema") == "hepta.runtime.original-loaded-worker-unit.v1"
+                and loaded.get("original_binding_rechecked") is True
+                and loaded.get("lease_release_authorized") is False
+                and loaded.get("origin") == origin
+                and origin["unit"] == row["unit"]
+                and all(origin[field] == entry[field] for field in (
+                    "job_id", "request_digest", "subject_sha256")),
+                "original loaded unit source binding differs")
+        unit = loaded["properties"]
+        require(unit.get("LoadState") == "loaded"
+                and type(origin["invocation_id"]) is str
+                and re.fullmatch("[0-9a-f]{32}", origin["invocation_id"]) is not None
+                and unit.get("InvocationID") == origin["invocation_id"]
+                and unit.get("Description") == "Hepta Runtime job " + origin["job_id"]
+                    + " " + origin["launch_nonce"],
+                "original loaded unit invocation differs")
+        for key, value in required_properties:
+            require(unit.get(key) == value, "original loaded unit constraint differs: " + key)
+        after = row["unit_after"]
+        if after.get("LoadState") == "not-found":
+            terminal = row["terminal"]
+            require(row["case"] == "incomplete_cleanup"
+                    and after.get("MainPID") == "0" and after.get("InvocationID") == ""
+                    and after.get("ActiveState") == "inactive"
+                    and terminal.get("child_spawned") is True
+                    and terminal.get("output_complete") is False
+                    and terminal.get("status_authoritative") is False
+                    and row["cleanup"].get("unit_absent") is True
+                    and row["cleanup"].get("no_replacement_cleanup") is True,
+                    "missing unit is not the original incomplete-cleanup control")
+        else:
+            require(after.get("LoadState") == "loaded"
+                    and after.get("InvocationID") == origin["invocation_id"],
+                    "terminal observation lost the original loaded unit")
+            for key, value in required_properties:
+                require(after.get(key) == value, "original unit constraint differs: " + key)
+        if row["case"] in CASES[:3]:
+            released, repeated = row["release"], row["same_owner_readback"]
+            proof = released["proof_sha256"]
+            require(released["changed"] is True and repeated["changed"] is False
+                    and type(proof) is str and re.fullmatch("[0-9a-f]{64}", proof) is not None
+                    and proof == repeated["proof_sha256"]
+                    and type(released["retained_lease"]["state"]) is int
+                    and released["retained_lease"]["state"] == 3
+                    and type(row["recovery_transport"]["exit"]) is int
+                    and row["recovery_transport"]["exit"] == 0
+                    and row["recovery_transport"]["fresh_process"] is True,
+                    "same-original-keeper recovery or exact replay differs")
+            outcome = released["terminal_decision"]["outcome"]
+            require(type(outcome) is int and outcome == CASES.index(row["case"]) + 1,
+                    "original terminal policy outcome differs")
+        else:
+            require(row.get("original_bound_state_unchanged") is True
+                    and row["recovery_transport"]["fresh_process"] is True
+                    and type(row["recovery_transport"]["exit"]) is int
+                    and row["recovery_transport"]["exit"] != 0,
+                    "negative control did not retain its original bound lease")
+    require(report.get("full_hia_business_worker_qualified") is False
+            and report.get("cold_qualified") is False
+            and report.get("default_route_enabled") is False,
+            "development qualification scope was broadened")
+    return {"actual_connected_verity_fixture_worker_exec_cases": len(rows),
+            "same_original_keeper_terminal_releases": 3, "retained_negative_leases": 5,
+            "full_hia_business_worker_qualified": False}
+
+
+def verity_preflight(runtime, installation, output, report, phase):
+    require(phase in ("before","after"),"immutable preflight phase differs")
+    name="connected-verity-preflight-"+phase
+    path=Path(installation["path"])
+    require(re.fullmatch(r"/etc/hepta-worker-connected-verity/[a-z][a-z0-9-]{0,63}/manifest.json",
+                        installation["path"]),"root installation path differs")
+    command=[sys.executable,"-I","-B",str(path.parent/"preflight.py"),
+             "--manifest",installation["path"],"--manifest-sha256",installation["sha256"],
+             "--require-active-manager"]
+    execute_stage(output,report,name,command,timeout=20)
+    raw=(output/(name+".log")).read_bytes()
+    value=json.loads(raw)
+    require(value.get("schema")=="hepta.hia.worker-connected-fsverity.preflight.v1"
+        and value.get("status")=="PASS_EXPLICIT_IMMUTABLE_IMAGE_PREFLIGHT"
+        and value.get("mode")=="connected-fsverity-v1"
+        and value.get("closure_errors")==[]
+        and value.get("preflight_seconds")==20
+        and value.get("elapsed_seconds",21)<=20
+        and value.get("policy_changes") is False
+        and value.get("native_execution") is False and value.get("worker_qualified") is False,
+        "complete immutable installation preflight failed")
+    capture=value["installation_before"]
+    require(capture["path"]==installation["path"] and capture["sha256"]==installation["sha256"],
+            "immutable preflight selected another installation")
+    manager=value["manager"]
+    suffix=manager["proc_stat"].rsplit(") ",1)[1].split()
+    stable={"installation":capture,"support":value["installed_support_before"],
+            "platform":value["original_os_before"],"packages":value["packages"],
+            "manager":{"pid":manager["pid"],"parent":suffix[1],"process_group":suffix[2],
+                       "start_ticks":suffix[19],"profile":manager["profile"],
+                       "query":manager["query"]}}
+    report[name]={"log_sha256":digest(raw),"observation":stable,"execution_qualified":False}
+    return stable
+
 
 def sealed_apparmor_selection(source_profile, protocol, manifest, manifest_sha256):
     selected = source_profile == source_profiles.SEALED_APPARMOR
@@ -713,15 +846,20 @@ def main():
     parser.add_argument("--expected-runtime", required=True)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--probe-only", action="store_true")
-    parser.add_argument("--worker-execution-protocol", choices=("sealed-v1", "connected-exec-v2"),
+    parser.add_argument("--worker-execution-protocol", choices=("sealed-v1", "connected-exec-v2", "connected-fsverity-v1"),
                         default="sealed-v1")
     parser.add_argument("--source-profile", choices=tuple(source_profiles.SOURCE_PROFILES),
                         default=source_profiles.CURRENT)
     parser.add_argument("--manager-installation", type=Path)
     parser.add_argument("--manager-installation-sha256")
+    parser.add_argument("--verity-installation", type=Path)
+    parser.add_argument("--verity-installation-sha256")
     parser.add_argument("--sealed-apparmor-installation", type=Path)
     parser.add_argument("--sealed-apparmor-installation-sha256")
     args = parser.parse_args()
+    import qualify_worker as worker
+    verity_installation=worker.explicit_verity_installation(args.source_profile,
+        args.worker_execution_protocol,args.verity_installation,args.verity_installation_sha256)
     selected = source_profiles.selected(args.source_profile)
     sealed_installation = sealed_apparmor_selection(args.source_profile,
         args.worker_execution_protocol, args.sealed_apparmor_installation,
@@ -748,11 +886,17 @@ def main():
         "installed_production_lease_consumed": False, "whole_stack_closure": False,
         "source_profile": args.source_profile,
     }
+    verity_before = None
     sealed_before = None
     def stage(name, command):
         execute_stage(output, report, name, command)
     try:
         report["runtime"] = checkout(runtime, args.expected_runtime)
+        if verity_installation is not None:
+            verity_before=verity_preflight(runtime,verity_installation,output,report,"before")
+            execution_selection=worker.verity_execution(runtime,verity_installation)["selection"]
+            report["worker_execution_protocol"]=args.worker_execution_protocol
+            report["execution_selection"]=execution_selection
         if sealed_installation is not None:
             sealed_before = sealed_apparmor_preflight(runtime, args.expected_runtime,
                 report["runtime"]["tree"], sealed_installation, output, report, "before")
@@ -812,6 +956,10 @@ def main():
               "--ledger-image", str(ledger_image), "--output", str(output / "formal")]
         if args.worker_execution_protocol=="connected-exec-v2":
             formal_command += ["--execution-protocol","connected-exec-v2"]
+        if args.worker_execution_protocol=="connected-fsverity-v1":
+            formal_command += ["--execution-protocol","connected-fsverity-v1",
+                "--source-profile",args.source_profile,"--verity-installation",verity_installation["path"],
+                "--verity-installation-sha256",verity_installation["sha256"]]
         if scope is not None:formal_command += ["--source-profile",args.source_profile]
         if installed:formal_command += ["--manager-installation",installation["path"],
             "--manager-installation-sha256",installation["sha256"]]
@@ -820,6 +968,8 @@ def main():
         report["formal_report_sha256"] = digest(formal_raw)
         if args.worker_execution_protocol=="connected-exec-v2":
             report["qualification"]=assess_connected_formal(json.loads(formal_raw),execution_selection)
+        elif args.worker_execution_protocol=="connected-fsverity-v1":
+            report["qualification"]=assess_verity_formal(json.loads(formal_raw),execution_selection)
         else:
             report["qualification"] = assess_formal(json.loads(formal_raw)) if scope is None else assess_manager_formal(json.loads(formal_raw),scope)
         if scope is not None:
@@ -847,6 +997,16 @@ def main():
     finally:
         original_error = sys.exc_info()[1]
         closure_error = None
+        if verity_before is not None:
+            try:
+                after=verity_preflight(runtime,verity_installation,output,report,"after")
+                require(after==verity_before,"immutable installation or manager incarnation changed")
+            except BaseException as error:
+                closure_error=error
+                report["status"]="FAILED"
+                report.setdefault("error",type(error).__name__+": "+str(error))
+                report.setdefault("closure_errors",[]).append(
+                    {"scope":"connected-verity-installation","error":repr(error)})
         if sealed_before is not None:
             try:
                 sealed_after = sealed_apparmor_preflight(runtime, args.expected_runtime,
@@ -854,7 +1014,8 @@ def main():
                 require(sealed_after == sealed_before,
                         "sealed AppArmor installation, inputs or manager birth changed")
             except BaseException as exc:
-                closure_error = exc
+                if closure_error is None:
+                    closure_error = exc
                 report["status"] = "FAILED"
                 report.setdefault("error", type(exc).__name__ + ": " + str(exc))
                 report.setdefault("closure_errors", []).append(

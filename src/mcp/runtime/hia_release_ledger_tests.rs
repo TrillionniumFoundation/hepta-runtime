@@ -81,6 +81,7 @@ pub(crate) fn owner() -> FrozenOwner {
 		terminal: None,
 		manager_scope: None,
 		execution_protocol: None,
+		verity_protocol: None,
 		schema: "hepta.hia.worker-release-request-owner.v1".into(),
 		owner_key: prepared.params.idempotency_key.clone().unwrap(),
 		job_id: "original-job".into(),
