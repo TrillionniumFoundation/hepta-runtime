@@ -4,7 +4,8 @@
 
 Source candidate. No production admission is generated here. A prepared bundle
 does not authorize an effect. Unknown original effects cannot be replayed.
-Legacy mac_hia_activation.py is neither imported nor changed.
+The configuration-transition helper is not imported; its mutex and owner fence
+are joined through fixed paths derived from the same live configuration.
 """
 import argparse
 import contextlib
@@ -182,6 +183,55 @@ class Lease:
         if self.fd is not None:
             os.close(self.fd)
             self.fd = None
+
+class DeploymentLease:
+    """Join both deployment mutexes and preserve the other protocol's owner."""
+
+    def __init__(self, plan):
+        config = P.absolute(plan["resources"]["config"]["path"])
+        self.paths = (str(config.with_name(".hepta-mac-hia-deployment.lock")),
+                      str(config) + ".runtime-upgrade.lock")
+        Q.same(plan["lease_path"], self.paths[1], "shared deployment lease")
+        Q.same(plan["owner_path"], str(config) + ".runtime-upgrade.active.json",
+               "runtime upgrade owner path")
+        self.other_owner = str(config.with_name(".hepta-mac-hia-active.json"))
+        self.stack, self.leases = None, []
+
+    def __enter__(self):
+        if self.stack is not None:
+            raise ValueError("deployment lease context is already entered")
+        self.stack = contextlib.ExitStack()
+        try:
+            # Both protocols use this order, including the retained legacy mutex.
+            for path in self.paths:
+                lease = Lease(path)
+                # Register cleanup even if a legacy pre-enter parent check fails.
+                self.stack.push(lease)
+                self.leases.append(lease.__enter__())
+            self.check()
+            return self
+        except BaseException:
+            self.__exit__(*sys.exc_info())
+            raise
+
+    def check(self):
+        if self.stack is None or len(self.leases) != 2:
+            raise ValueError("both deployment leases must be held")
+        for lease in self.leases:
+            lease.check()
+        with parent(self.other_owner) as (fd, name):
+            try:
+                os.stat(name, dir_fd=fd, follow_symlinks=False)
+            except FileNotFoundError:
+                return
+            raise ValueError("other deployment protocol has an unresolved active owner")
+
+    def __exit__(self, *exception):
+        stack, self.stack = self.stack, None
+        self.leases = []
+        if stack is not None:
+            return stack.__exit__(*exception)
+
 
 class Journal:
     def __init__(self, bundle):
@@ -584,7 +634,7 @@ def step(bundle, expected, admission_ref, direction, backend=None):
     plan = load(bundle, expected)
     require(direction in ("forward", "rollback"), "invalid operation direction")
     backend = backend or MacGUI(plan["label"], plan["resources"]["plist"]["path"])
-    with Lease(plan["lease_path"]) as lease:
+    with DeploymentLease(plan) as lease:
         journal = Journal(bundle)
         require(journal.get("release.intent") is None, "operation has entered final release")
         admitted, admitted_meta = Q.admit(admission_ref, plan, expected, int(time.time()), direction)
@@ -646,7 +696,7 @@ def step(bundle, expected, admission_ref, direction, backend=None):
 def observe(bundle, expected, backend=None):
     plan = load(bundle, expected)
     backend = backend or MacGUI(plan["label"], plan["resources"]["plist"]["path"])
-    with Lease(plan["lease_path"]) as lease:
+    with DeploymentLease(plan) as lease:
         journal = Journal(bundle)
         if journal.get("release.done") is not None:
             return {"status": "completed", "receipt": journal.get("release.done")}
@@ -666,7 +716,7 @@ def observe(bundle, expected, backend=None):
 def finish(bundle, expected, completion_ref, backend=None):
     plan = load(bundle, expected)
     backend = backend or MacGUI(plan["label"], plan["resources"]["plist"]["path"])
-    with Lease(plan["lease_path"]) as lease:
+    with DeploymentLease(plan) as lease:
         journal = Journal(bundle)
         require(pending(journal) is None and journal.get("release.intent") is None,
                 "uncertain effect/release requires observation")
