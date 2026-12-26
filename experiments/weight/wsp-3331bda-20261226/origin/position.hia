@@ -1,0 +1,104 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_origin
+exports(wsp_position,wsp_bf)
+fn wsp_bf(x:i64) -> (i64) effects(trap) entry(entry)
+block entry(x:i64)
+  low:i64 = const() {"value":-841}
+  high:i64 = const() {"value":841}
+  above:bool = compare.ge(x,low)
+  below:bool = compare.le(x,high)
+  valid:bool = bool.and(above,below)
+  branch valid absval(x) bad()
+block bad()
+  invalid:i64 = const() {"value":-1}
+  ret(invalid)
+block absval(v:i64)
+  z:i64 = const() {"value":0}
+  sign:i64 = const() {"value":32768}
+  bias:i64 = const() {"value":133}
+  minus:bool = compare.lt(v,z)
+  other:i64 = int.sub.wrap(z,v)
+  mag:i64 = select(minus,other,v)
+  sgn:i64 = select(minus,sign,z)
+  empty:bool = compare.eq(v,z)
+  branch empty done(z) normalize(mag,bias,sgn,z,z)
+block normalize(n:i64,e:i64,s:i64,guard:i64,sticky:i64)
+  one:i64 = const() {"value":1}
+  min:i64 = const() {"value":128}
+  max:i64 = const() {"value":256}
+  left:bool = compare.lt(n,min)
+  right:bool = compare.ge(n,max)
+  branch left grow(n,e,s,one) next(n,e,s,guard,sticky,one,right)
+block grow(m:i64,b:i64,flag:i64,dec:i64)
+  zero:i64 = const() {"value":0}
+  dbl:i64 = int.add.wrap(m,m)
+  down:i64 = int.sub.wrap(b,dec)
+  jump normalize(dbl,down,flag,zero,zero)
+block next(a:i64,p:i64,hi:i64,g:i64,r:i64,bit:i64,shrink:bool)
+  branch shrink halve(a,p,hi,g,r,bit) encode(a,p,hi,g,r,bit)
+block halve(t:i64,y:i64,sb:i64,b1:i64,b2:i64,step:i64)
+  two:i64 = const() {"value":2}
+  half:i64 = int.div.checked(t,two)
+  up:i64 = int.add.wrap(y,step)
+  suffix:i64 = bit.or(b1,b2)
+  rb:i64 = bit.and(t,step)
+  jump normalize(half,up,sb,rb,suffix)
+block encode(u:i64,q:i64,signbit:i64,carry:i64,tail:i64,inc:i64)
+  stride:i64 = const() {"value":128}
+  odd:i64 = bit.and(u,inc)
+  more:i64 = bit.or(odd,tail)
+  rise:i64 = bit.and(carry,more)
+  rounded:i64 = int.add.wrap(u,rise)
+  exponent:i64 = int.mul.wrap(q,stride)
+  positive:i64 = int.add.wrap(exponent,rounded)
+  answer:i64 = bit.or(signbit,positive)
+  ret(answer)
+block done(result:i64)
+  ret(result)
+end
+fn wsp_position(idx:i64,word:i64,side:i64) -> (i64) effects(trap) entry(entry)
+block entry(idx:i64,word:i64,side:i64)
+  zero:i64 = const() {"value":0}
+  endindex:i64 = const() {"value":8960}
+  size:i64 = const() {"value":30}
+  supported:bool = compare.eq(side,size)
+  lower:bool = compare.ge(idx,zero)
+  upper:bool = compare.lt(idx,endindex)
+  range:bool = bool.and(lower,upper)
+  ok:bool = bool.and(range,supported)
+  branch ok address(idx,word,size) reject()
+block address(k:i64,before:i64,cap:i64)
+  one:i64 = const() {"value":1}
+  three:i64 = const() {"value":3}
+  width:i64 = const() {"value":35}
+  bank:i64 = const() {"value":4480}
+  origin:i64 = const() {"value":14}
+  table:i64 = int.div.checked(k,bank)
+  skip:i64 = int.mul.wrap(table,bank)
+  pos:i64 = int.sub.wrap(k,skip)
+  row:i64 = int.div.checked(pos,width)
+  line:i64 = int.mul.wrap(row,width)
+  slot:i64 = int.sub.wrap(pos,line)
+  linear:i64 = int.add.wrap(table,one)
+  live:bool = compare.lt(row,cap)
+  coord:bool = compare.eq(slot,linear)
+  sq:bool = compare.eq(slot,three)
+  column:bool = bool.or(coord,sq)
+  active:bool = bool.and(column,live)
+  y:i64 = int.sub.wrap(row,origin)
+  x2:i64 = int.mul.wrap(row,row)
+  y2:i64 = int.mul.wrap(y,y)
+  oldval:i64 = select(sq,x2,row)
+  newval:i64 = select(sq,y2,y)
+  old:i64 = call(oldval) {"function":"wsp_bf"}
+  new:i64 = call(newval) {"function":"wsp_bf"}
+  bound:bool = compare.eq(before,old)
+  different:bool = compare.ne(old,new)
+  checked:bool = bool.and(bound,different)
+  final:bool = bool.and(checked,active)
+  branch final emit(new) reject()
+block emit(encoded:i64)
+  ret(encoded)
+block reject()
+  failure:i64 = const() {"value":-1}
+  ret(failure)
+end
