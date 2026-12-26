@@ -1,0 +1,58 @@
+--- ROG/native_environment.py
++++ local/native_environment.py
+@@ -5,7 +5,7 @@
+ 
+ def environment(p):
+     C.need(sys.flags.isolated and sys.flags.no_site and __debug__,'isolated nonoptimized interpreter')
+-    C.need(sys.version==p['python']['version'] and sys.executable==p['python']['executable'],'fixed original ROG interpreter')
++    C.need(sys.version==p['python']['version'] and sys.executable==p['python']['executable'],'fixed independent local interpreter')
+     C.need(not any(k.startswith('HEPTA_') for k in os.environ),'no ambient Hepta execution override')
+     bindings=json.loads(C.read(Path(p['root'])/'SOURCE_BINDINGS.json',p['sources']['SOURCE_BINDINGS.json']))
+     C.need(bindings['hepta_package_sha256']==p['hepta_package_sha256'],'original source binding')
+@@ -21,7 +21,7 @@
+         files[rel.as_posix()]=hashlib.sha256(data).hexdigest()
+     C.need(len(files)==310 and hashlib.sha256(C.canonical(files)).hexdigest()==p['hepta_package_sha256'],'all310 original package files')
+     for name,identity in p['abi_source_pins'].items():C.read(root/name,identity)
+-    C.need(len(bindings['support_files'])==203 and len(bindings['dependencies'])==121,'original203 support/121 dependency closure')
++    C.need(len(bindings['support_files'])==203 and len(bindings['dependencies'])==131,'original203 support/new131 local dependency closure')
+     for name,identity in bindings['support_files'].items():C.read(root/name,identity)
+     deps=Path(p['dependencies']);C.need(deps.resolve(strict=True)==deps and stat.S_IMODE(deps.stat().st_mode)==0o700,'private original dependency root')
+     actual=[];dirs=[]
+--- ROG/qualify_native.py
++++ local/qualify_native.py
+@@ -6,6 +6,7 @@
+ sys.path.insert(0,str(HERE))
+ import COMMON as C
+ from native_environment import environment
++import local_environment as L
+ 
+ def main():
+     parser=argparse.ArgumentParser();parser.add_argument('--protocol',type=Path,required=True);parser.add_argument('--protocol-sha256',required=True)
+@@ -17,11 +18,15 @@
+     C.need(not any(k=='hepta' or k.startswith('hepta.') for k in sys.modules),'source checks precede Hepta import')
+     for name,identity in p['sources'].items():
+         C.need(Path(name).name==name,'closed source filenames');C.read(HERE/name,identity)
+-    output=HERE/'run_q1';output.mkdir(mode=0o700,exist_ok=False)
+-    def save(name,value):return C.write(output/name,value)
++    L.configure(p)
++    output=HERE/'run_local';output.mkdir(mode=0o700,exist_ok=False)
++    def save(name,value):
++        identity=C.write(output/name,value)
++        L.mirror(p,name,C.read(output/name,identity))
++        return identity
+     save('NATIVE_PROTOCOL.json',raw)
+     wall,cpu=time.monotonic(),time.process_time()
+-    result={'schema':'hepta.finite-binary64-linear-native-result.v1','passed':False,'phase':'preflight','protocol':C.pin(raw),
++    result={'schema':'hepta.finite-binary64-linear-native-result.v1','execution_host':'isolated local cp312 host','passed':False,'phase':'preflight','protocol':C.pin(raw),
+             'Core_observed':0,'native_observed':0,'owned_calls':0,'Actor_calls':0,'fit_calls':0,'model_quality_calls':0,
+             'native_neural_forward':False,'production_slot_adopt':False,'evaluation_started':False,'failures':[]}
+     service=client=journal=None
+@@ -29,7 +34,7 @@
+     signal.signal(signal.SIGALRM,expired);signal.alarm(270)
+     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+     try:
+-        result['resources']=C.resource_readback(p['resources'],output)
++        result['resources']=L.readback(p,output)
+         result['source_closure_before']=save('SOURCE_CLOSURE_BEFORE.json',environment(p))
+         workraw=C.read(HERE/'WORKLOAD.json',p['sources']['WORKLOAD.json']);workload=json.loads(workraw)
+         oracle=json.loads(C.read(HERE/'ORACLE_CASES.json',p['sources']['ORACLE_CASES.json']))
