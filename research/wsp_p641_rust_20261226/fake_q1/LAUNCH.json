@@ -1,0 +1,23 @@
+{
+  "CPU_limit_seconds": 40,
+  "address_space_bytes": 805306368,
+  "argv": [
+    "/usr/bin/python3",
+    "-I",
+    "-S",
+    "/workspace/scratch/e04463665915/hia_wsp_runtime/continuation_20261226/qualification/qualify_fake.py",
+    "--worker-root",
+    "/workspace/scratch/e04463665915/hia_wsp_runtime/continuation_20261226/candidate/workers/weight",
+    "--science-dir",
+    "/workspace/scratch/e04463665915/hia_wsp_runtime/f64_v3_bridge_v1/prepared",
+    "--kernel",
+    "/workspace/scratch/e04463665915/hia_wsp_runtime/f64_patch_v1/patch_head147_f64.hia",
+    "--out",
+    "/workspace/scratch/e04463665915/hia_wsp_runtime/continuation_20261226/qualification/fake_q1"
+  ],
+  "returncode": 1,
+  "stderr": "Traceback (most recent call last):\n  File \"/workspace/scratch/e04463665915/hia_wsp_runtime/continuation_20261226/qualification/qualify_fake.py\", line 345, in <module>\n    main()\n    ~~~~^^\n  File \"/workspace/scratch/e04463665915/hia_wsp_runtime/continuation_20261226/qualification/qualify_fake.py\", line 261, in main\n    demand(first['result']['status'] == expected, 'unexpected first outcome: ' + repr(first))\n    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/workspace/scratch/e04463665915/hia_wsp_runtime/continuation_20261226/qualification/qualify_fake.py\", line 65, in demand\n    raise AssertionError(message)\nAssertionError: unexpected first outcome: {'id': 'original', 'ok': True, 'result': {'status': 'UNKNOWN', 'reason': 'ORIGINAL_ATTEMPT_UNFINISHED', 'error': 'Actual complete native candidate differs from prior science', 'original_owner': 'p641/fake-success', 'original_request': {'request_id': 'original', 'profile_sha256': '2336e57e8ba92c2d7c443bda71c657ebd98c264f597a97437640126a6bce1af1'}, 'replay_permitted': False, 'cost': {'worker_wall_seconds': 2.4963973330013687, 'worker_cpu_seconds': 2.4104115449999997, 'forward_examples_total': 0, 'patch_candidates_total': 0}, 'session_id': 'ws_fake_success'}}\n",
+  "stdout": "",
+  "wall_limit_seconds": 60,
+  "wall_seconds": 3.723399338996387
+}

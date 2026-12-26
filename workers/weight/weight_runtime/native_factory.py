@@ -1,7 +1,8 @@
 """Administrator-pinned native sessions; caller model fields grant no authority.
 
 Only pre-existing HIA services and explicit versioned role sets are admitted.
-The legacy three-role schema and fixed quality-only schema stay distinct.
+Legacy/F32 roles and original-E6 P641 words have separate authority schemas.
+P641 reuses a checkpoint-bound prior Python result; it adds no native Actor.
 The 159 scientific editor and automatic worker restart are separate contracts.
 """
 import hashlib
@@ -17,6 +18,7 @@ PROVIDER = "hia_owned_v1"
 AUTHORITY_SCHEMA = "hepta.weight.native-authority-manifest.v1"
 QUALITY_AUTHORITY_SCHEMA = "hepta.weight.native-quality-authority-manifest.v2"
 TRANSACTION_AUTHORITY_SCHEMA = "hepta.weight.native-transaction-authority-manifest.v3"
+P641_AUTHORITY_SCHEMA = "hepta.weight.p641-science-authority-manifest.v1"
 RECOVERY_OPS = {"cleanup_status", "resume_original_close"}
 COMMON_OPEN = {"provider", "expected_profile_sha256", "output_root", "input_roots",
                "timeout_ms", "idle_timeout_s", "cpu_threads", "max_memory_bytes"}
@@ -104,6 +106,7 @@ class NativeTransportSession:
         self._manifest = None
         self.quality = None
         self.transaction = None
+        self.p641 = None
 
     def attach_ledger(self, ledger):
         self.request_ledger = ledger
@@ -128,6 +131,11 @@ class NativeTransportSession:
             from .native_lifecycle import SCHEMA
             need(manifest["profile"].get("schema") == SCHEMA,
                  "NATIVE_MANIFEST", "Legacy authority requires the original three-role profile")
+        elif manifest.get("schema") == P641_AUTHORITY_SCHEMA:
+            need(set(manifest) == {"schema", "provider", "profile", "p641_contract"},
+                 "NATIVE_MANIFEST", "P641 authority has unexpected fields")
+            from .native_p641 import validate_authority_profile
+            validate_authority_profile(manifest["profile"], manifest["p641_contract"])
         else:
             transaction = manifest.get("schema") == TRANSACTION_AUTHORITY_SCHEMA
             need(manifest.get("schema") in (QUALITY_AUTHORITY_SCHEMA, TRANSACTION_AUTHORITY_SCHEMA)
@@ -178,7 +186,7 @@ class NativeTransportSession:
         need(self.native is None and not self.closed, "SESSION_STATE", "Native session already initialized")
         self.policy = PathPolicy(params["input_roots"], params["output_root"])
         profile = self._admit_manifest()
-        if self._manifest["schema"] in (QUALITY_AUTHORITY_SCHEMA, TRANSACTION_AUTHORITY_SCHEMA):
+        if self._manifest["schema"] in (QUALITY_AUTHORITY_SCHEMA, TRANSACTION_AUTHORITY_SCHEMA, P641_AUTHORITY_SCHEMA):
             # Validate the original roots too; PathPolicy's resolved paths do
             # not authorize traversing a caller-selected symlink.
             for value in params["input_roots"]:
@@ -194,6 +202,17 @@ class NativeTransportSession:
                 self.services[alias] = service
                 need(service.identities == binding["implementation"],
                      "NATIVE_SERVICE_IDENTITY", "Configured service implementation differs")
+            if self._manifest["schema"] == P641_AUTHORITY_SCHEMA:
+                from .native_p641 import NativeP641Backend
+                self.p641 = NativeP641Backend(self.session_id, self.policy, profile,
+                                             self._manifest["p641_contract"], self.services)
+                self.native = self.provider = self.p641
+                self.open_spec_id = digest(params)
+                result = self.p641.open_result()
+                self.model_id, self.backend_id = result["model_id"], result["backend_id"]
+                return {**result, "open_spec_id": self.open_spec_id,
+                        "native_manifest_sha256": self.authority["native_manifest_sha256"],
+                        "torch_initialized": "torch" in sys.modules}
             self.native = NativeOwnedSession(self.session_id, self.policy.output / "native",
                 profile=profile, services=self.services, create=True)
             result = self.native.open({"expected_profile_sha256": expected})
@@ -243,6 +262,12 @@ class NativeTransportSession:
         if op == "open":
             return self.open(params)
         need(self.native is not None, "SESSION_STATE", "Original native session has not been loaded")
+        if self.p641 is not None:
+            result = self.p641.dispatch(op, values, request_id=request_id)
+            if op == "close":
+                self.closed = result.get("closed") is True
+                self.provider = None if self.closed else self.native
+            return result
         if op in RECOVERY_OPS:
             expected = {"original_close_request_sha256", "expected_manifest_sha256"}
             if op == "resume_original_close":

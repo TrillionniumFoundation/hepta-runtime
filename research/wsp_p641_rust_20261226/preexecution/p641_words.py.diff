@@ -1,0 +1,57 @@
+--- qualified_original/p641_words.py
++++ p641_route/p641_words.py
+@@ -118,6 +118,27 @@
+     return canonical({key:value for key,value in model.items() if key != "network"})
+ 
+ 
++def fixed_checkpoint_gzip(payload):
++    """Preserve the prior container's mtime=0, level=9 and OS=3 convention.
++
++    Python changed gzip.compress's OS byte across interpreter versions. All
++    other header fields must already match this finite profile. The complete
++    normalized object, including deflate bytes, still requires its fixed SHA.
++    """
++    encoded = gzip.compress(payload, compresslevel=9, mtime=0)
++    if not (len(encoded) >= 18 and encoded[:2] == b"\x1f\x8b" and encoded[2] == 8
++            and encoded[3] == 0 and encoded[4:8] == b"\0" * 4 and encoded[8] == 2
++            and encoded[9] in (3, 255)):
++        raise ValueError("unexpected gzip header for fixed original-E6 materialization")
++    normalized = encoded[:9] + b"\x03" + encoded[10:]
++    if gzip.decompress(normalized) != payload:
++        raise AssertionError("container normalization changed complete model bytes")
++    return normalized, {"format": "gzip mtime=0 level=9 OS=3",
++                        "raw_header_hex": encoded[:10].hex(), "fixed_header_hex": normalized[:10].hex(),
++                        "raw_container": pin(encoded), "fixed_container": pin(normalized),
++                        "complete_decompressed_bytes_equal": True}
++
++
+ def materialize(before_raw, actual_native_payload, radius):
+     """Use actual returned native words, not a precomputed checkpoint shortcut."""
+     if pin(before_raw) != BASE_CHECKPOINT:
+@@ -137,6 +158,9 @@
+         raise ValueError("actual saved F64 words exceed the exact host radius")
+     if actual_native_payload == original:
+         output = before_raw
++        container = {"format": "original gzip byte passthrough", "raw_header_hex": before_raw[:10].hex(),
++                     "fixed_header_hex": before_raw[:10].hex(), "raw_container": pin(before_raw),
++                     "fixed_container": pin(before_raw), "complete_decompressed_bytes_equal": True}
+     else:
+         updated = copy.deepcopy(before)
+         for index, _, new_bits in changed:
+@@ -148,7 +172,7 @@
+                 updated["network"]["b2"][index - 4320] = value
+         if protected(updated) != protected(before):
+             raise AssertionError("non-editable checkpoint fields changed")
+-        output = gzip.compress(canonical(updated), mtime=0)
++        output, container = fixed_checkpoint_gzip(canonical(updated))
+     decoded = decode(output)
+     if network_bytes(decoded) != actual_native_payload or protected(decoded) != protected(before):
+         raise AssertionError("full checkpoint does not contain the actual native words")
+@@ -163,6 +187,7 @@
+                     "radius_squared": str(radius * radius), "protected_fields": pin(protected(before)),
+                     "protected_network_words": pin(unchanged_words), "protected_network_word_count": 4177,
+                     "non_network_fields": pin(non_network_fields(before)),
++                    "gzip_container": container,
+                     "native_math_scope": "integer replacement of real F64 words",
+                     "host_math_scope": "exact radius, gzip materialization; no quality evaluation"}
+ 
