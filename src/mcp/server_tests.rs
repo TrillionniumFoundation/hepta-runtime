@@ -39,6 +39,94 @@ use tokio::sync::Mutex;
 
 use super::OctofsServer;
 
+#[tokio::test(flavor = "multi_thread")]
+#[cfg(unix)]
+async fn namespace_v4_recovery_closes_actual_mcp_dispatch_before_any_effect() {
+	let state = tempfile::tempdir().unwrap();
+	let config: crate::mcp::runtime::RuntimeConfig = serde_json::from_value(json!({
+		"state_dir":state.path().join("controller"),
+		"hosts":{"original":{"ssh_target":"namespace-v4-unreachable.invalid",
+			"remote_state_dir":"/home/fixture/original","platform":"linux",
+			"allow_execute":true,"allow_write":true,"allow_pty":true}}
+	}))
+	.unwrap();
+	crate::mcp::runtime::init_runtime(config).unwrap();
+	crate::mcp::runtime::operator_namespace_v4::install_role(Some("recovery")).unwrap();
+	let (client, server_task, _) = connect().await;
+	let allowed: std::collections::BTreeSet<_> = [
+		"process_observe_original_v4",
+		"process_status",
+		"process_read",
+		"process_wait",
+	]
+	.into_iter()
+	.collect();
+	let listing = client.list_tools(None).await.unwrap();
+	let listed: std::collections::BTreeSet<_> =
+		listing.tools.iter().map(|t| t.name.as_ref()).collect();
+	assert_eq!(listed, allowed);
+	for tool in OctofsServer::tool_router().list_all() {
+		if allowed.contains(tool.name.as_ref()) {
+			continue;
+		}
+		let result = client
+			.call_tool(
+				CallToolRequestParams::new(tool.name.to_string())
+					.with_arguments(json!({}).as_object().unwrap().clone()),
+			)
+			.await;
+		let error = result
+			.expect_err("non-management tool reached actual dispatcher")
+			.to_string();
+		assert!(
+			error.contains("closed dispatch allowlist"),
+			"{}: {error}",
+			tool.name
+		);
+	}
+	let unknown = client
+		.call_tool(CallToolRequestParams::new("not_registered_v4"))
+		.await;
+	assert!(unknown
+		.unwrap_err()
+		.to_string()
+		.contains("closed dispatch allowlist"));
+	assert!(client.list_resources(None).await.is_err());
+	assert!(client
+		.read_resource(ReadResourceRequestParams::new("hia://unknown/original"))
+		.await
+		.is_err());
+	let mut jobs = tokio::fs::read_dir(state.path().join("controller/jobs"))
+		.await
+		.unwrap();
+	assert!(jobs.next_entry().await.unwrap().is_none());
+	let mut audit = tokio::fs::read_dir(state.path().join("controller/audit"))
+		.await
+		.unwrap();
+	assert!(audit.next_entry().await.unwrap().is_none());
+	drop(client);
+	tokio::time::timeout(Duration::from_secs(5), server_task)
+		.await
+		.unwrap()
+		.unwrap();
+}
+
+#[test]
+fn namespace_v4_ordinary_surface_keeps_the_new_observer_hidden() {
+	use crate::mcp::runtime::operator_namespace_v4::Role;
+	for tool in OctofsServer::tool_router().list_all() {
+		assert_eq!(
+			Role::Ordinary.allows_tool(tool.name.as_ref()),
+			tool.name != "process_observe_original_v4"
+		);
+		let expected = matches!(
+			tool.name.as_ref(),
+			"process_observe_original_v4" | "process_status" | "process_read" | "process_wait"
+		);
+		assert_eq!(Role::Recovery.allows_tool(tool.name.as_ref()), expected);
+	}
+}
+
 /// Minimal client that records unsolicited `resources/updated` pushes and Claude
 /// Code channel messages.
 #[derive(Clone, Debug)]
