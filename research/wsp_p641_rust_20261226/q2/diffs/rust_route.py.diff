@@ -1,0 +1,24 @@
+--- q1/rust_route.py
++++ q2/rust_route.py
+@@ -17,6 +17,11 @@
+ from weight_runtime.transport import package_identity
+ 
+ ROOT = Path(__file__).resolve().parent
++
++# Explicit global dependencies of the pinned official_snapshot definition.
++OWNERS = "hia_owned_lease_owners_v1"
++LEASES = "hia_owned_leases_v1"
++CALLS = "hia_owned_lease_calls_v1"
+ 
+ 
+ def pin(path):
+@@ -94,7 +99,8 @@
+         save(output / "NATIVE_AUTHORITY_BINDING.json", authority)
+         config = configuration(output, sessions, binary, source, entry, authority)
+         config["hosts"]["qualified_loopback"]["allowed_read_path_prefixes"] = [
+-            str(output), str(sessions), str(entry.parent), str(source), str(binary), protocol["dependencies"]]
++            str(output), str(sessions), str(entry.parent), str(source), str(binary), protocol["dependencies"], str(store)]
++        config["hosts"]["qualified_loopback"]["allowed_write_path_prefixes"] = [str(output), str(sessions), str(store)]
+         worker = config["weight_workers"]["native_fixture"]
+         worker.update(python_executable=protocol["python_isolated"]["path"],
+             input_roots=[str(output / "admin_inputs"), str(entry.parent)], max_memory_bytes=1073741824,

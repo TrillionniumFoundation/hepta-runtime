@@ -1,0 +1,70 @@
+--- q1/AUDIT.py
++++ q2/AUDIT.py
+@@ -65,7 +65,11 @@
+     assert source_before == json.loads((root / "SOURCE_CLOSURE_AFTER.json").read_bytes())
+     assert hepta_source_identity(Path(p["hepta_source"])) == source_before["hepta_package_sha256"] == p["source_pin"]
+     for filename, expected in source_before["support_files"].items(): assert pin(Path(filename).read_bytes()) == expected
+-    dbpath = root / "service/state.sqlite3"
++    service_root = Path(p["reused_service_root"])
++    dbpath = service_root / "state.sqlite3"
++    assert pin((root / "REUSED_STATE_BEFORE.sqlite3").read_bytes()) == p["prior_admission"]["database_preimage"][""]
++    for desc in p["prior_admission"]["frozen_files"].values(): fixed(desc)
++    fixed(p["prior_admission"]["protocol"])
+     def db_pins():
+         return {suffix: pin(dbpath.with_name(dbpath.name + suffix).read_bytes())
+                 if dbpath.with_name(dbpath.name + suffix).exists() else None for suffix in ("", "-wal", "-shm")}
+@@ -77,7 +81,7 @@
+     rows = {row["id"]: dict(row) for row in db.execute("SELECT * FROM artifacts")}
+     verified = {}
+     for key, row in rows.items():
+-        data = (root / "service/artifacts" / row["sha256"]).read_bytes()
++        data = (service_root / "artifacts" / row["sha256"]).read_bytes()
+         assert pin(data)["sha256"] == row["sha256"]
+         metadata = json.loads(row["metadata"])
+         assert digest({"sha256": row["sha256"], "kind": row["kind"], "metadata": metadata}) == row["content_key"]
+@@ -164,7 +168,7 @@
+     close = json.loads((root / "CLOSE.json").read_bytes())
+     assert close["ok"] is True and close["result"]["cleanup_confirmed"] is True
+     assert close["result"]["current_owner_state_verified"] is True and close["result"]["new_native_calls"] == 0
+-    admission = json.loads((root / "ADMISSION.json").read_bytes())
++    admission = json.loads(fixed(p["prior_admission"]["frozen_files"]["ADMISSION.json"]))
+     measurement = json.loads(artifact(admission["evaluation"]["measurements"], "measurements")[0])
+     admissions = {"Core": 0, "native": 0}
+     for side in ("baseline", "candidate"):
+@@ -173,7 +177,23 @@
+             assert entry["report"]["completed_cases"] == 1 and entry["report"]["warmup"] == 0
+             if kind == "native": assert entry["report"]["measured_calls"] == 1
+             admissions[kind] += 1
+-    assert admissions == {"Core": 2, "native": 2} == result["admission_calls"]
++    assert admissions == {"Core": 2, "native": 2} == result["admission_calls"] == result["prior_admission_calls"]
++    assert result["new_Core_calls"] == result["new_admission_native_calls"] == 0 and result["new_native_calls"] == 2
++    original = sqlite3.connect((root / "REUSED_STATE_BEFORE.sqlite3").as_uri() + "?mode=ro&immutable=1", uri=True)
++    original.row_factory = sqlite3.Row
++    try:
++        original.execute("PRAGMA query_only=ON")
++        old_requests = [dict(row) for row in original.execute("SELECT * FROM requests ORDER BY key")]
++        current_requests = [dict(row) for row in db.execute("SELECT * FROM requests ORDER BY key")]
++        assert old_requests == current_requests, "continuation admitted an additional HIA tool request"
++        old_slots = [dict(row) for row in original.execute("SELECT * FROM slots ORDER BY name")]
++        current_slots = [dict(row) for row in db.execute("SELECT * FROM slots ORDER BY name")]
++        assert old_slots == current_slots, "continuation changed admitted slot generation/epoch"
++        old_artifacts = {row["id"]: dict(row) for row in original.execute("SELECT * FROM artifacts")}
++        assert all(rows[key] == row for key, row in old_artifacts.items())
++        assert all(row["kind"] == "invocation-buffer" for key, row in rows.items() if key not in old_artifacts)
++    finally:
++        original.close()
+     mcp = []
+     for epoch in ("controller1", "controller2"):
+         pending = {}
+@@ -192,7 +212,10 @@
+     assert db_pins() == before_db
+     audit = {"passed": True, "scope": "independent read-only SQLite/artifact/checkpoint/MCP byte audit",
+         "protocol": pin(raw), "artifacts_verified": len(rows), "MCP_exchanges": len(mcp),
+-        "owned_calls": 2, "admission_calls": admissions, "total_native_calls": 4,
++        "owned_calls": 2, "admission_calls": admissions, "prior_admission_calls": admissions, "total_native_calls": 4,
++        "new_Core_calls": 0, "new_admission_native_calls": 0, "new_native_calls": 2,
++        "all_original_HIA_requests_and_slot_rows_unchanged": True, "prior_artifacts_preserved": True,
++        "new_artifact_kinds_only_invocation_buffer": True, "reused_original_job": p["prior_admission"]["original_job"],
+         "full_native_network_bytes": 34592, "real_parameter_words_changed": 147, "protected_network_words": 4177,
+         "actual_inverse_consumed_actual_forward_output": True, "all_actual_buffers_and_metadata_bound": True,
+         "complete_checkpoint_materialized": pin(materialized), "complete_original_gzip_restored": pin(restored),

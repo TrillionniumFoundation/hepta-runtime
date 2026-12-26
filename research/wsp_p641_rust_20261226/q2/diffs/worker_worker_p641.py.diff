@@ -1,0 +1,11 @@
+--- q1/worker/worker_p641.py
++++ q2/worker/worker_p641.py
+@@ -26,7 +26,7 @@
+     assert (before.st_size, before.st_mtime_ns, before.st_ctime_ns) == (
+         after.st_size, after.st_mtime_ns, after.st_ctime_ns)
+     assert {"bytes": len(raw), "sha256": hashlib.sha256(raw).hexdigest()} == identity
+-temporary = Path("/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_p641_rust_v1/run_q1/worker_tmp")
++temporary = Path("/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_p641_rust_v2/run_q1/worker_tmp")
+ assert temporary.resolve(strict=True) == temporary and temporary.is_dir()
+ os.environ.update(TMPDIR=str(temporary), TMP=str(temporary), TEMP=str(temporary))
+ thread_keys = ("OPENBLAS_NUM_THREADS", "GOTO_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS")
