@@ -176,6 +176,10 @@ pub enum SelfhostModuleProfile {
 	ClassicV9CapacityV96ObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-capacity-v96-native-core-object-development-v1")]
 	ClassicV9CapacityV96NativeCoreObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-capacity-v97-object-development-v1")]
+	ClassicV9CapacityV97ObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-capacity-v97-native-core-object-development-v1")]
+	ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -199,6 +203,12 @@ impl SelfhostModuleProfile {
 			}
 			Self::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-capacity-v96-native-core-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97ObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-native-core-object-development-v1"
 			}
 		}
 	}
@@ -748,7 +758,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 			Some(
 				SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
 				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
 			),
 			None,
 		) if !external => Ok(None),
@@ -757,7 +768,8 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
 				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
 				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1,
+				| SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1
+				| SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
@@ -1607,6 +1619,16 @@ fn validate_retained_native_profile_scope(
 			)
 		) {
 		bail!("historical HIA owner introduced a capacity-v96 module selection absent from its reviewed catalogue");
+	}
+	if !contract.is_current()
+		&& matches!(
+			profile.selfhost_module_profile,
+			Some(
+				SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1
+					| SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1
+			)
+		) {
+		bail!("historical HIA owner introduced a capacity-v97 module selection absent from its reviewed catalogue");
 	}
 	if profile.selfhost_module_profile.is_some() && !contract.permits_module_profiles() {
 		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");

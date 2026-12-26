@@ -237,3 +237,24 @@ not change authentication, system services or linger. The default GitHub
 profile still requires its original disposable-runner authorization and
 environment. The independent [private local profile](HIA_PRIVATE_LOCAL_SSH.md)
 remains available with its own explicit selection and execution evidence.
+
+## Explicit capacity-v97 successor
+
+The independent successor adds two administrator values:
+
+- `module-built-classic-v9-capacity-v97-object-development-v1`
+- `module-built-classic-v9-capacity-v97-native-core-object-development-v1`
+
+Each requires its actual compiler manifest and SHA-256. The Core selection also
+requires the SHA-256 of its internal `core-helpers.json`; the module selection
+omits that field. External helpers, delivery and execution remain mutually
+exclusive. The original five and both capacity-v96 routes retain their own
+identities and refusal rules. Older retained catalogues cannot acquire these
+new selections.
+
+The source proposal remains unavailable while artifact or canonical pins are
+unknown. A qualified v96 installation does not qualify this successor. The final
+Core source closure, installation manifests, Worker/backend/catalog identities,
+Runtime source pair, original Rust gates and both ordinary MCP routes require
+new actual bindings and results. These administrator fields do not become public
+MCP arguments or grant target-execution authority.
