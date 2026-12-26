@@ -436,5 +436,249 @@ class RetainedCapacityControls(unittest.TestCase):
             opened.assert_not_called()
 
 
+class StartupRecoveryControls(unittest.TestCase):
+    def setUp(self):
+        RootIntentControls.setUp(self)
+        self.store.lock = 123
+        self.keeper = {"pid": 4321, "start_ticks": 12345,
+            "boot_id": "11111111-1111-1111-1111-111111111111",
+            "custody_deadline_monotonic_ns": 170000000000,
+            "request_sha256": "b" * 64, "custody_sha256": "c" * 64}
+        reserve = self.store.reserve
+        def bound_reservation(value):
+            row = reserve(value)
+            if "keeper" in value["payload"]:
+                row["keeper"] = copy.deepcopy(value["payload"]["keeper"])
+                self.store.save(value, row)
+            return row
+        self.store.reserve = bound_reservation
+        self.live = True
+        def keeper_state(keeper, binding, *, live):
+            g.require(keeper == self.keeper, "original keeper changed")
+            g.require(live == self.live, "original keeper liveness differs")
+            return {"state": "live" if live else "gone", "pid": keeper["pid"],
+                "start_ticks": keeper["start_ticks"], "boot_id": keeper["boot_id"]}
+        p = patch.object(g, "keeper_state", side_effect=keeper_state, create=True)
+        self.observer = p.start(); self.addCleanup(p.stop)
+        caller = patch.object(g, "keeper_caller", create=True)
+        caller.start(); self.addCleanup(caller.stop)
+
+    execute = RootIntentControls.execute
+
+    def start(self):
+        value = request("parent-start")
+        value["payload"] = {"keeper": copy.deepcopy(self.keeper)}
+        return value
+
+    def recovery(self):
+        value = request("parent-stop")
+        value["payload"] = {"startup_recovery": copy.deepcopy(self.keeper)}
+        return value
+
+    def reserved(self):
+        self.store.reserve(self.start())
+        self.live = False
+
+    def test_zero_event_reservation_can_finish_without_dispatching_a_command(self):
+        self.reserved()
+        error = None
+        try:
+            result = self.execute("parent-stop", self.recovery())
+        except Exception as failure:
+            error = failure
+        self.assertIsNone(error, "original zero-event reservation remained unresolved: " + repr(error))
+        self.assertTrue(self.store.completed)
+        self.assertEqual(self.manager.calls, [])
+        self.assertEqual(self.store.record["parent_state"], "not_created")
+        self.assertEqual(self.store.record["worker_state"], "not_launched")
+        self.assertEqual(result["sequence"], 1)
+        self.assertFalse(result["lease_release_authorized"])
+        self.assertFalse(result["worker_execution_qualified"])
+
+    def test_lost_start_ack_recovers_only_the_bound_empty_parent(self):
+        error = None
+        try:
+            self.execute("parent-start", self.start())
+            self.live = False
+            result = self.execute("parent-stop", self.recovery())
+        except Exception as failure:
+            error = failure
+        self.assertIsNone(error, "original acknowledged root owner could not close: " + repr(error))
+        self.assertTrue(self.store.completed)
+        self.assertEqual([argv[3] for argv in self.manager.calls], ["start", "stop"])
+        self.assertEqual(self.store.record["parent_state"], "stopped")
+        self.assertEqual(self.store.record["startup_recovery"]["state"], "removed_original_parent")
+        self.assertFalse(result["lease_release_authorized"])
+
+    def test_live_or_replaced_keeper_cannot_close_a_reservation(self):
+        for change in ({}, {"pid": 4322}, {"start_ticks": 12346},
+                {"boot_id": "22222222-2222-2222-2222-222222222222"},
+                {"request_sha256": "d" * 64}, {"custody_sha256": "e" * 64},
+                {"custody_deadline_monotonic_ns": 171000000000}):
+            with self.subTest(change=change):
+                self.store.record = None; self.store.completed = False
+                self.store.reserve(self.start())
+                value = self.recovery(); value["payload"]["startup_recovery"].update(change)
+                self.live = not change
+                with self.assertRaises(g.Refusal): self.execute("parent-stop", value)
+                self.assertFalse(self.store.completed)
+                self.assertEqual(self.manager.calls, [])
+
+    def test_late_gateway_rechecks_keeper_before_any_start_intent(self):
+        original = self.store.reserve
+        def expired(value):
+            row = original(value)
+            self.live = False
+            return row
+        self.store.reserve = expired
+        with self.assertRaises(g.Refusal): self.execute("parent-start", self.start())
+        self.assertEqual(self.store.record["sequence"], 0)
+        self.assertEqual(self.store.record["events"], [])
+        self.assertEqual(self.manager.calls, [])
+        self.execute("parent-stop", self.recovery())
+        self.assertTrue(self.store.completed)
+
+    def test_late_systemctl_intent_is_never_resolved_by_later_absence(self):
+        self.manager.next_failure = subprocess.TimeoutExpired("systemctl", 10)
+        with self.assertRaises(subprocess.TimeoutExpired): self.execute("parent-start", self.start())
+        before = copy.deepcopy(self.store.record)
+        self.live = False
+        with self.assertRaises(g.Refusal): self.execute("parent-stop", self.recovery())
+        self.assertEqual(self.store.record, before)
+        self.assertFalse(self.store.completed)
+        self.assertEqual(len(self.manager.calls), 1)
+
+    def test_zero_events_with_existing_parent_service_or_cgroup_is_refused(self):
+        for mutation in ("parent", "service", "cgroup", "sequence", "events"):
+            self.store.record = None; self.store.completed = False
+            self.manager.parent_active = self.manager.worker_active = False
+            self.reserved()
+            if mutation == "parent": self.manager.parent_active = True
+            if mutation == "service": self.manager.worker_active = True
+            if mutation == "sequence": self.store.record["sequence"] = 1
+            if mutation == "events": self.store.record["events"] = [{"operation": "parent-start", "result": None}]
+            before = copy.deepcopy(self.store.record)
+            zero = self.manager.zero
+            if mutation == "cgroup":
+                self.manager.zero = lambda *a: {"identity": self.manager.identity}
+            try:
+                with self.subTest(mutation=mutation), self.assertRaises(g.Refusal):
+                    self.execute("parent-stop", self.recovery())
+            finally:
+                self.manager.zero = zero
+            self.assertEqual(self.store.record, before)
+            self.assertFalse(self.store.completed)
+            self.assertEqual(self.manager.calls, [])
+
+    def test_live_replaced_or_changed_empty_object_refuses_lost_ack_cleanup(self):
+        for mutation in ("populated", "invocation", "inode", "worker"):
+            self.store.record = None; self.store.completed = False; self.manager = Manager(self.store)
+            self.live = True; self.execute("parent-start", self.start()); self.live = False
+            if mutation == "populated": self.manager.populated = True
+            if mutation == "invocation": self.manager.parent_invocation = "9" * 32
+            if mutation == "inode": self.manager.identity["directory"]["inode"] += 1
+            if mutation == "worker": self.manager.worker_active = True
+            before = copy.deepcopy(self.store.record)
+            with self.subTest(mutation=mutation), self.assertRaises(g.Refusal):
+                self.execute("parent-stop", self.recovery())
+            self.assertEqual(self.store.record, before)
+            self.assertFalse(self.store.completed)
+            self.assertEqual(len(self.manager.calls), 1)
+
+    def test_legacy_zero_event_record_has_no_new_recovery_authority(self):
+        self.store.reserve(request("parent-start")); self.live = False
+        before = copy.deepcopy(self.store.record)
+        with self.assertRaises(g.Refusal): self.execute("parent-stop", self.recovery())
+        self.assertEqual(self.store.record, before)
+        self.assertFalse(self.store.completed)
+
+    def test_recovery_deadline_is_bounded_by_original_custody(self):
+        self.reserved(); value = self.recovery()
+        value["deadline_monotonic_ns"] = self.keeper["custody_deadline_monotonic_ns"] + 1
+        with patch.object(g.time, "monotonic", return_value=165.0), self.assertRaises(g.Refusal):
+            g.validate_request(config(), g.canonical(value), 1001, 1001, 165.0)
+        self.assertFalse(self.store.completed)
+        self.assertEqual(self.manager.calls, [])
+
+    def test_completed_zero_event_recovery_keeps_replay_tombstone(self):
+        self.reserved(); self.execute("parent-stop", self.recovery())
+        self.live = True
+        for operation, value in (("parent-start", self.start()),
+                ("worker-launch", request("worker-launch")), ("parent-stop", self.recovery())):
+            with self.subTest(operation=operation), self.assertRaises(g.Refusal):
+                self.execute(operation, value)
+        self.assertEqual(self.manager.calls, [])
+
+
+
+
+    def test_late_gateway_arriving_after_recovery_cannot_create_parent(self):
+        delayed = self.start()
+        self.reserved()
+        self.execute("parent-stop", self.recovery())
+        completed = copy.deepcopy(self.store.record)
+        with self.assertRaises(g.Refusal): self.execute("parent-start", delayed)
+        self.assertEqual(self.store.record, completed)
+        self.assertTrue(self.store.completed)
+        self.assertEqual(self.manager.calls, [])
+
+    def test_late_systemctl_creation_after_unknown_recovery_stays_unknown(self):
+        self.manager.next_failure = subprocess.TimeoutExpired("systemctl", 10)
+        with self.assertRaises(subprocess.TimeoutExpired): self.execute("parent-start", self.start())
+        original = copy.deepcopy(self.store.record)
+        self.live = False
+        with self.assertRaises(g.Refusal): self.execute("parent-stop", self.recovery())
+        self.manager.parent_active = True  # The old submitted operation arrives late.
+        with self.assertRaises(g.Refusal): self.execute("parent-stop", self.recovery())
+        self.assertEqual(self.store.record, original)
+        self.assertFalse(self.store.completed)
+        self.assertEqual(len(self.manager.calls), 1)
+
+
+class StartupProcessIdentityControls(unittest.TestCase):
+    def setUp(self):
+        self.keeper = {"pid": 4321, "start_ticks": 12345, "boot_id": "1" * 8 + "-" + "1" * 4 + "-" + "1" * 4 + "-" + "1" * 4 + "-" + "1" * 12}
+        self.binding = {"uid": 1001, "gid": 1002}
+        self.current = {"pid": 4321, "start_ticks": 12345, "ppid": 12, "state": "S", "uid": 1001, "gid": 1002}
+        self.boot = patch.object(g, "boot_id", return_value=self.keeper["boot_id"])
+        self.boot.start(); self.addCleanup(self.boot.stop)
+
+    def test_exact_live_keeper_and_exact_enoent_are_distinct(self):
+        with patch.object(g, "process_birth", return_value=self.current):
+            self.assertEqual(g.keeper_state(self.keeper, self.binding, live=True), self.current)
+            with self.assertRaises(g.Refusal): g.keeper_state(self.keeper, self.binding, live=False)
+        with patch.object(g, "process_birth", side_effect=FileNotFoundError(errno.ENOENT, "gone")):
+            self.assertEqual(g.keeper_state(self.keeper, self.binding, live=False)["state"], "gone")
+            with self.assertRaises(g.Refusal): g.keeper_state(self.keeper, self.binding, live=True)
+
+    def test_reused_pid_wrong_identity_boot_and_zombie_never_authorize(self):
+        for change in ({"start_ticks": 12346}, {"uid": 1002}, {"gid": 1003}, {"state": "Z"}):
+            with self.subTest(change=change), patch.object(g, "process_birth", return_value={**self.current, **change}):
+                for live in (True, False):
+                    with self.assertRaises(g.Refusal): g.keeper_state(self.keeper, self.binding, live=live)
+        with patch.object(g, "boot_id", return_value="2" * 36), patch.object(g, "process_birth") as read:
+            with self.assertRaises(g.Refusal): g.keeper_state(self.keeper, self.binding, live=False)
+            read.assert_not_called()
+
+    def test_permission_or_other_proc_error_is_not_absence(self):
+        for error in (PermissionError(errno.EACCES, "denied"), OSError(errno.EIO, "I/O")):
+            with self.subTest(error=type(error).__name__), patch.object(g, "process_birth", side_effect=error):
+                with self.assertRaises(type(error)): g.keeper_state(self.keeper, self.binding, live=False)
+
+    def test_gateway_ancestry_keeps_birth_while_allowing_scheduler_state(self):
+        first, last = self.current, {**self.current, "state": "R"}
+        rows = [first, {"ppid": 43}, {"ppid": 4321}, last]
+        with patch.object(g.os, "getpid", return_value=44), patch.object(g, "process_birth", side_effect=rows) as read:
+            g.keeper_caller(self.keeper, self.binding)
+        self.assertEqual([x.args[0] for x in read.call_args_list], [4321, 44, 43, 4321])
+
+    def test_gateway_ancestry_cycle_or_changed_keeper_refuses(self):
+        for rows in ([self.current, {"ppid": 44}],
+                [self.current, {"ppid": 4321}, {**self.current, "start_ticks": 12346}],
+                [self.current, {"ppid": 1}]):
+            with self.subTest(rows=rows), patch.object(g.os, "getpid", return_value=44), \
+                    patch.object(g, "process_birth", side_effect=rows):
+                with self.assertRaises(g.Refusal): g.keeper_caller(self.keeper, self.binding)
+
 if __name__ == "__main__":
     unittest.main()

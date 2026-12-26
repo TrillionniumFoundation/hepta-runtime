@@ -17,6 +17,10 @@ _INSTALLED_MANAGER_PROFILE = "same-boot-system-manager-installed-gateway-develop
 _selected_manager_profile = None
 _manager_request = None
 _manager_deadline = None
+_original_start_keeper = start_keeper
+_MANAGER_STARTUP = "worker-system-manager-startup.json"
+_MANAGER_RECOVERY_INTENT = "worker-system-manager-startup-recovery-intent.json"
+_MANAGER_RECOVERY_RESULT = "worker-system-manager-startup-recovery-result.json"
 
 
 def setup(sources):
@@ -80,6 +84,36 @@ def original(job, q, custody_raw):
     return data
 
 
+def _startup_identity(request, request_raw, bindings, custody_raw, launch_ns, pid, ticks, boot_id):
+    q = request["hia_worker_terminal"]
+    custody = p.decode(custody_raw)
+    owner = request["system_manager_owner"]
+    require(p.decode(request_raw) == request and request["hia_worker_terminal_sources"] == COMPILED_SOURCES
+        and request["manager_scope"] == manager.INSTALLED_SCOPE,
+        "original installed startup request differs")
+    require(type(custody) is dict and set(custody) == {"schema", "bindings", "query_sha256", "request_sha256",
+        "pid", "start_ticks", "uid", "boot_id", "socket", "expires_monotonic_ns", "profile",
+        "cold_qualified", "cross_boot_qualified"} and p.canonical(custody) == custody_raw
+        and custody["schema"] == "hepta.hia.worker-terminal-original-keeper.v1"
+        and custody["bindings"] == bindings and custody["query_sha256"] == sha(p.canonical(q))
+        and custody["request_sha256"] == sha(request_raw) and custody["profile"] == manager.INSTALLED_PROFILE
+        and custody["pid"] == pid and type(custody["pid"]) is int
+        and custody["start_ticks"] == ticks and type(custody["start_ticks"]) is int
+        and custody["uid"] == owner["uid"] == os.geteuid()
+        and custody["boot_id"] == boot_id == boot()
+        and custody["socket"] == socket_name(bindings, request["launch_nonce"])
+        and custody["cold_qualified"] is False and custody["cross_boot_qualified"] is False,
+        "original startup custody identity differs")
+    require(type(owner["launch_deadline_monotonic_ns"]) is int
+        and 0 < owner["launch_deadline_monotonic_ns"] < (1 << 63)
+        and type(launch_ns) is int and 0 < launch_ns <= owner["launch_deadline_monotonic_ns"]
+        and type(custody["expires_monotonic_ns"]) is int and custody["expires_monotonic_ns"] >= launch_ns,
+        "original startup or custody deadline differs")
+    return {"pid": pid, "start_ticks": ticks, "boot_id": boot_id,
+        "custody_deadline_monotonic_ns": min(custody["expires_monotonic_ns"], launch_ns + 60 * 10**9),
+        "request_sha256": sha(request_raw), "custody_sha256": sha(custody_raw)}
+
+
 class Keeper(_OriginalKeeper):
     def __init__(self, q):
         self.parent = None
@@ -88,7 +122,19 @@ class Keeper(_OriginalKeeper):
         try:
             request = p.decode(self.request_raw)
             _bind_manager(request, self.job.deadline)
-            self.parent = manager.OwnedParent(request, self.job.deadline, self.record_parent)
+            if request["manager_scope"] == manager.INSTALLED_SCOPE:
+                owner = request["system_manager_owner"]
+                launch_ns = manager.startup_deadline_ns(owner,
+                    min(self.job.deadline, owner["launch_deadline_monotonic_ns"] / 1e9))
+                startup = _startup_identity(request, self.request_raw, self.b, self.custody_raw,
+                    launch_ns, self.creator, self.ticks, boot())
+                private_publish(self.job, _MANAGER_STARTUP, p.canonical({
+                    "schema": "hepta.hia.worker-original-startup.v1", "bindings": self.b,
+                    "query_sha256": sha(p.canonical(self.q)), "launch_deadline_monotonic_ns": launch_ns,
+                    "keeper": startup}))
+                self.parent = manager.OwnedParent(request, self.job.deadline, self.record_parent, startup=startup)
+            else:
+                self.parent = manager.OwnedParent(request, self.job.deadline, self.record_parent)
         except BaseException as error:
             failure = getattr(error, "manager_creation_failure", None)
             if failure is not None:
@@ -298,3 +344,121 @@ def before_exec(q, deadline):
         return result
     finally:
         job.close()
+
+
+def _recover_unacknowledged_start(request, deadline, child, original_ticks, original_boot):
+    """One cleanup attempt; neither the failed ACK nor a Worker launch is replayed."""
+    require(child.returncode is not None and original_ticks is not None and original_boot == boot(),
+        "original keeper was not reaped under the same boot")
+    try:
+        p.ticks(child.pid)
+    except FileNotFoundError as error:
+        require(error.errno == errno.ENOENT, "original keeper disappearance is unconfirmed")
+    else:
+        raise ValueError("original Worker custody: keeper PID is still present or was reused")
+    q = request["hia_worker_terminal"]
+    bindings, _ = query(q)
+    # This is the original custody tail, not a replacement launch allowance.
+    owner = request["system_manager_owner"]
+    launch_ns = manager.startup_deadline_ns(owner, min(deadline, owner["launch_deadline_monotonic_ns"] / 1e9))
+    cleanup_ns = launch_ns + 60 * 10**9
+    job = core.OriginalJob(bindings, manager.bounded_deadline_seconds(cleanup_ns))
+    try:
+        job.acquire()
+        # Bootstrap only the private custody bound under the original lock.
+        # It can only tighten the deadline. Its complete original identity is
+        # checked below before authority validation or any manager dispatch.
+        custody_raw = job.read(CUSTODY_FILE, 16384)
+        custody = p.decode(custody_raw)
+        require(type(custody) is dict and p.canonical(custody) == custody_raw
+            and type(custody.get("expires_monotonic_ns")) is int and custody["expires_monotonic_ns"] > 0,
+            "original custody expiry is unavailable")
+        cleanup_ns = min(cleanup_ns, custody["expires_monotonic_ns"])
+        job.deadline = manager.bounded_deadline_seconds(cleanup_ns)
+        job.check()
+        request_raw = job.read("request.json", 4 << 20)
+        startup_raw = job.read(_MANAGER_STARTUP, 16384)
+        saved = p.decode(startup_raw)
+        require(type(saved) is dict and set(saved) == {"schema", "bindings", "query_sha256",
+            "launch_deadline_monotonic_ns", "keeper"} and p.canonical(saved) == startup_raw
+            and saved["schema"] == "hepta.hia.worker-original-startup.v1"
+            and saved["bindings"] == bindings and saved["query_sha256"] == sha(p.canonical(q)),
+            "original startup publication differs")
+        startup = _startup_identity(request, request_raw, bindings, custody_raw,
+            saved["launch_deadline_monotonic_ns"], child.pid, original_ticks, original_boot)
+        require(saved["keeper"] == startup, "original startup keeper publication changed")
+        cleanup_ns = min(cleanup_ns, startup["custody_deadline_monotonic_ns"])
+        job.deadline = manager.bounded_deadline_seconds(cleanup_ns)
+        job.check()
+        owner = manager.validate_request(request, job.deadline)
+        require(owner["scope"] == manager.INSTALLED_SCOPE, "startup recovery scope differs")
+        job.check()
+        for name in ("started.json", "worker-release-cgroup.json", "exit.json", "exit.witness.json",
+                PROOF_FILE, RETAIN_FILE, _MANAGER_RECOVERY_INTENT, _MANAGER_RECOVERY_RESULT):
+            require(job.read(name, 1 << 20, missing=True) is None,
+                "startup recovery cannot replace a supervisor, proof or prior attempt")
+        intent = p.canonical({"schema": "hepta.hia.worker-startup-recovery-intent.v1", "bindings": bindings,
+            "keeper": startup, "query_sha256": sha(p.canonical(q)), "startup_sha256": sha(startup_raw),
+            "original_launch_deadline_monotonic_ns": launch_ns,
+            "cleanup_deadline_monotonic_ns": cleanup_ns,
+            "workload_launch_acknowledged": False, "lease_release_authorized": False})
+        private_publish(job, _MANAGER_RECOVERY_INTENT, intent)
+        result = manager.recover_parent_start(request, startup, min(job.deadline, time.monotonic() + 10))
+        require(job.read("request.json", 4 << 20) == request_raw
+            and job.read(CUSTODY_FILE, 16384) == custody_raw and job.read(_MANAGER_STARTUP, 16384) == startup_raw
+            and job.read(_MANAGER_RECOVERY_INTENT, 16384) == intent, "original startup inputs changed during recovery")
+        raw = p.canonical({"schema": "hepta.hia.worker-startup-recovery-result.v1",
+            "bindings": bindings, "intent_sha256": sha(intent), "result": result,
+            "startup_acknowledged": False, "workload_launch_acknowledged": False,
+            "lease_release_authorized": False, "whole_stack_closure": False})
+        private_publish(job, _MANAGER_RECOVERY_RESULT, raw)
+        return p.decode(raw)
+    finally:
+        job.close()
+
+
+def start_keeper(sources, request, deadline):
+    if request.get("manager_scope") != manager.INSTALLED_SCOPE:
+        return _original_start_keeper(sources, request, deadline)
+    q = request["hia_worker_terminal"]
+    query(q)
+    remaining(deadline)
+    read_fd, write_fd = os.pipe2(os.O_CLOEXEC)
+    child, original_ticks, original_boot = None, None, boot()
+    try:
+        encoded = base64.b64encode(zlib.compress(p.canonical(sources), 9)).decode()
+        code = "import sys,base64,zlib,json\nsys.dont_write_bytecode=True\nSOURCES=json.loads(zlib.decompress(base64.b64decode(" + repr(encoded) + ")))\nQUERY=" + repr(q) + "\n"
+        code += "exec(compile(SOURCES['custody'],'<compiled-runtime:custody>','exec',dont_inherit=True,optimize=0),globals())\n"
+        code += "keeper_main(SOURCES,QUERY," + str(write_fd) + ")\n"
+        child = subprocess.Popen([sys.executable, "-I", "-S", "-B", "-c", code],
+            stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+            close_fds=True, pass_fds=(write_fd,), start_new_session=True)
+        original_ticks = p.ticks(child.pid)
+        os.close(write_fd); write_fd = None
+        readable, _, _ = select.select([read_fd], [], [], remaining(deadline))
+        require(readable and os.read(read_fd, 2) == b"R", "original keeper did not acknowledge before launch")
+        remaining(deadline)
+        require(child.poll() is None and p.ticks(child.pid) == original_ticks and boot() == original_boot,
+            "original keeper exited or changed before supervisor admission")
+    except BaseException as error:
+        # Preserve the failed/lost/late ACK. Reap only this original Popen;
+        # separate root gateway and systemctl owners are resolved by the lock
+        # and durable intent checks, never inferred dead from this child.
+        reaped = False
+        if child is not None:
+            try:
+                if child.poll() is None: child.kill()
+                child.wait(timeout=2)
+                reaped = True
+            except BaseException as cleanup:
+                error.add_note("original startup keeper reap failed: " + repr(cleanup))
+        if reaped and original_ticks is not None:
+            try:
+                error.manager_startup_recovery = _recover_unacknowledged_start(
+                    request, deadline, child, original_ticks, original_boot)
+            except BaseException as cleanup:
+                error.add_note("original startup recovery remains incomplete: " + repr(cleanup))
+        raise
+    finally:
+        os.close(read_fd)
+        if write_fd is not None: os.close(write_fd)

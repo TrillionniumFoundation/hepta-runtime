@@ -15,8 +15,8 @@ fn installed_success_projects_only_its_three_complete_members() {
 	for (name, bytes, digest) in [
 		(
 			"manager",
-			59902,
-			"744dd705f91f8838e9d02bf2d1ce849ccf1bcc7f41a4d044a2ccdd342a629846",
+			65071,
+			"a4e96120cbe36f77bd2a6fa69d9ae0e88d82bb4a89de458f8442e30a3423acb6",
 		),
 		(
 			"native",
@@ -25,8 +25,8 @@ fn installed_success_projects_only_its_three_complete_members() {
 		),
 		(
 			"custody",
-			51852,
-			"0c2aa18f93eaaf2a67cc1a4972549ba0fc501cdd7e5f9d892e76431a7ea2a2fb",
+			62417,
+			"f79ac017a90b7275c066b88f415721a6934d61e4eddc93e3c0cf3fb53952d5b2",
 		),
 	] {
 		let raw = after[name].as_str().unwrap();
@@ -109,7 +109,7 @@ fn installed_success_requires_original_bytes_and_every_unique_anchor() {
 #[test]
 fn installed_success_requires_complete_projected_bytes_not_only_new_profile() {
 	for (key, value) in [
-		("output_bytes", json!(59903)),
+		("output_bytes", json!(65072)),
 		("output_sha256", json!("0".repeat(64))),
 		("source_bytes", json!(0)),
 		("source_sha256", json!("0".repeat(64))),
@@ -168,6 +168,6 @@ fn installed_success_python_controls_use_the_actual_rust_source_bundle() {
 		String::from_utf8_lossy(&output.stderr)
 	);
 	let stderr = String::from_utf8(output.stderr).unwrap();
-	assert!(stderr.contains("Ran 13 tests"), "{stderr}");
+	assert!(stderr.contains("Ran 16 tests"), "{stderr}");
 	assert!(!stderr.contains("skipped"), "{stderr}");
 }

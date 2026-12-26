@@ -69,18 +69,18 @@ NATIVE_PUBLIC_PROFILES = {
     "public-current-registry-source-v2": {
         "binding": {
             "bytes": 734054,
-            "sha256": "91d392a29a982df02135f0f997b42cb0adbc148ea2565e97b5dfe8fe51694e71",
-            "git_blob": "544b407189901fa40f91be412e06bca369c38c11"
+            "sha256": "958b332152071fb4f20bfb56a6a4121830b712c6dd6fdd161e662c373ea3060d",
+            "git_blob": "8bdfba494b1f6522b9446fcda72aa4945eae362f"
         },
         "map": {
             "bytes": 1034501,
-            "sha256": "a39d498b77d03272441174f003e023676a05d0c40f33dc6d9ec25cc3cf9129f3",
-            "git_blob": "782de1bb30b33784d2090fc50ab7586d63d4d6f2"
+            "sha256": "7b5a42d97f1648e025450035a23bb006029753264d58ec749958dd26c7871951",
+            "git_blob": "1dc82ff4b34334b6ba4e983d044d1a97d6b0e185"
         },
         "helper": {
             "bytes": 21520,
-            "sha256": "23636128618854bfd3689656425413b89335714bb571a73a385983dc459dc42e",
-            "git_blob": "ac148ccf30dfdcee18edd901ec23b842768c6720"
+            "sha256": "0011dca92cedf489dd426453164741dd387349137b34d98b522b5a0983df6d21",
+            "git_blob": "fa2b4843b4ababf06824a54eea2312fc50e154ce"
         }
     },
     "public-current-source-closure-v1": {

@@ -26,9 +26,9 @@ OLD_SUCCESS = "same-boot-native-read-system-manager-owned-parent-success-sudo-n-
 OLD_SCOPE = "system-manager-owned-parent-success-sudo-n-v1"
 KEYS = frozenset(("protocol", "native", "capture", "terminal", "directory", "custody", "manager"))
 SELECTED = {
-    "manager": (59902, "744dd705f91f8838e9d02bf2d1ce849ccf1bcc7f41a4d044a2ccdd342a629846"),
+    "manager": (65071, "a4e96120cbe36f77bd2a6fa69d9ae0e88d82bb4a89de458f8442e30a3423acb6"),
     "native": (13047, "88002220d2137e3a519070175aebea226967eb7e2cb6d7c5af807e5ec2af3166"),
-    "custody": (51852, "0c2aa18f93eaaf2a67cc1a4972549ba0fc501cdd7e5f9d892e76431a7ea2a2fb"),
+    "custody": (62417, "f79ac017a90b7275c066b88f415721a6934d61e4eddc93e3c0cf3fb53952d5b2"),
 }
 _CAPTURED = None
 
@@ -558,6 +558,86 @@ class InstalledSuccessSourceControls(unittest.TestCase):
                     mock.patch.object(custody.p, "result", return_value=altered):
                 with self.assertRaisesRegex(ValueError, "native terminal policy refused"):
                     custody.decision(bytes(256), wire, 2)
+
+
+
+    def startup_custody_fixture(self):
+        self.request["hia_worker_terminal"]["bindings"]["owner_sha256"] = "e" * 64
+        owner = self.freeze()
+        custody = module(self.sources["custody"], "installed_success_startup_custody")
+        custody.setup(self.sources)
+        bindings = self.request["hia_worker_terminal"]["bindings"]
+        boot_id = "11111111-1111-1111-1111-111111111111"
+        request_raw = custody.p.canonical(self.request)
+        value = {"schema": "hepta.hia.worker-terminal-success-original-keeper.v1",
+            "bindings": bindings,
+            "query_sha256": custody.sha(custody.p.canonical(self.request["hia_worker_terminal"])),
+            "request_sha256": custody.sha(request_raw), "pid": 4321, "start_ticks": 12345,
+            "uid": owner["uid"], "boot_id": boot_id,
+            "socket": custody.socket_name(bindings, self.request["launch_nonce"]),
+            "expires_monotonic_ns": owner["launch_deadline_monotonic_ns"] + 60 * 10**9,
+            "profile": PROFILE, "cold_qualified": False, "cross_boot_qualified": False}
+        return custody, owner, bindings, request_raw, value
+
+    def test_success_startup_identity_accepts_only_its_original_keeper_schema(self):
+        custody, owner, bindings, request_raw, value = self.startup_custody_fixture()
+        with mock.patch.object(custody, "boot", return_value=value["boot_id"]):
+            keeper = custody._startup_identity(self.request, request_raw, bindings,
+                custody.p.canonical(value), owner["launch_deadline_monotonic_ns"], 4321, 12345, value["boot_id"])
+            self.assertEqual(keeper["custody_deadline_monotonic_ns"], value["expires_monotonic_ns"])
+            crossed = dict(value, schema="hepta.hia.worker-terminal-original-keeper.v1")
+            with self.assertRaises(ValueError):
+                custody._startup_identity(self.request, request_raw, bindings,
+                    custody.p.canonical(crossed), owner["launch_deadline_monotonic_ns"], 4321, 12345, value["boot_id"])
+
+    def test_success_installed_start_keeps_success_ack_and_refuses_failure_ack(self):
+        custody = module(self.sources["custody"], "installed_success_startup_ack")
+        custody.setup(self.sources)
+        for ack in (b"S", b"R"):
+            child = types.SimpleNamespace(pid=4321, returncode=None)
+            child.poll = mock.Mock(side_effect=lambda: child.returncode)
+            child.kill = mock.Mock()
+            def wait(timeout):
+                self.assertEqual(timeout, 2)
+                child.returncode = -9
+                return -9
+            child.wait = mock.Mock(side_effect=wait)
+            def spawn(argv, **kwargs):
+                self.assertEqual(argv[1:5], ["-I", "-S", "-B", "-c"])
+                self.assertTrue(kwargs["start_new_session"])
+                compile(argv[-1], "<captured-success-keeper-command>", "exec")
+                return child
+            with self.subTest(ack=ack), \
+                    mock.patch.object(custody, "query", return_value=(self.request["hia_worker_terminal"]["bindings"], {})), \
+                    mock.patch.object(custody, "boot", return_value="11111111-1111-1111-1111-111111111111"), \
+                    mock.patch.object(custody.p, "ticks", return_value=12345), \
+                    mock.patch.object(custody.subprocess, "Popen", side_effect=spawn) as called, \
+                    mock.patch.object(custody.select, "select", side_effect=lambda r, w, e, t: (r, [], [])), \
+                    mock.patch.object(custody.os, "read", return_value=ack), \
+                    mock.patch.object(custody, "_recover_unacknowledged_start", return_value={"cleanup_only": True}) as recovery:
+                if ack == b"S":
+                    custody.start_keeper(self.sources, self.request, self.deadline)
+                    recovery.assert_not_called()
+                    child.kill.assert_not_called()
+                    child.wait.assert_not_called()
+                else:
+                    with self.assertRaisesRegex(ValueError, "did not acknowledge"):
+                        custody.start_keeper(self.sources, self.request, self.deadline)
+                    child.kill.assert_called_once()
+                    child.wait.assert_called_once_with(timeout=2)
+                    self.assertEqual(recovery.call_count, 1)
+                self.assertEqual(called.call_count, 1)
+
+    def test_original_success_sudo_keeps_its_original_startup_path(self):
+        original = payload()["original"]
+        custody = module(original["custody"], "original_success_startup_path")
+        custody.setup(original)
+        request = dict(self.request, manager_scope=OLD_SCOPE)
+        with mock.patch.object(custody, "_original_start_keeper", return_value="original-success") as old, \
+                mock.patch.object(custody.subprocess, "Popen") as spawn:
+            self.assertEqual(custody.start_keeper(original, request, self.deadline), "original-success")
+            old.assert_called_once_with(original, request, self.deadline)
+            spawn.assert_not_called()
 
 
 if __name__ == "__main__":

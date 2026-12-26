@@ -877,3 +877,269 @@ class CustodySourceControls(unittest.TestCase):
             self.assertFalse(evidence["whole_stack_closure"])
             self.assertFalse((path / scope["PROOF_FILE"]).exists())
 
+
+
+class InstalledStartupCustodyControls(unittest.TestCase):
+    def setUp(self):
+        self.scope = load_custody(owned_parent=True)
+        self.manager = self.scope["manager"]
+        self.clock = [100.0]
+        self.boot = "11111111-1111-1111-1111-111111111111"
+        self.request = request_fixture(self.manager)
+        self.request["manager_scope"] = self.manager.INSTALLED_SCOPE
+        self.request["hia_worker_terminal"]["terminal"]["selection"]["profile"] = self.manager.INSTALLED_PROFILE
+        self.request["hia_worker_terminal_sources"] = self.scope["COMPILED_SOURCES"]
+        self.owner = {"scope": self.manager.INSTALLED_SCOPE, "uid": os.geteuid(), "gid": os.getegid(),
+            "launch_deadline_monotonic_ns": 110000000000}
+        self.request["system_manager_owner"] = self.owner
+        self.bindings = self.request["hia_worker_terminal"]["bindings"]
+        self.bindings["owner_sha256"] = "e" * 64
+        self.child = types.SimpleNamespace(pid=4321, returncode=None)
+        self.child.poll = mock.Mock(side_effect=lambda: self.child.returncode)
+        self.child.kill = mock.Mock()
+        def wait(timeout):
+            self.assertEqual(timeout, 2)
+            self.child.returncode = -9
+            return -9
+        self.child.wait = mock.Mock(side_effect=wait)
+        for patcher in (mock.patch.object(self.scope["time"], "monotonic", side_effect=lambda: self.clock[0]),
+                mock.patch.object(self.manager, "validate_request", return_value=self.owner),
+                mock.patch.object(self.scope["p"], "ticks", return_value=12345),
+                mock.patch.dict(self.scope, {"query": lambda q: (self.bindings, {}), "boot": lambda: self.boot})):
+            patcher.start(); self.addCleanup(patcher.stop)
+
+    def launch(self, ready, *, late=False, recovery_error=None):
+        def popen(argv, **kwargs):
+            compile(argv[-1], "<actual-original-keeper-argument>", "exec")
+            self.assertEqual(argv[1:5], ["-I", "-S", "-B", "-c"])
+            self.assertTrue(kwargs["start_new_session"])
+            self.assertEqual(len(kwargs["pass_fds"]), 1)
+            return self.child
+        def select(read, write, error, timeout):
+            self.assertGreater(timeout, 0)
+            if late: self.clock[0] = 111.0
+            return (read if ready else [], [], [])
+        with mock.patch.object(self.scope["subprocess"], "Popen", side_effect=popen) as spawn, \
+                mock.patch.object(self.scope["select"], "select", side_effect=select), \
+                mock.patch.object(self.scope["os"], "read", return_value=b"R"), \
+                mock.patch.dict(self.scope, {"_recover_unacknowledged_start":
+                    mock.Mock(side_effect=recovery_error, return_value={"cleanup_only": True})}):
+            recovery = self.scope["_recover_unacknowledged_start"]
+            caught = None
+            try: self.scope["start_keeper"](self.scope["COMPILED_SOURCES"], self.request, 110.0)
+            except BaseException as error: caught = error
+            return caught, spawn, recovery
+
+    def test_first_ready_ack_keeps_one_keeper_and_no_recovery(self):
+        error, spawn, recovery = self.launch(True)
+        self.assertIsNone(error); self.assertEqual(spawn.call_count, 1)
+        recovery.assert_not_called(); self.child.kill.assert_not_called(); self.child.wait.assert_not_called()
+
+    def test_lost_ack_reaps_original_child_and_preserves_primary_failure(self):
+        error, spawn, recovery = self.launch(False)
+        self.assertIn("did not acknowledge", str(error)); self.assertEqual(spawn.call_count, 1)
+        self.child.kill.assert_called_once(); self.child.wait.assert_called_once_with(timeout=2)
+        recovery.assert_called_once_with(self.request, 110.0, self.child, 12345, self.boot)
+        self.assertEqual(error.manager_startup_recovery, {"cleanup_only": True})
+
+    def test_late_ready_ack_does_not_extend_launch_or_allow_work(self):
+        error, spawn, recovery = self.launch(True, late=True)
+        self.assertIn("deadline expired", str(error)); self.assertEqual(spawn.call_count, 1)
+        self.child.kill.assert_called_once(); self.child.wait.assert_called_once()
+        self.assertEqual(recovery.call_count, 1)
+
+    def test_busy_root_or_unresolved_management_keeps_failed_ack(self):
+        for failure in (BlockingIOError(errno.EWOULDBLOCK, "root lock busy"), ValueError("unresolved start intent")):
+            self.child.returncode = None
+            with self.subTest(failure=type(failure).__name__):
+                error, spawn, recovery = self.launch(False, recovery_error=failure)
+                self.assertIn("did not acknowledge", str(error))
+                self.assertIn("recovery remains incomplete", " ".join(error.__notes__))
+                self.assertEqual(spawn.call_count, 1); self.assertEqual(recovery.call_count, 1)
+
+    def test_unreaped_keeper_cannot_start_root_recovery(self):
+        self.child.wait.side_effect = subprocess.TimeoutExpired("original keeper", 2)
+        error, spawn, recovery = self.launch(False)
+        self.assertIn("did not acknowledge", str(error))
+        self.assertIn("reap failed", " ".join(error.__notes__))
+        self.assertEqual(spawn.call_count, 1); recovery.assert_not_called()
+
+    def test_old_manager_profiles_use_unchanged_original_start_function(self):
+        for profile in (self.manager.SCOPE, self.manager.SUDO_SCOPE):
+            request = dict(self.request, manager_scope=profile)
+            original = mock.Mock(return_value="old-start")
+            with self.subTest(profile=profile), mock.patch.dict(self.scope, {"_original_start_keeper": original}), \
+                    mock.patch.object(self.scope["subprocess"], "Popen") as spawn:
+                result = self.scope["start_keeper"](self.scope["COMPILED_SOURCES"], request, 110.0)
+                self.assertEqual(result, "old-start")
+                original.assert_called_once_with(self.scope["COMPILED_SOURCES"], request, 110.0)
+                spawn.assert_not_called()
+
+    def recovery_fixture(self):
+        scope = self.scope
+        request_raw = scope["p"].canonical(self.request)
+        custody = {"schema": "hepta.hia.worker-terminal-original-keeper.v1", "bindings": self.bindings,
+            "query_sha256": scope["sha"](scope["p"].canonical(self.request["hia_worker_terminal"])),
+            "request_sha256": scope["sha"](request_raw), "pid": 4321, "start_ticks": 12345,
+            "uid": os.geteuid(), "boot_id": self.boot,
+            "socket": scope["socket_name"](self.bindings, self.request["launch_nonce"]),
+            "expires_monotonic_ns": 170000000000, "profile": self.manager.INSTALLED_PROFILE,
+            "cold_qualified": False, "cross_boot_qualified": False}
+        custody_raw = scope["p"].canonical(custody)
+        startup = scope["_startup_identity"](self.request, request_raw, self.bindings,
+            custody_raw, 110000000000, 4321, 12345, self.boot)
+        saved = {"schema": "hepta.hia.worker-original-startup.v1", "bindings": self.bindings,
+            "query_sha256": custody["query_sha256"], "launch_deadline_monotonic_ns": 110000000000,
+            "keeper": startup}
+        files = {"request.json": request_raw, scope["CUSTODY_FILE"]: custody_raw,
+            scope["_MANAGER_STARTUP"]: scope["p"].canonical(saved)}
+        class Job:
+            def __init__(job, bindings, deadline):
+                self.assertEqual(bindings, self.bindings); job.deadline = deadline; job.closed = False
+            def check(job): scope["remaining"](job.deadline)
+            def acquire(job): job.check()
+            def read(job, name, maximum, missing=False):
+                job.check()
+                if missing and name not in files: return None
+                raw = files[name]; self.assertLessEqual(len(raw), maximum); return raw
+            def close(job): job.closed = True
+        def publish(job, name, raw):
+            job.check(); self.assertNotIn(name, files); files[name] = raw
+        self.child.returncode = -9
+        return files, startup, Job, publish
+
+    def recover(self, files, Job, publish, *, deadline=90.0, root_error=None):
+        scope = self.scope
+        with mock.patch.object(scope["p"], "ticks", side_effect=FileNotFoundError(errno.ENOENT, "gone")), \
+                mock.patch.object(scope["core"], "OriginalJob", side_effect=Job) as opened, \
+                mock.patch.dict(scope, {"private_publish": publish}), \
+                mock.patch.object(self.manager, "recover_parent_start",
+                    side_effect=root_error, return_value={"proof": {"state": "not_created"}}) as root:
+            error, result = None, None
+            try: result = scope["_recover_unacknowledged_start"](self.request, deadline, self.child, 12345, self.boot)
+            except BaseException as failure: error = failure
+            return error, result, opened, root
+
+    def test_recovery_preserves_earlier_caller_and_existing_custody_tail(self):
+        files, startup, Job, publish = self.recovery_fixture()
+        error, result, _, root = self.recover(files, Job, publish)
+        self.assertIsNone(error); root.assert_called_once_with(self.request, startup, 110.0)
+        intent = self.scope["p"].decode(files[self.scope["_MANAGER_RECOVERY_INTENT"]])
+        self.assertEqual(intent["original_launch_deadline_monotonic_ns"], 90000000000)
+        self.assertEqual(intent["cleanup_deadline_monotonic_ns"], 150000000000)
+        self.assertFalse(result["startup_acknowledged"]); self.assertFalse(result["workload_launch_acknowledged"])
+        self.assertFalse(result["lease_release_authorized"]); self.assertNotIn(self.scope["PROOF_FILE"], files)
+
+    def test_expired_tail_and_unavailable_original_lock_refuse_before_dispatch(self):
+        files, _, Job, publish = self.recovery_fixture()
+        error, _, _, root = self.recover(files, Job, publish, deadline=39.0)
+        self.assertIsInstance(error, ValueError); root.assert_not_called()
+        class Busy(Job):
+            def acquire(job): raise BlockingIOError(errno.EWOULDBLOCK, "original job lock busy")
+        error, _, _, root = self.recover(files, Busy, publish)
+        self.assertIsInstance(error, BlockingIOError); root.assert_not_called()
+
+    def test_prior_supervisor_proof_or_recovery_attempt_cannot_be_replaced(self):
+        for name in ("started.json", "worker-release-cgroup.json", "exit.json", "exit.witness.json",
+                self.scope["PROOF_FILE"], self.scope["RETAIN_FILE"], self.scope["_MANAGER_RECOVERY_INTENT"],
+                self.scope["_MANAGER_RECOVERY_RESULT"]):
+            files, _, Job, publish = self.recovery_fixture(); files[name] = b"retained original"
+            with self.subTest(name=name):
+                error, _, _, root = self.recover(files, Job, publish)
+                self.assertIsInstance(error, ValueError); root.assert_not_called()
+
+    def test_request_custody_and_startup_bindings_cannot_drift(self):
+        for name, key, value in (("request.json", "launch_nonce", "f" * 32),
+                (self.scope["CUSTODY_FILE"], "start_ticks", 12346),
+                (self.scope["CUSTODY_FILE"], "boot_id", "22222222-2222-2222-2222-222222222222"),
+                (self.scope["_MANAGER_STARTUP"], "query_sha256", "d" * 64)):
+            files, _, Job, publish = self.recovery_fixture()
+            data = self.scope["p"].decode(files[name]); data[key] = value; files[name] = self.scope["p"].canonical(data)
+            with self.subTest(name=name, key=key):
+                error, _, _, root = self.recover(files, Job, publish)
+                self.assertIsInstance(error, ValueError); root.assert_not_called()
+
+    def test_recovery_intent_write_failure_never_dispatches_root(self):
+        files, _, Job, _ = self.recovery_fixture()
+        def failed(job, name, raw): raise OSError(errno.ENOSPC, "original intent write failed")
+        error, _, _, root = self.recover(files, Job, failed)
+        self.assertIsInstance(error, OSError); root.assert_not_called()
+
+    def test_lost_recovery_ack_keeps_one_intent_without_terminal_or_release(self):
+        files, _, Job, publish = self.recovery_fixture()
+        error, result, _, root = self.recover(files, Job, publish,
+            root_error=subprocess.TimeoutExpired("root gateway", 10))
+        self.assertIsInstance(error, subprocess.TimeoutExpired); self.assertIsNone(result)
+        self.assertEqual(root.call_count, 1)
+        self.assertIn(self.scope["_MANAGER_RECOVERY_INTENT"], files)
+        self.assertNotIn(self.scope["_MANAGER_RECOVERY_RESULT"], files); self.assertNotIn(self.scope["PROOF_FILE"], files)
+
+    def test_present_or_reused_keeper_pid_never_reaches_original_job_or_root(self):
+        self.child.returncode = -9
+        with mock.patch.object(self.scope["core"], "OriginalJob") as job, \
+                mock.patch.object(self.manager, "recover_parent_start") as root:
+            with self.assertRaises(ValueError):
+                self.scope["_recover_unacknowledged_start"](self.request, 90.0, self.child, 12345, self.boot)
+            job.assert_not_called(); root.assert_not_called()
+
+
+    def retimed_fixture(self, frozen, launch_ns, expiry):
+        self.owner["launch_deadline_monotonic_ns"] = frozen
+        files, _, Job, publish = self.recovery_fixture()
+        scope = self.scope
+        custody = scope["p"].decode(files[scope["CUSTODY_FILE"]])
+        custody["expires_monotonic_ns"] = expiry
+        custody_raw = scope["p"].canonical(custody)
+        startup = scope["_startup_identity"](self.request, files["request.json"], self.bindings,
+            custody_raw, launch_ns, 4321, 12345, self.boot)
+        saved = scope["p"].decode(files[scope["_MANAGER_STARTUP"]])
+        saved.update(launch_deadline_monotonic_ns=launch_ns, keeper=startup)
+        files[scope["CUSTODY_FILE"]] = custody_raw
+        files[scope["_MANAGER_STARTUP"]] = scope["p"].canonical(saved)
+        return files, startup, Job, publish
+
+    def test_startup_identity_keeps_original_integer_at_lossy_seconds_boundary(self):
+        for frozen in (2163796763213, 8388608000000001):
+            failure = None
+            try: _, startup, _, _ = self.retimed_fixture(frozen, frozen, frozen + 60 * 10**9)
+            except Exception as error: failure = error
+            self.assertIsNone(failure, "frozen startup integer was rejected: " + repr(failure))
+            self.assertEqual(startup["custody_deadline_monotonic_ns"], frozen + 60 * 10**9)
+
+    def test_recovery_intent_preserves_original_frozen_integer_deadline(self):
+        frozen = 2163796763213
+        self.clock[0] = frozen / 1e9 - 1
+        files, _, Job, publish = self.retimed_fixture(
+            frozen, int((frozen / 1e9) * 1e9), frozen + 60 * 10**9)
+        error, result, _, root = self.recover(files, Job, publish, deadline=frozen / 1e9)
+        self.assertIsNone(error)
+        self.assertEqual(root.call_count, 1)
+        intent = self.scope["p"].decode(files[self.scope["_MANAGER_RECOVERY_INTENT"]])
+        self.assertEqual(intent["original_launch_deadline_monotonic_ns"], frozen)
+        self.assertFalse(result["lease_release_authorized"])
+
+    def test_earlier_custody_expiry_bounds_authority_and_every_later_read(self):
+        files, _, Job, publish = self.retimed_fixture(110000000000, 100000000000, 105000000000)
+        reads = []
+        class Observed(Job):
+            def read(job, name, maximum, missing=False):
+                reads.append((name, job.deadline))
+                return super().read(name, maximum, missing)
+        self.manager.validate_request.reset_mock()
+        error, _, _, root = self.recover(files, Observed, publish)
+        self.assertIsNone(error)
+        self.assertTrue(self.manager.validate_request.call_args_list)
+        self.assertTrue(all(call.args[1] <= 105.0 for call in self.manager.validate_request.call_args_list),
+            "authority capture ran outside the earlier original custody expiry")
+        after_custody = False
+        for name, deadline in reads:
+            if after_custody: self.assertLessEqual(deadline, 105.0)
+            if name == self.scope["CUSTODY_FILE"]: after_custody = True
+        self.assertEqual(root.call_count, 1)
+        files, _, Job, publish = self.retimed_fixture(110000000000, 100000000000, 105000000000)
+        self.clock[0] = 106.0
+        self.manager.validate_request.reset_mock()
+        error, _, _, root = self.recover(files, Job, publish)
+        self.assertIsInstance(error, ValueError)
+        self.manager.validate_request.assert_not_called()
+        root.assert_not_called()
