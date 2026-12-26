@@ -1,0 +1,144 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_retime
+exports(wsp_decide,wsp_actuator)
+fn ticket(p:i64) -> (bool) effects() entry(entry)
+block entry(p:i64)
+  cheap:i64 = const() {"value":10}
+  medium:i64 = const() {"value":50}
+  high:i64 = const() {"value":120}
+  a:bool = compare.eq(p,cheap)
+  b:bool = compare.eq(p,medium)
+  c:bool = compare.eq(p,high)
+  ab:bool = bool.or(a,b)
+  ok:bool = bool.or(ab,c)
+  ret(ok)
+end
+fn wsp_decide(first:i64,second:i64,d0:i64,d1:i64,p0:i64,p1:i64,events:i64,natural:i64,upper:i64,lower:i64,mode:i64,cost:i64) -> (i64) effects() entry(entry)
+block entry(first:i64,second:i64,d0:i64,d1:i64,p0:i64,p1:i64,events:i64,natural:i64,upper:i64,lower:i64,mode:i64,cost:i64)
+  z:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  all:i64 = const() {"value":7}
+  maxcost:i64 = const() {"value":120}
+  floor:i64 = const() {"value":-17592186044416}
+  ceil:i64 = const() {"value":17592186044416}
+  a0:bool = compare.eq(first,one)
+  a1:bool = compare.eq(second,two)
+  b0:bool = compare.eq(first,two)
+  b1:bool = compare.eq(second,one)
+  wr:bool = bool.and(a0,a1)
+  rw:bool = bool.and(b0,b1)
+  pair:bool = bool.or(wr,rw)
+  long:bool = compare.eq(d0,two)
+  short:bool = compare.eq(d1,one)
+  sync:bool = bool.and(long,short)
+  same:bool = compare.eq(events,all)
+  proved:bool = bool.and(sync,same)
+  trace:bool = bool.and(pair,proved)
+  t0:bool = call(p0) {"function":"ticket"}
+  t1:bool = call(p1) {"function":"ticket"}
+  prices:bool = bool.and(t0,t1)
+  c0:bool = compare.ge(cost,z)
+  c1:bool = compare.le(cost,maxcost)
+  overhead:bool = bool.and(c0,c1)
+  domain:bool = bool.and(prices,overhead)
+  old:i64 = select(wr,p1,p0)
+  new:i64 = select(wr,p0,p1)
+  gain:i64 = int.sub.wrap(old,new)
+  helps:bool = compare.gt(gain,cost)
+  financial:bool = bool.and(domain,helps)
+  possible:bool = bool.and(trace,financial)
+  f0:bool = compare.ge(lower,floor)
+  f1:bool = compare.le(upper,ceil)
+  f2:bool = compare.ge(upper,lower)
+  f3:bool = bool.and(f0,f1)
+  numeric:bool = bool.and(f2,f3)
+  eligible:bool = bool.and(possible,numeric)
+  pure:bool = compare.eq(mode,z)
+  single:bool = compare.eq(mode,one)
+  free:bool = compare.eq(natural,one)
+  busy:bool = compare.eq(natural,z)
+  flag:bool = bool.or(free,busy)
+  plain:bool = bool.and(pure,flag)
+  exact:bool = bool.and(single,free)
+  allowed:bool = bool.or(plain,exact)
+  safe:bool = bool.and(eligible,allowed)
+  branch safe decide(plain,upper,lower,one) keep()
+block decide(bypass:bool,peak:i64,target:i64,decode:i64)
+  cap:i64 = const() {"value":687194767360}
+  margin:i64 = const() {"value":16777216}
+  missing:i64 = int.sub.wrap(peak,target)
+  required:i64 = int.add.wrap(missing,margin)
+  within:bool = compare.le(required,cap)
+  ok:bool = bool.or(bypass,within)
+  answer:i64 = select(bypass,decode,required)
+  branch ok done(answer) keep()
+block done(value:i64)
+  ret(value)
+block keep()
+  fallback:i64 = const() {"value":0}
+  ret(fallback)
+end
+fn wsp_actuator(source:i64,anchor:i64,shift:i64,pick:i64,slot:i64) -> (i64) effects() entry(entry)
+block entry(source:i64,anchor:i64,shift:i64,pick:i64,slot:i64)
+  low:i64 = const() {"value":-1099511627776}
+  high:i64 = const() {"value":1099511627776}
+  minstep:i64 = const() {"value":16777216}
+  maxstep:i64 = const() {"value":687194767360}
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  amin:bool = compare.ge(anchor,low)
+  amax:bool = compare.le(anchor,high)
+  smin:bool = compare.ge(shift,minstep)
+  smax:bool = compare.le(shift,maxstep)
+  anchors:bool = bool.and(amin,amax)
+  steps:bool = bool.and(smin,smax)
+  bounds:bool = bool.and(anchors,steps)
+  first:bool = compare.ge(slot,zero)
+  last:bool = compare.le(slot,one)
+  valid:bool = bool.and(first,last)
+  target:i64 = int.add.wrap(slot,one)
+  correct:bool = compare.eq(target,pick)
+  position:bool = bool.and(valid,correct)
+  allowed:bool = bool.and(bounds,position)
+  branch allowed generate(source,anchor,shift) reject()
+block generate(word:i64,bias:i64,change:i64)
+  before:i64 = call(bias) {"function":"pack_q40"}
+  modified:i64 = int.add.wrap(bias,change)
+  after:i64 = call(modified) {"function":"pack_q40"}
+  same:bool = compare.eq(before,word)
+  branch same emit(after) reject()
+block emit(result:i64)
+  ret(result)
+block reject()
+  refused:i64 = const() {"value":9221120237041090560}
+  ret(refused)
+end
+fn pack_q40(q:i64) -> (i64) effects() entry(entry)
+block entry(q:i64)
+  z:i64 = const() {"value":0}
+  leading:i64 = const() {"value":4503599627370496}
+  bias:i64 = const() {"value":1034}
+  signbase:i64 = const() {"value":4611686018427387904}
+  sign:i64 = int.add.wrap(signbase,signbase)
+  neg:bool = compare.lt(q,z)
+  n:i64 = int.sub.wrap(z,q)
+  absolute:i64 = select(neg,n,q)
+  bit:i64 = select(neg,sign,z)
+  iszero:bool = compare.eq(absolute,z)
+  branch iszero zero(z) normalize(absolute,bias,leading,bit)
+block normalize(v:i64,e:i64,h:i64,sgn:i64)
+  ready:bool = compare.ge(v,h)
+  branch ready pack(v,e,h,sgn) scale(v,e,h,sgn)
+block scale(m:i64,p:i64,goal:i64,s:i64)
+  one:i64 = const() {"value":1}
+  dbl:i64 = int.add.wrap(m,m)
+  down:i64 = int.sub.wrap(p,one)
+  jump normalize(dbl,down,goal,s)
+block pack(mant:i64,offset:i64,lane:i64,sbit:i64)
+  exp:i64 = int.mul.wrap(offset,lane)
+  pos:i64 = int.add.wrap(exp,mant)
+  word:i64 = bit.or(pos,sbit)
+  ret(word)
+block zero(result:i64)
+  ret(result)
+end
