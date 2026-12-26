@@ -1,6 +1,7 @@
 """Administrator-pinned native sessions; caller model fields grant no authority.
 
-Only pre-existing HIA services and three manifest-bound roles are admitted.
+Only pre-existing HIA services and explicit versioned role sets are admitted.
+The legacy three-role schema and fixed quality-only schema stay distinct.
 The 159 scientific editor and automatic worker restart are separate contracts.
 """
 import hashlib
@@ -14,6 +15,7 @@ from .errors import canonical, checksum, digest, loads, need
 
 PROVIDER = "hia_owned_v1"
 AUTHORITY_SCHEMA = "hepta.weight.native-authority-manifest.v1"
+QUALITY_AUTHORITY_SCHEMA = "hepta.weight.native-quality-authority-manifest.v2"
 RECOVERY_OPS = {"cleanup_status", "resume_original_close"}
 COMMON_OPEN = {"provider", "expected_profile_sha256", "output_root", "input_roots",
                "timeout_ms", "idle_timeout_s", "cpu_threads", "max_memory_bytes"}
@@ -99,6 +101,7 @@ class NativeTransportSession:
         self.open_spec_id = self.model_id = self.backend_id = None
         self.request_ledger = None
         self._manifest = None
+        self.quality = None
 
     def attach_ledger(self, ledger):
         self.request_ledger = ledger
@@ -114,9 +117,25 @@ class NativeTransportSession:
         need(hashlib.sha256(raw).hexdigest() == authority["native_manifest_sha256"],
              "NATIVE_MANIFEST_IDENTITY", "Native manifest differs from the configured pin")
         manifest = loads(raw)
-        need(type(manifest) is dict and set(manifest) == {"schema", "provider", "profile"}
-             and manifest["schema"] == AUTHORITY_SCHEMA and manifest["provider"] == PROVIDER,
+        need(type(manifest) is dict and manifest.get("provider") == PROVIDER,
              "NATIVE_MANIFEST", "Unsupported administrator native manifest")
+        need(type(manifest.get("profile")) is dict, "NATIVE_MANIFEST", "Administrator profile must be an object")
+        if manifest.get("schema") == AUTHORITY_SCHEMA:
+            need(set(manifest) == {"schema", "provider", "profile"},
+                 "NATIVE_MANIFEST", "Legacy authority has unexpected fields")
+            from .native_lifecycle import SCHEMA
+            need(manifest["profile"].get("schema") == SCHEMA,
+                 "NATIVE_MANIFEST", "Legacy authority requires the original three-role profile")
+        else:
+            need(manifest.get("schema") == QUALITY_AUTHORITY_SCHEMA
+                 and set(manifest) == {"schema", "provider", "profile", "quality_contract"},
+                 "NATIVE_MANIFEST", "Unsupported quality authority")
+            from .native_lifecycle import QUALITY_SCHEMA
+            from .native_quality import _descriptor
+            _descriptor(manifest["quality_contract"])
+            need(manifest["profile"].get("schema") == QUALITY_SCHEMA
+                 and manifest["profile"].get("quality_contract_sha256") == manifest["quality_contract"]["sha256"],
+                 "NATIVE_MANIFEST", "Quality authority requires its exact administrator contract")
         profile = manifest["profile"]
         need(type(profile) is dict and profile.get("worker_package_sha256") == authority["worker_package_sha256"],
              "NATIVE_MANIFEST_IDENTITY", "Manifest belongs to another worker package")
@@ -151,6 +170,12 @@ class NativeTransportSession:
         need(self.native is None and not self.closed, "SESSION_STATE", "Native session already initialized")
         self.policy = PathPolicy(params["input_roots"], params["output_root"])
         profile = self._admit_manifest()
+        if self._manifest["schema"] == QUALITY_AUTHORITY_SCHEMA:
+            # Validate the original roots too; PathPolicy's resolved paths do
+            # not authorize traversing a caller-selected symlink.
+            for value in params["input_roots"]:
+                normal_directory(value)
+            normal_directory(params["output_root"], private=True)
         expected = params.get("expected_profile_sha256", digest(profile))
         need(expected == digest(profile), "NATIVE_MANIFEST_IDENTITY", "Requested profile differs from administrator manifest")
         from hepta.hia_agent_service import HIAAgentService
@@ -165,6 +190,9 @@ class NativeTransportSession:
                 profile=profile, services=self.services, create=True)
             result = self.native.open({"expected_profile_sha256": expected})
             self.provider = self.native
+            if self._manifest["schema"] == QUALITY_AUTHORITY_SCHEMA:
+                from .native_quality import NativeQualityAdapter
+                self.quality = NativeQualityAdapter(self.native, self.policy, self._manifest["quality_contract"])
             self.open_spec_id = digest(params)
             original = self.native._read("open.done.json", optional=True)
             if original is not None:
@@ -220,6 +248,8 @@ class NativeTransportSession:
             return {**result, "original_close_request_sha256": values["original_close_request_sha256"],
                     "native_manifest_sha256": self.authority["native_manifest_sha256"],
                     "first_close_ACK_unchanged": True}
+        if op == "analyze" and self.quality is not None:
+            return self.quality.analyze(values, request_id=request_id)
         result = self.native.dispatch(op, values, request_id=request_id)
         if op == "close":
             self.closed = result.get("closed") is True

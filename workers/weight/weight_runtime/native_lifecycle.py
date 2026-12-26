@@ -3,7 +3,7 @@
 The administrator supplies the profile and already selected service handles.
 The Runtime dispatcher supplies request identity separately from parameters.
 Cleanup status is read-only. Safe release is an explicit bounded continuation
-of the original close intent. This module is not registered as a provider yet.
+of the original close intent. Quality-only v2 uses administrator-bound adapters.
 """
 from contextlib import contextmanager
 import fcntl
@@ -17,6 +17,7 @@ from .artifacts import atomic_create
 from .errors import canonical, digest, identifier, integer, loads, need, WeightError
 
 SCHEMA = "hepta.weight.native-owned-lifecycle.v1"
+QUALITY_SCHEMA = "hepta.weight.native-owned-quality.v2"
 ROLES = {"patch", "quality", "affine"}
 RECORD_LIMIT = 262144
 
@@ -33,18 +34,26 @@ class NativeOwnedSession:
     def __init__(self, session_id, directory, *, profile, services, create=False):
         self.session_id = identifier(session_id, "session_id")
         self.profile = loads(canonical(profile))
-        need(set(self.profile) == {"schema", "worker_package_sha256", "program_manifest_sha256",
-                                  "control_profile_sha256", "evidence_sha256", "parameter_sha256",
-                                  "services", "roles", "max_native_invocations", "max_cleanup_attempts"},
-             "NATIVE_PROFILE", "Unexpected native lifecycle profile fields")
-        need(self.profile["schema"] == SCHEMA, "NATIVE_PROFILE", "Unsupported lifecycle profile")
+        self.schema = self.profile.get("schema")
+        need(self.schema in (SCHEMA, QUALITY_SCHEMA), "NATIVE_PROFILE", "Unsupported lifecycle profile")
+        fields = {"schema", "worker_package_sha256", "program_manifest_sha256",
+                  "control_profile_sha256", "evidence_sha256", "parameter_sha256",
+                  "services", "roles", "max_native_invocations", "max_cleanup_attempts"}
+        self.role_names = ROLES if self.schema == SCHEMA else {"quality"}
+        if self.schema == QUALITY_SCHEMA:
+            fields.add("quality_contract_sha256")
+        need(set(self.profile) == fields, "NATIVE_PROFILE", "Unexpected native lifecycle profile fields")
         for field in ("worker_package_sha256", "program_manifest_sha256", "control_profile_sha256",
                       "evidence_sha256", "parameter_sha256"):
             value = self.profile[field]
             need(type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value),
                  "NATIVE_PROFILE", "Expected a complete fixed identity", field=field)
-        need(type(self.profile["roles"]) is dict and set(self.profile["roles"]) == ROLES,
-             "NATIVE_PROFILE", "Exactly patch, quality and affine roles are required")
+        if self.schema == QUALITY_SCHEMA:
+            value = self.profile["quality_contract_sha256"]
+            need(type(value) is str and len(value) == 64 and all(c in "0123456789abcdef" for c in value),
+                 "NATIVE_PROFILE", "Quality-only profiles require an administrator contract digest")
+        need(type(self.profile["roles"]) is dict and set(self.profile["roles"]) == self.role_names,
+             "NATIVE_PROFILE", "Role set differs from the explicit lifecycle schema")
         need(type(self.profile["services"]) is dict and 1 <= len(self.profile["services"]) <= 3,
              "NATIVE_PROFILE", "Expected bounded administrator-selected services")
         used = set()
@@ -68,6 +77,7 @@ class NativeOwnedSession:
         integer(self.profile["max_cleanup_attempts"], "max_cleanup_attempts", 1, 3)
         self.profile_sha256 = digest(self.profile)
         self.services = dict(services)
+        self._admitted_owners = {}
         need(set(self.services) <= set(self.profile["services"]), "NATIVE_PROFILE", "Unexpected service handle")
         path = Path(directory)
         need(path.is_absolute() and not path.is_symlink(), "NATIVE_PATH", "Private absolute directory required")
@@ -87,6 +97,8 @@ class NativeOwnedSession:
              "NATIVE_PATH", "Session lock must be a private ordinary file")
         self.boot_id, self.process_id = uuid.uuid4().hex, os.getpid()
         self._thread_lock = threading.Lock()
+        self._lock_owner = None
+        self._lock_readonly = False
         self.provider = None
         self.store, self.policy = self.root, None
         self.closed = False
@@ -102,8 +114,12 @@ class NativeOwnedSession:
             except BlockingIOError:
                 raise WeightError("NATIVE_SESSION_BUSY", "Original operation still owns its lifecycle lock")
             try:
+                self._lock_owner = threading.get_ident()
+                self._lock_readonly = readonly
                 yield
             finally:
+                self._lock_owner = None
+                self._lock_readonly = False
                 fcntl.flock(self._lock_fd, fcntl.LOCK_UN)
         finally:
             self._thread_lock.release()
@@ -136,7 +152,7 @@ class NativeOwnedSession:
         plan = self._read("role-plan.json")
         need(set(plan) == {"schema", "session_id", "boot_id", "process_id_at_admission", "profile_sha256",
                            "profile", "owners", "acquisition_keys"}
-             and plan["schema"] == SCHEMA and plan["session_id"] == self.session_id
+             and plan["schema"] == self.schema and plan["session_id"] == self.session_id
              and plan["profile_sha256"] == self.profile_sha256 == digest(self.profile)
              and plan["profile"] == self.profile,
              "NATIVE_IDENTITY", "Original role plan belongs to a different session/profile")
@@ -144,7 +160,7 @@ class NativeOwnedSession:
         need(type(boot) is str and len(boot) == 32 and all(c in "0123456789abcdef" for c in boot)
              and type(plan["process_id_at_admission"]) is int and plan["process_id_at_admission"] > 0,
              "NATIVE_IDENTITY", "Invalid original boot identity")
-        need(plan["acquisition_keys"] == {name: "acquire/" + name for name in sorted(ROLES)}
+        need(plan["acquisition_keys"] == {name: "acquire/" + name for name in sorted(self.role_names)}
              and plan["owners"] == self._planned_owners(boot),
              "NATIVE_IDENTITY", "Original owner/role recovery mapping differs")
         return plan
@@ -172,10 +188,10 @@ class NativeOwnedSession:
         return owners
 
     def _fresh_plan(self):
-        return {"schema": SCHEMA, "session_id": self.session_id, "boot_id": self.boot_id,
+        return {"schema": self.schema, "session_id": self.session_id, "boot_id": self.boot_id,
                 "process_id_at_admission": self.process_id, "profile_sha256": self.profile_sha256,
                 "profile": self.profile, "owners": self._planned_owners(self.boot_id),
-                "acquisition_keys": {name: "acquire/" + name for name in sorted(ROLES)}}
+                "acquisition_keys": {name: "acquire/" + name for name in sorted(self.role_names)}}
 
     def open(self, params):
         need(set(params) == {"expected_profile_sha256"} and params["expected_profile_sha256"] == self.profile_sha256,
@@ -198,14 +214,17 @@ class NativeOwnedSession:
             try:
                 for alias, descriptor in sorted(plan["owners"].items()):
                     self._write("owner-" + alias + ".intent.json", {"plan_sha256": digest(plan), **descriptor})
-                    self._owner(plan, alias)
+                    owner = self._owner(plan, alias)
+                    if self.schema == QUALITY_SCHEMA:
+                        self._admitted_owners[alias] = owner
                     self._write("owner-" + alias + ".done.json", {"plan_sha256": digest(plan), **descriptor})
-                for name in sorted(ROLES):
+                for name in sorted(self.role_names):
                     role = self.profile["roles"][name]
                     request = {"plan_sha256": digest(plan), "role": name,
                                "acquisition_key": plan["acquisition_keys"][name], "request": role}
                     self._write("role-" + name + ".intent.json", request)
-                    owner = self._owner(plan, role["service"])
+                    owner = (self._admitted_owners[role["service"]] if self.schema == QUALITY_SCHEMA
+                             else self._owner(plan, role["service"]))
                     lease = owner.acquire(plan["acquisition_keys"][name], role["target_slot"],
                                           expected_generation=role["expected_generation"],
                                           expected_artifact=role["expected_artifact"])
@@ -218,8 +237,9 @@ class NativeOwnedSession:
                           "model_id": self.model_id, "backend_id": self.backend_id,
                           "open_spec_id": self.open_spec_id, "plan_sha256": digest(plan),
                           "profile_sha256": self.profile_sha256, "boot_id": self.boot_id,
-                          "fresh_official_leases": 3, "training_allowed": False,
-                          "supported_ops": ["inspect", "probe", "close", "cleanup_status", "resume_original_close"],
+                          "fresh_official_leases": len(self.role_names), "training_allowed": False,
+                          "supported_ops": ["inspect", "probe" if self.schema == SCHEMA else "analyze",
+                                            "close", "cleanup_status", "resume_original_close"],
                           "full_159_provider": False, "production_activation_allowed": False}
                 self._write("open.done.json", result)
                 return result
@@ -233,7 +253,68 @@ class NativeOwnedSession:
                         primary.add_note("native open cleanup remains unresolved: " + type(cleanup_error).__name__)
                 raise
 
+    def _execution_plan_locked(self):
+        need(self._lock_owner == threading.get_ident() and not self._lock_readonly,
+             "NATIVE_SESSION_BUSY", "Execution requires the exclusive lifecycle lock")
+        plan = self._plan()
+        need(plan["boot_id"] == self.boot_id and self.process_id == os.getpid(),
+             "NATIVE_OLD_BOOT", "Recovered descriptors cannot execute on a new boot")
+        need(self._read("open.done.json", optional=True) is not None,
+             "NATIVE_OPEN_UNKNOWN", "Admission is incomplete")
+        need(self._read("close.intent.json", optional=True) is None,
+             "NATIVE_SESSION_CLOSING", "Original close fences new execution")
+        return plan
+
+    def _available_calls_locked(self):
+        self._execution_plan_locked()
+        reserved = list(self.root.glob("call-*.intent.json"))
+        need(all(self._read(path.name.replace(".intent.json", ".done.json"), optional=True) is not None
+                 for path in reserved), "UNKNOWN_OPERATION_STATE", "An earlier native attempt fences new computation")
+        return self.profile["max_native_invocations"] - len(reserved)
+
+    def _invoke_locked(self, params, *, request_id):
+        """One immutable native call. Caller must hold this session's exclusive lock."""
+        params = loads(canonical(params))
+        identifier(request_id, "request_id")
+        need(set(params) == {"role", "function", "arguments"}, "NATIVE_ARGUMENT", "Expected a typed native call")
+        name = params["role"]
+        need(name in self.role_names and params["function"] in self.profile["roles"][name]["functions"],
+             "NATIVE_CAPABILITY", "Function is not admitted for this fixed role")
+        plan = self._execution_plan_locked()
+        key = digest(request_id)
+        request = {"request_id": request_id, "session_id": self.session_id,
+                   "plan_sha256": digest(plan), "params": params}
+        intent = self._read("call-" + key + ".intent.json", optional=True)
+        done = self._read("call-" + key + ".done.json", optional=True)
+        if intent is not None:
+            need(intent == request, "IDEMPOTENCY_CONFLICT", "Request identity has different native content")
+            need(done is not None, "UNKNOWN_OPERATION_STATE", "Original native attempt will not be rerun")
+            need(done["request_sha256"] == digest(request), "NATIVE_RECORD", "Native result identity differs")
+            return done["result"]
+        need(done is None, "NATIVE_RECORD", "Native result has no original intent")
+        reserved = list(self.root.glob("call-*.intent.json"))
+        need(all(self._read(path.name.replace(".intent.json", ".done.json"), optional=True) is not None
+                 for path in reserved), "UNKNOWN_OPERATION_STATE", "An earlier native attempt fences new computation")
+        consumed = len(reserved)
+        need(consumed < self.profile["max_native_invocations"], "NATIVE_BUDGET", "Native call budget exhausted")
+        self._write("call-" + key + ".intent.json", request)
+        self.native_invocations = consumed + 1
+        alias = self.profile["roles"][name]["service"]
+        if self.schema == QUALITY_SCHEMA:
+            need(alias in self._admitted_owners, "UNKNOWN_OPERATION_STATE",
+                 "Original quality owner handle is unavailable")
+            # Reuse the admitted handle. Never create an owner to recover a call.
+            owner = self._admitted_owners[alias]
+        else:
+            owner = self._owner(plan, alias)
+        result = owner.invoke(plan["acquisition_keys"][name], "runtime/" + key,
+                              params["function"], params["arguments"])
+        self._write("call-" + key + ".done.json", {"request_sha256": digest(request), "result": result})
+        return result
+
     def probe(self, params, *, request_id):
+        need(self.schema == SCHEMA, "UNSUPPORTED_OPERATION",
+             "Quality-only sessions accept administrator-bound analyze requests")
         params = loads(canonical(params))
         identifier(request_id, "request_id")
         need(set(params) == {"role", "function", "arguments"}, "NATIVE_ARGUMENT", "Expected a typed native call")
@@ -241,39 +322,10 @@ class NativeOwnedSession:
         need(name in ROLES and params["function"] in self.profile["roles"][name]["functions"],
              "NATIVE_CAPABILITY", "Function is not admitted for this fixed role")
         with self._locked():
-            plan = self._plan()
-            need(plan["boot_id"] == self.boot_id and self.process_id == os.getpid(),
-                 "NATIVE_OLD_BOOT", "Recovered descriptors cannot execute on a new boot")
-            need(self._read("open.done.json", optional=True) is not None,
-                 "NATIVE_OPEN_UNKNOWN", "Admission is incomplete")
-            need(self._read("close.intent.json", optional=True) is None,
-                 "NATIVE_SESSION_CLOSING", "Original close fences new execution")
-            key = digest(request_id)
-            request = {"request_id": request_id, "session_id": self.session_id,
-                       "plan_sha256": digest(plan), "params": params}
-            intent = self._read("call-" + key + ".intent.json", optional=True)
-            done = self._read("call-" + key + ".done.json", optional=True)
-            if intent is not None:
-                need(intent == request, "IDEMPOTENCY_CONFLICT", "Request identity has different native content")
-                need(done is not None, "UNKNOWN_OPERATION_STATE", "Original native attempt will not be rerun")
-                need(done["request_sha256"] == digest(request), "NATIVE_RECORD", "Native result identity differs")
-                return done["result"]
-            need(done is None, "NATIVE_RECORD", "Native result has no original intent")
-            reserved = list(self.root.glob("call-*.intent.json"))
-            need(all(self._read(path.name.replace(".intent.json", ".done.json"), optional=True) is not None
-                     for path in reserved), "UNKNOWN_OPERATION_STATE", "An earlier native attempt fences new computation")
-            consumed = len(reserved)
-            need(consumed < self.profile["max_native_invocations"], "NATIVE_BUDGET", "Native call budget exhausted")
-            self._write("call-" + key + ".intent.json", request)
-            self.native_invocations = consumed + 1
-            owner = self._owner(plan, self.profile["roles"][name]["service"])
-            result = owner.invoke(plan["acquisition_keys"][name], "runtime/" + key,
-                                  params["function"], params["arguments"])
-            self._write("call-" + key + ".done.json", {"request_sha256": digest(request), "result": result})
-            return result
+            return self._invoke_locked(params, request_id=request_id)
 
     def _close_intent(self, plan):
-        return {"schema": SCHEMA + "/close", "session_id": self.session_id,
+        return {"schema": self.schema + "/close", "session_id": self.session_id,
                 "request_id": "close", "plan_sha256": digest(plan), "profile_sha256": self.profile_sha256}
 
     def _status_locked(self, plan, close_intent):
@@ -301,7 +353,7 @@ class NativeOwnedSession:
                 errors.append({"service": alias, "code": getattr(error, "code", type(error).__name__)})
         confirmed = not errors and len(owners) == len(plan["owners"]) and all(
             owner["exists"] is True and owner["closed"] is True for owner in owners.values())
-        return {"schema": SCHEMA + "/cleanup-status", "session_id": self.session_id,
+        return {"schema": self.schema + "/cleanup-status", "session_id": self.session_id,
                 "close_intent_sha256": digest(close_intent), "plan_sha256": digest(plan),
                 "profile_sha256": self.profile_sha256, "closed_to_new_calls": True,
                 "closed": confirmed, "cleanup_confirmed": confirmed,
@@ -336,7 +388,7 @@ class NativeOwnedSession:
             except Exception as error:
                 outcomes[alias] = {"closed": False, "code": getattr(error, "code", type(error).__name__)}
         status = self._status_locked(plan, close_intent)
-        result = {"schema": SCHEMA + "/cleanup-attempt", **request, "owners": outcomes,
+        result = {"schema": self.schema + "/cleanup-attempt", **request, "owners": outcomes,
                   "status": status, "closed": status["cleanup_confirmed"], "native_execution_performed": False}
         self._write(stem + ".done.json", result)
         return result
@@ -347,7 +399,7 @@ class NativeOwnedSession:
         ack = self._read("close.ack.json", optional=True)
         if ack is None:
             result = self._cleanup_attempt_locked(plan, close_intent, 0)
-            ack = {"schema": SCHEMA + "/close-ack", "session_id": self.session_id,
+            ack = {"schema": self.schema + "/close-ack", "session_id": self.session_id,
                    "close_intent_sha256": digest(close_intent), "closed": result["closed"],
                    "closed_to_new_calls": True, "cleanup_confirmed": result["closed"],
                    "state": "closed" if result["closed"] else "UNKNOWN", "attempt": 0,
