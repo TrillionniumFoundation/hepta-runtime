@@ -180,6 +180,18 @@ def original_input_state(root, name, record=RECORD):
             "qualification_imported": False}
 
 
+def check_retained_documentary_input(root, name, original_bytes, record=RECORD):
+    """Bind a public copy to retained original bytes without replaying it."""
+    state = original_input_state(root, name, record)
+    require(state is not None, "retained documentary input has no publication binding: " + name)
+    original_blob = hashlib.sha1(
+        b"blob " + str(len(original_bytes)).encode("ascii") + b"\0" + original_bytes
+    ).hexdigest()
+    require(state["source_blob"] == original_blob,
+            "retained original differs from publication source: " + name)
+    return state
+
+
 def audit(root, record=RECORD):
     root, publication, changed, notices = publication_entries(root, record)
     total = sum(check_current(root, name, after) for name, (_before, after) in sorted(changed.items()))

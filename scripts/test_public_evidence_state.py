@@ -74,6 +74,29 @@ class PublicationStateTests(unittest.TestCase):
         self.assertIs(state["original_execution_replayed"], False)
         self.assertIsNone(evidence.original_input_state(self.root, "docs/unlisted.json"))
 
+    def test_retained_original_binding_never_imports_execution(self):
+        original = subprocess.run(
+            ["git", "-C", str(self.root), "show", self.source["commit"] + ":docs/observation.json"],
+            check=True, capture_output=True).stdout
+        state = evidence.check_retained_documentary_input(self.root, "docs/observation.json", original)
+        self.assertEqual(state["state"], "PUBLIC_DERIVATIVE_REQUIRES_ORIGINAL")
+        self.assertIs(state["original_execution_replayed"], False)
+        self.assertIs(state["qualification_imported"], False)
+
+    def test_public_bytes_cannot_replace_the_retained_original_binding(self):
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "retained original differs"):
+            evidence.check_retained_documentary_input(
+                self.root, "docs/observation.json", self.document.read_bytes())
+
+    def test_unlisted_input_cannot_replace_a_retained_document(self):
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "no publication binding"):
+            evidence.check_retained_documentary_input(self.root, "docs/unlisted.json", b"unknown")
+
+    def test_retained_binding_still_checks_current_published_bytes(self):
+        self.document.write_text('{"status":"PASS","qualification":"QUALIFIED"}\n')
+        with self.assertRaisesRegex(evidence.EvidenceStateError, "current public derivative differs"):
+            evidence.check_retained_documentary_input(self.root, "docs/observation.json", b"unknown")
+
     def test_modified_body_is_not_accepted_by_old_pass_or_digest_fields(self):
         self.document.write_text('{"status":"PASS","qualification":"QUALIFIED"}\n')
         with self.assertRaisesRegex(evidence.EvidenceStateError, "current public derivative differs"):

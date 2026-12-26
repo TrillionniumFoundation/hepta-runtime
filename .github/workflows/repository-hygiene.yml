@@ -8,6 +8,9 @@ on:
       - 'docs/qualification/**'
       - 'docs/rea-native/compatibility/**'
       - 'scripts/*verify_rust_consolidation.py'
+      - 'scripts/public_evidence_state.py'
+      - 'scripts/test_public_evidence_state.py'
+      - 'docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json'
       - 'deploy/dc_replacement_gate.py'
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
@@ -28,6 +31,9 @@ on:
       - 'docs/qualification/**'
       - 'docs/rea-native/compatibility/**'
       - 'scripts/*verify_rust_consolidation.py'
+      - 'scripts/public_evidence_state.py'
+      - 'scripts/test_public_evidence_state.py'
+      - 'docs/PUBLIC_EVIDENCE_PROVENANCE_20261224.json'
       - 'deploy/dc_replacement_gate.py'
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
@@ -107,16 +113,20 @@ jobs:
       - name: Retained successor source contracts
         run: |
           set -euo pipefail
-          # These immutable V9/V10 harnesses qualify their original helper,
-          # not a later implementation. Verify current retained files first,
-          # then run the unchanged harness and pins in its exact source tree.
+          # The V9/V10 harnesses run with their original helper and pins.
+          # Scripts and contracts remain byte-identical. The published custody
+          # document is bound to both fixed publication and retained original
+          # blobs; it is never used as an original execution receipt.
+          python3 -B -m unittest discover -s scripts -p 'test_public_evidence_state.py' -v
           RETAINED_SOURCE=69b34953bc4fd3bedc2170374a993df08c2fad69
           RETAINED_ROOT="$(mktemp -d "$RUNNER_TEMP/hepta-retained-contracts.XXXXXX")"
           git worktree add --detach "$RETAINED_ROOT" "$RETAINED_SOURCE"
           RETAINED_ROOT="$RETAINED_ROOT" python3 -B - <<'PYCODE'
-          import os, stat
+          import json, os, stat, sys
           from pathlib import Path
           current, retained = Path.cwd(), Path(os.environ['RETAINED_ROOT'])
+          sys.path.insert(0, str(current / 'scripts'))
+          from public_evidence_state import check_retained_documentary_input
           patterns = (
               'tests/dc_functional_v[6789]_*.py', 'tests/dc_functional_v10_*.py',
               'tests/dc_parity_*acceptance.py', 'tests/dc_successor_contract*.py',
@@ -130,14 +140,22 @@ jobs:
           actual = {p.relative_to(current) for pattern in patterns for p in current.glob(pattern)}
           if not expected or actual != expected:
               raise SystemExit('Retained successor input inventory changed')
+          documentary_derivatives = 0
           for relative in sorted(expected):
               original, candidate = retained / relative, current / relative
               a, b = original.lstat(), candidate.lstat()
               if (not stat.S_ISREG(a.st_mode) or not stat.S_ISREG(b.st_mode)
-                      or stat.S_IMODE(a.st_mode) != stat.S_IMODE(b.st_mode)
-                      or original.read_bytes() != candidate.read_bytes()):
+                      or stat.S_IMODE(a.st_mode) != stat.S_IMODE(b.st_mode)):
                   raise SystemExit('Retained successor input changed: ' + str(relative))
-          print('Retained successor files byte-and-mode identical:', len(expected))
+              original_bytes = original.read_bytes()
+              if original_bytes != candidate.read_bytes():
+                  if str(relative) != 'docs/qualification/v9-harness-drafts-20261013/original-active-script-baseline-r1.json':
+                      raise SystemExit('Retained successor input changed: ' + str(relative))
+                  state = check_retained_documentary_input(current, str(relative), original_bytes)
+                  print(json.dumps(state, sort_keys=True))
+                  documentary_derivatives += 1
+          print('Retained successor files byte-and-mode identical:', len(expected) - documentary_derivatives)
+          print('Publication-bound documentary copies, not execution receipts:', documentary_derivatives)
           PYCODE
           (
           cd "$RETAINED_ROOT"
