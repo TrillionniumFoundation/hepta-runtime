@@ -2,7 +2,7 @@
 
 本次把 Looped WSP 作者发布的 30×30 网络位置表打包成一个形状为 [2,128,35] 的真实 BF16 张量。两张表分别对应行列。先将原权重舍入为 BF16。修复仅访问前 30 项的线性坐标与平方通道。其余行保留供审计，修复版**只能用于固定 30×30 域**。不能将 30 以外的表项与平移后的坐标混用。
 
-[来源与复现协议](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/d702c1bc67d9543220d260841de8561d915992be/research/wsp-3331bda-20261226/looped)固定了 [Looped WSP 代码和权重](https://github.com/mbzuai-oryx/LoopedWSP/tree/faa5fa4f7fc5c0d82a7a47895ad7521d9cbc40dd/weights)。平移编辑和 HIA 事务是追加实验。作者原始文件不在本目录中复制。
+[来源与复现协议](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/e9a2e700306ee1f3c6ed58cb7cc9b8c86746de0a/research/wsp-3331bda-20261226/looped)固定了 [Looped WSP 代码和权重](https://github.com/mbzuai-oryx/LoopedWSP/tree/faa5fa4f7fc5c0d82a7a47895ad7521d9cbc40dd/weights)。平移编辑和 HIA 事务是追加实验。作者原始文件不在本目录中复制。
 
 ## 实际执行
 
@@ -22,3 +22,7 @@ python3 -B export.py "$STUDY" "$UPSTREAM" /tmp/origin.z
 python3 -B apply.py /tmp/origin.z > /tmp/origin-result.json
 python3 -B replay.py "$STUDY" "$UPSTREAM" "$DATA"
 ```
+
+## 低精度执行的适用范围
+
+[后续真实 PyTorch CPU 测试](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/e9a2e700306ee1f3c6ed58cb7cc9b8c86746de0a/research/wsp-3331bda-20261226/loop_native_precision)检查了两种分数缩放。只移动存储表时，BF16 两种路径在训练前三题全部失败。FP16 先存点积时失效，使用 addmm 缩放时通过。把原点、常数和投影系数一起改成共享比例 36 的结构后，两种格式与两种缩放顺序都通过全部查询和三道题的逐轮核对。本目录原生程序只执行 118 个存储字的原点平移，未包含新的投影系数。选择它之前必须确认后续计算精度。
