@@ -1,0 +1,54 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_single_symbol
+exports(wsp_fold,wsp_decode,wsp_finish)
+fn wsp_fold(a:i64,b:i64) -> (i64) effects() entry(entry)
+block entry(a:i64,b:i64)
+  union:i64 = bit.or(a,b)
+  common:i64 = bit.and(a,b)
+  value:i64 = int.sub.wrap(union,common)
+  ret(value)
+end
+fn wsp_decode(previous:i64,mask:i64,total:i64,subset:i64) -> (i64) effects() entry(entry)
+block entry(previous:i64,mask:i64,total:i64,subset:i64)
+  z:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  top:i64 = const() {"value":4096}
+  failure:i64 = const() {"value":-1}
+  low:i64 = int.sub.wrap(mask,one)
+  rest:i64 = bit.and(mask,low)
+  power:bool = compare.eq(rest,z)
+  positive:bool = compare.gt(mask,z)
+  small:bool = compare.le(mask,top)
+  pos:bool = compare.ge(previous,z)
+  fits:bool = compare.lt(previous,mask)
+  some:bool = compare.ne(total,z)
+  clear:bool = compare.eq(subset,z)
+  set:bool = compare.eq(subset,total)
+  match:bool = bool.or(clear,set)
+  syndrome:bool = bool.and(match,some)
+  limits:bool = bool.and(positive,small)
+  radix:bool = bool.and(limits,power)
+  input:bool = bool.and(pos,fits)
+  safe:bool = bool.and(radix,input)
+  ok:bool = bool.and(safe,syndrome)
+  grown:i64 = bit.or(previous,mask)
+  location:i64 = select(set,grown,previous)
+  answer:i64 = select(ok,location,failure)
+  ret(answer)
+end
+fn wsp_finish(idx:i64,verified:i64,columns:i64) -> (i64) effects() entry(entry)
+block entry(idx:i64,verified:i64,columns:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  count:i64 = const() {"value":13}
+  endpos:i64 = const() {"value":4324}
+  bad:i64 = const() {"value":-1}
+  n:bool = compare.eq(columns,count)
+  ok:bool = compare.eq(verified,one)
+  lo:bool = compare.ge(idx,zero)
+  hi:bool = compare.lt(idx,endpos)
+  valid:bool = bool.and(n,ok)
+  bounds:bool = bool.and(lo,hi)
+  good:bool = bool.and(valid,bounds)
+  result:i64 = select(good,idx,bad)
+  ret(result)
+end
