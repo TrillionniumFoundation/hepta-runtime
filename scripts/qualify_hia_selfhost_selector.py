@@ -235,7 +235,7 @@ def refuse_wrong_pin(program, manifest, output):
         raise Refusal("incorrect manifest pin accepted")
 
 
-def exercise(root, work, cold, compiler):
+def exercise(root, work, cold, compiler, *, include_object=False):
     from hepta.hia_core_api import build_core
     from hepta.hia_agent_assembly import assemble_program
     from tools.build_hia_json_preflight import admit_cold_build
@@ -295,7 +295,8 @@ def exercise(root, work, cold, compiler):
         snapshot(path, expected_hash)
     snapshot(cc, tool_hash, limit=64 << 20)
     require(check_manifest(folder, sources, digest(cold)) == selected, "compiler changed after selection")
-    return dict(source=SOURCE, core=CORE, compiler=B3, cold=digest(cold), manifest=pin,
+    return dict(**({"object_hex": snapshot(obj, OBJECT).hex()} if include_object else {}),
+                source=SOURCE, core=CORE, compiler=B3, cold=digest(cold), manifest=pin,
                 compiler_executable=EXECUTABLE, frontend=FRONTEND, packer=PACKER, object=OBJECT,
                 size=1624, caller=digest(CALLER), cc_sha256=tool_hash, application=app_hash,
                 cases=155, input=INPUTS, output=OUTPUTS, bad_pin_refused=True, linked_text=linked,
@@ -315,7 +316,7 @@ def run(args):
     with TemporaryDirectory(prefix="hia-selector-") as temp:
         sys.path.insert(0, str(root))
         try:
-            result = exercise(root, Path(temp).resolve(), cold, compiler)
+            result = exercise(root, Path(temp).resolve(), cold, compiler, include_object=args.include_object)
         finally:
             sys.path.remove(str(root))
     require(inputs(args) == (cold, compiler) and pair(root) == before, "source or original inputs changed")
@@ -328,6 +329,8 @@ def main():
         parser.add_argument("--" + option, type=Path, required=True)
     for option in ("cold-report-sha256", "compiler-sha256"):
         parser.add_argument("--" + option, required=True)
+    parser.add_argument("--include-object", action="store_true",
+                        help="include only the fixed selector object in hex for independent proof")
     args = parser.parse_args()
     os.umask(0o077)
     try:

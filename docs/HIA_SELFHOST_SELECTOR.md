@@ -45,3 +45,45 @@ This is a finite execution check. The direct CMOV implementation's SMT
 result does not transfer to this distinct selfhost object. Source admission,
 process control, the comparison oracle and publication remain hosted. The
 check grants no MCP, deployment or adoption authority.
+
+## All-input check on the B3 machine text
+
+The independent proof runs separately from the invocation test. Use the same
+qualification command above with the extra flag `--include-object`, redirecting
+the JSON output to an external file such as `../evidence/selector.json`.
+Only that flag includes the exact public selector object as hexadecimal.
+The proof uses a trusted isolated Python environment with z3-solver 4.15.4.
+The executable path in each command should resolve to that environment.
+
+```sh
+env -i PATH=/usr/bin:/bin LANG=C.UTF-8 "$(command -v python3)" -I -B \
+  scripts/prove_hia_selfhost_selector.py --hepta-root ../Hepta < ../evidence/selector.json
+python3 -I -B scripts/test_hia_selector_proof.py ../Hepta < ../evidence/selector.json
+```
+
+The checker ignores the invocation report's verdict. It independently checks
+the object, text, export, Core and source pins. It never executes supplied bytes.
+The model starts at offset 869, calls the private body at zero and returns
+through the wrapper. All 968 bytes and 176 instructions must be covered once.
+Every data access is a checked eight-byte slot. Saved frame pointers and return
+slots are excluded. An unconstrained word models the initial stack probe.
+The only condition consumers are exact adjacent CMP / SETcc AL / MOVZX EAX,AL
+and TEST / CMOVNE forms. The instruction subset cannot modify any other
+callee-saved register. The original production decoder remains unchanged.
+
+The solver found both disagreement queries unsatisfiable for six arbitrary
+64-bit input words. The first compares Core to an independent 66-bit cost
+objective. The second compares the decoded B3 return to Core, including Core
+coverage and absence of aborts. The second query SHA-256 was
+`e940136e6f1bb156e5f120dafbf627bb5864ccf74f8ef6b1b070b2285d081c92`.
+Seven controls cover complete decoding, refusal and a well-formed wrong result.
+When the leaf result immediate changes from 2 to 3, the decoder still models
+the stream and exposes the difference on inputs (100, 50, 20, 0, 0, 1).
+
+This conclusion assumes the reviewed Python semantics, solver, SysV AMD64
+entry contract with RSP equal to 8 modulo 16, a valid caller return, 1,336
+private readable and writable stack bytes below entry with no address wrap,
+immutable executable text, normal CPU operation and no asynchronous interference.
+It applies only to this object and function. No proof covers the C caller,
+the live loader, the compiler in general, side channels or the operating system.
+The two checks keep their own results and grant no execution or adoption rights.
