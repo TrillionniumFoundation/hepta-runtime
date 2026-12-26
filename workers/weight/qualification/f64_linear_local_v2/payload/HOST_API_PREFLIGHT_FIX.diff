@@ -1,0 +1,18 @@
+--- HOST_API_PREFLIGHT.py
++++ HOST_API_PREFLIGHT_V2.py
+@@ -27,6 +27,7 @@
+  assert pin(raw)=={'bytes':71851,'sha256':'978f41a3ebf6903c4cd51a899c89f89e68adac537e779f88ebfe3bf78b6f5b0c'}
+  validate(json.loads(raw),WORKLOAD_SCHEMA,'workload')
+  import importlib.metadata
++ import jsonschema,referencing,attrs,rpds,typing_extensions
+  selected=['jsonschema','referencing','attrs','rpds','typing_extensions','hepta.hia_agent_contract','hepta.hia_agent_service','tools.hia_agent_native_qualification']
+  result['module_files']={n:{'path':sys.modules[n].__file__,**pin(Path(sys.modules[n].__file__).read_bytes())} for n in selected}
+  result['distribution_versions']={n:importlib.metadata.version(n) for n in ['attrs','jsonschema','jsonschema-specifications','referencing','rpds-py','typing-extensions']}
+@@ -35,6 +36,6 @@
+ except BaseException as error:result['failures'].append({'type':type(error).__name__,'message':str(error),'traceback':traceback.format_exc()})
+ finally:
+  result.update(wall_seconds=time.monotonic()-started,CPU_seconds=time.process_time()-cpu,max_RSS_KiB=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss,limits={'CPU':list(resource.getrlimit(resource.RLIMIT_CPU)),'AS':list(resource.getrlimit(resource.RLIMIT_AS)),'affinity':sorted(os.sched_getaffinity(0)),'nice':os.getpriority(os.PRIO_PROCESS,0)},source=pin(Path(__file__).read_bytes()))
+- with (HERE/'HOST_API_PREFLIGHT_RESULT.json').open('x') as f:f.write(json.dumps(result,sort_keys=True,indent=2)+'\n');f.flush();os.fsync(f.fileno())
++ with (HERE/'HOST_API_PREFLIGHT_V2_RESULT.json').open('x') as f:f.write(json.dumps(result,sort_keys=True,indent=2)+'\n');f.flush();os.fsync(f.fileno())
+  print(json.dumps({'passed':result['passed'],'failures':result['failures'],'CPU_seconds':result['CPU_seconds'],'HIA_Core_calls':0,'HIA_native_invocations':0}));sys.stdout.flush();signal.alarm(0)
+ raise SystemExit(0 if result['passed'] else 1)
