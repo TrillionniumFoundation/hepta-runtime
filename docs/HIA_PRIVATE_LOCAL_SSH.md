@@ -106,6 +106,13 @@ composition owns its internal helper selection. A separately supplied
 identity remains bound in the worker envelope and proof-checker records.
 These private fields do not extend the twelve public tool schemas.
 
+The separately versioned capacity-v96 module and native-Core administrator
+selections are documented in
+[Explicit capacity-v96 module selections](HIA_SOURCE_PAIR_INTEGRATION.md#explicit-capacity-v96-module-selections).
+They keep the same private-SSH admission and cleanup requirements. The original
+v9 qualification invocations above retain their original profile selections;
+their outcomes do not qualify a capacity-v96 installation.
+
 ## Original evidence and cleanup
 
 Both observers load the same fixture from exact selected Runtime Git bytes and

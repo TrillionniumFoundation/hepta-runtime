@@ -2,7 +2,7 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`ad73e2a6e6eedeb0f23d7fa95ef61e0455cf236c`. This exact source contains the default 451,950-byte catalog
+`f8d1ca77c8d105bd06d083fd0fea802be61cb418` through `config/hia-source-pair.json`. This exact source contains the default 451,950-byte catalog
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -167,6 +167,44 @@ Core helper in the worker report and proof checker; it does not select an
 independent helper manifest or grant execution/activation. These administrator
 selections remain exclusive with other producers, delivery/execution profiles
 and separately configured native helpers.
+
+## Explicit capacity-v96 module selections
+
+The current Runtime also accepts these two administrator-only
+`hia_worker.selfhost_module_profile` values. They select the versioned
+capacity-v96 installation; they do not replace the five original v9/M3
+qualification routes described above and in `HIA_M3_GENERATIONAL_MCP.md`.
+
+| Module profile | Paired internal Core helper |
+| --- | --- |
+| `module-built-classic-v9-capacity-v96-object-development-v1` | Omit `selfhost_module_native_helpers_sha256` |
+| `module-built-classic-v9-capacity-v96-native-core-object-development-v1` | Require the SHA-256 of that installation's actual `core-helpers.json` bytes |
+
+For either selection, set `selfhost_compiler_manifest` to the permitted
+absolute path of its newly produced installation manifest and set
+`selfhost_compiler_sha256` to the SHA-256 of those exact bytes. The Core
+composition's outer manifest is `module-core-manifest.json`. Its internal
+helper bundle binds one Core selector and the original
+`core-admission.manifest.json` digest. Use the actual installation's returned
+helper identity; an older installation's digest cannot qualify the new one.
+
+Keep the exact current Worker/backend/catalog pins and the existing Operator
+host, immutable-path, resource and network/cwd admission requirements. External
+`native_helpers_manifest` / `native_helpers_sha256`, delivery/execution,
+Worker-release and other producer selections remain mutually exclusive.
+Runtime forwards only the explicit module profile and paired compiler
+manifest arguments; it does not add an external-helper CLI selection. These
+administrator fields are not public MCP tool arguments. An omitted module
+profile retains the ordinary default route.
+
+The existing envelope and proof checks bind the selected profile, compiler
+manifest and internal helper. The two capacity-v96 routes remain object-only:
+they cannot admit completed evaluation, adoption, rollback, slot access or
+generated-object execution. A retained historical catalog cannot acquire
+either new profile. Source admission and an ordinary local Worker observation
+do not establish a Rust MCP/SSH qualification; record that result separately
+with the actual source pair, installation, Runtime release and original
+process receipts.
 
 ## Explicit existing-development SSH execution
 
