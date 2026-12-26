@@ -8,6 +8,7 @@ on:
       - 'docs/qualification/**'
       - 'docs/rea-native/compatibility/**'
       - 'scripts/*verify_rust_consolidation.py'
+      - 'scripts/retained_successor_custody.py'
       - 'deploy/dc_replacement_gate.py'
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
@@ -28,6 +29,7 @@ on:
       - 'docs/qualification/**'
       - 'docs/rea-native/compatibility/**'
       - 'scripts/*verify_rust_consolidation.py'
+      - 'scripts/retained_successor_custody.py'
       - 'deploy/dc_replacement_gate.py'
       - 'deploy/mcp_tool_contract.py'
       - 'deploy/hia_mcp_catalog.py'
@@ -104,37 +106,18 @@ jobs:
         run: |
           set -euo pipefail
           # These immutable V9/V10 harnesses qualify their original helper,
-          # not a later implementation. Verify current retained files first,
-          # then run the unchanged harness and pins in its exact source tree.
+          # not a later implementation. Verify exact retained bytes and the one
+          # independently pinned public metadata projection, then run original
+          # harnesses and helper pins in their unchanged historical source tree.
           RETAINED_SOURCE=69b34953bc4fd3bedc2170374a993df08c2fad69
           RETAINED_ROOT="$(mktemp -d "$RUNNER_TEMP/hepta-retained-contracts.XXXXXX")"
           git worktree add --detach "$RETAINED_ROOT" "$RETAINED_SOURCE"
-          RETAINED_ROOT="$RETAINED_ROOT" python3 -B - <<'PYCODE'
-          import os, stat
-          from pathlib import Path
-          current, retained = Path.cwd(), Path(os.environ['RETAINED_ROOT'])
-          patterns = (
-              'tests/dc_functional_v[6789]_*.py', 'tests/dc_functional_v10_*.py',
-              'tests/dc_parity_*acceptance.py', 'tests/dc_successor_contract*.py',
-              'tests/runtime_http_acceptance.py', 'tests/host_health_acceptance.py',
-              'tests/multi_read_six_host_acceptance.py',
-              'tests/fixtures/dc_successor_contract_v8_ae495800.py',
-              'deploy/contracts/hepta-runtime-full-operator-v*.json',
-              'docs/qualification/v9-harness-drafts-20261013/original-active-script-baseline-r1.json',
-          )
-          expected = {p.relative_to(retained) for pattern in patterns for p in retained.glob(pattern)}
-          actual = {p.relative_to(current) for pattern in patterns for p in current.glob(pattern)}
-          if not expected or actual != expected:
-              raise SystemExit('Retained successor input inventory changed')
-          for relative in sorted(expected):
-              original, candidate = retained / relative, current / relative
-              a, b = original.lstat(), candidate.lstat()
-              if (not stat.S_ISREG(a.st_mode) or not stat.S_ISREG(b.st_mode)
-                      or stat.S_IMODE(a.st_mode) != stat.S_IMODE(b.st_mode)
-                      or original.read_bytes() != candidate.read_bytes()):
-                  raise SystemExit('Retained successor input changed: ' + str(relative))
-          print('Retained successor files byte-and-mode identical:', len(expected))
-          PYCODE
+          python3 -B tests/retained_successor_custody_tests.py \
+            --retained-record "$RETAINED_ROOT/docs/qualification/v9-harness-drafts-20261013/original-active-script-baseline-r1.json" \
+            --public-record docs/qualification/v9-harness-drafts-20261013/original-active-script-baseline-r1.json
+          python3 -B scripts/retained_successor_custody.py \
+            --retained "$RETAINED_ROOT" --candidate . \
+            | tee "$RUNNER_TEMP/retained-successor-custody.json"
           (
           cd "$RETAINED_ROOT"
           test "$(git rev-parse HEAD)" = "$RETAINED_SOURCE"
