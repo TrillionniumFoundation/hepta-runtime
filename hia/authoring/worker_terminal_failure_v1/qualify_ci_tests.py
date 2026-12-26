@@ -536,6 +536,114 @@ class HostedWorkerQualificationTests(unittest.TestCase):
                 value[field] = True
                 self.reject(value)
 
+    def test_systemd_255_user_controls_are_not_qualified_by_manager_readiness(self):
+        for version in ("255", "255.4-1ubuntu8.16", "255 (255.4-1ubuntu8.16)"):
+            for state in ("running", "degraded"):
+                with self.subTest(version=version, state=state):
+                    manager = gate.manager_properties(0,
+                        ("Version=" + version + "\nSystemState=" + state + "\n").encode())
+                    result = gate.user_manager_control_capabilities(manager)
+                    self.assertEqual(result["manager_scope"], "user")
+                    self.assertEqual(result["manager_version"], version)
+                    self.assertEqual(result["status"], "REQUIRED_CONTROL_UNSUPPORTED")
+                    self.assertEqual(result["ProtectControlGroups"]["requested_value"], "yes")
+                    self.assertEqual(result["ProtectControlGroups"]["support"],
+                                     "UNSUPPORTED_FOR_USER_MANAGER")
+                    self.assertEqual(result["ProtectControlGroups"]["effective_kernel_observation"],
+                                     "NOT_PERFORMED")
+                    self.assertIs(result["AppArmorProfile"]["requested"], False)
+                    self.assertIs(result["required_controls_qualified"], False)
+                    self.assertIs(result["declared_properties_prove_enforcement"], False)
+                    self.assertIs(result["sealed_worker_execution_proved"], False)
+
+    def test_unreviewed_user_manager_versions_remain_unqualified(self):
+        for version in ("254", "256", "259.1", "unknown", "255patched"):
+            with self.subTest(version=version):
+                result = gate.user_manager_control_capabilities({"Version": version,
+                                                                "SystemState": "running"})
+                self.assertEqual(result["status"], "REQUIRED_CONTROL_NOT_QUALIFIED")
+                self.assertEqual(result["ProtectControlGroups"]["support"], "NOT_QUALIFIED")
+                self.assertIsNone(result["documented_version"])
+                self.assertIsNone(result["documentation"])
+                self.assertIs(result["required_controls_qualified"], False)
+                self.assertIs(result["sealed_worker_execution_proved"], False)
+
+    def test_capability_input_cannot_substitute_configured_properties_for_observation(self):
+        for manager in (None, {}, {"Version": "255", "SystemState": "running",
+                                  "ProtectControlGroups": "yes"},
+                        {"Version": "", "SystemState": "running"},
+                        {"Version": 255, "SystemState": "running"},
+                        {"Version": "255", "SystemState": "starting"}):
+            with self.subTest(manager=manager), self.assertRaises(ValueError):
+                gate.user_manager_control_capabilities(manager)
+
+    def test_known_user_control_gap_preserves_readonly_probe_and_refuses_native_stages(self):
+        uid = 1234
+        runtime = Path("/run/user/1234")
+        expected_command = ["/usr/bin/systemctl", "--user", "show", "--no-pager",
+                            "--property=Version,SystemState"]
+        import stat
+        def fake_lstat(path):
+            if path == runtime:
+                return types.SimpleNamespace(st_mode=stat.S_IFDIR | 0o700,
+                    st_uid=uid, st_dev=1, st_ino=2)
+            if path == runtime / "bus":
+                return types.SimpleNamespace(st_mode=stat.S_IFSOCK | 0o600,
+                    st_uid=uid, st_dev=1, st_ino=3)
+            raise AssertionError("unexpected metadata read")
+        kernel = {"/proc/self/attr/current": b"unconfined\n",
+                  "/proc/sys/vm/memfd_noexec": b"0\n",
+                  "/proc/self/cgroup": b"0::/user.slice/fixture.scope\n"}
+        observed = types.SimpleNamespace(returncode=0,
+            stdout=b"Version=255.4-1ubuntu8.16\nSystemState=running\n", stderr=b"")
+        with patch.object(gate.os, "getuid", return_value=uid), \
+             patch.object(gate.os, "geteuid", return_value=uid), \
+             patch.object(gate.os, "uname", return_value=types.SimpleNamespace(
+                 release="synthetic-kernel", machine="x86_64")), \
+             patch.object(gate.sys, "platform", "linux"), \
+             patch.object(gate.sys, "version_info", (3, 11, 0)), \
+             patch.object(gate.os, "memfd_create", create=True) as memfd, \
+             patch.object(gate.os, "pidfd_open", create=True) as pidfd, \
+             patch.object(gate.Path, "lstat", fake_lstat), \
+             patch.object(gate.Path, "resolve", lambda path, strict=False: path), \
+             patch.object(gate.Path, "is_file", lambda path:
+                          str(path) == "/sys/fs/cgroup/cgroup.controllers"), \
+             patch.object(gate.Path, "read_bytes", lambda path: kernel[str(path)]), \
+             patch.object(gate.subprocess, "run", return_value=observed) as run:
+            probe = gate.environment_probe()
+        memfd.assert_not_called()
+        pidfd.assert_not_called()
+        run.assert_called_once()
+        self.assertEqual(run.call_args.args[0], expected_command)
+        self.assertEqual(run.call_args.kwargs["timeout"], 5)
+        self.assertEqual(probe["status"], "ENVIRONMENT_UNAVAILABLE")
+        self.assertEqual(probe["apparmor"]["text"], "unconfined\n")
+        self.assertEqual(probe["memfd_noexec"]["text"], "0\n")
+        self.assertIs(probe["unit_control_capabilities"]["required_controls_qualified"], False)
+        for field in ("security_policy_changed", "user_manager_started",
+                      "other_identity_selected", "sealed_worker_execution_proved"):
+            self.assertIs(probe[field], False)
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"; source.mkdir()
+            output = root / "result"
+            argv = [str(Path(gate.__file__)), "--runtime", str(source),
+                    "--expected-runtime", "a" * 40, "--output", str(output)]
+            with patch.object(sys, "argv", argv), \
+                 patch.object(gate, "checkout", return_value={"commit": "a" * 40}), \
+                 patch.object(gate, "environment_probe", return_value=probe), \
+                 patch.object(gate, "development_bootstrap",
+                              side_effect=AssertionError("native work must not start")) as native, \
+                 redirect_stdout(io.StringIO()):
+                self.assertEqual(gate.main(), 78)
+            native.assert_not_called()
+            report = json.loads((output / "REPORT.json").read_bytes())
+            self.assertEqual(report["status"], "ENVIRONMENT_UNAVAILABLE")
+            self.assertEqual(report["steps"], [])
+            self.assertNotIn("qualification", report)
+            self.assertEqual(json.loads((output / "ENVIRONMENT.json").read_bytes()), probe)
+
+
     def test_existing_manager_query_rejects_failure_duplicates_and_wrong_properties(self):
         valid = b"Version=255\nSystemState=running\n"
         self.assertEqual(gate.manager_properties(0, valid)["SystemState"], "running")
