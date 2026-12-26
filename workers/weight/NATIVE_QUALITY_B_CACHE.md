@@ -75,3 +75,9 @@ v1的32项quality synthetic加原8项cleanup通过；v2的33项通过；v3仅对
 新资格wall（含cleanup）26.267661524秒，stage/inverse worker wall为8.761537754、8.143836437秒。不同进程成本不能相加冒称总CPU或通用加速比。4.5GiB仅为coordinator、worker和串行client三个cgroup限额之和；不含SSH、metadata、supervisor额外开销，不是整个host上界。
 
 详见qualification/act2_b_cache_v1的源码、PUBLIC_RESULT.json、PUBLIC_PROTOCOL.json和SOURCE_IDENTITY.json。完整真实protocol、buffers、weights/cache、SQLite/journal、终态和失败保存在私有证据包；公开文件不含私有账户路径或权重/features/logits原字。
+
+## Qualified patch-to-quality compensation
+
+The bounded controller qualification in [qualification/fixed_copy_transaction_v1](qualification/fixed_copy_transaction_v1/README.md) now connects actual patch bytes to this quality role. Its successful q2 executed 2 owned patches and 144 owned quality rows, rejected the predeclared failing control, and restored the complete adapter and all 72 logits. Actual Rust page reads and official artifact put/ref equality bind both handoffs.
+
+The original failed q1 and its one completed patch are retained. The successful q2 is a separate complete attempt; this is two sessions coordinated by a compensation journal, not cross-store ACID, arbitrary-B validation, production adoption, or live-service deployment. The three production provider modules were unchanged by this qualification.
