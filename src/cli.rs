@@ -59,6 +59,11 @@ pub enum Commands {
 		#[arg(long, requires = "runtime_config")]
 		runtime_private_config_receipt: bool,
 
+		/// Private stdio child for a v4 route journal: production or observation-only recovery.
+		/// This flag does not establish legacy-key eligibility or install a gateway.
+		#[arg(long, value_parser = ["production", "recovery"], requires = "runtime_config", conflicts_with = "bind")]
+		operator_namespace_role_v4: Option<String>,
+
 		/// File containing the X-Hepta-Runtime-Token value for HTTP MCP requests.
 		#[arg(long, value_name = "FILE")]
 		auth_token_file: Option<PathBuf>,

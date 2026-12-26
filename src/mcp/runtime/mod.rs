@@ -25,6 +25,7 @@ pub mod multi_read;
 #[cfg(unix)]
 mod namespace_version;
 pub mod operator;
+pub mod operator_namespace_v4;
 mod privileged_ledger;
 pub mod pty;
 pub mod request_async;

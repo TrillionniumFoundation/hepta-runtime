@@ -295,3 +295,117 @@ fn retained_82f8_module_observations_preserve_all_five_original_profiles_without
 			.contains("historical HIA owner"));
 	}
 }
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_catalogues_cannot_acquire_capacity_v96_module_profiles() {
+	for selection in [
+		SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1,
+		SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1,
+	] {
+		let mut selected = config();
+		selected.hosts.get_mut("worker").unwrap().execution_mode =
+			super::super::runtime::config::ExecutionMode::Operator;
+		let profile = selected.hia_worker.as_mut().unwrap();
+		profile.selfhost_module_profile = Some(selection);
+		profile.selfhost_compiler_manifest = Some("/srv/install/module.json".into());
+		profile.selfhost_compiler_sha256 = Some("d".repeat(64));
+		if selection == SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1 {
+			profile.selfhost_module_native_helpers_sha256 = Some("e".repeat(64));
+		}
+		let request = prepare_request(
+			&selected,
+			"hia_describe",
+			json!({"section":"manifest"}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		request
+			.validate_frozen("hia_describe", &request.worker.arguments)
+			.unwrap();
+		validate_report(&request, &canonical(&report(&request)).unwrap(), 0).unwrap();
+		for digest in [
+			hia_contract::RETAINED_61325_SHA256,
+			hia_contract::RETAINED_28673_SHA256,
+			hia_contract::RETAINED_82F8_SHA256,
+		] {
+			let historical = captured_predecessor(request.clone(), digest);
+			let retained = ContractView::for_retained_owner(digest).unwrap();
+			assert!(!retained.is_current());
+			let error = historical
+				.validate_frozen_with_contract(
+					"hia_describe",
+					&historical.worker.arguments,
+					retained,
+				)
+				.unwrap_err();
+			assert!(error.to_string().contains("capacity-v96 module selection"));
+			assert!(validate_report_with_contract(
+				retained,
+				&historical,
+				&canonical(&report(&historical)).unwrap(),
+				0,
+			)
+			.unwrap_err()
+			.to_string()
+			.contains("capacity-v96 module selection"));
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn retained_catalogues_cannot_acquire_capacity_v97_module_profiles() {
+	for selection in [
+		SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+		SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+	] {
+		let mut selected = config();
+		selected.hosts.get_mut("worker").unwrap().execution_mode =
+			super::super::runtime::config::ExecutionMode::Operator;
+		let profile = selected.hia_worker.as_mut().unwrap();
+		profile.selfhost_module_profile = Some(selection);
+		profile.selfhost_compiler_manifest = Some("/srv/install/module.json".into());
+		profile.selfhost_compiler_sha256 = Some("d".repeat(64));
+		if selection == SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1 {
+			profile.selfhost_module_native_helpers_sha256 = Some("e".repeat(64));
+		}
+		let request = prepare_request(
+			&selected,
+			"hia_describe",
+			json!({"section":"manifest"}),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		request
+			.validate_frozen("hia_describe", &request.worker.arguments)
+			.unwrap();
+		validate_report(&request, &canonical(&report(&request)).unwrap(), 0).unwrap();
+		for digest in [
+			hia_contract::RETAINED_61325_SHA256,
+			hia_contract::RETAINED_28673_SHA256,
+			hia_contract::RETAINED_82F8_SHA256,
+		] {
+			let historical = captured_predecessor(request.clone(), digest);
+			let retained = ContractView::for_retained_owner(digest).unwrap();
+			assert!(!retained.is_current());
+			let error = historical
+				.validate_frozen_with_contract(
+					"hia_describe",
+					&historical.worker.arguments,
+					retained,
+				)
+				.unwrap_err();
+			assert!(error.to_string().contains("capacity-v97 module selection"));
+			assert!(validate_report_with_contract(
+				retained,
+				&historical,
+				&canonical(&report(&historical)).unwrap(),
+				0,
+			)
+			.unwrap_err()
+			.to_string()
+			.contains("capacity-v97 module selection"));
+		}
+	}
+}

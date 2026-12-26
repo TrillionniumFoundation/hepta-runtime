@@ -97,13 +97,21 @@ def record(path, limit=8 << 20):
     return value, observation
 
 
-def select_source(path):
+def select_source(path, *, hepta_source_sha=None):
     pair, observation = record(path)
-    pin = pair.get("hepta_source_sha")
-    require(type(pin) is str and re.fullmatch(r"[0-9a-f]{40}", pin) is not None,
+    manifest_pin = pair.get("hepta_source_sha")
+    require(type(manifest_pin) is str and re.fullmatch(r"[0-9a-f]{40}", manifest_pin) is not None,
             "source pair requires one complete exact Hepta commit")
+    explicit = hepta_source_sha is not None and hepta_source_sha != ""
+    if explicit:
+        require(type(hepta_source_sha) is str and re.fullmatch(r"[0-9a-f]{40}", hepta_source_sha) is not None,
+                "explicit candidate requires one complete exact Hepta commit")
+    pin = hepta_source_sha if explicit else manifest_pin
     return {"schema": "hepta.runtime.current-module-core-source-selection.v1",
-            "pair": observation, "hepta_source_sha": pin, "qualification_inherited": False}
+            "pair": observation, "hepta_source_sha": pin,
+            "manifest_hepta_source_sha": manifest_pin,
+            "selection_source": "explicit_argument" if explicit else "runtime_manifest",
+            "default_source_pair_selected": not explicit, "qualification_inherited": False}
 
 
 def select_manifest(kind, path, build_report, *, generation_selection=None, interruption_selection=None,
@@ -682,6 +690,9 @@ def main(argv=None):
     sub = parser.add_subparsers(dest="command", required=True)
     source = sub.add_parser("source")
     source.add_argument("--pair", type=Path, required=True)
+    source.add_argument("--hepta-source-sha", help="optional exact candidate; distinct from the default source pair")
+    source.add_argument("--github-env", action="store_true",
+                        help="export the selected exact commit to the current GitHub step environment")
     manifest = sub.add_parser("manifest")
     manifest.add_argument("--kind", choices=tuple(BUILD_STATUSES), required=True)
     manifest.add_argument("--path", type=Path, required=True)
@@ -725,7 +736,9 @@ def main(argv=None):
         command.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "source":
-        value = select_source(args.pair)
+        value = select_source(args.pair, hepta_source_sha=args.hepta_source_sha)
+        if args.github_env:
+            require(bool(os.environ.get("GITHUB_ENV")), "GitHub environment output is required")
         outputs = {"hepta_source_sha": value["hepta_source_sha"]}
     elif args.command == "manifest":
         value = select_manifest(args.kind, args.path, args.build_report,
@@ -768,6 +781,9 @@ def main(argv=None):
         value["stage_input_error"] = steps_error
         outputs = {}
     write_result(args.output, value, outputs)
+    if args.command == "source" and args.github_env:
+        with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as stream:
+            stream.write(f"HEPTA_SOURCE_SHA={value['hepta_source_sha']}\n")
     print(json.dumps(value, sort_keys=True))
     return 1 if value.get("status") == "HOLD" else 0
 

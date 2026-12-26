@@ -1,0 +1,477 @@
+{
+  "schema": "hepta.rea.compatibility-environment.v1",
+  "scope": "New original discovery on one generic task executor; not a refresh of the historical seven host aliases",
+  "probe": {
+    "path": "scripts/rea_dependency_probe.py",
+    "sha256": "14fc3a083965574393a9808c83a8533c88609e76973ce3a29a819795e604c5a9"
+  },
+  "source_commit": "b3803bdc092258d40752a53c3edcd9d8bc028fe4",
+  "observations": [
+    {
+      "host": "isolated-public-linux-executor",
+      "job_id": "local-original-9115f7ee74f4429bba5b511909ac1284",
+      "exit_code": 0,
+      "output_complete": true,
+      "output_durable": true,
+      "stdout_sha256": "7c3119693075a1e60f1a21522345d73a7cdc2262827979726c5466733e418b8e",
+      "stdout_path": "docs/qualification/rea-original-discovery-20261225/original-probe.stdout",
+      "process_receipt": "docs/qualification/rea-original-discovery-20261225/original-probe.process.json",
+      "observation": {
+        "adb_existing_server": {
+          "status": "not_requested"
+        },
+        "architecture": "x86_64",
+        "bounded_directories": [
+          {
+            "candidates": [],
+            "root": "/opt",
+            "status": "observed",
+            "truncated": false
+          },
+          {
+            "candidates": [],
+            "reason": "FileNotFoundError",
+            "root": "/Applications",
+            "status": "unobserved"
+          },
+          {
+            "candidates": [],
+            "root": "/usr/local/bin",
+            "status": "observed",
+            "truncated": false
+          },
+          {
+            "candidates": [],
+            "reason": "FileNotFoundError",
+            "root": "/opt/homebrew/bin",
+            "status": "unobserved"
+          },
+          {
+            "candidates": [],
+            "reason": "FileNotFoundError",
+            "root": "/home/agent/.local/bin",
+            "status": "unobserved"
+          },
+          {
+            "candidates": [],
+            "reason": "FileNotFoundError",
+            "root": "/home/agent/tools",
+            "status": "unobserved"
+          },
+          {
+            "candidates": [],
+            "reason": "FileNotFoundError",
+            "root": "/home/agent/work",
+            "status": "unobserved"
+          }
+        ],
+        "commands_on_process_path": {
+          "Cutter": null,
+          "adb": null,
+          "analyzeHeadless": null,
+          "apktool": null,
+          "binwalk": null,
+          "capinfos": null,
+          "cc": "/usr/bin/cc",
+          "chromium": "/usr/bin/chromium",
+          "chromium-browser": null,
+          "cutter": null,
+          "frida": null,
+          "frida-ls-devices": null,
+          "gdb": null,
+          "ghidra": null,
+          "google-chrome": null,
+          "hopper": null,
+          "ida": null,
+          "idat": null,
+          "idat64": null,
+          "jadx": null,
+          "java": "/usr/bin/java",
+          "jeb": null,
+          "jeb_linux.sh": null,
+          "lldb": null,
+          "node": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/node",
+          "npm": "/opt/codex/runtimes/codex-primary-runtime/dependencies/node/bin/npm",
+          "objdump": "/usr/bin/objdump",
+          "python3": "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/bin/python3",
+          "radare2": null,
+          "readelf": "/usr/bin/readelf",
+          "rizin": null,
+          "sigrok-cli": null,
+          "tshark": null,
+          "unblob": null,
+          "wasm-validate": null,
+          "wasm2wat": null
+        },
+        "limitations": [
+          "Configured aliases are not proven to be distinct physical hosts",
+          "No PATH/directory match does not establish installation absence",
+          "No provider launch, license inspection, device command or attachment",
+          "Device discovery does not establish permission for instrumentation"
+        ],
+        "limits": {
+          "adb_response_bytes": 65536,
+          "directory_entries_per_root": 1024
+        },
+        "observed_at": "2026-12-25T13:56:10.892780+00:00",
+        "platform": "Linux",
+        "qualification": "DISCOVERY_ONLY",
+        "schema": "hepta.rea.dependency-observation.v1"
+      }
+    }
+  ],
+  "components": {
+    "selected-native-engine": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "ghidra",
+        "analyzeHeadless"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "binwalk-unblob": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "binwalk",
+        "unblob"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "jadx-jdk": {
+      "status": "CURRENT_DISCOVERY_HINTS",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "jadx",
+        "java"
+      ],
+      "commands_found": [
+        "java"
+      ],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "tshark-capinfos": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "tshark",
+        "capinfos"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "frida": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "frida",
+        "frida-ls-devices"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "apktool-java": {
+      "status": "CURRENT_DISCOVERY_HINTS",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "apktool",
+        "java"
+      ],
+      "commands_found": [
+        "java"
+      ],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "jeb": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "jeb",
+        "jeb_linux.sh"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "adb-device": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "chromium-cdp": {
+      "status": "CURRENT_DISCOVERY_HINTS",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "google-chrome",
+        "chromium",
+        "chromium-browser"
+      ],
+      "commands_found": [
+        "chromium"
+      ],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "electron-cdp-or-static-parser": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "v8-inspector": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "gnu-binutils": {
+      "status": "CURRENT_DISCOVERY_HINTS",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "objdump",
+        "readelf"
+      ],
+      "commands_found": [
+        "objdump",
+        "readelf"
+      ],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "tshark": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "tshark"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "sigrok-cli": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "sigrok-cli"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "wabt": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "wasm2wat",
+        "wasm-validate"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "pwntools-pyelftools-unicorn": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "gdb-pwndbg": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "gdb"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "macos-accessibility-screencapture": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "lldb": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "lldb"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "native-platform-tools": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "cutter-bridge": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "Cutter",
+        "cutter"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "rizin": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "rizin"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "gdb-mi3": {
+      "status": "NOT_FOUND_IN_CURRENT_PROBED_SCOPE",
+      "observed_hosts": [
+        "isolated-public-linux-executor"
+      ],
+      "commands_considered": [
+        "gdb"
+      ],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "wakaru": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    },
+    "native-pty": {
+      "status": "NOT_PROBED",
+      "observed_hosts": [],
+      "commands_considered": [],
+      "commands_found": [],
+      "qualification": "NOT_ESTABLISHED",
+      "hard_missing_dependency": false,
+      "observation": "Only the new isolated executor PATH observation; no historical provider result is imported",
+      "next_step": "Select and qualify the exact provider/platform before claiming operation parity"
+    }
+  },
+  "historical_documentary_environment": {
+    "path": "docs/rea-native/compatibility/REA_6_8_0_ENVIRONMENT.json",
+    "sha256": "dcb524d077418c32d818af3c0c1b59d707477e422eeb2bfef48e09588150f6b6",
+    "execution_qualification_imported": false
+  },
+  "publication": {
+    "unchanged_original_stdout": true,
+    "generic_runner_home": true,
+    "generic_system_command_locations": true,
+    "directory_candidate_names_emitted": false,
+    "device_query_requested": false,
+    "post_capture_redaction_applied": false
+  }
+}

@@ -106,6 +106,13 @@ composition owns its internal helper selection. A separately supplied
 identity remains bound in the worker envelope and proof-checker records.
 These private fields do not extend the twelve public tool schemas.
 
+The separately versioned capacity-v96 module and native-Core administrator
+selections are documented in
+[Explicit capacity-v96 module selections](HIA_SOURCE_PAIR_INTEGRATION.md#explicit-capacity-v96-module-selections).
+They keep the same private-SSH admission and cleanup requirements. The original
+v9 qualification invocations above retain their original profile selections;
+their outcomes do not qualify a capacity-v96 installation.
+
 ## Original evidence and cleanup
 
 Both observers load the same fixture from exact selected Runtime Git bytes and
@@ -137,3 +144,24 @@ A local PASS remains specific to this explicit local profile. It does not
 replace the original GitHub pair gate, prove independent refinement, or
 authorize production deployment. The v9 scenes remain object-only and do not
 invoke the generated compiler objects.
+
+## Explicit capacity-v97 successor
+
+The independent successor adds two administrator values:
+
+- `module-built-classic-v9-capacity-v97-object-development-v1`
+- `module-built-classic-v9-capacity-v97-native-core-object-development-v1`
+
+Each requires its actual compiler manifest and SHA-256. The Core selection also
+requires the SHA-256 of its internal `core-helpers.json`; the module selection
+omits that field. External helpers, delivery and execution remain mutually
+exclusive. The original five and both capacity-v96 routes retain their own
+identities and refusal rules. Older retained catalogues cannot acquire these
+new selections.
+
+The source proposal remains unavailable while artifact or canonical pins are
+unknown. A qualified v96 installation does not qualify this successor. The final
+Core source closure, installation manifests, Worker/backend/catalog identities,
+Runtime source pair, original Rust gates and both ordinary MCP routes require
+new actual bindings and results. These administrator fields do not become public
+MCP arguments or grant target-execution authority.

@@ -5,21 +5,29 @@
 
 use super::*;
 
-const MODULE_PROFILES: [SelfhostModuleProfile; 5] = [
+const MODULE_PROFILES: [SelfhostModuleProfile; 9] = [
 	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
 ];
 
 fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
 	match selection {
 		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 => false,
+		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1 => false,
 		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
 		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => true,
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1 => true,
 	}
 }
 
@@ -45,6 +53,22 @@ fn module_config(selection: SelfhostModuleProfile) -> RuntimeConfig {
 		profile.selfhost_compiler_manifest = Some(
 			"/srv/hia-install/installation-files/module-generation-json-core-manifest.json".into(),
 		);
+	}
+	if selection == SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1 {
+		profile.selfhost_compiler_manifest =
+			Some("/srv/hia-install/installation-files/module-manifest.json".into());
+	}
+	if selection == SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1 {
+		profile.selfhost_compiler_manifest =
+			Some("/srv/hia-install/installation-files/module-core-manifest.json".into());
+	}
+	if selection == SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1 {
+		profile.selfhost_compiler_manifest =
+			Some("/srv/hia-install/installation-files/module-manifest.json".into());
+	}
+	if selection == SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1 {
+		profile.selfhost_compiler_manifest =
+			Some("/srv/hia-install/installation-files/module-core-manifest.json".into());
 	}
 	config
 }
@@ -90,6 +114,13 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 		json!("module-built-classic-v9-generational-native-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-native-json-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-object-development-v2"),
+		json!("module-built-classic-v9-capacity-v95-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v96-object-development-v2"),
+		json!("module-built-classic-v9-capacity-v96-native-core-object-development-v2"),
+		json!("module-built-classic-v9-capacity-v96-native-json-core-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v97-object-development-v2"),
+		json!("module-built-classic-v9-capacity-v97-native-core-object-development-v2"),
+		json!("module-built-classic-v9-capacity-v97-native-json-core-object-development-v1"),
 		json!(""),
 		json!(true),
 		json!(3),
@@ -125,6 +156,22 @@ fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
 		),
 		(
 			"module-built-classic-v9-generational-native-json-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
+		(
+			"module-built-classic-v9-capacity-v96-object-development-v1",
+			None,
+		),
+		(
+			"module-built-classic-v9-capacity-v96-native-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
+		(
+			"module-built-classic-v9-capacity-v97-object-development-v1",
+			None,
+		),
+		(
+			"module-built-classic-v9-capacity-v97-native-core-object-development-v1",
 			Some("e".repeat(64)),
 		),
 	];
@@ -613,6 +660,134 @@ fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
 			);
 			let rejected = json!({"status":"rejected", "error":{"code":"E_HIA_MODULE_V9_PROFILE"}});
 			validate_result_bindings(tool, &json!({}), &rejected, profile).unwrap();
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn capacity_v96_and_legacy_profiles_cannot_exchange_same_key_reports() {
+	for (legacy, capacity) in [
+		(
+			SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
+			SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1,
+		),
+		(
+			SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
+			SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1,
+		),
+	] {
+		let current_config = module_config(capacity);
+		let mut legacy_config = current_config.clone();
+		legacy_config
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_module_profile = Some(legacy);
+		let prepare = |config: &RuntimeConfig| {
+			prepare_request(
+				config,
+				"hia_artifact",
+				artifact_request("same-input"),
+				Path::new("/controller"),
+			)
+			.unwrap()
+		};
+		let current = prepare(&current_config);
+		let original = prepare(&legacy_config);
+		assert_eq!(
+			current.params.idempotency_key,
+			original.params.idempotency_key
+		);
+		assert_eq!(
+			current.profile.selfhost_compiler_manifest,
+			original.profile.selfhost_compiler_manifest
+		);
+		assert_eq!(
+			current.profile.selfhost_compiler_sha256,
+			original.profile.selfhost_compiler_sha256
+		);
+		assert_eq!(
+			selected_native_helpers_sha256(&current.profile).unwrap(),
+			selected_native_helpers_sha256(&original.profile).unwrap()
+		);
+		assert_ne!(
+			current.worker.profile_sha256,
+			original.worker.profile_sha256
+		);
+		assert_ne!(
+			current.worker.request_sha256,
+			original.worker.request_sha256
+		);
+		assert_ne!(current.params.stdin, original.params.stdin);
+		for (selected, other) in [(&current, &original), (&original, &current)] {
+			let report = serde_json::to_vec(&module_report(selected)).unwrap();
+			validate_report(selected, &report, 0).unwrap();
+			assert!(validate_report(other, &report, 0).is_err());
+		}
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn capacity_v97_and_v96_profiles_cannot_exchange_same_key_reports() {
+	for (legacy, capacity) in [
+		(
+			SelfhostModuleProfile::ClassicV9CapacityV96ObjectDevelopmentV1,
+			SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+		),
+		(
+			SelfhostModuleProfile::ClassicV9CapacityV96NativeCoreObjectDevelopmentV1,
+			SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+		),
+	] {
+		let current_config = module_config(capacity);
+		let mut legacy_config = current_config.clone();
+		legacy_config
+			.hia_worker
+			.as_mut()
+			.unwrap()
+			.selfhost_module_profile = Some(legacy);
+		let prepare = |config: &RuntimeConfig| {
+			prepare_request(
+				config,
+				"hia_artifact",
+				artifact_request("same-input"),
+				Path::new("/controller"),
+			)
+			.unwrap()
+		};
+		let current = prepare(&current_config);
+		let original = prepare(&legacy_config);
+		assert_eq!(
+			current.params.idempotency_key,
+			original.params.idempotency_key
+		);
+		assert_eq!(
+			current.profile.selfhost_compiler_manifest,
+			original.profile.selfhost_compiler_manifest
+		);
+		assert_eq!(
+			current.profile.selfhost_compiler_sha256,
+			original.profile.selfhost_compiler_sha256
+		);
+		assert_eq!(
+			selected_native_helpers_sha256(&current.profile).unwrap(),
+			selected_native_helpers_sha256(&original.profile).unwrap()
+		);
+		assert_ne!(
+			current.worker.profile_sha256,
+			original.worker.profile_sha256
+		);
+		assert_ne!(
+			current.worker.request_sha256,
+			original.worker.request_sha256
+		);
+		assert_ne!(current.params.stdin, original.params.stdin);
+		for (selected, other) in [(&current, &original), (&original, &current)] {
+			let report = serde_json::to_vec(&module_report(selected)).unwrap();
+			validate_report(selected, &report, 0).unwrap();
+			assert!(validate_report(other, &report, 0).is_err());
 		}
 	}
 }

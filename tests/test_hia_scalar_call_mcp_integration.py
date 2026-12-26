@@ -24,6 +24,7 @@ DRIVER = ROOT / "tests/hia_scalar_call_mcp_integration.py"
 spec = importlib.util.spec_from_file_location("scalar_mcp_qualification_controls", DRIVER)
 qualification = importlib.util.module_from_spec(spec)
 exec(compile(DRIVER.read_bytes(), str(DRIVER), "exec"), qualification.__dict__)
+SELECTED_PAIR = json.loads((ROOT / qualification.PAIR).read_bytes())
 
 
 def ref(label):
@@ -124,11 +125,50 @@ class ConfigurationControls(unittest.TestCase):
         parser = qualification.argument_parser()
         common = ["--runtime", "/binary", "--runtime-source", "/source/runtime",
             "--hepta", "/source/Hepta", "--output", "/output", "--expected-runtime-source", "a" * 40,
-            "--expected-hepta-source", qualification.HEPTA_SOURCE, "--expected-runtime-binary-sha256", "b" * 64]
+            "--expected-hepta-source", SELECTED_PAIR["hepta_source_sha"], "--expected-runtime-binary-sha256", "b" * 64]
         for extra in (["--case", "repeated"], ["--timeout-seconds", "600"], ["--validate", "false"]):
             with self.subTest(extra=extra), redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
                 parser.parse_args(common + extra)
         self.assertEqual(qualification.CASES, ("repeated", "depth4"))
+
+
+class SourcePairManifestControls(unittest.TestCase):
+    def test_same_manifest_drives_source_and_catalog_without_qualification(self):
+        selected = qualification.decode_source_pair(json.dumps(SELECTED_PAIR), SELECTED_PAIR["hepta_source_sha"])
+        self.assertEqual(selected, SELECTED_PAIR)
+        self.assertIs(selected["production_activated"], False)
+
+    def test_wrong_schema_scope_or_ambiguous_identity_is_refused(self):
+        for key, value in (("schema", "other"), ("hepta_repository", "other/repo"),
+                           ("production_activated", True), ("production_activated", 0),
+                           ("tool_count", True), ("tool_count", 11), ("catalog_bytes", True),
+                           ("catalog_bytes", 0), ("hepta_source_sha", "main"),
+                           ("catalog_sha256", "f" * 63)):
+            with self.subTest(key=key, value=value), self.assertRaises(RuntimeError):
+                qualification.decode_source_pair(json.dumps({**SELECTED_PAIR, key: value}))
+        for raw in (b'{"hepta_source_sha":"a","hepta_source_sha":"b"}', b'{"value":NaN}'):
+            with self.subTest(raw=raw), self.assertRaises(RuntimeError):
+                qualification.decode_source_pair(raw)
+
+    def test_catalog_validation_uses_the_admitted_pair_hash_and_length(self):
+        with tempfile.TemporaryDirectory(prefix="hia-scalar-catalog-") as directory:
+            root = Path(directory)
+            hepta = root / "hepta"
+            runtime = root / "runtime"
+            (hepta / "docs").mkdir(parents=True)
+            (runtime / "src/mcp").mkdir(parents=True)
+            raw = (ROOT / "src/mcp/hia_tool_catalog.json").read_bytes()
+            (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").write_bytes(raw)
+            (runtime / "src/mcp/hia_tool_catalog.json").write_bytes(raw)
+            observed = {**pins(), "catalog_sha256": SELECTED_PAIR["catalog_sha256"]}
+            qualification.validate_pins(observed, hepta, runtime, SELECTED_PAIR)
+            for key, value in (("catalog_sha256", "0" * 64),
+                               ("catalog_bytes", SELECTED_PAIR["catalog_bytes"] + 1)):
+                with self.subTest(key=key), self.assertRaises(RuntimeError):
+                    qualification.validate_pins(observed, hepta, runtime, {**SELECTED_PAIR, key: value})
+            (runtime / "src/mcp/hia_tool_catalog.json").write_bytes(raw + b"\n")
+            with self.assertRaises(RuntimeError):
+                qualification.validate_pins(observed, hepta, runtime, SELECTED_PAIR)
 
 
 class CheckedReleaseBindingControls(unittest.TestCase):
@@ -500,14 +540,14 @@ class SourceAdmissionControls(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory(prefix="hia-scalar-mcp-source-")
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name)
-        for name in (qualification.DRIVER, qualification.SUPPORT, qualification.COMMON):
+        for name in (qualification.DRIVER, qualification.SUPPORT, qualification.COMMON, qualification.PAIR):
             source = ROOT / name
             self.assertTrue(source.is_file(), "control requires the existing real support source: " + name)
             target = self.root / name
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(source, target)
         subprocess.run(["git", "init", "-q", str(self.root)], check=True)
-        subprocess.run(["git", "-C", str(self.root), "add", "tests"], check=True)
+        subprocess.run(["git", "-C", str(self.root), "add", "tests", "config"], check=True)
         subprocess.run(["git", "-C", str(self.root), "-c", "user.name=HIA source controls",
                         "-c", "user.email=source-controls@invalid.example", "commit", "-qm", "source fixture"], check=True)
         self.head = subprocess.check_output(["git", "-C", str(self.root), "rev-parse", "HEAD"], text=True).strip()
@@ -517,8 +557,9 @@ class SourceAdmissionControls(unittest.TestCase):
         exec(compile(path.read_bytes(), str(path), "exec"), self.module.__dict__)
 
     def test_exact_driver_and_two_real_helpers_are_admitted(self):
-        support, common, identities = self.module.load_reviewed_support(self.root, self.head)
-        self.assertEqual(set(identities), {qualification.DRIVER, qualification.SUPPORT, qualification.COMMON})
+        support, common, identities, pair = self.module.load_reviewed_support(self.root, self.head)
+        self.assertEqual(set(identities), {qualification.DRIVER, qualification.SUPPORT, qualification.COMMON, qualification.PAIR})
+        self.assertEqual(pair, SELECTED_PAIR)
         self.assertTrue(callable(support.retain_selected_worker_report))
         self.assertTrue(callable(common.ToolReadback))
 
@@ -527,6 +568,27 @@ class SourceAdmissionControls(unittest.TestCase):
         path.write_bytes(path.read_bytes() + b"\n# changed source\n")
         with self.assertRaisesRegex(RuntimeError, "differs from Git"):
             self.module.load_reviewed_support(self.root, self.head)
+
+    def test_manifest_edit_or_symlink_is_refused_before_loading_support(self):
+        path = self.root / qualification.PAIR
+        original = path.read_bytes()
+        path.write_bytes(original + b"\n")
+        with self.assertRaisesRegex(RuntimeError, "differs from Git"):
+            self.module.load_reviewed_support(self.root, self.head)
+        path.unlink()
+        target = self.root / "original-pair.json"
+        target.write_bytes(original)
+        path.symlink_to(target)
+        with self.assertRaisesRegex(RuntimeError, "ordinary file"):
+            self.module.load_reviewed_support(self.root, self.head)
+
+    def test_caller_cannot_select_another_hepta_commit(self):
+        _, _, _, pair = self.module.load_reviewed_support(self.root, self.head,
+            expected_hepta_source=SELECTED_PAIR["hepta_source_sha"])
+        self.assertEqual(pair, SELECTED_PAIR)
+        for selected in ("0" * 40, "main", ""):
+            with self.subTest(selected=selected), self.assertRaisesRegex(RuntimeError, "exact paired Hepta"):
+                self.module.load_reviewed_support(self.root, self.head, expected_hepta_source=selected)
 
     def test_wrong_commit_is_refused(self):
         with self.assertRaisesRegex(RuntimeError, "frozen commit"):
@@ -561,7 +623,7 @@ class SourceAdmissionControls(unittest.TestCase):
             self.module.load_reviewed_support(self.root, self.head)
 
     def test_inherited_even_empty_producer_manifest_is_preserved_as_a_refusal(self):
-        _, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        _, common, _, _ = self.module.load_reviewed_support(self.root, self.head)
         with self.assertRaisesRegex(RuntimeError, "manifest"):
             common.preserved_environment({"PATH": "/usr/bin", "HEPTA_HIA_NATIVE_HELPERS_MANIFEST": ""})
 
@@ -577,7 +639,7 @@ class SourceAdmissionControls(unittest.TestCase):
         parser = self.module.argument_parser()
         common_args = ["--runtime", "/binary", "--runtime-source", "/source/runtime",
             "--hepta", "/source/Hepta", "--output", "/output", "--expected-runtime-source", "a" * 40,
-            "--expected-hepta-source", qualification.HEPTA_SOURCE, "--expected-runtime-binary-sha256", "b" * 64]
+            "--expected-hepta-source", SELECTED_PAIR["hepta_source_sha"], "--expected-runtime-binary-sha256", "b" * 64]
         original = parser.parse_args(common_args)
         self.assertEqual(original.environment_profile, qualification.GITHUB_ENVIRONMENT)
         self.assertFalse(original.allow_private_local_sshd)
@@ -586,13 +648,13 @@ class SourceAdmissionControls(unittest.TestCase):
             "--allow-private-local-sshd", "--private-local-root", str(self.root)])
         self.assertTrue(selected.allow_private_local_sshd)
         self.assertEqual(selected.private_local_root, self.root)
-        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        support, common, _, _ = self.module.load_reviewed_support(self.root, self.head)
         selected.allow_private_local_sshd = False
         with self.assertRaisesRegex(RuntimeError, "explicit profile and authorization"):
             self.module.environment_workspace(selected, {}, support, common)
 
     def test_private_fields_cannot_change_either_existing_environment(self):
-        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        support, common, _, _ = self.module.load_reviewed_support(self.root, self.head)
         for profile in (qualification.GITHUB_ENVIRONMENT, qualification.EXISTING_DEV_ENVIRONMENT):
             for flag, root in ((True, None), (False, self.root), (True, self.root)):
                 args = self.workspace_arguments(environment_profile=profile,
@@ -607,7 +669,7 @@ class SourceAdmissionControls(unittest.TestCase):
         self.assertEqual(self.module.environment_workspace(args, environment, support, common), self.root)
 
     def test_private_environment_refuses_mixed_authority_and_inherited_selectors(self):
-        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        support, common, _, _ = self.module.load_reviewed_support(self.root, self.head)
         for changes in ({"allow_disposable_sshd": True}, {"existing_dev_root": self.root},
                         {"existing_dev_ssh_target": "ssh://user@127.0.0.1:22"}):
             with self.subTest(changes=changes), self.assertRaisesRegex(RuntimeError, "other SSH selections"):
@@ -618,7 +680,7 @@ class SourceAdmissionControls(unittest.TestCase):
         self.assertFalse((self.root / "ssh").exists())
 
     def test_private_workspace_retains_actual_owner_mode_and_canonical_path_checks(self):
-        support, common, _ = self.module.load_reviewed_support(self.root, self.head)
+        support, common, _, _ = self.module.load_reviewed_support(self.root, self.head)
         directory = self.root / "private-workspace"
         directory.mkdir(mode=0o700)
         args = self.workspace_arguments(private_local_root=directory)

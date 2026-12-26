@@ -42,6 +42,63 @@ class SelectionControls(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 ci.select_source(pair)
 
+    def test_default_manifest_and_explicit_candidate_keep_distinct_source_scope(self):
+        pair = self.write("pair.json", {"hepta_source_sha": "a" * 40})
+        for requested in (None, "", "a" * 40, "b" * 40):
+            explicit = requested not in (None, "")
+            selected = ci.select_source(pair, hepta_source_sha=requested)
+            self.assertEqual(selected["hepta_source_sha"], requested if explicit else "a" * 40)
+            self.assertEqual(selected["manifest_hepta_source_sha"], "a" * 40)
+            self.assertEqual(selected["selection_source"], "explicit_argument" if explicit else "runtime_manifest")
+            self.assertIs(selected["default_source_pair_selected"], not explicit)
+            self.assertIs(selected["qualification_inherited"], False)
+        for requested in ("main", "A" * 40, "a" * 39, "a" * 40 + "\nOTHER=1", True):
+            with self.subTest(requested=requested), self.assertRaisesRegex(ValueError, "explicit candidate"):
+                ci.select_source(pair, hepta_source_sha=requested)
+
+    def test_source_cli_exports_the_admitted_default_or_explicit_candidate(self):
+        pair = self.write("pair.json", {"hepta_source_sha": "a" * 40})
+        for index, requested in enumerate((None, "a" * 40, "b" * 40)):
+            output = self.root / f"selection-{index}.json"
+            environment = self.root / f"github-env-{index}"
+            github_output = self.root / f"github-output-{index}"
+            environment.write_text("ORIGINAL=preserved\n")
+            arguments = ["source", "--pair", str(pair), "--github-env", "--output", str(output)]
+            if requested is not None:
+                arguments += ["--hepta-source-sha", requested]
+            with patch.dict(os.environ, {"GITHUB_ENV": str(environment),
+                                         "GITHUB_OUTPUT": str(github_output)}, clear=True), redirect_stdout(io.StringIO()):
+                self.assertEqual(ci.main(arguments), 0)
+            selected = json.loads(output.read_bytes())
+            selected_pin = requested if requested is not None else "a" * 40
+            self.assertEqual(selected["pair"]["sha256"], sha256(pair.read_bytes()).hexdigest())
+            self.assertEqual(environment.read_text(), "ORIGINAL=preserved\nHEPTA_SOURCE_SHA=" + selected_pin + "\n")
+            self.assertEqual(github_output.read_text(), "hepta_source_sha=" + selected_pin + "\n")
+            self.assertIs(selected["default_source_pair_selected"], requested is None)
+            self.assertIs(selected["qualification_inherited"], False)
+
+    def test_malformed_caller_cannot_write_selection_or_github_channels(self):
+        pair = self.write("pair.json", {"hepta_source_sha": "a" * 40})
+        output = self.root / "selection.json"
+        environment = self.write("github-env", b"unchanged\n")
+        github_output = self.write("github-output", b"unchanged\n")
+        for requested in ("main", "A" * 40, "a" * 40 + "\nOTHER=1"):
+            with patch.dict(os.environ, {"GITHUB_ENV": str(environment),
+                                         "GITHUB_OUTPUT": str(github_output)}, clear=True):
+                with self.assertRaisesRegex(ValueError, "explicit candidate"):
+                    ci.main(["source", "--pair", str(pair), "--github-env",
+                        "--hepta-source-sha", requested, "--output", str(output)])
+            self.assertFalse(output.exists())
+            self.assertEqual(environment.read_bytes(), b"unchanged\n")
+            self.assertEqual(github_output.read_bytes(), b"unchanged\n")
+
+    def test_source_export_requires_the_explicit_github_environment(self):
+        pair = self.write("pair.json", {"hepta_source_sha": "a" * 40})
+        output = self.root / "selection.json"
+        with patch.dict(os.environ, {}, clear=True), self.assertRaisesRegex(ValueError, "environment output"):
+            ci.main(["source", "--pair", str(pair), "--github-env", "--output", str(output)])
+        self.assertFalse(output.exists())
+
     def test_duplicate_pin_and_symlink_are_rejected(self):
         pair = self.write("pair.json", b'{"hepta_source_sha":"main","hepta_source_sha":"other"}')
         with self.assertRaisesRegex(ValueError, "duplicate"):

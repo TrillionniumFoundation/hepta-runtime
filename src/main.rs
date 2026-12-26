@@ -59,6 +59,7 @@ async fn run(cli: Cli) -> Result<()> {
 			ssh_timeout,
 			runtime_config,
 			runtime_private_config_receipt,
+			operator_namespace_role_v4,
 			auth_token_file,
 			runtime_prewarm,
 			runtime_audit_group_commit,
@@ -89,6 +90,11 @@ async fn run(cli: Cli) -> Result<()> {
 					mcp::runtime::request_audit::enable_group_commit()?;
 				}
 			}
+
+			// The explicit role is immutable and installed before any MCP transport.
+			mcp::runtime::operator_namespace_v4::install_role(
+				operator_namespace_role_v4.as_deref(),
+			)?;
 
 			// Resolve working directory
 			let working_directory = if let Some(p) = path {

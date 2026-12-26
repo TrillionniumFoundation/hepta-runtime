@@ -248,6 +248,7 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"sudo_start",
 	"host_list",
 	"process_start",
+	"process_observe_original_v4",
 	"process_status",
 	"process_read",
 	"process_wait",
@@ -3137,7 +3138,30 @@ impl OctofsServer {
 		&self,
 		Parameters(params): Parameters<runtime::jobs::ProcessStartParams>,
 	) -> Result<String, String> {
-		runtime::jobs::start_job(params)
+		let result = if runtime::operator_namespace_v4::role()
+			== runtime::operator_namespace_v4::Role::Production
+		{
+			runtime::operator_namespace_v4::start_original(params).await
+		} else {
+			runtime::jobs::start_job(params).await
+		};
+		result.map_err(|error| error.to_string())
+	}
+
+	#[tool(
+		title = "Observe original namespace request",
+		description = "Private v4 namespace child only. Observe the exact original process_start arguments and key without starting or retrying a job. Returns controller ownership and boot/device/inode-bound remote job-root identity. Missing original metadata remains unknown and never authorizes replay, another key or another generation.",
+		annotations(
+			read_only_hint = true,
+			destructive_hint = false,
+			idempotent_hint = true
+		)
+	)]
+	async fn process_observe_original_v4(
+		&self,
+		Parameters(params): Parameters<runtime::jobs::ProcessStartParams>,
+	) -> Result<String, String> {
+		runtime::operator_namespace_v4::observe_original(params)
 			.await
 			.map_err(|error| error.to_string())
 	}
@@ -4081,6 +4105,9 @@ impl ServerHandler for OctofsServer {
 		request: CallToolRequestParams,
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResponse, ErrorData> {
+		// Refuse before audit publication, async dispatch or any tool handler.
+		runtime::operator_namespace_v4::admit_tool(request.name.as_ref())
+			.map_err(|error| ErrorData::invalid_params(error.to_string(), None))?;
 		use runtime::request_audit::AuditCompletion;
 		let cancelled = context.ct.clone();
 		let router = Self::tool_router();
@@ -4234,6 +4261,12 @@ impl ServerHandler for OctofsServer {
 	}
 
 	fn get_info(&self) -> ServerConfig {
+		if runtime::operator_namespace_v4::restricted() {
+			return ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+				.with_server_info(Implementation::from_build_env())
+				.with_protocol_version(ProtocolVersion::V_2026_07_28)
+				.with_instructions("Private operator namespace v4 child. Only the listed closed tool set is available. Recovery cannot allocate effects; missing original records do not authorize replay.".to_owned());
+		}
 		ServerConfig::new(
 			// Resources (read/list) advertise automatically promoted shell jobs
 			// as handles. `subscribe` is advertised because resource updates are
@@ -4276,6 +4309,9 @@ impl ServerHandler for OctofsServer {
 			.list_all()
 			.into_iter()
 			.filter(|tool| {
+				if !runtime::operator_namespace_v4::role().allows_tool(tool.name.as_ref()) {
+					return false;
+				}
 				if tool.name.starts_with("hia_")
 					&& (!hia_contract::TOOLS.contains(&tool.name.as_ref())
 						|| runtime::config::maybe_runtime_config()
@@ -4344,6 +4380,8 @@ impl ServerHandler for OctofsServer {
 		_request: Option<PaginatedRequestParams>,
 		context: RequestContext<RoleServer>,
 	) -> Result<ListResourcesResult, ErrorData> {
+		runtime::operator_namespace_v4::admit_resources()
+			.map_err(|error| ErrorData::invalid_params(error.to_string(), None))?;
 		let resources = fs::background::list()
 			.into_iter()
 			.map(|job| {
@@ -4370,6 +4408,8 @@ impl ServerHandler for OctofsServer {
 		request: ReadResourceRequestParams,
 		context: RequestContext<RoleServer>,
 	) -> Result<ReadResourceResponse, ErrorData> {
+		runtime::operator_namespace_v4::admit_resources()
+			.map_err(|error| ErrorData::invalid_params(error.to_string(), None))?;
 		if request.uri.starts_with("hia://") {
 			let scope = self
 				.owner_binding
@@ -4452,6 +4492,9 @@ impl ServerHandler for OctofsServer {
 		&self,
 		requested: &SubscriptionFilter,
 	) -> Option<SubscriptionFilter> {
+		if runtime::operator_namespace_v4::restricted() {
+			return None;
+		}
 		Some(requested.clone())
 	}
 
@@ -4461,6 +4504,8 @@ impl ServerHandler for OctofsServer {
 	// stream ends, the sink is removed. A sink whose stream died between
 	// registration and delivery self-reports as closed on send.
 	async fn listen(&self, context: SubscriptionContext) -> Result<(), ErrorData> {
+		runtime::operator_namespace_v4::admit_resources()
+			.map_err(|error| ErrorData::invalid_params(error.to_string(), None))?;
 		let sink = context.sink().clone();
 		let id = sink.id().clone();
 		let uris = sink
@@ -4494,6 +4539,8 @@ impl ServerHandler for OctofsServer {
 		request: SubscribeRequestParams,
 		context: RequestContext<RoleServer>,
 	) -> Result<(), ErrorData> {
+		runtime::operator_namespace_v4::admit_resources()
+			.map_err(|error| ErrorData::invalid_params(error.to_string(), None))?;
 		if background_job_finished(&request.uri) {
 			notify_peer_resource_updated(&context.peer, &request.uri).await;
 		}
@@ -4505,6 +4552,8 @@ impl ServerHandler for OctofsServer {
 		_request: UnsubscribeRequestParams,
 		_context: RequestContext<RoleServer>,
 	) -> Result<(), ErrorData> {
+		runtime::operator_namespace_v4::admit_resources()
+			.map_err(|error| ErrorData::invalid_params(error.to_string(), None))?;
 		Ok(())
 	}
 
