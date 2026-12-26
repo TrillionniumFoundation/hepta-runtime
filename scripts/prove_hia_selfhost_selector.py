@@ -41,8 +41,10 @@ def execute(code, z, words):
 
     Stack addresses are signed byte offsets from entry RSP. Only qword accesses
     through checked frame offsets are admitted. RBP and saved returns are opaque
-    and inaccessible as data. No instruction can load or write outside the two
-    frames. The one uninitialised probe is unconstrained, never assumed zero.
+    and inaccessible as data. Read/write counts include only explicit data
+    accesses. PUSH/CALL/LEAVE/RET account for three more stores and four
+    more loads, including the caller return at entry RSP. The stack probe
+    is unconstrained and never assumed zero.
     """
     require(len(words) == 6 and all(z.is_bv(w) and w.size() == 64 for w in words),
             "expected six machine words")

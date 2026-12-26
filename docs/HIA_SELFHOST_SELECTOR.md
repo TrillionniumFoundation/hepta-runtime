@@ -11,7 +11,13 @@ Use the Runtime checkout that selects the reviewed Hepta source in
 ownership support. The example assumes the original inputs are stored in an
 external directory named `../evidence`. The two SHA-256 values shown are specific
 to the retained run on Hepta `46d9136b1764351053d092ed17b5525b01f2be59`.
-A new matching cold run needs its own independently captured report pin.
+That example is reproducible at Runtime revision
+`8905d1578b04078c78391867e5159b5d65bc933d`. For the current Runtime pair,
+check out the commit named by `hepta_source_sha` and replay
+`tools/replay_hia_selfhost_cold.py --output ../evidence/cold.json` from that
+Hepta checkout. Require all 11 checks and use the new independently measured
+report digest in the command below. Never reuse a previous report as proof of
+a new source checkout.
 
 ```sh
 python3 -I -S -B scripts/test_hia_selfhost_selector.py
@@ -87,3 +93,39 @@ immutable executable text, normal CPU operation and no asynchronous interference
 It applies only to this object and function. No proof covers the C caller,
 the live loader, the compiler in general, side channels or the operating system.
 The two checks keep their own results and grant no execution or adoption rights.
+
+### Additional checks
+
+The explicit data access counts (50 reads, 39 writes) omit stack control
+operations. PUSH, CALL, LEAVE and RET account for four additional reads and
+three writes. The last RET reads a separate valid eight-byte caller return
+slot at the initial RSP. The caller's RBP and return address must be preserved.
+
+From the Runtime root, use the same input report with the script below.
+It independently checks GNU binutils output against each original instruction
+byte, simulates the call stack, models AL and MOVZX separately, and compares
+the return directly to a 65-bit arithmetic objective. This path requires
+GNU readelf and objdump (tested with 2.44) and the same pinned Z3.
+
+```sh
+python3 -I -B experiments/hia_selector_proof/independent.py < ../evidence/selector.json
+```
+
+For a separate solver implementation, run the following with cvc5 1.3.1.
+The stored SMT-LIB formulas are fixed to this example. Match their digests
+to the two original proof reports before relying on the replay for a build.
+
+```sh
+python3 -I -B experiments/hia_selector_proof/replay.py
+python3 -B -m unittest experiments.hia_selector_proof.test_replay
+```
+
+| Query | Compared terms | Z3 4.15.4 | cvc5 1.3.1 |
+| --- | --- | --- | --- |
+| machine | Decoded B3 text and verified Core | unsat | unsat |
+| policy | Core and 66-bit cost objective | unsat | unsat |
+| direct | GNU disassembly model and 65-bit cost objective | unsat | unsat |
+
+Both solvers consume the same three formulas. Solver agreement does not certify
+the model or provide a separately checked proof term. This release includes a
+satisfiable control, input identity checks and rejection of incomplete queries.
