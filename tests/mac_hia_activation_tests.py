@@ -52,7 +52,10 @@ class FakeService:
 
 class ActivationProtocol(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory(prefix="hepta-mac-transition-fixture-")
+        # The upgrade protocol deliberately refuses shared writable ancestors.
+        # Use the same owned test parent as its existing protocol fixtures.
+        self.temp = tempfile.TemporaryDirectory(
+            prefix="hepta-mac-transition-fixture-", dir=ROOT / "tests")
         self.addCleanup(self.temp.cleanup)
         self.root = pathlib.Path(self.temp.name)
         self.root.chmod(0o700)
@@ -828,6 +831,140 @@ class ActivationProtocol(unittest.TestCase):
             self.assertEqual(self.events()[-1]["reserved_slots"], 0)
         self.assertEqual(self.service.restarts, 0)
         self.assertEqual(self.live_path.read_bytes(), A.encode(self.live))
+
+
+    def test_shared_runtime_lease_is_the_prepared_primary_path(self):
+        self.prepare()
+        self.assertEqual(self.plan["lease_path"], str(self.live_path) + ".runtime-upgrade.lock")
+        self.assertEqual(self.plan["owner_path"], str(self.root / ".hepta-mac-hia-active.json"))
+        self.assertEqual(self.service.restarts, 0)
+
+    def test_other_protocol_mutex_excludes_activation_and_releases_partial_locks(self):
+        import mac_runtime_upgrade as U
+        self.prepare()
+        for path in (self.root / ".hepta-mac-hia-deployment.lock",
+                     pathlib.Path(self.plan["lease_path"])):
+            with self.subTest(path=str(path)):
+                with U.Lease(str(path)):
+                    with self.assertRaises(BlockingIOError):
+                        self.apply()
+                with A.DeploymentLease(self.plan) as lease:
+                    lease.check()
+        self.assertEqual(self.live_path.read_bytes(), A.encode(self.live))
+        self.assertEqual(self.events(), [])
+        self.assertFalse(pathlib.Path(self.plan["owner_path"]).exists())
+        self.assertEqual(self.service.restarts, 0)
+
+    def test_other_protocol_owner_survives_activation_refusal(self):
+        self.prepare()
+        foreign = self.put(self.live_path.name + ".runtime-upgrade.active.json",
+                           b"unresolved original upgrade owner\n")
+        before = A.snapshot(foreign)
+        with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+            self.apply()
+        self.assertEqual(A.snapshot(foreign), before)
+        self.assertFalse(pathlib.Path(self.plan["owner_path"]).exists())
+        self.assertEqual(self.live_path.read_bytes(), A.encode(self.live))
+        self.assertEqual(self.events(), [])
+        self.assertEqual(self.service.restarts, 0)
+
+    def test_dangling_other_owner_link_refuses_without_following_or_deleting(self):
+        self.prepare()
+        foreign = pathlib.Path(str(self.live_path) + ".runtime-upgrade.active.json")
+        target = self.root / "uncreated-owner-target"
+        foreign.symlink_to(target)
+        before = foreign.lstat()
+        with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+            self.apply()
+        self.assertTrue(foreign.is_symlink())
+        self.assertEqual(os.readlink(foreign), str(target))
+        after = foreign.lstat()
+        fields = ("st_dev", "st_ino", "st_uid", "st_gid", "st_mode", "st_nlink",
+                  "st_size", "st_mtime_ns", "st_ctime_ns")
+        self.assertEqual(tuple(getattr(after, key) for key in fields),
+                         tuple(getattr(before, key) for key in fields))
+        self.assertFalse(target.exists())
+        self.assertEqual(self.service.restarts, 0)
+
+    def test_active_configuration_owner_blocks_upgrade_between_commands(self):
+        import mac_runtime_upgrade as U
+        self.prepare()
+        self.apply()
+        original_owner = A.snapshot(self.plan["owner_path"])
+        other = {"resources": {"config": {"path": str(self.live_path)}},
+                 "lease_path": self.plan["lease_path"],
+                 "owner_path": str(self.live_path) + ".runtime-upgrade.active.json"}
+        with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+            with U.DeploymentLease(other):
+                self.fail("upgrade entered during an unfinished configuration transition")
+        self.assertEqual(A.snapshot(self.plan["owner_path"]), original_owner)
+        self.assertFalse(pathlib.Path(other["owner_path"]).exists())
+        self.assertEqual(self.service.restarts, 1)
+
+    def test_other_owner_appearing_after_intent_refuses_config_effect(self):
+        self.prepare()
+        foreign = pathlib.Path(str(self.live_path) + ".runtime-upgrade.active.json")
+        original = A.Journal.append
+        def record(journal, kind, data):
+            result = original(journal, kind, data)
+            if kind == "ACTIVATE_CONFIG_INTENT":
+                self.put(foreign.name, b"preserved foreign owner before config effect\n")
+            return result
+        with mock.patch.object(A.Journal, "append", record):
+            with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+                self.apply()
+        self.assertEqual(self.live_path.read_bytes(), A.encode(self.live))
+        self.assertIn("ACTIVATE_CONFIG_INTENT", [row["kind"] for row in self.events()])
+        self.assertTrue(pathlib.Path(self.plan["owner_path"]).is_file())
+        self.assertEqual(foreign.read_bytes(), b"preserved foreign owner before config effect\n")
+        self.assertEqual(self.service.restarts, 0)
+
+    def test_rebound_either_mutex_refuses_the_next_lease_check(self):
+        self.prepare()
+        for index, path in enumerate((self.root / ".hepta-mac-hia-deployment.lock",
+                                      pathlib.Path(self.plan["lease_path"]))):
+            with self.subTest(path=str(path)):
+                with A.DeploymentLease(self.plan) as lease:
+                    os.replace(path, self.root / ("retained-lock-" + str(index)))
+                    self.put(path.name, b"")
+                    with self.assertRaises(ValueError):
+                        lease.check()
+        self.assertEqual(self.service.restarts, 0)
+        self.assertEqual(self.live_path.read_bytes(), A.encode(self.live))
+
+    def test_redirected_coordination_paths_refuse_before_lock_creation(self):
+        self.prepare()
+        redirected = self.root / "unexpected-coordination-path"
+        for key in ("lease_path", "owner_path"):
+            with self.subTest(key=key):
+                plan = copy.deepcopy(self.plan)
+                plan[key] = str(redirected)
+                with self.assertRaises(ValueError):
+                    with A.DeploymentLease(plan):
+                        self.fail("redirected plan acquired deployment locks")
+                self.assertFalse(redirected.exists())
+        self.assertEqual(self.service.restarts, 0)
+
+
+    def test_failed_legacy_parent_admission_closes_its_open_descriptor(self):
+        self.prepare()
+        opened = []
+        original = A.S.open_parent
+        def capture(path):
+            parent, name = original(path)
+            opened.append(parent)
+            return parent, name
+        with mock.patch.object(A.S, "open_parent", capture), mock.patch.object(
+                A.S, "require_trusted_publication_parent",
+                side_effect=ValueError("synthetic refused publication parent")):
+            with self.assertRaisesRegex(ValueError, "refused publication parent"):
+                with A.DeploymentLease(self.plan):
+                    self.fail("untrusted parent entered a deployment context")
+        self.assertEqual(len(opened), 1)
+        with self.assertRaises(OSError):
+            os.fstat(opened[0])
+        self.assertEqual(self.service.restarts, 0)
+        self.assertEqual(self.events(), [])
 
 
 if __name__ == "__main__":

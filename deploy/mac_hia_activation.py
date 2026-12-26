@@ -493,6 +493,59 @@ class Lease:
             self.parent = None
 
 
+class DeploymentLease:
+    """Join both deployment mutexes and preserve the other protocol's owner."""
+
+    def __init__(self, plan):
+        config = S.absolute_path(plan["baseline"]["config"]["path"])
+        self.paths = (str(config.with_name(".hepta-mac-hia-deployment.lock")),
+                      str(config) + ".runtime-upgrade.lock")
+        require_equal(plan["lease_path"], self.paths[1], "shared deployment lease")
+        require_equal(plan["owner_path"], str(config.with_name(".hepta-mac-hia-active.json")),
+                      "configuration transition owner path")
+        self.other_owner = str(config) + ".runtime-upgrade.active.json"
+        self.stack, self.leases = None, []
+
+    def __enter__(self):
+        if self.stack is not None:
+            raise ValueError("deployment lease context is already entered")
+        self.stack = contextlib.ExitStack()
+        try:
+            # Both protocols use this order, including the retained legacy mutex.
+            for path in self.paths:
+                lease = Lease(path)
+                # Register cleanup even if a legacy pre-enter parent check fails.
+                self.stack.push(lease)
+                self.leases.append(lease.__enter__())
+            self.check()
+            return self
+        except BaseException:
+            self.__exit__(*sys.exc_info())
+            raise
+
+    def check(self):
+        if self.stack is None or len(self.leases) != 2:
+            raise ValueError("both deployment leases must be held")
+        for lease in self.leases:
+            lease.check()
+        parent, name = S.open_parent(self.other_owner)
+        try:
+            S.require_trusted_publication_parent(parent)
+            try:
+                os.stat(name, dir_fd=parent, follow_symlinks=False)
+            except FileNotFoundError:
+                return
+            raise ValueError("other deployment protocol has an unresolved active owner")
+        finally:
+            os.close(parent)
+
+    def __exit__(self, *exception):
+        stack, self.stack = self.stack, None
+        self.leases = []
+        if stack is not None:
+            return stack.__exit__(*exception)
+
+
 def private_directory(path, create=False):
     parent, name = S.open_parent(path)
     try:
@@ -654,7 +707,7 @@ def freeze(request, destination, backend):
             "online_readback_checker": checker,
             "qualification_references": request["qualification"], "changed_profile_fields": changed,
             "candidate_profile_sha256": digest(canonical(decode(candidate[0])["hia_worker"])),
-            "lease_path": str(pathlib.Path(live[1]["path"]).with_name(".hepta-mac-hia-deployment.lock")),
+            "lease_path": live[1]["path"] + ".runtime-upgrade.lock",
             "owner_path": str(pathlib.Path(live[1]["path"]).with_name(".hepta-mac-hia-active.json")),
             "service": request["service"], "status": "PREPARED_NOT_ADMITTED_OR_DEPLOYED",
             "source_runtime_qualification_transferred_to_helper": False}
@@ -803,7 +856,7 @@ def apply(bundle, expected, admission_ref, backend):
     plan, _, candidate = load_plan(bundle, expected)
     admit_raw, admit_meta = reference(admission_ref)
     admitted = admission(decode(admit_raw), plan, int(time.time()))
-    with Lease(plan["lease_path"]) as lease, contextlib.closing(Journal(bundle)) as journal:
+    with DeploymentLease(plan) as lease, contextlib.closing(Journal(bundle)) as journal:
         if journal.events():
             raise ValueError("operation already has a journal; observe, never reapply")
         invariant_files(plan)
@@ -825,7 +878,7 @@ def apply(bundle, expected, admission_ref, backend):
 
 def observe(bundle, expected, backend):
     plan, _, _ = load_plan(bundle, expected)
-    with Lease(plan["lease_path"]) as lease, contextlib.closing(Journal(bundle)) as journal:
+    with DeploymentLease(plan) as lease, contextlib.closing(Journal(bundle)) as journal:
         events = journal.events()
         claims = [e for e in events if e["kind"] in ("OWNERSHIP_CLAIMED", "OWNERSHIP_CLAIM_RECOVERED")]
         ownership_intents = [e for e in events if e["kind"] == "OWNERSHIP_INTENT"]
@@ -878,7 +931,7 @@ def observe(bundle, expected, backend):
 def abort_before_restart(bundle, expected, backend):
     """Release only an unchanged baseline or this operation's observed restore."""
     plan, _, _ = load_plan(bundle, expected)
-    with Lease(plan["lease_path"]) as lease, contextlib.closing(Journal(bundle)) as journal:
+    with DeploymentLease(plan) as lease, contextlib.closing(Journal(bundle)) as journal:
         owner = require_owner(plan, bundle, expected, journal)
         events = journal.events()
         if any("RESTART_INTENT" in e["kind"] for e in events):
@@ -923,7 +976,7 @@ def restore_before_restart(bundle, expected, admission_ref, backend):
     plan, original, _ = load_plan(bundle, expected)
     admit_raw, admit_meta = reference(admission_ref)
     admitted = admission(decode(admit_raw), plan, int(time.time()))
-    with Lease(plan["lease_path"]) as lease, contextlib.closing(Journal(bundle)) as journal:
+    with DeploymentLease(plan) as lease, contextlib.closing(Journal(bundle)) as journal:
         events = journal.events()
         owner = require_owner(plan, bundle, expected, journal)
         if any("RESTART_INTENT" in e["kind"] or e["kind"].startswith("RESTORE_") for e in events):
@@ -954,7 +1007,7 @@ def rollback(bundle, expected, admission_ref, backend):
     plan, original, _ = load_plan(bundle, expected)
     admit_raw, admit_meta = reference(admission_ref)
     admitted = admission(decode(admit_raw), plan, int(time.time()))
-    with Lease(plan["lease_path"]) as lease, contextlib.closing(Journal(bundle)) as journal:
+    with DeploymentLease(plan) as lease, contextlib.closing(Journal(bundle)) as journal:
         events = journal.events()
         owner = require_owner(plan, bundle, expected, journal)
         if any(e["kind"].startswith("ROLLBACK_") for e in events):
@@ -989,7 +1042,7 @@ def finish(bundle, expected, completion_ref, backend):
     plan, original, candidate = load_plan(bundle, expected)
     completion_raw, completion_meta = reference(completion_ref)
     completion = decode(completion_raw)
-    with Lease(plan["lease_path"]) as lease, contextlib.closing(Journal(bundle)) as journal:
+    with DeploymentLease(plan) as lease, contextlib.closing(Journal(bundle)) as journal:
         owner = require_owner(plan, bundle, expected, journal)
         events = journal.events()
         observations = [e["data"] for e in events if e["kind"] == "OBSERVATION"]

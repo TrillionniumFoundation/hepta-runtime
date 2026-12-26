@@ -65,6 +65,41 @@ def manager_properties(returncode, stdout):
     return values
 
 
+def user_manager_control_capabilities(manager):
+    """Classify documented support, never infer enforcement from unit strings.
+
+    This route always uses ``systemd-run --user``. Version 255 documents the
+    required ProtectControlGroups setting as system-manager-only. No other
+    version/deployment has been qualified by this source. An unreviewed version
+    or a downstream suffix cannot grant capability or permit native execution.
+    """
+    require(type(manager) is dict and set(manager) == {"Version", "SystemState"}
+            and type(manager["Version"]) is str and manager["Version"]
+            and manager["SystemState"] in {"running", "degraded"},
+            "original user-manager observation is incomplete")
+    version = manager["Version"]
+    match = re.match(r"([0-9]+)(?:$|[. +~()-])", version)
+    documented_255 = match is not None and match.group(1) == "255"
+    support = "UNSUPPORTED_FOR_USER_MANAGER" if documented_255 else "NOT_QUALIFIED"
+    return {
+        "schema": "hepta.runtime.systemd-user-control-capabilities.v1",
+        "manager_scope": "user", "manager_version": version,
+        "status": "REQUIRED_CONTROL_UNSUPPORTED" if documented_255
+                  else "REQUIRED_CONTROL_NOT_QUALIFIED",
+        "ProtectControlGroups": {"requested_value": "yes", "support": support,
+                                 "effective_kernel_observation": "NOT_PERFORMED"},
+        "AppArmorProfile": {"requested": False, "support": support,
+                            "effective_kernel_observation": "NOT_PERFORMED"},
+        "documented_version": 255 if documented_255 else None,
+        "documentation": "https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html"
+                         if documented_255 else None,
+        "declared_properties_prove_enforcement": False,
+        "required_controls_qualified": False,
+        "sealed_worker_execution_proved": False,
+    }
+
+
+
 def environment_probe():
     result = {
         "schema": "hepta.runtime.worker-hosted-environment.v1",
@@ -113,6 +148,7 @@ def environment_probe():
                                    "stdout": done.stdout.decode(errors="replace"),
                                    "stderr": done.stderr.decode(errors="replace")})
         result["manager"] = manager_properties(done.returncode, done.stdout)
+        result["unit_control_capabilities"] = user_manager_control_capabilities(result["manager"])
         for name, path in (
             ("apparmor", Path("/proc/self/attr/current")),
             ("memfd_noexec", Path("/proc/sys/vm/memfd_noexec")),
@@ -124,6 +160,9 @@ def environment_probe():
                 result[name] = {"text": raw.decode(errors="replace"), "sha256": digest(raw)}
             except OSError as exc:
                 result[name] = {"read_errno": exc.errno}
+        require(result["unit_control_capabilities"]["required_controls_qualified"] is True,
+                "required ProtectControlGroups support is unavailable for this user manager; "
+                "declared unit properties are not effective kernel observations")
         result["status"] = "EXISTING_USER_MANAGER_READY"
     except (OSError, ValueError, subprocess.SubprocessError) as exc:
         result["error"] = type(exc).__name__ + ": " + str(exc)

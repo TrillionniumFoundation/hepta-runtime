@@ -72,6 +72,14 @@ class Service:
             raise RuntimeError("simulated connection loss after effect")
         return {"returncode": 0, "retired": True, "stdout": "", "stderr": "", "error": None}
 
+def coordination_activation():
+    spec = importlib.util.spec_from_file_location(
+        "mac_hia_activation_coordination_control", ROOT / "deploy/mac_hia_activation.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
 class Protocol(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory(prefix="protocol-", dir=ROOT / "tests")
@@ -387,6 +395,111 @@ class Protocol(unittest.TestCase):
         with patch.object(U.Q,"complete",return_value={"sha256":"f"*64}):
             with self.assertRaises(ValueError):U.finish(self.bundle,self.expected,{},self.service)
         self.assertTrue(owner.exists())
+
+
+    def test_shared_runtime_lease_retains_its_prepared_primary_path(self):
+        self.assertEqual(self.plan["lease_path"], str(self.config) + ".runtime-upgrade.lock")
+        self.assertEqual(self.plan["owner_path"], str(self.config) + ".runtime-upgrade.active.json")
+        self.assertEqual(self.service.calls, [])
+
+    def test_other_protocol_mutex_excludes_upgrade_and_releases_partial_locks(self):
+        A = coordination_activation()
+        for path in (self.root / ".hepta-mac-hia-deployment.lock",
+                     Path(self.plan["lease_path"])):
+            with self.subTest(path=str(path)):
+                with A.Lease(str(path)):
+                    with self.assertRaises(BlockingIOError):
+                        self.step()
+                with U.DeploymentLease(self.plan) as lease:
+                    lease.check()
+        self.assertEqual(self.config.read_bytes(), U.encode(self.before))
+        self.assertEqual(U.Journal(self.bundle).rows, [])
+        self.assertFalse(Path(self.plan["owner_path"]).exists())
+        self.assertEqual(self.service.calls, [])
+
+    def test_other_protocol_owner_survives_upgrade_refusal(self):
+        foreign = self.root / ".hepta-mac-hia-active.json"
+        write(foreign, b"unresolved original configuration owner\n")
+        before = U.P.snapshot(foreign, 65536, private=True)
+        with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+            self.step()
+        self.assertEqual(U.P.snapshot(foreign, 65536, private=True), before)
+        self.assertFalse(Path(self.plan["owner_path"]).exists())
+        self.assertEqual(U.Journal(self.bundle).rows, [])
+        self.assertEqual(self.config.read_bytes(), U.encode(self.before))
+        self.assertEqual(self.service.calls, [])
+
+    def test_dangling_other_owner_link_refuses_without_following_or_deleting(self):
+        foreign = self.root / ".hepta-mac-hia-active.json"
+        target = self.root / "uncreated-owner-target"
+        foreign.symlink_to(target)
+        before = foreign.lstat()
+        with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+            self.step()
+        self.assertTrue(foreign.is_symlink())
+        self.assertEqual(os.readlink(foreign), str(target))
+        after = foreign.lstat()
+        fields = ("st_dev", "st_ino", "st_uid", "st_gid", "st_mode", "st_nlink",
+                  "st_size", "st_mtime_ns", "st_ctime_ns")
+        self.assertEqual(tuple(getattr(after, key) for key in fields),
+                         tuple(getattr(before, key) for key in fields))
+        self.assertFalse(target.exists())
+        self.assertEqual(self.service.calls, [])
+
+    def test_active_upgrade_owner_blocks_configuration_between_commands(self):
+        A = coordination_activation()
+        self.step()
+        original_owner = U.P.snapshot(self.plan["owner_path"], 65536, private=True)
+        other = {"baseline": {"config": {"path": str(self.config)}},
+                 "lease_path": self.plan["lease_path"],
+                 "owner_path": str(self.root / ".hepta-mac-hia-active.json")}
+        with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+            with A.DeploymentLease(other):
+                self.fail("configuration transition entered during an unfinished upgrade")
+        self.assertEqual(U.P.snapshot(self.plan["owner_path"], 65536, private=True), original_owner)
+        self.assertFalse(Path(other["owner_path"]).exists())
+        self.assertEqual(self.service.calls, ["f_stop"])
+
+    def test_other_owner_appearing_after_intent_refuses_service_effect(self):
+        foreign = self.root / ".hepta-mac-hia-active.json"
+        original = U.Journal.add
+        def record(journal, name, data):
+            result = original(journal, name, data)
+            if name == "f_stop.intent":
+                write(foreign, b"preserved foreign owner before service effect\n")
+            return result
+        with patch.object(U.Journal, "add", record):
+            with self.assertRaisesRegex(ValueError, "other deployment protocol"):
+                self.step()
+        self.assertEqual(self.config.read_bytes(), U.encode(self.before))
+        self.assertIsNotNone(U.Journal(self.bundle).get("f_stop.intent"))
+        self.assertTrue(Path(self.plan["owner_path"]).is_file())
+        self.assertEqual(foreign.read_bytes(), b"preserved foreign owner before service effect\n")
+        self.assertEqual(self.service.calls, [])
+
+    def test_rebound_either_mutex_refuses_the_next_lease_check(self):
+        for index, path in enumerate((self.root / ".hepta-mac-hia-deployment.lock",
+                                      Path(self.plan["lease_path"]))):
+            with self.subTest(path=str(path)):
+                with U.DeploymentLease(self.plan) as lease:
+                    os.replace(path, self.root / ("retained-lock-" + str(index)))
+                    write(path, b"")
+                    with self.assertRaises(ValueError):
+                        lease.check()
+        self.assertEqual(self.service.calls, [])
+        self.assertEqual(self.config.read_bytes(), U.encode(self.before))
+
+    def test_redirected_coordination_paths_refuse_before_lock_creation(self):
+        redirected = self.root / "unexpected-coordination-path"
+        for key in ("lease_path", "owner_path"):
+            with self.subTest(key=key):
+                plan = copy.deepcopy(self.plan)
+                plan[key] = str(redirected)
+                with self.assertRaises(ValueError):
+                    with U.DeploymentLease(plan):
+                        self.fail("redirected plan acquired deployment locks")
+                self.assertFalse(redirected.exists())
+        self.assertEqual(self.service.calls, [])
 
 class Policy(unittest.TestCase):
     def profile(self):
