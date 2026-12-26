@@ -486,13 +486,19 @@ fn prepare_controller_state_dir(path: &Path) -> Result<PathBuf> {
 }
 
 pub fn init_runtime(config: RuntimeConfig) -> Result<()> {
-	init_runtime_at(config, None, &RUNTIME_CONFIG, &CONTROLLER_OWNER)
+	init_runtime_at(config, None, &RUNTIME_CONFIG, &CONTROLLER_OWNER)?;
+	#[cfg(target_os = "macos")]
+	super::jobs::initialize_start_index();
+	Ok(())
 }
 
 /// Opt-in private evidence for this initialization, never an MCP response.
 /// A receipt records installed configuration, not listener or worker readiness.
 pub fn init_runtime_with_private_receipt(loaded: LoadedRuntimeConfig) -> Result<()> {
-	init_runtime_with_private_receipt_at(loaded, &RUNTIME_CONFIG, &CONTROLLER_OWNER).map(|_| ())
+	init_runtime_with_private_receipt_at(loaded, &RUNTIME_CONFIG, &CONTROLLER_OWNER)?;
+	#[cfg(target_os = "macos")]
+	super::jobs::initialize_start_index();
+	Ok(())
 }
 
 fn init_runtime_with_private_receipt_at(

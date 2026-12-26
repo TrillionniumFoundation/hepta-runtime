@@ -13,7 +13,9 @@ use std::future::Future;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::sync::{Arc, Mutex, MutexGuard, OnceLock, RwLock, TryLockError, Weak};
+#[cfg(any(not(target_os = "macos"), test))]
+use std::sync::MutexGuard;
+use std::sync::{Arc, Mutex, OnceLock, RwLock, TryLockError, Weak};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use tokio::sync::{Mutex as AsyncMutex, OwnedMutexGuard};
 
@@ -25,6 +27,12 @@ use super::ssh::{run_jobctl_with_entry, run_python_json_with_entry};
 #[path = "jobs_record_projection.rs"]
 mod record_projection;
 use record_projection::BorrowedJobString;
+
+#[cfg(any(target_os = "macos", all(test, unix)))]
+#[path = "jobs_start_index.rs"]
+mod start_index;
+#[cfg(target_os = "macos")]
+pub(super) use start_index::initialize as initialize_start_index;
 
 #[cfg(unix)]
 #[path = "jobs_inventory_cache.rs"]
@@ -39,15 +47,22 @@ type StartLockRegistry = Mutex<HashMap<StartIdentity, Weak<AsyncMutex<()>>>>;
 static START_LOCKS: OnceLock<StartLockRegistry> = OnceLock::new();
 type OwnedStartGuard = Arc<OwnedMutexGuard<()>>;
 static AUDIT_LOCK: OnceLock<Mutex<Option<AuditReadiness>>> = OnceLock::new();
+#[cfg(not(target_os = "macos"))]
 static REUSE_HITS: OnceLock<Mutex<ReuseHitCache>> = OnceLock::new();
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_DEMAND_BYTES: usize = 1024;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_HINT_BYTES: usize = 16 * 1024;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_COHORT_IDENTITIES: usize = 8;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_RECENT_COLD_KEY_BYTES: usize = 2 * 1024;
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_COLD_TARGET_KEY_BYTES: usize = 3 * MAX_COLD_DEMAND_BYTES;
 // Coordinate only this owner process's local metadata reads/publications.
 // Guards remain inside synchronous functions, never across remote awaits.
 static REGISTRY_ACCESS: RwLock<()> = RwLock::new(());
+#[cfg(any(not(target_os = "macos"), test))]
 const MAX_REUSE_HITS: usize = 4096;
 const MAX_IDEMPOTENCY_SCAN_ATTEMPTS: usize = 3;
 const MAX_CACHED_RECORD_BYTES: u64 = 1024 * 1024;
@@ -376,9 +391,15 @@ fn with_registry_read<T>(gate: &RwLock<()>, read: impl FnOnce() -> Result<T>) ->
 }
 
 fn save_record(record: &JobRecord) -> Result<()> {
+	#[cfg(target_os = "macos")]
+	{
+		start_index::publish(record)
+	}
+	#[cfg(not(target_os = "macos"))]
 	save_record_with_registry_gate(record, &REGISTRY_ACCESS, || record_path(&record.id))
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn save_record_with_registry_gate(
 	record: &JobRecord,
 	gate: &RwLock<()>,
@@ -395,9 +416,13 @@ fn save_record_with_registry_gate(
 	save_record_at(&path, record)
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn save_record_at(path: &Path, record: &JobRecord) -> Result<()> {
+	save_record_bytes(path, &serde_json::to_vec_pretty(record)?)
+}
+
+fn save_record_bytes(path: &Path, bytes: &[u8]) -> Result<()> {
 	let tmp = path.with_extension(format!("json.tmp.{}", std::process::id()));
-	let bytes = serde_json::to_vec_pretty(record)?;
 	// The durable identity must remain readable by the bounded recovery path.
 	// Reject an oversized request before creating a receipt or remote effect.
 	if bytes.len() as u64 > MAX_JOB_RECORD_BYTES {
@@ -414,7 +439,7 @@ fn save_record_at(path: &Path, record: &JobRecord) -> Result<()> {
 	};
 	#[cfg(not(unix))]
 	let mut file = OpenOptions::new().write(true).create_new(true).open(&tmp)?;
-	file.write_all(&bytes)?;
+	file.write_all(bytes)?;
 	// The identity must be durable before an external process can be launched.
 	file.sync_all()?;
 	drop(file);
@@ -646,6 +671,7 @@ impl std::fmt::Display for RegistryScanChanged {
 impl std::error::Error for RegistryScanChanged {}
 
 #[derive(Default)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct ReuseHitCache {
 	root: Option<PathBuf>,
 	epoch: Option<RegistryEpoch>,
@@ -659,6 +685,7 @@ struct ReuseHitCache {
 	cold: Arc<RegistryColdScans>,
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl ReuseHitCache {
 	fn remember_cold_identity(&mut self, identity: &(String, String)) {
 		let incoming = identity.0.len().saturating_add(identity.1.len());
@@ -702,6 +729,7 @@ impl ReuseHitCache {
 }
 
 #[derive(Clone)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct KnownReuseBinding {
 	id: String,
 	// Invalidating a fast hit must not downgrade an originally strict receipt
@@ -710,23 +738,27 @@ struct KnownReuseBinding {
 }
 
 #[derive(Default)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdScans {
 	gate: Mutex<()>,
 	state: Mutex<RegistryColdState>,
 }
 
 #[derive(Default)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdState {
 	demands: HashMap<(String, String), usize>,
 	hints: HashMap<(String, String), RegistryColdHint>,
 	active: Option<Vec<(String, String)>>,
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdLeader<'a> {
 	scans: &'a RegistryColdScans,
 	_gate: MutexGuard<'a, ()>,
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl Drop for RegistryColdLeader<'_> {
 	fn drop(&mut self) {
 		// Clear membership before the original gate unlocks, including on panic.
@@ -740,6 +772,7 @@ impl Drop for RegistryColdLeader<'_> {
 }
 
 #[derive(Clone)]
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdHint {
 	epoch: RegistryEpoch,
 	id: String,
@@ -748,11 +781,13 @@ struct RegistryColdHint {
 
 // Only actual workers register demand. No complete receipt, absent result,
 // error or speculative ownership survives the last worker for its key.
+#[cfg(any(not(target_os = "macos"), test))]
 struct RegistryColdDemand {
 	scans: Arc<RegistryColdScans>,
 	identity: (String, String),
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl RegistryColdDemand {
 	fn register(scans: Arc<RegistryColdScans>, host: &str, key: &str) -> Result<Option<Self>> {
 		if host.len().saturating_add(key.len()) > MAX_COLD_DEMAND_BYTES {
@@ -914,6 +949,7 @@ impl RegistryColdDemand {
 	}
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 impl Drop for RegistryColdDemand {
 	fn drop(&mut self) {
 		// Cleanup is required even after a worker panic poisoned the registry.
@@ -1336,6 +1372,7 @@ fn scan_idempotent_binding_once(
 	Ok((found, after))
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn prefill_scanned_strict_peers(
 	dir: &Path,
 	cache: &Mutex<ReuseHitCache>,
@@ -1445,6 +1482,7 @@ fn prefill_scanned_strict_peers(
 // Only cache a VERIFIED EXISTING, already launched identity. Unknown keys,
 // pending/uncertain launches, changed registry identity and errors always
 // retain the full historical scan. Never use this cache to authorize a new job.
+#[cfg(any(not(target_os = "macos"), test))]
 fn find_idempotent_in(
 	dir: &Path,
 	host: &str,
@@ -1454,6 +1492,7 @@ fn find_idempotent_in(
 	find_idempotent_in_with_probe(dir, host, key, cache, registry_epoch, || {})
 }
 
+#[cfg(any(not(target_os = "macos"), test))]
 fn find_idempotent_in_with_probe(
 	dir: &Path,
 	host: &str,
@@ -1710,6 +1749,11 @@ fn find_idempotent_in_with_probe(
 }
 
 fn find_idempotent(host: &str, key: &str) -> Result<Option<JobRecord>> {
+	#[cfg(target_os = "macos")]
+	{
+		start_index::lookup(host, key)
+	}
+	#[cfg(not(target_os = "macos"))]
 	// Readers may scan concurrently. A local pending/result publication waits
 	// until every lookup, including verified cache reads, has checked its epoch.
 	// External writers still require the bounded epoch checks inside the scan.
