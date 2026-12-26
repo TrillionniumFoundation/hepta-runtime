@@ -19,8 +19,8 @@ PINS = {
     "protocol_failure_v1.py": (18478,"20f18fe40a498df63e2581f737c7bbc37055d67c60bbbcc78bd8c4f2569db251"),
     "native_failure_v1.py": (12986,"4fb64b1c487c91d8e4082db9ce06f08f4a563703a2e09d60e0d495057de9511e"),
     "custody_failure_v1.py": (33004,"02c9924c3bf0f427d510a5347c7db7d0639e471f094b8f60397bd03a1e157f28"),
-    "manager_failure_v1.py": (59810,"1d9e2e1671bdf404929d07e9249dcd259311bffa9a19ff797fccf5db8dbb4d67"),
-    "manager_custody_failure_v1.py": (16384,"e7e13fd36424a303b7c4a029b2b732437023dc8f3f0b33da4f322efa6d8c2e2b"),
+    "manager_failure_v1.py": (64979,"04313d660194e016b5185995c339ebd978af6093fd7c29529a6a201c7926eb13"),
+    "manager_custody_failure_v1.py": (26941,"581de2acc2408bf773bdd5a08a9d0d1c3a593ca9b246fea79243105292e172b3"),
     "native_read_journal_extension_v2.py": (2380,"061a052e470ed0334d40fa9911b364f267d1603c616bf3a38620c6e67ce1d3f1"),
 }
 
@@ -157,7 +157,17 @@ def custody_source(original, journal, manager):
         'selected == _SUCCESS_PROFILE')
     extension=once(extension,'"worker-system-manager-observations.jsonl"',
         '"worker-success-system-manager-observations.jsonl"')
-    old_defs=functions(manager);new_defs=functions(extension)
+    startup_domain = (
+        ('"hepta.hia.worker-terminal-original-keeper.v1"',
+         '"hepta.hia.worker-terminal-success-original-keeper.v1"'),
+        ('os.read(read_fd, 2) == b"R"', 'os.read(read_fd, 2) == b"S"'),
+    )
+    for before, after in startup_domain:
+        extension = once(extension, before, after)
+    normalized = extension
+    for before, after in reversed(startup_domain):
+        normalized = once(normalized, after, before)
+    old_defs=functions(manager);new_defs=functions(normalized)
     require(set(old_defs)==set(new_defs),"manager keeper API changed")
     for name in old_defs:
         if name not in ("setup","query"):

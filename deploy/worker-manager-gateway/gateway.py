@@ -136,6 +136,71 @@ def validate_installation(config):
     hexadecimal(config["installation_id"], 64, "installation locator")
 
 
+
+def validate_keeper(value, command_deadline_ns):
+    keys(value, ("pid", "start_ticks", "boot_id", "custody_deadline_monotonic_ns",
+        "request_sha256", "custody_sha256"), "original startup keeper")
+    integer(value["pid"], 2, (1 << 31) - 1, "keeper PID")
+    integer(value["start_ticks"], 1, (1 << 63) - 1, "keeper birth")
+    require(type(value["boot_id"]) is str and re.fullmatch(
+        "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", value["boot_id"]),
+        "keeper boot differs")
+    for name in ("request_sha256", "custody_sha256"): hexadecimal(value[name], 64, name)
+    end = integer(value["custody_deadline_monotonic_ns"], 1, (1 << 63) - 1, "keeper custody deadline")
+    require(command_deadline_ns <= end, "operation exceeds original keeper custody")
+    return value
+
+
+def process_birth(pid):
+    directory = os.open("/proc/" + str(pid), os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
+    try:
+        info = os.fstat(directory)
+        fd = os.open("stat", os.O_RDONLY | os.O_NOFOLLOW | os.O_CLOEXEC, dir_fd=directory)
+        try:
+            raw = os.read(fd, 4097)
+            require(0 < len(raw) <= 4096, "original process stat bound differs")
+        finally:
+            os.close(fd)
+        text = raw.decode("ascii")
+        require(text.split(" ", 1)[0] == str(pid) and ")" in text, "original process stat PID differs")
+        fields = text[text.rindex(")") + 2:].split()
+        require(len(fields) >= 20, "original process stat is incomplete")
+        return {"pid": pid, "start_ticks": int(fields[19]), "ppid": int(fields[1]),
+            "state": fields[0], "uid": info.st_uid, "gid": info.st_gid}
+    finally:
+        os.close(directory)
+
+
+def keeper_state(keeper, binding, *, live):
+    require(keeper["boot_id"] == boot_id(), "original keeper crossed boot")
+    try:
+        current = process_birth(keeper["pid"])
+    except FileNotFoundError as error:
+        require(error.errno == errno.ENOENT and not live, "original startup keeper disappeared")
+        return {"state": "gone", "pid": keeper["pid"], "start_ticks": keeper["start_ticks"],
+            "boot_id": keeper["boot_id"]}
+    require(current["start_ticks"] == keeper["start_ticks"]
+        and current["uid"] == binding["uid"] and current["gid"] == binding["gid"],
+        "original keeper PID or identity was replaced")
+    require(live and current["state"] not in ("Z", "X", "x"), "original keeper is still present or not live")
+    return current
+
+
+def keeper_caller(keeper, binding):
+    before = keeper_state(keeper, binding, live=True)
+    pid, seen = os.getpid(), set()
+    for _ in range(64):
+        require(pid > 1 and pid not in seen, "gateway is not descended from the original keeper")
+        seen.add(pid)
+        if pid == keeper["pid"]:
+            after = keeper_state(keeper, binding, live=True)
+            require(all(after[key] == before[key] for key in ("pid", "start_ticks", "uid", "gid")),
+                "original keeper changed during caller capture")
+            return
+        pid = process_birth(pid)["ppid"]
+    raise Refusal("installed Worker manager: original keeper ancestry exceeded bound")
+
+
 def validate_request(config, raw, caller_uid, caller_gid, now):
     validate_installation(config)
     require(type(raw) is bytes and 0 < len(raw) <= INPUT_LIMIT, "bounded original request required")
@@ -158,7 +223,15 @@ def validate_request(config, raw, caller_uid, caller_gid, now):
     require(type(now) in (int, float) and math.isfinite(now) and 0 < deadline - now <= 15,
             "original finite command deadline expired or exceeds the installed profile")
     payload = value["payload"]
-    if value["operation"] != "worker-launch":
+    if value["operation"] == "parent-start" and payload:
+        keys(payload, ("keeper",), "startup payload")
+        keeper = validate_keeper(payload["keeper"], value["deadline_monotonic_ns"])
+        require(keeper["custody_deadline_monotonic_ns"] <= value["deadline_monotonic_ns"] + 60 * 10**9,
+            "startup custody expands the original sixty-second tail")
+    elif value["operation"] == "parent-stop" and payload:
+        keys(payload, ("startup_recovery",), "startup recovery payload")
+        validate_keeper(payload["startup_recovery"], value["deadline_monotonic_ns"])
+    elif value["operation"] != "worker-launch":
         keys(payload, (), "control payload")
     else:
         keys(payload, ("runner", "binding", "job_dir", "timeout_seconds", "custody_seconds",
@@ -506,11 +579,17 @@ class RootStore:
         record = {"schema": STATE_SCHEMA, "installation_sha256": value["installation_sha256"],
             "bindings": value["bindings"], "boot_id": boot_id(), "parent_state": "not_started",
             "worker_state": "not_launched", "sequence": 0, "events": []}
+        if "keeper" in value["payload"]:
+            record["keeper"] = value["payload"]["keeper"]
         self.save(value, record)
         return record
 
     def complete(self, value, record):
-        require(record["parent_state"] == "stopped", "original parent removal is unconfirmed")
+        unstarted = (record["parent_state"] == "not_created"
+            and record["worker_state"] == "not_launched" and record["sequence"] == 1
+            and len(record["events"]) == 1 and record["events"][0].get("no_manager_command") is True
+            and record.get("startup_recovery", {}).get("state") == "not_created")
+        require(record["parent_state"] == "stopped" or unstarted, "original parent removal is unconfirmed")
         self.save(value, record)
         source = self.root / "active" / self.name(value)
         target = self.root / "completed" / self.name(value)
@@ -545,19 +624,71 @@ def require_cgroup_absent(name, read_zero):
         raise Refusal("installed Worker manager: original cgroup name is already occupied")
 
 
+
+def gateway_result(value, record, result):
+    return {"schema": "hepta.hia.worker-manager-gateway-result.v1", "status": "RETURNED",
+        "request_sha256": sha(canonical(value)), "installation_sha256": value["installation_sha256"],
+        "operation": value["operation"], "sequence": record["sequence"], "result": result,
+        "root_owner_sha256": sha(canonical(record)), "worker_execution_qualified": False,
+        "lease_release_authorized": False, "full_hia_business_worker_qualified": False}
+
+
+def startup_recovery_record(value, record, state):
+    return {"schema": "hepta.hia.worker-startup-recovery.v1", "state": state,
+        "bindings": value["bindings"], "keeper": record["keeper"],
+        "parent_created": state != "not_created", "startup_acknowledged": False,
+        "workload_launch_acknowledged": False, "lease_release_authorized": False}
+
+
+def finish_unstarted(value, record, store, observe, read_zero):
+    require(store.lock is not None, "original root registry lock is unavailable")
+    require(record["parent_state"] == "not_started" and record["worker_state"] == "not_launched"
+        and record["sequence"] == 0 and record["events"] == [], "original reservation contains an unresolved event")
+    binding = value["bindings"]; parent = binding["parent_unit"]
+    deadline = value["deadline_monotonic_ns"] / 1e9
+    parent_properties(observe(parent, PARENT_PROPERTIES, deadline), parent, active=False)
+    require_service_absent(observe(binding["unit"] + ".service", SERVICE_PROPERTIES, deadline))
+    require_cgroup_absent(parent, read_zero)
+    parent_properties(observe(parent, PARENT_PROPERTIES, deadline), parent, active=False)
+    keeper_state(record["keeper"], binding, live=False)
+    require(time.monotonic() < deadline, "original recovery deadline expired")
+    proof = startup_recovery_record(value, record, "not_created")
+    result = {"returncode": 0, "stdout_hex": canonical(proof).hex(), "stderr_hex": ""}
+    record["parent_state"] = "not_created"
+    record["sequence"] = 1
+    record["startup_recovery"] = proof
+    record["events"].append({"operation": "parent-stop", "request_sha256": sha(canonical(value)),
+        "argv_sha256": None, "no_manager_command": True, "sequence": 1,
+        "intent_monotonic_ns": time.monotonic_ns(), "result": {
+            **result, "completed_monotonic_ns": time.monotonic_ns()}})
+    store.complete(value, record)
+    return gateway_result(value, record, result)
+
+
 def execute_validated(config, value, store, *, run=command, observe=show, read_zero=cgroup_zero):
     """Execute after caller/config/request validation, under the root store lock."""
     binding, operation = value["bindings"], value["operation"]
     parent, service = binding["parent_unit"], binding["unit"] + ".service"
     deadline = value["deadline_monotonic_ns"] / 1e9
     request_sha = sha(canonical(value))
+    startup_recovery = value["payload"].get("startup_recovery")
     if operation == "parent-start":
+        if "keeper" in value["payload"]:
+            keeper_caller(value["payload"]["keeper"], binding)
         parent_properties(observe(parent, PARENT_PROPERTIES, deadline), parent, active=False)
         require_cgroup_absent(parent, read_zero)
         require_service_absent(observe(service, SERVICE_PROPERTIES, deadline))
         record = store.reserve(value)
     else:
         record = store.load(value)
+        if startup_recovery is not None:
+            require(operation == "parent-stop" and record.get("keeper") == startup_recovery,
+                "recovery does not name the original startup keeper")
+            keeper_state(startup_recovery, binding, live=False)
+            require(record["worker_state"] == "not_launched", "startup recovery cannot adopt a Worker launch")
+            if record["parent_state"] == "not_started":
+                return finish_unstarted(value, record, store, observe, read_zero)
+            require_service_absent(observe(service, SERVICE_PROPERTIES, deadline))
         require(record["parent_state"] == "active", "original parent is absent or has an unresolved management intent")
         require(record["worker_state"] in ("not_launched", "active", "stopped")
                 and all(event["result"] is not None for event in record["events"]),
@@ -590,6 +721,8 @@ def execute_validated(config, value, store, *, run=command, observe=show, read_z
     else:
         argv = ["/usr/bin/systemctl", "--system", "--no-ask-password", "start", parent]
         state_key, pending = "parent_state", "start_intent"
+    if operation in ("parent-start", "worker-launch") and "keeper" in record:
+        keeper_state(record["keeper"], binding, live=True)
     require(time.monotonic() < deadline, "original command deadline expired before durable intent")
     record[state_key] = pending
     record["sequence"] += 1
@@ -617,13 +750,14 @@ def execute_validated(config, value, store, *, run=command, observe=show, read_z
         record["parent_state"] = "stopped"
     require(time.monotonic() < deadline, "original acknowledgement deadline expired; intent retained")
     event["result"] = {**result, "completed_monotonic_ns": time.monotonic_ns()}
+    if startup_recovery is not None:
+        keeper_state(startup_recovery, binding, live=False)
+        proof = startup_recovery_record(value, record, "removed_original_parent")
+        record["startup_recovery"] = proof
+        result = {"returncode": 0, "stdout_hex": canonical(proof).hex(), "stderr_hex": ""}
     if operation == "parent-stop": store.complete(value, record)
     else: store.save(value, record)
-    return {"schema": "hepta.hia.worker-manager-gateway-result.v1", "status": "RETURNED",
-        "request_sha256": request_sha, "installation_sha256": value["installation_sha256"],
-        "operation": operation, "sequence": record["sequence"], "result": result,
-        "root_owner_sha256": sha(canonical(record)), "worker_execution_qualified": False,
-        "lease_release_authorized": False, "full_hia_business_worker_qualified": False}
+    return gateway_result(value, record, result)
 
 
 def read_request(fd=0):

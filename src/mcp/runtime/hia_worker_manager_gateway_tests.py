@@ -266,4 +266,112 @@ class InstalledManagerControls(unittest.TestCase):
 
 
 
+
+class InstalledStartupControls(unittest.TestCase):
+    setUp = InstalledManagerControls.setUp
+    capture = InstalledManagerControls.capture
+    returned = InstalledManagerControls.returned
+
+    def startup(self):
+        return {"pid": 4321, "start_ticks": 12345, "boot_id": "11111111-1111-1111-1111-111111111111",
+            "custody_deadline_monotonic_ns": int(self.deadline * 1e9) + 60 * 10**9,
+            "request_sha256": "b" * 64, "custody_sha256": "c" * 64}
+
+    def argv(self, action="start"):
+        return ["/usr/bin/systemctl", "--system", "--no-ask-password", action,
+            self.request["system_manager_owner"]["parent_unit"]]
+
+    def test_startup_payload_preserves_original_wire_deadline_and_command(self):
+        with mock.patch.object(self.manager.subprocess, "run", side_effect=self.returned) as run:
+            result = self.manager.installed_command(self.argv(), self.deadline, text=True,
+                request=self.request, startup=self.startup())
+        envelope = json.loads(run.call_args.kwargs["input"])
+        self.assertEqual(envelope["payload"], {"keeper": self.startup()})
+        self.assertEqual(envelope["deadline_monotonic_ns"], int(self.deadline * 1e9))
+        self.assertEqual(result.manager_command["deadline_monotonic_ns"], envelope["deadline_monotonic_ns"])
+        self.assertEqual(run.call_count, 1)
+
+    def test_startup_cannot_select_another_operation_or_expand_custody(self):
+        for change in ("scope", "command", "tail", "pid", "birth", "unknown", "recovery"):
+            startup, argv, recovery = self.startup(), self.argv(), False
+            request = copy.deepcopy(self.request)
+            if change == "scope": request["manager_scope"] = self.manager.SCOPE
+            if change == "command": argv[3] = "stop"
+            if change == "tail": startup["custody_deadline_monotonic_ns"] += 1
+            if change == "pid": startup["pid"] = True
+            if change == "birth": startup["start_ticks"] = 0
+            if change == "unknown": startup["extra"] = 1
+            if change == "recovery": startup, recovery = None, True
+            with self.subTest(change=change), mock.patch.object(self.manager.subprocess, "run") as run:
+                with self.assertRaises(ValueError):
+                    self.manager.installed_command(argv, self.deadline, text=False,
+                        request=request, startup=startup, recovery=recovery)
+                run.assert_not_called()
+
+    def proof_reply(self, argv, **kwargs):
+        envelope = json.loads(kwargs["input"])
+        response = json.loads(self.returned(argv, **kwargs).stdout)
+        proof = {"schema": "hepta.hia.worker-startup-recovery.v1", "state": "not_created",
+            "bindings": envelope["bindings"], "keeper": envelope["payload"]["startup_recovery"],
+            "parent_created": False, "startup_acknowledged": False,
+            "workload_launch_acknowledged": False, "lease_release_authorized": False}
+        response["result"]["stdout_hex"] = self.manager.canonical(proof).hex()
+        return subprocess.CompletedProcess(argv, 0, self.manager.canonical(response), b"")
+
+    def test_bound_recovery_keeps_original_parent_and_no_launch_authority(self):
+        with mock.patch.object(self.manager.subprocess, "run", side_effect=self.proof_reply) as run:
+            result = self.manager.recover_parent_start(self.request, self.startup(), self.deadline)
+        envelope = json.loads(run.call_args.kwargs["input"])
+        self.assertEqual(envelope["operation"], "parent-stop")
+        self.assertEqual(envelope["payload"], {"startup_recovery": self.startup()})
+        self.assertEqual(run.call_count, 1)
+        self.assertFalse(result["proof"]["lease_release_authorized"])
+        self.assertFalse(result["proof"]["workload_launch_acknowledged"])
+
+    def test_wrong_recovery_identity_or_authority_is_refused_after_one_result(self):
+        for change in ("keeper", "bindings", "schema", "authority", "state", "extra"):
+            def altered(argv, **kwargs):
+                done = self.proof_reply(argv, **kwargs)
+                reply = json.loads(done.stdout)
+                proof = json.loads(bytes.fromhex(reply["result"]["stdout_hex"]))
+                if change == "keeper": proof["keeper"]["start_ticks"] += 1
+                if change == "bindings": proof["bindings"]["launch_nonce"] = "f" * 32
+                if change == "schema": proof["schema"] = "other"
+                if change == "authority": proof["lease_release_authorized"] = True
+                if change == "state": proof["state"] = "unknown"
+                if change == "extra": proof["extra"] = 1
+                reply["result"]["stdout_hex"] = self.manager.canonical(proof).hex()
+                return subprocess.CompletedProcess(argv, 0, self.manager.canonical(reply), b"")
+            with self.subTest(change=change), mock.patch.object(self.manager.subprocess, "run", side_effect=altered) as run:
+                with self.assertRaises(ValueError):
+                    self.manager.recover_parent_start(self.request, self.startup(), self.deadline)
+                self.assertEqual(run.call_count, 1)
+
+    def test_recovery_transport_timeout_keeps_partial_bytes_and_no_retry(self):
+        failure = subprocess.TimeoutExpired("sudo", 1, output=b"partial ACK", stderr=b"still unknown")
+        with mock.patch.object(self.manager.subprocess, "run", side_effect=failure) as run:
+            with self.assertRaises(subprocess.TimeoutExpired) as caught:
+                self.manager.recover_parent_start(self.request, self.startup(), self.deadline)
+        self.assertIs(caught.exception, failure)
+        self.assertEqual(run.call_count, 1)
+        self.assertEqual(failure.manager_command["state"], "timed_out")
+
+
+    def test_startup_same_frozen_nanosecond_deadline_is_exact(self):
+        for frozen in (2163796763213, 8388608000000001):
+            self.request["system_manager_owner"]["launch_deadline_monotonic_ns"] = frozen
+            self.deadline = frozen / 1e9
+            startup = self.startup()
+            startup["custody_deadline_monotonic_ns"] = frozen + 60 * 10**9
+            failure = None
+            with mock.patch.object(self.manager.time, "monotonic", return_value=self.deadline - 1), \
+                    mock.patch.object(self.manager.subprocess, "run", side_effect=self.returned) as run:
+                try:
+                    self.manager.installed_command(self.argv(), self.deadline, text=False,
+                        request=self.request, startup=startup)
+                except Exception as error: failure = error
+            self.assertIsNone(failure, "same frozen startup point changed: " + repr(failure))
+            body = json.loads(run.call_args.kwargs["input"])
+            self.assertEqual(body["deadline_monotonic_ns"], frozen)
+
 if __name__ == "__main__": unittest.main()

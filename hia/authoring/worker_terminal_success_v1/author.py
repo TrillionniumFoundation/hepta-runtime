@@ -32,8 +32,8 @@ OUTPUT_PINS = {
     SOURCE_PATH: (45983, SOURCE_SHA),
     RUNTIME+'hia_native_read_success_protocol.py': (18478, '68e4df4917084f8032c6b48c2402f51b18dfdb136ce92b71a206028999827331'),
     RUNTIME+'hia_native_read_success_policy.py': (13031, 'b54c54c03ef1c9a57f9f0ca8d8f12acf3353f47340ce85ef8ee89507b534799b'),
-    RUNTIME+'hia_native_read_success_manager.py': (59884, '860e0a1409fa88f18a19a9c4a28caa9324a4c53fd36cc046005fb783a0db61f0'),
-    RUNTIME+'hia_native_read_success_custody.py': (51737, '5df9e447efce8af99b3b1e338da3833e7f714efb16eaa4209885d8156fbba314'),
+    RUNTIME+'hia_native_read_success_manager.py': (65053, 'b33d6205793ac01daf17968e24d05417468538e98eff2cd73ef8568894443ff2'),
+    RUNTIME+'hia_native_read_success_custody.py': (62302, '5f72bf58c12a17b2bd10b4c768dc84d0e619a13203f8a015d21770da8e051be0'),
     RUNTIME+'hia_native_read_success_policy.source.sha256': (64, hashlib.sha256(SOURCE_SHA.encode()).hexdigest()),
     RUNTIME+'hia_native_read_success_policy.image.sha256': (64, hashlib.sha256(IMAGE_SHA.encode()).hexdigest()),
 }

@@ -249,6 +249,34 @@ def installed_identity(request, deadline):
         "sudo": sudo_identity(deadline), **installed_configuration(manifest.get("manager_installation"), deadline)}
 
 
+def startup_deadline_ns(owner, deadline):
+    """Keep an identical frozen point exact; an earlier caller stays earlier."""
+    frozen = owner["launch_deadline_monotonic_ns"]
+    require(type(frozen) is int and 0 < frozen < (1 << 63)
+        and type(deadline) in (int, float) and math.isfinite(deadline) and deadline > 0,
+        "original startup deadline identity differs")
+    projected = int(deadline * 1e9)
+    if deadline == frozen / 1e9 or projected == frozen:
+        return frozen
+    require(deadline < frozen / 1e9 and 0 < projected < frozen,
+        "startup caller exceeds the original frozen deadline")
+    return projected
+
+
+def bounded_deadline_seconds(deadline_ns):
+    """A seconds-only observer cannot run beyond its exact integer bound."""
+    require(type(deadline_ns) is int and 0 < deadline_ns < (1 << 63),
+        "original recovery deadline is invalid")
+    seconds = deadline_ns / 1e9
+    numerator, denominator = seconds.as_integer_ratio()
+    if numerator * 10**9 > deadline_ns * denominator or int(seconds * 1e9) > deadline_ns:
+        seconds = math.nextafter(seconds, 0.0)
+    numerator, denominator = seconds.as_integer_ratio()
+    require(seconds > 0 and numerator * 10**9 <= deadline_ns * denominator
+        and int(seconds * 1e9) <= deadline_ns, "recovery seconds exceed the integer bound")
+    return seconds
+
+
 def installed_gateway_request(argv, request, owner, deadline):
     require(argv[1:3] == ["--system", "--no-ask-password"], "fixed installed management route differs")
     authority = owner["authority"]
@@ -291,10 +319,34 @@ def installed_gateway_request(argv, request, owner, deadline):
             "subject_sha256": request["hia_worker_release"]["subject_sha256"]}, "payload": payload}
 
 
-def installed_command(argv, deadline, *, text, request):
+def installed_command(argv, deadline, *, text, request, startup=None, recovery=False):
     owner = validate_request(request, deadline)
     require(owner["scope"] == INSTALLED_SCOPE, "explicit installed gateway scope required")
     envelope = installed_gateway_request(argv, request, owner, deadline)
+    require(type(recovery) is bool and (startup is not None or not recovery),
+        "explicit original startup recovery selection required")
+    if startup is not None:
+        require(type(startup) is dict and set(startup) == {"pid", "start_ticks", "boot_id",
+            "custody_deadline_monotonic_ns", "request_sha256", "custody_sha256"},
+            "complete original startup keeper required")
+        for name in ("pid", "start_ticks", "custody_deadline_monotonic_ns"):
+            require(type(startup[name]) is int and 0 < startup[name] < (1 << 63),
+                "original startup integer identity differs")
+        require(startup["pid"] > 1 and type(startup["boot_id"]) is str
+            and re.fullmatch("[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}", startup["boot_id"])
+            and all(type(startup[key]) is str and re.fullmatch("[0-9a-f]{64}", startup[key])
+                for key in ("request_sha256", "custody_sha256")),
+            "original startup process identity differs")
+        require(envelope["operation"] == ("parent-stop" if recovery else "parent-start"),
+            "startup operation differs")
+        if not recovery:
+            envelope["deadline_monotonic_ns"] = startup_deadline_ns(owner, deadline)
+        require(envelope["deadline_monotonic_ns"] <= startup["custody_deadline_monotonic_ns"],
+            "original startup custody deadline differs")
+        if not recovery:
+            require(startup["custody_deadline_monotonic_ns"] <= envelope["deadline_monotonic_ns"] + 60 * 10**9,
+                "original startup recovery tail expanded")
+        envelope["payload"] = {"startup_recovery" if recovery else "keeper": startup}
     raw = canonical(envelope)
     require(len(raw) <= 256 << 10, "installed gateway request exceeds bound")
     invocation = ["/usr/bin/sudo", "-n", "-u", "root", "-g", "root", "--", owner["authority"]["members"]["gateway"]["path"]]
@@ -803,9 +855,32 @@ def parent_properties(props, name, *, active, invocation=None):
     return current
 
 
+def recover_parent_start(request, startup, deadline):
+    """A failed first ACK may close only its root-bound, unlaunched parent."""
+    owner = validate_request(request, deadline)
+    require(owner["scope"] == INSTALLED_SCOPE, "startup recovery requires the explicit installed gateway")
+    argv = ["/usr/bin/systemctl", "--system", "--no-ask-password", "stop", owner["parent_unit"]]
+    result = installed_command(argv, deadline, text=False, request=request, startup=startup, recovery=True)
+    proof = installed_decode(result.stdout)
+    expected = {**{key: request[key] for key in ("job_id", "unit", "launch_nonce", "request_digest")},
+        "parent_unit": owner["parent_unit"], "subject_sha256": request["hia_worker_release"]["subject_sha256"],
+        "uid": owner["uid"], "gid": owner["gid"]}
+    require(type(proof) is dict and set(proof) == {"schema", "state", "bindings", "keeper",
+        "parent_created", "startup_acknowledged", "workload_launch_acknowledged", "lease_release_authorized"}
+        and canonical(proof) == result.stdout and not result.stderr
+        and proof["schema"] == "hepta.hia.worker-startup-recovery.v1"
+        and proof["state"] in ("not_created", "removed_original_parent")
+        and proof["bindings"] == expected and proof["keeper"] == startup
+        and proof["parent_created"] is (proof["state"] == "removed_original_parent")
+        and all(proof[key] is False for key in
+            ("startup_acknowledged", "workload_launch_acknowledged", "lease_release_authorized")),
+        "original startup recovery acknowledgement differs")
+    remaining(deadline)
+    return {"proof": proof, "manager_command": result.manager_command}
+
 class OwnedParent:
     """A first keeper holds the original parent before the supervisor is allowed."""
-    def __init__(self, request, deadline, record):
+    def __init__(self, request, deadline, record, *, startup=None):
         self.request = request
         self.owner = validate_request(request, deadline)
         self.name = self.owner["parent_unit"]
@@ -820,6 +895,8 @@ class OwnedParent:
         self.start_attempted = False
         self.start_acknowledged = False
         deadline = min(deadline, self.owner["launch_deadline_monotonic_ns"] / 1e9)
+        require(startup is None or self.owner["scope"] == INSTALLED_SCOPE,
+            "startup keeper selection cannot change the original manager scope")
         try:
             before = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
             parent_properties(before, self.name, active=False)
@@ -838,7 +915,11 @@ class OwnedParent:
                 "launch_deadline_monotonic_ns": self.owner["launch_deadline_monotonic_ns"]})
             self.start_attempted = True
             self.creation_stage = "awaiting_start_ack"
-            control("start", self.name, deadline, request=self.request)
+            if startup is None:
+                control("start", self.name, deadline, request=self.request)
+            else:
+                installed_command(["/usr/bin/systemctl", "--system", "--no-ask-password", "start", self.name],
+                    deadline, text=True, request=self.request, startup=startup)
             self.start_acknowledged = True
             self.creation_stage = "after_start_before_invocation"
             active = show(self.name, PARENT_PROPERTIES, deadline, request=self.request)
