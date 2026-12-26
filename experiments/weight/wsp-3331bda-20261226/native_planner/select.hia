@@ -1,0 +1,116 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_e6_robust_planner
+exports(wsp_choose4,wsp_rank)
+fn law(mean:i64,risk:i64,calls:i64,bad:i64,price:i64,scope:i64) -> (i64) effects() entry(entry)
+block entry(mean:i64,risk:i64,calls:i64,bad:i64,price:i64,scope:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  unknown:i64 = const() {"value":-1}
+  cap:i64 = const() {"value":10000000000}
+  floor:i64 = const() {"value":-10000000000}
+  hundred:i64 = const() {"value":100}
+  fine:i64 = const() {"value":25}
+  mmin:bool = compare.ge(mean,zero)
+  mmax:bool = compare.le(mean,cap)
+  rmin:bool = compare.ge(risk,floor)
+  rmax:bool = compare.le(risk,zero)
+  nmin:bool = compare.ge(calls,floor)
+  nmax:bool = compare.le(calls,zero)
+  no_loss:bool = compare.eq(bad,zero)
+  mean_ok:bool = bool.and(mmin,mmax)
+  tail_ok:bool = bool.and(rmin,rmax)
+  calls_ok:bool = bool.and(nmin,nmax)
+  okay_a:bool = bool.and(mean_ok,tail_ok)
+  okay_b:bool = bool.and(calls_ok,no_loss)
+  quality:bool = bool.and(okay_a,okay_b)
+  strict:bool = compare.eq(scope,zero)
+  exploratory:bool = compare.eq(scope,one)
+  stress:bool = compare.eq(scope,two)
+  priced:bool = bool.or(strict,stress)
+  pmin:bool = compare.ge(price,zero)
+  pmax:bool = compare.le(price,cap)
+  valid_price:bool = bool.and(pmin,pmax)
+  priced_ok:bool = bool.and(valid_price,priced)
+  missing:bool = compare.eq(price,unknown)
+  gross_ok:bool = bool.and(missing,exploratory)
+  cost_ok:bool = bool.or(priced_ok,gross_ok)
+  valid:bool = bool.and(quality,cost_ok)
+  cost:i64 = select(exploratory,zero,price)
+  branch valid net(mean,risk,calls,cost,hundred,fine) skip()
+block net(mu:i64,r:i64,n:i64,c:i64,h:i64,f:i64)
+  surplus:i64 = int.sub.wrap(mu,c)
+  gross:i64 = int.mul.wrap(h,surplus)
+  loss:i64 = int.mul.wrap(f,r)
+  after:i64 = int.sub.wrap(gross,loss)
+  value:i64 = int.sub.wrap(after,n)
+  ret(value)
+block skip()
+  failed:i64 = const() {"value":0}
+  ret(failed)
+end
+fn wsp_rank(id:i64,mode:i64,budget:i64,flags:i64,words:i64,unsafe:i64,m0:i64,r0:i64,n0:i64,bad0:i64,p0:i64,m1:i64,r1:i64,n1:i64,bad1:i64,p1:i64) -> (i64) effects() entry(entry)
+block entry(id:i64,mode:i64,budget:i64,flags:i64,words:i64,unsafe:i64,m0:i64,r0:i64,n0:i64,bad0:i64,p0:i64,m1:i64,r1:i64,n1:i64,bad1:i64,p1:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  last:i64 = const() {"value":4}
+  maxwords:i64 = const() {"value":147}
+  limited:i64 = const() {"value":31}
+  complete:i64 = const() {"value":255}
+  isstrict:bool = compare.eq(mode,zero)
+  required:i64 = select(isstrict,complete,limited)
+  evidence:bool = compare.eq(flags,required)
+  pmin:bool = compare.ge(id,one)
+  pmax:bool = compare.le(id,last)
+  named:bool = bool.and(pmin,pmax)
+  safe:bool = compare.eq(unsafe,zero)
+  starts:bool = compare.ge(words,zero)
+  within:bool = compare.le(words,budget)
+  size_ok:bool = compare.le(budget,maxwords)
+  edit:bool = bool.and(starts,within)
+  fits:bool = bool.and(edit,size_ok)
+  bound:bool = bool.and(evidence,named)
+  domain:bool = bool.and(safe,fits)
+  eligible:bool = bool.and(bound,domain)
+  left:i64 = call(m0,r0,n0,bad0,p0,mode) {"function":"law"}
+  right:i64 = call(m1,r1,n1,bad1,p1,mode) {"function":"law"}
+  lmin:bool = compare.lt(left,right)
+  worst:i64 = select(lmin,left,right)
+  incumbent_beaten:bool = compare.gt(worst,zero)
+  admitted:bool = bool.and(eligible,incumbent_beaten)
+  branch admitted encode(worst,maxwords,words,id) skip()
+block encode(gain:i64,capacity:i64,edits:i64,arm:i64)
+  stride:i64 = const() {"value":2048}
+  unit:i64 = const() {"value":8}
+  bias:i64 = const() {"value":5}
+  price:i64 = int.mul.wrap(gain,stride)
+  unused:i64 = int.sub.wrap(capacity,edits)
+  sparsity:i64 = int.mul.wrap(unused,unit)
+  priority:i64 = int.sub.wrap(bias,arm)
+  tail:i64 = int.add.wrap(sparsity,priority)
+  result:i64 = int.add.wrap(price,tail)
+  ret(result)
+block skip()
+  fallback:i64 = const() {"value":0}
+  ret(fallback)
+end
+fn wsp_choose4(mode:i64,budget:i64,a1_flags:i64,a1_words:i64,a1_unsafe:i64,a1_m0:i64,a1_r0:i64,a1_n0:i64,a1_bad0:i64,a1_p0:i64,a1_m1:i64,a1_r1:i64,a1_n1:i64,a1_bad1:i64,a1_p1:i64,a2_flags:i64,a2_words:i64,a2_unsafe:i64,a2_m0:i64,a2_r0:i64,a2_n0:i64,a2_bad0:i64,a2_p0:i64,a2_m1:i64,a2_r1:i64,a2_n1:i64,a2_bad1:i64,a2_p1:i64,a3_flags:i64,a3_words:i64,a3_unsafe:i64,a3_m0:i64,a3_r0:i64,a3_n0:i64,a3_bad0:i64,a3_p0:i64,a3_m1:i64,a3_r1:i64,a3_n1:i64,a3_bad1:i64,a3_p1:i64,a4_flags:i64,a4_words:i64,a4_unsafe:i64,a4_m0:i64,a4_r0:i64,a4_n0:i64,a4_bad0:i64,a4_p0:i64,a4_m1:i64,a4_r1:i64,a4_n1:i64,a4_bad1:i64,a4_p1:i64) -> (i64) effects() entry(entry)
+block entry(mode:i64,budget:i64,a1_flags:i64,a1_words:i64,a1_unsafe:i64,a1_m0:i64,a1_r0:i64,a1_n0:i64,a1_bad0:i64,a1_p0:i64,a1_m1:i64,a1_r1:i64,a1_n1:i64,a1_bad1:i64,a1_p1:i64,a2_flags:i64,a2_words:i64,a2_unsafe:i64,a2_m0:i64,a2_r0:i64,a2_n0:i64,a2_bad0:i64,a2_p0:i64,a2_m1:i64,a2_r1:i64,a2_n1:i64,a2_bad1:i64,a2_p1:i64,a3_flags:i64,a3_words:i64,a3_unsafe:i64,a3_m0:i64,a3_r0:i64,a3_n0:i64,a3_bad0:i64,a3_p0:i64,a3_m1:i64,a3_r1:i64,a3_n1:i64,a3_bad1:i64,a3_p1:i64,a4_flags:i64,a4_words:i64,a4_unsafe:i64,a4_m0:i64,a4_r0:i64,a4_n0:i64,a4_bad0:i64,a4_p0:i64,a4_m1:i64,a4_r1:i64,a4_n1:i64,a4_bad1:i64,a4_p1:i64)
+  base:i64 = const() {"value":0}
+  id1:i64 = const() {"value":1}
+  arm1:i64 = call(id1,mode,budget,a1_flags,a1_words,a1_unsafe,a1_m0,a1_r0,a1_n0,a1_bad0,a1_p0,a1_m1,a1_r1,a1_n1,a1_bad1,a1_p1) {"function":"wsp_rank"}
+  higher1:bool = compare.gt(arm1,base)
+  win1:i64 = select(higher1,arm1,base)
+  id2:i64 = const() {"value":2}
+  arm2:i64 = call(id2,mode,budget,a2_flags,a2_words,a2_unsafe,a2_m0,a2_r0,a2_n0,a2_bad0,a2_p0,a2_m1,a2_r1,a2_n1,a2_bad1,a2_p1) {"function":"wsp_rank"}
+  higher2:bool = compare.gt(arm2,win1)
+  win2:i64 = select(higher2,arm2,win1)
+  id3:i64 = const() {"value":3}
+  arm3:i64 = call(id3,mode,budget,a3_flags,a3_words,a3_unsafe,a3_m0,a3_r0,a3_n0,a3_bad0,a3_p0,a3_m1,a3_r1,a3_n1,a3_bad1,a3_p1) {"function":"wsp_rank"}
+  higher3:bool = compare.gt(arm3,win2)
+  win3:i64 = select(higher3,arm3,win2)
+  id4:i64 = const() {"value":4}
+  arm4:i64 = call(id4,mode,budget,a4_flags,a4_words,a4_unsafe,a4_m0,a4_r0,a4_n0,a4_bad0,a4_p0,a4_m1,a4_r1,a4_n1,a4_bad1,a4_p1) {"function":"wsp_rank"}
+  higher4:bool = compare.gt(arm4,win3)
+  win4:i64 = select(higher4,arm4,win3)
+  ret(win4)
+end
