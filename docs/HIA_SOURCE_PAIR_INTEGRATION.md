@@ -2,16 +2,19 @@
 
 The active common, audited and explicit product workflows, their manual
 source-pair wrapper, and the scalar-call driver select Hepta
-`f8d1ca77c8d105bd06d083fd0fea802be61cb418` through `config/hia-source-pair.json`. This exact source contains the default 451,950-byte catalog
+`13e44015971731d0e0e2efe6ef74fc8e868eb507` through `config/hia-source-pair.json`. This exact source contains the default 451,950-byte catalog
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
 
 This update retains the exact default catalog, language registry and backend
-identity. It binds the changed Worker source inventory and selfhost SUPPORT
-document, including the explicit same-context cold-start recipe. The manifest
-remains source pairing only; the new Runtime/Hepta pair needs its own original
-qualification receipts, and no installed service is changed by these pins.
+identity. It binds the separately observed ordinary default Worker inventory
+and the selfhost SUPPORT document from this exact capacity-v97 source. The
+explicit capacity-v97 module and native-Core installations retain their own
+compiler manifests and internal helper identity; they do not become the default
+Worker selection. The manifest remains source pairing only: the new
+Runtime/Hepta pair requires its own original qualification receipts, and these
+pins do not change an installed service.
 
 The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
 
