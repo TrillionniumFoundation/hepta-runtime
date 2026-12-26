@@ -68,5 +68,37 @@ class SourcePairControls(unittest.TestCase):
             validate_worker_identity('{"worker_sha256":NaN}', self.pair)
 
 
+class CapacitySourceControls(unittest.TestCase):
+    def test_independent_revision_and_worker(self):
+        from check_hia_source_pair import CAPACITY_V97_SOURCE, selected_pair
+        ordinary = selected_pair(ROOT, False)
+        expanded = selected_pair(ROOT, True)
+        self.assertEqual(expanded["hepta_source_sha"], CAPACITY_V97_SOURCE)
+        self.assertNotEqual(ordinary["hepta_source_sha"], expanded["hepta_source_sha"])
+        self.assertFalse(expanded["production_activated"])
+        self.assertEqual(ordinary["catalog_sha256"], expanded["catalog_sha256"])
+        for actual, wanted in ((ordinary, expanded), (expanded, ordinary)):
+            with self.assertRaisesRegex(ValueError, "identity differs"):
+                validate_worker_identity(json.dumps(actual["default_worker_installation"]), wanted)
+
+    def test_no_truthy_or_filename_override(self):
+        from check_hia_source_pair import selected_pair
+        for value in (None, 1, "v97", PAIR):
+            with self.assertRaisesRegex(ValueError, "explicit"):
+                selected_pair(ROOT, value)
+
+    def test_no_missing_or_replaced_pair_fallback(self):
+        from check_hia_source_pair import CAPACITY_V97_PAIR, selected_pair
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / PAIR).parent.mkdir()
+            (root / PAIR).write_bytes((ROOT / PAIR).read_bytes())
+            with self.assertRaises(FileNotFoundError):
+                selected_pair(root, True)
+            (root / CAPACITY_V97_PAIR).write_bytes((ROOT / PAIR).read_bytes())
+            with self.assertRaisesRegex(ValueError, "exact source revision"):
+                selected_pair(root, True)
+
+
 if __name__ == "__main__":
     unittest.main()

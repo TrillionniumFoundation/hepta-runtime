@@ -295,3 +295,56 @@ fn retained_82f8_module_observations_preserve_all_five_original_profiles_without
 			.contains("historical HIA owner"));
 	}
 }
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn capacity_v97_discovery_binds_each_current_operator_without_retained_admission() {
+	let retained = ContractView::for_retained_owner(hia_contract::RETAINED_82F8_SHA256).unwrap();
+	let arguments = json!({"section":"manifest"});
+	let mut observations = Vec::new();
+	for (selection, helper) in [
+		(
+			SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+			None,
+		),
+		(
+			SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+			Some("e".repeat(64)),
+		),
+	] {
+		let mut selected = config();
+		selected.hosts.get_mut("worker").unwrap().execution_mode =
+			super::super::runtime::config::ExecutionMode::Operator;
+		let profile = selected.hia_worker.as_mut().unwrap();
+		profile.selfhost_module_profile = Some(selection);
+		profile.selfhost_compiler_manifest = Some("/srv/install/v97.json".into());
+		profile.selfhost_compiler_sha256 = Some("d".repeat(64));
+		profile.selfhost_module_native_helpers_sha256 = helper;
+		let request = prepare_request(
+			&selected,
+			"hia_describe",
+			arguments.clone(),
+			Path::new("/controller"),
+		)
+		.unwrap();
+		request.validate_frozen("hia_describe", &arguments).unwrap();
+		let bytes = canonical(&report(&request)).unwrap();
+		validate_report(&request, &bytes, 0).unwrap();
+		let older = captured_predecessor(request.clone(), hia_contract::RETAINED_82F8_SHA256);
+		assert!(older
+			.validate_frozen_with_contract("hia_describe", &arguments, retained)
+			.unwrap_err()
+			.to_string()
+			.contains("capacity-v97"));
+		let old_bytes = canonical(&report(&older)).unwrap();
+		assert!(validate_report_with_contract(retained, &older, &old_bytes, 0).is_err());
+		observations.push((request, bytes));
+	}
+	let [(plain, plain_bytes), (core, core_bytes)] = observations.as_slice() else {
+		unreachable!()
+	};
+	assert_ne!(plain.worker.request_sha256, core.worker.request_sha256);
+	assert_ne!(plain.worker.profile_sha256, core.worker.profile_sha256);
+	assert!(validate_report(plain, core_bytes, 0).is_err());
+	assert!(validate_report(core, plain_bytes, 0).is_err());
+}

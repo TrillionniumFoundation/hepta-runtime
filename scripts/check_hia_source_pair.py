@@ -21,6 +21,8 @@ from sync_hia_catalog import synchronize, _unique_object, _invalid_constant
 
 ROOT = Path(__file__).resolve().parents[1]
 PAIR = Path("config/hia-source-pair.json")
+CAPACITY_V97_PAIR = Path("config/hia-capacity-v97-source-pair.json")
+CAPACITY_V97_SOURCE = "13e44015971731d0e0e2efe6ef74fc8e868eb507"
 PIN_FIELDS = {"worker_sha256", "backend_sha256", "catalog_sha256"}
 
 
@@ -54,9 +56,19 @@ def validate_worker_identity(raw, pair):
     return observed
 
 
-def check_pair(hepta_root, *, runtime_root=ROOT, observe_default_worker=False):
+def selected_pair(runtime_root, capacity_v97):
+    """No automatic fallback, path override or inheritance of the default pair."""
+    if type(capacity_v97) is not bool:
+        raise ValueError("capacity selection must be explicit")
+    pair = read_pair(runtime_root / (CAPACITY_V97_PAIR if capacity_v97 else PAIR))
+    if capacity_v97 and pair["hepta_source_sha"] != CAPACITY_V97_SOURCE:
+        raise ValueError("capacity-v97 requires its own exact source revision")
+    return pair
+
+
+def check_pair(hepta_root, *, runtime_root=ROOT, observe_default_worker=False, capacity_v97=False):
     runtime_root, hepta_root = Path(runtime_root).resolve(), Path(hepta_root).resolve()
-    pair = read_pair(runtime_root / PAIR)
+    pair = selected_pair(runtime_root, capacity_v97)
     result = synchronize(runtime_root, hepta_root=hepta_root,
                          expected_hepta_sha=pair["hepta_source_sha"])
     if result["catalog_sha256"] != pair["catalog_sha256"]:
@@ -88,9 +100,12 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--hepta-root", type=Path, required=True)
     parser.add_argument("--observe-default-worker", action="store_true")
+    parser.add_argument("--capacity-v97", action="store_true",
+                        help="check the independent v97 source pin only, without selecting a producer")
     args = parser.parse_args(argv)
     try:
-        result = check_pair(args.hepta_root, observe_default_worker=args.observe_default_worker)
+        result = check_pair(args.hepta_root, observe_default_worker=args.observe_default_worker,
+                            capacity_v97=args.capacity_v97)
     except (OSError, ValueError, KeyError, subprocess.TimeoutExpired) as error:
         print("HIA source pair refused: " + str(error), file=sys.stderr)
         return 1

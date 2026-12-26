@@ -5,21 +5,25 @@
 
 use super::*;
 
-const MODULE_PROFILES: [SelfhostModuleProfile; 5] = [
+const MODULE_PROFILES: [SelfhostModuleProfile; 7] = [
 	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
 ];
 
 fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
 	match selection {
 		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 => false,
+		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1 => false,
 		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
 		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => true,
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1 => true,
 	}
 }
 
@@ -87,6 +91,10 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 	for invalid in [
 		json!("module-built-classic-object-development-v1"),
 		json!("module-built-classic-v10-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v96-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v96-native-core-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v97-native-json-core-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v97-object-development-v2"),
 		json!("module-built-classic-v9-generational-native-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-native-json-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-object-development-v2"),
@@ -127,7 +135,16 @@ fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
 			"module-built-classic-v9-generational-native-json-core-object-development-v1",
 			Some("e".repeat(64)),
 		),
+		(
+			"module-built-classic-v9-capacity-v97-object-development-v1",
+			None,
+		),
+		(
+			"module-built-classic-v9-capacity-v97-native-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
 	];
+	assert_eq!(MODULE_PROFILES.len(), expected.len());
 	for (selection, (name, helper)) in MODULE_PROFILES.into_iter().zip(expected) {
 		let configured = module_config(selection);
 		let wire = serde_json::to_value(&configured).unwrap();
