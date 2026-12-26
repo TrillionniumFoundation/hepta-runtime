@@ -1,0 +1,67 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_local_fault
+exports(wsp_match,wsp_word)
+fn wsp_match(weight:i64,activation:i64,residual:i64) -> (i64) effects() entry(entry)
+block entry(weight:i64,activation:i64,residual:i64)
+  scale:i64 = const() {"value":1048576}
+  wmax:i64 = const() {"value":16777216}
+  limit:i64 = const() {"value":67108864}
+  neg:i64 = const() {"value":-67108864}
+  wneg:i64 = const() {"value":-16777216}
+  xneg:i64 = const() {"value":-1048576}
+  highw:bool = compare.gt(weight,wmax)
+  loww:bool = compare.lt(weight,wneg)
+  highx:bool = compare.gt(activation,scale)
+  lowx:bool = compare.lt(activation,xneg)
+  highr:bool = compare.gt(residual,limit)
+  lowr:bool = compare.lt(residual,neg)
+  wb:bool = bool.or(highw,loww)
+  xb:bool = bool.or(highx,lowx)
+  rb:bool = bool.or(highr,lowr)
+  bad:bool = bool.or(wb,xb)
+  invalid:bool = bool.or(bad,rb)
+  branch invalid fail() calc(weight,activation,residual,scale)
+block calc(w:i64,x:i64,r:i64,q:i64)
+  positive:i64 = const() {"value":67108864}
+  negative:i64 = const() {"value":-67108864}
+  plus1:i64 = const() {"value":1}
+  z:i64 = const() {"value":0}
+  wx:i64 = int.mul.wrap(w,x)
+  twice:i64 = int.add.wrap(wx,wx)
+  rr:i64 = int.mul.wrap(r,q)
+  e:i64 = int.add.wrap(rr,twice)
+  good1:bool = compare.ge(e,negative)
+  good2:bool = compare.le(e,positive)
+  ok:bool = bool.and(good1,good2)
+  result:i64 = select(ok,plus1,z)
+  ret(result)
+block fail()
+  rejected:i64 = const() {"value":-1}
+  ret(rejected)
+end
+fn wsp_word(word:i64,hits:i64,rows:i64,solutions:i64) -> (i64) effects() entry(entry)
+block entry(word:i64,hits:i64,rows:i64,solutions:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  required:i64 = const() {"value":32}
+  sign:i64 = const() {"value":2147483648}
+  fmax:i64 = const() {"value":2139095040}
+  negone:i64 = const() {"value":-1}
+  positive:bool = compare.ge(word,zero)
+  exact:bool = compare.eq(hits,rows)
+  complete:bool = compare.eq(rows,required)
+  unique:bool = compare.eq(solutions,one)
+  ok1:bool = bool.and(positive,exact)
+  ok2:bool = bool.and(complete,unique)
+  ok:bool = bool.and(ok1,ok2)
+  negsign:bool = compare.ge(word,sign)
+  reduced:i64 = int.sub.wrap(word,sign)
+  increased:i64 = int.add.wrap(word,sign)
+  absword:i64 = select(negsign,reduced,word)
+  replacement:i64 = select(negsign,reduced,increased)
+  nz:bool = compare.gt(absword,zero)
+  finite:bool = compare.lt(absword,fmax)
+  valid:bool = bool.and(nz,finite)
+  allowed:bool = bool.and(valid,ok)
+  answer:i64 = select(allowed,replacement,negone)
+  ret(answer)
+end
