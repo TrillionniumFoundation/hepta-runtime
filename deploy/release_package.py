@@ -26,6 +26,16 @@ MAX_FILE_BYTES = 256 * 1024 * 1024
 MAX_TOTAL_BYTES = 2 * 1024 * 1024 * 1024
 MAX_JSON_BYTES = 16 * 1024 * 1024
 REVIEWED_MODES = frozenset(("0400", "0600", "0644", "0755"))
+EXECUTION_CATALOGS = (
+    ("macos-arm64-scalar-executable",
+     "src/mcp/hia_tool_catalog_macos_arm64_scalar_v1.json",
+     "deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json",
+     "core/source/docs/HIA_AGENT_MACOS_ARM64_SCALAR_TOOL_CATALOG.json"),
+    ("linux-owned-native-v1",
+     "src/mcp/hia_tool_catalog_linux_owned_v1.json",
+     "deploy/contracts/hepta-hia-agent-linux-owned-v1.json",
+     "core/source/docs/HIA_AGENT_LINUX_OWNED_TOOL_CATALOG.json"),
+)
 SOURCE_PAYLOAD = (
     "Cargo.lock",
     "config/hia-source-pair.json",
@@ -33,6 +43,7 @@ SOURCE_PAYLOAD = (
     "src/mcp/hia_tool_catalog.json",
     "src/mcp/hia_core_language_registry.json",
     "src/mcp/hia_tool_catalog_c703_native_v1.json",
+    *(row[1] for row in EXECUTION_CATALOGS),
     "tests/runtime_http_acceptance.py",
     "docs/PRIVATE_RELEASE_INSTALLATION.md",
 )
@@ -47,7 +58,7 @@ SOURCE_REQUIRED = frozenset(SOURCE_PAYLOAD) | {
     "deploy/contracts/hia-release-pair.json",
     "deploy/contracts/hepta-hia-agent-native-v1.json",
     "deploy/contracts/hepta-hia-c703-native-v1.json",
-}
+} | {row[2] for row in EXECUTION_CATALOGS}
 BINARY_NAMES = ("hepta-runtime", "hepta-runtime-jobctl")
 REQUIRED = SOURCE_REQUIRED | {
     "bin/hepta-runtime", "bin/hepta-runtime-jobctl", "core/cold-B3.bin",
@@ -352,7 +363,7 @@ def check_pair(root, pair, retained, files, sources):
     require(type(template) is dict and type(template.get("hia_worker")) is dict
             and template["hia_worker"].get("catalog_sha256") == pair["catalog_sha256"],
             "HIA configuration template differs from the selected catalog")
-    # Reuse the two shipped original catalog authorities, from their verified
+    # Reuse the shipped original catalog authorities, from their verified
     # source bytes.  No Worker, network, service or cached Python module runs.
     tool = captured_module(root, "_selected_mcp_tool_contract",
                            "deploy/mcp_tool_contract.py", retained["deploy/mcp_tool_contract.py"])
@@ -369,6 +380,16 @@ def check_pair(root, pair, retained, files, sources):
                               allow_nan=False).encode() + b"\n"
         require(retained[contract_name] == expected,
                 "deployment contract differs from its selected catalog: " + profile)
+    for mode, source, contract_name, core_source in EXECUTION_CATALOGS:
+        require(core_source in files and row_pin(files[core_source]) == pin(retained[source]),
+                "selected execution catalog differs from complete Core source: " + mode)
+        contract = catalog.freeze_catalog(json_value(retained[source]), "default",
+                                          execution_mode=mode)
+        tool.ToolContract(contract).verify_integrity()
+        expected = json.dumps(contract, ensure_ascii=False, indent=2, sort_keys=True,
+                              allow_nan=False).encode() + b"\n"
+        require(retained[contract_name] == expected,
+                "deployment contract differs from its selected execution catalog: " + mode)
 
 
 def check_source_binding(root, manifest, retained, observed):
@@ -521,7 +542,7 @@ def _verify_v3_release(root, manifest_path, expected_manifest_sha256, binary):
         "deploy/contracts/hepta-hia-agent-native-v1.json",
         "deploy/contracts/hepta-hia-c703-native-v1.json",
         "deploy/mcp_tool_contract.py", "deploy/hia_mcp_catalog.py",
-    }
+    } | {row[1] for row in EXECUTION_CATALOGS} | {row[2] for row in EXECUTION_CATALOGS}
     observed, retained = {}, {}
     for name, expected in sorted(files.items()):
         relative_name(name)

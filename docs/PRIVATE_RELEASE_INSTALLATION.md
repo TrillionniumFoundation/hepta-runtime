@@ -24,7 +24,7 @@ python3 -I -B /absolute/hepta-core-runtime/deploy/release_package.py \
 ```
 
 Admission checks every ordinary package file and directory, all byte/mode pins,
-both binaries, the exact retained source inventory, both catalogs and deployment
+both binaries, the exact retained source inventory, all shipped catalogs and deployment
 contracts, the fixed Core/Runtime pair, and retained build/proof member bindings.
 It loads the Client from captured source bytes without connecting to an endpoint.
 It does not execute a Worker, install a service, or authenticate a publisher.
@@ -35,6 +35,21 @@ Original reports remain under `qualification/`, Core source under `core/source/`
 and the admitted cold B3 under `core/cold-B3.bin`. The package's false flags for
 service installation, cross-boot recovery, whole native Worker, full-language
 formal proof, and Mac/Android release qualification remain unchanged.
+
+## Explicit execution catalogs
+
+The package includes the default and c703 catalogs together with the explicit
+Mac ARM64 scalar and Linux owned catalogs and their deployment contracts.
+Admission compares each explicit catalog with the same file in the complete
+packaged Core source and regenerates its contract from the captured registry
+projection. The catalog CLI works directly from the extracted package:
+
+    python3 -B /absolute/hepta-core-runtime/deploy/hia_mcp_catalog.py --execution-mode linux-owned-native-v1 --output /absolute/reports/linux-owned-contract.json
+
+Use macos-arm64-scalar-executable to inspect the Mac scalar selection.
+Each execution mode retains its existing configured host, operator, installation
+manifest and actual-call requirements. The package's qualification scope remains
+the profile recorded in its original release reports.
 
 ## Explicit operator installation
 

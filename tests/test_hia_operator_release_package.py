@@ -108,6 +108,8 @@ class PrivateReleasePackageTests(unittest.TestCase):
             "docs/HIA_SELFHOST_CORE_SUPPORT.json": b'{"scope":"inert support source fixture"}\n',
             "docs/HIA_LANGUAGE_REGISTRY.json": (ROOT / "src/mcp/hia_core_language_registry.json").read_bytes(),
         }
+        for _, source, _, core_source in package.EXECUTION_CATALOGS:
+            core_inputs[core_source.removeprefix("core/source/")] = (ROOT / source).read_bytes()
         for name, raw in core_inputs.items(): put(cls.core / name, raw)
         core_commit = commit(cls.core)
         core_tree = git(cls.core, "rev-parse", "HEAD^{tree}").decode().strip()
@@ -261,6 +263,39 @@ class PrivateReleasePackageTests(unittest.TestCase):
             self.assertEqual(completed.returncode, 0, completed.stderr.decode())
             self.assertEqual(json.loads(completed.stdout)["tool_count"], count)
         package.recheck_selection(before)
+
+    def test_selected_catalog_clis_run_from_extracted_package_without_git(self):
+        selected = self.verify()
+        self.assertFalse((self.bundle / ".git").exists())
+        for mode, count in (("macos-arm64-scalar-executable", 4),
+                            ("linux-owned-native-v1", 14)):
+            with self.subTest(mode=mode):
+                completed = self.cli("deploy/hia_mcp_catalog.py", "--execution-mode", mode,
+                                     "--output", self.work / (mode + ".json"))
+                self.assertEqual(completed.returncode, 0, completed.stderr.decode())
+                self.assertEqual(json.loads(completed.stdout)["tool_count"], count)
+        package.recheck_selection(selected)
+
+    def test_selected_execution_catalog_and_contract_bindings_are_required(self):
+        manifest = json.loads(self.manifest.read_bytes())
+        original = {name: (self.bundle / name).read_bytes() for name in package.SOURCE_REQUIRED}
+        pair = json.loads(original["config/hia-source-pair.json"])
+        for mode, source, contract_name, _ in package.EXECUTION_CATALOGS:
+            with self.subTest(mode=mode, changed="catalog"):
+                retained = dict(original)
+                retained[source] += b" "
+                files = dict(manifest["files"])
+                files[source] = file_record(retained[source], 0o644)
+                with self.assertRaisesRegex(ValueError, "selected execution catalog differs"):
+                    package.check_pair(self.bundle, pair, retained, files, manifest["sources"])
+            with self.subTest(mode=mode, changed="contract"):
+                retained = dict(original)
+                retained[contract_name] += b" "
+                files = dict(manifest["files"])
+                files[contract_name] = file_record(retained[contract_name], 0o644)
+                with self.assertRaisesRegex(ValueError, "selected execution catalog:"):
+                    package.check_pair(self.bundle, pair, retained, files, manifest["sources"])
+        package.check_pair(self.bundle, pair, original, manifest["files"], manifest["sources"])
 
     def test_selected_manifest_digest_is_not_taken_from_itself(self):
         self.expected = "0" * 64
