@@ -1,0 +1,84 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_shared_ray
+exports(wsp_intersect,wsp_reject)
+fn wsp_intersect(lo:i64,hi:i64,slope:i64,bias:i64) -> (i64) effects(trap) entry(entry)
+block entry(lo:i64,hi:i64,slope:i64,bias:i64)
+  z:i64 = const() {"value":0}
+  radix:i64 = const() {"value":16777216}
+  cap:i64 = const() {"value":1152921504606846976}
+  floor:i64 = const() {"value":-1152921504606846976}
+  negative:bool = compare.lt(lo,z)
+  reversed:bool = compare.gt(lo,hi)
+  too_wide:bool = compare.ge(hi,radix)
+  a_low:bool = compare.lt(slope,floor)
+  a_high:bool = compare.gt(slope,cap)
+  b_low:bool = compare.lt(bias,floor)
+  b_high:bool = compare.gt(bias,cap)
+  span_bad:bool = bool.or(negative,reversed)
+  box_bad:bool = bool.or(span_bad,too_wide)
+  a_bad:bool = bool.or(a_low,a_high)
+  b_bad:bool = bool.or(b_low,b_high)
+  coeff_bad:bool = bool.or(a_bad,b_bad)
+  invalid:bool = bool.or(box_bad,coeff_bad)
+  branch invalid bad() solve(lo,hi,slope,bias,z,radix)
+block solve(l:i64,h:i64,a:i64,b:i64,zero:i64,base:i64)
+  one:i64 = const() {"value":1}
+  rises:bool = compare.gt(a,zero)
+  falls:bool = compare.lt(a,zero)
+  flat:bool = compare.eq(a,zero)
+  deficit:bool = compare.lt(b,zero)
+  an:i64 = int.sub.wrap(zero,a)
+  bn:i64 = int.sub.wrap(zero,b)
+  aa:i64 = select(falls,an,a)
+  bb:i64 = select(deficit,bn,b)
+  divisor:i64 = select(flat,one,aa)
+  sum:i64 = int.add.wrap(bb,divisor)
+  adj:i64 = int.sub.wrap(sum,one)
+  lower:i64 = int.div.checked(adj,divisor)
+  upper:i64 = int.div.checked(bb,divisor)
+  must_raise:bool = compare.gt(lower,l)
+  raise:bool = bool.and(deficit,must_raise)
+  shrink:bool = compare.lt(upper,h)
+  reduce:bool = bool.and(falls,shrink)
+  left:i64 = select(raise,lower,l)
+  right:i64 = select(reduce,upper,h)
+  impossible:bool = bool.not(rises)
+  lost:bool = bool.and(deficit,impossible)
+  crossed:bool = compare.gt(left,right)
+  empty:bool = bool.or(lost,crossed)
+  branch empty none() encode(left,right,base)
+block encode(x:i64,y:i64,stride:i64)
+  large:i64 = int.mul.wrap(x,stride)
+  packed:i64 = int.add.wrap(large,y)
+  ret(packed)
+block none()
+  empty_code:i64 = const() {"value":-1}
+  ret(empty_code)
+block bad()
+  invalid_code:i64 = const() {"value":-2}
+  ret(invalid_code)
+end
+fn wsp_reject(g0:i64,g1:i64,r0:i64,r1:i64,flags:i64) -> (i64) effects() entry(entry)
+block entry(g0:i64,g1:i64,r0:i64,r1:i64,flags:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  four:i64 = const() {"value":4}
+  eight:i64 = const() {"value":8}
+  sixteen:i64 = const() {"value":16}
+  complete:i64 = const() {"value":63}
+  g0_bad:bool = compare.le(g0,zero)
+  g1_bad:bool = compare.le(g1,zero)
+  r0_bad:bool = compare.gt(r0,zero)
+  r1_bad:bool = compare.gt(r1,zero)
+  missing:bool = compare.ne(flags,complete)
+  code0:i64 = select(g0_bad,one,zero)
+  code1:i64 = select(g1_bad,two,zero)
+  code2:i64 = select(r0_bad,four,zero)
+  code3:i64 = select(r1_bad,eight,zero)
+  code4:i64 = select(missing,sixteen,zero)
+  gain:i64 = bit.or(code0,code1)
+  risk:i64 = bit.or(code2,code3)
+  numeric:i64 = bit.or(gain,risk)
+  result:i64 = bit.or(numeric,code4)
+  ret(result)
+end
