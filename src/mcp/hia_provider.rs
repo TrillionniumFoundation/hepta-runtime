@@ -31,6 +31,9 @@ mod module_source_registry;
 #[path = "hia_macos_scalar_provider.rs"]
 mod macos_scalar;
 pub use macos_scalar::OrdinaryExecutionMode;
+#[path = "hia_linux_owned_provider.rs"]
+mod linux_owned;
+pub use linux_owned::{LinuxOwnedAccess, LinuxOwnedOperator};
 
 pub(super) fn validate_legacy_observation(config: &RuntimeConfig) -> Result<()> {
 	legacy_observation::validate_selection(config)
@@ -264,6 +267,9 @@ pub struct HiaWorkerProfile {
 	pub macos_clang: Option<String>,
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub macos_sdk: Option<String>,
+	/// Fixed operator namespace and access; never selected by tool arguments.
+	#[serde(default, skip_serializing_if = "Option::is_none")]
+	pub linux_owned: Option<LinuxOwnedOperator>,
 	/// Operator-only immutable native Worker subject. Never a public tool input.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub worker_release_manifest: Option<String>,
@@ -402,7 +408,13 @@ fn inside(path: &str, roots: &[String]) -> bool {
 }
 
 fn profile_contract(profile: &HiaWorkerProfile) -> Result<ContractView> {
-	macos_scalar::contract(profile)
+	if profile.execution_mode == Some(OrdinaryExecutionMode::LinuxOwnedNativeV1)
+		|| profile.linux_owned.is_some()
+	{
+		linux_owned::contract(profile)
+	} else {
+		macos_scalar::contract(profile)
+	}
 }
 
 pub(super) fn selected_contract(config: &RuntimeConfig) -> Result<ContractView> {
@@ -421,7 +433,10 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 	}
 	let host = config.host(&profile.host)?;
 	let contract = profile_contract(profile)?;
-	macos_scalar::validate_host(config, profile)?;
+	if contract.is_macos_scalar() {
+		macos_scalar::validate_host(config, profile)?;
+	}
+	linux_owned::validate_host(config, profile)?;
 	let release_selected =
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some();
 	// Old-owner observation does not require permission for a new execution.
@@ -1305,7 +1320,10 @@ pub(super) fn prepare_request(
 	{
 		bail!("HIA catalog changed; discover the current contract before creating a request");
 	}
-	macos_scalar::validate_input(tool, &arguments, &profile)?;
+	if profile_contract(&profile)?.is_macos_scalar() {
+		macos_scalar::validate_input(tool, &arguments, &profile)?;
+	}
+	linux_owned::validate_input(tool, &arguments, &profile)?;
 	validate_typed_request_scope(tool, &arguments, &profile)?;
 	validate_complete_pipeline_request_scope(tool, &arguments, &profile)?;
 	if tool == "hia_artifact" {
@@ -1545,7 +1563,9 @@ fn process_params(
 			]);
 		}
 	}
-	if let Some(mode) = profile.execution_mode {
+	if profile.execution_mode == Some(OrdinaryExecutionMode::LinuxOwnedNativeV1) {
+		linux_owned::append_arguments(profile, &mut args)?;
+	} else if let Some(mode) = profile.execution_mode {
 		args.extend([
 			"--execution-mode".into(),
 			mode.as_str().into(),
@@ -1715,7 +1735,10 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
-	if contract.is_macos_scalar() != profile_contract(profile)?.is_macos_scalar() {
+	let selected = profile_contract(profile)?;
+	if contract.is_macos_scalar() != selected.is_macos_scalar()
+		|| contract.is_linux_owned() != selected.is_linux_owned()
+	{
 		bail!("original HIA owner changed its explicit ordinary execution mode");
 	}
 	if profile.selfhost_module_profile.is_some() && !contract.permits_module_profiles() {
@@ -1757,7 +1780,10 @@ fn validate_result_bindings_with_contract(
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
 	validate_retained_native_profile_scope(contract, profile)?;
-	macos_scalar::validate_result(tool, arguments, response, profile)?;
+	if contract.is_macos_scalar() {
+		macos_scalar::validate_result(tool, arguments, response, profile)?;
+	}
+	linux_owned::validate_result(tool, arguments, response, profile)?;
 	if response["status"] != "completed" {
 		return Ok(());
 	}
@@ -2807,6 +2833,7 @@ pub(super) fn tool_enabled(config: &RuntimeConfig, tool: &str) -> bool {
 	match (&config.hia_worker, &config.hia_native_read) {
 		(Some(profile), None) => {
 			profile_contract(profile).is_ok_and(|view| view.contains_tool(tool))
+				&& linux_owned::tool_permitted(profile, tool)
 		}
 		(None, Some(_)) => {
 			super::hia_native_read_contract::NativeReadSubjectV2::admit_tool(tool).is_ok()
@@ -2834,3 +2861,7 @@ mod describe_tests;
 #[cfg(test)]
 #[path = "hia_macos_scalar_provider_tests.rs"]
 mod macos_scalar_tests;
+
+#[cfg(test)]
+#[path = "hia_linux_owned_provider_tests.rs"]
+mod linux_owned_tests;

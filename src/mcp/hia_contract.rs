@@ -63,8 +63,34 @@ pub(super) const MACOS_SCALAR_TOOLS: &[&str] = &[
 const MACOS_SCALAR_CATALOG_BYTES: &[u8] =
 	include_bytes!("hia_tool_catalog_macos_arm64_scalar_v1.json");
 
+pub(super) const LINUX_OWNED_TOOLS: &[&str] = &[
+	"hia_describe",
+	"hia_artifact",
+	"hia_read",
+	"hia_context",
+	"hia_inspect",
+	"hia_candidate",
+	"hia_verify",
+	"hia_emit",
+	"hia_evaluate",
+	"hia_adopt",
+	"hia_rollback",
+	"hia_slot_status",
+	"hia_owned_slot",
+	"hia_owned_observe",
+];
+const LINUX_OWNED_CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_linux_owned_v1.json");
+
+pub(super) fn linux_owned_declaration() -> &'static Value {
+	static SOURCE: OnceLock<Value> = OnceLock::new();
+	&SOURCE.get_or_init(|| {
+		serde_json::from_slice(LINUX_OWNED_CATALOG_BYTES)
+			.expect("embedded ordinary Linux owned catalog JSON")
+	})["execution_declaration"]
+}
+
 pub(super) fn registered_tool(name: &str) -> bool {
-	TOOLS.contains(&name) || MACOS_SCALAR_TOOLS.contains(&name)
+	TOOLS.contains(&name) || MACOS_SCALAR_TOOLS.contains(&name) || LINUX_OWNED_TOOLS.contains(&name)
 }
 
 pub(super) fn macos_scalar_declaration() -> &'static Value {
@@ -223,6 +249,7 @@ const RETAINED_12D_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_12d_
 enum ContractKind {
 	Current,
 	MacosScalar,
+	LinuxOwned,
 	#[cfg(not(hia_c703_native_contract))]
 	Retained61325,
 	#[cfg(not(hia_c703_native_contract))]
@@ -272,6 +299,16 @@ impl ContractView {
 		}
 	}
 
+	pub(crate) fn linux_owned() -> Self {
+		Self {
+			kind: ContractKind::LinuxOwned,
+		}
+	}
+
+	pub(crate) fn is_linux_owned(self) -> bool {
+		self.kind == ContractKind::LinuxOwned
+	}
+
 	pub(crate) fn is_macos_scalar(self) -> bool {
 		self.kind == ContractKind::MacosScalar
 	}
@@ -282,14 +319,14 @@ impl ContractView {
 
 	/// Apply every selected HIA definition field; the default view is unchanged.
 	pub(super) fn project_tool(self, tool: &mut rmcp::model::Tool) -> Result<()> {
-		if !self.is_macos_scalar() {
+		if !self.is_macos_scalar() && !self.is_linux_owned() {
 			return Ok(());
 		}
 		let schema = self
 			.catalog()
 			.tools
 			.get(tool.name.as_ref())
-			.context("tool is outside the selected ordinary Mac catalog")?;
+			.context("tool is outside the selected ordinary execution catalog")?;
 		tool.title = Some(tool.name.replace('_', " ").to_uppercase());
 		tool.description = Some(schema.description.clone().into());
 		tool.input_schema = Arc::clone(&schema.input);
@@ -399,7 +436,7 @@ impl ContractView {
 	pub(crate) fn permits_typed_workspace_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => true,
-			ContractKind::MacosScalar => false,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEcba => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -436,7 +473,7 @@ impl ContractView {
 	pub(crate) fn permits_complete_pipeline_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
-			ContractKind::MacosScalar => false,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained4a5
 			| ContractKind::RetainedEbe
@@ -455,7 +492,7 @@ impl ContractView {
 	pub(crate) fn permits_scalar_call_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
-			ContractKind::MacosScalar => false,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::RetainedEbe
 			| ContractKind::Retained6b68
@@ -475,7 +512,7 @@ impl ContractView {
 	pub(crate) fn permits_module_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => !C703_CONTRACT_SELECTED,
-			ContractKind::MacosScalar => false,
+			ContractKind::MacosScalar | ContractKind::LinuxOwned => false,
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained82f8 | ContractKind::RetainedE2f | ContractKind::Retained12d => true,
 			#[cfg(not(hia_c703_native_contract))]
@@ -487,6 +524,7 @@ impl ContractView {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),
 			ContractKind::MacosScalar => sha256(MACOS_SCALAR_CATALOG_BYTES),
+			ContractKind::LinuxOwned => sha256(LINUX_OWNED_CATALOG_BYTES),
 			#[cfg(not(hia_c703_native_contract))]
 			ContractKind::Retained61325 => RETAINED_61325_SHA256.to_owned(),
 			#[cfg(not(hia_c703_native_contract))]
@@ -519,6 +557,12 @@ impl ContractView {
 	fn catalog(self) -> &'static Catalog {
 		match self.kind {
 			ContractKind::Current => catalog(),
+			ContractKind::LinuxOwned => {
+				static LINUX: OnceLock<Catalog> = OnceLock::new();
+				LINUX.get_or_init(|| {
+					parse_catalog_with_tools(LINUX_OWNED_CATALOG_BYTES, LINUX_OWNED_TOOLS)
+				})
+			}
 			ContractKind::MacosScalar => {
 				static MACOS: OnceLock<Catalog> = OnceLock::new();
 				MACOS.get_or_init(|| {
@@ -694,6 +738,33 @@ pub(super) fn macos_scalar_output_schema(name: &str) -> Arc<JsonObject> {
 
 pub(super) fn macos_scalar_description(name: &str) -> String {
 	ContractView::macos_scalar()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| tool.description.clone())
+		.unwrap_or_default()
+}
+
+pub(super) fn linux_owned_input_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::linux_owned()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.input))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn linux_owned_output_schema(name: &str) -> Arc<JsonObject> {
+	ContractView::linux_owned()
+		.catalog()
+		.tools
+		.get(name)
+		.map(|tool| Arc::clone(&tool.output))
+		.unwrap_or_else(|| Arc::new(Map::from_iter([("not".into(), json!({}))])))
+}
+
+pub(super) fn linux_owned_description(name: &str) -> String {
+	ContractView::linux_owned()
 		.catalog()
 		.tools
 		.get(name)

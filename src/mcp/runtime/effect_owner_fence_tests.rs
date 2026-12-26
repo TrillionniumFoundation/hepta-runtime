@@ -187,6 +187,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_adopt",
 		"hia_rollback",
 		"hia_scalar_slot",
+		"hia_owned_slot",
 		"request_start",
 		"request_cancel",
 		"operation_start",
@@ -282,6 +283,7 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		"hia_adopt",
 		"hia_rollback",
 		"hia_scalar_slot",
+		"hia_owned_slot",
 	]
 	.into_iter()
 	.collect();
@@ -425,16 +427,23 @@ fn all_mcp_mutating_tools_are_classified_for_owner_fencing() {
 		actual, expected,
 		"MCP mutation contract expanded without owner audit"
 	);
-	// Preserve all 54 existing new-effect routes. The two platform routes are
-	// independently required and checked against their actual owner dispatchers.
+	// Preserve all 54 existing new-effect routes. Each explicit platform route
+	// is independently required and checked against its actual owner dispatcher.
 	assert_eq!(
 		actual
 			.difference(&retained)
-			.filter(|name| !["hia_scalar_slot", "process_android_scalar_call"].contains(&**name))
+			.filter(|name| ![
+				"hia_scalar_slot",
+				"process_android_scalar_call",
+				"hia_owned_slot"
+			]
+			.contains(&**name))
 			.count(),
 		54
 	);
 	assert!(actual.contains("hia_scalar_slot"));
+	assert!(actual.contains("hia_owned_slot"));
+	assert!(!actual.contains("hia_owned_observe"));
 	assert!(actual.contains("process_android_scalar_call"));
 	assert!(!actual.contains("process_android_scalar_observe"));
 	let cohort = include_str!("../weight_artifact_cohort.rs");

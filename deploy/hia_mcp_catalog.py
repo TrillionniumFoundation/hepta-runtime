@@ -12,6 +12,7 @@ import argparse
 import ast
 import hashlib
 import json
+import re
 from pathlib import Path, PurePosixPath
 
 from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contract
@@ -21,6 +22,11 @@ CATALOG_PATH = ROOT / "src/mcp/hia_tool_catalog.json"
 MACOS_SCALAR_MODE = "macos-arm64-scalar-executable"
 MACOS_SCALAR_CATALOG = ROOT / "src/mcp/hia_tool_catalog_macos_arm64_scalar_v1.json"
 MACOS_SCALAR_TOOLS = frozenset({"hia_describe", "hia_artifact", "hia_read", "hia_scalar_slot"})
+LINUX_OWNED_MODE = "linux-owned-native-v1"
+LINUX_OWNED_CATALOG = ROOT / "src/mcp/hia_tool_catalog_linux_owned_v1.json"
+LINUX_OWNED_TOOL_ORDER = ("hia_describe", "hia_artifact", "hia_read", "hia_context",
+    "hia_inspect", "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate",
+    "hia_adopt", "hia_rollback", "hia_slot_status", "hia_owned_slot", "hia_owned_observe")
 
 BUILD_CONTRACTS = {
     "default": CATALOG_PATH,
@@ -30,9 +36,9 @@ BUILD_CONTRACTS = {
 
 def catalog_path(build_contract_profile, *, execution_mode=None):
     if execution_mode is not None:
-        if execution_mode != MACOS_SCALAR_MODE or build_contract_profile != "default":
+        if execution_mode not in (MACOS_SCALAR_MODE, LINUX_OWNED_MODE) or build_contract_profile != "default":
             raise ValueError("Unknown or mixed ordinary HIA execution selection")
-        return MACOS_SCALAR_CATALOG
+        return LINUX_OWNED_CATALOG if execution_mode == LINUX_OWNED_MODE else MACOS_SCALAR_CATALOG
     try:
         return BUILD_CONTRACTS[build_contract_profile]
     except KeyError:
@@ -66,6 +72,8 @@ WORKER_PROFILE_SOURCES = {
 
 def tool_names(build_contract_profile, *, execution_mode=None):
     catalog_path(build_contract_profile, execution_mode=execution_mode)
+    if execution_mode == LINUX_OWNED_MODE:
+        return frozenset(LINUX_OWNED_TOOL_ORDER)
     return MACOS_SCALAR_TOOLS if execution_mode is not None else BUILD_TOOL_NAMES[build_contract_profile]
 
 
@@ -78,7 +86,7 @@ def registered_tools_from_catalog(catalog, build_contract_profile="default", *, 
     """Apply the same closed registration rules to an explicit source catalog."""
     tools = catalog["tools"]
     expected_names = tool_names(build_contract_profile, execution_mode=execution_mode)
-    if execution_mode is not None:
+    if execution_mode == MACOS_SCALAR_MODE:
         declaration = catalog.get("execution_declaration")
         if (catalog.get("execution_mode") != execution_mode
                 or not isinstance(declaration, dict)
@@ -89,6 +97,21 @@ def registered_tools_from_catalog(catalog, build_contract_profile="default", *, 
                 or declaration.get("agent", {}).get("catalog_tools") !=
                    ["hia_describe", "hia_artifact", "hia_read", "hia_scalar_slot"]):
             raise ValueError("Explicit Mac catalog lacks its complete matching execution declaration")
+    elif execution_mode == LINUX_OWNED_MODE:
+        declaration = catalog.get("execution_declaration")
+        if (catalog.get("execution_mode") != execution_mode
+                or type(declaration) is not dict
+                or declaration.get("schema") != "hepta.hia.ordinary-execution-mode.v1"
+                or declaration.get("execution_mode") != execution_mode
+                or declaration.get("registry_grants_execution") is not False
+                or declaration.get("host") != {"system": "Linux", "machine": "x86_64"}
+                or declaration.get("agent", {}).get("catalog_tools") != list(LINUX_OWNED_TOOL_ORDER)
+                or declaration.get("operator") != {
+                    "fields": ["owner", "namespace", "binding_sha256", "access"],
+                    "access": ["observe_only", "mutate"],
+                    "read_only_tools": ["hia_describe", "hia_read", "hia_slot_status", "hia_owned_observe"],
+                    "request_arguments_grant_authority": False, "context_grants_authority": False}):
+            raise ValueError("Explicit Linux owned catalog lacks its complete matching execution declaration")
     if len(tools) != len(expected_names) or {tool["name"] for tool in tools} != expected_names:
         raise ValueError("HIA registry and exact reviewed allowlist differ")
     result = []
@@ -149,6 +172,8 @@ def verify_worker_profiles(configurations, core_source=None, *, execution_mode=N
     selected commit and check all source bytes. Runtime still validates complete
     operator selections and actual Worker replies through its existing paths.
     """
+    if execution_mode == LINUX_OWNED_MODE:
+        return _verify_linux_owned_worker_profiles(configurations, core_source)
     if execution_mode is not None:
         return _verify_macos_worker_profiles(configurations, core_source, execution_mode)
     raw = catalog_path("default").read_bytes()
@@ -232,6 +257,51 @@ def _verify_macos_worker_profiles(configurations, core_source, execution_mode):
                 raise ValueError("Ordinary Mac selection requires fixed absolute compiler and SDK paths")
 
 
+def _verify_linux_owned_worker_profiles(configurations, core_source):
+    raw = catalog_path("default", execution_mode=LINUX_OWNED_MODE).read_bytes()
+    catalog = json.loads(raw)
+    registered_tools_from_catalog(catalog, execution_mode=LINUX_OWNED_MODE)
+    digest = hashlib.sha256(raw).hexdigest()
+    if core_source is not None:
+        core_source = Path(core_source)
+        if (core_source / "docs/HIA_AGENT_LINUX_OWNED_TOOL_CATALOG.json").read_bytes() != raw:
+            raise ValueError("Selected Linux owned Core and Runtime catalog bytes differ")
+        source = ast.parse((core_source / "hepta/hia_linux_owned_profile.py").read_bytes())
+        declaration = catalog["execution_declaration"]
+        for name, expected in (("MODE", LINUX_OWNED_MODE),
+                ("EXECUTION_PROFILE", declaration["execution_profile"]),
+                ("TOOL", "hia_owned_slot"), ("OBSERVE_TOOL", "hia_owned_observe")):
+            values = [node.value for node in source.body
+                      if isinstance(node, ast.Assign) and len(node.targets) == 1
+                      and isinstance(node.targets[0], ast.Name) and node.targets[0].id == name]
+            if (len(values) != 1 or not isinstance(values[0], ast.Constant)
+                    or type(values[0].value) is not str or values[0].value != expected):
+                raise ValueError("Selected Core Linux owned declaration differs: " + name)
+    allowed = {"host", "python_executable", "working_directory", "state_root",
+               "artifact_roots", "worker_sha256", "backend_sha256", "catalog_sha256",
+               "timeout_seconds", "memory_max_bytes", "execution_mode", "linux_owned"}
+    for configuration in configurations:
+        worker = configuration.get("hia_worker") if type(configuration) is dict else None
+        if (type(worker) is not dict or set(worker) - allowed
+                or worker.get("execution_mode") != LINUX_OWNED_MODE
+                or worker.get("catalog_sha256") != digest
+                or any(configuration.get(key) is not None for key in
+                       ("hia_native_read", "hia_legacy_observation", "hia_worker_terminal"))):
+            raise ValueError("Worker configuration mixes Linux owned and another HIA selection")
+        operator = worker.get("linux_owned")
+        if (type(operator) is not dict
+                or set(operator) != {"owner", "namespace", "binding_sha256", "access"}
+                or operator["access"] not in ("observe_only", "mutate")
+                or type(operator["binding_sha256"]) is not str
+                or re.fullmatch(r"[0-9a-f]{64}", operator["binding_sha256"]) is None):
+            raise ValueError("Linux owned selection requires its complete fixed operator binding")
+        for key in ("owner", "namespace"):
+            value = operator[key]
+            if (type(value) is not str or not 1 <= len(value) <= 192
+                    or re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.:/-]*", value) is None):
+                raise ValueError("Linux owned operator identity must be complete ASCII")
+
+
 def freeze(build_contract_profile="default", *, execution_mode=None):
     catalog = json.loads(catalog_path(build_contract_profile, execution_mode=execution_mode).read_bytes())
     return freeze_catalog(catalog, build_contract_profile, execution_mode=execution_mode)
@@ -254,7 +324,7 @@ def main():
     parser.add_argument("--native-tools", type=Path, help="Actual tools/list JSON to verify before freezing")
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--build-contract-profile", choices=tuple(BUILD_CONTRACTS), default="default")
-    parser.add_argument("--execution-mode", choices=(MACOS_SCALAR_MODE,))
+    parser.add_argument("--execution-mode", choices=(MACOS_SCALAR_MODE, LINUX_OWNED_MODE))
     parser.add_argument("--worker-config", type=Path, nargs="+", default=[],
                         help="Check current worker configuration catalog/profile declarations before freezing")
     parser.add_argument("--profile-core-source", type=Path,
