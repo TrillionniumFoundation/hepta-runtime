@@ -22,12 +22,15 @@ const MAX_GENERATION: u64 = i64::MAX as u64;
 pub enum OrdinaryExecutionMode {
 	#[serde(rename = "macos-arm64-scalar-executable")]
 	MacosArm64ScalarExecutable,
+	#[serde(rename = "linux-owned-native-v1")]
+	LinuxOwnedNativeV1,
 }
 
 impl OrdinaryExecutionMode {
 	pub(crate) fn as_str(self) -> &'static str {
 		match self {
 			Self::MacosArm64ScalarExecutable => MODE,
+			Self::LinuxOwnedNativeV1 => super::linux_owned::MODE,
 		}
 	}
 }
