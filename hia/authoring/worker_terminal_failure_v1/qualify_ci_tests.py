@@ -1430,9 +1430,133 @@ class InstalledManagerQualificationTests(unittest.TestCase):
                 checkout.assert_not_called();probe.assert_not_called()
 
 
+
+class SealedAppArmorQualificationTests(unittest.TestCase):
+    """Hosted admission fixtures only; no policy installation or native execution."""
+
+    def fixture(self, runtime):
+        suffix = ["0"] * 20
+        suffix[0], suffix[1], suffix[2], suffix[19] = "S", "1", "123", "456"
+        profile = "hepta-sealed-test-qualification"
+        return {
+            "schema": "hepta.worker.sealed-apparmor-preflight.v1",
+            "status": "PASS_EXPLICIT_INSTALLATION_PREFLIGHT",
+            "selection": "administrator-installed-sealed-user-manager-v1",
+            "manifest_sha256": "a"*64,
+            "runtime": {"root": str(runtime), "commit": "b"*40, "tree": "c"*40},
+            "profile_name": profile, "closure_errors": [], "preflight_seconds": 20,
+            "elapsed_seconds": 0.01, "native_execution_performed": False,
+            "original_eight_cases_qualified": False, "whole_worker_qualified": False,
+            "policy_changes_performed": False,
+            "inputs_before": {"fixture": "complete captured input fixture"},
+            "os_before": {"boot_id": "fixture-boot"},
+            "installed_before": {"fixture": "root-owned installed input fixture"},
+            "package_observation": {"stdout": "original package fixture"},
+            "manager": {"pid": 123, "profile": profile + " (enforce)",
+                        "proc_stat": "123 (systemd) " + " ".join(suffix)},
+        }
+
+    def test_explicit_profile_and_both_pins_cannot_select_a_different_protocol(self):
+        profiles = gate.source_profiles
+        name = profiles.SEALED_APPARMOR
+        self.assertEqual(profiles.selected(name), profiles.selected(profiles.CURRENT))
+        self.assertIsNone(profiles.manager_scope(name))
+        self.assertEqual(profiles.compiler_profile(profiles.selected(name)["compiler_image_sha256"]),
+                         (profiles.CURRENT, profiles.selected(profiles.CURRENT)))
+        manifest = Path("/opt/qualification-fixture/MANIFEST.json")
+        expected = {"path": str(manifest), "sha256": "a"*64}
+        self.assertEqual(gate.sealed_apparmor_selection(name, "sealed-v1", manifest, "a"*64),
+                         expected)
+        self.assertIsNone(gate.sealed_apparmor_selection(
+            profiles.CURRENT, "sealed-v1", None, None))
+        for selected, protocol, path, digest in (
+            (name, "sealed-v1", None, None),
+            (name, "sealed-v1", manifest, None),
+            (name, "sealed-v1", None, "a"*64),
+            (name, "sealed-v1", Path("relative.json"), "a"*64),
+            (name, "sealed-v1", manifest, "a"*63),
+            (name, "connected-exec-v2", manifest, "a"*64),
+            (profiles.CURRENT, "sealed-v1", manifest, "a"*64),
+            (profiles.SYSTEM_MANAGER_INSTALLED, "sealed-v1", manifest, "a"*64),
+        ):
+            with self.subTest(selection=selected, protocol=protocol, path=path, digest=digest):
+                with self.assertRaises(ValueError):
+                    gate.sealed_apparmor_selection(selected, protocol, path, digest)
+
+    def test_preflight_binds_runtime_manifest_manager_birth_and_nonexecution_scope(self):
+        runtime = Path("/normal/Runtime")
+        installation = {"path": "/opt/fixture/MANIFEST.json", "sha256": "a"*64}
+        original = self.fixture(runtime)
+        observed = gate.assess_sealed_apparmor_preflight(
+            original, runtime, "b"*40, "c"*40, installation)
+        self.assertEqual(observed["manager_identity"],
+            {"pid": 123, "ppid": "1", "pgid": "123", "start_ticks": "456",
+             "profile": original["profile_name"] + " (enforce)"})
+        mutations = [
+            lambda value: value.update(status="PASS"),
+            lambda value: value.update(manifest_sha256="d"*64),
+            lambda value: value["runtime"].update(commit="d"*40),
+            lambda value: value["runtime"].update(root="/different/Runtime"),
+            lambda value: value.update(closure_errors=[{"error": "changed"}]),
+            lambda value: value.update(elapsed_seconds=21),
+            lambda value: value.update(inputs_before={}),
+            lambda value: value["manager"].update(pid=True),
+            lambda value: value["manager"].update(profile="unconfined"),
+            lambda value: value["manager"].update(proc_stat="124 (systemd) invalid"),
+        ]
+        for field in ("native_execution_performed", "original_eight_cases_qualified",
+                      "whole_worker_qualified", "policy_changes_performed"):
+            mutations.append(lambda value, field=field: value.update({field: True}))
+            mutations.append(lambda value, field=field: value.update({field: 0}))
+        for index, change in enumerate(mutations):
+            value = deepcopy(original)
+            change(value)
+            with self.subTest(mutation=index), self.assertRaises(ValueError):
+                gate.assess_sealed_apparmor_preflight(
+                    value, runtime, "b"*40, "c"*40, installation)
+        self.assertEqual(original, self.fixture(runtime))
+
+    def test_final_preflight_change_refuses_without_masking_an_original_failure(self):
+        for first_error in (None, ValueError("original environment failure")):
+            with self.subTest(original_error=first_error), tempfile.TemporaryDirectory() as temporary:
+                runtime = Path(temporary).resolve()
+                output = runtime / "qualification"
+                argv = [str(Path(gate.__file__)), "--runtime", str(runtime),
+                    "--expected-runtime", "b"*40, "--output", str(output), "--probe-only",
+                    "--source-profile", gate.source_profiles.SEALED_APPARMOR,
+                    "--sealed-apparmor-installation", "/opt/fixture/MANIFEST.json",
+                    "--sealed-apparmor-installation-sha256", "a"*64]
+                before = {"manager_identity": {"start_ticks": "456"}}
+                after = {"manager_identity": {"start_ticks": "457"}}
+                with patch.object(sys, "argv", argv), \
+                     patch.object(gate, "checkout", return_value={"tree": "c"*40}), \
+                     patch.object(gate, "sealed_apparmor_preflight",
+                                  side_effect=[before, after]) as preflight, \
+                     patch.object(gate, "environment_probe",
+                                  return_value={"status": "ENVIRONMENT_UNAVAILABLE"},
+                                  side_effect=first_error), \
+                     patch.object(gate, "development_bootstrap") as native, \
+                     redirect_stdout(io.StringIO()):
+                    expected = ("original environment failure" if first_error is not None
+                                else "installation, inputs or manager birth changed")
+                    with self.assertRaisesRegex(ValueError, expected) as caught:
+                        gate.main()
+                if first_error is not None:
+                    self.assertIs(caught.exception, first_error)
+                native.assert_not_called()
+                self.assertEqual([call.args[-1] for call in preflight.call_args_list],
+                                 ["before", "after"])
+                report = json.loads((output / "REPORT.json").read_bytes())
+                self.assertEqual(report["status"], "FAILED")
+                self.assertEqual(report["steps"], [])
+                self.assertEqual(len(report["closure_errors"]), 1)
+                self.assertFalse(report["full_hia_business_worker_qualified"])
+
+
 if __name__ == "__main__":
     suite = unittest.TestSuite(unittest.defaultTestLoader.loadTestsFromTestCase(cls)
-        for cls in (HostedWorkerQualificationTests,ManagerQualificationTests,InstalledManagerQualificationTests))
+        for cls in (HostedWorkerQualificationTests,ManagerQualificationTests,InstalledManagerQualificationTests,
+                    SealedAppArmorQualificationTests))
     expected = suite.countTestCases()
     result = unittest.TextTestRunner(verbosity=2).run(suite)
     complete = expected > 0 and result.testsRun == expected

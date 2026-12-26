@@ -631,6 +631,81 @@ def execute_stage(output, report, name, command, *, timeout=600):
     require(done.returncode == 0, "actual qualification step failed: " + name)
 
 
+
+def sealed_apparmor_selection(source_profile, protocol, manifest, manifest_sha256):
+    selected = source_profile == source_profiles.SEALED_APPARMOR
+    paired = manifest is not None and manifest_sha256 is not None
+    require(selected == paired
+            and (selected or manifest is None and manifest_sha256 is None),
+            "sealed AppArmor authority requires its explicit profile and both manifest pins")
+    if not selected:
+        return None
+    require(protocol == "sealed-v1",
+            "sealed AppArmor installation cannot select another execution protocol")
+    require(isinstance(manifest, Path) and manifest.is_absolute()
+            and type(manifest_sha256) is str
+            and re.fullmatch("[0-9a-f]{64}", manifest_sha256),
+            "canonical complete sealed AppArmor installation selection required")
+    return {"path": str(manifest), "sha256": manifest_sha256}
+
+
+def assess_sealed_apparmor_preflight(value, runtime, expected_runtime, tree, installation):
+    require(type(value) is dict
+            and value.get("schema") == "hepta.worker.sealed-apparmor-preflight.v1"
+            and value.get("status") == "PASS_EXPLICIT_INSTALLATION_PREFLIGHT"
+            and value.get("selection") == "administrator-installed-sealed-user-manager-v1"
+            and value.get("manifest_sha256") == installation["sha256"]
+            and value.get("runtime") == {"root": str(runtime), "commit": expected_runtime, "tree": tree},
+            "sealed AppArmor preflight does not bind the selected Runtime and manifest")
+    require(value.get("closure_errors") == []
+            and value.get("preflight_seconds") == 20
+            and type(value.get("elapsed_seconds")) in (int, float)
+            and 0 <= value["elapsed_seconds"] <= 20
+            and all(value.get(field) is False for field in (
+                "native_execution_performed", "original_eight_cases_qualified",
+                "whole_worker_qualified", "policy_changes_performed")),
+            "installation preflight cannot grant execution or qualification authority")
+    for field in ("inputs_before", "os_before", "installed_before", "package_observation"):
+        require(type(value.get(field)) is dict and value[field],
+                "complete sealed AppArmor preflight observation missing: " + field)
+    manager = value.get("manager")
+    require(type(manager) is dict and type(manager.get("pid")) is int
+            and manager["pid"] > 1
+            and type(value.get("profile_name")) is str
+            and re.fullmatch("hepta-sealed-[a-z][a-z0-9-]{7,47}", value["profile_name"])
+            and manager.get("profile") == value["profile_name"] + " (enforce)"
+            and type(manager.get("proc_stat")) is str,
+            "the actual named enforcing user manager is required")
+    raw = manager["proc_stat"]
+    suffix = raw[raw.rfind(")") + 2:].split()
+    require(raw.split(" ", 1)[0] == str(manager["pid"]) and len(suffix) >= 20
+            and all(re.fullmatch("[0-9]+", suffix[index]) for index in (1, 2, 19)),
+            "actual manager PID birth observation is malformed")
+    return {field: value[field] for field in (
+        "manifest_sha256", "runtime", "profile_name", "inputs_before", "os_before",
+        "installed_before", "package_observation")} | {
+        "manager_identity": {"pid": manager["pid"], "ppid": suffix[1],
+                             "pgid": suffix[2], "start_ticks": suffix[19],
+                             "profile": manager["profile"]}}
+
+
+def sealed_apparmor_preflight(runtime, expected_runtime, tree, installation, output, report, phase):
+    require(phase in ("before", "after"), "unknown sealed AppArmor preflight phase")
+    name = "sealed-apparmor-preflight-" + phase
+    command = [sys.executable, "-I", "-B",
+        str(runtime / "deploy/worker-sealed-apparmor/preflight.py"),
+        "--manifest", installation["path"], "--manifest-sha256", installation["sha256"],
+        "--require-active-manager"]
+    execute_stage(output, report, name, command, timeout=20)
+    raw = (output / (name + ".log")).read_bytes()
+    value = json.loads(raw)
+    observed = assess_sealed_apparmor_preflight(
+        value, runtime, expected_runtime, tree, installation)
+    report[name] = {"log_sha256": digest(raw), "installation": installation,
+                   "observation": observed, "execution_qualified": False}
+    return observed
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -644,8 +719,13 @@ def main():
                         default=source_profiles.CURRENT)
     parser.add_argument("--manager-installation", type=Path)
     parser.add_argument("--manager-installation-sha256")
+    parser.add_argument("--sealed-apparmor-installation", type=Path)
+    parser.add_argument("--sealed-apparmor-installation-sha256")
     args = parser.parse_args()
     selected = source_profiles.selected(args.source_profile)
+    sealed_installation = sealed_apparmor_selection(args.source_profile,
+        args.worker_execution_protocol, args.sealed_apparmor_installation,
+        args.sealed_apparmor_installation_sha256)
     installed=args.source_profile==source_profiles.SYSTEM_MANAGER_INSTALLED
     require(installed==(args.manager_installation is not None and args.manager_installation_sha256 is not None)
         and (installed or args.manager_installation is None and args.manager_installation_sha256 is None),
@@ -668,10 +748,14 @@ def main():
         "installed_production_lease_consumed": False, "whole_stack_closure": False,
         "source_profile": args.source_profile,
     }
+    sealed_before = None
     def stage(name, command):
         execute_stage(output, report, name, command)
     try:
         report["runtime"] = checkout(runtime, args.expected_runtime)
+        if sealed_installation is not None:
+            sealed_before = sealed_apparmor_preflight(runtime, args.expected_runtime,
+                report["runtime"]["tree"], sealed_installation, output, report, "before")
         scope = source_profiles.manager_scope(args.source_profile)
         require(args.worker_execution_protocol=="sealed-v1" or scope is None,
                 "connected execution requires the original default manager profile")
@@ -761,8 +845,24 @@ def main():
         report["error"] = type(exc).__name__ + ": " + str(exc)
         raise
     finally:
+        original_error = sys.exc_info()[1]
+        closure_error = None
+        if sealed_before is not None:
+            try:
+                sealed_after = sealed_apparmor_preflight(runtime, args.expected_runtime,
+                    report["runtime"]["tree"], sealed_installation, output, report, "after")
+                require(sealed_after == sealed_before,
+                        "sealed AppArmor installation, inputs or manager birth changed")
+            except BaseException as exc:
+                closure_error = exc
+                report["status"] = "FAILED"
+                report.setdefault("error", type(exc).__name__ + ": " + str(exc))
+                report.setdefault("closure_errors", []).append(
+                    {"scope": "sealed-apparmor-installation", "error": repr(exc)})
         save(output / "REPORT.json", report)
         print(json.dumps(report, sort_keys=True), flush=True)
+        if closure_error is not None and original_error is None:
+            raise closure_error
 
 
 if __name__ == "__main__":
