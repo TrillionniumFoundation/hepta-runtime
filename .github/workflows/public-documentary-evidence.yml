@@ -1,0 +1,69 @@
+name: Public documentary evidence provenance
+
+on:
+  push:
+    branches: [main, 'codex/**']
+    paths:
+      - 'scripts/public_evidence_state.py'
+      - 'scripts/test_public_evidence_state.py'
+      - 'scripts/rea_compatibility_ledger.py'
+      - 'docs/**'
+      - 'experiments/**'
+      - 'hia/qualification/**'
+      - 'qualification/**'
+      - 'research/**'
+      - '.github/workflows/public-documentary-evidence.yml'
+  pull_request:
+    paths:
+      - 'scripts/public_evidence_state.py'
+      - 'scripts/test_public_evidence_state.py'
+      - 'scripts/rea_compatibility_ledger.py'
+      - 'docs/**'
+      - 'experiments/**'
+      - 'hia/qualification/**'
+      - 'qualification/**'
+      - 'research/**'
+      - '.github/workflows/public-documentary-evidence.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  documentary-provenance:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Checkout the reviewed current source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 1
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Read the two fixed publication subjects
+        run: |
+          git fetch --no-tags --depth=1 https://github.com/TrillionniumFoundation/hepta-runtime.git \
+            2f35060acd31b9b3822a9a13297a219a4e910801 \
+            d47af0debb9c5dc3d07f334aa21ee8c9697b5f41
+      - name: Check documentary state and original-evidence refusal
+        run: |
+          set -euo pipefail
+          python3 -B -m unittest discover -s scripts -p 'test_public_evidence_state.py' -v
+          python3 -B tests/rea_compatibility_ledger_tests.py
+          python3 -B scripts/public_evidence_state.py | tee "$RUNNER_TEMP/public-evidence-state.json"
+          set +e
+          python3 -B scripts/public_evidence_state.py --require-original-replay \
+            > "$RUNNER_TEMP/public-evidence-original-replay.json"
+          result=$?
+          set -e
+          test "$result" -eq 2
+      - name: Retain the documentary-only observation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: public-documentary-state-${{ github.sha }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/public-evidence-state.json
+            ${{ runner.temp }}/public-evidence-original-replay.json
+          if-no-files-found: warn
+          retention-days: 14

@@ -46,13 +46,16 @@ configuration.
 
 `repository-hygiene.yml` runs the retained V9/V10 successor contract suites in
 the exact `69b34953bc4fd3bedc2170374a993df08c2fad69` source tree, with their
-original helper pins. It first checks that the corresponding retained scripts and contracts in the
-candidate remain byte-and-mode identical. The custody record retains one
-explicitly pinned public projection: only its two operator-home path fields were
-redacted. The checker binds both original and public SHA-256 identities,
-reconstructs that exact two-field projection and rejects all other byte or mode
-changes. It reports projected metadata separately from identical source files;
-the historical source tree and helper pins remain unchanged.
+original helper pins. It first checks that the corresponding retained scripts
+and contracts in the candidate remain byte-and-mode identical. The published
+custody document is the one declared exception: its exact public blob must
+match the fixed publication record, whose original blob must match the
+document in the retained source tree. An additional independent check binds
+the original and public SHA-256 identities, reconstructs the exact two-field
+operator-home path projection and rejects all other byte or mode changes.
+Projected metadata is reported separately from identical source files. It
+is never used to replay original execution; the unchanged historical suites
+still read the original document and helper pins from the retained tree.
 This historical run does not qualify the current shared MCP helper. A separate
 step checks the reviewed current helper digest and runs the current HIA catalog,
 full-operator facade, gateway-policy and Mac-activation protocol suites. These

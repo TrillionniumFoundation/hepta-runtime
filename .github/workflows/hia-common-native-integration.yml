@@ -7,6 +7,8 @@ on:
       - 'codex/hia-three-loop-*'
   pull_request:
     paths:
+      - 'config/hia-source-pair.json'
+      - 'scripts/hia_current_module_core_ci.py'
       - 'src/mcp/hia_*'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
@@ -17,8 +19,6 @@ permissions:
   contents: read
 
 env:
-  # The proof selection producer must match the admitted Runtime binding.
-  HEPTA_SOURCE_SHA: '17a779bd834e64f50acdef296e2813e9d23daea1'
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -36,11 +36,19 @@ jobs:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      - name: Select exact Hepta commit from the Runtime manifest
+        id: pair
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_current_module_core_ci.py source \
+            --pair config/hia-source-pair.json --github-env \
+            --output "$RUNNER_TEMP/hia-common-stage/source-pair-selection.json"
+
       - name: Checkout the frozen Hepta candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          ref: ${{ steps.pair.outputs.hepta_source_sha }}
           path: hia-source
           persist-credentials: false
 

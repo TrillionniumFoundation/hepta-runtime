@@ -9,6 +9,8 @@ on:
     paths:
       # Shared transport, admission, process ownership and output observation
       # are part of the HIA route even when no hia_* file changes.
+      - 'config/hia-source-pair.json'
+      - 'scripts/hia_current_module_core_ci.py'
       - 'src/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -34,6 +36,8 @@ on:
       - 'tests/test_hia_scalar_call_mcp_integration.py'
   pull_request:
     paths:
+      - 'config/hia-source-pair.json'
+      - 'scripts/hia_current_module_core_ci.py'
       - 'src/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -61,17 +65,14 @@ on:
   workflow_call:
     inputs:
       hepta_source_sha:
-        description: Exact Hepta commit selected by the calling qualification workflow
-        required: true
+        description: Optional exact Hepta candidate; absent input selects the Runtime manifest
+        required: false
         type: string
 
 permissions:
   contents: read
 
 env:
-  # Direct events qualify the explicit current catalog/source pair. Earlier
-  # pairs retain their own historical results; no qualification is inherited.
-  HEPTA_SOURCE_SHA: ${{ inputs.hepta_source_sha || '17a779bd834e64f50acdef296e2813e9d23daea1' }}
   CARGO_INCREMENTAL: '0'
   CARGO_PROFILE_DEV_DEBUG: '0'
   CARGO_PROFILE_TEST_DEBUG: '0'
@@ -92,23 +93,28 @@ jobs:
         route: [native, complete-pipeline]
     timeout-minutes: 60
     steps:
-      - name: Require an exact Hepta source commit
-        shell: bash
-        run: |
-          set -euo pipefail
-          [[ "$HEPTA_SOURCE_SHA" =~ ^[0-9a-f]{40}$ ]]
-
       - name: Checkout exact Runtime candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
 
+      - name: Select exact Hepta commit from the Runtime manifest
+        id: pair
+        env:
+          HIA_REQUESTED_HEPTA_SOURCE: ${{ inputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_current_module_core_ci.py source \
+            --pair config/hia-source-pair.json --github-env \
+            --hepta-source-sha "$HIA_REQUESTED_HEPTA_SOURCE" \
+            --output "$RUNNER_TEMP/hia-common-stage/source-pair-selection.json"
+
       - name: Checkout the frozen Hepta candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: TrillionniumFoundation/Hepta
-          ref: ${{ env.HEPTA_SOURCE_SHA }}
+          ref: ${{ steps.pair.outputs.hepta_source_sha }}
           path: hia-source
           persist-credentials: false
 

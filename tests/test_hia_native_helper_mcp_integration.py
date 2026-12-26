@@ -33,6 +33,34 @@ def written(path, value):
     return sha256(raw).hexdigest()
 
 
+class ReportCheckpointTests(unittest.TestCase):
+    def test_compact_checkpoint_preserves_all_protocol_and_qualification_fields(self):
+        report = {"status": "STARTED", "qualification_imported": False,
+                  "checks": {"terminal_owner_observed": True},
+                  "calls": [{"sequence": i, "elapsed_ns": str(i),
+                             "response": {"text": "原始响应\n\"retained\"", "value": None,
+                                          "u64": 18446744073709551615}}
+                            for i in range(64)]}
+        with tempfile.TemporaryDirectory() as directory:
+            pretty, compact = Path(directory) / "pretty.json", Path(directory) / "compact.json"
+            integration.write_json(pretty, report)
+            integration.write_json(compact, report, compact=True)
+            self.assertEqual(json.loads(pretty.read_bytes()), report)
+            self.assertEqual(json.loads(compact.read_bytes()), report)
+            self.assertEqual(pretty.read_text(), json.dumps(
+                report, sort_keys=True, indent=2, ensure_ascii=False) + "\n")
+            self.assertLess(compact.stat().st_size, pretty.stat().st_size)
+
+    def test_compact_checkpoint_retains_the_durability_failure(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "report.json"
+            with mock.patch.object(integration.os, "fsync", side_effect=OSError("sync failed")) as sync:
+                with self.assertRaisesRegex(OSError, "sync failed"):
+                    integration.write_json(path, {"status": "STARTED"}, compact=True)
+                sync.assert_called_once()
+            self.assertEqual(json.loads(path.read_bytes()), {"status": "STARTED"})
+
+
 class ColdSourceBindingTests(unittest.TestCase):
     def setUp(self):
         self.temporary = tempfile.TemporaryDirectory()

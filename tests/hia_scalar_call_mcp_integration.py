@@ -29,8 +29,7 @@ DRIVER = "tests/hia_scalar_call_mcp_integration.py"
 SUPPORT = "tests/hia_native_helper_mcp_integration.py"
 COMMON = "tests/hia_complete_pipeline_mcp_integration.py"
 PRODUCT_BASE = "e4f87155d28e06759d2331fe0a597df30d4bfce2"
-HEPTA_SOURCE = "17a779bd834e64f50acdef296e2813e9d23daea1"
-CATALOG_SHA256 = "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9"
+PAIR = "config/hia-source-pair.json"
 CASES = ("repeated", "depth4")
 CONTEXT_WALL_MS = 600000
 NATIVE_WALL_MS = 10000
@@ -95,7 +94,26 @@ def retain_bytes(path, raw):
         os.fsync(stream.fileno())
 
 
-def load_reviewed_support(runtime_source, expected):
+def decode_source_pair(raw, expected_hepta_source=None):
+    """Read the same manifest admitted from the exact Runtime Git bytes."""
+    pair = decode_json(raw)
+    require(type(pair) is dict and pair.get("schema") == "hepta.runtime.source-pair.v1"
+            and pair.get("hepta_repository") == "TrillionniumFoundation/Hepta"
+            and pair.get("production_activated") is False
+            and type(pair.get("tool_count")) is int and pair["tool_count"] == 12
+            and type(pair.get("catalog_bytes")) is int and pair["catalog_bytes"] > 0,
+            "invalid scalar-call source-pair identity or scope")
+    require(type(pair.get("hepta_source_sha")) is str
+            and re.fullmatch("[0-9a-f]{40}", pair["hepta_source_sha"]) is not None
+            and type(pair.get("catalog_sha256")) is str
+            and re.fullmatch("[0-9a-f]{64}", pair["catalog_sha256"]) is not None,
+            "source pair requires complete Hepta and catalog identities")
+    require(expected_hepta_source is None or expected_hepta_source == pair["hepta_source_sha"],
+            "this qualification requires the exact paired Hepta source")
+    return pair
+
+
+def load_reviewed_support(runtime_source, expected, *, expected_hepta_source=None):
     """Compile only tracked exact-head bytes, before permitting repository imports."""
     require(re.fullmatch("[0-9a-f]{40}", expected) is not None, "complete Runtime commit required")
     actual = subprocess.check_output(["git", "--no-replace-objects", "-C", str(runtime_source),
@@ -104,7 +122,7 @@ def load_reviewed_support(runtime_source, expected):
     require(Path(__file__).resolve() == runtime_source / DRIVER,
             "qualification driver must be the selected Runtime source file")
     admitted = {}
-    for name in (DRIVER, SUPPORT, COMMON):
+    for name in (DRIVER, SUPPORT, COMMON, PAIR):
         path = runtime_source / name
         require(not path.is_symlink() and path.is_file(), "qualification source must be an ordinary file")
         raw = path.read_bytes()
@@ -114,6 +132,7 @@ def load_reviewed_support(runtime_source, expected):
         require(tree in {(mode + " blob " + blob + "\t" + name + "\0").encode()
                          for mode in ("100644", "100755")}, "qualification source differs from Git: " + name)
         admitted[name] = raw
+    pair = decode_source_pair(admitted[PAIR], expected_hepta_source)
     modules = []
     for name, module_name in ((SUPPORT, "hia_scalar_owner_support"), (COMMON, "hia_scalar_common_support")):
         path = runtime_source / name
@@ -121,7 +140,7 @@ def load_reviewed_support(runtime_source, expected):
         # -B disables writes, not reads of timestamp-valid bytecode.
         exec(compile(admitted[name], str(path), "exec"), module.__dict__)
         modules.append(module)
-    return (*modules, {name: digest(raw) for name, raw in admitted.items()})
+    return (*modules, {name: digest(raw) for name, raw in admitted.items()}, pair)
 
 
 def installation_command(python):
@@ -139,14 +158,15 @@ def require_product_ancestry(runtime_source, expected, *, base=PRODUCT_BASE):
     return {"base": base, "selected": expected, "ancestry_observed": True}
 
 
-def validate_pins(pins, hepta, runtime_source):
+def validate_pins(pins, hepta, runtime_source, pair):
     require(type(pins) is dict and set(pins) == {"worker_sha256", "backend_sha256", "catalog_sha256"}
             and all(type(value) is str and re.fullmatch("[0-9a-f]{64}", value) for value in pins.values()),
             "installation requires the original three complete identities")
     raw = (hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes()
-    require(pins["catalog_sha256"] == CATALOG_SHA256 == digest(raw)
+    require(pins["catalog_sha256"] == pair["catalog_sha256"] == digest(raw)
             == digest((runtime_source / "src/mcp/hia_tool_catalog.json").read_bytes())
-            and len(decode_json(raw)["tools"]) == 12,
+            and len(raw) == pair["catalog_bytes"]
+            and len(decode_json(raw)["tools"]) == pair["tool_count"],
             "Hepta and Runtime do not share the selected complete twelve-tool catalog")
 
 
@@ -1043,7 +1063,8 @@ def consumer_main(argv):
     for path in (args.runtime_source, args.hepta, args.state_root, args.artifact_root):
         require(path.is_absolute() and path.resolve(strict=True) == path,
                 "consumer source and state paths must be original canonical paths")
-    support, common, sources = load_reviewed_support(runtime_source, args.expected_runtime_source)
+    support, common, sources, pair = load_reviewed_support(runtime_source, args.expected_runtime_source,
+        expected_hepta_source=args.expected_hepta_source)
     common.preserved_environment(os.environ)
     before = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
               "hepta": support.source_identity(hepta, args.expected_hepta_source)}
@@ -1061,7 +1082,7 @@ def consumer_main(argv):
     from hepta.hia_scalar_call_execution_scope import scalar_call_execution_scope
     with scalar_call_execution_scope(PROFILE):
         pins = installation_manifest()
-        validate_pins(pins, hepta, runtime_source)
+        validate_pins(pins, hepta, runtime_source, pair)
         require(pins == request["installation"], "consumer installation differs from the actual MCP worker")
         service = HIAAgentService(args.state_root, artifact_roots=(args.artifact_root,))
         try:
@@ -1332,11 +1353,11 @@ def main(argv=None):
     args = argument_parser().parse_args(argv)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
-    require(args.expected_hepta_source == HEPTA_SOURCE, "this qualification requires the exact paired Hepta source")
     require(re.fullmatch("[0-9a-f]{64}", args.expected_runtime_binary_sha256) is not None,
             "the operator must freeze the actual Runtime binary SHA256")
     runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
-    support, common, source_hashes = load_reviewed_support(runtime_source, args.expected_runtime_source)
+    support, common, source_hashes, pair = load_reviewed_support(runtime_source, args.expected_runtime_source,
+        expected_hepta_source=args.expected_hepta_source)
     ancestry = require_product_ancestry(runtime_source, args.expected_runtime_source)
     workspace = environment_workspace(args, os.environ, support, common)
     environment = common.preserved_environment(os.environ)
@@ -1425,7 +1446,7 @@ def main(argv=None):
             stdout_limit=131072, working_directory=hepta)
         require(installed.returncode == 0 and installed.stderr == b"", "actual selected Worker installation failed")
         pins = decode_json(installed.stdout)
-        validate_pins(pins, hepta, runtime_source)
+        validate_pins(pins, hepta, runtime_source, pair)
         report["installation"] = pins
         report["checks"]["exact_pair_and_actual_worker_installation"] = True
         if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
