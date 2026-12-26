@@ -160,6 +160,7 @@ jobs:
 
       - name: Build the exact Runtime binary
         id: build
+        if: ${{ matrix.lane != 'generation_core_json' && success() }}
         run: |
           set -euo pipefail
           cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/runtime-build.log"
@@ -738,7 +739,7 @@ jobs:
             --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-controls" \
             2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-controls.log"
 
-      - name: Qualify the three-owner ordinary Worker on both complete subjects
+      - name: Build the exact Runtime alongside the three-owner Worker on both complete subjects
         id: generation_core_json_worker
         if: ${{ matrix.lane == 'generation_core_json' && !cancelled() && steps.generation_core_json_controls.outcome == 'success' }}
         working-directory: hia-source
@@ -746,11 +747,35 @@ jobs:
           M3_JSON_SHA256: ${{ steps.generation_core_json_manifest.outputs.manifest_sha256 }}
         run: |
           set -euo pipefail
+          # The ordinary Worker consumes only Hepta. Join both commands in
+          # this step before selecting either object or starting Rust MCP.
+          evidence="$RUNNER_TEMP/hia-current-module-core"
+          (
+            cd "$GITHUB_WORKSPACE"
+            unset M3_JSON_SHA256 GITHUB_OUTPUT
+            test ! -e target/debug/hepta-runtime
+            export TMPDIR="$RUNNER_TEMP/hia-runtime-rust-tmp"
+            mkdir -m 700 "$TMPDIR"
+            CARGO_BUILD_JOBS=2 nice -n 10 cargo build --locked --all-features --bin hepta-runtime \
+              2>&1 | tee "$evidence/runtime-build.log"
+            sha256sum target/debug/hepta-runtime > "$evidence/runtime-binary.sha256"
+          ) &
+          build_pid=$!
+          worker_status=0
           env -i PATH="$PATH" LANG=C LC_ALL=C TZ=UTC PYTHONDONTWRITEBYTECODE=1 \
             python -I -B experiments/hia_compiler_modules_v9_generations/run_json_core_worker_qualification.py \
             --manifest "$RUNNER_TEMP/hia-current-module-core/generation_core_json-build/installation-files/module-generation-json-core-manifest.json" \
             --manifest-sha256 "$M3_JSON_SHA256" --output "$RUNNER_TEMP/hia-current-module-core/generation_core_json-worker" \
-            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-worker.log"
+            2>&1 | tee "$RUNNER_TEMP/hia-current-module-core/generation_core_json-worker.log" || worker_status=$?
+          build_status=0
+          wait "$build_pid" || build_status=$?
+          printf 'cargo=%s worker=%s\n' "$build_status" "$worker_status" | tee "$evidence/runtime-worker-status.txt"
+          test "$build_status" -eq 0
+          test "$worker_status" -eq 0
+          cd "$GITHUB_WORKSPACE"
+          sha256sum --check --strict "$evidence/runtime-binary.sha256"
+          read -r runtime_digest _ < "$evidence/runtime-binary.sha256"
+          printf 'runtime_binary_sha256=%s\n' "$runtime_digest" >> "$GITHUB_OUTPUT"
 
       - name: Derive fifth-profile objects and three-owner pins from actual Worker receipts
         id: generation_core_json_objects

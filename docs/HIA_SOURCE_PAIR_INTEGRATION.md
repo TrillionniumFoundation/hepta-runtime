@@ -1,8 +1,9 @@
 # Explicit Hepta / Runtime source-pair qualification
 
 The active common, audited and explicit product workflows, their manual
-source-pair wrapper, and the scalar-call driver select Hepta
-`17a779bd834e64f50acdef296e2813e9d23daea1`. This exact source contains the default 451,950-byte catalog
+source-pair wrapper, and the scalar-call driver select Hepta by default from
+`hepta_source_sha` in the [tracked manifest](../config/hia-source-pair.json).
+This exact source contains the default 451,950-byte catalog
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
 pairing, not a moving `main` reference or an installed-service identity.
@@ -24,7 +25,8 @@ original narrower permissions. No old owner acquires current admission.
 pair using the same qualification body from the same Runtime commit. The
 original audited workflow already runs automatically for relevant changes, so
 the wrapper does not launch duplicate automatic native runs. A reusable caller
-must supply an exact lowercase 40-character Hepta commit ID. Both checkout
+can explicitly select a candidate with a lowercase 40-character Hepta commit
+ID. Omitting the input selects the tracked manifest. Both checkout
 identities are checked and preserved. No additional token or secret is passed,
 and permissions remain read-only.
 
@@ -73,10 +75,10 @@ its Hepta Worker qualification alone does not qualify that transport. Full
 native business Worker closure, ARM target execution and production activation
 remain separate requirements.
 
-For a subsequent source update, change the explicit active and manual pins
-and retain the resulting Runtime/Hepta commit and tree IDs plus all original
-outcomes. Compare the tested pair with the desired installed pair before any
-deployment. Never infer an installation's source from a compatible result shape.
+For a subsequent source update, review the source-pair manifest and
+its installation and catalog identities. Retain the resulting Runtime/Hepta
+commit and tree IDs plus all original outcomes. Compare the tested pair with
+the desired installed pair before any deployment. Never infer an installation's source from a compatible result shape.
 
 ## Machine-readable current pairing
 

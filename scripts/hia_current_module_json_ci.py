@@ -43,11 +43,15 @@ PRODUCTS = tuple(prefix + suffix for prefix, _, _ in ROLES.values()
 FILES = frozenset(("json-source-map.json", "private-json-owners.json", "json-build.json",
                   "json-request.json", "json-native.json", "json-owner.json", "json-process-request.json",
                   *PRODUCTS, *STORAGE, *(prefix + ".manifest.json" for prefix, _, _ in ROLES.values())))
-STAGES = tuple(dict.fromkeys((*base.COMMON_STAGES, *base.PROFILE_STAGES["generation"][:-1],
+# The private fifth profile builds Runtime concurrently with its ordinary
+# Worker. Neither a successful early build nor another lane can stand in for it.
+RUNTIME_BUILD_STAGE = "generation_core_json_worker"
+SHARED_STAGES = tuple(stage for stage in base.COMMON_STAGES if stage != "build")
+STAGES = tuple(dict.fromkeys((*SHARED_STAGES, *base.PROFILE_STAGES["generation"][:-1],
                             *base.PROFILE_STAGES["generation_core"][:-1],
                             "generation_core_json_source_controls", "generation_core_json_interrupt",
                             "generation_core_json_build", "generation_core_json_manifest",
-                            "generation_core_json_controls", "generation_core_json_worker",
+                            "generation_core_json_controls", RUNTIME_BUILD_STAGE,
                             "generation_core_json_objects", "generation_core_json_mcp")))
 COUNTS = {"original_generation_native_calls_reconciled": 175,
           "original_installation_native_calls_reconciled": 16,
@@ -439,8 +443,15 @@ def mcp_owner_binding(objects_path, mcp):
 def stage_outcomes(steps, mcp_path, objects_path, runtime_sha, hepta_sha):
     outcomes = {name: steps.get(name, {}).get("outcome", "missing") for name in STAGES}
     passed, observation, object_observation, error = False, None, None, None
+    early_build = steps.get("build", {}).get("outcome", "missing")
+    runtime_digest = None
     try:
         mcp, observation = record(mcp_path, 64 << 20)
+        runtime_digest = steps.get(RUNTIME_BUILD_STAGE, {}).get("outputs", {}).get("runtime_binary_sha256")
+        require(early_build == "skipped" and type(runtime_digest) is str
+                and re.fullmatch(r"[0-9a-f]{64}", runtime_digest)
+                and runtime_digest == mcp.get("runtime_binary_sha256"),
+                "fifth MCP must use the exact binary built alongside this Worker")
         object_observation = mcp_owner_binding(objects_path, mcp)
         scope = mcp.get("scope", {})
         passed = (mcp.get("schema") == "hepta.runtime.current-v9-module-mcp.v1"
@@ -458,6 +469,8 @@ def stage_outcomes(steps, mcp_path, objects_path, runtime_sha, hepta_sha):
     return {"schema": "hepta.runtime.current-generation-json-core-ci-stages.v1",
         "status": "PASS" if passed else "HOLD", "required_stage_outcomes": outcomes,
         "runtime_source": runtime_sha, "hepta_source": hepta_sha, "selected_profile": WORKER_PROFILE,
+        "early_build_outcome": early_build, "runtime_build_stage": RUNTIME_BUILD_STAGE,
+        "runtime_binary_sha256": runtime_digest,
         "mcp_report": observation, "object_selection": object_observation,
         "mcp_report_read_error": error, "runtime_mcp_qualified": passed,
         "object_only": True, "generated_object_invocations": 0, "production_deployed": False,
