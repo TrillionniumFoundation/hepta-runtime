@@ -6,9 +6,9 @@ use super::*;
 use serde_json::{json, Value};
 const PROFILE: &str = "android-static-scalar-adb-v1";
 const INPUT_SCHEMA: &str = "hepta.runtime.android-scalar-operator-plan.v1";
-const IMAGE_SHA256: &str = "318e5013c9077becd58984858f807dfe83c2ea701c7da71eb2d47df27fdd9974";
+const IMAGE_SHA256: &str = "d8286ec7ff32e6fdc964848fb4fca482be078b03a856c96c3518c457d869dd5b";
 const NOFOLLOW_DRIVER_SHA256: &str =
-	"d64956e876dc87b31afab2304f29113d5ef717e90dcbd460747c7579a79c264c";
+	"83a9f44e4d6d94374f5e700022dea8e41dc90083e8e985e4c8f42d5d873a9ddf";
 const FILE_BOUND: u64 = 2_097_152;
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -252,8 +252,8 @@ impl Admission {
 		let image = inputs.json(&image_pin)?;
 		ensure!(
 			image["schema"] == "hepta.runtime.android-scalar-installation-image.v1"
-				&& image["core_commit"] == "85274f6b439d49bb266f4c334a414f9146f9eaf9"
-				&& image["core_tree"] == "fa9d0bbb46a11bfb0b18d62414e5dd686b11a77c",
+				&& image["core_commit"] == "2c709ca06a1bacae6aaf836644401a57364edd10"
+				&& image["core_tree"] == "7b6fc3177292698cb6fab2993f58807bd43a8fbf",
 			"frozen Core image source differs"
 		);
 		ensure!(
