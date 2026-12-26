@@ -231,7 +231,7 @@ impl Resident {
 			"Android resident is closing"
 		);
 		ensure!(
-			observation_only || self.mode == SessionMode::Fresh,
+			observation_only || self.mode.permits_new_call(),
 			"recovery resident exposes observation only"
 		);
 		ensure!(
@@ -351,16 +351,32 @@ pub(super) fn initialize(profile: &AndroidScalarProfile) -> Result<ResidentGuard
 		bytes: profile.operator_plan.bytes,
 		sha256: profile.operator_plan.sha256.clone(),
 	};
-	let mode = match profile.mode {
+	let mode = match &profile.mode {
 		SessionMode::Fresh => RuntimeMode::Fresh,
 		SessionMode::ObserveOnly => RuntimeMode::ObserveOnly,
+		SessionMode::ResumeOneCall { .. } => RuntimeMode::ResumeOneCall,
 	};
-	let controller = Arc::new(AndroidController::open_for_runtime(
+	let resume = match &profile.mode {
+		SessionMode::ResumeOneCall {
+			permit,
+			physical_sha256,
+		} => Some((
+			FilePin {
+				path: permit.path.clone(),
+				bytes: permit.bytes,
+				sha256: permit.sha256.clone(),
+			},
+			physical_sha256.as_str(),
+		)),
+		_ => None,
+	};
+	let controller = Arc::new(AndroidController::open_for_runtime_with_permit(
 		&pin,
 		mode,
+		resume.as_ref().map(|(pin, identity)| (pin, *identity)),
 		Instant::now() + Duration::from_secs(30),
 	)?);
-	let resident = Resident::start(controller, profile.mode)?;
+	let resident = Resident::start(controller, profile.mode.clone())?;
 	if RESIDENT.set(Arc::clone(&resident)).is_err() {
 		resident.join();
 		anyhow::bail!("Android resident selection raced; original owner was collected");
@@ -371,7 +387,7 @@ pub(super) fn enabled(name: &str) -> bool {
 	RESIDENT.get().is_some_and(|resident| {
 		!resident.closing.load(Ordering::Acquire)
 			&& (name == "process_android_scalar_observe"
-				|| (name == "process_android_scalar_call" && resident.mode == SessionMode::Fresh))
+				|| (name == "process_android_scalar_call" && resident.mode.permits_new_call()))
 	})
 }
 pub(super) async fn dispatch(

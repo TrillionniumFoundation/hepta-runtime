@@ -595,3 +595,152 @@ async fn original_observation_remains_available_when_new_effect_owner_is_frozen(
 		"an original read acquired a new-effect permit"
 	);
 }
+
+#[test]
+fn original_session_modes_are_unchanged_and_resume_configuration_is_closed() {
+	for (mode, wire) in [
+		(SessionMode::Fresh, "\"fresh\""),
+		(SessionMode::ObserveOnly, "\"observe_only\""),
+	] {
+		assert_eq!(serde_json::to_string(&mode).unwrap(), wire);
+		assert_eq!(serde_json::to_string(mode.as_str()).unwrap(), wire);
+		assert_eq!(serde_json::from_str::<SessionMode>(wire).unwrap(), mode);
+	}
+	let valid = serde_json::json!({"profile":PROFILE,"ready":true,
+		"mode":{"resume_one_call":{"permit":{"path":"/operator/permit","bytes":100,"sha256":"b".repeat(64)},
+			"physical_sha256":"c".repeat(64)}},
+		"operator_plan":{"path":"/operator/plan","bytes":100,"sha256":"a".repeat(64)}});
+	let parsed: AndroidScalarProfile = serde_json::from_value(valid.clone()).unwrap();
+	parsed.validate().expect("explicit operator selection");
+	assert_eq!(parsed.mode.as_str(), "resume_one_call");
+	assert_eq!(
+		serde_json::to_string(parsed.mode.as_str()).unwrap(),
+		"\"resume_one_call\""
+	);
+	for field in ["ready", "path", "bytes", "hash", "physical", "extra"] {
+		let mut value = valid.clone();
+		match field {
+			"ready" => value["ready"] = serde_json::json!(false),
+			"path" => {
+				value["mode"]["resume_one_call"]["permit"]["path"] = serde_json::json!("relative")
+			}
+			"bytes" => value["mode"]["resume_one_call"]["permit"]["bytes"] = serde_json::json!(0),
+			"hash" => {
+				value["mode"]["resume_one_call"]["permit"]["sha256"] = serde_json::json!("bad")
+			}
+			"physical" => {
+				value["mode"]["resume_one_call"]["physical_sha256"] = serde_json::json!("bad")
+			}
+			_ => value["mode"]["resume_one_call"]["allow_all_keys"] = serde_json::json!(true),
+		}
+		assert!(
+			serde_json::from_value::<AndroidScalarProfile>(value)
+				.and_then(|p| p.validate().map_err(serde::de::Error::custom))
+				.is_err(),
+			"{field}"
+		);
+	}
+}
+#[test]
+fn mcp_requests_cannot_issue_resume_authority_or_choose_an_operator_mode() {
+	for field in [
+		"mode",
+		"permit",
+		"physical_sha256",
+		"ready",
+		"operator_plan",
+	] {
+		let mut call = serde_json::json!({"request_key":"new","installation_sha256":"b".repeat(64),
+			"arguments":["7"],"timeout_ms":100,"observation_timeout_seconds":1});
+		call[field] = serde_json::json!(true);
+		assert!(
+			serde_json::from_value::<CallParams>(call).is_err(),
+			"{field}"
+		);
+		let mut observe = serde_json::json!({"original":{"request_key":"old","job_id":"c".repeat(32),
+			"launch_nonce":"d".repeat(32),"request_sha256":"e".repeat(64),"installation_sha256":"b".repeat(64),
+			"device":{"binding_sha256":"a".repeat(64),"boot_id":"00000000-0000-0000-0000-000000000001",
+				"uid":2000,"owner_sha256":"f".repeat(64)}},"observation_timeout_seconds":1});
+		observe[field] = serde_json::json!(true);
+		assert!(
+			serde_json::from_value::<ObserveParams>(observe).is_err(),
+			"{field}"
+		);
+	}
+}
+fn resume_mode() -> SessionMode {
+	SessionMode::ResumeOneCall {
+		permit: OperatorPlanPin {
+			path: "/operator/pinned-permit".into(),
+			bytes: 100,
+			sha256: "b".repeat(64),
+		},
+		physical_sha256: "c".repeat(64),
+	}
+}
+#[tokio::test]
+async fn resume_mode_still_requires_global_owner_for_new_effect_but_allows_original_read() {
+	for (state, owner) in [("frozen", "v4"), ("admitting", "v11")] {
+		let fence = FenceFixture::new(state, owner);
+		let temp = tempfile::tempdir().unwrap();
+		let fake = Fake::new(&temp.path().join("lease"), &"a".repeat(64));
+		let resident = Resident::start(fake.clone(), resume_mode()).unwrap();
+		let result = resident
+			.request(
+				b"{}".to_vec(),
+				"a".repeat(64),
+				Instant::now() + Duration::from_secs(1),
+				CancellationToken::new(),
+				false,
+			)
+			.await;
+		assert!(result.is_err());
+		assert_eq!(fake.admissions.load(Ordering::SeqCst), 0);
+		assert_eq!(fake.started.load(Ordering::SeqCst), 0);
+		resident
+			.request(
+				b"{}".to_vec(),
+				"a".repeat(64),
+				Instant::now() + Duration::from_secs(1),
+				CancellationToken::new(),
+				true,
+			)
+			.await
+			.expect("original observation");
+		ResidentGuard { resident }.close().expect("collected");
+		assert_eq!(fake.started.load(Ordering::SeqCst), 1);
+		assert!(fence.exclusive_available());
+	}
+}
+#[tokio::test]
+async fn resume_mode_cancellation_preserves_global_and_device_custody_until_collection() {
+	let fence = FenceFixture::new("admitting", "v4");
+	let temp = tempfile::tempdir().unwrap();
+	let fake = Fake::new(&temp.path().join("lease"), &"a".repeat(64));
+	fake.release_work.store(false, Ordering::SeqCst);
+	fake.release_cleanup.store(false, Ordering::SeqCst);
+	let resident = Resident::start(fake.clone(), resume_mode()).unwrap();
+	let r = Arc::clone(&resident);
+	let task = tokio::spawn(async move {
+		r.request(
+			b"{}".to_vec(),
+			"a".repeat(64),
+			Instant::now() + Duration::from_secs(2),
+			CancellationToken::new(),
+			false,
+		)
+		.await
+	});
+	wait_started(&fake).await;
+	task.abort();
+	let _ = task.await;
+	assert!(!fence.exclusive_available());
+	assert!(!lock_available(&temp.path().join("lease")));
+	fake.release_cleanup.store(true, Ordering::SeqCst);
+	ResidentGuard { resident }
+		.close()
+		.expect("actual collection");
+	assert!(fence.exclusive_available());
+	assert!(lock_available(&temp.path().join("lease")));
+	assert_eq!(fake.started.load(Ordering::SeqCst), 1);
+}

@@ -15,8 +15,8 @@ fn installed_success_projects_only_its_three_complete_members() {
 	for (name, bytes, digest) in [
 		(
 			"manager",
-			59526,
-			"5cc87dcb7ab3987cecf2e66b2d8a8ad2a00cdbd9d2c9295e4ba184963f60f319",
+			59902,
+			"744dd705f91f8838e9d02bf2d1ce849ccf1bcc7f41a4d044a2ccdd342a629846",
 		),
 		(
 			"native",
@@ -109,7 +109,7 @@ fn installed_success_requires_original_bytes_and_every_unique_anchor() {
 #[test]
 fn installed_success_requires_complete_projected_bytes_not_only_new_profile() {
 	for (key, value) in [
-		("output_bytes", json!(59527)),
+		("output_bytes", json!(59903)),
 		("output_sha256", json!("0".repeat(64))),
 		("source_bytes", json!(0)),
 		("source_sha256", json!("0".repeat(64))),

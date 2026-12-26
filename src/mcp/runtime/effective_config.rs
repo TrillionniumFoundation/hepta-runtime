@@ -47,7 +47,7 @@ struct EffectiveConfigSummary<'a> {
 #[derive(Serialize)]
 struct AndroidScalarSummary {
 	profile: &'static str,
-	mode: super::android_scalar_runtime::SessionMode,
+	mode: &'static str,
 	scope: &'static str,
 	default_hia_contract_changed: bool,
 	device_execution_qualified: bool,
@@ -319,7 +319,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 		hia_native_read,
 		android_scalar: config.android_scalar.as_ref().map(|selection| AndroidScalarSummary {
 			profile: super::android_scalar_runtime::PROFILE,
-			mode: selection.mode,
+			mode: selection.mode.as_str(),
 			scope: "configured_finite_device_adapter_only",
 			default_hia_contract_changed: false,
 			device_execution_qualified: false,

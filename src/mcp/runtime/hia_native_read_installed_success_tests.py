@@ -26,7 +26,7 @@ OLD_SUCCESS = "same-boot-native-read-system-manager-owned-parent-success-sudo-n-
 OLD_SCOPE = "system-manager-owned-parent-success-sudo-n-v1"
 KEYS = frozenset(("protocol", "native", "capture", "terminal", "directory", "custody", "manager"))
 SELECTED = {
-    "manager": (59526, "5cc87dcb7ab3987cecf2e66b2d8a8ad2a00cdbd9d2c9295e4ba184963f60f319"),
+    "manager": (59902, "744dd705f91f8838e9d02bf2d1ce849ccf1bcc7f41a4d044a2ccdd342a629846"),
     "native": (13047, "88002220d2137e3a519070175aebea226967eb7e2cb6d7c5af807e5ec2af3166"),
     "custody": (51852, "0c2aa18f93eaaf2a67cc1a4972549ba0fc501cdd7e5f9d892e76431a7ea2a2fb"),
 }

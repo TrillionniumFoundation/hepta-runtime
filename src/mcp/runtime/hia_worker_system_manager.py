@@ -277,8 +277,15 @@ def installed_gateway_request(argv, request, owner, deadline):
             "timeout_seconds": request["timeout_seconds"], "custody_seconds": request["hia_worker_terminal"]["custody_seconds"],
             **{key: request[key] for key in ("allow_job_network", "cpu_quota_percent", "memory_max_bytes", "nice")}}
     remaining(deadline)
+    if operation == "worker-launch":
+        # Preserve the frozen integer bound across the seconds-only timeout API.
+        deadline_ns = owner["launch_deadline_monotonic_ns"]
+        require(deadline == deadline_ns / 1e9 or int(deadline * 1e9) == deadline_ns,
+            "original frozen launch deadline differs")
+    else:
+        deadline_ns = int(deadline * 1e9)
     return {"schema": "hepta.hia.worker-manager-gateway-request.v1", "operation": operation,
-        "installation_sha256": authority["installation"]["sha256"], "deadline_monotonic_ns": int(deadline * 1e9),
+        "installation_sha256": authority["installation"]["sha256"], "deadline_monotonic_ns": deadline_ns,
         "bindings": {**{key: request[key] for key in ("job_id", "unit", "launch_nonce", "request_digest")},
             "parent_unit": owner["parent_unit"], "uid": owner["uid"], "gid": owner["gid"],
             "subject_sha256": request["hia_worker_release"]["subject_sha256"]}, "payload": payload}
@@ -293,7 +300,7 @@ def installed_command(argv, deadline, *, text, request):
     invocation = ["/usr/bin/sudo", "-n", "-u", "root", "-g", "root", "--", owner["authority"]["members"]["gateway"]["path"]]
     observation = {"schema": "hepta.hia.worker-manager-command.v1", "executable": invocation[0],
         "argv_sha256": sha(canonical(invocation)), "manager_executable": argv[0], "manager_scope": INSTALLED_SCOPE,
-        "argument_count": len(invocation), "deadline_monotonic_ns": int(deadline * 1e9),
+        "argument_count": len(invocation), "deadline_monotonic_ns": envelope["deadline_monotonic_ns"],
         "gateway_request_sha256": sha(raw), "state": "awaiting_result", "returncode": None,
         "stdout": command_stream(None, 16384, False), "stderr": command_stream(None, 4096, False)}
     try:
