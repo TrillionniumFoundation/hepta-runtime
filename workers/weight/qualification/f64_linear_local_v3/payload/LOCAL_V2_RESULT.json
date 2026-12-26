@@ -1,0 +1,73 @@
+{
+  "Actor_calls": 0,
+  "Core_observed": 0,
+  "artifact_bytes_before_result": 143726,
+  "coordinator_CPU_seconds": 0.9919695070000001,
+  "direct_child_system_seconds": 0.0,
+  "direct_child_user_seconds": 0.0,
+  "evaluation_started": false,
+  "execution_host": "isolated local cp312 host",
+  "failures": [
+    {
+      "message": "[Errno 2] No such file or directory: '/dev/shm/e044_f64_linear_local_v1/source/hepta/_data/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'",
+      "phase": "preflight",
+      "traceback": "Traceback (most recent call last):\n  File \"/dev/shm/e044_f64_linear_local_v2/payload/qualify_native.py\", line 60, in main\n    service=HIAAgentService(output/'service',artifact_roots=(str(output),))\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/dev/shm/e044_f64_linear_local_v1/source/hepta/hia_agent_service.py\", line 310, in __init__\n    self.catalog, self.catalog_sha256 = catalog()\n                                        ^^^^^^^^^\n  File \"/dev/shm/e044_f64_linear_local_v1/source/hepta/hia_agent_contract.py\", line 254, in catalog\n    data = CATALOG_PATH.read_bytes()\n           ^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 1019, in read_bytes\n    with self.open(mode='rb') as f:\n         ^^^^^^^^^^^^^^^^^^^^\n  File \"/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py\", line 1013, in open\n    return io.open(self, mode, buffering, encoding, errors, newline)\n           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nFileNotFoundError: [Errno 2] No such file or directory: '/dev/shm/e044_f64_linear_local_v1/source/hepta/_data/docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json'\n",
+      "type": "FileNotFoundError"
+    }
+  ],
+  "fit_calls": 0,
+  "maximum_RSS_KiB": 32180,
+  "model_quality_calls": 0,
+  "native_neural_forward": false,
+  "native_observed": 0,
+  "owned_calls": 0,
+  "passed": false,
+  "phase": "preflight",
+  "production_slot_adopt": false,
+  "protocol": {
+    "bytes": 16978,
+    "sha256": "daeb9e5bbcebf6008c83a05ec6fd55e3bf2a5406ca7e9ee652847c190ceb63ff"
+  },
+  "resources": {
+    "MemAvailable_bytes": 6648627200,
+    "actual": {
+      "AS": [
+        1073741824,
+        1073741824
+      ],
+      "CPU": [
+        60,
+        65
+      ],
+      "FSIZE": [
+        16777216,
+        16777216
+      ],
+      "affinity": [
+        0
+      ],
+      "nice": 19
+    },
+    "limits_scope": "per-process POSIX limits and inherited single-CPU affinity; no aggregate memory cgroup claimed",
+    "pid": 5,
+    "spaces": {
+      "durable": {
+        "free_bytes": 41992192,
+        "mount_flags": 4102,
+        "path": "/workspace/scratch/e04463665915/hia_wsp_runtime/continuation_20261226/f64_linear_v1/local_native_v2/control"
+      },
+      "ephemeral": {
+        "free_bytes": 4785229824,
+        "mount_flags": 4102,
+        "path": "/dev/shm/e044_f64_linear_local_v2/payload/run_local"
+      }
+    }
+  },
+  "schema": "hepta.finite-binary64-linear-native-result.v1",
+  "schema_only_admissions": 1,
+  "source_closure_before": {
+    "bytes": 54897,
+    "sha256": "eb4ac528a111f745a98907a47ec84553002279b766bfb3ceaf842d74e8baa75d"
+  },
+  "wall_seconds": 1.0254604520014254
+}

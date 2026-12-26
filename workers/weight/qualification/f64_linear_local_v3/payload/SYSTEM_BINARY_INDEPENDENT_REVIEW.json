@@ -1,0 +1,36 @@
+{
+  "schema": "hepta-system-binary-role-gate-independent-static-review",
+  "state": "PASS_WITH_SCOPE",
+  "review_kind": "source text only; no module import or qualification",
+  "sources": {
+    "system_binary.py": {
+      "bytes": 3026,
+      "sha256": "827c23125983b19d195263846f5de39b1a2957eedc51acd3333e8c87e62c353b"
+    },
+    "local_environment.py": {
+      "bytes": 3550,
+      "sha256": "5cb1d94f931996083a381b1c801fa30c9ee97e9468f500d883970443e9f807ea"
+    },
+    "native_environment.py": {
+      "bytes": 3154,
+      "sha256": "8d5b3f9f020a69ff9d7ddec61f3f274769da1e34639cf57b36e05e54d0e5ebda"
+    }
+  },
+  "findings": [
+    "only two hardcoded roles and canonical absolute paths",
+    "complete identity and uid/gid/mode/nlink descriptors cross-bind existing protocol Python/linker identities",
+    "regular executable, one link, no group/other writable bits",
+    "bounded complete read with nofollow and nine stat fields compared before/open/after/path",
+    "COMMON task-source and dependency owner rules unchanged at reviewed call sites"
+  ],
+  "limits": [
+    "owner write permission is not prohibited by mode & 0o022; describe group/other-write refusal accurately",
+    "this gate binds bytes at read time, not an atomic guarantee about a future pathname exec or all dynamic-loader dependencies",
+    "original local-v1 remains a separate failed attempt; this review does not assert local-v2 execution succeeded"
+  ],
+  "module_imports": 0,
+  "qualification_runs": 0,
+  "Core_calls": 0,
+  "native_calls": 0,
+  "model_calls": 0
+}

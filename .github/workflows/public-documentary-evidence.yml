@@ -6,6 +6,8 @@ on:
     paths:
       - 'scripts/public_evidence_state.py'
       - 'scripts/test_public_evidence_state.py'
+      - 'scripts/test_rea_documentary_successor.py'
+      - 'scripts/rea_environment_provenance.py'
       - 'scripts/rea_compatibility_ledger.py'
       - 'docs/**'
       - 'experiments/**'
@@ -17,6 +19,8 @@ on:
     paths:
       - 'scripts/public_evidence_state.py'
       - 'scripts/test_public_evidence_state.py'
+      - 'scripts/test_rea_documentary_successor.py'
+      - 'scripts/rea_environment_provenance.py'
       - 'scripts/rea_compatibility_ledger.py'
       - 'docs/**'
       - 'experiments/**'
@@ -45,10 +49,15 @@ jobs:
           git fetch --no-tags --depth=1 https://github.com/TrillionniumFoundation/hepta-runtime.git \
             2f35060acd31b9b3822a9a13297a219a4e910801 \
             d47af0debb9c5dc3d07f334aa21ee8c9697b5f41
+      - name: Acquire the fixed historical environment source
+        env:
+          HEPTA_REA_SOURCE_TOKEN: ${{ github.token }}
+        run: python3 -B scripts/rea_environment_provenance.py fetch-source
       - name: Check documentary state and original-evidence refusal
         run: |
           set -euo pipefail
           python3 -B -m unittest discover -s scripts -p 'test_public_evidence_state.py' -v
+          python3 -B -m unittest discover -s scripts -p 'test_rea_documentary_successor.py' -v
           python3 -B tests/rea_compatibility_ledger_tests.py
           python3 -B scripts/public_evidence_state.py | tee "$RUNNER_TEMP/public-evidence-state.json"
           set +e

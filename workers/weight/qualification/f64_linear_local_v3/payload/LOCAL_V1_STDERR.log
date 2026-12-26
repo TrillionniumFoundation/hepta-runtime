@@ -1,0 +1,13 @@
+Traceback (most recent call last):
+  File "/dev/shm/e044_f64_linear_local_v1/payload/qualify_native.py", line 158, in <module>
+    if __name__=='__main__':raise SystemExit(main())
+                                             ^^^^^^
+  File "/dev/shm/e044_f64_linear_local_v1/payload/qualify_native.py", line 21, in main
+    L.configure(p)
+  File "/dev/shm/e044_f64_linear_local_v1/payload/local_environment.py", line 10, in configure
+    C.read(p['python']['executable'],p['python']['identity'],cap=32*1024*1024)
+  File "/dev/shm/e044_f64_linear_local_v1/payload/COMMON.py", line 30, in read
+    need(stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and
+  File "/dev/shm/e044_f64_linear_local_v1/payload/COMMON.py", line 13, in need
+    raise ValueError(message)
+ValueError: bounded ordinary owned source
