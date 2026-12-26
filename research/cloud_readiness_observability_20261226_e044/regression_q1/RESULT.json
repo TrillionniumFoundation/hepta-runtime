@@ -1,0 +1,104 @@
+{
+  "CPU_seconds": 0.081513647,
+  "RSS_KiB": 19604,
+  "actual_provider_calls": 0,
+  "actual_subprocess_calls": 0,
+  "credential_reads": 0,
+  "deployed": false,
+  "groups": [
+    {
+      "after": {
+        "code": "HTTP_ERROR",
+        "details": {
+          "api_error_code": 401,
+          "api_error_status": "UNAUTHENTICATED",
+          "http_status": 401,
+          "remote_effect_unknown": true,
+          "rpc_action": "refresh"
+        }
+      },
+      "before": {
+        "code": "HTTP_ERROR",
+        "details": {}
+      },
+      "group": "official_401_shape_retained"
+    },
+    {
+      "group": "probe_preserves_blockers_and_no_retry",
+      "only_new_field": {
+        "code": "HTTP_ERROR",
+        "details": {
+          "api_error_code": 401,
+          "api_error_status": "UNAUTHENTICATED",
+          "http_status": 401,
+          "remote_effect_unknown": true,
+          "rpc_action": "refresh"
+        }
+      },
+      "provider_calls_each": 1
+    },
+    {
+      "after": {
+        "code": "HTTP_ERROR",
+        "details": {
+          "http_status": 401,
+          "remote_effect_unknown": true
+        }
+      },
+      "group": "private_fields_and_unknown_strings_dropped"
+    },
+    {
+      "fixed_variants": 9,
+      "group": "typed_public_fields_only"
+    },
+    {
+      "fixed_variants": 5,
+      "group": "wrong_mapping_and_error_code_no_details"
+    },
+    {
+      "fixed_variants": 2,
+      "group": "log_replacement_cursor_unchanged"
+    },
+    {
+      "group": "structured_success_nonzero_exit_unchanged"
+    },
+    {
+      "group": "colab_auth_gate_unchanged"
+    },
+    {
+      "group": "colab_operation_error_unchanged"
+    },
+    {
+      "fixed_variants": 2,
+      "group": "transport_failures_unchanged"
+    },
+    {
+      "group": "malformed_json_still_rejected"
+    },
+    {
+      "group": "nonmapping_error_explicitly_rejected"
+    }
+  ],
+  "model_Actor_world_fit_native_calls": 0,
+  "passed": true,
+  "protocol": {
+    "bytes": 1073,
+    "sha256": "b840ed3ab615ce30f0c3e18bad1ac7c85a22ca3c9b5c3240a5c94acfaf57d42a"
+  },
+  "source_pins": {
+    "after/tools/cloud-compute/router/hepta_compute.py": {
+      "bytes": 67404,
+      "sha256": "95f3305b17b422cbc9305950b0986ec069fa8e62391666c49372b375a43ec4d9"
+    },
+    "before/tools/cloud-compute/router/hepta_compute.py": {
+      "bytes": 65742,
+      "sha256": "14a351e982a17e6b3bd141b387e12c91d4f0c8fa44ee463b056cdc1178475cd1"
+    },
+    "qualify_router_error_metadata.py": {
+      "bytes": 9261,
+      "sha256": "c02c5c2bc8d47cbb923f271105d3dde644c9cec15f2501fdf1bc3669663a5fa5"
+    }
+  },
+  "store_instantiations": 0,
+  "wall_seconds": 0.08159137299662689
+}

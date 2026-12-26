@@ -1,0 +1,62 @@
+--- a/tools/cloud-compute/router/hepta_compute.py
++++ b/tools/cloud-compute/router/hepta_compute.py
+@@ -183,6 +183,34 @@
+             and isinstance(receipt.get("endpoint"), str) and bool(receipt["endpoint"]))
+ 
+ 
++def safe_http_error_observation(code, value):
++    """Retain only typed public error metadata; never headers, URLs or tokens."""
++    if code != "HTTP_ERROR" or not isinstance(value, dict):
++        return {}
++    out = {}
++    # This is the one RPC action established by the retained quota failure.
++    if value.get("rpc_action") == "refresh":
++        out["rpc_action"] = "refresh"
++    for name in ("api_error_code", "http_status"):
++        number = value.get(name)
++        if type(number) is int and 100 <= number <= 599:
++            out[name] = number
++    status = value.get("api_error_status")
++    allowed_statuses = {
++        "UNAUTHENTICATED", "PERMISSION_DENIED", "UNAVAILABLE",
++        "RESOURCE_EXHAUSTED", "DEADLINE_EXCEEDED", "INTERNAL", "UNKNOWN",
++        "FAILED_PRECONDITION", "INVALID_ARGUMENT", "ABORTED", "NOT_FOUND",
++        "ALREADY_EXISTS", "CANCELLED", "DATA_LOSS", "OUT_OF_RANGE",
++        "UNIMPLEMENTED",
++    }
++    if isinstance(status, str) and status in allowed_statuses:
++        out["api_error_status"] = status
++    uncertain = value.get("remote_effect_unknown")
++    if type(uncertain) is bool:
++        out["remote_effect_unknown"] = uncertain
++    return out
++
++
+ class Launcher:
+     def __init__(self, home):
+         self.home = Path(home)
+@@ -207,8 +235,12 @@
+         if provider == "kaggle":
+             if data.get("ok") is not True:
+                 error = data.get("error") or {}
+-                details = {}
+-                cursor = (error.get("details") or {}).get("next_cursor")
++                if not isinstance(error, dict):
++                    raise RouterError("PROVIDER_RESPONSE_INVALID")
++                raw_details = error.get("details")
++                raw_details = raw_details if isinstance(raw_details, dict) else {}
++                details = safe_http_error_observation(error.get("code"), raw_details)
++                cursor = raw_details.get("next_cursor")
+                 if error.get("code") == "LOG_REPLACED" and isinstance(cursor, str) and re.fullmatch(r"[A-Za-z0-9_.-]{1,128}:\d+", cursor):
+                     details["next_cursor"] = cursor
+                 raise RouterError(error.get("code", "PROVIDER_FAILED"), details)
+@@ -408,6 +440,9 @@
+                 result["ready"] = not result["blockers"]
+         except RouterError as exc:
+             result["blockers"].append(exc.code)
++            details = safe_http_error_observation(exc.code, exc.details)
++            if details:
++                result["provider_error_observation"] = {"code": exc.code, "details": details}
+         result["completed_at"] = now()
+         return result
+ 

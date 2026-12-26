@@ -1,0 +1,36 @@
+{
+  "checks": [
+    "Only HTTP_ERROR and dictionary details are eligible. rpc_action is exactly refresh; two numeric fields use exact int (not bool) and range100..599; status is fixed enum; uncertain is exact bool.",
+    "No arbitrary error strings, headers, URLs, nested mappings or tokens flow into new observation.",
+    "Launcher still raises RouterError. Probe still appends the same blocker and leaves ready=false; no additional provider call, retry, account selection or authorization branch is introduced.",
+    "LOG_REPLACED cursor rule is unchanged. Malformed nonmapping error now becomes explicit PROVIDER_RESPONSE_INVALID rather than an AttributeError; this remains rejection.",
+    "remote_effect_unknown is diagnostic only and is not consumed to authorize replay."
+  ],
+  "decision": "PASS_WITH_SCOPE",
+  "execution": {
+    "credential_reads": 0,
+    "native_calls": 0,
+    "provider_calls": 0,
+    "source_imports": 0
+  },
+  "schema": "hepta.router-error-observability-independent-static-review.v1",
+  "scope": [
+    "Independent static review only; read peer regression receipt but did not rerun tests.",
+    "No live provider, subprocess, credential, deployment, model or native action.",
+    "New observation field may require downstream closed-schema consumers to allow it; no such downstream compatibility is asserted by this source review."
+  ],
+  "sources": {
+    "PATCH.diff": {
+      "bytes": 2850,
+      "sha256": "900d789645c611a389c09b4ca6b7b95589f19a44bc11bcca194d09927d9c78bb"
+    },
+    "after/tools/cloud-compute/router/hepta_compute.py": {
+      "bytes": 67404,
+      "sha256": "95f3305b17b422cbc9305950b0986ec069fa8e62391666c49372b375a43ec4d9"
+    },
+    "before/tools/cloud-compute/router/hepta_compute.py": {
+      "bytes": 65742,
+      "sha256": "14a351e982a17e6b3bd141b387e12c91d4f0c8fa44ee463b056cdc1178475cd1"
+    }
+  }
+}
