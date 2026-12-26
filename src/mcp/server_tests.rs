@@ -525,7 +525,7 @@ fn generator_noise_is_stripped_but_parameters_named_like_it_survive() {
 fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 	let reviewed: serde_json::Value =
 		serde_json::from_slice(super::hia_contract::CATALOG_BYTES).unwrap();
-	// Raw registration contains the explicit Mac route and, in a historical
+	// Raw registration contains explicit platform routes and, in a historical
 	// build, the current-only status route. Selected public families remain exact.
 	let unselected: std::collections::BTreeSet<_> = OctofsServer::tool_router()
 		.list_all()
@@ -536,7 +536,11 @@ fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 		})
 		.map(|tool| tool.name.to_string())
 		.collect();
-	let mut expected_unselected = std::collections::BTreeSet::from(["hia_scalar_slot".to_owned()]);
+	let mut expected_unselected = std::collections::BTreeSet::from([
+		"hia_scalar_slot".to_owned(),
+		"hia_owned_slot".to_owned(),
+		"hia_owned_observe".to_owned(),
+	]);
 	if super::hia_contract::C703_CONTRACT_SELECTED {
 		expected_unselected.insert("hia_slot_status".to_owned());
 	}
@@ -629,6 +633,72 @@ fn hia_macos_scalar_selected_router_metadata_matches_the_complete_catalog() {
 			.iter()
 			.find(|item| item["name"] == name)
 			.expect("unreviewed selected Mac route");
+		assert_eq!(
+			actual["title"],
+			json!(name.replace('_', " ").to_uppercase()),
+			"{name} title"
+		);
+		for key in [
+			"name",
+			"description",
+			"inputSchema",
+			"outputSchema",
+			"annotations",
+		] {
+			assert_eq!(actual[key], expected[key], "{name} {key}");
+		}
+	}
+	assert_eq!(actual_names, expected_names);
+}
+
+#[test]
+fn hia_linux_owned_selected_router_metadata_matches_the_complete_catalog() {
+	let reviewed: serde_json::Value =
+		serde_json::from_slice(include_bytes!("hia_tool_catalog_linux_owned_v1.json")).unwrap();
+	let selected = super::hia_contract::ContractView::linux_owned();
+	let current = super::hia_contract::ContractView::current();
+	assert!(!current.contains_tool("hia_owned_slot"));
+	assert!(!current.contains_tool("hia_owned_observe"));
+	let expected_names: std::collections::BTreeSet<String> = super::hia_contract::LINUX_OWNED_TOOLS
+		.iter()
+		.map(|name| (*name).to_owned())
+		.collect();
+	let expected = reviewed["tools"].as_array().unwrap();
+	assert_eq!(
+		expected
+			.iter()
+			.map(|tool| tool["name"].as_str().unwrap().to_owned())
+			.collect::<std::collections::BTreeSet<_>>(),
+		expected_names
+	);
+	assert_eq!(expected.len(), expected_names.len());
+	let mut actual_names = std::collections::BTreeSet::new();
+	for mut tool in OctofsServer::tool_router().list_all() {
+		if !tool.name.starts_with("hia_") {
+			continue;
+		}
+		let name = tool.name.to_string();
+		if !expected_names.contains(&name) {
+			assert!(
+				!selected.contains_tool(&name),
+				"unexpected selected route {name}"
+			);
+			let original = serde_json::to_value(&tool).unwrap();
+			assert!(selected.project_tool(&mut tool).is_err(), "{name}");
+			assert_eq!(serde_json::to_value(&tool).unwrap(), original);
+			continue;
+		}
+		assert!(
+			actual_names.insert(name.clone()),
+			"duplicate Linux owned route {name}"
+		);
+		assert!(selected.contains_tool(&name));
+		selected.project_tool(&mut tool).unwrap();
+		let actual = serde_json::to_value(tool).unwrap();
+		let expected = expected
+			.iter()
+			.find(|item| item["name"] == name)
+			.expect("unreviewed selected Linux owned route");
 		assert_eq!(
 			actual["title"],
 			json!(name.replace('_', " ").to_uppercase()),

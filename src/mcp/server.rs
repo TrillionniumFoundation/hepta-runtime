@@ -203,6 +203,8 @@ const RUNTIME_TOOL_NAMES: &[&str] = &[
 	"hia_rollback",
 	"hia_slot_status",
 	"hia_scalar_slot",
+	"hia_owned_slot",
+	"hia_owned_observe",
 	"execution_shadow_admit",
 	"effective_config",
 	"usage_stats",
@@ -630,6 +632,38 @@ impl OctofsServer {
 		context: RequestContext<RoleServer>,
 	) -> Result<CallToolResult, ErrorData> {
 		self.dispatch_hia("hia_scalar_slot", arguments, &context)
+			.await
+	}
+
+	#[tool(
+        title = "HIA OWNED SLOT",
+        input_schema = hia_contract::linux_owned_input_schema("hia_owned_slot"),
+        output_schema = hia_contract::linux_owned_output_schema("hia_owned_slot"),
+        annotations(read_only_hint = false, destructive_hint = true, idempotent_hint = true, open_world_hint = true),
+        description = hia_contract::linux_owned_description("hia_owned_slot")
+    )]
+	async fn hia_owned_slot(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_owned_slot", arguments, &context)
+			.await
+	}
+
+	#[tool(
+        title = "HIA OWNED OBSERVE",
+        input_schema = hia_contract::linux_owned_input_schema("hia_owned_observe"),
+        output_schema = hia_contract::linux_owned_output_schema("hia_owned_observe"),
+        annotations(read_only_hint = true, destructive_hint = false, idempotent_hint = true, open_world_hint = false),
+        description = hia_contract::linux_owned_description("hia_owned_observe")
+    )]
+	async fn hia_owned_observe(
+		&self,
+		Parameters(arguments): Parameters<serde_json::Value>,
+		context: RequestContext<RoleServer>,
+	) -> Result<CallToolResult, ErrorData> {
+		self.dispatch_hia("hia_owned_observe", arguments, &context)
 			.await
 	}
 

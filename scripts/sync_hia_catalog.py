@@ -26,7 +26,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Isolated CLI execution omits this source directory from sys.path.
 sys.path.insert(0, str(ROOT / "scripts"))
 sys.path.insert(0, str(ROOT / "deploy"))
-from hia_mcp_catalog import MACOS_SCALAR_MODE, freeze_catalog  # noqa: E402
+from hia_mcp_catalog import LINUX_OWNED_MODE, MACOS_SCALAR_MODE, freeze_catalog  # noqa: E402
 from mcp_tool_contract import ToolContract  # noqa: E402
 
 SOURCE_CATALOG = Path("docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json")
@@ -35,6 +35,9 @@ DEPLOY_CONTRACT = Path("deploy/contracts/hepta-hia-agent-native-v1.json")
 MACOS_SOURCE_CATALOG = Path("docs/HIA_AGENT_MACOS_ARM64_SCALAR_TOOL_CATALOG.json")
 MACOS_RUNTIME_CATALOG = Path("src/mcp/hia_tool_catalog_macos_arm64_scalar_v1.json")
 MACOS_DEPLOY_CONTRACT = Path("deploy/contracts/hepta-hia-agent-macos-arm64-scalar-v1.json")
+LINUX_OWNED_SOURCE_CATALOG = Path("docs/HIA_AGENT_LINUX_OWNED_TOOL_CATALOG.json")
+LINUX_OWNED_RUNTIME_CATALOG = Path("src/mcp/hia_tool_catalog_linux_owned_v1.json")
+LINUX_OWNED_DEPLOY_CONTRACT = Path("deploy/contracts/hepta-hia-agent-linux-owned-v1.json")
 CURRENT_WORKER_EXAMPLES = (
     Path("config/hia-worker-arm64-object.example.json"),
     Path("config/hia-worker-complete-pipeline-source.example.json"),
@@ -53,6 +56,8 @@ def _selection(execution_mode):
         return SOURCE_CATALOG, RUNTIME_CATALOG, DEPLOY_CONTRACT
     if execution_mode == MACOS_SCALAR_MODE:
         return MACOS_SOURCE_CATALOG, MACOS_RUNTIME_CATALOG, MACOS_DEPLOY_CONTRACT
+    if execution_mode == LINUX_OWNED_MODE:
+        return LINUX_OWNED_SOURCE_CATALOG, LINUX_OWNED_RUNTIME_CATALOG, LINUX_OWNED_DEPLOY_CONTRACT
     raise ValueError("Unknown reviewed HIA ordinary execution mode")
 
 
@@ -318,7 +323,7 @@ def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, 
         "source_bytes_checked": expected_hepta_sha is not None,
         "catalog_sha256": hashlib.sha256(raw).hexdigest(),
         "deployment_contract_sha256": hashlib.sha256(generated).hexdigest(),
-        "tool_count": 12 if execution_mode is None else 4,
+        "tool_count": 14 if execution_mode == LINUX_OWNED_MODE else (12 if execution_mode is None else 4),
         "changed": changed,
     }
 
@@ -330,7 +335,7 @@ def main(argv=None):
     action.add_argument("--write", action="store_true")
     parser.add_argument("--hepta-root", type=Path)
     parser.add_argument("--expected-hepta-sha")
-    parser.add_argument("--execution-mode", choices=(MACOS_SCALAR_MODE,))
+    parser.add_argument("--execution-mode", choices=(MACOS_SCALAR_MODE, LINUX_OWNED_MODE))
     args = parser.parse_args(argv)
     try:
         result = synchronize(hepta_root=args.hepta_root,
