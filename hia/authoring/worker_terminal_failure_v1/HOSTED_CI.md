@@ -21,7 +21,21 @@ session; it is not a guarantee about the VM allocated to this job. The actual
 `ENVIRONMENT.json` records the image version variables, kernel, interpreter,
 runtime directory, bus identity, manager query and read-only kernel facts.
 An absent required facility produces `ENVIRONMENT_UNAVAILABLE` and exit 78.
-A probe alone can report only `ENVIRONMENT_READY_ONLY`.
+A probe alone can never qualify execution. The original manager query proves
+availability, not effective unit isolation. The new `unit_control_capabilities`
+record keeps that distinction explicit. For systemd 255, the required
+`ProtectControlGroups=` control is documented as unavailable to a user manager;
+this route therefore returns `ENVIRONMENT_UNAVAILABLE` / exit 78 before compiler
+or Worker execution. Other versions remain unqualified until their support and
+effective mechanism have been reviewed; a version string or property value
+cannot supply that evidence.
+
+The same [versioned systemd 255 manual](https://www.freedesktop.org/software/systemd/man/255/systemd.exec.html)
+also limits `AppArmorProfile=` to system services. This route does not request
+that property or install a profile. An outer process AppArmor label does not
+prove the final unit's confinement. These checks make no host-policy changes.
+They do not remove the original restrictive property requirements, skip any of
+the eight execution cases, or turn the retained exec refusal into a pass.
 
 Execution must still succeed through the original sealed-file mechanism.
 Captured entry bytes, the expected-exec-refusal control, and an available
@@ -64,7 +78,7 @@ and negative-control refusal. A missing, duplicate, reordered or incomplete
 case list fails.
 
 The sibling `qualify_ci_tests.py` checks these admission decisions with
-explicit hosted fixtures and temporary Git repositories. Its 27 source
+explicit hosted fixtures and temporary Git repositories. Its source
 controls include the original loaded-unit and bounded-origin-wait checks plus
 complete original transport-byte retention. They do not execute HIA or a Worker. Its entry rejects an empty or partial
 suite, skips, expected failures and unexpected successes. Native qualification
