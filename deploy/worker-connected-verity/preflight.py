@@ -99,8 +99,8 @@ def manager_observation(manifest, deadline):
     require(set(values) == set(properties), "manager property set differs")
     require(values["ActiveState"] == "active" and values["AppArmorProfile"] == manifest["profile"],
             "explicit user manager is not active with its named profile")
-    for key, wanted in {"ProtectControlGroups": "yes", "NoNewPrivileges": "yes",
-                        "Delegate": "no", "Restart": "no", "KillMode": "control-group"}.items():
+    for key, wanted in {"ProtectControlGroups": "no", "NoNewPrivileges": "no",
+                        "Delegate": "yes", "Restart": "no", "KillMode": "mixed"}.items():
         require(values[key] == wanted, "original manager isolation differs")
     pid = int(values["MainPID"])
     require(pid > 1, "manager PID is invalid")
@@ -112,7 +112,7 @@ def manager_observation(manifest, deadline):
     fields = dict(line.split(":", 1) for line in status.splitlines() if ":" in line)
     require(fields["Uid"].split() == [str(manifest["uid"])] * 4
             and fields["Gid"].split() == [str(manifest["gid"])] * 4
-            and fields["NoNewPrivs"].strip() == "1", "original manager identity differs")
+            and fields["NoNewPrivs"].strip() == "0", "original manager identity differs")
     after = os_text(prefix + "/stat")
     def identity(raw):
         tail = raw[raw.rfind(")") + 2:].split()

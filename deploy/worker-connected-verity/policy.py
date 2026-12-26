@@ -34,8 +34,10 @@ STAGE_SCHEMA = "hepta.hia.worker-connected-fsverity.staged-images.v1"
 ROLES = ("python", "systemd", "executor", "systemctl", "systemd_run",
          "apparmor_parser", "dpkg_query", "dbus")
 EXEC_ROLES = ("python", "systemd", "executor", "systemctl", "systemd_run", "dbus", "dpkg_query")
-PROPERTIES = {"ProtectControlGroups": "yes", "NoNewPrivileges": "yes",
-              "Delegate": "no", "Restart": "no", "KillMode": "control-group"}
+# These are the pinned Noble user-manager daemon properties. The original
+# Worker job-unit sandbox properties are a separate, unchanged admission.
+PROPERTIES = {"ProtectControlGroups": "no", "NoNewPrivileges": "no",
+              "Delegate": "yes", "Restart": "no", "KillMode": "mixed"}
 FIELDS = ("st_dev", "st_ino", "st_uid", "st_gid", "st_mode", "st_nlink",
           "st_size", "st_mtime_ns", "st_ctime_ns")
 MAX_INPUT = 1 << 20

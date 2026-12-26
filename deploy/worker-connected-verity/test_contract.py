@@ -291,5 +291,89 @@ class ExplicitPolicyControls(unittest.TestCase):
             with self.assertRaises(ValueError):
                 policy.render_profile(value)
 
+
+class UserManagerBaselineControls(unittest.TestCase):
+    BASELINE = {"ProtectControlGroups": "no", "NoNewPrivileges": "no",
+                "Delegate": "yes", "Restart": "no", "KillMode": "mixed"}
+
+    def setUp(self):
+        self.preflight = load_module("_verity_manager_preflight_controls", HERE / "preflight.py")
+        self.installer = load_module("_verity_manager_install_controls", HERE / "install.py")
+        self.manifest = fixture()
+        self.properties = {"ActiveState": "active", "MainPID": "817",
+                           "AppArmorProfile": self.manifest["profile"], **self.BASELINE}
+        self.proc_status = "Uid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\nNoNewPrivs:\t0\n"
+        self.proc_stat = "817 (systemd) " + " ".join(["S", "1", "817"] + ["0"] * 16 + ["4242"])
+
+    def observe(self, properties=None, status=None, after=None, label=None):
+        values = self.properties if properties is None else properties
+        result = {"returncode": 0, "stdout": "".join(k + "=" + v + "\n" for k, v in values.items()),
+                  "stderr": ""}
+        texts = [self.proc_stat, self.proc_status if status is None else status,
+                 self.manifest["profile"] + " (enforce)" if label is None else label,
+                 self.proc_stat if after is None else after]
+        with mock.patch.object(self.preflight, "command", return_value=result) as command, \
+             mock.patch.object(self.preflight, "os_text", side_effect=texts):
+            observed = self.preflight.manager_observation(self.manifest, time.monotonic() + 2)
+        self.assertIn("user@1000.service", command.call_args.args[0])
+        return observed
+
+    def test_active_noble_manager_baseline_is_observed_without_changing_it(self):
+        observed = self.observe()
+        self.assertEqual(observed["pid"], 817)
+        self.assertEqual(observed["proc_status"], self.proc_status)
+        self.assertEqual(observed["profile"], self.manifest["profile"] + " (enforce)")
+        self.assertEqual(policy.PROPERTIES, self.BASELINE)
+
+    def test_manager_property_changes_and_missing_fields_are_refused(self):
+        other = {"ProtectControlGroups": "yes", "NoNewPrivileges": "yes",
+                 "Delegate": "no", "Restart": "always", "KillMode": "control-group"}
+        for key, value in other.items():
+            with self.subTest(key=key, case="changed"), self.assertRaisesRegex(ValueError, "manager isolation"):
+                self.observe({**self.properties, key: value})
+            missing = dict(self.properties)
+            del missing[key]
+            with self.subTest(key=key, case="missing"), self.assertRaisesRegex(ValueError, "property set"):
+                self.observe(missing)
+
+    def test_manager_process_identity_must_match_its_exact_daemon_baseline(self):
+        for status in (
+            self.proc_status.replace("NoNewPrivs:\t0", "NoNewPrivs:\t1"),
+            self.proc_status.replace("Uid:\t1000\t1000\t1000\t1000", "Uid:\t0\t0\t0\t0"),
+            self.proc_status.replace("Gid:\t1000\t1000\t1000\t1000", "Gid:\t0\t0\t0\t0"),
+        ):
+            with self.subTest(status=status), self.assertRaisesRegex(ValueError, "manager identity"):
+                self.observe(status=status)
+        with self.assertRaisesRegex(ValueError, "incarnation changed"):
+            self.observe(after=self.proc_stat.rsplit(" ", 1)[0] + " 4243")
+        with self.assertRaisesRegex(ValueError, "manager label differs"):
+            self.observe(label="unconfined")
+
+    def test_inactive_manager_installation_guard_uses_the_same_baseline(self):
+        value = ExplicitPolicyControls().provision()
+        fields = {"ActiveState": "inactive", "SubState": "dead", "MainPID": "0", **self.BASELINE}
+        def query(values):
+            def run(argv):
+                self.assertIn("user@1000.service", argv)
+                return {"argv": argv, "returncode": 0,
+                        "stdout": "".join(k + "=" + v + "\n" for k, v in values.items()), "stderr": ""}
+            return run
+        self.assertEqual(self.installer.manager_inactive(value, query(fields))["properties"], fields)
+        for key, changed in (("ProtectControlGroups", "yes"), ("NoNewPrivileges", "yes"),
+                             ("Delegate", "no"), ("Restart", "always"), ("KillMode", "control-group")):
+            with self.subTest(key=key), self.assertRaisesRegex(ValueError, "manager isolation"):
+                self.installer.manager_inactive(value, query({**fields, key: changed}))
+        for update in ({"ActiveState": "active"}, {"SubState": "running"}, {"MainPID": "817"}):
+            with self.subTest(update=update), self.assertRaisesRegex(ValueError, "not inactive"):
+                self.installer.manager_inactive(value, query({**fields, **update}))
+
+    def test_named_profile_dropin_does_not_reconfigure_daemon_or_worker_properties(self):
+        rendered = policy.render_dropin(ExplicitPolicyControls().provision()).decode()
+        for name in self.BASELINE:
+            self.assertNotIn(name + "=", rendered)
+        self.assertIn("AppArmorProfile=hepta-connected-verity-contract-control", rendered)
+        self.assertNotIn("ExecStart=", rendered)
+        self.assertNotIn("systemctl", rendered)
+
 if __name__ == "__main__":
     unittest.main()

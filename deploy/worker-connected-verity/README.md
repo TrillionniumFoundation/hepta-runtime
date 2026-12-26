@@ -10,6 +10,10 @@ The current contract explicitly selects Ubuntu 24.04 and pins the actual kernel,
 
 Use a dedicated inactive user manager and a non-root operator account. The administrator operates in the initial user namespace; the Runtime operator must have no effective, permitted, inheritable or ambient capability there. The named profile mediates only the `sys_admin` capability needed for the exact private UID/GID mapping. It does not add an initial-namespace Linux capability.
 
+The pinned Ubuntu 24.04 `user@UID.service` daemon is distinct from a Worker job unit. Its observed baseline is `ProtectControlGroups=no`, `NoNewPrivileges=no`, `Delegate=yes`, `Restart=no` and `KillMode=mixed`; its process has `NoNewPrivs: 0`. Installation and active-manager preflight require that exact daemon baseline. The named drop-in selects the profile and its preflight without rewriting these properties.
+
+Worker job units retain their separate original checks: `ProtectControlGroups=yes`, `NoNewPrivileges=yes`, `Delegate=no`, `Restart=no` and `KillMode=control-group`, alongside their existing namespace, UID, seccomp and process-identity checks. A daemon observation does not satisfy Worker-unit admission.
+
 The administrator separately provisions an ext4 filesystem with fs-verity support and 4096-byte blocks, mounted at `/opt/hepta-worker-connected-verity/<deployment>`. The installer never formats, changes filesystem features, mounts or remounts. Staging requires a writable `nosuid,nodev` mount without `noexec`. Installation and execution require the same filesystem remounted `ro,nosuid,nodev`, without `noexec`. Unsupported ioctls or a changed mount, path, inode or digest are refusals.
 
 The closed `hepta.hia.worker-connected-fsverity.provision.v1` input binds the mode, deployment, account name/UID/GID, Runtime commit/tree and nine execution sources, one to sixteen original image files, all eight tool roles, exact distribution versions, original policy and manager template. Unknown fields, aliases, symlinks, hard links and substituted bytes are rejected.
