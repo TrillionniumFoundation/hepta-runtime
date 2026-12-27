@@ -1,0 +1,8 @@
+hia-asm.v2 hepta.hia.program.v8 weighted
+fn weighted(x:u64,gain:u64,bias:u64,charge:u64) -> (u64) effects() entry(entry)
+block entry(*)
+  product:u64 = int.mul.wrap(x,gain)
+  total:u64 = int.add.wrap(product,bias)
+  result:u64 = int.sub.wrap(total,charge)
+  ret(result)
+end

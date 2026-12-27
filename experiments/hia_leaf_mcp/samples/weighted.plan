@@ -1,0 +1,14 @@
+hia-leaf-plan.v1
+target x86_64-unknown-linux-gnu sysv-amd64
+core e080725cd1576eb145cf579792ee882f61c906b85884b05f908c20f61cdc476d
+entry weighted
+bind x rdi
+bind gain rsi
+bind bias rdx
+bind charge rcx
+align 16
+imul rdi rsi => product
+add rdi rdx => total
+mov rax rdi => total
+sub rax rcx => result
+ret

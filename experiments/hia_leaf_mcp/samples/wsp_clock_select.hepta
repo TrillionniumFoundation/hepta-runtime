@@ -1,0 +1,13 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_clock_select
+exports(wsp_clock_select)
+fn wsp_clock_select(parent_word:u64,candidate_word:u64,actual_tick:u64,target_tick:u64) -> (u64) effects() entry(entry)
+block entry(parent_word:u64,candidate_word:u64,actual_tick:u64,target_tick:u64)
+  last_tick:u64 = const() {"value":6}
+  actual_valid:bool = compare.le(actual_tick,last_tick)
+  target_valid:bool = compare.le(target_tick,last_tick)
+  same_tick:bool = compare.eq(actual_tick,target_tick)
+  both_valid:bool = bool.and(actual_valid,target_valid)
+  take_candidate:bool = bool.and(both_valid,same_tick)
+  selected_word:u64 = select(take_candidate,candidate_word,parent_word)
+  ret(selected_word)
+end
