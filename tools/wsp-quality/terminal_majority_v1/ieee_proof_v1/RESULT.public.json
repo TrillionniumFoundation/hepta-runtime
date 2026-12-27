@@ -1,0 +1,129 @@
+{
+  "CPU_seconds": 0.13281315099999996,
+  "assumptions": [
+    "The pinned small Core interpreter implements the admitted unsigned scalar operations faithfully.",
+    "The identified Python runtime and Z3 bit-vector/floating-point semantics are trusted.",
+    "The independent machine proof separately binds this exact Core to the retained ELF under its explicit ABI/loader assumptions."
+  ],
+  "checker": {
+    "binding": {
+      "bytes": 210,
+      "sha256": "53c4529a01f38e7c0d593b7548c79e0d7398aa09f7d7cbd1773470859ee2febd"
+    },
+    "library": {
+      "bytes": 22597712,
+      "sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3"
+    },
+    "name": "Z3",
+    "python": "3.12.3",
+    "version": "4.15.4"
+  },
+  "checks": [
+    {
+      "CPU_seconds": 0.0077533179999999535,
+      "expected": "unsat",
+      "name": "all_words_reference_counterexample",
+      "query": {
+        "bytes": 1308,
+        "sha256": "0945c9d7474379f41c57e7569ad87fa0582a415920d586a3b0d90387cef48f72"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.007656453060917556
+    },
+    {
+      "CPU_seconds": 0.005939621000000006,
+      "expected": "unsat",
+      "name": "probability_validity_counterexample",
+      "query": {
+        "bytes": 594,
+        "sha256": "6c9e6d106bca1a517b00f196082abc861977c75b02a86b41d0c6d85b9066a2d2"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.0058459199499338865
+    },
+    {
+      "CPU_seconds": 0.0064277620000000035,
+      "expected": "unsat",
+      "name": "valid_nonterminal_preservation_counterexample",
+      "query": {
+        "bytes": 1065,
+        "sha256": "4d365146e3c06bea6406c515353b66660f0e65488fa99e85cb200055feae93c3"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.006382024032063782
+    },
+    {
+      "CPU_seconds": 0.003101931000000002,
+      "expected": "sat",
+      "name": "valid_terminal_nonempty",
+      "query": {
+        "bytes": 503,
+        "sha256": "c710f9fe8d4195f6eeea3b47bfb43f097ea7bbf5ffeeb50219c8332e2d8883e4"
+      },
+      "status": "sat",
+      "wall_seconds": 0.003062390023842454,
+      "witness_u64_hex": {
+        "parent_action": "0000000000000004",
+        "probability_bits": "36e487c2b906a5d0"
+      }
+    },
+    {
+      "CPU_seconds": 0.0031297950000000463,
+      "expected": "sat",
+      "name": "invalid_probability_nonempty",
+      "query": {
+        "bytes": 509,
+        "sha256": "50f96a725ec81de20f7534c3b4f5ad33a11443a225339e240a1290d5e71eedc1"
+      },
+      "status": "sat",
+      "wall_seconds": 0.003082379000261426,
+      "witness_u64_hex": {
+        "parent_action": "0000000000000005",
+        "probability_bits": "7ff05a244f5d103e"
+      }
+    },
+    {
+      "CPU_seconds": 0.003259244999999966,
+      "expected": "sat",
+      "name": "strict_majority_nonempty",
+      "query": {
+        "bytes": 575,
+        "sha256": "b1ae41143d800488efab72042ee9b013713c73bd0b877b1cd6a5c6dc85f031c3"
+      },
+      "status": "sat",
+      "wall_seconds": 0.0032137309899553657,
+      "witness_u64_hex": {
+        "parent_action": "0000000000000004",
+        "probability_bits": "3ff0000000000000"
+      }
+    }
+  ],
+  "core": {
+    "bytes": 2452,
+    "sha256": "ccad7143de5da67d7049c47f6d753bcb2f390a891ff034823ca746b323824fc0"
+  },
+  "domain": "all 2^128 pairs of u64 action and IEEE-754 binary64 bit words",
+  "native_sha256_for_separate_lowering_proof": "3539835eccac3b854d042e3fd8ca47a00205a12d42aacdb9581b075678e1a420",
+  "new_Actor_calls": 0,
+  "new_native_calls": 0,
+  "new_worlds": 0,
+  "proved": true,
+  "schema": "hepta.wsp.terminal-ieee-core-proof.v1",
+  "semantics": {
+    "invalid_action": "action > 5 returns 7, before probability validation",
+    "invalid_probability": "otherwise NaN, infinity or outside [0,1] returns 6",
+    "signed_zero": "both zero signs are valid and select side 0 at terminal decisions",
+    "valid_nonterminal": "actions 0..3 unchanged",
+    "valid_terminal": "actions 4/5 map to 5 iff probability > 0.5, otherwise 4"
+  },
+  "source": {
+    "bytes": 7847,
+    "sha256": "2ae1a35a5e73f5808dee99db2cab2bf161be7e15c6e42ee57dcf73a649fdd50b"
+  },
+  "unproved": [
+    "No posterior accuracy, calibration, trajectory quality, market profit or global NDU claim.",
+    "No kernel-checked proof of Z3, Python or complete hardware floating-point behavior.",
+    "No rollout or holdout is added by this semantic verification."
+  ],
+  "wall_seconds": 0.1324600379448384
+}
