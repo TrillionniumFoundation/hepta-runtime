@@ -1,0 +1,52 @@
+{
+  "additional_integration_patch_calls": 2,
+  "additional_integration_quality_calls": 1,
+  "all_saved_rejections_preserve_complete_artifact_hash": true,
+  "arbitrary_native_pointer_safety_proved": false,
+  "archive_members_verified": 55,
+  "archive_sha256": "448a3b30947b4ef49499fc51962598ac7f8f7cda6f85d50bb2c40b5820782907",
+  "artifact_store_range_inclusive": [
+    480,
+    1655
+  ],
+  "audit_cpu_seconds": 0.025845290999999992,
+  "borrowed_abi_source_reviewed": true,
+  "canary_note": "Recorded qualification checks the complete supplied artifact and readonly inputs; no extra allocation-surrounding canary test is claimed.",
+  "compiler_files_verified": 21,
+  "component_files_sha256": "9e711549bc2d398930ad9bd7617a9e0a46fcae92f87244dadc04ad9cf6fa03ed",
+  "core_blocks": 11,
+  "core_operations": 58,
+  "core_sha256": "13cab928b75a7a781cbc9e30c9151b9c9cd82f7420b2559722836ea2942381c1",
+  "deployment_authority": false,
+  "exact_length_requirements": [
+    1656,
+    1176,
+    1176
+  ],
+  "external_allocation_canaries_observed": false,
+  "finite_load_maximum": 1175,
+  "finite_word_boundary_offsets": [
+    0,
+    1168
+  ],
+  "independent_machine_refinement_proved": false,
+  "native_sha256": "3507d518815d36aaab6ef3b9665a90a726b9d5ed0d41040dac27bcab1b1081fb",
+  "new_model_calls": 0,
+  "new_native_calls": 0,
+  "new_worlds": 0,
+  "numeric_wrapper_statuses_recomputed": 510,
+  "passed": true,
+  "persistent_file_transaction_in_hia": false,
+  "public_and_private_components_identical": true,
+  "qualification_cost_scope": "small native qualification; not whole build or model inference",
+  "qualification_cpu_seconds": 0.022297102,
+  "rebuild_object_and_elf_identity_checked": true,
+  "saved_observations_reconstructed": 510,
+  "saved_rejections": 471,
+  "saved_successes": 39,
+  "schema": "hepta.wsp.independent-memory147-audit.v1",
+  "source_argument": "Validation increments from zero through 1176 before the sole write loop; all failure returns precede any store. Exponent mask (byte7 & 127)==127 and (byte6 & 240)==240 is exactly all 11 exponent bits one.",
+  "source_semantics_scope": "live correct extents, disjoint mutable range, no concurrent mutation, exclusive artifact access; interruption during write is outside validation-failure guarantee",
+  "source_sha256": "cd171a0637184f154a8e5a8b5df901b6d7002e310c862c84248548304e07d7dd",
+  "unique_store_block": "write_byte"
+}
