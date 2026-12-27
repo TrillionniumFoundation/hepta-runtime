@@ -2457,7 +2457,23 @@ fn incomplete_observation_with_contract(
 	prepared: &PreparedRequest,
 	operation: Value,
 	raw: &Value,
+	direct_owner_stopped: bool,
 ) -> Result<Value> {
+	// Original HIA status reconciliation always uses direct SSH. A stopped
+	// owner cannot recover in this process. This says nothing about the
+	// remote effect. Preserve the same handle and do not substitute a job.
+	if direct_owner_stopped {
+		let message = concat!(
+			"This controller cannot observe the original job through direct SSH. ",
+			"The outcome is unknown. Keep the original job and request. Do not relaunch.",
+		);
+		return pending_with_contract(
+			contract,
+			prepared,
+			operation,
+			Some(("HIA_OBSERVATION_UNAVAILABLE", message)),
+		);
+	}
 	// A new start returns job + launch, without a status field. The jobs
 	// owner records an unconfirmed launch as launch_unknown; a later read
 	// may have no terminal proof without changing that original outcome.
@@ -2503,9 +2519,13 @@ async fn observe_prepared_with_contract(
 				Err(_) => pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
 			}
 		}
-		Ok(None) => {
-			incomplete_observation_with_contract(contract, &prepared, original_operation, &raw)
-		}
+		Ok(None) => incomplete_observation_with_contract(
+			contract,
+			&prepared,
+			original_operation,
+			&raw,
+			super::runtime::ssh::direct_owner_stopped(),
+		),
 		Err(error) => {
 			observation_unavailable_with_contract(contract, &prepared, original_operation, &error)
 		}
