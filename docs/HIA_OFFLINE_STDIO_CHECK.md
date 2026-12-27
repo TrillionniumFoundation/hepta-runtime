@@ -119,7 +119,7 @@ evaluation (`E_HIA_EVALUATION_REQUIRED`). The client separately checks the
 current slot after the refusals. Baseline and candidate artifact digests must
 each agree across contexts.
 
-The [recorded local result](evidence/hia-local-context.json) uses the default
+The [recorded local result](evidence/hia-local-context.json) uses the e34644b
 source pair. Both trials observed 17,816 and 13,720 **shared library** bytes,
 a drop of 4,096 bytes or 22.99%. This includes ELF layout and alignment.
 The trials add 85 reports to the existing 46. Rust accepted 131 matching
@@ -127,3 +127,25 @@ reports and rejected 1,048 invalid controls. The stdio executable and the
 provider test build have separate recorded digests. This is a deterministic
 client regression with local processes. It measures neither LLM proposal
 quality nor inference latency. The live transport requirements above remain.
+
+
+## Source-pair change
+
+The research configuration now selects
+[Hepta e34644b](https://github.com/TrillionniumFoundation/Hepta/commit/e34644b877621cb6e549c15f2cfd2f894d1b24ae).
+The ordinary Worker installation identity, registry and support contract have
+changed. The tool count, catalog and ordinary backend identities are
+unchanged. The production flag remains false.
+
+The [three-way source check](evidence/hia-source-pair-matrix.json) uses
+stable for 15fd32a, previous for f2d5f3c and local for e34644b. All three
+matching source/configuration pairs passed live installation observation.
+All six mismatched revisions were rejected. The 20% and 25% decisions
+also passed with [the preceding 15fd32a pair](https://github.com/TrillionniumFoundation/hepta-runtime/blob/33e8437546a26f13edf2052d87e8f7924dd01db4/docs/evidence/hia-local-context.json).
+Across the two runs the actual native artifacts agreed. The context and
+measurement identities changed. A previous receipt cannot substitute
+for the current one.
+
+The experiments used a separately pinned debug stdio binary and provider
+test binary. These observations cover local development inputs. A release
+build, remote dispatch and installation require their own qualification.
