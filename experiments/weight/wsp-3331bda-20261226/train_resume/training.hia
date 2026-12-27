@@ -1,0 +1,304 @@
+hia-asm.v1 hepta.hia.program.v8 training_cut
+exports(tr_draw,tr_amplitude,tr_clock,tr_choose,tr_moments,tr_word,tr_binding,tr_gate,tr_reader)
+fn tr_draw(rng:i64) -> (i64) effects(trap) entry(entry)
+block entry(rng:i64)
+  v2:i64 = const() {"value":1}
+  v1:bool = compare.ge(rng,v2)
+  v4:i64 = const() {"value":2147483646}
+  v3:bool = compare.le(rng,v4)
+  v5:bool = bool.and(v1,v3)
+  v7:i64 = const() {"value":48271}
+  v6:i64 = int.mul.wrap(v7,rng)
+  v9:i64 = const() {"value":2147483647}
+  v8:i64 = int.div.checked(v6,v9)
+  v10:i64 = int.mul.wrap(v9,v8)
+  v11:i64 = int.sub.wrap(v6,v10)
+  v13:i64 = const() {"value":-1}
+  v12:i64 = select(v5,v11,v13)
+  ret(v12)
+end
+fn tr_amplitude(rng:i64) -> (i64) effects(trap) entry(entry)
+block entry(rng:i64)
+  v2:i64 = const() {"value":1}
+  v1:bool = compare.ge(rng,v2)
+  v4:i64 = const() {"value":2147483646}
+  v3:bool = compare.le(rng,v4)
+  v5:bool = bool.and(v1,v3)
+  v7:i64 = const() {"value":536870912}
+  v6:i64 = int.div.checked(rng,v7)
+  v9:i64 = const() {"value":5}
+  v8:i64 = int.add.wrap(v9,v6)
+  v11:i64 = const() {"value":-1}
+  v10:i64 = select(v5,v8,v11)
+  ret(v10)
+end
+fn tr_clock(t:i64,lr:i64,cursor:i64,rng:i64,correct:i64,idx:i64,amp:i64,n:i64) -> (i64) effects(trap) entry(entry)
+block entry(t:i64,lr:i64,cursor:i64,rng:i64,correct:i64,idx:i64,amp:i64,n:i64)
+  v2:i64 = const() {"value":4}
+  v1:i64 = int.div.checked(t,v2)
+  v4:i64 = const() {"value":1018}
+  v3:i64 = int.sub.wrap(v4,v1)
+  v6:i64 = const() {"value":4503599627370496}
+  v5:i64 = int.mul.wrap(v3,v6)
+  v8:i64 = const() {"value":2}
+  v7:i64 = int.mul.wrap(v8,t)
+  v10:i64 = const() {"value":0}
+  v9:bool = compare.ge(t,v10)
+  v12:i64 = const() {"value":128}
+  v11:bool = compare.le(t,v12)
+  v13:bool = bool.and(v9,v11)
+  v14:bool = compare.eq(v5,lr)
+  v16:i64 = const() {"value":1}
+  v15:i64 = int.add.wrap(v7,v16)
+  v18:i64 = const() {"value":8}
+  v17:i64 = int.div.checked(v15,v18)
+  v19:i64 = int.mul.wrap(v18,v17)
+  v20:i64 = int.sub.wrap(v15,v19)
+  v21:bool = compare.eq(cursor,v20)
+  v22:i64 = int.div.checked(v7,v18)
+  v23:i64 = int.mul.wrap(v18,v22)
+  v24:i64 = int.sub.wrap(v7,v23)
+  v25:bool = compare.eq(idx,v24)
+  v26:bool = compare.ge(rng,v16)
+  v28:i64 = const() {"value":2147483646}
+  v27:bool = compare.le(rng,v28)
+  v29:bool = bool.and(v26,v27)
+  v30:bool = compare.eq(rng,correct)
+  v31:bool = compare.eq(n,v16)
+  v33:i64 = const() {"value":536870912}
+  v32:i64 = int.div.checked(rng,v33)
+  v35:i64 = const() {"value":5}
+  v34:i64 = int.add.wrap(v35,v32)
+  v36:bool = compare.eq(amp,v34)
+  v37:bool = bool.and(v13,v14)
+  v38:bool = bool.and(v37,v21)
+  v39:bool = bool.and(v38,v25)
+  v40:bool = bool.and(v39,v29)
+  v41:bool = bool.and(v40,v30)
+  v42:bool = bool.and(v41,v31)
+  v43:bool = bool.and(v42,v36)
+  v44:i64 = select(v43,v16,v10)
+  ret(v44)
+end
+fn tr_choose(j:i64,score:i64,previous:i64) -> (i64) effects() entry(entry)
+block entry(j:i64,score:i64,previous:i64)
+  v2:i64 = const() {"value":0}
+  v1:bool = compare.ge(j,v2)
+  v4:i64 = const() {"value":31}
+  v3:bool = compare.le(j,v4)
+  v5:bool = bool.and(v1,v3)
+  v6:bool = compare.ge(score,v2)
+  v8:i64 = const() {"value":18014398509481984}
+  v7:bool = compare.le(score,v8)
+  v9:bool = bool.and(v6,v7)
+  v10:bool = compare.ge(previous,v2)
+  v12:i64 = const() {"value":2305843009213693951}
+  v11:bool = compare.le(previous,v12)
+  v13:bool = bool.and(v10,v11)
+  v14:bool = bool.and(v5,v9)
+  v15:bool = bool.and(v14,v13)
+  v17:i64 = const() {"value":64}
+  v16:i64 = int.mul.wrap(v17,score)
+  v19:i64 = const() {"value":32}
+  v18:i64 = int.sub.wrap(v19,j)
+  v20:i64 = int.add.wrap(v16,v18)
+  v21:bool = compare.gt(previous,v20)
+  v22:i64 = select(v21,previous,v20)
+  v24:i64 = const() {"value":-1}
+  v23:i64 = select(v15,v22,v24)
+  ret(v23)
+end
+fn tr_moments(g:i64,m:i64,second:i64,after_m:i64,after_v:i64) -> (i64) effects() entry(entry)
+block entry(g:i64,m:i64,second:i64,after_m:i64,after_v:i64)
+  v2:i64 = const() {"value":-33554432}
+  v1:bool = compare.ge(g,v2)
+  v4:i64 = const() {"value":33554432}
+  v3:bool = compare.le(g,v4)
+  v5:bool = bool.and(v1,v3)
+  v6:bool = compare.ge(m,v2)
+  v7:bool = compare.le(m,v4)
+  v8:bool = bool.and(v6,v7)
+  v9:bool = compare.ge(after_m,v2)
+  v10:bool = compare.le(after_m,v4)
+  v11:bool = bool.and(v9,v10)
+  v13:i64 = const() {"value":0}
+  v12:bool = compare.ge(second,v13)
+  v15:i64 = const() {"value":268435456}
+  v14:bool = compare.le(second,v15)
+  v16:bool = bool.and(v12,v14)
+  v17:bool = compare.ge(after_v,v13)
+  v18:bool = compare.le(after_v,v15)
+  v19:bool = bool.and(v17,v18)
+  v20:bool = bool.and(v5,v8)
+  v21:bool = bool.and(v20,v11)
+  v22:bool = bool.and(v21,v16)
+  v23:bool = bool.and(v22,v19)
+  v25:i64 = const() {"value":8}
+  v24:i64 = int.mul.wrap(v25,after_m)
+  v27:i64 = const() {"value":7}
+  v26:i64 = int.mul.wrap(v27,m)
+  v28:i64 = int.sub.wrap(v24,v26)
+  v29:i64 = int.sub.wrap(v28,g)
+  v31:i64 = const() {"value":32}
+  v30:i64 = int.mul.wrap(v31,after_v)
+  v33:i64 = const() {"value":31}
+  v32:i64 = int.mul.wrap(v33,second)
+  v34:i64 = int.sub.wrap(v30,v32)
+  v36:i64 = const() {"value":4194304}
+  v35:i64 = int.mul.wrap(v34,v36)
+  v37:i64 = int.mul.wrap(g,g)
+  v38:i64 = int.sub.wrap(v35,v37)
+  v40:i64 = const() {"value":-9}
+  v39:bool = compare.ge(v29,v40)
+  v42:i64 = const() {"value":9}
+  v41:bool = compare.le(v29,v42)
+  v43:bool = bool.and(v39,v41)
+  v45:i64 = const() {"value":-268435456}
+  v44:bool = compare.ge(v38,v45)
+  v46:bool = compare.le(v38,v15)
+  v47:bool = bool.and(v44,v46)
+  v48:bool = bool.and(v23,v43)
+  v49:bool = bool.and(v48,v47)
+  v51:i64 = const() {"value":1}
+  v50:i64 = select(v49,v51,v13)
+  ret(v50)
+end
+fn tr_word(role:i64,j:i64,before:i64,current:i64,proposal:i64,inverse:i64) -> (i64) effects() entry(entry)
+block entry(role:i64,j:i64,before:i64,current:i64,proposal:i64,inverse:i64)
+  v2:i64 = const() {"value":4}
+  v1:bool = compare.eq(role,v2)
+  v4:i64 = const() {"value":6}
+  v5:i64 = const() {"value":31}
+  v3:i64 = select(v1,v4,v5)
+  v7:i64 = const() {"value":0}
+  v6:bool = compare.ge(role,v7)
+  v8:bool = compare.le(role,v2)
+  v9:bool = bool.and(v6,v8)
+  v10:bool = compare.ge(j,v7)
+  v11:bool = compare.le(j,v3)
+  v12:bool = bool.and(v10,v11)
+  v13:bool = compare.ge(inverse,v7)
+  v15:i64 = const() {"value":1}
+  v14:bool = compare.le(inverse,v15)
+  v16:bool = bool.and(v13,v14)
+  v17:bool = bool.and(v9,v12)
+  v18:bool = bool.and(v17,v16)
+  v20:i64 = const() {"value":9223372036854775807}
+  v19:i64 = bit.and(before,v20)
+  v21:bool = compare.ge(v19,v7)
+  v23:i64 = const() {"value":4746794007248502784}
+  v22:bool = compare.le(v19,v23)
+  v24:bool = bool.and(v21,v22)
+  v25:i64 = bit.and(proposal,v20)
+  v26:bool = compare.ge(v25,v7)
+  v27:bool = compare.le(v25,v23)
+  v28:bool = bool.and(v26,v27)
+  v29:bool = bool.and(v24,v28)
+  v30:bool = compare.ge(before,v7)
+  v31:bool = compare.ge(proposal,v7)
+  v32:bool = bool.and(v30,v31)
+  v33:bool = compare.eq(role,v7)
+  v34:bool = compare.eq(role,v15)
+  v36:i64 = const() {"value":3}
+  v35:bool = compare.eq(role,v36)
+  v37:bool = bool.or(v33,v34)
+  v38:bool = bool.or(v37,v35)
+  v39:bool = compare.eq(inverse,v15)
+  v40:i64 = select(v39,proposal,before)
+  v41:i64 = select(v39,before,proposal)
+  v42:bool = bool.or(v32,v38)
+  v43:bool = compare.eq(v40,current)
+  v44:bool = bool.and(v18,v29)
+  v45:bool = bool.and(v44,v42)
+  v46:bool = bool.and(v45,v43)
+  v48:i64 = const() {"value":9221120237041090560}
+  v47:i64 = select(v46,v41,v48)
+  ret(v47)
+end
+fn tr_binding(slot:i64,previous:i64,correct:i64) -> (i64) effects() entry(entry)
+block entry(slot:i64,previous:i64,correct:i64)
+  v2:i64 = const() {"value":1}
+  v1:bool = compare.eq(slot,v2)
+  v4:i64 = const() {"value":2}
+  v3:i64 = select(v1,v4,v2)
+  v5:bool = compare.eq(slot,v4)
+  v7:i64 = const() {"value":4}
+  v6:i64 = select(v5,v7,v3)
+  v9:i64 = const() {"value":3}
+  v8:bool = compare.eq(slot,v9)
+  v11:i64 = const() {"value":8}
+  v10:i64 = select(v8,v11,v6)
+  v12:bool = compare.eq(slot,v7)
+  v14:i64 = const() {"value":16}
+  v13:i64 = select(v12,v14,v10)
+  v16:i64 = const() {"value":0}
+  v15:bool = compare.ge(slot,v16)
+  v17:bool = compare.le(slot,v7)
+  v18:bool = bool.and(v15,v17)
+  v19:i64 = int.sub.wrap(v13,v2)
+  v20:bool = compare.ge(previous,v16)
+  v21:bool = compare.le(previous,v19)
+  v22:bool = bool.and(v20,v21)
+  v23:bool = compare.ge(correct,v16)
+  v24:bool = compare.le(correct,v2)
+  v25:bool = bool.and(v23,v24)
+  v26:bool = bool.and(v18,v22)
+  v27:bool = bool.and(v26,v25)
+  v28:i64 = int.mul.wrap(correct,v13)
+  v29:i64 = int.add.wrap(previous,v28)
+  v31:i64 = const() {"value":-1}
+  v30:i64 = select(v27,v29,v31)
+  ret(v30)
+end
+fn tr_gate(mask:i64,parent:i64,clock:i64,moment:i64,replay:i64,quality:i64,manifest:i64) -> (i64) effects() entry(entry)
+block entry(mask:i64,parent:i64,clock:i64,moment:i64,replay:i64,quality:i64,manifest:i64)
+  v2:i64 = const() {"value":31}
+  v1:bool = compare.eq(mask,v2)
+  v4:i64 = const() {"value":0}
+  v5:i64 = const() {"value":1}
+  v3:i64 = select(v1,v4,v5)
+  v6:bool = compare.eq(parent,v5)
+  v8:i64 = const() {"value":2}
+  v7:i64 = select(v6,v4,v8)
+  v9:bool = compare.eq(clock,v5)
+  v11:i64 = const() {"value":4}
+  v10:i64 = select(v9,v4,v11)
+  v12:bool = compare.eq(moment,v5)
+  v14:i64 = const() {"value":8}
+  v13:i64 = select(v12,v4,v14)
+  v15:bool = compare.eq(replay,v5)
+  v17:i64 = const() {"value":16}
+  v16:i64 = select(v15,v4,v17)
+  v18:bool = compare.eq(quality,v5)
+  v20:i64 = const() {"value":32}
+  v19:i64 = select(v18,v4,v20)
+  v21:bool = compare.eq(manifest,v5)
+  v23:i64 = const() {"value":64}
+  v22:i64 = select(v21,v4,v23)
+  v24:i64 = int.add.wrap(v4,v3)
+  v25:i64 = int.add.wrap(v24,v7)
+  v26:i64 = int.add.wrap(v25,v10)
+  v27:i64 = int.add.wrap(v26,v13)
+  v28:i64 = int.add.wrap(v27,v16)
+  v29:i64 = int.add.wrap(v28,v19)
+  v30:i64 = int.add.wrap(v29,v22)
+  ret(v30)
+end
+fn tr_reader(head:i64,mask:i64,parent:i64) -> (i64) effects() entry(entry)
+block entry(head:i64,mask:i64,parent:i64)
+  v2:i64 = const() {"value":1}
+  v1:bool = compare.eq(parent,v2)
+  v4:i64 = const() {"value":0}
+  v3:bool = compare.ge(mask,v4)
+  v6:i64 = const() {"value":127}
+  v5:bool = compare.le(mask,v6)
+  v7:bool = bool.and(v3,v5)
+  v8:bool = bool.and(v1,v7)
+  v9:bool = compare.eq(head,v2)
+  v10:bool = compare.eq(mask,v4)
+  v11:bool = bool.and(v9,v10)
+  v12:i64 = select(v11,v2,v4)
+  v14:i64 = const() {"value":-1}
+  v13:i64 = select(v8,v12,v14)
+  ret(v13)
+end
