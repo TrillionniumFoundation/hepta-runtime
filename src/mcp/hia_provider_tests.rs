@@ -5976,8 +5976,10 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 			"change":{"kind":"import","format":"core-json","source":artifact}});
 		assert_typed_workspace_c703_denied("hia_candidate", arguments.clone());
 		let mut workspace = arguments;
-		workspace["change"]["format"] = json!("core-workspace-json.v1");
-		assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		for format in ["core-workspace-json.v1", "module-workspace-json.v1"] {
+			workspace["change"]["format"] = json!(format);
+			assert!(hia_contract::validate_input("hia_candidate", &workspace).is_err());
+		}
 		return;
 	}
 	let artifact = json!({"id":"workspace", "sha256":"c".repeat(64),
@@ -6009,8 +6011,52 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 	let (selected, admitted) = candidate_report(&typed_workspace_config(), workspace.clone());
 	hia_contract::validate_output("hia_candidate", &admitted["response"]).unwrap();
 	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
-	let (unselected, transferred) = candidate_report(&config(), workspace);
+	let (unselected, transferred) = candidate_report(&config(), workspace.clone());
 	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
+
+	// The declared wrapper has a distinct request digest even though both
+	// forms resolve through the same administrator-selected graph.
+	let mut module = workspace;
+	module["format"] = json!("module-workspace-json.v1");
+	let (declared, report) = candidate_report(&typed_workspace_config(), module.clone());
+	assert_eq!(declared.worker.arguments["change"], module);
+	assert_ne!(
+		declared.worker.request_sha256,
+		selected.worker.request_sha256
+	);
+	declared
+		.validate_frozen("hia_candidate", &declared.worker.arguments)
+		.unwrap();
+	assert!(declared
+		.validate_frozen("hia_candidate", &selected.worker.arguments)
+		.is_err());
+	let encoded = serde_json::to_vec(&report).unwrap();
+	validate_report(&declared, &encoded, 0).unwrap();
+	assert!(validate_report(&selected, &encoded, 0).is_err());
+	#[cfg(not(hia_c703_native_contract))]
+	for (catalog, supported) in [
+		(hia_contract::RETAINED_28673_SHA256, false),
+		(hia_contract::RETAINED_82F8_SHA256, true),
+	] {
+		let contract = ContractView::for_retained_owner(catalog).unwrap();
+		let mut profile = declared.profile.clone();
+		profile.catalog_sha256 = catalog.into();
+		let mut arguments = declared.worker.arguments.clone();
+		arguments["catalog_sha256"] = json!(catalog);
+		assert_eq!(
+			validate_result_bindings_with_contract(
+				contract,
+				"hia_candidate",
+				&arguments,
+				&report["response"],
+				&profile
+			)
+			.is_ok(),
+			supported
+		);
+	}
+	let (ordinary, transferred) = candidate_report(&config(), module);
+	assert!(validate_report(&ordinary, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
 	for format in ["core-json", "hia-asm.v1", "hia-asm.v2"] {
 		let change = json!({"kind":"import","format":format,"source":artifact});
 		let (legacy, original) = candidate_report(&config(), change.clone());

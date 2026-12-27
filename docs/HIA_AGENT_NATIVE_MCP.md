@@ -754,6 +754,27 @@ The remaining tools are `hia_artifact`, `hia_context`, `hia_inspect`,
 `hia_candidate`, `hia_verify`, `hia_emit`, `hia_evaluate`, `hia_adopt` and
 `hia_rollback`. The catalog supplies their exact arguments and result shapes.
 
+### Selecting a Typed workspace import
+
+Read the issued manifest and backend profile as described below. For
+`hepta.hia.agent.typed-scalar-workspace-elf.v1`, check the selected
+`frontend.source_formats` under `selected_capabilities` and the backend's
+`candidate_import_formats` before importing. The singular
+`candidate_import_format` identifies the legacy default. If the worker and
+controller disagree on a format, stop and check the installation pairing.
+
+| Original input retained by `hia_artifact` | `hia_candidate.change.format` |
+| --- | --- |
+| Core workspace | `core-workspace-json.v1` |
+| Module workspace with declared interfaces | `module-workspace-json.v1` |
+
+Use `change.kind=import` with the exact source reference. The worker checks
+declared interfaces through the selected graph. Preserve the original format,
+reference and request key when observing an existing operation. Changing the
+format changes the request digest. An older owner's catalog still limits the
+formats it can report. This profile allows Core admission and canonical ELF
+delivery only. Evaluation, adoption, rollback and slot access remain disabled.
+
 ### Read-only capability decision for LAN and phone clients
 
 Discovery describes one administrator-selected installation. Tool schemas do
