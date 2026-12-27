@@ -1,0 +1,251 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_circuit_dispatch
+exports(cd_role,cd_step,cd_kind,cd_decide,cd_address)
+fn cd_role(width:i64,rows:i64,cols:i64) -> (i64) effects() entry(entry)
+block entry(width:i64,rows:i64,cols:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  three:i64 = const() {"value":3}
+  four:i64 = const() {"value":4}
+  input:i64 = const() {"value":85}
+  minusone:i64 = const() {"value":-1}
+  minusthree:i64 = const() {"value":-3}
+  positive:bool = compare.gt(width,zero)
+  small:bool = compare.lt(width,input)
+  rangeok:bool = bool.and(positive,small)
+  same:bool = compare.eq(width,four)
+  rh:bool = compare.eq(rows,width)
+  ch:bool = compare.eq(cols,width)
+  ri:bool = compare.eq(rows,input)
+  ci:bool = compare.eq(cols,input)
+  ro:bool = compare.eq(rows,four)
+  co:bool = compare.eq(cols,four)
+  vector:bool = compare.eq(cols,zero)
+  direct1:bool = bool.and(rh,ci)
+  direct2:bool = bool.and(ro,ch)
+  reverse1:bool = bool.and(ri,ch)
+  reverse2:bool = bool.and(rh,co)
+  f1:i64 = select(direct1,one,zero)
+  f2:i64 = select(direct2,three,f1)
+  f3:i64 = select(reverse1,minusone,f2)
+  f4:i64 = select(reverse2,minusthree,f3)
+  v1:i64 = select(rh,two,zero)
+  v2:i64 = select(ro,four,v1)
+  role:i64 = select(vector,v2,f4)
+  maybe:i64 = select(same,zero,role)
+  answer:i64 = select(rangeok,maybe,zero)
+  ret(answer)
+end
+fn cd_step(state:i64,first:i64,second:i64) -> (i64) effects(trap) entry(entry)
+block entry(state:i64,first:i64,second:i64)
+  z:i64 = const() {"value":0}
+  cap:i64 = const() {"value":1474560}
+  mask:i64 = const() {"value":9223372036854775807}
+  inf:i64 = const() {"value":9218868437227405312}
+  ma:i64 = bit.and(first,mask)
+  mb:i64 = bit.and(second,mask)
+  fa:bool = compare.lt(ma,inf)
+  fb:bool = compare.lt(mb,inf)
+  real:bool = bool.and(fa,fb)
+  validlo:bool = compare.ge(state,z)
+  validhi:bool = compare.lt(state,cap)
+  within:bool = bool.and(validlo,validhi)
+  allowed:bool = bool.and(real,within)
+  branch allowed fields(state,first,second,ma,mb,z) invalid()
+block fields(st:i64,left:i64,right:i64,lmag:i64,rmag:i64,zero:i64)
+  field:i64 = const() {"value":127}
+  scale:i64 = const() {"value":128}
+  radix:i64 = const() {"value":16384}
+  failed:i64 = const() {"value":91}
+  two:i64 = const() {"value":2}
+  count:i64 = int.div.checked(st,radix)
+  top:i64 = int.div.checked(st,scale)
+  p:i64 = bit.and(top,field)
+  n:i64 = bit.and(st,field)
+  many:bool = compare.ge(count,two)
+  ps:bool = compare.le(p,count)
+  ns:bool = compare.le(n,count)
+  pf:bool = compare.eq(p,failed)
+  nf:bool = compare.eq(n,failed)
+  pm:bool = bool.and(many,pf)
+  nm:bool = bool.and(many,nf)
+  pok:bool = bool.or(ps,pm)
+  nok:bool = bool.or(ns,nm)
+  ok:bool = bool.and(pok,nok)
+  branch ok fold(count,p,n,left,right,lmag,rmag,failed,zero,scale,radix) invalid()
+block fold(i:i64,pos:i64,neg:i64,x:i64,y:i64,ax:i64,ay:i64,dead:i64,nil:i64,base:i64,span:i64)
+  one:i64 = const() {"value":1}
+  next:i64 = int.add.wrap(i,one)
+  eqm:bool = compare.eq(ax,ay)
+  both:bool = compare.eq(x,y)
+  empty:bool = compare.eq(ax,nil)
+  numeq:bool = bool.or(both,empty)
+  same:bool = bool.and(eqm,numeq)
+  other:i64 = select(both,ax,nil)
+  opp:bool = compare.eq(other,nil)
+  flip:bool = bool.and(eqm,opp)
+  keep1:bool = compare.eq(pos,nil)
+  keep2:bool = compare.eq(neg,nil)
+  alt1:i64 = select(keep1,next,dead)
+  alt2:i64 = select(keep2,next,dead)
+  pcode:i64 = select(same,pos,alt1)
+  ncode:i64 = select(flip,neg,alt2)
+  head:i64 = int.mul.wrap(next,span)
+  mid:i64 = int.mul.wrap(pcode,base)
+  pair:i64 = int.add.wrap(mid,ncode)
+  result:i64 = int.add.wrap(head,pair)
+  ret(result)
+block invalid()
+  error:i64 = const() {"value":-1}
+  ret(error)
+end
+fn cd_kind(state:i64) -> (i64) effects(trap) entry(entry)
+block entry(state:i64)
+  zero:i64 = const() {"value":0}
+  cap:i64 = const() {"value":1490944}
+  lower:bool = compare.ge(state,zero)
+  upper:bool = compare.lt(state,cap)
+  inside:bool = bool.and(lower,upper)
+  branch inside parse(state,zero) fail()
+block parse(st:i64,z:i64)
+  mask:i64 = const() {"value":127}
+  scale:i64 = const() {"value":128}
+  span:i64 = const() {"value":16384}
+  dead:i64 = const() {"value":91}
+  bias:i64 = const() {"value":4}
+  prefix:i64 = const() {"value":86}
+  full:i64 = const() {"value":90}
+  one:i64 = const() {"value":1}
+  len:i64 = int.div.checked(st,span)
+  tmp:i64 = int.div.checked(st,scale)
+  p:i64 = bit.and(tmp,mask)
+  n:i64 = bit.and(st,mask)
+  ps:bool = compare.le(p,len)
+  ns:bool = compare.le(n,len)
+  pf:bool = compare.eq(p,dead)
+  nf:bool = compare.eq(n,dead)
+  pok:bool = bool.or(ps,pf)
+  nok:bool = bool.or(ns,nf)
+  valid:bool = bool.and(pok,nok)
+  isbias:bool = compare.eq(len,bias)
+  iskey:bool = compare.eq(len,prefix)
+  isfull:bool = compare.eq(len,full)
+  matched:bool = bool.and(ps,ns)
+  pzero:bool = compare.eq(p,z)
+  nzero:bool = compare.eq(n,z)
+  repeated:bool = bool.or(pzero,nzero)
+  duplicate:i64 = select(repeated,one,z)
+  a:i64 = int.add.wrap(p,one)
+  b:i64 = int.add.wrap(n,one)
+  rev:i64 = int.sub.wrap(z,b)
+  plus:i64 = select(ps,a,z)
+  signed:i64 = select(ns,rev,plus)
+  error:i64 = const() {"value":999}
+  unique:i64 = select(matched,error,signed)
+  choice:i64 = select(isfull,unique,error)
+  shorter:i64 = select(iskey,duplicate,choice)
+  out:i64 = select(isbias,plus,shorter)
+  answer:i64 = select(valid,out,error)
+  ret(answer)
+block fail()
+  invalid:i64 = const() {"value":999}
+  ret(invalid)
+end
+fn cd_decide(h:i64,matched:i64,witness:i64,head:i64) -> (i64) effects() entry(entry)
+block entry(h:i64,matched:i64,witness:i64,head:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  four:i64 = const() {"value":4}
+  five:i64 = const() {"value":5}
+  cap:i64 = const() {"value":85}
+  shift:i64 = const() {"value":89}
+  last:i64 = const() {"value":91}
+  reject:i64 = const() {"value":999}
+  invalid:bool = compare.eq(h,four)
+  pos:bool = compare.gt(h,zero)
+  bound:bool = compare.lt(h,cap)
+  within:bool = bool.and(pos,bound)
+  before:i64 = int.sub.wrap(h,one)
+  complete:bool = compare.eq(matched,h)
+  single:bool = compare.eq(matched,before)
+  clean:bool = compare.eq(head,one)
+  noedit:bool = compare.eq(witness,zero)
+  a:bool = compare.ge(head,one)
+  b:bool = compare.le(head,five)
+  headok:bool = bool.and(a,b)
+  allclear:bool = bool.and(complete,noedit)
+  coherent:bool = bool.and(allclear,headok)
+  id:i64 = int.add.wrap(head,shift)
+  move:i64 = select(clean,zero,id)
+  back:i64 = int.sub.wrap(zero,witness)
+  negative:bool = compare.lt(witness,zero)
+  absolute:i64 = select(negative,back,witness)
+  left:bool = compare.ge(absolute,two)
+  right:bool = compare.le(absolute,last)
+  lane:bool = bool.and(left,right)
+  pending:bool = bool.and(single,clean)
+  solve:bool = bool.and(lane,pending)
+  up:i64 = int.add.wrap(witness,one)
+  down:i64 = int.sub.wrap(witness,one)
+  target:i64 = select(negative,up,down)
+  onechange:i64 = select(solve,target,reject)
+  plan:i64 = select(coherent,move,onechange)
+  candidate:i64 = select(invalid,reject,plan)
+  result:i64 = select(within,candidate,reject)
+  ret(result)
+end
+fn cd_address(role:i64,h:i64,unit:i64,lane:i64) -> (i64) effects() entry(entry)
+block entry(role:i64,h:i64,unit:i64,lane:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  three:i64 = const() {"value":3}
+  four:i64 = const() {"value":4}
+  input:i64 = const() {"value":85}
+  rev1:i64 = const() {"value":-1}
+  rev2:i64 = const() {"value":-3}
+  invalid:i64 = const() {"value":-1}
+  hp:bool = compare.gt(h,zero)
+  hb:bool = compare.lt(h,input)
+  hw:bool = compare.eq(h,four)
+  width:bool = bool.and(hp,hb)
+  up:bool = compare.ge(unit,zero)
+  ub:bool = compare.lt(unit,h)
+  active:bool = bool.and(up,ub)
+  lp:bool = compare.ge(lane,zero)
+  li:bool = compare.lt(lane,input)
+  lo:bool = compare.lt(lane,four)
+  lz:bool = compare.eq(lane,zero)
+  uz:bool = compare.eq(unit,zero)
+  w:bool = compare.eq(role,one)
+  wt:bool = compare.eq(role,rev1)
+  b:bool = compare.eq(role,two)
+  v:bool = compare.eq(role,three)
+  vt:bool = compare.eq(role,rev2)
+  d:bool = compare.eq(role,four)
+  k1:bool = bool.and(w,li)
+  k2:bool = bool.and(wt,li)
+  k3:bool = bool.and(b,lz)
+  k4:bool = bool.and(v,lo)
+  k5:bool = bool.and(vt,lo)
+  k6a:bool = bool.and(d,lo)
+  k6:bool = bool.and(k6a,uz)
+  m0:i64 = int.mul.wrap(unit,input)
+  m1:i64 = int.mul.wrap(lane,h)
+  m2:i64 = int.mul.wrap(unit,four)
+  idx1:i64 = int.add.wrap(m0,lane)
+  idx2:i64 = int.add.wrap(m1,unit)
+  idx3:i64 = int.add.wrap(m2,lane)
+  r1:i64 = select(k1,idx1,invalid)
+  r2:i64 = select(k2,idx2,r1)
+  r3:i64 = select(k3,unit,r2)
+  r4:i64 = select(k4,idx2,r3)
+  r5:i64 = select(k5,idx3,r4)
+  r6:i64 = select(k6,lane,r5)
+  a:bool = bool.and(width,active)
+  valid:bool = bool.and(a,lp)
+  bounded:i64 = select(valid,r6,invalid)
+  answer:i64 = select(hw,invalid,bounded)
+  ret(answer)
+end

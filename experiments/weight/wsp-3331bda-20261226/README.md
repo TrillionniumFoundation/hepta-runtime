@@ -4,6 +4,8 @@
 
 | 目标 | 已执行的组件 | 验证边界 |
 |---|---|---|
+| 在匿名快照间识别坐标 | [HIA 读取与结构对应](circuit_dispatch/README.zh.md) | x230 上 36 对受控快照，8 对等价、17 对定位、11 对拒绝。需要架构先验和独立参照，不能仅凭差异认定错误 |
+| 根据策略约束调整一至三个参数 | [HIA 稀疏决策和重载](sparse_runtime/README.zh.md) | 13 个选例，14 个工件逐字节恢复。对反向写入和不完整的决策组均拒绝。联合优化与模型前向由主机执行 |
 | 修复低精度存储、FP64 执行时的几何误差 | [BF16 位置表](origin/README.zh.md) | HIA 原生生成 118 个新字并在 Linux Runtime 恢复，完整权重重载后与解析平移结果相同 |
 | 优化健康 E6 的请求时机 | [HIA 改期与单偏置执行](retime/README.zh.md) | 1,024 个新模拟世界上 115 次改期全部重载和回退。独立律 ΔJ +0.011237，纯解码等效，正确率不变 |
 | 识别完整 F64 子网单处损伤 | [主动测量和原生恢复](adaptive/README.zh.md) | 64 个受控单错均通过动作和响应复核，58 例逐字节相同。预存 144 字节校验信息的独立对照可精确恢复 64 例 |
@@ -22,7 +24,7 @@
 
 ## 可复查的外部证据
 
-[公开 E6 研究](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/e9a2e700306ee1f3c6ed58cb7cc9b8c86746de0a/research/wsp-3331bda-20261226)包含原模型输入、动力学和 Bellman 上界、无权重修改的对照、状态与读出的消融。两个实现依赖同组固定输入，不能相加为独立成功次数。
+[公开 E6 研究](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/52bee43bad29769e7707f03f6def80586f5f2e77/research/wsp-3331bda-20261226)包含原模型输入、动力学和 Bellman 上界、无权重修改的对照、状态与读出的消融。两个实现依赖同组固定输入，不能相加为独立成功次数。
 
 ## 仍需解决的工程问题
 
