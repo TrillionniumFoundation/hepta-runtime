@@ -296,11 +296,14 @@ def validate_outcomes(route, stage):
 # above remain the only inventories used by the default record/verify route.
 HOSTED_ENVIRONMENT = "github-disposable-ssh-v1"
 LOCAL_ENVIRONMENT = "audited-local-ssh-v1"
+PRIVATE_LOCAL_ENVIRONMENT = "audited-private-local-ssh-v1"
+LOCAL_ENVIRONMENTS = (LOCAL_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT)
+ENVIRONMENT_CONTRACTS = (HOSTED_ENVIRONMENT, *LOCAL_ENVIRONMENTS)
 LOCAL_SCHEMA = "hepta.runtime.audited-local-profile-group.v1"
 LOCAL_SCOPE = "same-host observation and accepted resource properties; not enforcement or HIA execution proof"
 LOCAL_SOURCE_PINS = {
     "tests/hia_private_local_ssh.py": (19331, "67aac151fcc6337766f3e52703ac49a12c700665b21a6ccf9c3725f9ebc7ede9"),
-    "tests/hia_complete_pipeline_mcp_integration.py": (53192, "ac74351f0db5ebf12e536d3fc9023231c145188acf8a26ddf66a1b60c4866a6c"),
+    "tests/hia_complete_pipeline_mcp_integration.py": (55281, "11538be08866950f274470bebb1b78994474a808d50b8cf8a98dd4d740423c0f"),
     "hia-source/hepta/clang_capture.py": (20223, "9e57d955ec8456ebee4b78148c8542faaf3142f9521b17e171749ca7349733a7"),
 }
 LOCAL_INVOCATION_KEYS = {
@@ -308,21 +311,32 @@ LOCAL_INVOCATION_KEYS = {
     "runtime_commit", "core_commit", "uuid_hex", "run_id", "attempt", "uid",
     "boot_id", "created_unix_ns", "artifact_root", "claim_root",
 }
+LEGACY_LOCAL_INVOCATION_KEYS = (LOCAL_INVOCATION_KEYS - {"numeric_GITHUB_fields_mean"}) | {"host"}
 
-def local_profile(route):
-    require(route in GROUPS, "unknown local route")
+def local_profile(route, environment_contract=LOCAL_ENVIRONMENT):
+    require(route in GROUPS and environment_contract in LOCAL_ENVIRONMENTS,
+            "unknown local route or environment contract")
     return ("existing-dev-ssh-v1", "existing_same_host_SSH_and_user_resource_properties") \
-        if route == "complete-pipeline" else (
+        if route == "complete-pipeline" and environment_contract == LOCAL_ENVIRONMENT else (
             "private-local-ssh-v1", "private_same_user_host_and_resource_properties_observed")
 
+def local_source_names(route, environment_contract=LOCAL_ENVIRONMENT):
+    profile, _ = local_profile(route, environment_contract)
+    names = ["hia-source/hepta/clang_capture.py"]
+    if route == "complete-pipeline":
+        names.append("tests/hia_complete_pipeline_mcp_integration.py")
+    if profile == "private-local-ssh-v1":
+        names.append("tests/hia_private_local_ssh.py")
+    return names
+
 def selected_checks(route, consumer=False, *, environment_contract=HOSTED_ENVIRONMENT):
-    require(environment_contract in (HOSTED_ENVIRONMENT, LOCAL_ENVIRONMENT),
+    require(environment_contract in ENVIRONMENT_CONTRACTS,
             "unknown environment contract")
     original = PIPELINE_CHECKS["consumer" if consumer else "mcp"] \
         if route == "complete-pipeline" else GROUPS[route]["checks"]
     if environment_contract == HOSTED_ENVIRONMENT:
         return list(original)
-    return sorted([*original, local_profile(route)[1]])
+    return sorted([*original, local_profile(route, environment_contract)[1]])
 
 def local_stamp(path):
     observed = Path(path).lstat()
@@ -351,13 +365,26 @@ class LocalInputs:
             require(read(path) == raw and local_stamp(path) == stamp,
                     "local input final bytes or physical identity changed")
 
-def validate_local_invocation(value, runtime_sha, hepta_sha, run_id, attempt):
-    require(type(value) is dict and set(value) == LOCAL_INVOCATION_KEYS
-            and value["schema"] == "hepta.audit.local-product-invocation.v1"
-            and value["namespace"] == "local-product-replay"
-            and value["github_hosted"] is False
-            and value["numeric_GITHUB_fields_mean"] == "this real local invocation only; no GitHub run identity",
+def validate_local_invocation(value, runtime_sha, hepta_sha, run_id, attempt, *,
+                              environment_contract=LOCAL_ENVIRONMENT):
+    require(environment_contract in LOCAL_ENVIRONMENTS and type(value) is dict,
             "explicit local invocation required")
+    canonical = set(value) == LOCAL_INVOCATION_KEYS
+    legacy = (environment_contract == PRIVATE_LOCAL_ENVIRONMENT
+              and set(value) == LEGACY_LOCAL_INVOCATION_KEYS)
+    require(canonical or legacy, "explicit local invocation required")
+    require(value["schema"] == "hepta.audit.local-product-invocation.v1"
+            and value["namespace"] == "local-product-replay"
+            and value["github_hosted"] is False, "explicit local invocation required")
+    if canonical:
+        require(value["numeric_GITHUB_fields_mean"] == "this real local invocation only; no GitHub run identity",
+                "explicit local invocation required")
+    else:
+        # Retain the original invocation bytes. The legacy host label carries no
+        # authority; UUID, exact source pair, UID and boot remain mandatory below.
+        require(type(value["host"]) is str
+                and re.fullmatch(r"[a-z][a-z0-9_-]{0,62}", value["host"]) is not None,
+                "invalid legacy local host label")
     require((value["runtime_commit"], value["core_commit"], value["run_id"], value["attempt"])
             == (runtime_sha, hepta_sha, run_id, attempt), "local source/run/attempt mixing refused")
     require(positive_decimal(run_id) and positive_decimal(attempt)
@@ -378,13 +405,12 @@ def load_local_invocation(args, inputs):
             "local invocation file and digest are required")
     raw = inputs.read(args.local_invocation, 32768)
     require(pin(raw)["sha256"] == args.local_invocation_sha256, "local invocation digest differs")
-    value = validate_local_invocation(decode(raw), args.runtime_sha, args.hepta_sha, args.run_id, args.attempt)
+    value = validate_local_invocation(decode(raw), args.runtime_sha, args.hepta_sha, args.run_id, args.attempt,
+                                      environment_contract=args.environment_contract)
     return value, {"path": str(args.local_invocation), **pin(raw)}
 
-def local_source_identity(root, inputs, route):
-    names = ["hia-source/hepta/clang_capture.py",
-             "tests/hia_complete_pipeline_mcp_integration.py" if route == "complete-pipeline"
-             else "tests/hia_private_local_ssh.py"]
+def local_source_identity(root, inputs, route, environment_contract=LOCAL_ENVIRONMENT):
+    names = local_source_names(route, environment_contract)
     result = {}
     for name in names:
         raw = inputs.read(root / name, 1 << 20)
@@ -450,20 +476,22 @@ def local_probe_command(root, directory, private, python, inputs):
     marker = marker / "ssh/original-inode" if private else marker / "existing-dev-original"
     return shlex.join([python, "-I", "-B", "-c", scripts[0].value, str(marker)])
 
-def validate_local_environment(report, directory, route, root, invocation, inputs):
+def validate_local_environment(report, directory, route, root, invocation, inputs, *,
+                               environment_contract=LOCAL_ENVIRONMENT):
     import shlex
-    profile, extra = local_profile(route)
+    profile, extra = local_profile(route, environment_contract)
     private = profile == "private-local-ssh-v1"
-    require(report.get("schema") == ("hepta.runtime.hia-native-helper-integration.v1" if private
-                                     else "hepta.runtime.complete-pipeline-source-mcp.v1")
+    require(report.get("schema") == ("hepta.runtime.complete-pipeline-source-mcp.v1"
+                                     if route == "complete-pipeline"
+                                     else "hepta.runtime.hia-native-helper-integration.v1")
             and report.get("environment_profile") == profile
             and report.get("environment_observation") == {"GITHUB_ACTIONS": None, "RUNNER_ENVIRONMENT": None},
             "report local environment selection differs")
-    if private:
+    if private and route != "complete-pipeline":
         require(report.get("original_github_qualification_inherited") is False
                 and report.get("private_local_ssh_fixture_sha256") == LOCAL_SOURCE_PINS["tests/hia_private_local_ssh.py"][1],
                 "private local fixture provenance differs")
-    source_pins = local_source_identity(root, inputs, route)
+    source_pins = local_source_identity(root, inputs, route, environment_contract)
     names = {"identity": "private-local-ssh-identity.json" if private else "existing-dev-identity.json",
              "commands": "private-local-ssh-commands.json" if private else "existing-dev-ssh.json",
              "configuration": "runtime-config.json"}
@@ -533,7 +561,7 @@ def validate_local_environment(report, directory, route, root, invocation, input
     else:
         require("ssh_config_file" not in host, "existing SSH cannot substitute private policy")
     installation_keys = ("worker_sha256", "backend_sha256", "catalog_sha256", "native_helpers_sha256") \
-        if private else ("worker_sha256", "backend_sha256", "catalog_sha256")
+        if route != "complete-pipeline" else ("worker_sha256", "backend_sha256", "catalog_sha256")
     require(all(re.fullmatch(r"[0-9a-f]{64}", report["installation"][name]) is not None
                 and worker[name] == report["installation"][name] for name in installation_keys),
             "local installed source configuration differs")
@@ -589,8 +617,8 @@ def validate_report(report, sources, route, *, consumer=False, environment_contr
     checks = report.get("checks")
     require(type(checks) is dict and checks and all(value is True for value in checks.values()),
             "report has missing or failed checks")
-    require(environment_contract in (HOSTED_ENVIRONMENT, LOCAL_ENVIRONMENT), "unknown environment contract")
-    if environment_contract == LOCAL_ENVIRONMENT:
+    require(environment_contract in ENVIRONMENT_CONTRACTS, "unknown environment contract")
+    if environment_contract in LOCAL_ENVIRONMENTS:
         require(set(checks) == set(selected_checks(route, consumer, environment_contract=environment_contract)),
                 "complete local check inventory differs")
         if route != "complete-pipeline":
@@ -642,7 +670,7 @@ def positive_decimal(value):
 def record_group(args):
     stage_dir, root = args.stage_dir.resolve(), args.runtime_source.resolve()
     environment = getattr(args, "environment_contract", HOSTED_ENVIRONMENT)
-    local_inputs = LocalInputs() if environment == LOCAL_ENVIRONMENT else None
+    local_inputs = LocalInputs() if environment in LOCAL_ENVIRONMENTS else None
     read_input = local_inputs.read if local_inputs is not None else read
     invocation = None
     result = {"schema": SCHEMA, "status": "HOLD", "route": args.route,
@@ -657,7 +685,7 @@ def record_group(args):
                       hosted_qualified=False, resource_enforcement_proved=False,
                       github_qualification_inherited=False, local_input_closure_errors=[])
     try:
-        require(environment in (HOSTED_ENVIRONMENT, LOCAL_ENVIRONMENT), "unknown environment contract")
+        require(environment in ENVIRONMENT_CONTRACTS, "unknown environment contract")
         if local_inputs is not None:
             invocation, result["local_invocation"] = load_local_invocation(args, local_inputs)
         else:
@@ -698,7 +726,8 @@ def record_group(args):
             local_evidence = None
             if local_inputs is not None:
                 local_evidence = validate_local_environment(report, (base / relative).parent,
-                                                           args.route, root, invocation, local_inputs)
+                                                           args.route, root, invocation, local_inputs,
+                                                           environment_contract=environment)
             require(report["installation"]["catalog_sha256"] == result["catalog_sha256"],
                     "actual installed catalog differs")
             row = {"path": relative, **pin(raw), "checks": checks, "status": "PASS"}
@@ -736,19 +765,18 @@ def local_file_pin(value, *, with_path=True):
         require(type(value["path"]) is str and value["path"] and "\x00" not in value["path"],
                 "local evidence path missing")
 
-def validate_local_record(row, invocation_pin, invocation):
+def validate_local_record(row, invocation_pin, invocation, *, environment_contract=LOCAL_ENVIRONMENT):
     local_file_pin(invocation_pin)
-    require(row.get("environment_contract") == LOCAL_ENVIRONMENT
+    require(environment_contract in LOCAL_ENVIRONMENTS
+            and row.get("environment_contract") == environment_contract
             and row.get("local_invocation") == invocation_pin
             and row.get("local_input_closure_errors") == []
             and all(row.get(name) is False for name in (
                 "hosted_qualified", "resource_enforcement_proved", "github_qualification_inherited")),
             "local record selection, provenance or closure differs")
-    profile, extra = local_profile(row["route"])
+    profile, extra = local_profile(row["route"], environment_contract)
     private = profile == "private-local-ssh-v1"
-    source_names = {"hia-source/hepta/clang_capture.py",
-                    "tests/hia_private_local_ssh.py" if private
-                    else "tests/hia_complete_pipeline_mcp_integration.py"}
+    source_names = set(local_source_names(row["route"], environment_contract))
     names = {"identity": "private-local-ssh-identity.json" if private else "existing-dev-identity.json",
              "commands": "private-local-ssh-commands.json" if private else "existing-dev-ssh.json",
              "configuration": "runtime-config.json"}
@@ -800,12 +828,13 @@ def validate_local_record(row, invocation_pin, invocation):
 
 def validate_records(records, runtime_sha, hepta_sha, run_id, attempt, *,
                      environment_contract=HOSTED_ENVIRONMENT, local_invocation=None, invocation_value=None):
-    require(environment_contract in (HOSTED_ENVIRONMENT, LOCAL_ENVIRONMENT), "unknown environment contract")
-    local = environment_contract == LOCAL_ENVIRONMENT
+    require(environment_contract in ENVIRONMENT_CONTRACTS, "unknown environment contract")
+    local = environment_contract in LOCAL_ENVIRONMENTS
     require((local_invocation is not None) is local and (invocation_value is not None) is local,
             "explicit local aggregate invocation required")
     if local:
-        validate_local_invocation(invocation_value, runtime_sha, hepta_sha, run_id, attempt)
+        validate_local_invocation(invocation_value, runtime_sha, hepta_sha, run_id, attempt,
+                                  environment_contract=environment_contract)
     require(re.fullmatch(r"[0-9a-f]{40}", runtime_sha) is not None
             and re.fullmatch(r"[0-9a-f]{40}", hepta_sha) is not None, "exact source commit required")
     require(positive_decimal(run_id) and positive_decimal(attempt), "invalid original run identity")
@@ -851,7 +880,8 @@ def validate_records(records, runtime_sha, hepta_sha, run_id, attempt, *,
                     and reports[1].get("checks") == selected_checks(route, True, environment_contract=environment_contract),
                     "complete pipeline checks omitted")
         if local:
-            validate_local_record(row, local_invocation, invocation_value)
+            validate_local_record(row, local_invocation, invocation_value,
+                                  environment_contract=environment_contract)
         stage_pin = row.get("stage_report", {})
         require(type(stage_pin.get("bytes")) is int and stage_pin["bytes"] > 0
                 and re.fullmatch(r"[0-9a-f]{64}", stage_pin.get("sha256", "")) is not None,
@@ -870,13 +900,13 @@ def validate_records(records, runtime_sha, hepta_sha, run_id, attempt, *,
             "whole_worker_native": False, "production_activated": False}
     if local:
         result.update(schema="hepta.runtime.audited-local-profile-groups.v1", status="PASS_LOCAL_GROUPS",
-                      environment_contract=LOCAL_ENVIRONMENT, local_invocation=local_invocation,
+                      environment_contract=environment_contract, local_invocation=local_invocation,
                       hosted_qualified=False, resource_enforcement_proved=False,
                       github_qualification_inherited=False)
     return result
 
 def read_records(root, run_id, attempt, *, environment_contract=HOSTED_ENVIRONMENT, read_input=read):
-    require(environment_contract in (HOSTED_ENVIRONMENT, LOCAL_ENVIRONMENT), "unknown environment contract")
+    require(environment_contract in ENVIRONMENT_CONTRACTS, "unknown environment contract")
     root = Path(root)
     require(root.is_absolute() and root.resolve(strict=True) == root and root.is_dir(),
             "canonical artifact directory required")
@@ -892,7 +922,7 @@ def read_records(root, run_id, attempt, *, environment_contract=HOSTED_ENVIRONME
                 "ordinary artifact directory required")
         require({path.name for path in directory.iterdir()} == {"profile-group.json"},
                 "unexpected artifact entries")
-        maximum = (4 << 20) if environment_contract == LOCAL_ENVIRONMENT else 65536
+        maximum = (4 << 20) if environment_contract in LOCAL_ENVIRONMENTS else 65536
         result.append(decode(read_input(directory / "profile-group.json", maximum)))
     return result
 
@@ -911,7 +941,7 @@ def main(argv=None):
     verify.add_argument("--records", type=Path, required=True)
     verify.add_argument("--output", type=Path, required=True)
     for command in (record, verify):
-        command.add_argument("--environment-contract", choices=(HOSTED_ENVIRONMENT, LOCAL_ENVIRONMENT),
+        command.add_argument("--environment-contract", choices=ENVIRONMENT_CONTRACTS,
                              default=HOSTED_ENVIRONMENT)
         command.add_argument("--local-invocation", type=Path)
         command.add_argument("--local-invocation-sha256")
@@ -931,7 +961,7 @@ def main(argv=None):
         return 0
     if args.command == "record":
         return record_group(args)
-    local_inputs = LocalInputs() if args.environment_contract == LOCAL_ENVIRONMENT else None
+    local_inputs = LocalInputs() if args.environment_contract in LOCAL_ENVIRONMENTS else None
     invocation, invocation_value = None, None
     try:
         if local_inputs is not None:

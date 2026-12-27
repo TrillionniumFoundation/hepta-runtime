@@ -576,8 +576,11 @@ def local_invocation_fixture():
             "boot_id": "01234567-89ab-cdef-0123-456789abcdef", "created_unix_ns": 123456789,
             "artifact_root": "/fixture/artifacts", "claim_root": "/fixture/claims"}
 
+PRIVATE_ENVIRONMENT = "audited-private-local-ssh-v1"
+
 class LocalGroupFixture:
-    def __init__(self, root):
+    def __init__(self, root, environment_contract=gate.LOCAL_ENVIRONMENT):
+        self.environment_contract = environment_contract
         self.root, self.runtime = root, root / "Runtime"
         native = self.runtime / gate.NATIVE_SOURCE[0]
         native.parent.mkdir(parents=True)
@@ -617,15 +620,16 @@ class LocalGroupFixture:
             self.report(stage.parent / relative, route, consumer)
         return argparse.Namespace(route=route, stage_dir=stage, runtime_source=self.runtime,
             runtime_sha=RUNTIME, hepta_sha=CORE, run_id=RUN_ID, attempt=ATTEMPT,
-            environment_contract=gate.LOCAL_ENVIRONMENT, local_invocation=self.invocation_path,
+            environment_contract=self.environment_contract, local_invocation=self.invocation_path,
             local_invocation_sha256=self.invocation_pin["sha256"], output=stage / "profile-group.json")
 
     def report(self, directory, route, consumer):
-        private = route != "complete-pipeline"
-        profile, extra = gate.local_profile(route)
+        private = route != "complete-pipeline" or self.environment_contract == PRIVATE_ENVIRONMENT
+        profile, extra = (gate.local_profile(route) if self.environment_contract == gate.LOCAL_ENVIRONMENT
+                          else gate.local_profile(route, self.environment_contract))
         report = report_fixture(route, consumer)
-        report.update(schema="hepta.runtime.hia-native-helper-integration.v1" if private
-                      else "hepta.runtime.complete-pipeline-source-mcp.v1",
+        report.update(schema="hepta.runtime.complete-pipeline-source-mcp.v1" if route == "complete-pipeline"
+                      else "hepta.runtime.hia-native-helper-integration.v1",
                       environment_profile=profile,
                       environment_observation={"GITHUB_ACTIONS": None, "RUNNER_ENVIRONMENT": None},
                       original_github_qualification_inherited=False,
@@ -633,9 +637,11 @@ class LocalGroupFixture:
         report["checks"][extra] = True
         installation = {"worker_sha256": "7" * 64, "backend_sha256": "8" * 64,
                         "catalog_sha256": self.catalog_sha}
-        if private:
+        if route != "complete-pipeline":
             installation["native_helpers_sha256"] = "9" * 64
             report["private_local_ssh_fixture_sha256"] = self.source_pins["tests/hia_private_local_ssh.py"][1]
+        elif private:
+            report.pop("original_github_qualification_inherited")
         report["installation"] = installation
         json_file(directory / "report.json", report)
         private_dir = Path(str(directory) + ".private")
@@ -963,6 +969,271 @@ class LocalEnvironmentGroupTests(unittest.TestCase):
         f = self.fixture(); args = f.make("complete-pipeline")
         args.environment_contract = gate.HOSTED_ENVIRONMENT
         self.assertEqual(f.record(args)[0], 1)
+
+class PrivateLocalGroupTests(unittest.TestCase):
+    """Offline data controls for the explicit complete-pipeline private SSH contract."""
+
+    def fixture(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        return LocalGroupFixture(Path(temporary.name).resolve(), PRIVATE_ENVIRONMENT)
+
+    def aggregate(self, fixture, records):
+        with mock.patch.object(gate, "LOCAL_SOURCE_PINS", fixture.source_pins):
+            return gate.validate_records(records, RUNTIME, CORE, RUN_ID, ATTEMPT,
+                environment_contract=PRIVATE_ENVIRONMENT, local_invocation=fixture.invocation_pin,
+                invocation_value=fixture.invocation)
+
+    def test_complete_private_report_uses_its_actual_schema_and_three_installation_pins(self):
+        f = self.fixture()
+        args = f.make("complete-pipeline")
+        original = gate.decode(gate.read(args.stage_dir.parent / "hia-complete-pipeline-mcp/report.json"))
+        self.assertNotIn("native_helpers_sha256", original["installation"])
+        self.assertNotIn("private_local_ssh_fixture_sha256", original)
+        self.assertNotIn("original_github_qualification_inherited", original)
+        rc, row = f.record(args)
+        self.assertEqual(rc, 0, row)
+        self.assertEqual(row["status"], "PASS_LOCAL_GROUP")
+        self.assertEqual(row["environment_contract"], PRIVATE_ENVIRONMENT)
+        for report in row["reports"]:
+            evidence = report["local_environment"]
+            self.assertEqual(evidence["profile"], "private-local-ssh-v1")
+            self.assertEqual(set(evidence["source_pins"]), {
+                "hia-source/hepta/clang_capture.py", "tests/hia_private_local_ssh.py",
+                "tests/hia_complete_pipeline_mcp_integration.py"})
+            self.assertIn("cleanup", evidence["files"])
+            self.assertGreaterEqual(len(evidence["command_captures"]), 7)
+        self.assertFalse(row["hosted_qualified"])
+        self.assertFalse(row["resource_enforcement_proved"])
+
+    def test_default_and_legacy_contracts_refuse_private_complete_reports(self):
+        for environment in (gate.HOSTED_ENVIRONMENT, gate.LOCAL_ENVIRONMENT):
+            f = self.fixture()
+            args = f.make("complete-pipeline")
+            args.environment_contract = environment
+            if environment == gate.HOSTED_ENVIRONMENT:
+                args.local_invocation = args.local_invocation_sha256 = args.output = None
+                with contextlib.redirect_stdout(io.StringIO()):
+                    rc = gate.record_group(args)
+                row = gate.decode(gate.read(args.stage_dir / "profile-group.json"))
+            else:
+                rc, row = f.record(args)
+            self.assertEqual(rc, 1, row)
+            self.assertEqual(row["status"], "HOLD")
+
+    def test_private_complete_requires_each_original_and_environment_check(self):
+        f = self.fixture()
+        args = f.make("complete-pipeline")
+        good = gate.decode(gate.read(args.stage_dir.parent / "hia-complete-pipeline-mcp/report.json"))
+        variants = []
+        for name in good["checks"]:
+            bad = copy.deepcopy(good)
+            del bad["checks"][name]
+            variants.append(bad)
+            bad = copy.deepcopy(good)
+            bad["checks"][name] = False
+            variants.append(bad)
+        bad = copy.deepcopy(good)
+        bad["checks"]["unknown_check"] = True
+        variants.append(bad)
+        for bad in variants:
+            with self.assertRaises(ValueError):
+                gate.validate_report(bad, SOURCES, "complete-pipeline",
+                                     environment_contract=PRIVATE_ENVIRONMENT)
+
+    def test_three_private_groups_aggregate_with_original_flags_and_no_hosted_authority(self):
+        f = self.fixture()
+        rows = f.all_records()
+        result = self.aggregate(f, rows)
+        self.assertEqual(result["status"], "PASS_LOCAL_GROUPS")
+        self.assertEqual(result["environment_contract"], PRIVATE_ENVIRONMENT)
+        self.assertEqual(result["original_native_checks"], 123)
+        self.assertEqual(result["budgets"], gate.BUDGETS)
+        self.assertFalse(result["hosted_qualified"])
+        self.assertFalse(result["resource_enforcement_proved"])
+        self.assertFalse(result["whole_worker_native"])
+        for bad in (rows[:2], [rows[0], rows[0], rows[2]]):
+            with self.assertRaises(ValueError):
+                self.aggregate(f, bad)
+
+    def test_mixed_local_contract_cannot_relabel_identical_native_report_checks(self):
+        f = self.fixture()
+        rows = f.all_records()
+        for route in gate.GROUPS:
+            bad = copy.deepcopy(rows)
+            row = next(value for value in bad if value["route"] == route)
+            row["environment_contract"] = gate.LOCAL_ENVIRONMENT
+            with self.subTest(route=route), self.assertRaises(ValueError):
+                self.aggregate(f, bad)
+
+    def test_complete_private_binds_both_fixture_and_pipeline_sources(self):
+        for name in ("tests/hia_private_local_ssh.py", "tests/hia_complete_pipeline_mcp_integration.py"):
+            f = self.fixture()
+            args = f.make("complete-pipeline")
+            (f.runtime / name).write_bytes(b"changed source\n")
+            rc, row = f.record(args)
+            self.assertEqual(rc, 1, row)
+            self.assertEqual(row["status"], "HOLD")
+
+    def test_private_transport_cannot_substitute_the_other_route_schema(self):
+        for route in gate.GROUPS:
+            f = self.fixture()
+            args = f.make(route)
+            dirname = "hia-complete-pipeline-mcp" if route == "complete-pipeline" else "hia-common-native"
+            path = args.stage_dir.parent / dirname / "report.json"
+            report = gate.decode(gate.read(path))
+            report["schema"] = ("hepta.runtime.hia-native-helper-integration.v1" if route == "complete-pipeline"
+                                else "hepta.runtime.complete-pipeline-source-mcp.v1")
+            json_file(path, report)
+            rc, row = f.record(args)
+            self.assertEqual(rc, 1, row)
+
+    def test_private_native_routes_still_require_native_helper_installation_pin(self):
+        for route in ("native-scalar", "native-arm64"):
+            f = self.fixture()
+            args = f.make(route)
+            path = args.stage_dir.parent / "hia-common-native/report.json"
+            report = gate.decode(gate.read(path))
+            del report["installation"]["native_helpers_sha256"]
+            json_file(path, report)
+            rc, row = f.record(args)
+            self.assertEqual(rc, 1, row)
+
+    def test_private_complete_retains_original_cleanup_and_command_stream_requirements(self):
+        for changed in ("cleanup", "capture", "identity", "ssh-policy"):
+            f = self.fixture()
+            args = f.make("complete-pipeline")
+            directory = args.stage_dir.parent / "hia-complete-pipeline-mcp"
+            if changed == "cleanup":
+                path = directory / "private-local-ssh-cleanup.json"
+                value = gate.decode(gate.read(path))
+                value["errors"] = ["original daemon not closed"]
+            elif changed == "identity":
+                path = directory / "private-local-ssh-identity.json"
+                value = gate.decode(gate.read(path))
+                value["github_qualification_inherited"] = True
+            elif changed == "ssh-policy":
+                path = directory / "runtime-config.json"
+                value = gate.decode(gate.read(path))
+                del value["hosts"]["loopback"]["ssh_config_file"]
+            else:
+                (directory / "private-ssh-005-same-host-original.stdout").write_bytes(b"changed\n")
+                path = value = None
+            if path is not None:
+                json_file(path, value)
+            rc, row = f.record(args)
+            self.assertEqual(rc, 1, row)
+            self.assertEqual(row["status"], "HOLD")
+
+    def test_private_complete_original_consumer_execution_limits_remain_exact(self):
+        f = self.fixture()
+        args = f.make("complete-pipeline")
+        good = gate.decode(gate.read(args.stage_dir.parent / "hia-complete-pipeline-object-consumer/report.json"))
+        gate.validate_report(good, SOURCES, "complete-pipeline", consumer=True,
+                             environment_contract=PRIVATE_ENVIRONMENT)
+        for name, value in (("leader_reaped", False), ("returncode", 0), ("wall_limit_seconds", 6),
+                            ("exact_sealed_bytes_before_and_after", False),
+                            ("owned_process_group_cleanup_returned", False)):
+            bad = copy.deepcopy(good)
+            bad["external_object_consumer"]["cases"][0]["execution"][name] = value
+            with self.subTest(field=name), self.assertRaises(ValueError):
+                gate.validate_report(bad, SOURCES, "complete-pipeline", consumer=True,
+                                     environment_contract=PRIVATE_ENVIRONMENT)
+
+    def test_private_cli_aggregate_requires_the_exact_explicit_contract(self):
+        f = self.fixture()
+        artifacts = f.root / "artifacts"
+        artifacts.mkdir()
+        common = ["--runtime-sha", RUNTIME, "--hepta-sha", CORE, "--run-id", RUN_ID, "--attempt", ATTEMPT]
+        selection = ["--environment-contract", PRIVATE_ENVIRONMENT, "--local-invocation", str(f.invocation_path),
+                     "--local-invocation-sha256", f.invocation_pin["sha256"]]
+        with mock.patch.object(gate, "LOCAL_SOURCE_PINS", f.source_pins), contextlib.redirect_stdout(io.StringIO()):
+            for route in gate.GROUPS:
+                args = f.make(route)
+                directory = artifacts / ("hia-audited-group-" + route + "-" + RUN_ID + "-" + ATTEMPT)
+                directory.mkdir()
+                self.assertEqual(gate.main(["record", "--route", route, "--stage-dir", str(args.stage_dir),
+                    "--runtime-source", str(f.runtime), "--output", str(directory / "profile-group.json"),
+                    *common, *selection]), 0)
+            output = f.root / "private-aggregate.json"
+            self.assertEqual(gate.main(["verify", "--records", str(artifacts), "--output", str(output),
+                                       *common, *selection]), 0)
+            value = gate.decode(gate.read(output))
+            self.assertEqual(value["environment_contract"], PRIVATE_ENVIRONMENT)
+            self.assertEqual(value["status"], "PASS_LOCAL_GROUPS")
+            legacy = list(selection)
+            legacy[1] = gate.LOCAL_ENVIRONMENT
+            with self.assertRaises(ValueError):
+                gate.main(["verify", "--records", str(artifacts), "--output", str(f.root / "legacy.json"),
+                           *common, *legacy])
+
+    def test_private_record_requires_original_invocation_and_create_only_output(self):
+        f = self.fixture()
+        args = f.make("complete-pipeline")
+        args.local_invocation_sha256 = "0" * 64
+        rc, row = f.record(args)
+        self.assertEqual(rc, 1, row)
+        self.assertEqual(row["status"], "HOLD")
+        with self.assertRaises(FileExistsError):
+            f.record(args)
+
+    def test_private_group_closure_failure_cannot_publish_pass(self):
+        f = self.fixture()
+        args = f.make("complete-pipeline")
+        with mock.patch.object(gate.LocalInputs, "close", side_effect=ValueError("original input replaced")):
+            rc, row = f.record(args)
+        self.assertEqual(rc, 1, row)
+        self.assertEqual(row["status"], "HOLD")
+        self.assertTrue(row["local_input_closure_errors"])
+
+class PrivateLocalInvocationTests(unittest.TestCase):
+    def legacy_fixture(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        fixture = LocalGroupFixture(Path(temporary.name).resolve(), PRIVATE_ENVIRONMENT)
+        del fixture.invocation["numeric_GITHUB_fields_mean"]
+        fixture.invocation["host"] = "ai395"
+        json_file(fixture.invocation_path, fixture.invocation)
+        fixture.invocation_pin = {"path": str(fixture.invocation_path),
+                                  **gate.pin(fixture.invocation_path.read_bytes())}
+        return fixture
+
+    def test_explicit_private_legacy_invocation_keeps_original_bytes_and_identity(self):
+        f = self.legacy_fixture()
+        original = f.invocation_path.read_bytes()
+        value = gate.validate_local_invocation(f.invocation, RUNTIME, CORE, RUN_ID, ATTEMPT,
+                                               environment_contract=PRIVATE_ENVIRONMENT)
+        self.assertIs(value, f.invocation)
+        rows = f.all_records()
+        with mock.patch.object(gate, "LOCAL_SOURCE_PINS", f.source_pins):
+            result = gate.validate_records(rows, RUNTIME, CORE, RUN_ID, ATTEMPT,
+                environment_contract=PRIVATE_ENVIRONMENT, local_invocation=f.invocation_pin,
+                invocation_value=f.invocation)
+        self.assertEqual(result["status"], "PASS_LOCAL_GROUPS")
+        self.assertEqual(result["local_invocation"], f.invocation_pin)
+        self.assertEqual(f.invocation_path.read_bytes(), original)
+        self.assertFalse(result["hosted_qualified"])
+
+    def test_legacy_invocation_requires_new_contract_closed_fields_and_original_subject(self):
+        f = self.legacy_fixture()
+        with self.assertRaises(ValueError):
+            gate.validate_local_invocation(f.invocation, RUNTIME, CORE, RUN_ID, ATTEMPT)
+        cases = []
+        for field, value in (("host", ""), ("host", "../other"), ("host", False),
+                             ("runtime_commit", "a" * 40), ("core_commit", "b" * 40),
+                             ("uid", 0), ("boot_id", "missing"), ("github_hosted", True),
+                             ("numeric_GITHUB_fields_mean", "this real local invocation only; no GitHub run identity"),
+                             ("extra", True)):
+            bad = copy.deepcopy(f.invocation)
+            bad[field] = value
+            cases.append(bad)
+        bad = copy.deepcopy(f.invocation)
+        del bad["host"]
+        cases.append(bad)
+        for value in cases:
+            with self.assertRaises(ValueError):
+                gate.validate_local_invocation(value, RUNTIME, CORE, RUN_ID, ATTEMPT,
+                                               environment_contract=PRIVATE_ENVIRONMENT)
 
 if __name__ == "__main__":
     unittest.main()
