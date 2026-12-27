@@ -1,0 +1,201 @@
+hia-asm.v1 hepta.hia.program.v8 bf16_stream
+exports(bf_round32,bf_edge,bf_item,bf_finish,bf_commit)
+fn bf_round32(x:i64) -> (i64) effects(trap) entry(entry)
+block entry(x:i64)
+  v2:i64 = const() {"value":0}
+  v1:bool = compare.ge(x,v2)
+  v4:i64 = const() {"value":4294967295}
+  v3:bool = compare.le(x,v4)
+  v5:bool = bool.and(v1,v3)
+  v7:i64 = const() {"value":2139095040}
+  v6:i64 = bit.and(x,v7)
+  v8:bool = compare.lt(v6,v7)
+  v9:bool = bool.and(v5,v8)
+  v11:i64 = const() {"value":65536}
+  v10:i64 = int.div.checked(x,v11)
+  v13:i64 = const() {"value":1}
+  v12:i64 = bit.and(v10,v13)
+  v14:i64 = int.add.wrap(v2,x)
+  v16:i64 = const() {"value":32767}
+  v15:i64 = int.add.wrap(v14,v16)
+  v17:i64 = int.add.wrap(v15,v12)
+  v18:i64 = int.div.checked(v17,v11)
+  v19:bool = compare.ge(v18,v2)
+  v21:i64 = const() {"value":65535}
+  v20:bool = compare.le(v18,v21)
+  v22:bool = bool.and(v19,v20)
+  v24:i64 = const() {"value":32640}
+  v23:i64 = bit.and(v18,v24)
+  v25:bool = compare.lt(v23,v24)
+  v26:bool = bool.and(v22,v25)
+  v27:bool = bool.and(v9,v26)
+  v29:i64 = const() {"value":-1}
+  v28:i64 = select(v27,v18,v29)
+  ret(v28)
+end
+fn bf_edge(w:i64,high:i64) -> (i64) effects() entry(entry)
+block entry(w:i64,high:i64)
+  v2:i64 = const() {"value":0}
+  v1:bool = compare.ge(w,v2)
+  v4:i64 = const() {"value":65535}
+  v3:bool = compare.le(w,v4)
+  v5:bool = bool.and(v1,v3)
+  v7:i64 = const() {"value":32640}
+  v6:i64 = bit.and(w,v7)
+  v8:bool = compare.lt(v6,v7)
+  v9:bool = bool.and(v5,v8)
+  v10:bool = compare.ge(high,v2)
+  v12:i64 = const() {"value":1}
+  v11:bool = compare.le(high,v12)
+  v13:bool = bool.and(v10,v11)
+  v14:bool = bool.and(v9,v13)
+  v16:i64 = const() {"value":32767}
+  v15:i64 = bit.and(w,v16)
+  v17:i64 = bit.and(v15,v12)
+  v19:i64 = const() {"value":65536}
+  v18:i64 = int.mul.wrap(v15,v19)
+  v21:i64 = const() {"value":32768}
+  v20:i64 = int.sub.wrap(v18,v21)
+  v22:i64 = int.add.wrap(v20,v17)
+  v23:bool = compare.gt(v2,v22)
+  v24:i64 = select(v23,v2,v22)
+  v25:i64 = int.add.wrap(v18,v21)
+  v26:i64 = int.sub.wrap(v25,v17)
+  v27:bool = compare.eq(high,v12)
+  v28:i64 = select(v27,v26,v24)
+  v30:i64 = const() {"value":-1}
+  v29:i64 = select(v14,v28,v30)
+  ret(v29)
+end
+fn bf_item(idx:i64,ordinal:i64,previous:i64,tile:i64,col:i64,offered:i64,original:i64,target:i64,current:i64,reverse:i64) -> (i64) effects(trap) entry(entry)
+block entry(idx:i64,ordinal:i64,previous:i64,tile:i64,col:i64,offered:i64,original:i64,target:i64,current:i64,reverse:i64)
+  v2:i64 = const() {"value":0}
+  v1:bool = compare.ge(ordinal,v2)
+  v4:i64 = const() {"value":65535}
+  v3:bool = compare.le(ordinal,v4)
+  v5:bool = bool.and(v1,v3)
+  v6:bool = compare.ge(col,v2)
+  v8:i64 = const() {"value":3583}
+  v7:bool = compare.le(col,v8)
+  v9:bool = bool.and(v6,v7)
+  v10:bool = compare.ge(idx,v2)
+  v12:i64 = const() {"value":3670015}
+  v11:bool = compare.le(idx,v12)
+  v13:bool = bool.and(v10,v11)
+  v15:i64 = const() {"value":-1}
+  v14:bool = compare.ge(previous,v15)
+  v16:bool = compare.le(previous,v12)
+  v17:bool = bool.and(v14,v16)
+  v18:bool = compare.lt(previous,idx)
+  v20:i64 = const() {"value":1024}
+  v19:i64 = int.div.checked(ordinal,v20)
+  v21:bool = compare.eq(tile,v19)
+  v23:i64 = const() {"value":3584}
+  v22:i64 = int.div.checked(idx,v23)
+  v25:i64 = const() {"value":64}
+  v24:i64 = int.div.checked(ordinal,v25)
+  v26:bool = compare.eq(v22,v24)
+  v27:i64 = int.div.checked(idx,v23)
+  v28:i64 = int.mul.wrap(v23,v27)
+  v29:i64 = int.sub.wrap(idx,v28)
+  v30:bool = compare.eq(v29,col)
+  v31:bool = compare.ge(offered,idx)
+  v33:i64 = const() {"value":3670016}
+  v32:bool = compare.le(offered,v33)
+  v34:bool = bool.and(v31,v32)
+  v35:bool = compare.ge(reverse,v2)
+  v37:i64 = const() {"value":1}
+  v36:bool = compare.le(reverse,v37)
+  v38:bool = bool.and(v35,v36)
+  v39:bool = bool.and(v5,v9)
+  v40:bool = bool.and(v39,v13)
+  v41:bool = bool.and(v40,v17)
+  v42:bool = bool.and(v41,v18)
+  v43:bool = bool.and(v42,v21)
+  v44:bool = bool.and(v43,v26)
+  v45:bool = bool.and(v44,v30)
+  v46:bool = bool.and(v45,v34)
+  v47:bool = bool.and(v46,v38)
+  v48:bool = compare.eq(offered,idx)
+  v49:bool = compare.lt(original,target)
+  v50:bool = compare.gt(original,target)
+  v51:bool = bool.or(v49,v50)
+  v52:bool = compare.ge(original,v2)
+  v53:bool = compare.le(original,v4)
+  v54:bool = bool.and(v52,v53)
+  v56:i64 = const() {"value":32640}
+  v55:i64 = bit.and(original,v56)
+  v57:bool = compare.lt(v55,v56)
+  v58:bool = bool.and(v54,v57)
+  v59:bool = compare.ge(target,v2)
+  v60:bool = compare.le(target,v4)
+  v61:bool = bool.and(v59,v60)
+  v62:i64 = bit.and(target,v56)
+  v63:bool = compare.lt(v62,v56)
+  v64:bool = bool.and(v61,v63)
+  v65:bool = compare.gt(offered,idx)
+  v66:bool = bool.or(v65,v51)
+  v67:bool = bool.and(v58,v64)
+  v68:bool = bool.and(v67,v66)
+  v69:i64 = select(v48,target,original)
+  v70:bool = compare.eq(reverse,v37)
+  v71:i64 = select(v70,v69,original)
+  v72:i64 = select(v70,original,v69)
+  v74:i64 = const() {"value":65536}
+  v73:i64 = select(v48,v74,v2)
+  v75:i64 = int.add.wrap(v72,v73)
+  v76:bool = compare.eq(v71,current)
+  v77:bool = bool.and(v47,v68)
+  v78:bool = bool.and(v77,v76)
+  v79:i64 = select(v78,v75,v15)
+  ret(v79)
+end
+fn bf_finish(layer:i64,seen:i64,written:i64,rows:i64,columns:i64,tail:i64,base:i64,target:i64) -> (i64) effects() entry(entry)
+block entry(layer:i64,seen:i64,written:i64,rows:i64,columns:i64,tail:i64,base:i64,target:i64)
+  v2:i64 = const() {"value":0}
+  v1:bool = compare.eq(layer,v2)
+  v3:bool = compare.ge(layer,v2)
+  v5:i64 = const() {"value":1}
+  v4:bool = compare.le(layer,v5)
+  v6:bool = bool.and(v3,v4)
+  v8:i64 = const() {"value":65536}
+  v7:bool = compare.eq(seen,v8)
+  v10:i64 = const() {"value":65260}
+  v11:i64 = const() {"value":64928}
+  v9:i64 = select(v1,v10,v11)
+  v12:bool = compare.eq(written,v9)
+  v14:i64 = const() {"value":1024}
+  v15:i64 = const() {"value":1023}
+  v13:i64 = select(v1,v14,v15)
+  v16:bool = compare.eq(rows,v13)
+  v18:i64 = const() {"value":64}
+  v17:bool = compare.eq(columns,v18)
+  v20:i64 = const() {"value":3670016}
+  v19:bool = compare.eq(tail,v20)
+  v21:bool = compare.eq(base,v5)
+  v22:bool = compare.eq(target,v5)
+  v23:bool = bool.and(v6,v7)
+  v24:bool = bool.and(v23,v12)
+  v25:bool = bool.and(v24,v16)
+  v26:bool = bool.and(v25,v17)
+  v27:bool = bool.and(v26,v19)
+  v28:bool = bool.and(v27,v21)
+  v29:bool = bool.and(v28,v22)
+  v30:i64 = select(v29,v5,v2)
+  ret(v30)
+end
+fn bf_commit(lower:i64,upper:i64,restored:i64,fault:i64) -> (i64) effects() entry(entry)
+block entry(lower:i64,upper:i64,restored:i64,fault:i64)
+  v2:i64 = const() {"value":1}
+  v1:bool = compare.eq(lower,v2)
+  v3:bool = compare.eq(upper,v2)
+  v5:i64 = const() {"value":128}
+  v4:bool = compare.eq(restored,v5)
+  v7:i64 = const() {"value":0}
+  v6:bool = compare.eq(fault,v7)
+  v8:bool = bool.and(v1,v3)
+  v9:bool = bool.and(v8,v4)
+  v10:bool = bool.and(v9,v6)
+  v11:i64 = select(v10,v2,v7)
+  ret(v11)
+end
