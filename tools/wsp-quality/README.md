@@ -1,5 +1,13 @@
 # WSP native quality gates and reversible research transactions
 
+## Latest completed component: interval terminal selection
+
+[`terminal_interval_v1/`](terminal_interval_v1/README.md) adds a 29-operation scalar HIA kernel that changes only a supplied terminal direction when its valid probability interval lies strictly on one side of 0.5. Ambiguous intervals preserve the parent. Both signs of zero, rejection priority and reversed intervals have explicit rules.
+
+The emitted ELF `e6139107669e369ae743003c09e818d1f27863fb3dfdcb68517f8aadee2c6f64` passed independent Core-to-final-image refinement. A separate IEEE semantic bridge checked all 2^192 input-word triples in the identified solver model. Actual native qualification recorded 7,182 calls with zero mismatches: 4,410 edge cases and two controls over the existing 1,386 TRAIN rows. Point intervals changed seven terminal directions; [0,1] preserved all parent actions.
+
+The complete native and IEEE subprocesses used 0.545010 and 0.429338 CPU seconds respectively. Inner timers are subsets, and HIA service CPU remains unmeasured. The original logs, binaries and TRAIN inputs are durably archived; no new Actor calls, worlds, entropy, training or GPU execution were used. Interval coverage and model quality are upstream obligations, so this component does not imply a calibrated policy or production adoption.
+
 This package contains qualified HIA scalar and borrowed-memory components, exact host evidence transport, and exercised checkpoint rejection and recovery coordinators. It is a standalone research component under `tools/wsp-quality/`; it does not register a new MCP endpoint or install a production model.
 
 | Component | Actual execution recorded | What it establishes |
