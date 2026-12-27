@@ -1,0 +1,378 @@
+hia-asm.v1 hepta.hia.program.v8 call_bound_native
+exports(cb_block,cb_sum,cb_round,cb_compare,cb_alpha,cb_coef,cb_factor,cb_judge,cb_record,cb_step,cb_done)
+fn cb_block(a:i64,b:i64,c:i64,d:i64,e:i64,g:i64,acc:i64) -> (i64) effects() entry(entry)
+block entry(a:i64,b:i64,c:i64,d:i64,e:i64,g:i64,acc:i64)
+  z2:i64 = const() {"value":0}
+  z3:bool = compare.le(z2,a)
+  z4:i64 = const() {"value":1073741823}
+  z5:bool = compare.le(a,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:bool = compare.le(z2,b)
+  z8:bool = compare.le(b,z4)
+  z9:bool = bool.and(z7,z8)
+  z10:bool = compare.le(z2,c)
+  z11:bool = compare.le(c,z4)
+  z12:bool = bool.and(z10,z11)
+  z13:bool = compare.le(z2,d)
+  z14:bool = compare.le(d,z4)
+  z15:bool = bool.and(z13,z14)
+  z16:bool = compare.le(z2,e)
+  z17:bool = compare.le(e,z4)
+  z18:bool = bool.and(z16,z17)
+  z19:bool = compare.le(z2,g)
+  z20:bool = compare.le(g,z4)
+  z21:bool = bool.and(z19,z20)
+  z22:bool = compare.le(z2,acc)
+  z23:i64 = const() {"value":3458764519189250048}
+  z24:bool = compare.le(acc,z23)
+  z25:bool = bool.and(z22,z24)
+  z26:bool = bool.and(z6,z9)
+  z27:bool = bool.and(z26,z12)
+  z28:bool = bool.and(z27,z15)
+  z29:bool = bool.and(z28,z18)
+  z30:bool = bool.and(z29,z21)
+  z31:bool = bool.and(z30,z25)
+  z32:i64 = int.mul.wrap(a,b)
+  z33:i64 = int.mul.wrap(c,d)
+  z34:i64 = int.mul.wrap(e,g)
+  z35:i64 = int.add.wrap(z32,z33)
+  z36:i64 = int.add.wrap(z35,z34)
+  z37:i64 = int.add.wrap(z36,acc)
+  z38:i64 = const() {"value":-32768}
+  z39:i64 = select(z31,z37,z38)
+  ret(z39)
+end
+fn cb_sum(a:i64,b:i64,carry:i64) -> (i64) effects() entry(entry)
+block entry(a:i64,b:i64,carry:i64)
+  z2:i64 = const() {"value":0}
+  z3:bool = compare.le(z2,a)
+  z4:i64 = const() {"value":1073741823}
+  z5:bool = compare.le(a,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:bool = compare.le(z2,b)
+  z8:bool = compare.le(b,z4)
+  z9:bool = bool.and(z7,z8)
+  z10:bool = compare.le(z2,carry)
+  z11:i64 = const() {"value":1}
+  z12:bool = compare.le(carry,z11)
+  z13:bool = bool.and(z10,z12)
+  z14:bool = bool.and(z6,z9)
+  z15:bool = bool.and(z14,z13)
+  z16:i64 = int.add.wrap(a,b)
+  z17:i64 = int.add.wrap(z16,carry)
+  z18:i64 = const() {"value":-32768}
+  z19:i64 = select(z15,z17,z18)
+  ret(z19)
+end
+fn cb_round(word:i64,sticky:i64,up:i64) -> (i64) effects() entry(entry)
+block entry(word:i64,sticky:i64,up:i64)
+  z2:i64 = const() {"value":0}
+  z3:bool = compare.le(z2,word)
+  z4:i64 = const() {"value":1073741823}
+  z5:bool = compare.le(word,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:bool = compare.le(z2,sticky)
+  z8:i64 = const() {"value":1}
+  z9:bool = compare.le(sticky,z8)
+  z10:bool = bool.and(z7,z9)
+  z11:bool = compare.le(z2,up)
+  z12:bool = compare.le(up,z8)
+  z13:bool = bool.and(z11,z12)
+  z14:bool = bool.and(z6,z10)
+  z15:bool = bool.and(z14,z13)
+  z16:i64 = int.mul.wrap(sticky,up)
+  z17:i64 = int.add.wrap(word,z16)
+  z18:i64 = const() {"value":-32768}
+  z19:i64 = select(z15,z17,z18)
+  ret(z19)
+end
+fn cb_compare(a:i64,b:i64,prev:i64) -> (i64) effects() entry(entry)
+block entry(a:i64,b:i64,prev:i64)
+  z2:i64 = const() {"value":0}
+  z3:bool = compare.le(z2,a)
+  z4:i64 = const() {"value":1073741823}
+  z5:bool = compare.le(a,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:bool = compare.le(z2,b)
+  z8:bool = compare.le(b,z4)
+  z9:bool = bool.and(z7,z8)
+  z10:i64 = const() {"value":-1}
+  z11:bool = compare.le(z10,prev)
+  z12:i64 = const() {"value":1}
+  z13:bool = compare.le(prev,z12)
+  z14:bool = bool.and(z11,z13)
+  z15:bool = bool.and(z6,z9)
+  z16:bool = bool.and(z15,z14)
+  z17:bool = compare.eq(a,b)
+  z18:bool = compare.lt(a,b)
+  z19:i64 = select(z18,z10,z12)
+  z20:i64 = select(z17,z2,z19)
+  z21:bool = compare.eq(prev,z2)
+  z22:i64 = select(z21,z20,prev)
+  z23:i64 = const() {"value":-32768}
+  z24:i64 = select(z16,z22,z23)
+  ret(z24)
+end
+fn cb_alpha(j:i64) -> (i64) effects() entry(entry)
+block entry(j:i64)
+  z2:i64 = const() {"value":0}
+  z3:bool = compare.le(z2,j)
+  z4:i64 = const() {"value":20}
+  z5:bool = compare.le(j,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:i64 = const() {"value":1}
+  z8:i64 = bit.and(j,z7)
+  z9:bool = compare.eq(z8,z7)
+  z10:i64 = const() {"value":2}
+  z11:i64 = select(z9,z10,z7)
+  z12:i64 = bit.and(j,z10)
+  z13:bool = compare.eq(z12,z10)
+  z14:i64 = const() {"value":4}
+  z15:i64 = select(z13,z14,z7)
+  z16:i64 = int.mul.wrap(z11,z15)
+  z17:i64 = bit.and(j,z14)
+  z18:bool = compare.eq(z17,z14)
+  z19:i64 = const() {"value":16}
+  z20:i64 = select(z18,z19,z7)
+  z21:i64 = int.mul.wrap(z16,z20)
+  z22:i64 = const() {"value":8}
+  z23:i64 = bit.and(j,z22)
+  z24:bool = compare.eq(z23,z22)
+  z25:i64 = const() {"value":256}
+  z26:i64 = select(z24,z25,z7)
+  z27:i64 = int.mul.wrap(z21,z26)
+  z28:i64 = bit.and(j,z19)
+  z29:bool = compare.eq(z28,z19)
+  z30:i64 = const() {"value":65536}
+  z31:i64 = select(z29,z30,z7)
+  z32:i64 = int.mul.wrap(z27,z31)
+  z33:i64 = const() {"value":800}
+  z34:i64 = int.mul.wrap(z33,z32)
+  z35:i64 = const() {"value":-32768}
+  z36:i64 = select(z6,z34,z35)
+  ret(z36)
+end
+fn cb_coef(m:i64,i:i64,selector:i64) -> (i64) effects() entry(entry)
+block entry(m:i64,i:i64,selector:i64)
+  z2:i64 = const() {"value":1}
+  z3:bool = compare.le(z2,m)
+  z4:i64 = const() {"value":1099511627776}
+  z5:bool = compare.le(m,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:bool = compare.le(z2,i)
+  z8:i64 = const() {"value":512}
+  z9:bool = compare.le(i,z8)
+  z10:bool = bool.and(z7,z9)
+  z11:i64 = const() {"value":0}
+  z12:bool = compare.le(z11,selector)
+  z13:bool = compare.le(selector,z2)
+  z14:bool = bool.and(z12,z13)
+  z15:bool = bool.and(z6,z10)
+  z16:bool = bool.and(z15,z14)
+  z17:bool = compare.eq(selector,z11)
+  z18:i64 = int.sub.wrap(z4,m)
+  z19:i64 = int.mul.wrap(i,z18)
+  z20:i64 = const() {"value":513}
+  z21:i64 = int.sub.wrap(z20,i)
+  z22:i64 = int.mul.wrap(z21,m)
+  z23:i64 = select(z17,z19,z22)
+  z24:i64 = const() {"value":-32768}
+  z25:i64 = select(z16,z23,z24)
+  ret(z25)
+end
+fn cb_factor(m:i64,i:i64,j:i64) -> (i64) effects() entry(entry)
+block entry(m:i64,i:i64,j:i64)
+  z2:i64 = const() {"value":1}
+  z3:bool = compare.le(z2,m)
+  z4:i64 = const() {"value":6597069766656}
+  z5:bool = compare.le(m,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:i64 = const() {"value":0}
+  z8:bool = compare.le(z7,i)
+  z9:i64 = const() {"value":12}
+  z10:bool = compare.le(i,z9)
+  z11:bool = bool.and(z8,z10)
+  z12:bool = compare.le(z7,j)
+  z13:i64 = const() {"value":21}
+  z14:bool = compare.le(j,z13)
+  z15:bool = bool.and(z12,z14)
+  z16:bool = bool.and(z6,z11)
+  z17:bool = bool.and(z16,z15)
+  z18:bool = compare.eq(j,z13)
+  z19:i64 = const() {"value":20}
+  z20:i64 = int.sub.wrap(z19,j)
+  z21:i64 = bit.and(z20,z2)
+  z22:bool = compare.eq(z21,z2)
+  z23:i64 = const() {"value":2}
+  z24:i64 = select(z22,z23,z2)
+  z25:i64 = bit.and(z20,z23)
+  z26:bool = compare.eq(z25,z23)
+  z27:i64 = const() {"value":4}
+  z28:i64 = select(z26,z27,z2)
+  z29:i64 = int.mul.wrap(z24,z28)
+  z30:i64 = bit.and(z20,z27)
+  z31:bool = compare.eq(z30,z27)
+  z32:i64 = const() {"value":16}
+  z33:i64 = select(z31,z32,z2)
+  z34:i64 = int.mul.wrap(z29,z33)
+  z35:i64 = const() {"value":8}
+  z36:i64 = bit.and(z20,z35)
+  z37:bool = compare.eq(z36,z35)
+  z38:i64 = const() {"value":256}
+  z39:i64 = select(z37,z38,z2)
+  z40:i64 = int.mul.wrap(z34,z39)
+  z41:i64 = bit.and(z20,z32)
+  z42:bool = compare.eq(z41,z32)
+  z43:i64 = const() {"value":65536}
+  z44:i64 = select(z42,z43,z2)
+  z45:i64 = int.mul.wrap(z40,z44)
+  z46:i64 = const() {"value":4194304}
+  z47:i64 = int.mul.wrap(z46,z45)
+  z48:i64 = select(z18,z7,z47)
+  z49:i64 = int.sub.wrap(z9,i)
+  z50:i64 = bit.and(z49,z2)
+  z51:bool = compare.eq(z50,z2)
+  z52:i64 = select(z51,z23,z2)
+  z53:i64 = bit.and(z49,z23)
+  z54:bool = compare.eq(z53,z23)
+  z55:i64 = select(z54,z27,z2)
+  z56:i64 = int.mul.wrap(z52,z55)
+  z57:i64 = bit.and(z49,z27)
+  z58:bool = compare.eq(z57,z27)
+  z59:i64 = select(z58,z32,z2)
+  z60:i64 = int.mul.wrap(z56,z59)
+  z61:i64 = bit.and(z49,z35)
+  z62:bool = compare.eq(z61,z35)
+  z63:i64 = select(z62,z38,z2)
+  z64:i64 = int.mul.wrap(z60,z63)
+  z65:i64 = bit.and(z49,z32)
+  z66:bool = compare.eq(z65,z32)
+  z67:i64 = select(z66,z43,z2)
+  z68:i64 = int.mul.wrap(z64,z67)
+  z69:i64 = const() {"value":4096}
+  z70:i64 = int.mul.wrap(z69,m)
+  z71:i64 = int.sub.wrap(z48,m)
+  z72:i64 = int.mul.wrap(z71,z68)
+  z73:i64 = int.add.wrap(z70,z72)
+  z74:i64 = const() {"value":-32768}
+  z75:i64 = select(z17,z73,z74)
+  ret(z75)
+end
+fn cb_judge(kind:i64,low:i64,high:i64) -> (i64) effects() entry(entry)
+block entry(kind:i64,low:i64,high:i64)
+  z2:i64 = const() {"value":0}
+  z3:bool = compare.le(z2,kind)
+  z4:i64 = const() {"value":1}
+  z5:bool = compare.le(kind,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:i64 = const() {"value":-1}
+  z8:bool = compare.le(z7,low)
+  z9:bool = compare.le(low,z4)
+  z10:bool = bool.and(z8,z9)
+  z11:bool = compare.le(low,high)
+  z12:bool = compare.le(high,z4)
+  z13:bool = bool.and(z11,z12)
+  z14:bool = bool.and(z6,z10)
+  z15:bool = bool.and(z14,z13)
+  z16:bool = compare.le(kind,low)
+  z17:bool = compare.lt(high,kind)
+  z18:i64 = const() {"value":2}
+  z19:i64 = select(z17,z2,z18)
+  z20:i64 = select(z16,z4,z19)
+  z21:i64 = const() {"value":-32768}
+  z22:i64 = select(z15,z20,z21)
+  ret(z22)
+end
+fn cb_record(slot:i64,earlier:i64,observed:i64,m:i64) -> (i64) effects(trap) entry(entry)
+block entry(slot:i64,earlier:i64,observed:i64,m:i64)
+  z2:i64 = const() {"value":22}
+  z3:i64 = int.div.checked(slot,z2)
+  z4:i64 = int.mul.wrap(z2,z3)
+  z5:i64 = int.sub.wrap(slot,z4)
+  z6:i64 = const() {"value":21}
+  z7:bool = compare.eq(z5,z6)
+  z8:i64 = const() {"value":0}
+  z9:bool = compare.le(z8,slot)
+  z10:i64 = const() {"value":87}
+  z11:bool = compare.le(slot,z10)
+  z12:bool = bool.and(z9,z11)
+  z13:bool = compare.le(z8,earlier)
+  z14:i64 = const() {"value":512}
+  z15:bool = compare.le(earlier,z14)
+  z16:bool = bool.and(z13,z15)
+  z17:bool = compare.le(earlier,observed)
+  z18:bool = compare.le(observed,z14)
+  z19:bool = bool.and(z17,z18)
+  z20:bool = compare.lt(z8,z5)
+  z21:bool = compare.eq(earlier,z8)
+  z22:bool = bool.or(z20,z21)
+  z23:bool = compare.lt(z5,z6)
+  z24:bool = compare.eq(observed,z14)
+  z25:bool = bool.or(z23,z24)
+  z26:i64 = const() {"value":6597069766655}
+  z27:i64 = const() {"value":1099511627775}
+  z28:i64 = select(z7,z26,z27)
+  z29:bool = compare.le(z8,m)
+  z30:bool = compare.le(m,z28)
+  z31:bool = bool.and(z29,z30)
+  z32:bool = bool.and(z12,z16)
+  z33:bool = bool.and(z32,z19)
+  z34:bool = bool.and(z33,z22)
+  z35:bool = bool.and(z34,z25)
+  z36:bool = bool.and(z35,z31)
+  z37:i64 = const() {"value":1}
+  z38:i64 = select(z7,z37,z8)
+  z39:i64 = const() {"value":-32768}
+  z40:i64 = select(z36,z38,z39)
+  ret(z40)
+end
+fn cb_step(slot:i64,seen:i64,m:i64,nxt:i64,left:i64,right:i64) -> (i64) effects(trap) entry(entry)
+block entry(slot:i64,seen:i64,m:i64,nxt:i64,left:i64,right:i64)
+  z2:i64 = const() {"value":22}
+  z3:i64 = int.div.checked(slot,z2)
+  z4:i64 = int.mul.wrap(z2,z3)
+  z5:i64 = int.sub.wrap(slot,z4)
+  z6:i64 = const() {"value":0}
+  z7:bool = compare.le(z6,slot)
+  z8:i64 = const() {"value":87}
+  z9:bool = compare.le(slot,z8)
+  z10:bool = bool.and(z7,z9)
+  z11:bool = compare.eq(slot,seen)
+  z12:i64 = const() {"value":1}
+  z13:i64 = int.add.wrap(m,z12)
+  z14:bool = compare.eq(nxt,z13)
+  z15:i64 = const() {"value":21}
+  z16:bool = compare.eq(z5,z15)
+  z17:i64 = const() {"value":6597069766655}
+  z18:i64 = const() {"value":1099511627775}
+  z19:i64 = select(z16,z17,z18)
+  z20:bool = compare.le(z6,m)
+  z21:bool = compare.le(m,z19)
+  z22:bool = bool.and(z20,z21)
+  z23:bool = compare.eq(m,z6)
+  z24:i64 = const() {"value":3}
+  z25:i64 = select(z23,z24,z12)
+  z26:bool = compare.eq(left,z25)
+  z27:bool = compare.eq(right,z6)
+  z28:bool = bool.and(z10,z11)
+  z29:bool = bool.and(z28,z14)
+  z30:bool = bool.and(z29,z22)
+  z31:bool = bool.and(z30,z26)
+  z32:bool = bool.and(z31,z27)
+  z33:i64 = int.add.wrap(seen,z12)
+  z34:i64 = const() {"value":-32768}
+  z35:i64 = select(z32,z33,z34)
+  ret(z35)
+end
+fn cb_done(seen:i64,endpoints:i64) -> (i64) effects() entry(entry)
+block entry(seen:i64,endpoints:i64)
+  z2:i64 = const() {"value":88}
+  z3:bool = compare.eq(seen,z2)
+  z4:i64 = const() {"value":176}
+  z5:bool = compare.eq(endpoints,z4)
+  z6:bool = bool.and(z3,z5)
+  z7:i64 = const() {"value":1}
+  z8:i64 = const() {"value":-32768}
+  z9:i64 = select(z6,z7,z8)
+  ret(z9)
+end
