@@ -1,6 +1,6 @@
 # WSP native quality gates and reversible research transactions
 
-This package contains three separately qualified HIA scalar kernels, exact host evidence transport, and a portable checkpoint rejection/rollback demonstration. It is a standalone research component under `tools/wsp-quality/`; it does not register a new MCP endpoint or install a production model.
+This package contains separately qualified HIA scalar kernels, exact host evidence transport, and a portable checkpoint rejection/rollback demonstration. It is a standalone research component under `tools/wsp-quality/`; it does not register a new MCP endpoint or install a production model.
 
 | Component | Actual execution recorded | What it establishes |
 | --- | --- | --- |
@@ -174,3 +174,24 @@ The public result distinguishes typed safetensors storage from the outer gzip ch
 A first preflight failed before any Runtime/HIA startup because the selected static comparison did not exist in the clock comparison family. The successful corrected run uses the actual first-study Direct/E6 numerical failure. Both attempts are retained. The diagnostic's external validity remains false; engineering restoration success is not a population-quality acceptance.
 
 The clock selector label file has also been restored to its exact original JSON bytes in this package update. An intermediate public packaging step had JSON-encoded the label text twice. Frozen workload, Core, ELF, qualification source and executed case identities were unchanged.
+
+
+## Structural numerical lower-bound kernels
+
+The independent `structural_bound_v1` and `structural_bound_v2` components encode the fixed-n=512 model-law call-savings expression as a conservative Q48 word. Each actual HIA-generated ELF passed 10,773 complete-domain and 149 invalid-boundary calls. Version 2 removes division and matches all saved version-1 observations exactly. Neither component changes the 42 rejected population quality gates or grants statistical or deployment authority.
+
+The independent machine checks remain explicitly unsupported: the installed source profile rejects `int.div.checked` for v1 and `int.mul.wrap` for v2, and its closed inventory also omits shifts. The v2 capability appendix provides a hash-matched source audit and four minimal two-operation precheck reproductions. These numerical observations and source-precheck failures are not substituted for an all-input machine proof. See each component README and `NATIVE_MANIFEST.json` for its exact evidence and scope.
+
+## Transaction qualification scope
+
+The retained `native147_transaction_v2` result qualifies the normally completed quality-rejection path through native inverse and exact typed-artifact restoration. Its check-then-replace coordinator assumes an isolated single writer; it is not a concurrent linearizable CAS. That version does not by itself qualify automatic recovery from every exception or interruption after activation. A separate failure-recovery component and its injected-fault evidence must be assessed independently; the V2 success receipt remains unchanged.
+
+## Tested recovery after activation
+
+`failure_recovery_v1/` adds a separately qualified host recovery coordinator to the retained native F64 tensor tools and HIA numeric gate. Its 13 actual cases cover normal native rejection, controlled exceptions before and after HIA, an ELF identity failure, actual inverse/readback rejection, a killed owned MCP child, restart after SIGKILL in the publication window, a competing cooperative writer, unknown active bytes, a corrupt snapshot, a pre-existing pending transaction, and failure after the prepared journal is durable. All 13 met their declared outcome.
+
+Nine paths restored a published candidate to the parent; ten checked complete parent bytes and idempotent recovery. The conflict and corrupted-snapshot cases passed by refusing to overwrite the observed content. The qualification made 12 actual native tool requests with 9 successful returns, and 5 actual HIA gate calls. Complete process CPU was 5.143666 seconds, including imported code and waited child processes; the separate harness interval must not be added to that total.
+
+The journal binds each trial to its own transaction identifier. A new rejected trial cannot recover an older pending transaction implicitly. Cooperative `flock`, file and directory synchronization, immutable-by-interface snapshots and full-byte readback provide the tested recovery path. SIGKILL was exercised in owned isolated processes. Power loss, filesystem corruption, arbitrary noncooperating writers and a general linearizable CAS remain outside this qualification. The detailed executed source and result hashes are in the component manifest; `observed/INDEPENDENT_REVIEW.public.json` records a separate review of the saved raw evidence without new native calls.
+
+The original `native147_transaction_v2` frozen implementation and success receipt remain unchanged. Rust performs tensor operations, HIA executes the scalar quality decision, and this new host component manages locks, journal persistence and fallback restoration. No production model was adopted.
