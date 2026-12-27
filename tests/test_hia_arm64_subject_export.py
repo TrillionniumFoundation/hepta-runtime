@@ -1462,5 +1462,227 @@ class OriginalToolDiscoveryShapeControls(unittest.TestCase):
         self.assertTrue(transport.closed)
         self.assertIsNone(self.last_capture["qualification_deadline_monotonic_ns"])
 
+
+class ExplicitExistingSSHConfigControls(unittest.TestCase):
+    """Real fixed-policy admission with inert key bytes and no SSH process."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.modules = {}
+        for name in ("hia_native_helper_mcp_integration", "hia_private_local_ssh"):
+            path = PATH.with_name(name + ".py")
+            spec = importlib.util.spec_from_file_location("_arm_explicit_" + name, path)
+            module = importlib.util.module_from_spec(spec)
+            with patch.dict(sys.modules, {spec.name: module}):
+                spec.loader.exec_module(module)
+            cls.modules[name] = module
+
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory()
+        self.root = Path(self.temporary.name).resolve(strict=True)
+        self.inputs = self.root / "ssh-inputs"
+        self.inputs.mkdir(mode=0o700)
+        self.private, self.output = self.root / "private", self.root / "output"
+        self.private.mkdir(mode=0o700)
+        self.output.mkdir(mode=0o700)
+        self.user = pwd.getpwuid(os.geteuid()).pw_name
+        self.target = "ssh://" + self.user + "@127.0.0.1:54321"
+        self.config = self.inputs / "ssh_config"
+        self.key = self.inputs / "client_key"
+        self.known = self.inputs / "known_hosts"
+        self.environment = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}
+        fixture = self.modules["hia_private_local_ssh"]
+        self.raw = fixture.client_config(self.inputs, self.user, 54321).encode()
+        export.create_file(self.config, self.raw)
+        export.create_file(self.key, b"synthetic-key-unit-test-only\n")
+        export.create_file(self.known, b"[127.0.0.1]:54321 ssh-ed25519 AAAATEST\n")
+        self.support = self.modules["hia_native_helper_mcp_integration"]
+
+    def tearDown(self):
+        self.temporary.cleanup()
+
+    def selected(self, **kwargs):
+        return export.existing_dev_ssh(self.support, self.private, self.output, self.environment,
+            target=self.target, ssh_config_file=kwargs.get("config", self.config))
+
+    def runtime(self, configured):
+        return export.runtime_configuration(hepta=self.root / "Core", runtime_source=self.root / "Runtime",
+            output=self.output, private=self.private, inputs=self.root / "programs",
+            ssh_target=self.target, pins={"worker_sha256": "a" * 64},
+            selection={"profile": "inert-selected-profile"},
+            operator_fields={"control": "unchanged"}, python="/original/python",
+            ssh_config_file=self.config if configured else None)
+
+    def test_absent_option_keeps_the_original_observer_and_command(self):
+        selected = self.selected(config=None)
+        self.assertIs(type(selected), self.support.ExistingDevSSH)
+        self.assertNotIn("-F", selected.argv())
+        self.assertFalse(hasattr(selected, "ssh_config_inputs"))
+        self.assertNotIn("ssh_config_file", self.runtime(False)["hosts"]["loopback"])
+
+    def test_option_requires_explicit_existing_dev_direct_selection(self):
+        argv = []
+        for name in ("runtime", "runtime-source", "hepta", "cold-report", "output"):
+            argv += ["--" + name, "/inert/" + name]
+        for name in ("runtime-source", "runtime-binary-sha256", "hepta-source", "cold-report-sha256"):
+            argv += ["--expected-" + name, "inert"]
+        args = export.argument_parser().parse_args(argv)
+        self.assertIsNone(export.selected_existing_ssh_config(args))
+        args.existing_dev_ssh_config_file = self.config
+        with self.assertRaisesRegex(RuntimeError, "existing-dev direct"):
+            export.selected_existing_ssh_config(args)
+        args.environment_profile = export.EXISTING_DEV_ENVIRONMENT
+        self.assertEqual(export.selected_existing_ssh_config(args), self.config)
+        args.observation_transport = export.OBSERVATION_POOL
+        with self.assertRaisesRegex(RuntimeError, "existing-dev direct"):
+            export.selected_existing_ssh_config(args)
+
+    def test_fixed_existing_inputs_are_read_only_and_do_not_expose_key_bytes(self):
+        before = {p.name: p.read_bytes() for p in self.inputs.iterdir()}
+        with patch.object(self.support, "retained_selfhost_command",
+                          side_effect=AssertionError("no process permitted")):
+            selected = self.selected()
+            selected.check_selection(observe_policy=False)
+            evidence = selected.ssh_config_inputs.evidence()
+            self.assertEqual(selected.close(), [])
+        self.assertEqual({p.name: p.read_bytes() for p in self.inputs.iterdir()}, before)
+        self.assertEqual(len(evidence["files"]), 3)
+        self.assertFalse(evidence["authentication_created"])
+        self.assertFalse(evidence["system_configuration_changed"])
+        self.assertNotIn("synthetic-key", export.wire(evidence).decode())
+
+    def test_original_probe_argv_and_runtime_select_the_same_explicit_file(self):
+        original, selected = self.selected(config=None), self.selected()
+        for describe in (False, True):
+            before = original.argv(describe=describe)
+            self.assertEqual(selected.argv(describe=describe),
+                             [before[0], "-F", str(self.config), *before[1:]])
+        ordinary, configured = self.runtime(False), self.runtime(True)
+        self.assertEqual(configured["hosts"]["loopback"].pop("ssh_config_file"), str(self.config))
+        self.assertEqual(configured, ordinary)
+        self.assertEqual(self.environment, {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"})
+
+    def test_dynamic_duplicate_and_extra_directives_refuse_before_a_probe(self):
+        for suffix in (
+            "Include /tmp/other", "Match exec /usr/bin/true", "ProxyCommand /usr/bin/true",
+            "ProxyJump other", "LocalCommand /usr/bin/true", "KnownHostsCommand /usr/bin/true",
+            "RemoteCommand /usr/bin/true", "IdentityFile /tmp/other",
+            "LocalForward 9000:127.0.0.1:9000", "Host other", "SetEnv OTHER=yes"):
+            with self.subTest(suffix=suffix):
+                self.config.write_bytes(self.raw + suffix.encode() + b"\n")
+                with patch.object(self.support, "retained_selfhost_command",
+                                  side_effect=AssertionError("must refuse before SSH")):
+                    with self.assertRaises(RuntimeError):
+                        self.selected()
+
+    def test_rebound_identity_or_weakened_policy_is_rejected(self):
+        for old, new in (
+            ("StrictHostKeyChecking yes", "StrictHostKeyChecking no"),
+            ("IdentityAgent none", "IdentityAgent /tmp/agent.sock"),
+            ("HostName 127.0.0.1", "HostName example.invalid"),
+            ("User " + self.user, "User root"), ("Port 54321", "Port 054321"),
+            ("Port 54321", "Port 22"), ("Port 54321", "Port 54322"),
+            ("ControlMaster no", "ControlMaster auto"), ("Host *", "Host 127.0.0.1")):
+            with self.subTest(change=(old, new)):
+                self.config.write_bytes(self.raw.replace(old.encode(), new.encode()))
+                with self.assertRaises(RuntimeError):
+                    self.selected()
+        self.config.write_bytes(self.raw)
+        with self.assertRaisesRegex(RuntimeError, "canonical high-port"):
+            export.ExistingSSHConfig(self.config, "existing-alias")
+
+    def test_only_one_exact_ed25519_known_host_is_admitted(self):
+        for raw in (
+            b"[127.0.0.1]:54322 ssh-ed25519 AAAATEST\n",
+            b"[127.0.0.1]:54321 ssh-rsa AAAATEST\n",
+            b"[127.0.0.1]:54321 ssh-ed25519 AAAATEST\nanother ssh-ed25519 BBBB\n",
+            b"[127.0.0.1]:54321 ssh-ed25519 !invalid\n"):
+            with self.subTest(raw=raw):
+                self.known.write_bytes(raw)
+                with self.assertRaisesRegex(RuntimeError, "selected Ed25519"):
+                    self.selected()
+
+    def test_private_input_modes_aliases_and_bounds_are_enforced(self):
+        original = self.key.read_bytes()
+        for mode in ("symlink", "hardlink", "public", "oversized"):
+            with self.subTest(mode=mode):
+                if mode == "symlink":
+                    self.key.rename(self.inputs / "saved")
+                    self.key.symlink_to(self.inputs / "saved")
+                elif mode == "hardlink":
+                    os.link(self.key, self.inputs / "alias")
+                elif mode == "public":
+                    self.key.chmod(0o644)
+                else:
+                    self.key.write_bytes(b"x" * ((16 << 10) + 1))
+                with self.assertRaises(RuntimeError):
+                    self.selected()
+                if mode == "symlink":
+                    self.key.unlink()
+                    (self.inputs / "saved").rename(self.key)
+                elif mode == "hardlink":
+                    (self.inputs / "alias").unlink()
+                elif mode == "public":
+                    self.key.chmod(0o600)
+                else:
+                    self.key.write_bytes(original)
+
+    def test_credential_paths_cannot_escape_or_alias_each_other(self):
+        for name in (self.key, self.known, self.config):
+            changed = self.raw.replace(str(self.key).encode(), str(name).encode())
+            if name == self.key:
+                changed = self.raw.replace(str(self.key).encode(), b"/tmp/foreign-key")
+            self.config.write_bytes(changed)
+            with self.subTest(name=name), self.assertRaises(RuntimeError):
+                self.selected()
+
+    def test_each_selected_file_remains_rejected_after_restoring_its_bytes(self):
+        for path in (self.config, self.key, self.known):
+            with self.subTest(path=path):
+                selected = self.selected()
+                original = path.read_bytes()
+                path.write_bytes(original + b"\n")
+                with self.assertRaisesRegex(RuntimeError, "input changed"):
+                    selected.check_selection(observe_policy=False)
+                path.write_bytes(original)
+                with self.assertRaisesRegex(RuntimeError, "input changed"):
+                    selected.check_selection(observe_policy=False)
+
+    def test_private_directory_and_original_inode_are_retained(self):
+        self.inputs.chmod(0o755)
+        with self.assertRaisesRegex(RuntimeError, "private and owned"):
+            self.selected()
+        self.inputs.chmod(0o700)
+        selected = self.selected()
+        old = self.root / "old-inputs"
+        self.inputs.rename(old)
+        self.inputs.mkdir(mode=0o700)
+        for path in old.iterdir():
+            export.create_file(self.inputs / path.name, path.read_bytes())
+        with self.assertRaisesRegex(RuntimeError, "directory changed"):
+            selected.check_selection(observe_policy=False)
+
+    def test_policy_recheck_cannot_hide_a_changed_original_known_host(self):
+        selected = self.selected()
+        selected.policy_raw = b"unchanged-observed-policy"
+        def changed(*args, **kwargs):
+            self.known.write_bytes(b"[127.0.0.1]:54321 ssh-ed25519 BBBB\n")
+            return SimpleNamespace(stdout=selected.policy_raw, returncode=0)
+        with patch.object(self.support.ExistingDevSSH, "run", side_effect=changed):
+            with self.assertRaisesRegex(RuntimeError, "input changed"):
+                selected.check_selection()
+
+    def test_close_reports_changed_inputs_without_repair_or_deletion(self):
+        selected = self.selected()
+        changed = b"changed-original-key\n"
+        self.key.write_bytes(changed)
+        errors = selected.close()
+        self.assertEqual(len(errors), 1)
+        self.assertIn("input changed", errors[0])
+        self.assertEqual(self.key.read_bytes(), changed)
+        self.assertTrue(self.config.exists())
+        self.assertTrue(self.known.exists())
+
+
 if __name__ == "__main__":
     unittest.main()

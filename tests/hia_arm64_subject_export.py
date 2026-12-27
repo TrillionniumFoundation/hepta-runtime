@@ -329,8 +329,8 @@ def inspect_preparation(support, path, expected_sha256):
 
 
 def runtime_configuration(*, hepta, runtime_source, output, private, inputs, ssh_target, pins,
-                          selection, operator_fields, python):
-    return {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
+                          selection, operator_fields, python, ssh_config_file=None):
+    config = {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
         "hosts": {"loopback": {"execution_mode": "operator", "ssh_target": ssh_target, "platform": "linux",
             "remote_state_dir": str(private / "owner-state"), "allow_execute": True, "allow_write": True,
             "allow_job_network": True, "allow_detached_fallback": False,
@@ -342,6 +342,154 @@ def runtime_configuration(*, hepta, runtime_source, output, private, inputs, ssh
             "artifact_roots": [str(inputs)], **pins, **operator_fields,
             "hosted_scalar_object_profile": selection["profile"],
             "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": WORKER_MEMORY_BYTES}}
+    if ssh_config_file is not None:
+        config["hosts"]["loopback"]["ssh_config_file"] = str(ssh_config_file)
+    return config
+
+
+class ExistingSSHConfig:
+    """Capture the existing Runtime private-SSH contract before any SSH probe.
+
+    The operator supplies one existing configuration directory. This selector
+    never creates authentication, learns a host key, starts a daemon or changes
+    ambient SSH files. Its closed policy is the one already accepted by
+    src/mcp/runtime/ssh_private_config.rs.
+    """
+
+    LIMIT = 16 << 10
+    FIXED = {
+        "host": "*", "hostname": "127.0.0.1", "identitiesonly": "yes",
+        "identityagent": "none", "batchmode": "yes", "stricthostkeychecking": "yes",
+        "globalknownhostsfile": "/dev/null", "updatehostkeys": "no", "checkhostip": "no",
+        "controlmaster": "no", "controlpath": "none", "canonicalizehostname": "no",
+        "permitlocalcommand": "no", "remotecommand": "none", "forwardagent": "no",
+        "forwardx11": "no", "addkeystoagent": "no", "tunnel": "no",
+        "passwordauthentication": "no", "kbdinteractiveauthentication": "no",
+        "connecttimeout": "8", "requesttty": "no", "clearallforwardings": "yes",
+    }
+
+    @staticmethod
+    def physical(value):
+        return tuple(getattr(value, name) for name in (
+            "st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+            "st_size", "st_mtime_ns", "st_ctime_ns"))
+
+    @classmethod
+    def file(cls, path):
+        before = path.lstat()
+        require(stat.S_IMODE(before.st_mode) == 0o600,
+                "explicit SSH input must have mode 0600")
+        raw = read_original(path, limit=cls.LIMIT)
+        require(cls.physical(before) == cls.physical(path.lstat()),
+                "explicit SSH input changed during capture")
+        return raw, {"path": str(path), "bytes": len(raw), "sha256": digest(raw),
+                     "physical": list(cls.physical(before))}
+
+    @staticmethod
+    def directory(path):
+        require(path.is_absolute() and path.resolve(strict=True) == path,
+                "explicit SSH directory must be canonical")
+        item = path.lstat()
+        require(stat.S_ISDIR(item.st_mode) and item.st_uid == os.geteuid()
+                and stat.S_IMODE(item.st_mode) == 0o700,
+                "explicit SSH directory must be private and owned")
+        return {"path": str(path), "physical": list(ExistingSSHConfig.physical(item))}
+
+    def __init__(self, path, target):
+        self.path = Path(path)
+        require(self.path.is_absolute() and self.path.resolve(strict=True) == self.path,
+                "explicit SSH config must be a canonical absolute path")
+        self.parent = self.directory(self.path.parent)
+        raw, config = self.file(self.path)
+        fields = {}
+        for line in raw.decode("utf-8").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            require(not any(ord(char) < 32 and char != "\t" or ord(char) in (96, 127)
+                            or char in "'\"\\%$=#" for char in line),
+                    "unsupported explicit SSH config syntax")
+            pair = line.split()
+            require(len(pair) == 2, "explicit SSH config requires one fixed value")
+            name, value = pair[0].lower(), pair[1]
+            require(name not in fields and (fields or (name, value) == ("host", "*")),
+                    "explicit SSH config requires one initial Host scope and no duplicates")
+            fields[name] = value
+        require(set(fields) == set(self.FIXED) | {"user", "port", "identityfile", "userknownhostsfile"}
+                and all(fields[name] == value for name, value in self.FIXED.items()),
+                "unsupported explicit SSH fixed policy")
+        user, port = fields["user"], fields["port"]
+        require(user == pwd.getpwuid(os.geteuid()).pw_name and user != "root"
+                and re.fullmatch(r"[A-Za-z0-9_-]+", user)
+                and re.fullmatch(r"[1-9][0-9]{0,4}", port)
+                and 1023 < int(port) <= 65535
+                and target == "ssh://" + user + "@127.0.0.1:" + port,
+                "explicit SSH config must select the current canonical high-port endpoint")
+        identity, known = (Path(fields[name]) for name in ("identityfile", "userknownhostsfile"))
+        require(len({identity, known, self.path}) == 3
+                and all(path.is_absolute() and path.parent == self.path.parent
+                        and path.resolve(strict=True) == path for path in (identity, known)),
+                "explicit SSH inputs must be distinct canonical files in one private directory")
+        identity_bytes, identity_row = self.file(identity)
+        del identity_bytes
+        hosts, known_row = self.file(known)
+        host_fields = hosts.decode("utf-8").split()
+        require(len(host_fields) == 3 and host_fields[0] == "[127.0.0.1]:" + port
+                and host_fields[1] == "ssh-ed25519"
+                and re.fullmatch(r"[A-Za-z0-9+/=]+", host_fields[2]),
+                "explicit SSH known-hosts must bind exactly the selected Ed25519 endpoint")
+        self.target = target
+        self.files = (config, identity_row, known_row)
+        self.check()
+
+    def check(self):
+        require(self.directory(self.path.parent) == self.parent,
+                "explicit SSH input directory changed")
+        for original in self.files:
+            raw, current = self.file(Path(original["path"]))
+            del raw
+            require(current == original, "explicit SSH input changed after selection")
+        require(self.directory(self.path.parent) == self.parent,
+                "explicit SSH input directory changed")
+
+    def evidence(self):
+        self.check()
+        return {"schema": "hepta.audit.existing-dev-explicit-ssh-inputs.v1",
+                "target": self.target, "config": str(self.path),
+                "directory": deepcopy(self.parent), "files": deepcopy(list(self.files)),
+                "authentication_created": False, "system_configuration_changed": False}
+
+
+def existing_dev_ssh(support, private, output, environment, *, target, ssh_config_file=None):
+    """Add only the explicitly selected -F input to the original observer."""
+    if ssh_config_file is None:
+        return support.ExistingDevSSH(private, output, environment, target=target)
+    inputs = ExistingSSHConfig(ssh_config_file, target)
+
+    class ConfiguredExistingDevSSH(support.ExistingDevSSH):
+        def argv(self, *, describe=False):
+            inputs.check()
+            original = super().argv(describe=describe)
+            require(original[0] == "/usr/bin/ssh",
+                    "explicit SSH selection requires the original system client")
+            return [original[0], "-F", str(inputs.path), *original[1:]]
+
+        def check_selection(self, *, observe_policy=True):
+            inputs.check()
+            super().check_selection(observe_policy=observe_policy)
+            inputs.check()
+
+    selected = ConfiguredExistingDevSSH(private, output, environment, target=target)
+    selected.ssh_config_file, selected.ssh_config_inputs = inputs.path, inputs
+    return selected
+
+
+def selected_existing_ssh_config(args):
+    value = args.existing_dev_ssh_config_file
+    require(value is None or (args.environment_profile == EXISTING_DEV_ENVIRONMENT
+                             and args.observation_transport == "direct"),
+            "explicit SSH config requires existing-dev direct transport")
+    return value
 
 
 def observation_file(path):
@@ -1309,6 +1457,8 @@ def argument_parser():
     parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
+    parser.add_argument("--existing-dev-ssh-config-file", type=Path,
+                        help="existing private Runtime SSH configuration; only existing-dev direct transport")
     parser.add_argument("--existing-dev-root", type=Path)
     parser.add_argument("--observation-transport", choices=("direct", OBSERVATION_POOL), default="direct")
     return parser
@@ -1392,6 +1542,7 @@ def run_target(support, request, request_path, *, hepta, environment, source_ide
 
 def main(argv=None):
     args = argument_parser().parse_args(argv)
+    ssh_config_file = selected_existing_ssh_config(args)
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "exporter requires Python -I -B")
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 producer required")
     hepta_source = selected_hepta_source(args.expected_hepta_source)
@@ -1486,10 +1637,13 @@ def main(argv=None):
         for name, raw in fixture_files().items():
             put_bundle(bundle, "fixtures/" + name, raw)
         if args.environment_profile == EXISTING_DEV_ENVIRONMENT:
-            ssh = support.ExistingDevSSH(private, output, environment, target=args.existing_dev_ssh_target)
+            ssh = existing_dev_ssh(support, private, output, environment,
+                target=args.existing_dev_ssh_target, ssh_config_file=ssh_config_file)
         else:
             ssh = support.DisposableSSH(private, output, environment)
         ssh.start()
+        if ssh_config_file is not None:
+            report["existing_dev_ssh_configuration"] = ssh.ssh_config_inputs.evidence()
         observation = prepare_observation_transport(ssh, private, args.observation_transport)
         report["selected_job_observation_transport"] = args.observation_transport
         if observation is not None:
@@ -1519,7 +1673,8 @@ def main(argv=None):
             config = runtime_configuration(hepta=hepta, runtime_source=runtime_source, output=output,
                 private=target_private, inputs=inputs,
                 ssh_target=ssh.target if observation is None else observation["ssh_target"], pins=pins, selection=selection,
-                operator_fields=support.native_json_core_arm64_owner_operator_fields(preparation), python=sys.executable)
+                operator_fields=support.native_json_core_arm64_owner_operator_fields(preparation), python=sys.executable,
+                ssh_config_file=ssh_config_file)
             config_path = target_output / "runtime-config.json"
             config_raw = wire(config)
             create_file(config_path, config_raw)
