@@ -89,6 +89,39 @@ qualification remain separate gates. `DISPATCH_TYPED_NATIVE_SUMMARY.json`
 records this scope, without transferring the preceding 19-call report to the
 new dispatch source.
 
+## Ordinary dispatch and durable audit composition
+
+The next fixture joins the actual SDK/session descriptor to ordinary dispatch,
+input schema, admission, typed output, response and MCP reply. Its 21-owner HIA
+audit daemon uses real Linux sockets, byte-range locks, a sealed shared memfd,
+and an isolated private state directory. It durably publishes `unknown` before
+the business boundary, then completes the same ticket from the native response
+owner. No audit acknowledgement or schema success is supplied by the fixture.
+
+The retained run performs 113 native calls in the parent and 3,853 native calls
+in the audit daemon. The valid response produces a `completed` record. Invalid
+typed output returns RPC error `-32603` and leaves an `unknown` record. Invalid
+arguments return `-32602`, dispatch no business child, and finish the audit
+ticket as `unknown`. The record owner, exact allowed metadata fields, request
+identity and complete RPC wrapper bytes are checked. The daemon exits cleanly,
+and closing its owned child and descriptors twice has been exercised.
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/qualify_dispatch_audit.py \
+  --runtime hia --hepta /path/to/Hepta \
+  --bootstrap /path/to/development-bootstrap --output /tmp/hia-slot-ordinary-audit
+```
+
+The script freshly compiles 29 B3 owners and three direct development pure
+owners. Its source and helper inputs are rechecked after execution. The complete
+input schema also retains its original 8 MiB output allocation inside HIA; this
+bounded fixture captures returned diagnostics through the unchanged small
+borrowed-byte ABI. `DISPATCH_AUDIT_NATIVE_SUMMARY.json` records the exact scope.
+The child-transport business envelope remains a controlled fixture. Connecting
+the real installed worker and journal/ledger/result transactions, migrating the
+hosted SQL/object/business paths, and qualifying the matching current compiler
+remain open. The public default route and production flags remain disabled.
+
 ## Explicit word64 semantic projection
 
 `project_word64_v1.py` verifies the original Core v9 document, preserves every

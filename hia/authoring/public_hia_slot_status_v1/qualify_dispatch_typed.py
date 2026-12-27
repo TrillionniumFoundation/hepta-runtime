@@ -13,7 +13,6 @@ from __future__ import annotations
 import argparse
 import ctypes
 import hashlib
-import importlib.util
 import json
 import mmap
 import os
@@ -21,6 +20,7 @@ from pathlib import Path
 import struct
 import sys
 import time
+import types
 
 CATALOG = "96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771"
 MASK = (1 << 64) - 1
@@ -40,15 +40,39 @@ def wire(value):
                       ensure_ascii=False, allow_nan=False).encode()
 
 
+def expected_reply(identifier, payload, kind, modern):
+    prefix = b'{"jsonrpc":"2.0","id":' + wire(identifier)
+    if kind == 3:
+        return prefix + b',"error":' + payload + b'}\n'
+    require(kind == 2, "fixture oracle only covers tool or RPC-error responses")
+    value = json.loads(payload)
+    error = value["status"] in ("rejected", "unknown")
+    result = (prefix + b',"result":{"content":[{"type":"text","text":' + wire(payload.decode())
+        + b'}],"isError":' + (b"true" if error else b"false") + b',"structuredContent":' + payload)
+    if modern:
+        result += b',"resultType":"complete","_meta":{"io.modelcontextprotocol/serverInfo":{"name":"hepta-hia","version":"1"}}'
+    return result + b'}}\n'
+
+
 def imported(name, path):
-    spec = importlib.util.spec_from_file_location(name, path)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    raw = path.read_bytes()
+    module = types.ModuleType(name)
+    module.__file__ = str(path)
+    sys.modules[name] = module
+    exec(compile(raw, str(path), "exec", dont_inherit=True), module.__dict__)
+    require(path.read_bytes() == raw, "fixture source changed during loading")
     return module
 
 
 def save(path, value):
     path.write_text(json.dumps(value, sort_keys=True, indent=2) + "\n")
+
+
+def recheck_build_sources(builds):
+    for role, receipt in builds.items():
+        expected = receipt.get("original_source", receipt.get("source"))
+        require(pin(Path(receipt["source_path"]).read_bytes()) == expected,
+                "complete compiled source changed: " + role)
 
 
 class FlatImage:
@@ -168,7 +192,8 @@ def build_direct(role, source, area, *, owned=False, output_bytes=1 << 20,
     machine = emit_program_machine(checked, foreign_buffer_exports=((entry, 1 << 20),))
     target = area / "native.so"
     receipt = compile_program_machine(machine, program=checked, output=target, linker="ld")
-    receipt.update(original_source=pin(raw), complete_original_functions_unchanged=True,
+    require(source.read_bytes() == raw, "complete pure source changed during compilation")
+    receipt.update(original_source=pin(raw), source_path=str(source), complete_original_functions_unchanged=True,
         owned_scratch_wrapper=owned, owned_output_bytes=output_bytes if owned else None,
         owned_workspace_bytes=workspace_bytes if owned else None,
         borrowed_byte_extent=1 << 20, current_cold_qualified=False,
@@ -183,6 +208,7 @@ def compile_flat(role, source, area, bootstrap):
     area.mkdir(mode=0o700)
     raw = source.read_bytes()
     image, receipt = compiler.compile_stage(area, "native", bootstrap / "B3.image.bin", raw)
+    require(source.read_bytes() == raw, "complete stateful source changed during compilation")
     receipt.update(source=pin(raw), source_path=str(source), current_cold_qualified=False)
     print("B3_NATIVE_IMAGE", role, flush=True)
     return FlatImage(image), receipt
@@ -191,6 +217,9 @@ def compile_flat(role, source, area, bootstrap):
 class Fixture:
     def __init__(self, runtime, images, output):
         helper = runtime / "authoring/public_hia_slot_status_v1"
+        self.fixture_sources = {str(path): pin(path.read_bytes()) for path in (
+            Path(__file__).resolve(), helper / "qualify_service_routing.py", helper / "qualify_output_schema.py",
+            runtime / "authoring/public_hia_service_upstream/tools/generate_hia_mcp_service_owner_common.py")}
         self.routing = imported("slot_typed_buffers", helper / "qualify_service_routing.py")
         self.common = imported("slot_typed_constants", runtime /
             "authoring/public_hia_service_upstream/tools/generate_hia_mcp_service_owner_common.py")
@@ -198,6 +227,10 @@ class Fixture:
         self.C, self.S = self.common.C, self.common.SLOT
         self.Buffer, self.View = self.routing.Buffer, self.routing.View
         self.images, self.output, self.rows = images, output, []
+
+    def recheck(self):
+        for path, expected in self.fixture_sources.items():
+            require(pin(Path(path).read_bytes()) == expected, "loaded fixture source changed")
 
     def call(self, role, source, out, work, label):
         result = self.images[role].call(source, out, work)
@@ -263,6 +296,8 @@ class Fixture:
                     failure = json.loads(work.read(size, at))
                     require(failure["code"] == -32603 and work.read(8, 280) == struct.pack("<Q", 3),
                             "invalid typed output became a successful business result")
+                at, size = struct.unpack("<2Q", work.read(16, self.S["response"]))
+                response_payload = work.read(size, at)
                 # This finite boundary test deliberately has no active audit
                 # ticket. The separate ordinary audit fixture owns that gate.
                 rc = self.call("response", b"", plan, work, label + "-response")
@@ -270,6 +305,9 @@ class Fixture:
                 reply = self.pure(work, plan, label + "-reply")
                 require(0 < reply <= 8389120, "native typed MCP reply failed")
                 actual = work.read(reply, self.C["SESSION_OUT"])
+                require(actual == expected_reply("typed-请求-" + str(index), response_payload,
+                        2 if accepted else 3, bool(index % 2)),
+                        "complete native MCP reply bytes differ")
                 decoded = json.loads(actual)
                 require(decoded["id"] == "typed-请求-" + str(index), "reply identity changed")
                 if accepted:
@@ -281,7 +319,9 @@ class Fixture:
                     require("error" in decoded and "result" not in decoded,
                             "invalid typed output escaped as a tool result")
                 (self.output / (label + ".json")).write_bytes(actual)
-                cases.append({"case": label, "schema_accepted": accepted, "reply": pin(actual)})
+                cases.append({"case": label, "schema_accepted": accepted, "reply": pin(actual),
+                              "full_RPC_wrapper_bytes_equal": True,
+                              "independent_expected_error_code": None if accepted else -32603})
             finally:
                 plan.close()
                 work.close()
@@ -333,7 +373,10 @@ def main():
             "native/public_hia_slot_service_output_schema_v1.hepta", output / "output_schema", owned=True)
         fixture = Fixture(runtime, images, output)
         cases = fixture.run()
+        recheck_build_sources(receipts)
+        fixture.recheck()
         report.update(status="ACTUAL_NATIVE_TYPED_DISPATCH_PASS", cases=cases,
+            fixture_sources=fixture.fixture_sources,
             actual_native_calls=len(fixture.rows), observations=fixture.rows,
             previous_service_ordinals_preserved=list(range(1, 16)),
             ordinary_dispatch_output_schema_composed=True, complete_typed_payloads_compared=True,
