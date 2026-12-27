@@ -5,6 +5,52 @@
 
 use super::*;
 
+#[tokio::test]
+async fn hia_dispatch_queues_before_ownership_and_recovers_cancelled_waiters() {
+	use std::future::Future;
+	use std::task::{Context, Waker};
+
+	let pool = tokio::sync::Semaphore::new(HIA_DISPATCH_LIMIT);
+	let mut slots = Vec::new();
+	for _ in 0..HIA_DISPATCH_LIMIT {
+		slots.push(dispatch_slot(&pool).await.unwrap());
+	}
+	let mut cx = Context::from_waker(Waker::noop());
+	let mut first = Box::pin(dispatch_slot(&pool));
+	let mut cancelled = Box::pin(dispatch_slot(&pool));
+	let mut last = Box::pin(dispatch_slot(&pool));
+	assert!(first.as_mut().poll(&mut cx).is_pending());
+	assert!(cancelled.as_mut().poll(&mut cx).is_pending());
+	assert!(last.as_mut().poll(&mut cx).is_pending());
+	drop(cancelled);
+	drop(slots.pop().unwrap());
+	assert!(last.as_mut().poll(&mut cx).is_pending());
+	drop(first.await.unwrap());
+	drop(last.await.unwrap());
+	drop(slots);
+	assert_eq!(pool.available_permits(), HIA_DISPATCH_LIMIT);
+	pool.close();
+	assert!(dispatch_slot(&pool).await.is_err());
+}
+
+#[test]
+fn hia_queue_covers_observation_and_both_dispatch_paths_before_owner_lookup() {
+	let src = include_str!("hia_provider.rs");
+	let body = src.split_once("pub(super) async fn execute(").unwrap().1;
+	let permit = body
+		.find("let _slot = dispatch_slot(&HIA_DISPATCH)")
+		.unwrap();
+	for event in [
+		"runtime_config()?",
+		"hia_release_owner::acquire(",
+		"return observe_frozen(",
+		"return execute_legacy(",
+		"execute_selected(",
+	] {
+		assert!(permit < body.find(event).unwrap(), "{event}");
+	}
+}
+
 fn config() -> RuntimeConfig {
 	serde_json::from_value(json!({
 		"state_dir":"/controller/state", "hosts":{"worker":{

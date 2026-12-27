@@ -2687,9 +2687,22 @@ async fn execute_selected(
 	}
 }
 
+// One configured HIA worker is shared by tool dispatch and resource reads.
+// A burst of independent SSH handshakes can exhaust pre-authentication
+// capacity before a launch creates a remote job. Queue locally BEFORE
+// acquiring any HIA owner lock or publishing a job. This permit belongs to
+// the dispatch future only. A pending job keeps its own durable identity.
+const HIA_DISPATCH_LIMIT: usize = 4;
+static HIA_DISPATCH: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(HIA_DISPATCH_LIMIT);
+
+async fn dispatch_slot(pool: &tokio::sync::Semaphore) -> Result<tokio::sync::SemaphorePermit<'_>> {
+	pool.acquire().await.context("HIA dispatch queue closed")
+}
+
 /// A selected mutation first consults its durable original owner. A new
 /// operator manifest cannot change the old stdin, profile, host or effect.
 pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Result<Value> {
+	let _slot = dispatch_slot(&HIA_DISPATCH).await?;
 	let config = runtime_config()?;
 	let selected = config.hia_worker.as_ref().is_some_and(|profile| {
 		profile.worker_release_manifest.is_some() || profile.worker_release_sha256.is_some()
