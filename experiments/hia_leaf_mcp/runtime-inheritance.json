@@ -40,6 +40,31 @@
     "samples/wsp_clock_select.hepta",
     "samples/wsp_clock_select.plan"
   ],
+  "optional_contracts": {
+    "activation": [
+      "--evidence",
+      "EVIDENCE_ROOT"
+    ],
+    "catalogue_model_sha256": "34ce2b9ab7b46b7eab91f5db1155d1e540e79e1aa14382f3cd181ba0e86d0ae2",
+    "directory": "experiments/hia_context_evidence",
+    "evidence_files": 32,
+    "evidence_git_required": false,
+    "evidence_revision": "d65451fc5a91bff9068fcbd277b1f3c238c65cb3",
+    "files": {
+      "contracts.lock.json": "6ef8f98fe4f336d17d8166edf15f31739ed347e13a860fbc331355991d32b7b3",
+      "contracts.py": "78ea0f22b67b1698dcdb4ef5a4869bf8c70f23a70dc85153d31da5109f7008ca"
+    },
+    "llvm": {
+      "sha256": "3523f50f635d2a1ea47518a392451f2854b92823ceaf1345fb806099dd1a3b8a",
+      "soname": "libLLVM.so.19.1",
+      "version": "19.1.7"
+    },
+    "tools": [
+      "hia_leaf_contract_profile",
+      "hia_leaf_contract_check",
+      "hia_leaf_contract_choices"
+    ]
+  },
   "production_activated": false,
   "publish": false,
   "qualification": "Reference Python stdio adapter only. No installed Runtime, native Rust MCP route, or deployment qualification.",
@@ -49,15 +74,23 @@
     "compat.json.gz": "8aee62a3f6198c5b2595bfc43fe78cc09a42ef696e80ee0e12c83ed104b448a2",
     "compatibility.json": "5994c9b03f263944671aef8c36512271b5d7becbe806fe50e43fea6ad9cd80a5",
     "compatibility.py": "027c62763613e3063c565a9cbcb0e8cc206f71d7f5c20e11ab08e1cf970ffeed",
+    "contracts_admission.json": "8192a9aa9b9d577b249d140b9b8f3238c6bd6a252b387c6b4dabe41f7a712484",
+    "contracts_admission.py": "df5c0e49a8503f0eb907974a7eada3048310ad0b99f316239a8634112ac25d8b",
+    "contracts_session.json": "8cccd6047d23458541a6139750b84b6d897b066d8e0e3d92911be80cb95ba1c4",
+    "contracts_session.py": "c04dafb23a4bfc77c619ed86627f207eb7c51d802bc2c534de1d4e1c1ebfafa3",
     "session.json": "c67f2f5e8b7d0d4f7f3f2bf79d471eba467afa95a7061d5ec13ef1c2d05ded8b",
-    "session.py": "f26d3f8ca501d4e884a7a5567c22b9ec6331b1ce4fe98f85756f6143d03ab56d"
+    "session.py": "facd3bfb405f60838096e7cd12a32b6723bc0143dee049a796259454c5f18e9d"
   },
   "required_checks": [
     "sha256sum -c SHA256SUMS",
     "session.py",
     "admission.py",
-    "compatibility.py"
+    "compatibility.py",
+    "contracts_session.py (opt-in)",
+    "contracts_admission.py (opt-in)"
   ],
+  "runtime_base": "d63f2221431a2dbe30f6c3b773888b77cee99ae4",
+  "runtime_base_manifest_sha256": "bd220786b4e7eb0eeea9b15a8e348f4af1f70a4e2576678d264e15e6f24be1d6",
   "runtime_commit": null,
   "runtime_commit_rule": "Record the exact clean integrating Runtime commit in a separate qualification receipt.",
   "runtime_source_pair": {
@@ -66,7 +99,7 @@
   },
   "schema": "hepta.hia.leaf-mcp-development-handoff.v1",
   "server": "hia-leaf-plan-review",
-  "server_sha256": "04238a50912be36e22104791f3172e975344bb796838929a4f58be39e13447ae",
+  "server_sha256": "5f2596333e58438630e672ad647368ecd6f3f8d79a31c1a297484d5f15be9fc3",
   "ssh": false,
   "suggested_directory": "experiments/hia_leaf_mcp",
   "tools": [

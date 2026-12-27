@@ -136,7 +136,22 @@ def obj(props, required=None):
     }
 
 
+BRIDGE_SHA = "78ea0f22b67b1698dcdb4ef5a4869bf8c70f23a70dc85153d31da5109f7008ca"
+CROSS = None
+EVIDENCE = None
+
+
+def enable_contracts(path):
+    global CROSS, EVIDENCE
+    CROSS = trusted_module(HERE / "contracts.py", BRIDGE_SHA)
+    EVIDENCE = CROSS.Evidence(path)
+    DESCRIPTIONS.update(CROSS.NAMES)
+
+
 def inputs(action):
+    if CROSS and action in CROSS.NAMES:
+        return CROSS.inputs(action, obj)
+
     def string(n, pattern=None):
         s = {"type": "string", "minLength": 1, "maxLength": n}
         if pattern is not None:
@@ -233,7 +248,7 @@ def valid(value, schema):
             type(value) is list
             and schema["minItems"] <= len(value) <= schema["maxItems"]
             and all(valid(v, schema["items"]) for v in value)
-            and len(set(value)) == len(value)
+            and len({wire(item) for item in value}) == len(value)
         )
     return (
         kind == "object"
@@ -337,7 +352,7 @@ def load(roots, lock):
         "E_SOLVER",
     )
     sys.path.append(str(root))
-    api = package("hia_leaf_plan", HERE)
+    api = EVIDENCE.x86_package() if EVIDENCE else package("hia_leaf_plan", HERE)
     demo = {
         "source": (HERE / "samples/weighted.hepta").read_text(),
         "plan": (HERE / "samples/weighted.plan").read_text(),
@@ -362,6 +377,9 @@ def summary(data):
 def answer(q, api, demo, receipt):
     action = q.pop("action")
     need(action in DESCRIPTIONS and valid(q, inputs(action)), "E_ARGUMENTS")
+    if CROSS and action in CROSS.NAMES:
+        ok, data = EVIDENCE.dispatch(action, q)
+        return envelope(True, result=data) if ok else envelope(False, diagnostic=data)
     if action == "profile":
         data = api.handle({"action": "catalog"})
         need(data["ok"], "E_CATALOG")
@@ -466,6 +484,9 @@ def worker(roots):
         api, demo, receipt = load(roots, lock)
         request = parse_request(raw)
         need(type(request) is dict and len(raw) <= 131072, "E_REQUEST")
+        cross_call = CROSS and request.get("action") in CROSS.NAMES
+        if cross_call:
+            EVIDENCE.boot(roots, api)
         sys.stdout.buffer.write(b"!")
         sys.stdout.buffer.flush()
         active = True
@@ -477,6 +498,10 @@ def worker(roots):
         except Exception:
             out = refuse("E_CHECK_FAILED", "validation")
         active = False
+        if cross_call:
+            EVIDENCE.recheck()
+        if EVIDENCE:
+            EVIDENCE.verify()
         verify()
         if len(wire(out)) > RESULT_LIMIT:
             out = refuse("E_RESPONSE_SIZE", "response")
@@ -673,7 +698,12 @@ class Server:
                     "protocolVersion": protocol,
                     "capabilities": {"tools": {"listChanged": False}},
                     "serverInfo": {"name": "hia-leaf-plan-review", "version": "1.0.0"},
-                    "instructions": "Start with hia_leaf_profile. Inline HIA only. Two calls at once. No execution, writes or deployment.",
+                    "instructions": "Start with hia_leaf_profile. Inline HIA only. Two calls at once. No execution, writes or deployment."
+                    + (
+                        " For shared x86-64 and AArch64 proofs use hia_leaf_contract_profile."
+                        if CROSS
+                        else ""
+                    ),
                 },
             )
         if self.phase != "ready" or method == "initialize":
@@ -819,18 +849,26 @@ def main():
     parser.add_argument("z3_root", type=Path)
     parser.add_argument("cvc5_root", type=Path)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
+    parser.add_argument(
+        "--evidence",
+        type=Path,
+        help="Absolute root containing the three pinned evidence packages",
+    )
     args = parser.parse_args()
     roots = (args.checkout, args.z3_root, args.cvc5_root)
-    if args.worker:
-        return worker(roots)
     try:
+        if args.evidence is not None:
+            enable_contracts(args.evidence)
+        if args.worker:
+            return worker(roots)
         source_checker(roots)
     except Exception:
         print("Pinned dependencies or isolated launcher rejected.", file=sys.stderr)
         return 2
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
-        Server(roots).run()
+        opts = ("--evidence", args.evidence) if EVIDENCE else ()
+        Server((*roots, *opts)).run()
     except (BrokenPipeError, KeyboardInterrupt):
         return 1
     return 0

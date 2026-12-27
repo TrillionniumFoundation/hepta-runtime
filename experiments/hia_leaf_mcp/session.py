@@ -22,7 +22,10 @@ PARAMS = StdioServerParameters(
     env={"PATH": "/usr/bin:/bin", "LC_ALL": "C"},
 )
 assert (
-    __debug__ and sys.flags.isolated and sys.dont_write_bytecode and len(sys.argv) == 4
+    __debug__
+    and sys.flags.isolated
+    and sys.dont_write_bytecode
+    and (__name__ != "__main__" or len(sys.argv) == 4)
 )
 assert all(version(name) == v for name, v in LOCK["client"].items())
 
@@ -62,14 +65,14 @@ class Connection:
         self.session = session
         self.checked_calls = 0
 
-    async def discover(self):
+    async def discover(self, actions=ACTIONS):
         intro = await self.session.initialize()
         assert (
             intro.serverInfo.name == "hia-leaf-plan-review"
             and intro.protocolVersion == "2025-11-25"
         )
         listing = (await self.session.list_tools()).tools
-        assert [t.name for t in listing] == [PREFIX + a for a in ACTIONS]
+        assert [t.name for t in listing] == [PREFIX + a for a in actions]
         self.inputs = {}
         self.outputs = {}
         for t in listing:
