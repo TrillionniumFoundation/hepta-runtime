@@ -83,6 +83,87 @@ and without the pinned Worker configuration. That additional control calls
 `tools/list` and `effective_config` without dispatching any SSH job. A full
 Worker comparison over MCP still needs a live, authorized installation.
 
+### Select the development source pair for direct plans
+
+The client uses the ordinary [source pair](../config/hia-source-pair.json)
+unless you pass `--capacity-v97-m3`. That option checks the separate
+[v97 M3 source pair](../config/hia-capacity-v97-m3-source-pair.json) at
+`0785eef9cebb818efdf88cfb31617acaeb839466` and observes the actual default
+direct Worker on that tree. The three source pairs share a tool catalog and
+direct backend digest. Each has its own Worker digest. There is no fallback
+to a different checkout on a failed check. Use full option names. The client
+rejects abbreviations so `--capacity-v97` cannot select the M3 pair.
+
+Run an object-only comparison with a new campaign and a private output path.
+
+```sh
+python3 -I -B scripts/hia_agent_plan.py --capacity-v97-m3 --hepta-root "$HEPTA" \
+  --local-domain --example --campaign-id v97-direct-plus7-1 --output "$NEW_OUTPUT"
+```
+
+For stdio, replace `--local-domain` with the two reviewed Runtime options above.
+The configured Worker must match the selected pair's ordinary direct installation.
+The flag selects the client source revision only. It cannot select the installed
+M3 module producer, enable execution or change an administrator's configuration.
+The module producer has a separate canonical object contract. The existing
+`--evaluate` authorization requirements still apply to the ordinary direct Worker.
+
+Before the first context or artifact submission, the development client checks
+the issued manifest's catalog, selfhost support and compact registry references,
+the active registry identity and the selected frontend, compiler, backend,
+output kind and v5 plan support. It records those bindings in
+`report.json` under `source_context`. The registry file digest, compact discovery
+artifact digest and the registry's own identity cover distinct bytes.
+The check uses existing discovery data without new tool calls. Neither request
+keys nor the plans observation key acquire a version suffix. Preserve the
+original configuration and request for an unresolved campaign.
+
+### Compare a reviewed text plan with ordinary direct emission
+
+An Agent using the [local read-only preview](../experiments/hia_plan_mcp/README.md)
+can carry its own edited `hia-machine.v1` sidecar into the comparison. Keep
+the exact source and sidecar bytes from the successful `hia_v5_check` call.
+Save the complete `structuredContent` as `preview.json`, including its
+envelope. For the older protocol use the decoded JSON in `content[0].text`.
+Use a fresh campaign for a new comparison. Supply a scalar workload v1.
+
+```sh
+python3 -I -B scripts/hia_agent_plan.py --capacity-v97-m3 --hepta-root "$HEPTA" \
+  --local-domain --campaign-id review-branches-1 --output "$NEW_OUTPUT" \
+  --source branches.hepta --workload cases.json \
+  --plan-text branches.hiamachine --plan-preview preview.json
+```
+
+The source, sidecar and preview are bounded to 32, 128 and 512 KiB respectively.
+The client replays the pinned Hepta text tool locally before opening the
+comparison session, including both byte budgets, emission, and any requested
+source location. An edited source or sidecar needs its own matching preview.
+The comparison uses the existing inline JSON v5 plan submission limit of
+65,536 characters. The ordinary Worker must prove the scoped claims and emit
+its own objects. The planned object must match the replay byte for byte,
+including the plan digest in the build receipt. The `plan_text` report section
+records the saved response digest and the rechecked preview projection.
+
+The preview is caller-supplied input. Successful replay establishes agreement
+with the pinned implementation and cannot authenticate the origin of a saved
+reply. This route rejects borrowed entries and `--evaluate`. It adds no tools,
+module producer support, native execution or adoption authority. Local replay
+uses the trusted checkout and the client's Python process. It provides no
+additional sandbox. The original preview process remains read-only and
+separate from the comparison.
+
+For an offline test run, use `python3 -I -B scripts/test_hia_agent_plan.py -v`.
+The following tests inspect source, compare objects and exercise rejection
+on the development tree. The second runs a real preview stdio exchange for
+the checked-in multi-function example, followed by an in-process direct
+Worker comparison. Neither test executes the emitted objects.
+
+```sh
+python3 -I -B scripts/test_hia_agent_plan.py --capacity-v97-m3 --hepta-root "$HEPTA" \
+  -v DomainControls.test_user_source_inspect_plan_and_stale_rejection \
+     DomainControls.test_checked_preview_to_direct_objects
+```
+
 ### External call comparison
 
 To measure the same four exported `transform(u8) -> u8` functions without
