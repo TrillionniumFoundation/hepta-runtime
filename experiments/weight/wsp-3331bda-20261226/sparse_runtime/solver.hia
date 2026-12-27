@@ -1,0 +1,249 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_sparse
+exports(wsp_order,wsp_rank,wsp_add,wsp_confirm,wsp_decide)
+fn wsp_order(h:i64,j:i64) -> (i64) effects() entry(entry)
+block entry(h:i64,j:i64)
+  zero:i64 = const() {"value":0}
+  scale:i64 = const() {"value":64}
+  limit:i64 = const() {"value":48}
+  minval:i64 = const() {"value":-1099511627776}
+  maxval:i64 = const() {"value":1099511627776}
+  bad:i64 = const() {"value":-1}
+  left:bool = compare.ge(h,minval)
+  right:bool = compare.le(h,maxval)
+  domain:bool = bool.and(left,right)
+  bottom:bool = compare.ge(j,zero)
+  top:bool = compare.le(j,limit)
+  position:bool = bool.and(bottom,top)
+  ready:bool = bool.and(domain,position)
+  negative:bool = compare.lt(h,zero)
+  opposite:i64 = int.sub.wrap(zero,h)
+  magnitude:i64 = select(negative,opposite,h)
+  main:i64 = int.mul.wrap(magnitude,scale)
+  extra:i64 = int.sub.wrap(limit,j)
+  packed:i64 = int.add.wrap(main,extra)
+  order:i64 = select(ready,packed,bad)
+  ret(order)
+end
+fn amount(j:i64,d:i64) -> (bool) effects() entry(entry)
+block entry(j:i64,d:i64)
+  z:i64 = const() {"value":0}
+  slot:i64 = const() {"value":196}
+  lo:i64 = const() {"value":-167772160}
+  hi:i64 = const() {"value":167772160}
+  p0:bool = compare.ge(j,z)
+  p1:bool = compare.lt(j,slot)
+  index:bool = bool.and(p0,p1)
+  d0:bool = compare.ge(d,lo)
+  d1:bool = compare.le(d,hi)
+  sized:bool = bool.and(d0,d1)
+  positive:bool = compare.gt(d,z)
+  negative:bool = compare.lt(d,z)
+  active:bool = bool.or(positive,negative)
+  bounded:bool = bool.and(sized,active)
+  usable:bool = bool.and(index,bounded)
+  dummy:bool = compare.eq(j,slot)
+  empty:bool = compare.eq(d,z)
+  padded:bool = bool.and(dummy,empty)
+  ok:bool = bool.or(usable,padded)
+  ret(ok)
+end
+fn wsp_rank(i:i64,a:i64,j:i64,b:i64,k:i64,c:i64,budget:i64,verified:i64) -> (i64) effects() entry(entry)
+block entry(i:i64,a:i64,j:i64,b:i64,k:i64,c:i64,budget:i64,verified:i64)
+  bad:i64 = const() {"value":-1}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  three:i64 = const() {"value":3}
+  sentinel:i64 = const() {"value":196}
+  limit:i64 = const() {"value":28147497671065600}
+  unit:i64 = const() {"value":28147497671065601}
+  va:bool = call(i,a) {"function":"amount"}
+  vb:bool = call(j,b) {"function":"amount"}
+  vc:bool = call(k,c) {"function":"amount"}
+  ab:bool = bool.and(va,vb)
+  slots:bool = bool.and(ab,vc)
+  first:bool = compare.lt(i,j)
+  second:bool = compare.lt(j,k)
+  jpad:bool = compare.eq(j,sentinel)
+  kpad:bool = compare.eq(k,sentinel)
+  tail:bool = bool.and(jpad,kpad)
+  final:bool = bool.or(second,tail)
+  ascending:bool = bool.and(first,final)
+  ordered:bool = bool.and(ascending,slots)
+  part:i64 = select(kpad,two,three)
+  count:i64 = select(jpad,one,part)
+  full:bool = compare.le(budget,three)
+  enough:bool = compare.ge(budget,count)
+  capacity:bool = bool.and(full,enough)
+  proved:bool = compare.eq(verified,one)
+  policy:bool = bool.and(proved,capacity)
+  valid:bool = bool.and(ordered,policy)
+  aa:i64 = int.mul.wrap(a,a)
+  bb:i64 = int.mul.wrap(b,b)
+  cc:i64 = int.mul.wrap(c,c)
+  subtotal:i64 = int.add.wrap(aa,bb)
+  norm:i64 = int.add.wrap(subtotal,cc)
+  within:bool = compare.lt(norm,limit)
+  ok:bool = bool.and(within,valid)
+  priority:i64 = int.mul.wrap(count,unit)
+  rank:i64 = int.add.wrap(priority,norm)
+  result:i64 = select(ok,rank,bad)
+  ret(result)
+end
+fn wsp_confirm(changed:i64,want:i64,got:i64,margin:i64,bound:i64) -> (i64) effects() entry(entry)
+block entry(changed:i64,want:i64,got:i64,margin:i64,bound:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  three:i64 = const() {"value":3}
+  lo:i64 = const() {"value":4}
+  hi:i64 = const() {"value":5}
+  threshold:i64 = const() {"value":2048}
+  cap:i64 = const() {"value":4294967296}
+  k0:bool = compare.ge(changed,one)
+  k1:bool = compare.le(changed,three)
+  sparse:bool = bool.and(k0,k1)
+  y0:bool = compare.ge(want,lo)
+  y1:bool = compare.le(want,hi)
+  submit:bool = bool.and(y0,y1)
+  match:bool = compare.eq(got,want)
+  correct:bool = bool.and(submit,match)
+  m0:bool = compare.ge(margin,threshold)
+  m1:bool = compare.le(margin,cap)
+  gap:bool = bool.and(m0,m1)
+  verified:bool = compare.eq(bound,one)
+  protected:bool = bool.and(verified,sparse)
+  passed:bool = bool.and(gap,correct)
+  good:bool = bool.and(passed,protected)
+  answer:i64 = select(good,one,zero)
+  ret(answer)
+end
+fn wsp_decide(required:i64,verified:i64,draw:i64,before:i64) -> (i64) effects() entry(entry)
+block entry(required:i64,verified:i64,draw:i64,before:i64)
+  invalid:i64 = const() {"value":-1}
+  z:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  three:i64 = const() {"value":3}
+  four:i64 = const() {"value":4}
+  five:i64 = const() {"value":5}
+  b0:bool = compare.ge(before,one)
+  b1:bool = compare.le(before,five)
+  valid:bool = bool.and(b0,b1)
+  moving:bool = compare.le(before,three)
+  active:bool = bool.and(moving,valid)
+  fallback:i64 = select(valid,before,invalid)
+  r0:bool = compare.ge(required,one)
+  r1:bool = compare.le(required,three)
+  scope:bool = bool.and(r0,r1)
+  both:bool = compare.eq(required,verified)
+  complete:bool = bool.and(scope,both)
+  d0:bool = compare.eq(draw,z)
+  d1:bool = compare.eq(draw,one)
+  label:bool = bool.or(d0,d1)
+  bit:i64 = select(d0,one,two)
+  covered:i64 = bit.and(required,bit)
+  exists:bool = compare.eq(bit,covered)
+  eligible:bool = bool.and(label,exists)
+  qualified:bool = bool.and(complete,active)
+  commit:bool = bool.and(qualified,eligible)
+  desire:i64 = int.add.wrap(draw,four)
+  result:i64 = select(commit,desire,fallback)
+  ret(result)
+end
+fn wsp_add(word:i64,step:i64,index:i64,anchor:i64) -> (i64) effects(trap) entry(entry)
+block entry(word:i64,step:i64,index:i64,anchor:i64)
+  z:i64 = const() {"value":0}
+  mask:i64 = const() {"value":9223372036854775807}
+  unit:i64 = const() {"value":4503599627370496}
+  minexp:i64 = const() {"value":1013}
+  maxexp:i64 = const() {"value":1023}
+  first:i64 = const() {"value":1}
+  last:i64 = const() {"value":167772160}
+  neg:bool = compare.lt(step,z)
+  opposite:i64 = int.sub.wrap(z,step)
+  mag:i64 = select(neg,opposite,step)
+  sl:bool = compare.ge(mag,first)
+  sh:bool = compare.le(mag,last)
+  small:bool = bool.and(sl,sh)
+  lastpos:i64 = const() {"value":196}
+  ge0:bool = compare.ge(index,z)
+  le195:bool = compare.lt(index,lastpos)
+  single:bool = bool.and(ge0,le195)
+  fit:bool = compare.eq(anchor,word)
+  approved:bool = bool.and(single,fit)
+  certified:bool = bool.and(small,approved)
+  pos:i64 = bit.and(word,mask)
+  zero:bool = compare.eq(word,z)
+  exp:i64 = int.div.checked(pos,unit)
+  within:bool = compare.ge(exp,minexp)
+  below:bool = compare.le(exp,maxexp)
+  normal:bool = bool.and(within,below)
+  source:bool = bool.or(normal,zero)
+  valid:bool = bool.and(certified,source)
+  branch valid unpack(word,step,pos,zero,exp,unit,maxexp,z) reject()
+block reject()
+  error:i64 = const() {"value":9221120237041090560}
+  ret(error)
+block unpack(src:i64,delta:i64,u:i64,empty:bool,e:i64,h:i64,offset:i64,zero0:i64)
+  multiplier:i64 = const() {"value":16777216}
+  exponent:i64 = select(empty,offset,e)
+  high:i64 = int.mul.wrap(e,h)
+  frac:i64 = int.sub.wrap(u,high)
+  full:i64 = int.add.wrap(frac,h)
+  unsigned:i64 = select(empty,zero0,full)
+  inverse:i64 = int.sub.wrap(zero0,unsigned)
+  negative:bool = compare.lt(src,zero0)
+  signed:i64 = select(negative,inverse,unsigned)
+  power:i64 = int.sub.wrap(offset,exponent)
+  scaled:i64 = int.mul.wrap(delta,multiplier)
+  jump shift(power,scaled,signed,exponent,h,zero0)
+block shift(k:i64,d:i64,m:i64,bias:i64,b:i64,zero1:i64)
+  ready:bool = compare.eq(k,zero1)
+  branch ready combine(d,m,bias,b,zero1) larger(k,d,m,bias,b,zero1)
+block larger(i:i64,t:i64,j:i64,f:i64,g:i64,zero2:i64)
+  dec:i64 = const() {"value":1}
+  prev:i64 = int.sub.wrap(i,dec)
+  twice:i64 = int.add.wrap(t,t)
+  jump shift(prev,twice,j,f,g,zero2)
+block combine(change:i64,old:i64,be:i64,implicit:i64,zero3:i64)
+  highbit:i64 = const() {"value":4611686018427387904}
+  signflag:i64 = int.add.wrap(highbit,highbit)
+  result:i64 = int.add.wrap(old,change)
+  flips:bool = compare.lt(result,zero3)
+  back:i64 = int.sub.wrap(zero3,result)
+  v:i64 = select(flips,back,result)
+  sign:i64 = select(flips,signflag,zero3)
+  cancel:bool = compare.eq(v,zero3)
+  branch cancel none(zero3) normalize(v,be,implicit,sign,zero3,zero3)
+block none(zeroword:i64)
+  ret(zeroword)
+block normalize(a:i64,p:i64,lane:i64,s:i64,guard:i64,sticky:i64)
+  base:i64 = const() {"value":1}
+  twiceh:i64 = int.add.wrap(lane,lane)
+  lt:bool = compare.lt(a,lane)
+  ge:bool = compare.ge(a,twiceh)
+  branch lt left(a,p,lane,s,base) check(a,p,lane,s,base,guard,sticky,ge)
+block left(x:i64,y:i64,bit:i64,flag:i64,inc:i64)
+  nothing:i64 = const() {"value":0}
+  doubled:i64 = int.add.wrap(x,x)
+  down:i64 = int.sub.wrap(y,inc)
+  jump normalize(doubled,down,bit,flag,nothing,nothing)
+block check(value:i64,idx:i64,lead:i64,sgn:i64,add1:i64,roundbit:i64,remainder:i64,right:bool)
+  branch right halve(value,idx,lead,sgn,add1,roundbit,remainder) encode(value,idx,lead,sgn,add1,roundbit,remainder)
+block halve(val:i64,ex:i64,head:i64,sym:i64,plus:i64,r:i64,rest:i64)
+  two:i64 = const() {"value":2}
+  half:i64 = int.div.checked(val,two)
+  up:i64 = int.add.wrap(ex,plus)
+  low:i64 = bit.and(val,plus)
+  suffix:i64 = bit.or(r,rest)
+  jump normalize(half,up,head,sym,low,suffix)
+block encode(mant:i64,eb:i64,hidden:i64,signbit:i64,uno:i64,rb:i64,stick:i64)
+  odd:i64 = bit.and(mant,uno)
+  extra:i64 = bit.or(odd,stick)
+  roundup:i64 = bit.and(rb,extra)
+  rounded:i64 = int.add.wrap(mant,roundup)
+  biased:i64 = int.sub.wrap(eb,uno)
+  payload:i64 = int.mul.wrap(biased,hidden)
+  answer:i64 = int.add.wrap(payload,rounded)
+  packed:i64 = bit.or(signbit,answer)
+  ret(packed)
+end
