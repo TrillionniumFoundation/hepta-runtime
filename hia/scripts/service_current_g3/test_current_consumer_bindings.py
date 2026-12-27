@@ -7,6 +7,7 @@ The actual receipt control launches one empty Python child under original 20/3.
 from __future__ import annotations
 import argparse
 import copy
+import gc
 import json
 import os
 from pathlib import Path
@@ -131,6 +132,103 @@ class CurrentConsumerBindings(unittest.TestCase):
             self.assertEqual(a.document(path.read_bytes()), {"a": 1})
             with self.assertRaises(ValueError):
                 kept.recheck()
+
+    def test_each_custody_boundary_reads_actual_bytes_again(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder / "original.bin"
+            path.write_bytes(b"complete original bytes" * 4096)
+            reads = []
+
+            def capture(path, maximum):
+                reads.append(path)
+                return selection.capture_file(path, maximum)
+
+            provider = types.SimpleNamespace(capture_file=capture)
+            kept = a.EvidenceTree(folder, provider)
+            reads.clear()
+            kept.recheck()
+            kept.recheck()
+            self.assertEqual(reads, [path, path])
+            path.write_bytes(b"changed original bytes!" * 4096)
+            with self.assertRaisesRegex(ValueError, "bytes or custody changed"):
+                kept.recheck()
+
+    def test_complete_bytes_are_checked_even_if_metadata_matches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder / "original.bin"
+            path.write_bytes(b"original")
+            changed = False
+
+            def capture(path, maximum):
+                value = selection.capture_file(path, maximum)
+                return types.SimpleNamespace(identity=value.identity,
+                    raw=b"modified" if changed else value.raw)
+
+            kept = a.EvidenceTree(folder, types.SimpleNamespace(capture_file=capture))
+            kept.recheck()
+            changed = True
+            with self.assertRaisesRegex(ValueError, "bytes or custody changed"):
+                kept.recheck()
+
+    def test_custody_inventory_is_immutable_and_cannot_be_replaced(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "original.bin").write_bytes(b"original")
+            kept = a.EvidenceTree(folder, selection)
+            with self.assertRaises(TypeError):
+                kept.originals["original.bin"] = b"modified"
+            kept.originals = dict(kept.originals)
+            with self.assertRaisesRegex(ValueError, "immutable inventory was replaced"):
+                kept.recheck()
+
+    def test_custody_rejects_identical_bytes_in_replaced_file(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            path = folder / "original.bin"
+            path.write_bytes(b"original")
+            kept = a.EvidenceTree(folder, selection)
+            replacement = folder / "replacement.bin"
+            replacement.write_bytes(b"original")
+            replacement.replace(path)
+            with self.assertRaisesRegex(ValueError, "bytes or custody changed"):
+                kept.recheck()
+
+    def test_evidence_memory_budget_preserves_complete_digest_fallback(self):
+        previous = a.EXACT_EVIDENCE_BYTES
+        gc.collect()
+        initial = a._evidence_bytes_used
+        try:
+            a.EXACT_EVIDENCE_BYTES = initial + 4
+            with tempfile.TemporaryDirectory() as tmp:
+                folder = Path(tmp)
+                path = folder / "original.bin"
+                path.write_bytes(b"original")
+                kept = a.EvidenceTree(folder, selection)
+                self.assertIsNone(kept.originals["original.bin"])
+                self.assertEqual(a._evidence_bytes_used, initial)
+                kept.recheck()
+                path.write_bytes(b"modified")
+                with self.assertRaisesRegex(ValueError, "bytes or custody changed"):
+                    kept.recheck()
+                del kept
+        finally:
+            a.EXACT_EVIDENCE_BYTES = previous
+            gc.collect()
+        self.assertEqual(a._evidence_bytes_used, initial)
+
+    def test_evidence_memory_reservation_released_with_last_tree_reference(self):
+        gc.collect()
+        initial = a._evidence_bytes_used
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp)
+            (folder / "original.bin").write_bytes(b"original")
+            kept = a.EvidenceTree(folder, selection)
+            self.assertEqual(a._evidence_bytes_used, initial + 8)
+            del kept
+        gc.collect()
+        self.assertEqual(a._evidence_bytes_used, initial)
 
     def test_custody_rejects_missing_or_extra_file(self):
         for mutation in ("missing", "extra"):

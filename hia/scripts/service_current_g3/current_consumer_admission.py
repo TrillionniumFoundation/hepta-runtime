@@ -16,6 +16,8 @@ from pathlib import Path
 import re
 import struct
 import sys
+import threading
+import weakref
 import zlib
 
 HERE = Path(__file__).resolve().parent
@@ -33,6 +35,9 @@ BRIDGE_REPORT_SCHEMA = "hepta.audit.current-G3-source-bridge.v2"
 BRIDGE_STATUS = "CURRENT_G3_HIA_BRIDGED_CONSUMER_UNEXECUTED"
 BUDGETS = {"wall_seconds": 20, "CPU_seconds": 10, "cleanup_seconds": 3}
 LIMIT = 1 << 20
+EXACT_EVIDENCE_BYTES = 2 << 30
+_evidence_bytes_used = 0
+_evidence_bytes_lock = threading.Lock()
 BINDING_FIELDS = (
     "source_map_sha256", "driver_source_map_sha256", "corpus_sha256",
     "selection_sha256", "baseline_selection_sha256",
@@ -201,15 +206,53 @@ def bind_owner(folder, declared, observer, selection, *, command_tail=None):
         item.recheck()
     return (receipt, request, implementation)
 
+class _EvidenceByteReservation:
+    """Bound retained bytes across all live trees; overflow keeps original SHA checks."""
+    def __init__(self):
+        self.size = 0
+
+    def retain(self, raw):
+        global _evidence_bytes_used
+        with _evidence_bytes_lock:
+            if len(raw) > EXACT_EVIDENCE_BYTES - _evidence_bytes_used:
+                return None
+            self.size += len(raw)
+            _evidence_bytes_used += len(raw)
+        return raw
+
+    def release(self):
+        global _evidence_bytes_used
+        with _evidence_bytes_lock:
+            _evidence_bytes_used -= self.size
+            self.size = 0
+
+
 class EvidenceTree:
-    """Digest-only physical custody for all original files, including mutable backings."""
+    """Exact physical byte custody for every original file and mutable backing.
+
+    Retain the initial immutable bytes as well as their public digest. Every
+    boundary still opens each actual file through the original descriptor-bound
+    capture and compares all bytes and metadata. Repeatedly hashing gigabytes of
+    unchanged caller buffers is unnecessary when the exact original bytes are
+    available; no previous successful recheck is cached. A process-wide 2 GiB
+    byte budget bounds retained memory. Any overflow uses the unchanged full
+    digest comparison, so the previously admitted input domain is not reduced.
+    """
     def __init__(self, root, selection):
+        from types import MappingProxyType
         self.root, self.selection = Path(root).resolve(strict=True), selection
-        self.files = {}
+        reservation = _EvidenceByteReservation()
+        weakref.finalize(self, reservation.release)
+        files, originals = {}, {}
         for path in self._paths():
             item = selection.capture_file(path, (64 << 20) + 96)
-            self.files[path.relative_to(self.root).as_posix()] = (
+            require(type(item.raw) is bytes, "immutable complete evidence bytes required")
+            relative = path.relative_to(self.root).as_posix()
+            files[relative] = (
                 item.identity, len(item.raw), digest(item.raw))
+            originals[relative] = reservation.retain(item.raw)
+        self.files, self.originals = MappingProxyType(files), MappingProxyType(originals)
+        self._bound_inventory = (self.root, self.selection, self.files, self.originals)
         self.recheck()
 
     def _paths(self):
@@ -225,13 +268,21 @@ class EvidenceTree:
         return tuple(sorted(paths))
 
     def recheck(self):
+        require(self.root == self._bound_inventory[0]
+                and all(actual is original for actual, original in zip(
+                    (self.selection, self.files, self.originals), self._bound_inventory[1:])),
+                "original evidence source or immutable inventory was replaced")
         paths = self._paths()
         require({path.relative_to(self.root).as_posix() for path in paths} == set(self.files),
                 "admitted generation evidence file inventory changed")
         for path in paths:
-            identity, size, expected = self.files[path.relative_to(self.root).as_posix()]
+            relative = path.relative_to(self.root).as_posix()
+            identity, size, expected = self.files[relative]
             item = self.selection.capture_file(path, size)
-            require(item.identity == identity and len(item.raw) == size and digest(item.raw) == expected,
+            original = self.originals[relative]
+            require(item.identity == identity and type(item.raw) is bytes
+                    and len(item.raw) == size
+                    and (item.raw == original if original is not None else digest(item.raw) == expected),
                     "original generation file bytes or custody changed: " + str(path))
 
 class CurrentG3:
