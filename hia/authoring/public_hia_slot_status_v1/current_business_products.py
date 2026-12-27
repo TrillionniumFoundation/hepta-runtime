@@ -9,6 +9,7 @@ This reader neither compiles a replacement target nor inherits a service PASS.
 """
 from __future__ import annotations
 import hashlib
+import json
 from pathlib import Path
 
 
@@ -52,6 +53,58 @@ def current_slot_result_source(legacy, current, catalog):
         "complete_original_source_inverse_equal": True,
         "only_change": "eight embedded catalog SHA256 words from actual installed catalog bytes",
         "target_image_patched": False}
+
+
+def current_schema_source(role, current, catalog, *, root, capture):
+    """Reproduce the complete installed schema from its actual current catalog.
+
+    The current catalog has changed beyond its identity words. Use its original
+    complete schema authors, rather than changing the historical service source
+    pin or teaching the caller to send a stale catalog. The official compiler's
+    source loader binds these imports and all their dependencies before use.
+    """
+    require(role in ("input_schema", "output_schema")
+            and type(current) is bytes and type(catalog) is bytes,
+            "complete current input or output schema source required")
+    contract = json.loads(catalog)
+    names = ("hia_describe", "hia_artifact", "hia_read", "hia_context", "hia_inspect",
+             "hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt",
+             "hia_rollback", "hia_slot_status")
+    require(contract["schema"] == "hepta.hia.agent-native-tool-catalog.v1"
+            and tuple(row["name"] for row in contract["tools"]) == names,
+            "complete original public schema ordinal domain differs")
+    slot = json.dumps(contract["tools"][-1], sort_keys=True, separators=(",", ":"),
+                      allow_nan=False).encode()
+    require(pin(slot)["sha256"] == "2e4fd83fe7e38c273182333e683b894266a11801fc9134dca3e7cdfc8fc9eb2c",
+            "original complete slot input or output contract differs")
+    from hepta import hia_agent_assembly as assembly
+    if role == "input_schema":
+        from tools import generate_hia_mcp_input_diagnostic as author
+        relative = "tools/generate_hia_mcp_input_diagnostic.py"
+        document = author.document(author.source_program(catalog), "mcp_input_diagnostic")
+    else:
+        from tools import generate_hia_agent_schema as author
+        relative = "tools/generate_hia_agent_schema.py"
+        document = author.document(catalog, profile="response")
+    root = Path(root)
+    author_path = root / relative
+    assembly_path = root / "hepta/hia_agent_assembly.py"
+    require(Path(author.__file__).resolve() == author_path
+            and Path(assembly.__file__).resolve() == assembly_path,
+            "current schema author escapes admitted compiler source")
+    author_raw, assembly_raw = capture(author_path), capture(assembly_path)
+    reproduced = assembly.render_assembly(document).encode()
+    require(reproduced == current,
+            "complete current schema source differs from actual catalog author output")
+    require(capture(author_path) == author_raw and capture(assembly_path) == assembly_raw,
+            "current schema author changed during complete reproduction")
+    return {"role": role, "current_complete_source": pin(current),
+        "actual_complete_catalog": pin(catalog), "public_schema_ordinals": list(names),
+        "original_slot_tool_sha256": pin(slot)["sha256"],
+        "complete_current_schema_reproduced": True,
+        "author": {"path": str(author_path), **pin(author_raw)},
+        "assembly_renderer": {"path": str(assembly_path), **pin(assembly_raw)},
+        "historical_schema_body_equivalence_claimed": False, "target_image_patched": False}
 
 
 class Products:

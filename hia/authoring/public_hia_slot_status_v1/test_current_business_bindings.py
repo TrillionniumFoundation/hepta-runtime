@@ -224,6 +224,59 @@ class CurrentBusinessBindings(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "changed beyond the complete catalog identity"):
             self.products.current_slot_result_source(legacy, legacy, catalog)
 
+    def schema_sources(self, role):
+        name = {"input_schema": "mcp_input_diagnostic", "output_schema": "agent_response_schema"}[role]
+        return ((COMPILER_ROOT / "examples/hia_bootstrap" / (name + ".hepta")).read_bytes(),
+                (COMPILER_ROOT / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").read_bytes())
+
+    def reproduce_schema(self, role, source, catalog, *, root=None):
+        return self.products.current_schema_source(role, source, catalog,
+            root=COMPILER_ROOT if root is None else root, capture=Captures().read)
+
+    def test_complete_current_input_and_output_schemas_reproduced(self):
+        for role in ("input_schema", "output_schema"):
+            with self.subTest(role=role):
+                source, catalog = self.schema_sources(role)
+                proof = self.reproduce_schema(role, source, catalog)
+                self.assertTrue(proof["complete_current_schema_reproduced"])
+                self.assertEqual(proof["actual_complete_catalog"], self.products.pin(catalog))
+                self.assertEqual(len(proof["public_schema_ordinals"]), 12)
+                self.assertFalse(proof["historical_schema_body_equivalence_claimed"])
+
+    def test_historical_schemas_cannot_borrow_current_catalog_identity(self):
+        for role in ("input_schema", "output_schema"):
+            with self.subTest(role=role):
+                _current, catalog = self.schema_sources(role)
+                legacy = (RUNTIME_ROOT / "native" / ("public_hia_slot_service_" + role + "_v1.hepta")).read_bytes()
+                with self.assertRaisesRegex(ValueError, "differs from actual catalog author output"):
+                    self.reproduce_schema(role, legacy, catalog)
+
+    def test_current_schema_body_change_refused(self):
+        for role in ("input_schema", "output_schema"):
+            with self.subTest(role=role):
+                source, catalog = self.schema_sources(role)
+                with self.assertRaisesRegex(ValueError, "differs from actual catalog author output"):
+                    self.reproduce_schema(role, source + b"\n", catalog)
+
+    def test_current_schema_different_complete_catalog_refused(self):
+        source, catalog = self.schema_sources("input_schema")
+        with self.assertRaisesRegex(ValueError, "differs from actual catalog author output"):
+            self.reproduce_schema("input_schema", source, catalog + b"\n")
+
+    def test_current_schema_reordered_catalog_refused(self):
+        source, catalog = self.schema_sources("input_schema")
+        changed = json.loads(catalog)
+        changed["tools"][0], changed["tools"][1] = changed["tools"][1], changed["tools"][0]
+        with self.assertRaisesRegex(ValueError, "schema ordinal domain differs"):
+            self.reproduce_schema("input_schema", source, json.dumps(changed).encode())
+
+    def test_current_schema_changed_original_slot_contract_refused(self):
+        source, catalog = self.schema_sources("output_schema")
+        changed = json.loads(catalog)
+        changed["tools"][-1]["inputSchema"]["additionalProperties"] = True
+        with self.assertRaisesRegex(ValueError, "complete slot input or output contract differs"):
+            self.reproduce_schema("output_schema", source, json.dumps(changed).encode())
+
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
@@ -236,7 +289,7 @@ if __name__ == "__main__":
     RUNTIME_ROOT = args.runtime_root.resolve(strict=True)
     suite = unittest.defaultTestLoader.loadTestsFromTestCase(CurrentBusinessBindings)
     result = unittest.TextTestRunner(verbosity=2).run(suite)
-    passed = result.wasSuccessful() and result.testsRun == 16 and not (result.skipped or result.expectedFailures or result.unexpectedSuccesses)
+    passed = result.wasSuccessful() and result.testsRun == 22 and not (result.skipped or result.expectedFailures or result.unexpectedSuccesses)
     print(json.dumps({"status": "PASS" if passed else "FAIL", "tests_run": result.testsRun,
         "business_or_native_targets_executed": False, "cold_qualification_inherited": False}, sort_keys=True))
     raise SystemExit(0 if passed else 1)

@@ -106,11 +106,11 @@ def main():
         sources = {
             "sdk": runtime / "native/public_hia_slot_service_sdk_request_v1.hepta",
             "http_session": runtime / "native/public_hia_slot_service_http_session_v1.hepta",
-            "input_schema": runtime / "native/public_hia_slot_service_input_schema_v1.hepta",
+            "input_schema": root / "examples/hia_bootstrap/mcp_input_diagnostic.hepta",
             "agent_journal": root / "examples/hia_bootstrap/agent_journal.hepta",
             "slot_ledger": root / "examples/hia_bootstrap/slot_ledger.hepta",
             "slot_result": root / "examples/hia_bootstrap/slot_status_result.hepta",
-            "output_schema": runtime / "native/public_hia_slot_service_output_schema_v1.hepta",
+            "output_schema": root / "examples/hia_bootstrap/agent_response_schema.hepta",
             "mcp_reply": runtime / "authoring/public_hia_service_upstream/examples/hia_bootstrap/mcp_service_reply.hepta",
         }
         if "slot_result" in args.roles:
@@ -120,6 +120,10 @@ def main():
         for role in args.roles:
             source = sources[role]
             raw = capture(source)
+            if role in ("input_schema", "output_schema"):
+                report.setdefault("current_schema_source_bindings", {})[role] = source_admission.current_schema_source(
+                    role, raw, capture(root / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json"),
+                    root=root, capture=capture)
             manifest_path = compiler.compile(role, source)
             manifest_raw = api.read_regular(manifest_path)
             manifest = g3.read_json(manifest_raw)
