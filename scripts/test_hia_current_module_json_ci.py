@@ -7,7 +7,10 @@ import json
 import os
 from pathlib import Path
 import re
+import subprocess
+import sys
 import tempfile
+from textwrap import dedent
 import unittest
 from unittest.mock import patch
 
@@ -420,16 +423,34 @@ class JsonCoreSelectionControls(unittest.TestCase):
         _, _, composition, _, _, _, _, objects = self.object_records()
         objects_path = self.write("object-selection.json", objects)
         steps = {name: {"outcome": "success"} for name in ci.STAGES}
+        steps["build"] = {"outcome": "skipped"}
+        steps[ci.RUNTIME_BUILD_STAGE]["outputs"] = {"runtime_binary_sha256": "c" * 64}
         mcp = {"schema": "hepta.runtime.current-v9-module-mcp.v1", "status": "PASS",
+            "runtime_binary_sha256": "c" * 64,
             "checks": {"fixture": True}, "cleanup_errors": [], "scope": {"selected_profile": ci.WORKER_PROFILE,
                 "object_only": True, "generated_object_invocations": 0, "production_deployed": False},
             "sources": {"runtime": {"commit": "a" * 40}, "hepta": {"commit": "b" * 40}},
             "native_json_selection": composition}
         path = self.write("mcp-record-fixture.json", mcp)
         self.assertTrue(ci.stage_outcomes(steps, path, objects_path, "a" * 40, "b" * 40)["runtime_mcp_qualified"])
+        for early_status in ("success", "failure", "cancelled", "missing"):
+            altered = deepcopy(steps)
+            altered["build"]["outcome"] = early_status
+            with self.subTest(early_status=early_status):
+                self.assertFalse(ci.stage_outcomes(altered, path, objects_path, "a" * 40, "b" * 40)["runtime_mcp_qualified"])
+        for digest in (None, True, "", "c" * 63, "d" * 64):
+            altered = deepcopy(steps)
+            altered[ci.RUNTIME_BUILD_STAGE]["outputs"] = {"runtime_binary_sha256": digest}
+            with self.subTest(digest=digest):
+                self.assertFalse(ci.stage_outcomes(altered, path, objects_path, "a" * 40, "b" * 40)["runtime_mcp_qualified"])
         for stage in ci.STAGES:
             altered = deepcopy(steps); altered[stage]["outcome"] = "skipped"
             with self.subTest(stage=stage):
+                self.assertFalse(ci.stage_outcomes(altered, path, objects_path, "a" * 40, "b" * 40)["runtime_mcp_qualified"])
+        for outcome in ("cancelled", "failure"):
+            altered = deepcopy(steps)
+            altered[ci.RUNTIME_BUILD_STAGE]["outcome"] = outcome
+            with self.subTest(outcome=outcome):
                 self.assertFalse(ci.stage_outcomes(altered, path, objects_path, "a" * 40, "b" * 40)["runtime_mcp_qualified"])
         for profile in ci.base.PROFILES.values():
             altered = deepcopy(mcp); altered["scope"]["selected_profile"] = profile
@@ -458,6 +479,86 @@ class JsonCoreSelectionControls(unittest.TestCase):
 
 
 class JsonCoreWorkflowControls(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == "linux", "GitHub Ubuntu shell")
+    def test_parallel_runtime_build_and_worker_are_isolated_and_both_required(self):
+        text = (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
+        block = next(block for block in text.split("      - name: ")
+                     if "        id: " + ci.RUNTIME_BUILD_STAGE + "\n" in block)
+        script = dedent(block.split("        run: |\n", 1)[1])
+        # Run the actual step with process probes. Each probe must observe
+        # the other before it exits, even on a failed command or log sink.
+        for failure in ("none", "cargo", "worker", "cargo-log", "worker-log", "stale", "missing", "changed"):
+            with self.subTest(failure=failure), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder).resolve()
+                workspace, runner = root / "runtime", root / "runner"
+                source, logs = workspace / "hia-source", runner / "hia-current-module-core"
+                binary = workspace / "target/debug/hepta-runtime"
+                for directory in (source, logs, binary.parent, root / "bin"):
+                    directory.mkdir(parents=True)
+                if failure == "stale":
+                    binary.write_bytes(b"stale")
+                if failure in ("cargo-log", "worker-log"):
+                    (logs / ("runtime-build.log" if failure == "cargo-log" else
+                             "generation_core_json-worker.log")).mkdir()
+                for name in ("cargo", "python"):
+                    probe = root / "bin" / name
+                    probe.write_text("""#!/usr/bin/env bash
+set -euo pipefail
+root=$(dirname "$(dirname "$0")")
+role=$(basename "$0")
+if [[ $role == cargo ]]; then
+  test "$PWD" = "$root/runtime"
+  test "$TMPDIR" = "$root/runner/hia-runtime-rust-tmp"
+  test "$CARGO_BUILD_JOBS" = 2
+  test -z "${M3_JSON_SHA256+x}${GITHUB_OUTPUT+x}"
+  test "$*" = 'build --locked --all-features --bin hepta-runtime'
+  other=python
+else
+  test "$PWD" = "$root/runtime/hia-source"
+  test -z "${CARGO_BUILD_JOBS+x}${GITHUB_OUTPUT+x}${TMPDIR+x}${RUNNER_TEMP+x}"
+  test "$1 $2" = '-I -B'
+  test "$7" = "$(printf '%064d' 1)"
+  test "$9" = "$root/runner/hia-current-module-core/generation_core_json-worker"
+  other=cargo
+fi
+touch "$root/$role-started"
+if [[ ! -f $root/stale ]]; then
+  for i in {1..200}; do [[ -e $root/$other-started ]] && break; sleep .01; done
+  test -e "$root/$other-started"
+fi
+if [[ $role == cargo && ! -f $root/missing ]]; then
+  printf probe > target/debug/hepta-runtime
+elif [[ $role == python && -f $root/changed ]]; then
+  pin="$root/runner/hia-current-module-core/runtime-binary.sha256"
+  for i in {1..200}; do [[ -s $pin ]] && break; sleep .01; done
+  test -s "$pin"
+  printf changed > ../target/debug/hepta-runtime
+fi
+touch "$root/$role-ended"
+test ! -f "$root/$role"
+""")
+                    probe.chmod(0o755)
+                (root / ("python" if failure == "worker" else failure)).touch()
+                output = root / "output"
+                env = {"PATH": str(root / "bin") + os.pathsep + os.environ["PATH"],
+                       "GITHUB_WORKSPACE": str(workspace), "RUNNER_TEMP": str(runner),
+                       "GITHUB_OUTPUT": str(output), "M3_JSON_SHA256": "0" * 63 + "1"}
+                result = subprocess.run(["bash", "-e", "-c", script], env=env, cwd=source,
+                                        text=True, capture_output=True, timeout=10)
+                self.assertEqual(result.returncode == 0, failure == "none", result.stderr)
+                self.assertTrue((root / "python-ended").exists(), result.stderr)
+                self.assertEqual((root / "cargo-ended").exists(), failure != "stale", result.stderr)
+                status = (logs / "runtime-worker-status.txt").read_text()
+                self.assertRegex(status, r"^cargo=\d+ worker=\d+\n$")
+                self.assertEqual("cargo=0 " in status, failure in ("none", "worker", "worker-log", "changed"))
+                self.assertEqual("worker=0" in status, failure not in ("worker", "worker-log"))
+                if failure == "none":
+                    self.assertEqual(output.read_text(), "runtime_binary_sha256=" + sha256(b"probe").hexdigest() + "\n")
+                else:
+                    self.assertFalse(output.exists())
+                if failure == "stale":
+                    self.assertEqual(binary.read_bytes(), b"stale")
+
     def test_fifth_workflow_uses_original_core_fresh_owners_and_own_mcp_outcome(self):
         text = (ROOT / ".github/workflows/hia-current-module-core.yml").read_text()
         blocks = {}

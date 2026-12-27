@@ -441,7 +441,13 @@ impl OctofsServer {
 			)
 		})?;
 		let request_key = arguments.get("request_key").cloned();
-		let response = hia_provider::execute(tool, arguments, &self.workdir.get_current()).await
+		let response = hia_provider::execute(
+			tool,
+			arguments,
+			&self.workdir.get_current(),
+			&context.ct,
+		)
+		.await
 			.map_err(|error| ErrorData::internal_error(
 				format!("HIA request unavailable: {error}. Preserve the tool, request key and all arguments; observe the original request after any uncertain effect."),
 				Some(serde_json::json!({"code":"HIA_OWNER_UNAVAILABLE", "tool":tool, "request_key":request_key, "retry_action":"observe_original"})),
@@ -4394,6 +4400,7 @@ impl ServerHandler for OctofsServer {
 				"hia_resource_read",
 				serde_json::json!({"uri":request.uri, "max_bytes":65536}),
 				&self.workdir.get_current(),
+				&context.ct,
 			)
 			.await;
 			let completion = if response

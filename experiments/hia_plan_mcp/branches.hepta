@@ -1,0 +1,20 @@
+hia-asm.v2 hepta.hia.program.v9 branches
+exports(choose)
+fn helper(x:u32) -> (u32) effects() entry(entry)
+block entry(*)
+  copy:u32 = int.add.wrap(x,x)
+  ret(copy)
+end
+fn choose(x:u32,flag:bool) -> (u32) effects() entry(entry)
+block entry(*)
+  branch flag left(x) right(x)
+block left(a:u32)
+  one:u32 = const 1
+  answer:u32 = int.add.wrap(a,one)
+  ret(answer)
+block right(b:u32)
+  two:u32 = const 2
+  other:u32 = call helper(b)
+  result:u32 = int.add.wrap(other,two)
+  ret(result)
+end
