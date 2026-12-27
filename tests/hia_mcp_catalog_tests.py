@@ -173,6 +173,146 @@ class Retained61325Tests(unittest.TestCase):
 
 class BuildContractProfileTests(unittest.TestCase):
 
+    def _without_current_word64_validation(self, actual):
+        """Restore only the three explicitly declared word64 checker enums."""
+        actual = copy.deepcopy(actual)
+        if actual["name"] != "hia_verify":
+            return actual
+        result = actual["outputSchema"]["properties"]["result"]
+        branches = (result, result["allOf"][0]["else"],
+                    result["allOf"][0]["else"]["allOf"][0]["else"])
+        method = "independent_borrowed_word64_supplied_elf_validation"
+        for branch in branches:
+            methods = branch["properties"]["checks"]["items"]["properties"][
+                "checker"]["properties"]["method"]["enum"]
+            self.assertIs(type(methods), list)
+            self.assertEqual(methods.count(method), 1)
+            index = methods.index(method)
+            self.assertEqual(methods[index - 1:index + 2], [
+                "independent_scalar_call_supplied_elf_validation",
+                method,
+                "independent_scalar_call_core_equivalence",
+            ])
+            methods.pop(index)
+        return actual
+
+    def _without_current_word64_validation_catalog(self, raw):
+        import hashlib
+        value = json.loads(raw)
+        self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(), raw)
+        self.assertEqual(sum(tool["name"] == "hia_verify"
+                             for tool in value["tools"]), 1)
+        value["tools"] = [self._without_current_word64_validation(tool)
+                          for tool in value["tools"]]
+        restored = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+        # The exact complete catalog before the word64 declaration. Keep this
+        # independent historical identity; every unrelated byte stays bound.
+        self.assertEqual(len(restored), 458481)
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "26e19764ac8878faf97c5f901fa6b0265db436266a09243a3d917ba1a403f493")
+        return restored
+
+    def test_word64_inverse_restores_the_exact_whole_catalog_without_changing_live_registration(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        raw = catalog_path("default").read_bytes()
+        self.assertEqual(len(raw), 458748)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "2e235de565e4384e36618590b9c022fd7ee3f8fff697fac04b772e458ba55a80")
+        document = json.loads(raw)
+        original = canonical(document)
+        restored = self._without_current_word64_validation_catalog(raw)
+        prior = json.loads(restored)
+        self.assertEqual(canonical(document), original)
+        self.assertEqual(catalog_path("default").read_bytes(), raw)
+        self.assertEqual(len(raw) - len(restored), 267)
+        method = "independent_borrowed_word64_supplied_elf_validation"
+        self.assertEqual(raw.decode().count('"' + method + '"'), 3)
+        self.assertNotIn(method, restored.decode())
+        for actual, previous in zip(document["tools"], prior["tools"], strict=True):
+            with self.subTest(tool=actual["name"]):
+                projected = self._without_current_word64_validation(actual)
+                self.assertEqual(canonical(projected), canonical(previous))
+                if actual["name"] != "hia_verify":
+                    self.assertEqual(canonical(actual), canonical(previous))
+        actual = registered_tools()
+        self.assertEqual(verify_native({"tools": actual}), actual)
+        with self.assertRaisesRegex(ValueError, "hia_verify"):
+            verify_native(registered_tools_from_catalog(prior))
+
+    def test_word64_inverse_refuses_missing_duplicate_misplaced_and_malformed_enums(self):
+        method = "independent_borrowed_word64_supplied_elf_validation"
+        original = next(tool for tool in registered_tools()
+                        if tool["name"] == "hia_verify")
+        original_bytes = canonical(original)
+        for branch_index in range(3):
+            for mutation in ("missing", "duplicate", "misplaced", "wrong_method", "wrong_type"):
+                actual = copy.deepcopy(original)
+                result = actual["outputSchema"]["properties"]["result"]
+                for _ in range(branch_index):
+                    result = result["allOf"][0]["else"]
+                methods = result["properties"]["checks"]["items"]["properties"][
+                    "checker"]["properties"]["method"]["enum"]
+                index = methods.index(method)
+                if mutation == "missing":
+                    methods.pop(index)
+                elif mutation == "duplicate":
+                    methods.insert(index, method)
+                elif mutation == "misplaced":
+                    methods.insert(0, methods.pop(index))
+                elif mutation == "wrong_method":
+                    methods[index] = method + "_unreviewed"
+                else:
+                    methods[index] = True
+                before = canonical(actual)
+                with self.subTest(branch=branch_index, mutation=mutation):
+                    with self.assertRaises(AssertionError):
+                        self._without_current_word64_validation(actual)
+                    self.assertEqual(canonical(actual), before)
+                    tools = [actual if tool["name"] == "hia_verify" else tool
+                             for tool in registered_tools()]
+                    with self.assertRaisesRegex(ValueError, "hia_verify"):
+                        verify_native({"tools": tools})
+        self.assertEqual(canonical(original), original_bytes)
+
+    def test_word64_inverse_cannot_hide_unrelated_catalog_or_registration_changes(self):
+        from hia_mcp_catalog import catalog_path
+        original_raw = catalog_path("default").read_bytes()
+        original = json.loads(original_raw)
+        duplicate_key = (b'{"schema": ' + json.dumps(original["schema"]).encode()
+                         + b", " + original_raw[1:])
+        for label, malformed_raw in (("noncanonical_bytes", original_raw + b"\n"),
+                                     ("duplicate_json_key", duplicate_key)):
+            with self.subTest(mutation=label):
+                with self.assertRaises(AssertionError):
+                    self._without_current_word64_validation_catalog(malformed_raw)
+        for mutation in ("extra_method", "other_tool", "extra_output", "duplicate_verify",
+                         "missing_verify"):
+            value = copy.deepcopy(original)
+            verify = next(tool for tool in value["tools"] if tool["name"] == "hia_verify")
+            if mutation == "extra_method":
+                verify["outputSchema"]["properties"]["result"]["properties"]["checks"][
+                    "items"]["properties"]["checker"]["properties"]["method"]["enum"].append(
+                        "unreviewed_checker")
+            elif mutation == "other_tool":
+                next(tool for tool in value["tools"] if tool["name"] == "hia_read")[
+                    "description"] += " unreviewed"
+            elif mutation == "extra_output":
+                verify["outputSchema"]["properties"]["result"]["properties"][
+                    "unreviewed_result"] = {"type": "boolean"}
+            elif mutation == "duplicate_verify":
+                value["tools"].append(copy.deepcopy(verify))
+            else:
+                value["tools"].remove(verify)
+            raw = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(AssertionError):
+                    self._without_current_word64_validation_catalog(raw)
+                with self.assertRaises(ValueError):
+                    verify_native(registered_tools_from_catalog(value))
+                self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(),
+                                 raw)
+
     def _without_current_migration(self, actual):
         # Remove only the three exact hosted migration declarations. The
         # entire previous candidate remains bound after this inverse.
@@ -246,7 +386,8 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_current_migration_restores_every_byte_of_the_prior_complete_catalog(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        raw = catalog_path("default").read_bytes()
+        raw = self._without_current_word64_validation_catalog(
+            catalog_path("default").read_bytes())
         self.assertEqual(len(raw), 458481)
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "26e19764ac8878faf97c5f901fa6b0265db436266a09243a3d917ba1a403f493")
@@ -396,7 +537,8 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(len(prior_raw), 451805)
         self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
                          "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd")
-        current_raw = catalog_path("default").read_bytes()
+        current_raw = self._without_current_word64_validation_catalog(
+            catalog_path("default").read_bytes())
         current_raw = self._without_current_migration_catalog(current_raw)
         self.assertEqual(len(current_raw), 452436)
         self.assertEqual(hashlib.sha256(current_raw).hexdigest(),
@@ -436,7 +578,8 @@ class BuildContractProfileTests(unittest.TestCase):
                     verify_native({"tools": rows})
 
     def _without_current_candidate_description(self, actual):
-        # Restore the reviewed migration and observation layers before retained deltas.
+        # Restore the reviewed word64, migration and observation layers before retained deltas.
+        actual = self._without_current_word64_validation(actual)
         actual = self._without_current_migration(actual)
         actual = self._without_current_observation_key(actual)
         if actual["name"] == "hia_candidate":
@@ -729,7 +872,10 @@ class BuildContractProfileTests(unittest.TestCase):
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
         }
         for profile, pin in expected.items():
-            self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)
+            raw = catalog_path(profile).read_bytes()
+            if profile == "default":
+                raw = self._without_current_word64_validation_catalog(raw)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), pin)
             tools = registered_tools(profile)
             self.assertEqual(len(tools), 12 if profile == "default" else 11)
             self.assertEqual(verify_native({"tools": tools}, profile), tools)

@@ -31,6 +31,39 @@ MAX_FILES = 4096
 MAX_FILE_BYTES = 256 * 1024 * 1024
 MAX_TOTAL_BYTES = 1024 * 1024 * 1024
 MAX_JSON_BYTES = 4 * 1024 * 1024
+# Exact hosted START/STATUS and fs-verity source closure. The acceptance entry
+# runs from the same installed package; including it grants no execution authority.
+REVIEWED_PROGRAM_SOURCE_PAYLOAD = (
+    "src/mcp/runtime/hia_worker_entry.py",
+    "src/mcp/runtime/hia_worker_connected_exec_v2.py",
+    "src/mcp/runtime/hia_worker_verity_image_v1.py",
+    "src/mcp/runtime/hia_worker_verity_exec_v1.py",
+    "src/mcp/runtime/hia_worker_terminal.py",
+    "src/mcp/runtime/hia_worker_terminal_custody.py",
+    "src/mcp/runtime/hia_worker_terminal_native.py",
+    "src/mcp/runtime/hia_release_terminal.py",
+    "src/mcp/runtime/hia_release_ledger_transport.py",
+    "src/mcp/runtime/jobs.rs",
+    "src/mcp/runtime/hia_reviewed_program.py",
+    "src/mcp/runtime/hia_reviewed_program_host.py",
+    "deploy/worker-connected-verity/reviewed_program.py",
+    "tests/hia_reviewed_program_integration.py",
+)
+# Generated from platform.py:PLATFORM["platform_payload"]; checked against the
+# selected literal before accepting a platform-capable package.
+PLATFORM_ENTRY = "deploy/worker-connected-verity/platform.py"
+PLATFORM_SOURCE_PAYLOAD = (
+    "deploy/worker-connected-verity/README.md",
+    "deploy/worker-connected-verity/install.py",
+    "deploy/worker-connected-verity/platform.py",
+    "deploy/worker-connected-verity/policy.py",
+    "deploy/worker-connected-verity/preflight.py",
+)
+
+# Explicit hosted control-plane adapter. This does not select native HIASET01.
+CURRENT_HOSTED_ENTRY = "deploy/worker-current-hosted.py"
+CURRENT_HOSTED_SOURCE_PAYLOAD = (CURRENT_HOSTED_ENTRY,)
+
 SOURCE_PAYLOAD = (
     "config/hia-source-pair.json",
     "config/hia-worker.example.json",
@@ -72,6 +105,84 @@ class ReleaseRefused(ValueError):
 def require(condition, message):
     if not condition:
         raise ReleaseRefused(message)
+
+
+def current_hosted_source_contract(raw):
+    """Read declarations only; source delivery is not installed execution."""
+    try:
+        tree = ast.parse(raw, filename=CURRENT_HOSTED_ENTRY)
+        values = {}
+        for node in tree.body:
+            if (isinstance(node, ast.Assign) and len(node.targets) == 1
+                    and isinstance(node.targets[0], ast.Name)
+                    and node.targets[0].id in {"SCHEMA", "PROFILE", "ENTRY", "SCOPE"}):
+                name = node.targets[0].id
+                require(name not in values, "duplicate current hosted declaration")
+                values[name] = ast.literal_eval(node.value)
+    except (SyntaxError, ValueError, TypeError) as error:
+        raise ReleaseRefused("current hosted description is not a closed literal") from error
+    require(set(values) == {"SCHEMA", "PROFILE", "ENTRY", "SCOPE"}
+            and values["SCHEMA"] == "hepta.hia.current-hosted-worker-subject.v1"
+            and values["PROFILE"] == "linux-current-hosted-python-worker-v1"
+            and values["ENTRY"] == CURRENT_HOSTED_ENTRY
+            and type(values["SCOPE"]) is dict
+            and values["SCOPE"].get("package_schema") == "hepta-runtime-release-manifest-v2"
+            and values["SCOPE"].get("unknown_key_action") == "observe-original-only"
+            and all(values["SCOPE"].get(name) is False for name in (
+                "native_hiaset01", "native_receipt", "native_hia_worker_qualified",
+                "fsverity_typed_worker_qualified", "default_memfd_qualified",
+                "installed_typed_mcp_qualified", "automatic_fallback")),
+            "current hosted source contract differs")
+    return values
+
+def platform_source_contract(raw):
+    """Parse the selected platform description without executing its source."""
+    try:
+        tree = ast.parse(raw, filename=PLATFORM_ENTRY)
+        declarations = [node.value for node in tree.body
+                        if isinstance(node, ast.Assign) and len(node.targets) == 1
+                        and isinstance(node.targets[0], ast.Name)
+                        and node.targets[0].id == "PLATFORM"]
+        require(len(declarations) == 1, "one literal Worker platform description is required")
+        value = ast.literal_eval(declarations[0])
+    except (SyntaxError, ValueError, TypeError) as error:
+        raise ReleaseRefused("Worker platform description is not a closed literal") from error
+    require(type(value) is dict
+            and value.get("schema") == "hepta.hia.worker-platform.v1"
+            and value.get("profile") == "ubuntu-24.04-connected-fsverity-v1"
+            and value.get("mode") == "connected-fsverity-v1"
+            and value.get("runtime_field") == "hia_worker_connected_verity"
+            and value.get("platform_payload") == list(PLATFORM_SOURCE_PAYLOAD)
+            and value.get("automatic_fallback") is False
+            and value.get("configuration_qualifies_worker") is False
+            and value.get("configuration_qualifies_release_binary_consumer") is False,
+            "selected Worker platform declaration differs from package closure")
+    return value
+
+
+def declares_current_hosted(raw):
+    if not raw:
+        return False
+    try:
+        tree = ast.parse(raw, filename="deploy/release_package_v2.py")
+    except (SyntaxError, UnicodeError) as error:
+        raise ReleaseRefused("selected v2 verifier source cannot be parsed") from error
+    return any(isinstance(node, ast.Assign)
+               and any(isinstance(target, ast.Name) and target.id == "CURRENT_HOSTED_ENTRY"
+                       for target in node.targets)
+               for node in tree.body)
+
+def declares_worker_platform(raw):
+    if not raw:
+        return False
+    try:
+        tree = ast.parse(raw, filename="deploy/release_package_v2.py")
+    except (SyntaxError, UnicodeError) as error:
+        raise ReleaseRefused("selected v2 verifier source cannot be parsed") from error
+    return any(isinstance(node, ast.Assign)
+               and any(isinstance(target, ast.Name) and target.id == "PLATFORM_ENTRY"
+                       for target in node.targets)
+               for node in tree.body)
 
 
 def digest(raw):
@@ -307,6 +418,9 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
     require(isinstance(files, dict) and 0 < len(files) < MAX_FILES
             and REQUIRED <= set(files) and "manifest.json" not in files,
             "private release payload lacks a required member")
+    reviewed_members = set(files) & set(REVIEWED_PROGRAM_SOURCE_PAYLOAD)
+    require(not reviewed_members or reviewed_members == set(REVIEWED_PROGRAM_SOURCE_PAYLOAD),
+            "reviewed program source closure is incomplete")
     module_members = set(files) & set(MODULE_SOURCE_PAYLOAD)
     require(not module_members or module_members == set(MODULE_SOURCE_PAYLOAD),
             "module source projection input set is incomplete")
@@ -325,7 +439,7 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
         "deploy/contracts/hia-release-pair.json",
         "src/mcp/hia_core_language_registry.json",
         "scripts/check_hia_source_pair.py",
-        "deploy/upgrade-operator-user.py",
+        "deploy/upgrade-operator-user.py", "deploy/release_package_v2.py", PLATFORM_ENTRY, CURRENT_HOSTED_ENTRY,
     }
     for name, expected in sorted(files.items()):
         relative_name(name)
@@ -376,6 +490,18 @@ def verify_release(root, manifest_path, expected_manifest_sha256, binary):
         for node in ast.walk(upgrade))
     require(not uses_recovery or "deploy/operator_recovery.py" in files,
             "private release payload lacks its required recovery source")
+    uses_platform = (PLATFORM_ENTRY in files or declares_worker_platform(
+        retained.get("deploy/release_package_v2.py", b"")))
+    if uses_platform:
+        require(set(PLATFORM_SOURCE_PAYLOAD) <= set(files),
+                "platform-capable v2 package lacks its complete installation entry")
+        platform_source_contract(retained[PLATFORM_ENTRY])
+    uses_hosted = (CURRENT_HOSTED_ENTRY in files or declares_current_hosted(
+        retained.get("deploy/release_package_v2.py", b"")))
+    if uses_hosted:
+        require(set(CURRENT_HOSTED_SOURCE_PAYLOAD) <= set(files),
+                "current-hosted-capable v2 package lacks its installed adapter")
+        current_hosted_source_contract(retained[CURRENT_HOSTED_ENTRY])
     pair = json_value(retained["config/hia-source-pair.json"])
     catalog_raw = retained["src/mcp/hia_tool_catalog.json"]
     check_pair(pair, catalog_raw, json_value(retained["config/hia-worker.example.json"]))

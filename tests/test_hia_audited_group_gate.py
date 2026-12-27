@@ -116,6 +116,65 @@ def json_file(path, value):
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(json.dumps(value) + "\n", encoding="utf-8")
 
+
+# The current manifest selector is an explicit source migration. Map only its
+# two exact reviewed steps back to the original bodies before checking every
+# original step digest. No original digest or downstream assertion is replaced.
+SOURCE_SELECTION_STEP_PROJECTION = (
+    ("      - name: Select exact Hepta commit from the Runtime manifest\n        id: pair\n        env:\n          HIA_REQUESTED_HEPTA_SOURCE: ${{ inputs.hepta_source_sha }}\n        run: |\n          set -euo pipefail\n          python3 -I -B scripts/hia_current_module_core_ci.py source \\\n            --pair config/hia-source-pair.json --github-env \\\n            --hepta-source-sha \"$HIA_REQUESTED_HEPTA_SOURCE\" \\\n            --output \"$RUNNER_TEMP/hia-common-stage/source-pair-selection.json\"\n", "      - name: Require an exact Hepta source commit\n        shell: bash\n        run: |\n          set -euo pipefail\n          [[ \"$HEPTA_SOURCE_SHA\" =~ ^[0-9a-f]{40}$ ]]\n"),
+    ("      - name: Checkout the frozen Hepta candidate\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          repository: TrillionniumFoundation/Hepta\n          ref: ${{ steps.pair.outputs.hepta_source_sha }}\n          path: hia-source\n          persist-credentials: false\n", "      - name: Checkout the frozen Hepta candidate\n        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1\n        with:\n          repository: TrillionniumFoundation/Hepta\n          ref: ${{ env.HEPTA_SOURCE_SHA }}\n          path: hia-source\n          persist-credentials: false\n"),
+)
+
+CURRENT_AGGREGATE_SOURCE_STEP = "      - name: Admit the complete same-source profile inventory\n        env:\n          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}\n          HEPTA_SOURCE_SHA: ${{ needs.common-native.outputs.hepta_source_sha }}\n        run: |\n          set -euo pipefail\n          python3 -I -B scripts/hia_audited_group_gate.py verify \\\n            --records \"$RUNNER_TEMP/hia-audited-group-records\" \\\n            --output \"$RUNNER_TEMP/hia-audited-groups.json\" \\\n            --runtime-sha \"$RUNTIME_SOURCE_SHA\" --hepta-sha \"$HEPTA_SOURCE_SHA\" \\\n            --run-id \"$GITHUB_RUN_ID\" --attempt \"$GITHUB_RUN_ATTEMPT\"\n"
+
+def original_audited_step_projection(workflow):
+    observed = {}
+    for part in re.split(r"(?m)(?=^      - name: )", workflow):
+        if not part.startswith("      - name: "):
+            continue
+        part = re.split(r"\n  [a-z0-9-]+:", part, maxsplit=1)[0]
+        name = part.splitlines()[0].split(": ", 1)[1]
+        if name in observed:
+            raise ValueError("duplicate current workflow step")
+        observed[name] = part.rstrip() + "\n"
+    sections = workflow.split("\njobs:\n")
+    if len(sections) != 2:
+        raise ValueError("one workflow jobs section required")
+    jobs = {}
+    for part in re.split(r"(?m)(?=^  [a-z0-9-]+:\n)", sections[1]):
+        match = re.match(r"  ([a-z0-9-]+):\n", part)
+        if match is None:
+            continue
+        name = match.group(1)
+        if name in jobs:
+            raise ValueError("duplicate workflow job")
+        jobs[name] = part
+    common = jobs.get("common-native", "").split("\n    steps:\n", 1)
+    aggregate = jobs.get("both-original-routes", "").split("\n    steps:\n", 1)
+    if (len(common) != 2 or len(aggregate) != 2
+            or common[0].count("\n    outputs:\n") != 1
+            or re.findall(r"(?m)^      hepta_source_sha: (.+)$", common[0])
+            != ["${{ steps.pair.outputs.hepta_source_sha }}"]
+            or re.findall(r"(?m)^    needs: (.+)$", aggregate[0]) != ["common-native"]
+            or observed.get("Admit the complete same-source profile inventory")
+            != CURRENT_AGGREGATE_SOURCE_STEP
+            or aggregate[1].count(CURRENT_AGGREGATE_SOURCE_STEP) != 1):
+        raise ValueError("same selected Core must cross the job output boundary")
+    positions = []
+    for current, original in SOURCE_SELECTION_STEP_PROJECTION:
+        current_name = current.splitlines()[0].split(": ", 1)[1]
+        original_name = original.splitlines()[0].split(": ", 1)[1]
+        if (observed.get(current_name) != current
+                or workflow.count(current) != 1
+                or common[1].count(current) != 1
+                or (original_name != current_name and original_name in observed)):
+            raise ValueError("reviewed manifest source selection differs")
+        positions.append(workflow.index(current))
+        workflow = workflow.replace(current, original, 1)
+    if positions != sorted(positions) or len(set(positions)) != 2:
+        raise ValueError("manifest selection must precede checkout")
+    return workflow
+
 class ProfileGroupTests(unittest.TestCase):
     def test_original_harness_and_flag_union_are_preserved(self):
         gate.assert_harness(ROOT)
@@ -139,7 +198,8 @@ class ProfileGroupTests(unittest.TestCase):
         self.assertEqual((len(a), len(b), len(a & b), len(a | b)), (47, 91, 15, 123))
 
     def test_every_unchanged_original_workflow_step_is_byte_bound(self):
-        workflow = (ROOT / ".github/workflows/hia-audited-candidate-integration.yml").read_text()
+        workflow = original_audited_step_projection(
+            (ROOT / ".github/workflows/hia-audited-candidate-integration.yml").read_text())
         observed = {}
         for part in re.split(r"(?m)(?=^      - name: )", workflow):
             if not part.startswith("      - name: "):
@@ -162,6 +222,76 @@ class ProfileGroupTests(unittest.TestCase):
             self.assertIn(fragment, workflow)
         self.assertNotIn("continue-on-error", workflow)
         self.assertNotIn("cancel-in-progress: true", workflow)
+
+    def test_manifest_source_selection_inverse_refuses_missing_or_changed_selector(self):
+        workflow = (ROOT / ".github/workflows/hia-audited-candidate-integration.yml").read_text()
+        selector = SOURCE_SELECTION_STEP_PROJECTION[0][0]
+        mutations = (
+            "",
+            selector.replace("id: pair", "id: other"),
+            selector.replace("config/hia-source-pair.json", "config/foreign-pair.json"),
+            selector.replace("--github-env", "--unknown-output"),
+            selector.replace("inputs.hepta_source_sha", "inputs.foreign_source_sha"),
+            selector.replace('"$HIA_REQUESTED_HEPTA_SOURCE"', '"main"'),
+            selector.replace("source-pair-selection.json", "unbound-selection.json"),
+            selector + "          true # unreviewed command\n",
+        )
+        for changed in mutations:
+            with self.subTest(selector=changed), self.assertRaises(ValueError):
+                original_audited_step_projection(workflow.replace(selector, changed, 1))
+        checkout = SOURCE_SELECTION_STEP_PROJECTION[1][0]
+        late = workflow.replace(selector, "", 1).replace(checkout, checkout + selector, 1)
+        with self.assertRaises(ValueError):
+            original_audited_step_projection(late)
+        for duplicate in (selector, SOURCE_SELECTION_STEP_PROJECTION[0][1]):
+            with self.subTest(duplicate=duplicate), self.assertRaises(ValueError):
+                original_audited_step_projection(workflow + "\n" + duplicate)
+
+    def test_manifest_source_selection_inverse_refuses_foreign_checkout_or_duplicate(self):
+        workflow = (ROOT / ".github/workflows/hia-audited-candidate-integration.yml").read_text()
+        checkout = SOURCE_SELECTION_STEP_PROJECTION[1][0]
+        for changed in (
+            "",
+            checkout.replace("steps.pair.outputs.hepta_source_sha", "env.HEPTA_SOURCE_SHA"),
+            checkout.replace("steps.pair.outputs.hepta_source_sha", "needs.other.outputs.hepta_source_sha"),
+            checkout.replace("steps.pair.outputs.hepta_source_sha", "steps.other.outputs.hepta_source_sha"),
+            checkout.replace("TrillionniumFoundation/Hepta", "another/Core"),
+            checkout.replace("path: hia-source", "path: unbound-source"),
+            checkout.replace("persist-credentials: false", "persist-credentials: true"),
+        ):
+            with self.subTest(checkout=changed), self.assertRaises(ValueError):
+                original_audited_step_projection(workflow.replace(checkout, changed, 1))
+        with self.assertRaises(ValueError):
+            original_audited_step_projection(workflow + "\n" + checkout)
+        selection = SOURCE_SELECTION_STEP_PROJECTION[0][0]
+        for moved in ((selection,), (checkout,), (selection, checkout)):
+            altered = workflow
+            for step in moved:
+                self.assertEqual(altered.count(step), 1)
+                altered = altered.replace(step, "", 1)
+            altered += ("\n  unrelated-route:\n"
+                        "    runs-on: ubuntu-latest\n"
+                        "    steps:\n" + "".join(moved))
+            with self.subTest(moved_to_foreign_job=len(moved)), self.assertRaises(ValueError):
+                original_audited_step_projection(altered)
+        bridge_changes = (
+            ("    outputs:\n      hepta_source_sha: ${{ steps.pair.outputs.hepta_source_sha }}\n", ""),
+            ("      hepta_source_sha: ${{ steps.pair.outputs.hepta_source_sha }}", "      hepta_source_sha: ${{ steps.other.outputs.hepta_source_sha }}"),
+            ("    needs: common-native", "    needs: another-native"),
+            ("          HEPTA_SOURCE_SHA: ${{ needs.common-native.outputs.hepta_source_sha }}", "          HEPTA_SOURCE_SHA: ${{ needs.other.outputs.hepta_source_sha }}"),
+            ("          HEPTA_SOURCE_SHA: ${{ needs.common-native.outputs.hepta_source_sha }}\n", ""),
+        )
+        for before, after in bridge_changes:
+            self.assertEqual(workflow.count(before), 1)
+            with self.subTest(bridge=before), self.assertRaises(ValueError):
+                original_audited_step_projection(workflow.replace(before, after, 1))
+        changed = CURRENT_AGGREGATE_SOURCE_STEP.replace(
+            '--runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha "$HEPTA_SOURCE_SHA"',
+            '--runtime-sha "$RUNTIME_SOURCE_SHA" --hepta-sha main', 1)
+        self.assertNotEqual(changed, CURRENT_AGGREGATE_SOURCE_STEP)
+        self.assertEqual(workflow.count(CURRENT_AGGREGATE_SOURCE_STEP), 1)
+        with self.assertRaises(ValueError):
+            original_audited_step_projection(workflow.replace(CURRENT_AGGREGATE_SOURCE_STEP, changed, 1))
 
     def test_all_original_stage_outcomes_required(self):
         for route in gate.GROUPS:

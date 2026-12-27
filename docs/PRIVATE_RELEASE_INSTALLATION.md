@@ -51,6 +51,43 @@ Each execution mode retains its existing configured host, operator, installation
 manifest and actual-call requirements. The package's qualification scope remains
 the profile recorded in its original release reports.
 
+
+## Installed reviewed-program source closure
+
+The package carries the explicit reviewed-program CLI, its resource and host
+modules, all nine existing Worker/verity/terminal source dependencies, the original
+Runtime START/STATUS source in jobs.rs, and the matching acceptance entry.
+The fourteen members are individually bound by the selected package manifest.
+The v3 operator-client contract lists the same complete set. An archive that
+omits or changes one of these members is refused. A newly built standalone-v2
+package carries the same group; older v2 packages that contain none of the group
+retain their existing contract.
+
+Retain the entire admitted extraction as installation material at a fixed path.
+For the separately authorized fs-verity installation, select that extraction as
+the operator configuration's runtime_root and derive its thirteen source_pins
+from those same manifest-bound bytes. The acceptance entry is shipped alongside
+them and runs from that installation root. Do not copy only the CLI or point an
+installed operator at a temporary development checkout. The existing controller
+installer copies its controller binary; it does not silently install fs-verity
+images, create the reviewed-program authority, or activate this explicit mode.
+
+After complete package admission, the installed entry is:
+
+    <pinned-python> -I -B /absolute/hepta-core-runtime/deploy/worker-connected-verity/reviewed_program.py --help
+
+The actual execution/recovery acceptance entry is:
+
+    <pinned-python> -I -B /absolute/hepta-core-runtime/tests/hia_reviewed_program_integration.py --help
+
+These import/help checks require no Git metadata and perform no native execution.
+The producer's admit action still requires its original normal Core/Runtime
+sources and exact original producer evidence. Installation, start and recovery
+retain the root-owned operator selection, fixed keys, source pins, immutable image
+manifest, original process owner, deadlines and refusal rules documented in
+deploy/worker-connected-verity/REVIEWED_PROGRAM.md. Package compatibility grants
+no execution authority and does not qualify the default sealed/memfd mode.
+
 ## Explicit operator installation
 
 Use the existing normal Linux login and explicitly selected existing SSH aliases.
@@ -176,3 +213,119 @@ semantics; a name introduced after the initial check also causes refusal.
 ## Standalone manifest-v2 compatibility
 
 The independent `scripts/build_private_release.py` builder retains its closed Linux manifest-v2 format. The same operator entry points accept this format only by its explicit manifest SHA and exact schema. The standalone manifest declares source/build metadata and verifies complete payload bytes; it does not contain or inherit the v3 formal, cold, language or MCP qualification. A v3 admission failure never selects the standalone consumer as a fallback. Newly built standalone packages include the versioned consumer and the original install/upgrade Python import closure, and can be consumed without a Git checkout.
+
+
+## Explicit Ubuntu 24.04 Worker installation
+
+The packaged entry `deploy/worker-connected-verity/platform.py` describes and
+configures `ubuntu-24.04-connected-fsverity-v1`. Its support matrix and the
+generated existing Runtime `hia_worker_connected_verity` field use the same
+platform description. Follow the packaged
+[connected-fsverity installation guide](../deploy/worker-connected-verity/README.md)
+for the administrator manifest, exact kernel and eight-tool pins, create-only
+configuration, and original same-key observation rules.
+
+The v2 builder includes every platform member from that declaration; a
+platform-capable v2 manifest cannot omit the entry or one of its dependencies.
+The v3 required source and operator-client contracts include the same members.
+A genuinely older v2 payload may retain its original contract, but it cannot
+use the new platform configuration entry without the complete reviewed-program
+and platform inputs. Merely admitting either package does not qualify a
+kernel, Worker, installed release Runtime consumer, or cross-boot recovery.
+The old disconnected-memfd EACCES remains separate, and no execution failure
+automatically changes the selected backend.
+
+## Current hosted typed Worker subject
+
+The separate profile `linux-current-hosted-python-worker-v1` installs a
+current Python hosted Worker behind the existing ordinary typed MCP route.
+It does not use `hepta.hia.worker-release-subject.v1`, a native HIASET01
+collection, or a historical native receipt. The connected-fsverity image profile
+and its original release/ledger/terminal requirements remain separate.
+
+Use the actual verified standalone v2 Runtime package produced from the selected
+release binaries. The adapter is the package member
+`deploy/worker-current-hosted.py`. The v3 package also carries its
+source for closure, but this explicit execution profile selects the v2 package
+domain. Its own verifier still checks the complete original v2 manifest and both
+release binaries. The complete Core source is installed separately, without a
+Git directory, from the same selected Core commit. The original source-row map
+and raw Git commit are explicit administrator inputs. The installer reconstructs
+the Git tree from every row, verifies the raw commit object identity, compares
+every installed byte and mode, and requires the Core commit to equal the Runtime
+package's source pair. A source row is never substituted for an installation
+receipt or a published qualification.
+
+Prepare a root-controlled package root, complete Core root, Python interpreter,
+and output parent. All path ancestors and imported source files must be owned
+by root and not writable by the operator or another user. Normal source modes
+remain 0644/0755; no execution permission is added to a directory or AppArmor
+rule. The operator remains a non-root configured account with zero effective,
+permitted, inheritable and ambient capabilities. Its selected supplementary
+groups must be an actual subset of that account's groups. The installer does
+not alter accounts, services, namespaces, policy, mounts or tool permissions.
+
+The explicit operator JSON contains only host, uid, gid, groups, state_root,
+artifact_roots, timeout_seconds and memory_max_bytes. This profile keeps the
+ordinary 120-second / 1-GiB Worker defaults. The base Runtime configuration must
+contain the actual Linux operator host and three new distinct controller,
+transport and Worker state paths. It must not already select another HIA or
+Android execution route. Host authority and all unrelated configuration fields
+remain unchanged; the installer cannot expand read or write path prefixes.
+
+Run the package's adapter with an isolated, pinned interpreter:
+
+```sh
+/installed/python -I -B /installed/runtime/deploy/worker-current-hosted.py install \
+  --profile linux-current-hosted-python-worker-v1 \
+  --package-root /installed/runtime \
+  --package-manifest-sha256 ACTUAL_RUNTIME_MANIFEST_SHA256 \
+  --core-root /installed/core \
+  --core-rows /administrator/Core-SOURCE_ROWS.json \
+  --core-rows-sha256 ACTUAL_CORE_ROWS_SHA256 \
+  --core-commit-raw /administrator/Core-COMMIT.raw \
+  --core-commit-raw-sha256 ACTUAL_CORE_RAW_SHA256 \
+  --operator-file /administrator/hosted-operator.json \
+  --operator-sha256 ACTUAL_OPERATOR_SHA256 \
+  --base-config /administrator/runtime-base.json \
+  --base-config-sha256 ACTUAL_BASE_CONFIG_SHA256 \
+  --output /installed/current-hosted/new-selection
+```
+
+This is an administrator installation action. It uses create-only publication;
+existing output or state cannot be converted. The complete successful command
+result, not the retained INPUTS_VERIFIED file alone, admits the installation.
+It creates a root-owned mode-0444 subject, a root-owned mode-0555 launcher whose
+filename and literal input bind the subject digest, an operator-owned private
+runtime.json, and an installation record. The package and complete Core source
+are checked before any namespace or Worker request is admitted. Partial output
+is retained on failure and cannot be adopted as a completed installation.
+
+The generated configuration selects only the existing hia_worker object.
+Its python_executable is explicitly a Worker-protocol launcher, not an arbitrary
+Python command interface. It admits the exact original -B/-E/-s/-m Worker
+arguments and the fixed state, artifact roots and three source identities.
+Extra interpreter flags, native helper selectors and implicit HEPTA_HIA_
+environment selections are refused. On a new ordinary request it rechecks the
+package, complete installed Core, current worker/backend/catalog identities,
+boot, user namespace, interpreter and credentials. It then calls the unchanged
+hepta.hia_agent_worker reference-service entry. The original wire request and
+correlation report remain intact. The bounded report is published only after
+source custody has been checked again.
+
+Use the package's release hepta-runtime binary with runtime.json for actual
+typed MCP calls. The existing durable process owner observes a matching key
+before launching. A same-key changed request must collide, and a new controller
+must retain the original namespace and exact configuration. An unconfirmed
+first response is not permission to send a replacement START. When no original
+job identity is available, retain UNKNOWN and use existing status/read evidence;
+do not submit an unknown key as a new typed request and label it observation.
+No current subject read or Worker invocation is needed when Rust successfully
+observes the original admitted job.
+
+Qualification is reported in separate domains: package/source controls, actual
+installed hosted typed MCP, the three reviewed HIA fs-verity programs and their
+recovery, and the original native Worker. A hosted response proves only the
+actual declared Python service route. It does not turn the old default memfd
+EACCES into success, create full native Worker qualification, or establish
+cross-boot recovery.

@@ -104,6 +104,8 @@ jobs:
       matrix:
         route: [native-scalar, native-arm64, complete-pipeline]
     timeout-minutes: 60
+    outputs:
+      hepta_source_sha: ${{ steps.pair.outputs.hepta_source_sha }}
     steps:
       - name: Checkout exact Runtime candidate
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -602,6 +604,7 @@ jobs:
       - name: Admit the complete same-source profile inventory
         env:
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEPTA_SOURCE_SHA: ${{ needs.common-native.outputs.hepta_source_sha }}
         run: |
           set -euo pipefail
           python3 -I -B scripts/hia_audited_group_gate.py verify \

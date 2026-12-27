@@ -375,5 +375,149 @@ class UserManagerBaselineControls(unittest.TestCase):
         self.assertNotIn("ExecStart=", rendered)
         self.assertNotIn("systemctl", rendered)
 
+
+class ManagerPrestartCapabilityControls(unittest.TestCase):
+    def setUp(self):
+        self.preflight = load_module("_verity_prestart_capability_controls", HERE / "preflight.py")
+        self.manifest = fixture()
+        self.cap = 1 << 35
+        self.before = {"pid": 817, "parent": 1, "start_ticks": 4242,
+                       "uid": [1000] * 3, "gid": [1000] * 3,
+                       "profile": self.manifest["profile"] + " (enforce)",
+                       "user_namespace": self.manifest["initial_user_namespace"],
+                       "cgroup": "0::/user.slice/user-1000.slice/user@1000.service\n",
+                       "no_new_privileges": 0,
+                       "capabilities": {"CapInh": self.cap, "CapPrm": self.cap,
+                                        "CapEff": self.cap, "CapAmb": self.cap,
+                                        "CapBnd": (1 << 41) - 1}}
+        self.after = copy.deepcopy(self.before)
+        for key in ("CapInh", "CapPrm", "CapEff", "CapAmb"):
+            self.after["capabilities"][key] = 0
+
+    def invoke(self, before=None, after=None, prctl=0, capset=0):
+        before = copy.deepcopy(self.before if before is None else before)
+        after = copy.deepcopy(self.after if after is None else after)
+        library = mock.Mock()
+        library.prctl.return_value = prctl
+        def clear(header, data):
+            self.assertEqual(header._obj.version, 0x20080522)
+            self.assertEqual(header._obj.pid, 0)
+            self.assertEqual([(row.effective, row.permitted, row.inheritable) for row in data],
+                             [(0, 0, 0), (0, 0, 0)])
+            return capset
+        library.capset.side_effect = clear
+        trace = {}
+        with mock.patch.object(self.preflight, "manager_prestart_credentials",
+                               side_effect=[before, after]) as observe, \
+             mock.patch.object(self.preflight.ctypes, "CDLL", return_value=library):
+            self.preflight.drop_manager_prestart_capabilities(self.manifest, time.monotonic() + 2, trace)
+        library.prctl.assert_called_once_with(47, 4, 0, 0, 0)
+        library.capset.assert_called_once()
+        self.assertEqual(observe.call_count, 2)
+        return trace
+
+    def observed_credentials(self, changes=None, threads=None, uid=None, gid=None):
+        status = ("Uid:\t1000\t1000\t1000\t1000\nGid:\t1000\t1000\t1000\t1000\n"
+                  "NoNewPrivs:\t0\n" + "".join(key + ":\t" + format(value, "016x") + "\n"
+                                                for key, value in self.before["capabilities"].items()))
+        values = {"/proc/self/status": status,
+                  "/proc/self/attr/current": self.before["profile"] + "\n",
+                  "/proc/sys/kernel/random/boot_id": self.manifest["boot_id"] + "\n",
+                  "/proc/self/uid_map": "0 0 4294967295\n",
+                  "/proc/self/gid_map": "0 0 4294967295\n",
+                  "/proc/self/stat": "817 (python) " + " ".join(["S", "1", "817"] + ["0"] * 16 + ["4242"]),
+                  "/proc/self/cgroup": self.before["cgroup"]}
+        values.update(changes or {})
+        with mock.patch.object(self.preflight, "os_text", side_effect=lambda p: values[p]), \
+             mock.patch.object(self.preflight.os, "getpid", return_value=817), \
+             mock.patch.object(self.preflight.os, "getresuid", return_value=(1000,)*3 if uid is None else uid), \
+             mock.patch.object(self.preflight.os, "getresgid", return_value=(1000,)*3 if gid is None else gid), \
+             mock.patch.object(self.preflight.os, "readlink", return_value=self.manifest["initial_user_namespace"]), \
+             mock.patch.object(self.preflight.os, "listdir", return_value=["817"] if threads is None else threads):
+            return self.preflight.manager_prestart_credentials(self.manifest, time.monotonic() + 2)
+
+    def test_actual_credential_fields_are_captured_before_any_change(self):
+        self.assertEqual(self.observed_credentials(), self.before)
+
+    def test_wrong_prestart_identity_namespace_profile_and_threads_are_refused(self):
+        for changes in (
+            {"/proc/self/attr/current": "unconfined\n"},
+            {"/proc/sys/kernel/random/boot_id": "different-boot\n"},
+            {"/proc/self/uid_map": "1000 1000 1\n"},
+            {"/proc/self/gid_map": "1000 1000 1\n"},
+            {"/proc/self/status": "Uid:\t0\t0\t0\t0\nGid:\t1000\t1000\t1000\t1000\n"},
+        ):
+            with self.subTest(changes=changes), self.assertRaises(ValueError):
+                self.observed_credentials(changes)
+        for kwargs in ({"threads": ["817", "818"]}, {"uid": (1000, 0, 1000)}, {"gid": (1000, 0, 1000)}):
+            with self.subTest(kwargs=kwargs), self.assertRaises(ValueError):
+                self.observed_credentials(**kwargs)
+
+    def test_only_calling_thread_sets_are_zeroed_and_identity_is_preserved(self):
+        trace = self.invoke()
+        self.assertEqual(trace["scope"], "preflight-calling-thread-only")
+        self.assertEqual(trace["before"], self.before)
+        self.assertEqual(trace["after"], self.after)
+        self.assertEqual([x["operation"] for x in trace["operations"]],
+                         ["PR_CAP_AMBIENT_CLEAR_ALL", "capset-zero-current-thread-v3"])
+
+    def test_zero_capability_prestart_is_also_valid(self):
+        trace = self.invoke(before=self.after)
+        self.assertEqual(trace["before"], trace["after"])
+
+    def test_other_inherited_capabilities_are_rejected_before_any_syscall(self):
+        for key in ("CapInh", "CapPrm", "CapEff", "CapAmb"):
+            before = copy.deepcopy(self.before)
+            before["capabilities"][key] |= 1 << 10
+            with self.subTest(key=key), \
+                 mock.patch.object(self.preflight, "manager_prestart_credentials", return_value=before), \
+                 mock.patch.object(self.preflight.ctypes, "CDLL") as library:
+                with self.assertRaisesRegex(ValueError, "unexpected pre-start inherited capability"):
+                    self.preflight.drop_manager_prestart_capabilities(self.manifest, time.monotonic()+2, {})
+                library.assert_not_called()
+
+    def test_failed_removal_refuses_instead_of_running_original_capture(self):
+        for operation in ("prctl", "capset"):
+            library = mock.Mock()
+            library.prctl.return_value = -1 if operation == "prctl" else 0
+            library.capset.return_value = -1
+            trace = {}
+            with self.subTest(operation=operation), \
+                 mock.patch.object(self.preflight, "manager_prestart_credentials", return_value=self.before) as observe, \
+                 mock.patch.object(self.preflight.ctypes, "CDLL", return_value=library):
+                with self.assertRaisesRegex(ValueError, "capability removal failed"):
+                    self.preflight.drop_manager_prestart_capabilities(self.manifest, time.monotonic()+2, trace)
+                self.assertEqual(observe.call_count, 1)
+                if operation == "prctl":
+                    library.capset.assert_not_called()
+                self.assertEqual(trace["operations"][-1]["returncode"], -1)
+
+    def test_residual_capability_or_changed_identity_and_bounding_set_is_refused(self):
+        changes = [
+            lambda x: x["capabilities"].update(CapEff=1),
+            lambda x: x["capabilities"].update(CapBnd=0),
+            lambda x: x.update(uid=[0]*3),
+            lambda x: x.update(user_namespace="user:[42]"),
+            lambda x: x.update(profile="unconfined"),
+            lambda x: x.update(parent=2),
+            lambda x: x.update(start_ticks=4243),
+        ]
+        for change in changes:
+            after = copy.deepcopy(self.after)
+            change(after)
+            with self.subTest(after=after), self.assertRaises(ValueError):
+                self.invoke(after=after)
+
+    def test_original_preflight_deadline_applies_between_removal_calls(self):
+        library = mock.Mock()
+        library.prctl.return_value = 0
+        with mock.patch.object(self.preflight, "manager_prestart_credentials", return_value=self.before), \
+             mock.patch.object(self.preflight.ctypes, "CDLL", return_value=library), \
+             mock.patch.object(self.preflight.time, "monotonic", side_effect=[0, 2]):
+            with self.assertRaisesRegex(ValueError, "preflight20 expired"):
+                self.preflight.drop_manager_prestart_capabilities(self.manifest, 1, {})
+        library.prctl.assert_called_once()
+        library.capset.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

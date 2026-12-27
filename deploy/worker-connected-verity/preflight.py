@@ -4,9 +4,11 @@
 """Read-only preflight for one explicit root-installed immutable Worker image set."""
 from __future__ import annotations
 import argparse
+import ctypes
 import hashlib
 import json
 import os
+import re
 import stat
 import subprocess
 import sys
@@ -120,6 +122,83 @@ def manager_observation(manifest, deadline):
     require(identity(before) == identity(after), "manager incarnation changed")
     return {"query": result, "pid": pid, "proc_stat": before, "proc_status": status, "profile": label}
 
+def manager_prestart_credentials(manifest, deadline):
+    require(time.monotonic() < deadline, "preflight20 expired")
+    status = dict(line.split(":", 1) for line in os_text("/proc/self/status").splitlines() if ":" in line)
+    require(status.get("Uid", "").split() == [str(manifest["uid"])] * 4
+            and status.get("Gid", "").split() == [str(manifest["gid"])] * 4,
+            "pre-start credential tuple differs")
+    require(os.getresuid() == (manifest["uid"],) * 3
+            and os.getresgid() == (manifest["gid"],) * 3,
+            "pre-start process credentials differ")
+    profile = os_text("/proc/self/attr/current").strip()
+    require(profile == manifest["profile"] + " (enforce)", "pre-start named profile differs")
+    namespace = os.readlink("/proc/self/ns/user")
+    require(namespace == manifest["initial_user_namespace"]
+            and os_text("/proc/sys/kernel/random/boot_id").strip() == manifest["boot_id"]
+            and os_text("/proc/self/uid_map").split() == ["0", "0", "4294967295"]
+            and os_text("/proc/self/gid_map").split() == ["0", "0", "4294967295"],
+            "pre-start initial namespace differs")
+    capabilities = {}
+    for key in ("CapInh", "CapPrm", "CapEff", "CapAmb", "CapBnd"):
+        value = status.get(key, "").strip()
+        require(re.fullmatch("[0-9a-fA-F]{16}", value), "pre-start capability field differs")
+        capabilities[key] = int(value, 16)
+    require(status.get("NoNewPrivs", "").strip() == "0", "pre-start daemon privilege baseline differs")
+    pid = os.getpid()
+    require(os.listdir("/proc/self/task") == [str(pid)], "pre-start must be single threaded")
+    tail = os_text("/proc/self/stat").rsplit(")", 1)[1].split()
+    return {"pid": pid, "parent": int(tail[1]), "start_ticks": int(tail[19]),
+            "uid": list(os.getresuid()), "gid": list(os.getresgid()),
+            "profile": profile, "user_namespace": namespace,
+            "cgroup": os_text("/proc/self/cgroup"), "capabilities": capabilities,
+            "no_new_privileges": 0}
+
+def drop_manager_prestart_capabilities(manifest, deadline, trace):
+    """Drop only this pre-start thread's inherited credential sets."""
+    before = manager_prestart_credentials(manifest, deadline)
+    trace.update(scope="preflight-calling-thread-only", before=before, operations=[])
+    # Noble PAM may give the user manager CAP_WAKE_ALARM. No other capability
+    # is admitted here, and the common Runtime operator check still requires zero.
+    inherited = 1 << 35
+    for key in ("CapInh", "CapPrm", "CapEff", "CapAmb"):
+        require(before["capabilities"][key] & ~inherited == 0,
+                "unexpected pre-start inherited capability")
+    require(time.monotonic() < deadline, "preflight20 expired")
+    libc = ctypes.CDLL(None, use_errno=True)
+    libc.prctl.argtypes = [ctypes.c_int, ctypes.c_ulong, ctypes.c_ulong,
+                           ctypes.c_ulong, ctypes.c_ulong]
+    libc.prctl.restype = ctypes.c_int
+    ctypes.set_errno(0)
+    result = libc.prctl(47, 4, 0, 0, 0)  # PR_CAP_AMBIENT_CLEAR_ALL, calling thread
+    trace["operations"].append({"operation": "PR_CAP_AMBIENT_CLEAR_ALL",
+                                "returncode": result, "errno": ctypes.get_errno()})
+    require(result == 0, "pre-start ambient capability removal failed")
+    class Header(ctypes.Structure):
+        _fields_ = [("version", ctypes.c_uint32), ("pid", ctypes.c_int)]
+    class Data(ctypes.Structure):
+        _fields_ = [("effective", ctypes.c_uint32), ("permitted", ctypes.c_uint32),
+                    ("inheritable", ctypes.c_uint32)]
+    header = Header(0x20080522, 0)  # Linux v3, current thread only
+    data = (Data * 2)()
+    libc.capset.argtypes = [ctypes.POINTER(Header), ctypes.POINTER(Data)]
+    libc.capset.restype = ctypes.c_int
+    require(time.monotonic() < deadline, "preflight20 expired")
+    ctypes.set_errno(0)
+    result = libc.capset(ctypes.byref(header), data)
+    trace["operations"].append({"operation": "capset-zero-current-thread-v3",
+                                "returncode": result, "errno": ctypes.get_errno()})
+    require(result == 0, "pre-start inherited capability removal failed")
+    after = manager_prestart_credentials(manifest, deadline)
+    trace["after"] = after
+    require(all(after["capabilities"][key] == 0
+                for key in ("CapInh", "CapPrm", "CapEff", "CapAmb")),
+            "pre-start capability remained after removal")
+    require({key: value for key, value in before.items() if key != "capabilities"}
+            == {key: value for key, value in after.items() if key != "capabilities"}
+            and before["capabilities"]["CapBnd"] == after["capabilities"]["CapBnd"],
+            "pre-start identity or bounding set changed")
+
 def observe(manifest_path, manifest_sha256, before_manager=False, require_active=False):
     started = time.monotonic()
     deadline = started + 20
@@ -159,6 +238,9 @@ def observe(manifest_path, manifest_sha256, before_manager=False, require_active
                        if "=" in line and not line.startswith("#"))
         require(release.get("ID", "").strip('"') == "ubuntu"
                 and release.get("VERSION_ID", "").strip('"') == "24.04", "distribution differs")
+        if before_manager:
+            report["pre_start_credential_drop"] = {}
+            drop_manager_prestart_capabilities(manifest, deadline, report["pre_start_credential_drop"])
         before = contract.capture_installation(str(manifest_path), observed_sha, deadline)
         packages = command([manifest["tools"]["dpkg_query"]["path"], "-W",
                             "-f=$"+"{Package}\t$"+"{Version}\n", "systemd", "apparmor"], deadline)

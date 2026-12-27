@@ -108,7 +108,8 @@ def _hv_verify_exec(child, image, selected, original, raw, row, birth, deadline,
             primary.add_note("mapped immutable image close: " + repr(error))
 
 def prepare_hia_connected_verity_worker(selected, request, environment, cwd_owner,
-                                inherit_cwd, job_directory, publish, cancelled):
+                                inherit_cwd, job_directory, publish, cancelled, *,
+                                entry_capture_schema="hepta.hia.worker-release-entry-capture.v1"):
     """Return an unreaped, still-stopped child after complete EXEC-stop custody.
 
     The retained supervisor alone drains, signals and reaps a released Worker.
@@ -118,7 +119,20 @@ def prepare_hia_connected_verity_worker(selected, request, environment, cwd_owne
     selection = _hv_selection(request)
     installation = selection["installation"]
     _hc_require(type(selected) is HiaCapturedWorkerEntry,
-                "only the original Legacy sealed capture is accepted")
+                "an owned complete sealed reference is required")
+    if entry_capture_schema == "hepta.hia.reviewed-program-entry-capture.v1":
+        program = request.get("hia_reviewed_program")
+        _hc_require(type(program) is dict
+                    and program.get("schema") == "hepta.hia.reviewed-program-selection.v1"
+                    and program.get("subject_sha256") == selected.subject_sha256
+                    and "hia_worker_release" not in request
+                    and "hia_worker_terminal" not in request
+                    and request.get("args") == [],
+                    "explicit reviewed-program capture or authority differs")
+    else:
+        _hc_require(entry_capture_schema == "hepta.hia.worker-release-entry-capture.v1"
+                    and "hia_reviewed_program" not in request,
+                    "original Worker capture schema differs")
     _hc_require(_hc_sys.platform == "linux" and _hc_platform.machine() == "x86_64"
                 and _hc_os.getuid() == _hc_os.geteuid() > 0,
                 "unsupported platform or privileged identity")
@@ -173,7 +187,7 @@ def prepare_hia_connected_verity_worker(selected, request, environment, cwd_owne
         receipt["same_boot_administrator_profile"] = manifest["profile"]
         receipt["sealed_reference"] = {**_hc_pin(raw), **_hc_identity(sealed), "seals": 15}
         receipt["connected_image"] = {**_hc_pin(raw), **_hc_identity(original)}
-        receipt["entry_capture_schema"] = "hepta.hia.worker-release-entry-capture.v1"
+        receipt["entry_capture_schema"] = entry_capture_schema
         for label in ("ready", "gate", "error", "stdout", "stderr"):
             read, write = _hc_os.pipe2(_hc_os.O_CLOEXEC)
             pipes[label + "_read"], pipes[label + "_write"] = read, write

@@ -11,10 +11,10 @@ import json
 from pathlib import Path
 from experiments.hia_native_worker_release_recovery_v1 import source_admission as admission
 HERE = Path(__file__).resolve().parent
-CORE = {'commit': '2c709ca06a1bacae6aaf836644401a57364edd10', 'tree': '7b6fc3177292698cb6fab2993f58807bd43a8fbf'}
-FILES = 4814
+CORE = {'commit': 'acf6643bf5a0ee1e8c29ef5d41f56341f8983228', 'tree': '788ac4306c9eab3f3584df0d231ff029bda0ea9f'}
+FILES = 4868
 PROFILE = 'declared-native-read-source-development-v1'
-CATALOG = {'bytes': 458481, 'sha256': '26e19764ac8878faf97c5f901fa6b0265db436266a09243a3d917ba1a403f493'}
+CATALOG = {'bytes': 458748, 'sha256': '2e235de565e4384e36618590b9c022fd7ee3f8fff697fac04b772e458ba55a80'}
 FALSE_BOUNDARIES = ('whole_worker_release_qualified', 'ordinary_mcp_worker_qualified', 'subject_publication_authorized', 'cold_qualified', 'installed_worker_qualified', 'release_or_recovery_qualified', 'final_release_pair_qualified')
 
 def require(value, message):
