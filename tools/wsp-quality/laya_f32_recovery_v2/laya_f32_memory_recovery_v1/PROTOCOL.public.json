@@ -1,0 +1,62 @@
+{
+  "schema": "hepta.wsp.laya-f32-recovery-protocol.v1",
+  "frozen_before_new_native_execution": true,
+  "planned_calls": 7379,
+  "planned_successes": 135,
+  "planned_rejections": 7244,
+  "groups": {
+    "actual_forward_inverse": 2,
+    "all2379_expected_mismatch": 2379,
+    "all2379_replacement_nan": 2379,
+    "all2379_current_expected_nan": 2379,
+    "protected_ACT_finite_changes": 66,
+    "finite_boundary_forward_inverse": 132,
+    "nonfinite_boundary_cases": 20,
+    "length_failures": 13,
+    "null_wrap_mutable_alias": 8,
+    "readonly_alias_success": 1
+  },
+  "finite_word_bits": [
+    "00000000",
+    "80000000",
+    "00000001",
+    "80000001",
+    "7f7fffff",
+    "ff7fffff"
+  ],
+  "finite_coordinates": [
+    0,
+    63,
+    64,
+    65,
+    66,
+    1601,
+    1602,
+    1609,
+    1610,
+    2377,
+    2378
+  ],
+  "nonfinite_word_bits": [
+    "7f800000",
+    "ff800000",
+    "7f800001",
+    "ff800001"
+  ],
+  "nonfinite_coordinates": [
+    0,
+    64,
+    66,
+    1602,
+    2378
+  ],
+  "ACT_test_rule": "For finite success tests at protected ACT coordinates, the preimage, expected and replacement all receive the same finite test word before the native call. Native is never allowed to change ACT; the sole store begins at payload byte264.",
+  "guards": "32 allocation-adjacent bytes before and after all3 borrowed ranges; all six guard regions and both read-only ranges must remain unchanged.",
+  "roles": {
+    "preimage": "Observed current six-tensor candidate",
+    "target": "Diagnostic mixed artifact: four scorer tensors from recorded historical parent; current ACT bytes unchanged",
+    "inverse": "Exact original current candidate bytes, not complete historical-parent model"
+  },
+  "quality_evaluated": false,
+  "production_changes": false
+}

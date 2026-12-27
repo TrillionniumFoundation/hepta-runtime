@@ -1,6 +1,16 @@
 # WSP native quality gates and reversible research transactions
 
-## Latest completed component: interval terminal selection
+## Laya F32 transaction recovery and durable rollback
+
+The [F32 memory component](laya_f32_recovery_v2/laya_f32_memory_recovery_v1/README.md) and [durable coordinator](laya_f32_recovery_v2/laya_f32_durable_recovery_v1/README.md) now cover the actual 9,988-byte Laya six-tensor adapter in isolated research copies. The current ACT tensors remain byte-identical while the four scorer tensors are edited and restored. The diagnostic target is not the complete historical parent: that parent artifact did not contain the current ACT tensors.
+
+A new, explicitly identified recovery batch executed 7,379 native memory calls (135 expected successes and 7,244 expected rejections), followed by seven durable scenarios and eight actual parameter calls. All results matched their contracts; the three published scenarios restored all 9,988 parent bytes, including a real owned-process SIGKILL followed by recovery in a fresh process. No model forward, gradient step, quality-gate call or production update was performed.
+
+The recovered ELF is `e0e6afb399f107f13763927d25551f23ce00ac95b059a0788565f6293bcbf96c`. Its new Core, build and observation identities must not be substituted for the earlier lost local F32 raw logs. Those evidence gaps and prior costs remain in both components' recovery records. Full new subprocess CPU is recorded separately: build 0.272174 seconds, memory qualification 0.69228 seconds and durable qualification 0.130811 seconds. Agent, provider, transfer and other unmeasured costs are explicitly excluded, so these are not total system-cost or speedup claims.
+
+The memory kernel is generated directly from HIA. Its finite qualification does not establish an all-input proof for loops or borrowed memory. Host code still owns locks, journal, snapshots, fsync and atomic file publication. Byte-correct editing and rollback provide engineering capabilities; model improvement requires separate, correctly scoped evidence.
+
+## Interval terminal selection
 
 [`terminal_interval_v1/`](terminal_interval_v1/README.md) adds a 29-operation scalar HIA kernel that changes only a supplied terminal direction when its valid probability interval lies strictly on one side of 0.5. Ambiguous intervals preserve the parent. Both signs of zero, rejection priority and reversed intervals have explicit rules.
 
