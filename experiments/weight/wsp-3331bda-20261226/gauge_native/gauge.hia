@@ -1,0 +1,379 @@
+hia-asm.v1 hepta.hia.program.v8 gauge_native
+exports(gn_packet,gn_deposit,gn_flush,gn_anchor,gn_compare,gn_choose,gn_optimal,gn_scale,gn_match,gn_done)
+fn gn_packet(word:i64) -> (i64) effects(trap) entry(entry)
+block entry(word:i64)
+  v2:i64 = const() {"value":2147483647}
+  v3:i64 = bit.and(word,v2)
+  v4:i64 = const() {"value":8388608}
+  v5:i64 = int.div.checked(v3,v4)
+  v6:i64 = const() {"value":8388607}
+  v7:i64 = bit.and(v3,v6)
+  v8:i64 = const() {"value":0}
+  v9:bool = compare.le(v8,word)
+  v10:i64 = const() {"value":4294967295}
+  v11:bool = compare.le(word,v10)
+  v12:bool = bool.and(v9,v11)
+  v13:i64 = const() {"value":255}
+  v14:bool = compare.lt(v5,v13)
+  v15:bool = bool.and(v12,v14)
+  v16:bool = compare.eq(v5,v8)
+  v17:i64 = int.add.wrap(v7,v4)
+  v18:i64 = select(v16,v7,v17)
+  v19:i64 = const() {"value":1}
+  v20:i64 = int.sub.wrap(v5,v19)
+  v21:i64 = select(v16,v8,v20)
+  v22:i64 = const() {"value":281474976710656}
+  v23:i64 = int.mul.wrap(v21,v22)
+  v24:i64 = int.mul.wrap(v18,v18)
+  v25:i64 = int.add.wrap(v23,v24)
+  v26:i64 = const() {"value":-32768}
+  v27:i64 = select(v15,v25,v26)
+  ret(v27)
+end
+fn gn_deposit(acc:i64,packet:i64,part:i64) -> (i64) effects(trap) entry(entry)
+block entry(acc:i64,packet:i64,part:i64)
+  v2:i64 = const() {"value":0}
+  v3:bool = compare.le(v2,acc)
+  v4:i64 = const() {"value":281474976710655}
+  v5:bool = compare.le(acc,v4)
+  v6:bool = bool.and(v3,v5)
+  v7:bool = compare.le(v2,packet)
+  v8:i64 = const() {"value":71494644084506623}
+  v9:bool = compare.le(packet,v8)
+  v10:bool = bool.and(v7,v9)
+  v11:bool = compare.le(v2,part)
+  v12:i64 = const() {"value":1}
+  v13:bool = compare.le(part,v12)
+  v14:bool = bool.and(v11,v13)
+  v15:bool = bool.and(v6,v10)
+  v16:bool = bool.and(v15,v14)
+  v17:bool = compare.eq(part,v2)
+  v18:i64 = const() {"value":16777216}
+  v19:i64 = int.div.checked(packet,v18)
+  v20:i64 = select(v17,packet,v19)
+  v21:i64 = const() {"value":16777215}
+  v22:i64 = bit.and(v20,v21)
+  v23:i64 = int.add.wrap(acc,v22)
+  v24:i64 = const() {"value":281474976710656}
+  v25:bool = compare.lt(v23,v24)
+  v26:bool = bool.and(v16,v25)
+  v27:i64 = const() {"value":-32768}
+  v28:i64 = select(v26,v23,v27)
+  ret(v28)
+end
+fn gn_flush(raw:i64,previous:i64) -> (i64) effects(trap) entry(entry)
+block entry(raw:i64,previous:i64)
+  v2:i64 = const() {"value":0}
+  v3:bool = compare.le(v2,raw)
+  v4:i64 = const() {"value":281474976710655}
+  v5:bool = compare.le(raw,v4)
+  v6:bool = bool.and(v3,v5)
+  v7:bool = compare.le(v2,previous)
+  v8:i64 = const() {"value":562949953421311}
+  v9:bool = compare.le(previous,v8)
+  v10:bool = bool.and(v7,v9)
+  v11:bool = bool.and(v6,v10)
+  v12:i64 = const() {"value":4}
+  v13:i64 = int.div.checked(previous,v12)
+  v14:i64 = int.add.wrap(raw,v13)
+  v15:i64 = const() {"value":-32768}
+  v16:i64 = select(v11,v14,v15)
+  ret(v16)
+end
+fn gn_anchor(head:i64,total:i64,index:i64) -> (i64) effects() entry(entry)
+block entry(head:i64,total:i64,index:i64)
+  v2:i64 = const() {"value":0}
+  v3:bool = compare.le(v2,index)
+  v4:i64 = const() {"value":288}
+  v5:bool = compare.le(index,v4)
+  v6:bool = bool.and(v3,v5)
+  v7:i64 = const() {"value":-1}
+  v8:bool = compare.le(v7,head)
+  v9:bool = compare.le(head,v4)
+  v10:bool = bool.and(v8,v9)
+  v11:bool = compare.lt(head,index)
+  v12:bool = compare.le(v2,total)
+  v13:i64 = const() {"value":562949953421311}
+  v14:bool = compare.le(total,v13)
+  v15:bool = bool.and(v12,v14)
+  v16:bool = bool.and(v6,v10)
+  v17:bool = bool.and(v16,v11)
+  v18:bool = bool.and(v17,v15)
+  v19:bool = compare.lt(index,v4)
+  v20:i64 = const() {"value":4}
+  v21:bool = compare.lt(total,v20)
+  v22:bool = bool.or(v19,v21)
+  v23:bool = bool.and(v18,v22)
+  v24:i64 = const() {"value":3}
+  v25:i64 = bit.and(total,v24)
+  v26:bool = compare.eq(v25,v2)
+  v27:i64 = select(v26,head,index)
+  v28:i64 = const() {"value":-32768}
+  v29:i64 = select(v23,v27,v28)
+  ret(v29)
+end
+fn gn_compare(order:i64,x:i64,y:i64) -> (i64) effects() entry(entry)
+block entry(order:i64,x:i64,y:i64)
+  v2:i64 = const() {"value":-1}
+  v3:bool = compare.le(v2,order)
+  v4:i64 = const() {"value":1}
+  v5:bool = compare.le(order,v4)
+  v6:bool = bool.and(v3,v5)
+  v7:i64 = const() {"value":0}
+  v8:bool = compare.le(v7,x)
+  v9:i64 = const() {"value":562949953421311}
+  v10:bool = compare.le(x,v9)
+  v11:bool = bool.and(v8,v10)
+  v12:bool = compare.le(v7,y)
+  v13:bool = compare.le(y,v9)
+  v14:bool = bool.and(v12,v13)
+  v15:bool = bool.and(v6,v11)
+  v16:bool = bool.and(v15,v14)
+  v17:i64 = const() {"value":3}
+  v18:i64 = bit.and(x,v17)
+  v19:i64 = bit.and(y,v17)
+  v20:bool = compare.lt(v18,v19)
+  v21:bool = compare.lt(v19,v18)
+  v22:i64 = select(v21,v4,order)
+  v23:i64 = select(v20,v2,v22)
+  v24:i64 = const() {"value":-32768}
+  v25:i64 = select(v16,v23,v24)
+  ret(v25)
+end
+fn gn_choose(a:i64,b:i64,order:i64,count:i64) -> (i64) effects(trap) entry(entry)
+block entry(a:i64,b:i64,order:i64,count:i64)
+  v2:i64 = int.sub.wrap(b,a)
+  v3:i64 = const() {"value":288}
+  v4:i64 = int.add.wrap(v2,v3)
+  v5:i64 = const() {"value":0}
+  v6:bool = compare.lt(order,v5)
+  v7:i64 = const() {"value":1}
+  v8:i64 = select(v6,v7,v5)
+  v9:i64 = int.add.wrap(v4,v8)
+  v10:bool = compare.le(v5,a)
+  v11:bool = compare.le(a,v3)
+  v12:bool = bool.and(v10,v11)
+  v13:bool = compare.le(v5,b)
+  v14:bool = compare.le(b,v3)
+  v15:bool = bool.and(v13,v14)
+  v16:i64 = const() {"value":-1}
+  v17:bool = compare.le(v16,order)
+  v18:bool = compare.le(order,v7)
+  v19:bool = bool.and(v17,v18)
+  v20:bool = bool.and(v12,v15)
+  v21:bool = bool.and(v20,v19)
+  v22:i64 = const() {"value":289}
+  v23:bool = compare.eq(count,v22)
+  v24:bool = bool.and(v21,v23)
+  v25:i64 = const() {"value":2}
+  v26:i64 = int.div.checked(v9,v25)
+  v27:i64 = const() {"value":144}
+  v28:i64 = int.sub.wrap(v26,v27)
+  v29:i64 = const() {"value":-32768}
+  v30:i64 = select(v24,v28,v29)
+  ret(v30)
+end
+fn gn_optimal(a:i64,b:i64,order:i64,k:i64) -> (i64) effects() entry(entry)
+block entry(a:i64,b:i64,order:i64,k:i64)
+  v2:i64 = const() {"value":0}
+  v3:bool = compare.le(v2,a)
+  v4:i64 = const() {"value":288}
+  v5:bool = compare.le(a,v4)
+  v6:bool = bool.and(v3,v5)
+  v7:bool = compare.le(v2,b)
+  v8:bool = compare.le(b,v4)
+  v9:bool = bool.and(v7,v8)
+  v10:i64 = const() {"value":-1}
+  v11:bool = compare.le(v10,order)
+  v12:i64 = const() {"value":1}
+  v13:bool = compare.le(order,v12)
+  v14:bool = bool.and(v11,v13)
+  v15:bool = bool.and(v6,v9)
+  v16:bool = bool.and(v15,v14)
+  v17:i64 = const() {"value":-144}
+  v18:bool = compare.le(v17,k)
+  v19:i64 = const() {"value":144}
+  v20:bool = compare.le(k,v19)
+  v21:bool = bool.and(v18,v20)
+  v22:bool = bool.and(v16,v21)
+  v23:i64 = const() {"value":2}
+  v24:i64 = int.mul.wrap(k,v23)
+  v25:i64 = int.add.wrap(a,v24)
+  v26:i64 = int.add.wrap(v25,v12)
+  v27:i64 = int.sub.wrap(v25,v12)
+  v28:bool = compare.lt(b,v26)
+  v29:bool = compare.eq(b,v26)
+  v30:bool = compare.le(v2,order)
+  v31:bool = bool.and(v29,v30)
+  v32:bool = bool.or(v28,v31)
+  v33:bool = compare.lt(v27,b)
+  v34:bool = compare.eq(b,v27)
+  v35:bool = compare.lt(order,v2)
+  v36:bool = bool.and(v34,v35)
+  v37:bool = bool.or(v33,v36)
+  v38:bool = bool.and(v22,v32)
+  v39:bool = bool.and(v38,v37)
+  v40:i64 = const() {"value":-32768}
+  v41:i64 = select(v39,k,v40)
+  ret(v41)
+end
+fn gn_scale(word:i64,k:i64) -> (i64) effects(trap) entry(entry)
+block entry(word:i64,k:i64)
+  v2:i64 = const() {"value":2147483647}
+  v3:i64 = bit.and(word,v2)
+  v4:i64 = const() {"value":8388608}
+  v5:i64 = int.div.checked(v3,v4)
+  v6:i64 = const() {"value":8388607}
+  v7:i64 = bit.and(v3,v6)
+  v8:i64 = const() {"value":0}
+  v9:bool = compare.le(v8,word)
+  v10:i64 = const() {"value":4294967295}
+  v11:bool = compare.le(word,v10)
+  v12:bool = bool.and(v9,v11)
+  v13:i64 = const() {"value":255}
+  v14:bool = compare.lt(v5,v13)
+  v15:bool = bool.and(v12,v14)
+  v16:bool = compare.eq(v5,v8)
+  v17:i64 = int.add.wrap(v7,v4)
+  v18:i64 = select(v16,v7,v17)
+  v19:i64 = const() {"value":1}
+  v20:i64 = int.sub.wrap(v5,v19)
+  v21:i64 = select(v16,v8,v20)
+  v22:i64 = const() {"value":256}
+  v23:bool = compare.lt(v18,v22)
+  v24:i64 = const() {"value":65536}
+  v25:i64 = int.mul.wrap(v18,v24)
+  v26:i64 = select(v23,v25,v18)
+  v27:i64 = const() {"value":16}
+  v28:i64 = int.sub.wrap(v21,v27)
+  v29:i64 = select(v23,v28,v21)
+  v30:bool = compare.lt(v26,v24)
+  v31:i64 = int.mul.wrap(v26,v22)
+  v32:i64 = select(v30,v31,v26)
+  v33:i64 = const() {"value":8}
+  v34:i64 = int.sub.wrap(v29,v33)
+  v35:i64 = select(v30,v34,v29)
+  v36:i64 = const() {"value":1048576}
+  v37:bool = compare.lt(v32,v36)
+  v38:i64 = int.mul.wrap(v32,v27)
+  v39:i64 = select(v37,v38,v32)
+  v40:i64 = const() {"value":4}
+  v41:i64 = int.sub.wrap(v35,v40)
+  v42:i64 = select(v37,v41,v35)
+  v43:i64 = const() {"value":4194304}
+  v44:bool = compare.lt(v39,v43)
+  v45:i64 = int.mul.wrap(v39,v40)
+  v46:i64 = select(v44,v45,v39)
+  v47:i64 = const() {"value":2}
+  v48:i64 = int.sub.wrap(v42,v47)
+  v49:i64 = select(v44,v48,v42)
+  v50:bool = compare.lt(v46,v4)
+  v51:i64 = int.mul.wrap(v46,v47)
+  v52:i64 = select(v50,v51,v46)
+  v53:i64 = int.sub.wrap(v49,v19)
+  v54:i64 = select(v50,v53,v49)
+  v55:i64 = const() {"value":-276}
+  v56:bool = compare.le(v55,k)
+  v57:i64 = const() {"value":276}
+  v58:bool = compare.le(k,v57)
+  v59:bool = bool.and(v56,v58)
+  v60:i64 = select(v59,k,v8)
+  v61:i64 = int.add.wrap(v54,v60)
+  v62:bool = compare.le(v8,v61)
+  v63:i64 = int.sub.wrap(v8,v61)
+  v64:i64 = bit.and(v63,v19)
+  v65:bool = compare.eq(v64,v19)
+  v66:i64 = select(v65,v47,v19)
+  v67:i64 = bit.and(v63,v47)
+  v68:bool = compare.eq(v67,v47)
+  v69:i64 = select(v68,v40,v19)
+  v70:i64 = bit.and(v63,v40)
+  v71:bool = compare.eq(v70,v40)
+  v72:i64 = select(v71,v27,v19)
+  v73:i64 = bit.and(v63,v33)
+  v74:bool = compare.eq(v73,v33)
+  v75:i64 = select(v74,v22,v19)
+  v76:i64 = bit.and(v63,v27)
+  v77:bool = compare.eq(v76,v27)
+  v78:i64 = select(v77,v24,v19)
+  v79:i64 = int.mul.wrap(v66,v69)
+  v80:i64 = int.mul.wrap(v79,v72)
+  v81:i64 = int.mul.wrap(v80,v75)
+  v82:i64 = int.mul.wrap(v81,v78)
+  v83:i64 = int.div.checked(v52,v82)
+  v84:i64 = int.mul.wrap(v83,v82)
+  v85:bool = compare.eq(v84,v52)
+  v86:bool = bool.or(v62,v85)
+  v87:i64 = const() {"value":-23}
+  v88:bool = compare.le(v87,v61)
+  v89:i64 = const() {"value":253}
+  v90:bool = compare.le(v61,v89)
+  v91:bool = bool.and(v88,v90)
+  v92:bool = bool.and(v91,v86)
+  v93:i64 = int.mul.wrap(v61,v4)
+  v94:i64 = int.add.wrap(v93,v52)
+  v95:i64 = select(v62,v94,v83)
+  v96:i64 = const() {"value":2147483648}
+  v97:i64 = bit.and(word,v96)
+  v98:i64 = int.add.wrap(v97,v95)
+  v99:bool = compare.eq(v3,v8)
+  v100:bool = bool.or(v99,v92)
+  v101:bool = bool.and(v15,v59)
+  v102:bool = bool.and(v101,v100)
+  v103:i64 = select(v99,word,v98)
+  v104:i64 = const() {"value":-32768}
+  v105:i64 = select(v102,v103,v104)
+  ret(v105)
+end
+fn gn_match(base:i64,expected:i64,read:i64,inverse:i64) -> (i64) effects() entry(entry)
+block entry(base:i64,expected:i64,read:i64,inverse:i64)
+  v2:i64 = const() {"value":0}
+  v3:bool = compare.le(v2,base)
+  v4:i64 = const() {"value":4294967295}
+  v5:bool = compare.le(base,v4)
+  v6:bool = bool.and(v3,v5)
+  v7:bool = compare.le(v2,expected)
+  v8:bool = compare.le(expected,v4)
+  v9:bool = bool.and(v7,v8)
+  v10:bool = compare.eq(read,expected)
+  v11:bool = compare.eq(base,inverse)
+  v12:i64 = const() {"value":2147483647}
+  v13:i64 = bit.and(base,v12)
+  v14:i64 = const() {"value":2139095040}
+  v15:bool = compare.lt(v13,v14)
+  v16:i64 = bit.and(read,v12)
+  v17:bool = compare.lt(v16,v14)
+  v18:bool = bool.and(v6,v9)
+  v19:bool = bool.and(v18,v10)
+  v20:bool = bool.and(v19,v11)
+  v21:bool = bool.and(v20,v15)
+  v22:bool = bool.and(v21,v17)
+  v23:i64 = const() {"value":-32768}
+  v24:i64 = select(v22,inverse,v23)
+  ret(v24)
+end
+fn gn_done(na:i64,nb:i64,wrote:i64,read:i64,restored:i64,canonical:i64) -> (i64) effects() entry(entry)
+block entry(na:i64,nb:i64,wrote:i64,read:i64,restored:i64,canonical:i64)
+  v2:i64 = int.add.wrap(na,nb)
+  v3:i64 = const() {"value":1}
+  v4:bool = compare.le(v3,na)
+  v5:i64 = const() {"value":16777216}
+  v6:bool = compare.le(na,v5)
+  v7:bool = bool.and(v4,v6)
+  v8:bool = compare.le(v3,nb)
+  v9:bool = compare.le(nb,v5)
+  v10:bool = bool.and(v8,v9)
+  v11:bool = compare.eq(wrote,v2)
+  v12:bool = compare.eq(read,v2)
+  v13:bool = compare.eq(restored,v2)
+  v14:i64 = const() {"value":0}
+  v15:bool = compare.eq(canonical,v14)
+  v16:bool = bool.and(v7,v10)
+  v17:bool = bool.and(v16,v11)
+  v18:bool = bool.and(v17,v12)
+  v19:bool = bool.and(v18,v13)
+  v20:bool = bool.and(v19,v15)
+  v21:i64 = const() {"value":-32768}
+  v22:i64 = select(v20,v2,v21)
+  ret(v22)
+end
