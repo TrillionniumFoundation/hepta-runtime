@@ -10,6 +10,7 @@ import ast
 import copy
 import hashlib
 import json
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -31,6 +32,26 @@ SELECTED = {
     "custody": (62417, "f79ac017a90b7275c066b88f415721a6934d61e4eddc93e3c0cf3fb53952d5b2"),
 }
 _CAPTURED = None
+
+
+def source_control_cloexec_pipe(flags):
+    """Test-only pipe2 capability for captured Linux source on other Unix hosts."""
+    if flags != os.O_CLOEXEC:
+        raise ValueError("source control requires exactly O_CLOEXEC")
+    read_fd, write_fd = os.pipe()
+    try:
+        os.set_inheritable(read_fd, False)
+        os.set_inheritable(write_fd, False)
+        if os.get_inheritable(read_fd) or os.get_inheritable(write_fd):
+            raise ValueError("source control pipe must close both descriptors on exec")
+    except BaseException as error:
+        for fd in (read_fd, write_fd):
+            try:
+                os.close(fd)
+            except OSError as cleanup:
+                error.add_note("source control pipe cleanup failed: " + repr(cleanup))
+        raise
+    return read_fd, write_fd
 
 
 def digest(raw):
@@ -611,6 +632,8 @@ class InstalledSuccessSourceControls(unittest.TestCase):
                     mock.patch.object(custody, "query", return_value=(self.request["hia_worker_terminal"]["bindings"], {})), \
                     mock.patch.object(custody, "boot", return_value="11111111-1111-1111-1111-111111111111"), \
                     mock.patch.object(custody.p, "ticks", return_value=12345), \
+                    mock.patch.object(custody.os, "pipe2",
+                        getattr(os, "pipe2", source_control_cloexec_pipe), create=True), \
                     mock.patch.object(custody.subprocess, "Popen", side_effect=spawn) as called, \
                     mock.patch.object(custody.select, "select", side_effect=lambda r, w, e, t: (r, [], [])), \
                     mock.patch.object(custody.os, "read", return_value=ack), \

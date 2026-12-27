@@ -23,6 +23,26 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2]
 
 
+def source_control_cloexec_pipe(flags):
+    """Test-only pipe2 capability for captured Linux source on other Unix hosts."""
+    if flags != os.O_CLOEXEC:
+        raise ValueError("source control requires exactly O_CLOEXEC")
+    read_fd, write_fd = os.pipe()
+    try:
+        os.set_inheritable(read_fd, False)
+        os.set_inheritable(write_fd, False)
+        if os.get_inheritable(read_fd) or os.get_inheritable(write_fd):
+            raise ValueError("source control pipe must close both descriptors on exec")
+    except BaseException as error:
+        for fd in (read_fd, write_fd):
+            try:
+                os.close(fd)
+            except OSError as cleanup:
+                error.add_note("source control pipe cleanup failed: " + repr(cleanup))
+        raise
+    return read_fd, write_fd
+
+
 def load_manager():
     spec = importlib.util.spec_from_file_location("owned_parent_manager", HERE / "hia_worker_system_manager.py")
     module = importlib.util.module_from_spec(spec)
@@ -919,7 +939,9 @@ class InstalledStartupCustodyControls(unittest.TestCase):
             self.assertGreater(timeout, 0)
             if late: self.clock[0] = 111.0
             return (read if ready else [], [], [])
-        with mock.patch.object(self.scope["subprocess"], "Popen", side_effect=popen) as spawn, \
+        with mock.patch.object(self.scope["os"], "pipe2",
+                getattr(os, "pipe2", source_control_cloexec_pipe), create=True), \
+                mock.patch.object(self.scope["subprocess"], "Popen", side_effect=popen) as spawn, \
                 mock.patch.object(self.scope["select"], "select", side_effect=select), \
                 mock.patch.object(self.scope["os"], "read", return_value=b"R"), \
                 mock.patch.dict(self.scope, {"_recover_unacknowledged_start":

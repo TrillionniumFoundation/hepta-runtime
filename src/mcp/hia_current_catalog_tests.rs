@@ -73,6 +73,53 @@ fn migration_branches() -> Vec<Value> {
 	.collect()
 }
 
+const WORD64_VALIDATION_METHOD: &str = "independent_borrowed_word64_supplied_elf_validation";
+const WORD64_CHECKER_ENUMS: [&str; 3] = [
+	"/outputSchema/properties/result/properties/checks/items/properties/checker/properties/method/enum",
+	"/outputSchema/properties/result/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum",
+	"/outputSchema/properties/result/allOf/0/else/allOf/0/else/properties/checks/items/properties/checker/properties/method/enum",
+];
+
+/// Undo only the three reviewed checker-enum insertions; never alter live input.
+fn restore_pre_word64_validation(mut tool: Value) -> Value {
+	if tool["name"] != "hia_verify" {
+		return tool;
+	}
+	for pointer in WORD64_CHECKER_ENUMS {
+		let methods = tool
+			.pointer_mut(pointer)
+			.and_then(Value::as_array_mut)
+			.expect("word64 checker enum");
+		assert_eq!(
+			methods
+				.iter()
+				.filter(|value| **value == WORD64_VALIDATION_METHOD)
+				.count(),
+			1,
+			"word64 checker member count"
+		);
+		let index = methods
+			.iter()
+			.position(|value| *value == WORD64_VALIDATION_METHOD)
+			.unwrap();
+		assert!(
+			index > 0 && index + 1 < methods.len(),
+			"word64 checker order"
+		);
+		assert_eq!(
+			&methods[index - 1..=index + 1],
+			[
+				json!("independent_scalar_call_supplied_elf_validation"),
+				json!(WORD64_VALIDATION_METHOD),
+				json!("independent_scalar_call_core_equivalence"),
+			],
+			"word64 checker order"
+		);
+		methods.remove(index);
+	}
+	tool
+}
+
 /// Test-only inverse; neither a retained owner nor a production schema change.
 pub(crate) fn restore_pre_migration_catalog(mut current: Value) -> Value {
 	let tools = current["tools"].as_array_mut().unwrap();
@@ -109,6 +156,17 @@ pub(crate) fn restore_pre_migration_catalog(mut current: Value) -> Value {
 		ORIGINAL_CANDIDATE_SHA256,
 		"pre-migration candidate identity"
 	);
+	assert_eq!(
+		tools
+			.iter()
+			.filter(|tool| tool["name"] == "hia_verify")
+			.count(),
+		1,
+		"complete current verify count"
+	);
+	for tool in tools.iter_mut() {
+		*tool = restore_pre_word64_validation(tool.clone());
+	}
 	assert_eq!(
 		sha256(&canonical(&current)),
 		ORIGINAL_CANONICAL_SHA256,
@@ -190,7 +248,7 @@ fn current_migrations_preserve_the_complete_pre_migration_catalog() {
 	{
 		assert_eq!(actual["name"], original["name"]);
 		if actual["name"] != "hia_candidate" {
-			assert_eq!(actual, original);
+			assert_eq!(restore_pre_word64_validation(actual.clone()), *original);
 		}
 	}
 }
@@ -452,5 +510,155 @@ fn migrations_are_current_schema_only_and_never_extend_retained_views() {
 				}
 			}
 		}
+	}
+}
+
+#[test]
+fn word64_inverse_preserves_live_catalog_and_exact_historical_identity() {
+	let current = reviewed_default_catalog();
+	let original = canonical(&current);
+	let restored = restore_pre_migration_catalog(current.clone());
+	assert_eq!(canonical(&current), original);
+	assert_eq!(sha256(&canonical(&restored)), ORIGINAL_CANONICAL_SHA256);
+	assert_eq!(canonical(&restored).len(), 157350);
+	let live_verify = current["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|tool| tool["name"] == "hia_verify")
+		.unwrap();
+	let historical_verify = restored["tools"]
+		.as_array()
+		.unwrap()
+		.iter()
+		.find(|tool| tool["name"] == "hia_verify")
+		.unwrap();
+	for pointer in WORD64_CHECKER_ENUMS {
+		assert_eq!(
+			live_verify
+				.pointer(pointer)
+				.unwrap()
+				.as_array()
+				.unwrap()
+				.iter()
+				.filter(|value| **value == WORD64_VALIDATION_METHOD)
+				.count(),
+			1
+		);
+		assert!(!historical_verify
+			.pointer(pointer)
+			.unwrap()
+			.as_array()
+			.unwrap()
+			.iter()
+			.any(|value| *value == WORD64_VALIDATION_METHOD));
+	}
+	assert_eq!(
+		restore_pre_word64_validation(live_verify.clone()),
+		*historical_verify
+	);
+}
+
+#[test]
+fn word64_inverse_refuses_missing_duplicate_misplaced_and_malformed_members() {
+	let baseline = reviewed_default_catalog();
+	for pointer in WORD64_CHECKER_ENUMS {
+		for mutation in [
+			"missing",
+			"duplicate",
+			"misplaced",
+			"wrong_method",
+			"wrong_type",
+		] {
+			let mut current = baseline.clone();
+			let verify = current["tools"]
+				.as_array_mut()
+				.unwrap()
+				.iter_mut()
+				.find(|tool| tool["name"] == "hia_verify")
+				.unwrap();
+			let methods = verify.pointer_mut(pointer).unwrap().as_array_mut().unwrap();
+			let index = methods
+				.iter()
+				.position(|value| *value == WORD64_VALIDATION_METHOD)
+				.unwrap();
+			match mutation {
+				"missing" => {
+					methods.remove(index);
+				}
+				"duplicate" => methods.insert(index, json!(WORD64_VALIDATION_METHOD)),
+				"misplaced" => {
+					let value = methods.remove(index);
+					methods.insert(0, value);
+				}
+				"wrong_method" => methods[index] = json!("unreviewed_word64_checker"),
+				"wrong_type" => methods[index] = json!(true),
+				_ => unreachable!(),
+			}
+			refusal(
+				current,
+				if mutation == "misplaced" {
+					"word64 checker order"
+				} else {
+					"word64 checker member count"
+				},
+			);
+		}
+		let mut current = baseline.clone();
+		let verify = current["tools"]
+			.as_array_mut()
+			.unwrap()
+			.iter_mut()
+			.find(|tool| tool["name"] == "hia_verify")
+			.unwrap();
+		*verify.pointer_mut(pointer).unwrap() = json!({"not": "an enum"});
+		refusal(current, "word64 checker enum");
+	}
+}
+
+#[test]
+fn word64_inverse_cannot_hide_unrelated_verify_or_catalog_changes() {
+	let baseline = reviewed_default_catalog();
+	for mutation in [
+		"extra_method",
+		"extra_output",
+		"duplicate_verify",
+		"missing_verify",
+	] {
+		let mut current = baseline.clone();
+		let tools = current["tools"].as_array_mut().unwrap();
+		let index = tools
+			.iter()
+			.position(|tool| tool["name"] == "hia_verify")
+			.unwrap();
+		match mutation {
+			"extra_method" => tools[index]
+				.pointer_mut(WORD64_CHECKER_ENUMS[0])
+				.unwrap()
+				.as_array_mut()
+				.unwrap()
+				.push(json!("unreviewed_checker")),
+			"extra_output" => {
+				tools[index]["outputSchema"]["properties"]["result"]["properties"]["unreviewed"] =
+					json!({"type": "boolean"})
+			}
+			"duplicate_verify" => {
+				let other = tools
+					.iter()
+					.position(|tool| tool["name"] == "hia_read")
+					.unwrap();
+				tools[other] = tools[index].clone();
+			}
+			"missing_verify" => tools[index]["name"] = json!("unreviewed_tool"),
+			_ => unreachable!(),
+		}
+		refusal(
+			current,
+			if matches!(mutation, "duplicate_verify" | "missing_verify") {
+				"complete current verify count"
+			} else {
+				"pre-migration complete catalog identity"
+			},
+		);
 	}
 }
