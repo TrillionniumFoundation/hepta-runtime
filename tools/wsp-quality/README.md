@@ -11,6 +11,7 @@ This package contains three separately qualified HIA scalar kernels, exact host 
 | FOSD holdout | 42 complete v3 packets and native calls, all mask 30 | The same strict gate remains in force for model-law graph additions |
 | Clock selector | 255 qualification calls; all pass | Exact word selection at the designated legal tick |
 | Local FOSD selector | 309 qualification calls; all pass | Conditional action selection from supplied conservative local bounds |
+| Actual F64 parameter artifact | 147 coordinates, native edit/retry/restore, all words checked | Rust native tensor transaction with actual HIA rejection |
 | Actual checkpoint rollback | Candidate applied to an isolated copy, actual HIA mask 30, exact parent restored | Host transaction orchestration with native decision; original inputs unchanged |
 
 Counts above refer to separate experiments and must not be combined into an optimization speed or quality claim. Detailed proof limitations and per-component identities are retained below and in the component summaries.
@@ -158,6 +159,18 @@ This is host file transaction orchestration plus an HIA decision. It is not repr
 
 The read-only precision audit actually executed the pinned original NumPy constructor. Both original and candidate network arrays are F64. The edit footprint contains 147 coordinates: 87 changed F64 words and 60 exact no-ops. All numerical changes are within that footprint. None of the 87 changed candidate coefficients is losslessly representable as F32. The complete 147-word manifest is private; its exact digest and the original source/checkpoint digests are public in `PRECISION_AUDIT.json`.
 
-The initial connected-tool description advertised only F32/F16/BF16. Subsequent fixed-source inspection established that upstream `src/mcp/weight_tensor.rs` already supports finite F64 single-tensor artifact patches and recorded inverses. That existing implementation is being used for a separate new actual-candidate transaction qualification; no lossy conversion or F32-half reinterpretation is used. The initial advertised-interface finding is not a claim that current upstream source lacks F64.
+The initial connected-tool description advertised only F32/F16/BF16. Subsequent fixed-source inspection established that upstream `src/mcp/weight_tensor.rs` already supports finite F64 single-tensor artifact patches and recorded inverses. That existing implementation has now completed a separate actual-candidate transaction: 147 coordinate edits, one exact retry, actual HIA rejection and full-byte native inverse restoration. No lossy conversion or F32-half reinterpretation was used. The initial advertised-interface finding is not a claim that current upstream source lacks F64.
+
+The retained audit_native_patch_boundary.py reproduces the initial precision audit and its historically observed connected-tool description. Its initial native-operation flags describe that read-only audit, while PRECISION_AUDIT.json and native147_transaction_v2/NATIVE147_RESULT.json record the completed native follow-up.
 
 The canonical evidence envelope, model-law certificate, native numeric decision, immutable parameter artifact and production deployment remain separate validation boundaries. No public result in this package claims a fully autonomous general circuit editor, production NDU qualification, or improved population quality.
+
+## Actual native F64 parameter transaction completed
+
+The source and full scope are in `native147_transaction_v2/`. The retained isolated Runtime executed 13 native model tools, including one 147-coordinate patch, one confirmed identical retry and one formal restore. The 87 changed words differed in 606 bytes. Native candidate readback matched all 147 original checkpoint projection words. After an actual HIA mask-30 rejection, the recorded native inverse restored the complete 1,656-byte parent typed artifact. Its immutable old session snapshot remained unchanged.
+
+The public result distinguishes typed safetensors storage from the outer gzip checkpoint. Rust performs artifact editing and inverse publication; Python coordinates the isolated active file; HIA executes the quality decision. The tested source was reused from an existing F64-capable retained binary, so there was no new compiler build or installed-server update.
+
+A first preflight failed before any Runtime/HIA startup because the selected static comparison did not exist in the clock comparison family. The successful corrected run uses the actual first-study Direct/E6 numerical failure. Both attempts are retained. The diagnostic's external validity remains false; engineering restoration success is not a population-quality acceptance.
+
+The clock selector label file has also been restored to its exact original JSON bytes in this package update. An intermediate public packaging step had JSON-encoded the label text twice. Frozen workload, Core, ELF, qualification source and executed case identities were unchanged.
