@@ -1,5 +1,59 @@
 # WSP native quality gates and reversible research transactions
 
+## Callable stored-patch coordinator and independently reviewed evidence linkage
+
+The [research coordinator v1](research_coordinator_v1/README.md) exposes a
+versioned discovery, inspection, plan, isolated edit and recovery CLI around the
+qualified F32 HIA parameter kernel. Its planner records the exact difference
+between the observed 9,988-byte Laya adapter and one explicit one-word engineering
+target. The target changes one scorer word; the 472-byte header and 66 ACT words
+remain protected. This is the tested stored-patch interface. Semantic weight
+optimization and registration as a HeptaRuntime service tool remain open tasks.
+
+Eleven actual CLI invocations covered a normal missing-quality cycle, a stale
+generation and a wrong model. The normal cycle made exactly two HIA parameter
+calls: forward into the engineering candidate, then inverse into the complete
+original 9,988 bytes. The negative cases made zero native calls. Missing quality,
+a negative assertion and a self-reported positive assertion all remain unproved;
+the coordinator has no model-adoption operation. Full qualifier and waited-child
+CPU was 1.639101 seconds, with 1.828659679 seconds wall time. There were no new
+model, world, GPU or native-quality calls. Host code owns locks, file publication,
+journals, snapshots and fsync; the lifecycle combines HIA parameter execution
+with host filesystem transactions.
+
+An [independent review of the saved v1 evidence](research_coordinator_v1/independent_review/REVIEW_ZH.md)
+confirmed the actual cycle, then identified incomplete cross-trial linkage in
+the old `verify` command. The separate
+[read-only evidence verifier v2](coordinator_evidence_verifier_v2/README.md)
+checks the exact original dependency manifest, workspace, generation, plan,
+binding files, invocation and transaction IDs, native receipts, journal hashes,
+quality decision, six ordered events and complete snapshots. Use that standalone
+verifier for the strengthened saved-evidence check; the original writer and its
+source identity remain unchanged. The original cycle, ten malformed-link
+controls and two incomplete-evidence controls passed the 13-case qualification,
+using 0.253695 CPU seconds and zero native/model calls. An
+[independent review](coordinator_evidence_verifier_v2/independent_review/README.md)
+confirmed this linkage repair and unchanged old workspace bytes, modes and
+mtimes. Partial evidence remains incomplete; no quality claim is promoted.
+
+The complete recovered F32 raw archive now also has an
+[independent local review](laya_f32_recovery_v2/independent_local_review_v1/README_ZH.md).
+It reconstructed all 7,379 saved memory cases and checked seven final ACTIVE
+files, six snapshots, eight parameter receipts and three journals without new
+native or model calls. The recorded native inverse and host snapshot recovery
+remain distinct paths. These are new local read-only reviews; an earlier remote
+review request without an observed terminal result remains unknown. The sixth
+Laya resource preflight is reported separately in the research repository and
+does not authorize a new inference run.
+
+The v1 record retains its historical fact that the old four-tensor parent was
+not locally readable while that engineering fixture was prepared. Those original
+bytes have since been recovered separately; the later recovery does not change
+the earlier target or recorded execution. New coordinator-specific interrupted
+generation windows have not been fault-injected by this batch. Existing host
+recovery tests remain separate evidence. Semantic planning, real independent
+Laya quality, end-to-end NDU accounting and runtime registration remain open.
+
 ## Laya F32 transaction recovery and durable rollback
 
 The [F32 memory component](laya_f32_recovery_v2/laya_f32_memory_recovery_v1/README.md) and [durable coordinator](laya_f32_recovery_v2/laya_f32_durable_recovery_v1/README.md) now cover the actual 9,988-byte Laya six-tensor adapter in isolated research copies. The current ACT tensors remain byte-identical while the four scorer tensors are edited and restored. The diagnostic target is not the complete historical parent: that parent artifact did not contain the current ACT tensors.
