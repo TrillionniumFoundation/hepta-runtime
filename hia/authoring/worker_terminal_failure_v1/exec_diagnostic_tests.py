@@ -164,6 +164,167 @@ class WorkerExecDiagnosticTests(unittest.TestCase):
                 self.assertEqual(records[0][1]["errno"], errno.EACCES)
 
 
+    def _synthetic_bound_refusal(self):
+        # A unit fixture for the pure projection, never an execution receipt.
+        # Its PID/birth/record are synthetic and confer no Worker qualification.
+        result = self.capture.launch_diagnostic(self.error)
+        image = {key: result["image_before"]["value"][key]
+                 for key in ("device", "inode", "uid", "gid", "mode", "bytes")}
+        record = {
+            "schema": "hepta.hia.worker-child-preexec.v1",
+            "pid": result["pid"] + 1, "parent_pid": result["pid"], "start_ticks": "123",
+            "image": image, "image_path_stat": {"status": "observed", "value": dict(image)},
+            "image_seals": {"status": "observed", "value": 15},
+            "image_descriptor_flags": {"status": "observed", "value": fcntl.FD_CLOEXEC},
+            **{key: result[key] for key in ("uid", "euid", "gid", "egid")},
+        }
+        result["failed_popen"] = {
+            "status": "observed", "source": "original_cpython_popen_exception_traceback",
+            "original_wait_observed": True, "constructor_returned": False,
+            "execution_proved": False, "child_pid": record["pid"],
+        }
+        result["child_preexec"] = {
+            "status": "observed", "child_birth_identity_observed": True,
+            "execution_proved": False, "record": record,
+        }
+        self._bind_synthetic_record(result)
+        return result
+
+    @staticmethod
+    def _bind_synthetic_record(result):
+        raw = entry._hr_encode(result["child_preexec"]["record"])
+        result["child_preexec"].update(bytes=len(raw), sha256=entry._hr_sha(raw))
+
+    def test_synthetic_error_and_valid_sealed_fd_do_not_claim_a_child_exec(self):
+        result = self.capture.launch_diagnostic(self.error)
+        compatibility = result["sealed_compatibility"]
+        self.assertEqual(compatibility["status"], "UNKNOWN")
+        self.assertFalse(compatibility["execution_authorized"])
+        self.assertFalse(compatibility["platform_compatibility_proved"])
+        self.assertFalse(compatibility["retry_attempted"])
+        self.assertFalse(compatibility["fallback_selected"])
+
+    def test_synthetic_bound_refusal_is_scoped_to_one_attempt_without_cause_claim(self):
+        observation = self._synthetic_bound_refusal()
+        original = json.loads(json.dumps(observation))
+        result = entry._hr_sealed_launch_compatibility(observation)
+        self.assertEqual(result["status"], "BLOCKED_OBSERVED_SEALED_EXEC")
+        self.assertEqual(result["scope"], "one_original_sealed_launch_attempt")
+        self.assertEqual(result["original_errno"], errno.EACCES)
+        self.assertEqual(result["child_pid"], observation["failed_popen"]["child_pid"])
+        self.assertEqual(result["image_inode"], observation["image_before"]["value"]["inode"])
+        for field in ("execution_proved", "execution_authorized", "platform_compatibility_proved",
+                      "permission_cause_determined", "retry_attempted", "fallback_selected", "policy_changed"):
+            self.assertIs(result[field], False)
+        self.assertEqual(observation, original)
+
+    def test_missing_or_different_original_refusal_stays_unknown(self):
+        mutations = [
+            ("errno", None), ("errno", errno.ENOENT), ("errno", errno.EPERM), ("errno", True),
+            ("schema", "different"), ("scope", "different"), ("diagnostic_only", False),
+            ("execution_proved", True), ("permission_cause_determined", True),
+            ("target", "/tmp/program"), ("target", "/proc/self/fd/"),
+            ("target", "/proc/self/fd/1/2"), ("target", "/proc/self/fd/\u0661"),
+            ("failed_popen", {}), ("child_preexec", {}),
+        ]
+        for key, value in mutations:
+            with self.subTest(field=key, value=value):
+                observation = self._synthetic_bound_refusal()
+                observation[key] = value
+                self.assertEqual(entry._hr_sealed_launch_compatibility(observation)["status"], "UNKNOWN")
+        for value in (None, [], "{}", False):
+            self.assertEqual(entry._hr_sealed_launch_compatibility(value)["status"], "UNKNOWN")
+
+    def test_changed_mode_seals_or_image_identity_never_yields_blocked_sealed_status(self):
+        for mutation in ("mode", "seals", "after", "child_inode", "path_inode", "owner", "descriptor"):
+            with self.subTest(mutation=mutation):
+                observation = self._synthetic_bound_refusal()
+                record = observation["child_preexec"]["record"]
+                if mutation == "mode":
+                    observation["image_before"]["value"]["mode"] = 0o400
+                    observation["image_after"]["value"]["mode"] = 0o400
+                    record["image"]["mode"] = record["image_path_stat"]["value"]["mode"] = 0o400
+                elif mutation == "seals":
+                    observation["image_seals"]["value"] = 7
+                    record["image_seals"]["value"] = 7
+                elif mutation == "after":
+                    observation["image_after"]["value"]["inode"] += 1
+                elif mutation == "child_inode":
+                    record["image"]["inode"] += 1
+                elif mutation == "path_inode":
+                    record["image_path_stat"]["value"]["inode"] += 1
+                elif mutation == "owner":
+                    record["euid"] += 1
+                else:
+                    record["image_descriptor_flags"]["value"] = 0
+                self._bind_synthetic_record(observation)
+                self.assertEqual(entry._hr_sealed_launch_compatibility(observation)["status"], "UNKNOWN")
+
+    def test_missing_child_binding_or_corrupt_record_never_identifies_an_attempt(self):
+        for mutation in ("wait", "constructor", "birth", "pid", "parent", "ticks", "digest", "bytes"):
+            with self.subTest(mutation=mutation):
+                observation = self._synthetic_bound_refusal()
+                child = observation["child_preexec"]
+                record = child["record"]
+                if mutation == "wait":
+                    observation["failed_popen"]["original_wait_observed"] = False
+                elif mutation == "constructor":
+                    observation["failed_popen"]["constructor_returned"] = True
+                elif mutation == "birth":
+                    child["child_birth_identity_observed"] = False
+                elif mutation == "pid":
+                    record["pid"] += 1
+                elif mutation == "parent":
+                    record["parent_pid"] += 1
+                elif mutation == "ticks":
+                    record["start_ticks"] = "0"
+                self._bind_synthetic_record(observation)
+                if mutation == "digest":
+                    child["sha256"] = "0" * 64
+                elif mutation == "bytes":
+                    child["bytes"] += 1
+                self.assertEqual(entry._hr_sealed_launch_compatibility(observation)["status"], "UNKNOWN")
+
+    def test_compatibility_projection_performs_no_io_or_process_operation(self):
+        observation = self._synthetic_bound_refusal()
+        with contextlib.ExitStack() as stack:
+            guards = []
+            for name in ("open", "read", "readlink", "stat", "fstat", "fstatvfs",
+                         "waitpid", "kill", "killpg", "fork", "execv", "execve", "memfd_create"):
+                guards.append(stack.enter_context(mock.patch.object(entry._hr_os, name,
+                    side_effect=AssertionError("compatibility projection used " + name))))
+            guards.append(stack.enter_context(mock.patch.object(entry._hr_fcntl, "fcntl",
+                side_effect=AssertionError("compatibility projection accessed descriptor"))))
+            guards.append(stack.enter_context(mock.patch.object(entry._hr_subprocess, "Popen",
+                side_effect=AssertionError("compatibility projection repeated launch"))))
+            result = entry._hr_sealed_launch_compatibility(observation)
+            self.assertEqual(result["status"], "BLOCKED_OBSERVED_SEALED_EXEC")
+            for guard in guards:
+                guard.assert_not_called()
+
+    def test_kernel_metadata_never_upgrades_the_projection_to_cause_or_authority(self):
+        for context in ({}, {"memfd_noexec": {"status": "observed", "value": {"text": "0\n", "complete": True}}},
+                        {"lsm_current": {"status": "observed", "value": {"text": "unconfined\n", "complete": True}}},
+                        {"lsm_current": {"status": "observed", "value": {"text": "apparmor-example (enforce)\n", "complete": True}}}):
+            with self.subTest(context=context):
+                observation = self._synthetic_bound_refusal()
+                observation["kernel_context"] = context
+                result = entry._hr_sealed_launch_compatibility(observation)
+                self.assertEqual(result["status"], "BLOCKED_OBSERVED_SEALED_EXEC")
+                self.assertFalse(result["permission_cause_determined"])
+                self.assertFalse(result["platform_compatibility_proved"])
+                self.assertFalse(result["execution_authorized"])
+
+    def test_mutating_the_returned_projection_never_reuses_or_changes_source_observations(self):
+        observation = self._synthetic_bound_refusal()
+        original = json.loads(json.dumps(observation))
+        first = entry._hr_sealed_launch_compatibility(observation)
+        expected = dict(first)
+        first["status"] = "unsupported_external_claim"
+        first["execution_authorized"] = True
+        self.assertEqual(entry._hr_sealed_launch_compatibility(observation), expected)
+        self.assertEqual(observation, original)
+
 class ChildPreexecDiagnosticTests(unittest.TestCase):
     def setUp(self):
         self.directory = tempfile.TemporaryDirectory(prefix="hia-child-preexec-")
@@ -311,6 +472,15 @@ class ChildPreexecDiagnosticTests(unittest.TestCase):
                 os.fstat(descriptor)
             self.assertEqual(closed.exception.errno, errno.EBADF)
 
+
+    def test_actual_non_executable_refusal_does_not_claim_sealed_platform_incompatibility(self):
+        error = self.actual_attempt()
+        self.assertIsInstance(error, PermissionError)
+        diagnostic = self.capture.launch_diagnostic(error)
+        self.assertEqual(diagnostic["child_preexec"]["status"], "observed")
+        self.assertEqual(diagnostic["image_before"]["value"]["mode"], 0o400)
+        self.assertEqual(diagnostic["sealed_compatibility"]["status"], "UNKNOWN")
+        self.assertFalse(diagnostic["sealed_compatibility"]["execution_authorized"])
 
 class FailedPopenTracebackTests(unittest.TestCase):
     def setUp(self):

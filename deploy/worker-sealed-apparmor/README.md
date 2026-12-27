@@ -20,13 +20,22 @@ retains its user namespace, ProtectControlGroups=yes, NoNewPrivileges=yes,
 Delegate=no, original seccomp behavior, deadlines and process owner. No
 distribution profile or sysctl is edited.
 
-Execution is allowed only for the selected interpreter/systemd/D-Bus executable
-paths and the original memfd:hepta-selected-worker-entry name. Disconnected names
-are attached below a task-specific, root-owned, empty, mode-000 directory.
-Other disconnected executable names have no execution permission. This reserved
-directory must stay empty. The exact root directory also has read permission so
-the descriptor-based input checker can open its starting directory; that rule
-grants no write or execution permission.
+The policy contains execution rules only for the selected
+interpreter/systemd/D-Bus paths and the intended
+memfd:hepta-selected-worker-entry name below a task-specific, root-owned,
+empty, mode-000 directory. That spelling is not proof that AppArmor receives
+the memfd leaf name. On the observed Ubuntu 6.8.0-155-generic environment,
+the kernel's disconnected pseudo-root path lost that leaf name before the
+configured prefix was attached; both tested names and both procfd/execveat
+routes were refused with EACCES. The exact 6.8.0-155.155 selected-source
+reconstruction explains this path, but is not a rebuilt-kernel identity.
+
+Consequently this candidate policy is not a qualified fix for that observed
+environment. Do not grant execution to the disconnected prefix to make it
+pass: such a rule does not distinguish the selected image from other unnamed
+objects. This reserved directory must stay empty. Its read permission lets
+the descriptor-based input checker open the starting directory and grants
+no write or execution permission.
 
 The named profile allows only `sys_admin` in its capability rules. systemd's
 unprivileged namespace helper must open the new namespace's `setgroups` file
@@ -82,6 +91,36 @@ Installation300 and preflight20 are separate administrative preparation bounds.
 They do not extend the original eight-case qualification, case8, launcher25,
 stage600, or their cleanup budgets.
 
+## Observed refusal and compatibility diagnostics
+
+The default sealed route keeps its original capture, mode, complete-byte
+readback, four seals, procfd execution and deadline. A failed launch is not
+retried through another executable path or the connected fs-verity protocol.
+
+The existing worker-release-launch-diagnostic.json now contains a separate
+sealed_compatibility projection. BLOCKED_OBSERVED_SEALED_EXEC requires the
+original EACCES, the failed Popen constructor's completed wait, its bound
+child preexec record, the same unchanged image and path identity, mode 0500,
+all four seals, and the expected descriptor flags. The result applies only
+to that original attempt. It does not identify which kernel permission check
+refused execution, authenticate an AppArmor policy, or determine compatibility
+for another boot, kernel, input image or protocol.
+
+A synthetic exception, missing child witness, changed identity, missing seal,
+or a non-executable test image remains UNKNOWN. Existing supervisor and child
+kernel observations stay available for reviewing the refusal. The projection
+performs no extra reads, exec probe, retry, policy update or fallback selection.
+The original terminal error and exit status remain unchanged, even if optional
+diagnostic storage fails. Neither status grants execution authority.
+
+A successful installation plan or read-only preflight is still only an
+installation observation. It does not upgrade this known failed attempt or
+replace the original qualification below. In particular, the old two-name
+refusal probes used the same benign payload; they were not different-payload
+authorization tests. Retain the failed job, its exact image and child witness,
+the installed policy and the independently established kernel package/source
+identity when assessing a future platform fix.
+
 ## Required actual qualification
 
 Run the unchanged original sealed Worker qualification on the exact tuple.
@@ -113,8 +152,9 @@ downgrade, or inherited qualification in this candidate.
 - https://manpages.ubuntu.com/manpages/noble/man5/systemd.exec.5.html
 - https://manpages.ubuntu.com/manpages/noble/man8/apparmor_parser.8.html
 
-The AppArmor manual warns about disconnected-name aliasing. The dedicated,
-empty, root-owned prefix and exact executable name narrow this installation's
-scope; actual refusal tests remain required. Bind real installed package
-versions and their source separately; rolling manual pages are not a binary
-identity.
+The AppArmor manual warns about disconnected-name aliasing. A dedicated,
+empty, root-owned prefix and an exact rule constrain the written policy, but
+do not recover a leaf name lost by kernel path resolution. Actual positive
+execution and distinct-payload refusal tests remain required. Bind real
+installed package versions and their source separately; rolling manual pages
+are not a binary identity.

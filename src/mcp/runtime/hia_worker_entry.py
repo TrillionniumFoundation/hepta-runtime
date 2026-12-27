@@ -85,6 +85,112 @@ def _hr_failed_popen_observation(error, executable):
     result["reason"] = "traceback_frame_limit"
     return result
 
+def _hr_sealed_launch_compatibility(observation):
+    """Classify this retained failed launch, without probing or granting authority.
+
+    The caller supplies the diagnostic just built from its original Popen and
+    preexec witness. This is not an admission API for a submitted JSON sidecar.
+    EACCES plus a sealed supervisor descriptor alone cannot identify a child's
+    exec attempt, and neither an LSM label nor a uname establishes its cause.
+    """
+    result = {
+        "schema": "hepta.hia.sealed-entry-compatibility.v1",
+        "status": "UNKNOWN",
+        "scope": "one_original_sealed_launch_attempt",
+        "reason": "complete_original_sealed_exec_refusal_not_observed",
+        "diagnostic_only": True,
+        "execution_proved": False,
+        "execution_authorized": False,
+        "platform_compatibility_proved": False,
+        "permission_cause_determined": False,
+        "retry_attempted": False,
+        "fallback_selected": False,
+        "policy_changed": False,
+    }
+    def value(row):
+        if type(row) is not dict or row.get("status") != "observed":
+            raise ValueError("observation unavailable")
+        return row["value"]
+    try:
+        if (type(observation) is not dict
+                or observation.get("schema") != "hepta.hia.worker-launch-diagnostic.v1"
+                or observation.get("scope") != "supervisor_launch_failure_before_capture_close"
+                or observation.get("diagnostic_only") is not True
+                or observation.get("execution_proved") is not False
+                or observation.get("permission_cause_determined") is not False
+                or type(observation.get("errno")) is not int
+                or observation["errno"] != 13):
+            return result
+        target = observation["target"]
+        if (type(target) is not str or not target.startswith("/proc/self/fd/")
+                or not target[14:].isascii() or not target[14:].isdigit()):
+            return result
+        failed = observation["failed_popen"]
+        child = observation["child_preexec"]
+        if (failed.get("status") != "observed"
+                or failed.get("source") != "original_cpython_popen_exception_traceback"
+                or failed.get("original_wait_observed") is not True
+                or failed.get("constructor_returned") is not False
+                or failed.get("execution_proved") is not False
+                or type(failed.get("child_pid")) is not int or failed["child_pid"] <= 0
+                or child.get("status") != "observed"
+                or child.get("child_birth_identity_observed") is not True
+                or child.get("execution_proved") is not False):
+            return result
+        record = child["record"]
+        if (record.get("schema") != "hepta.hia.worker-child-preexec.v1"
+                or type(record.get("pid")) is not int or record["pid"] != failed["child_pid"]
+                or type(observation.get("pid")) is not int
+                or record.get("parent_pid") != observation["pid"]
+                or record["pid"] == observation["pid"]
+                or type(record.get("start_ticks")) is not str
+                or not record["start_ticks"].isascii() or not record["start_ticks"].isdigit()
+                or int(record["start_ticks"]) <= 0
+                or type(child.get("bytes")) is not int or not 0 < child["bytes"] <= 4096):
+            return result
+        raw = _hr_encode(record)
+        if len(raw) != child["bytes"] or _hr_sha(raw) != child.get("sha256"):
+            return result
+        before = value(observation["image_before"])
+        if before != value(observation["image_after"]) or before.get("regular_file") is not True:
+            return result
+        fields = ("device", "inode", "uid", "gid", "mode", "bytes")
+        if (any(type(before.get(key)) is not int for key in fields)
+                or before["inode"] <= 0 or before["bytes"] <= 0 or before["mode"] != 0o500):
+            return result
+        image = {key: before[key] for key in fields}
+        if record.get("image") != image or value(record["image_path_stat"]) != image:
+            return result
+        if (any(type(observation.get(key)) is not int for key in ("uid", "euid", "gid", "egid"))
+                or any(record.get(key) != observation[key] for key in ("uid", "euid", "gid", "egid"))
+                or before["uid"] != observation["euid"]):
+            return result
+        seals = (_hr_fcntl.F_SEAL_SEAL | _hr_fcntl.F_SEAL_WRITE
+                 | _hr_fcntl.F_SEAL_GROW | _hr_fcntl.F_SEAL_SHRINK)
+        if (value(observation["image_seals"]) != seals
+                or value(record["image_seals"]) != seals
+                or value(observation["image_descriptor_flags"]) != _hr_fcntl.FD_CLOEXEC
+                or value(record["image_descriptor_flags"]) != _hr_fcntl.FD_CLOEXEC):
+            return result
+        # This status is about the unchanged sealed image and actual failed
+        # child only. It does not identify AppArmor, sysctl, DAC or seccomp as
+        # the cause and cannot grant compatibility on another boot or route.
+        result.update({
+            "status": "BLOCKED_OBSERVED_SEALED_EXEC",
+            "reason": "original_child_exec_returned_eacces_for_bound_sealed_image",
+            "original_errno": observation["errno"],
+            "child_pid": record["pid"],
+            "child_start_ticks": record["start_ticks"],
+            "child_record_sha256": child["sha256"],
+            "image_device": image["device"],
+            "image_inode": image["inode"],
+            "next_action": "retain the failed job and review its bound child and kernel metadata",
+        })
+    except (KeyError, TypeError, ValueError, AttributeError, OverflowError):
+        # Optional evidence never changes the original launch failure.
+        return result
+    return result
+
 def _hr_reject(message):
     raise ValueError("pinned Worker entry: " + message)
 
@@ -627,6 +733,7 @@ class HiaCapturedWorkerEntry:
             name: observed(lambda name=name: _hr_os.readlink("/proc/self/ns/" + name))
             for name in ("user", "mnt", "pid", "cgroup")}
         result["image_after"] = observed(image_stat)
+        result["sealed_compatibility"] = _hr_sealed_launch_compatibility(result)
         return result
 
     def close(self):
