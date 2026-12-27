@@ -66,3 +66,5 @@ python3 -B execute.py "$D/assets" "$D/answer.z"
 python3 -B geometry.py "$D/assets" "$D/geometry.z"
 python3 -B audit.py --ingest "$D/answer.z" "$D/geometry.z" --receipt "$D/native.json"
 ```
+
+[投影方向构造与未读列](PROJECTION.zh.md)进一步给出两份完整的 α=6 投影构造、一种定长秩一表示的最小编码长度，以及遮列条件下不可唯一恢复的严格反例。只保留算法、证书和摘要。
