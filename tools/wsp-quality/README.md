@@ -1,6 +1,6 @@
 # WSP native quality gates and reversible research transactions
 
-This package contains separately qualified HIA scalar kernels, exact host evidence transport, and a portable checkpoint rejection/rollback demonstration. It is a standalone research component under `tools/wsp-quality/`; it does not register a new MCP endpoint or install a production model.
+This package contains qualified HIA scalar and borrowed-memory components, exact host evidence transport, and exercised checkpoint rejection and recovery coordinators. It is a standalone research component under `tools/wsp-quality/`; it does not register a new MCP endpoint or install a production model.
 
 | Component | Actual execution recorded | What it establishes |
 | --- | --- | --- |
@@ -195,3 +195,11 @@ Nine paths restored a published candidate to the parent; ten checked complete pa
 The journal binds each trial to its own transaction identifier. A new rejected trial cannot recover an older pending transaction implicitly. Cooperative `flock`, file and directory synchronization, immutable-by-interface snapshots and full-byte readback provide the tested recovery path. SIGKILL was exercised in owned isolated processes. Power loss, filesystem corruption, arbitrary noncooperating writers and a general linearizable CAS remain outside this qualification. The detailed executed source and result hashes are in the component manifest; `observed/INDEPENDENT_REVIEW.public.json` records a separate review of the saved raw evidence without new native calls.
 
 The original `native147_transaction_v2` frozen implementation and success receipt remain unchanged. Rust performs tensor operations, HIA executes the scalar quality decision, and this new host component manages locks, journal persistence and fallback restoration. No production model was adopted.
+
+## HIA parameter writes and durable recovery integration
+
+`hia_parameter_transaction_v1/` implements the actual 147-F64 parameter write and inverse in HIA-generated machine code. Its two-pass Core validates all expected-old bytes and finite words before any store, preserves the 480-byte typed header, and writes the 1,176-byte payload without numeric conversion. The fixed existing borrowed-byte ABI supplies three live ranges. All 510 actual calls met their expected result: 39 successful byte-exact outputs and 471 rejections with unchanged artifacts. The public builder separately reproduced the exact object and ELF. A distinct integration added two native parameter calls and one quality call, restoring the complete parent after mask 30.
+
+`hia_durable_transaction_v1/` connects that unchanged memory kernel to the unchanged host `RecoveryStore`. Five new lifecycle cases made six native parameter calls and one quality call. Normal rejection used the HIA inverse bytes; controlled exception and restart after an owned-process SIGKILL used the verified host snapshot. Expected-old mismatch and NaN controls were rejected before publication. Complete-process CPU for these five cases was 0.230791 seconds; this small engineering measurement does not estimate model training savings.
+
+Separate source and saved-evidence reviews bind the memory qualifications and durable journal identities. The parameter kernel has a source-level two-pass argument under its caller assumptions; the installed independent machine profile does not cover its loops and three ranges. The memory caller requires valid live allocations, exclusive access and no concurrent mutation. The host retains responsibility for locks, snapshots, journals, fsync, file publication and crash recovery. These components do not parse arbitrary checkpoints, register a new MCP endpoint, approve model quality or modify a production model.
