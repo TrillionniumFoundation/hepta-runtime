@@ -28,10 +28,10 @@ LEGACY_MODULE_PATHS = {
     'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
 }
 DRIVER_PINS = {
-    'current_consumer_admission.py': 'a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c',
+    'current_consumer_admission.py': '754f2036b0608991291d8e3a4513a97b050ba6a1e7bb80e349554f28aa3db9c8',
     'run_current_consumer.py': '2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf',
     'run_current_source_slot_bridge.py': '9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd',
-    'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
+    'test_current_consumer_bindings.py': '8b64be70728ac28acb80fea2af8245f469cd8b1857ab7be7fea9de7a37ac4b91',
 }
 LOWERING_PINS = {
     'project_word64_workspace.py': '0fb3fb0f9b8731a4b2f7fc4dbf4469f625980d3134f5079daa1f32b0ef605cbd',

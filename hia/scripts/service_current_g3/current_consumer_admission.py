@@ -207,7 +207,7 @@ def bind_owner(folder, declared, observer, selection, *, command_tail=None):
     return (receipt, request, implementation)
 
 class _EvidenceByteReservation:
-    """Bound retained bytes across all live trees; overflow keeps original SHA checks."""
+    """Bound this admitted driver's live trees; overflow keeps original SHA checks."""
     def __init__(self):
         self.size = 0
 
@@ -234,9 +234,9 @@ class EvidenceTree:
     boundary still opens each actual file through the original descriptor-bound
     capture and compares all bytes and metadata. Repeatedly hashing gigabytes of
     unchanged caller buffers is unnecessary when the exact original bytes are
-    available; no previous successful recheck is cached. A process-wide 2 GiB
-    byte budget bounds retained memory. Any overflow uses the unchanged full
-    digest comparison, so the previously admitted input domain is not reduced.
+    available; no previous successful recheck is cached. The one admitted driver
+    module shares a 2 GiB byte budget across its live trees. Any overflow uses
+    the unchanged full digest comparison, so the input domain is not reduced.
     """
     def __init__(self, root, selection):
         from types import MappingProxyType
