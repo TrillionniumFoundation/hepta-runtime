@@ -1,0 +1,144 @@
+hia-asm.v1 hepta.hia.program.v8 safe_mixture
+exports(sm_step,sm_status,sm_mid,sm_update,sm_final)
+fn sm_step(state:i64,a:i64,b:i64,rhs:i64,k:i64) -> (i64) effects(trap) entry(entry)
+block entry(state:i64,a:i64,b:i64,rhs:i64,k:i64)
+  zero:i64 = const() {"value":0}
+  two:i64 = const() {"value":2}
+  four:i64 = const() {"value":4}
+  radix:i64 = const() {"value":65536}
+  grid:i64 = const() {"value":1048576}
+  maxstate:i64 = const() {"value":4398050705410}
+  invalid:i64 = const() {"value":-1}
+  prev:i64 = int.div.checked(state,four)
+  packed:i64 = int.mul.wrap(prev,four)
+  prior:i64 = int.sub.wrap(state,packed)
+  sq:i64 = int.mul.wrap(k,k)
+  first:i64 = int.mul.wrap(sq,a)
+  second:i64 = int.mul.wrap(k,b)
+  sum:i64 = int.add.wrap(first,second)
+  full:i64 = int.add.wrap(sum,prev)
+  carry:i64 = int.div.checked(full,radix)
+  upper:i64 = int.mul.wrap(carry,radix)
+  digit:i64 = int.sub.wrap(full,upper)
+  less:bool = compare.lt(digit,rhs)
+  greater:bool = compare.gt(digit,rhs)
+  tmp:i64 = select(less,zero,prior)
+  cmp:i64 = select(greater,two,tmp)
+  shifted:i64 = int.mul.wrap(carry,four)
+  next:i64 = int.add.wrap(shifted,cmp)
+  bad1:bool = compare.lt(state,zero)
+  bad2:bool = compare.gt(state,maxstate)
+  bad3:bool = compare.gt(prior,two)
+  bad4:bool = compare.lt(a,zero)
+  bad5:bool = compare.ge(a,radix)
+  bad6:bool = compare.lt(b,zero)
+  bad7:bool = compare.ge(b,radix)
+  bad8:bool = compare.lt(rhs,zero)
+  bad9:bool = compare.ge(rhs,radix)
+  bad10:bool = compare.lt(k,zero)
+  bad11:bool = compare.gt(k,grid)
+  u1:bool = bool.or(bad1,bad2)
+  u2:bool = bool.or(bad3,bad4)
+  u3:bool = bool.or(bad5,bad6)
+  u4:bool = bool.or(bad7,bad8)
+  u5:bool = bool.or(bad9,bad10)
+  v1:bool = bool.or(u1,u2)
+  v2:bool = bool.or(u3,u4)
+  v3:bool = bool.or(u5,bad11)
+  w:bool = bool.or(v1,v2)
+  bad:bool = bool.or(w,v3)
+  result:i64 = select(bad,invalid,next)
+  ret(result)
+end
+fn sm_status(brier:i64,ratio:i64) -> (i64) effects() entry(entry)
+block entry(brier:i64,ratio:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  two:i64 = const() {"value":2}
+  invalid:i64 = const() {"value":-1}
+  a:bool = compare.ge(brier,zero)
+  b:bool = compare.le(brier,two)
+  c:bool = compare.ge(ratio,zero)
+  d:bool = compare.le(ratio,two)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  valid:bool = bool.and(ab,cd)
+  over:bool = compare.eq(brier,two)
+  under:bool = compare.eq(ratio,two)
+  x:i64 = select(over,one,zero)
+  y:i64 = select(under,two,zero)
+  mask:i64 = int.add.wrap(x,y)
+  result:i64 = select(valid,mask,invalid)
+  ret(result)
+end
+fn sm_mid(lo:i64,hi:i64) -> (i64) effects(trap) entry(entry)
+block entry(lo:i64,hi:i64)
+  zero:i64 = const() {"value":0}
+  two:i64 = const() {"value":2}
+  bound:i64 = const() {"value":1048577}
+  invalid:i64 = const() {"value":-1}
+  delta:i64 = int.sub.wrap(hi,lo)
+  a:bool = compare.ge(lo,zero)
+  b:bool = compare.le(hi,bound)
+  c:bool = compare.ge(delta,two)
+  ab:bool = bool.and(a,b)
+  valid:bool = bool.and(ab,c)
+  sum:i64 = int.add.wrap(lo,hi)
+  value:i64 = int.div.checked(sum,two)
+  result:i64 = select(valid,value,invalid)
+  ret(result)
+end
+fn sm_update(lo:i64,hi:i64,k:i64,mask:i64) -> (i64) effects(trap) entry(entry)
+block entry(lo:i64,hi:i64,k:i64,mask:i64)
+  zero:i64 = const() {"value":0}
+  two:i64 = const() {"value":2}
+  three:i64 = const() {"value":3}
+  bound:i64 = const() {"value":1048577}
+  radix:i64 = const() {"value":2097152}
+  invalid:i64 = const() {"value":-1}
+  sum:i64 = int.add.wrap(lo,hi)
+  midpoint:i64 = int.div.checked(sum,two)
+  a:bool = compare.ge(lo,zero)
+  b:bool = compare.le(hi,bound)
+  c:bool = compare.gt(k,lo)
+  d:bool = compare.lt(k,hi)
+  e:bool = compare.eq(k,midpoint)
+  f:bool = compare.ge(mask,zero)
+  g:bool = compare.le(mask,three)
+  ab:bool = bool.and(a,b)
+  cd:bool = bool.and(c,d)
+  ef:bool = bool.and(e,f)
+  x:bool = bool.and(ab,cd)
+  y:bool = bool.and(ef,g)
+  valid:bool = bool.and(x,y)
+  legal:bool = compare.eq(mask,zero)
+  left:i64 = select(legal,k,lo)
+  right:i64 = select(legal,hi,k)
+  offset:i64 = int.mul.wrap(left,radix)
+  encoded:i64 = int.add.wrap(offset,right)
+  result:i64 = select(valid,encoded,invalid)
+  ret(result)
+end
+fn sm_final(k:i64,mask:i64,after:i64) -> (i64) effects() entry(entry)
+block entry(k:i64,mask:i64,after:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  three:i64 = const() {"value":3}
+  grid:i64 = const() {"value":1048576}
+  invalid:i64 = const() {"value":-1}
+  low:bool = compare.ge(k,zero)
+  high:bool = compare.lt(k,grid)
+  eq:bool = compare.eq(k,grid)
+  omitted:bool = compare.eq(after,invalid)
+  below:bool = compare.ge(after,one)
+  above:bool = compare.le(after,three)
+  over:bool = bool.and(below,above)
+  tight:bool = bool.and(high,over)
+  terminal:bool = bool.and(eq,omitted)
+  proven:bool = bool.or(tight,terminal)
+  feasible:bool = compare.eq(mask,zero)
+  current:bool = bool.and(feasible,low)
+  accepted:bool = bool.and(current,proven)
+  result:i64 = select(accepted,k,invalid)
+  ret(result)
+end
