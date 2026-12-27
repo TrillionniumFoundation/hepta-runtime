@@ -2666,3 +2666,7 @@ mod slot_status_tests;
 #[cfg(test)]
 #[path = "hia_describe_provider_tests.rs"]
 mod describe_tests;
+
+#[cfg(all(test, not(hia_c703_native_contract)))]
+#[path = "hia_offline_provider_tests.rs"]
+mod offline_provider_tests;

@@ -59,7 +59,82 @@ def config(root, hepta, pins):
                 controller_workspace_roots=[str(root / "workspace")])
 
 
-def exercise(root, runtime, source, settings, stale, loop):
+class ProviderFrames:
+    """Test-only Rust preparation and observation, separate from live MCP dispatch."""
+
+    def __init__(self, program, trusted, root, settings):
+        self.program = program.resolve(strict=True)
+        self.trusted = trusted
+        self.root = root
+        self.settings = settings
+        self.calls = 0
+        self.controls = 0
+        self.names = set()
+        self.check_binary()
+
+    def check_binary(self):
+        require(binary_digest(self.program) == self.trusted, "unexpected Rust libtest binary")
+
+    def frame(self, operation, name, args, **extra):
+        from mcp_tool_contract import canonical
+        selector = "mcp::hia_provider::offline_provider_tests::offline_provider_frame"
+        request = {"op": operation, "config": self.settings, "workspace": str(self.root / "workspace"),
+                   "call": {"name": name, "arguments": args}, **extra}
+        result = subprocess.run([str(self.program), "--exact", selector, "--ignored", "--nocapture"],
+                                cwd=self.root, env=environment(self.root), input=canonical(request),
+                                capture_output=True, timeout=30, check=True)
+        prefix = b"HIA_OFFLINE_PROVIDER_FRAME "
+        replies = [line[len(prefix):] for line in result.stdout.split(b"\n") if line.startswith(prefix)]
+        require(len(replies) == 1, "expected exactly one offline Rust libtest response")
+        return json.loads(replies[0])
+
+    def prepare(self, name, args, body):
+        from mcp_tool_contract import canonical
+        profile = self.settings["hia_worker"]
+        params = self.frame("prepare", name, args)["params"]
+        # Independently constrain every field before passing even a trusted
+        # test binary's worker command to subprocess.run. No optional selections.
+        argv = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker", "--state-root", profile["state_root"]]
+        for key in ("worker_sha256", "backend_sha256", "catalog_sha256"):
+            argv += ["--expected-" + key.replace("_", "-"), profile[key]]
+        argv += ["--artifact-root", profile["artifact_roots"][0], "--request-json-stdin"]
+        key = args.get("observation_key" if name == "hia_describe" else "request_key")
+        identity = ({"tool": name, "key": key} if key is not None else
+                    {"tool": name, "readonly_request_sha256": body["request_sha256"]})
+        expected = {
+            "host": profile["host"], "executable": sys.executable, "args": argv,
+            "cwd": profile["working_directory"], "stdin": canonical(body).decode() + "\n",
+            "env": {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": digest(args)},
+            "timeout_seconds": profile["timeout_seconds"], "idempotency_key": "hia-agent-" + digest(identity),
+            "nice": 0, "cpu_quota_percent": 100, "memory_max_bytes": profile["memory_max_bytes"],
+        }
+        require(canonical(params) == canonical(expected), f"{name} Rust worker launch fields differ")
+        return params
+
+    def observe(self, name, args, params, completed, response):
+        from mcp_tool_contract import canonical
+        result = self.frame("observe", name, args, params=params, report=completed.stdout.decode(),
+                            exit_code=completed.returncode)
+        wire = result["wire"]
+        require(canonical(wire["structuredContent"]) == canonical(response)
+                and len(wire["content"]) == 1 and wire["content"][0]["type"] == "text"
+                and canonical(json.loads(wire["content"][0]["text"])) == canonical(response)
+                and wire["isError"] is (response["status"] == "rejected"), f"{name} MCP wire differs")
+        require(result["refused_controls"] == 8, "missing invalid-report controls")
+        self.calls += 1
+        self.controls += result["refused_controls"]
+        self.names.add(name)
+
+    def summary(self, loop):
+        self.check_binary()
+        require(self.calls >= 4 and (not loop or len(self.names) == 12), "incomplete Rust provider run")
+        return {"rust_libtest_sha256": self.trusted, "checked_reports": self.calls,
+                "refused_controls": self.controls, "tools": sorted(self.names),
+                "launch": "local_test_driver", "native_job_owner_exercised": False,
+                "resource_enforcement_verified": False}
+
+
+def exercise(root, runtime, source, settings, stale, loop, provider=None):
     from hia_mcp_catalog import verify_native
     from mcp_tool_contract import canonical, ToolContract
     from hia_agent_native_transport import MCPStdio, QualificationFailure
@@ -127,7 +202,7 @@ def exercise(root, runtime, source, settings, stale, loop):
                 raise AssertionError(f"Rust accepted empty arguments for {name}")
         original = refusal(server, "hia_slot_status", stale)
     require(not any((root / "worker").iterdir()), "unexpected Worker state before local probes")
-    worker, samples = worker_checks(root, settings["hia_worker"], schemas, stale, original, loop)
+    worker, samples = worker_checks(root, settings["hia_worker"], schemas, stale, original, loop, provider)
     with connect("profile", settings) as server:
         require(original == refusal(server, "hia_slot_status", stale), "Rust request identity changed on restart")
         changed = refusal(server, "hia_slot_status", dict(stale, target_slot="other"))
@@ -142,7 +217,7 @@ def exercise(root, runtime, source, settings, stale, loop):
                     "v2_stale_admission_rejections": sorted(samples)}
 
 
-def worker_checks(root, profile, schemas, stale, refused_id, loop):
+def worker_checks(root, profile, schemas, stale, refused_id, loop, provider=None):
     from hia_agent_native_qualification import Session, ToolClient, campaign_binding, scripted_loop
     from mcp_tool_contract import canonical
 
@@ -160,9 +235,18 @@ def worker_checks(root, profile, schemas, stale, refused_id, loop):
         body = dict(binding, schema="hia-agent-worker-request-v1", profile_sha256=digest(profile),
                     catalog_sha256=pins["catalog_sha256"])
         body["request_sha256"] = digest(body)
-        result = subprocess.run(command, cwd=profile["working_directory"], env=environment(root),
-                                input=canonical(body), capture_output=True, timeout=profile["timeout_seconds"],
-                                check=True)
+        # The stale request exercises independent Worker refusal. Rust itself
+        # refuses that call before it has any launch command to check.
+        if provider is None or (name == "hia_slot_status" and args == stale):
+            params = None
+            result = subprocess.run(command, cwd=profile["working_directory"], env=environment(root),
+                                    input=canonical(body), capture_output=True, timeout=profile["timeout_seconds"],
+                                    check=True)
+        else:
+            params = provider.prepare(name, args, body)
+            result = subprocess.run([params["executable"], *params["args"]], cwd=params["cwd"],
+                                    env={**environment(root), **params["env"]}, input=params["stdin"].encode(),
+                                    capture_output=True, timeout=params["timeout_seconds"], check=True)
         report = json.loads(result.stdout)
         response = report.pop("response")
         expected = dict(pins, schema="hia-agent-worker-report-v1", tool=name, complete=True,
@@ -170,6 +254,8 @@ def worker_checks(root, profile, schemas, stale, refused_id, loop):
         require(canonical(report) == canonical(expected), f"{name} Worker report correlation failed")
         outputs.validate(response)
         require(response["request_id"] == "r-" + digest(binding), f"{name} domain identity mismatch")
+        if params is not None:
+            provider.observe(name, args, params, result, response)
         return response
 
     observation = {"section": "manifest", "observation_key": "offline/describe"}
@@ -218,7 +304,11 @@ def main():
     parser.add_argument("--runtime-sha256", required=True)
     parser.add_argument("--hepta-root", type=Path, required=True)
     parser.add_argument("--worker-loop", action="store_true")
+    parser.add_argument("--provider-libtest", type=Path)
+    parser.add_argument("--provider-libtest-sha256")
     args = parser.parse_args()
+    require((args.provider_libtest is None) == (args.provider_libtest_sha256 is None),
+            "supply the Rust provider libtest path and trusted digest together")
     require(sys.flags.isolated and sys.dont_write_bytecode, "run with python3 -I -B")
     source, runtime, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta_root))
     require(binary_digest(runtime) == args.runtime_sha256, "unexpected Runtime binary digest")
@@ -236,7 +326,14 @@ def main():
         settings = config(root, hepta, pair["default_worker_installation"])
         stale = {"catalog_sha256": "0" * 64, "request_key": "offline/stale", "target_slot": "main"}
         require(stale["catalog_sha256"] != pair["catalog_sha256"], "stale control is current")
-        worker, stdio = exercise(root, runtime, source, settings, stale, args.worker_loop)
+        provider = (None if args.provider_libtest is None else
+                    ProviderFrames(args.provider_libtest, args.provider_libtest_sha256, root, settings))
+        worker, stdio = exercise(root, runtime, source, settings, stale, args.worker_loop, provider)
+        if provider is not None:
+            summary = provider.summary(args.worker_loop)
+            require(summary["checked_reports"] == 4 + worker.get("v2", {}).get("calls", 0),
+                    "incomplete provider coverage")
+            worker["offline_provider"] = summary
         require(binary_digest(runtime) == args.runtime_sha256, "Runtime binary changed during test")
     print(json.dumps({"hepta_source_sha": pair["hepta_source_sha"], "runtime_binary_sha256": args.runtime_sha256,
                       "installation": pair["default_worker_installation"], "rust_stdio": stdio,
