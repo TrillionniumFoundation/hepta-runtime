@@ -25,7 +25,7 @@ QUALIFIER=ROOT/"hia/authoring/worker_terminal_failure_v1/qualify_worker.py"
 def load_sources():
     import re
     raw=SOURCE.read_bytes();entry=ENTRY.read_bytes()
-    assert hashlib.sha256(entry).hexdigest()=="b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1"
+    assert hashlib.sha256(entry).hexdigest()=="8001508ae7a09753e8061a014d5efba80867c453fbb4b61e91590a054a0a41de"
     original,=re.findall(r'const START_CODE: &str = r#"(.*?)"#;',JOBS.read_text(),re.S)
     module=types.ModuleType("fixed_connected_source_controls")
     exec(compile(entry,"<retained-entry>","exec",dont_inherit=True,optimize=0),module.__dict__)

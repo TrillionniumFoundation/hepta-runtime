@@ -473,5 +473,123 @@ class CurrentHostedWorkerTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 hosted.operator_selection(selected)
 
+    def namespace_environment(self):
+        return {"boot_id": "cf661505-1f86-4da3-8153-5a72021fac44",
+                "user_namespace": [4, 4026531837]}
+
+    def own_namespace_stat(self, name, *args, **kwargs):
+        if name == "/proc/self/ns/user":
+            return types.SimpleNamespace(st_dev=4, st_ino=4026531837)
+        raise PermissionError(13, "Permission denied", name)
+
+    def test_current_namespace_reads_only_self_when_pid1_is_denied(self):
+        environment = self.namespace_environment()
+        with patch.object(hosted.os, "stat", side_effect=self.own_namespace_stat) as observed, \
+             patch.object(hosted.Path, "read_text", return_value=environment["boot_id"]):
+            self.assertEqual(hosted.current_namespace(), environment)
+        self.assertEqual(observed.call_args_list, [unittest.mock.call("/proc/self/ns/user")])
+
+    def test_administrator_namespace_still_requires_pid1_access(self):
+        with patch.object(hosted.os, "stat", side_effect=self.own_namespace_stat), \
+             patch.object(hosted.Path, "read_text", return_value=self.namespace_environment()["boot_id"]), \
+             self.assertRaises(PermissionError):
+            hosted.namespace()
+
+    def test_administrator_namespace_rejects_device_and_inode_mismatch(self):
+        for device, inode in ((5, 4026531837), (4, 4026531838)):
+            own = types.SimpleNamespace(st_dev=4, st_ino=4026531837)
+            initial = types.SimpleNamespace(st_dev=device, st_ino=inode)
+            with self.subTest(device=device, inode=inode), \
+                 patch.object(hosted.os, "stat", side_effect=[own, initial]), \
+                 patch.object(hosted.Path, "read_text", return_value=self.namespace_environment()["boot_id"]), \
+                 self.assertRaisesRegex(ValueError, "initial user namespace required"):
+                hosted.namespace()
+
+    def test_administrator_namespace_records_exact_initial_environment(self):
+        own = types.SimpleNamespace(st_dev=4, st_ino=4026531837)
+        with patch.object(hosted.os, "stat", return_value=own) as observed, \
+             patch.object(hosted.Path, "read_text", return_value=self.namespace_environment()["boot_id"]):
+            self.assertEqual(hosted.namespace(), self.namespace_environment())
+        self.assertEqual(observed.call_args_list, [
+            unittest.mock.call("/proc/self/ns/user"), unittest.mock.call("/proc/1/ns/user")])
+
+    def test_namespace_refuses_invalid_boot_identity_and_self_permission(self):
+        for boot in ("", "CF661505-1f86-4da3-8153-5a72021fac44", "invalid",
+                     "cf661505-1f86-4da3-8153-5a72021fac44\nextra"):
+            for function in (hosted.current_namespace, hosted.namespace):
+                with self.subTest(boot=boot, function=function.__name__), \
+                     patch.object(hosted.os, "stat", side_effect=self.own_namespace_stat), \
+                     patch.object(hosted.Path, "read_text", return_value=boot), \
+                     self.assertRaisesRegex(ValueError, "kernel boot identity differs"):
+                    function()
+        with patch.object(hosted.os, "stat", side_effect=PermissionError(13, "self denied")), \
+             self.assertRaises(PermissionError):
+            hosted.current_namespace()
+
+    def run_namespace_subject(self, environment):
+        import contextlib
+        import io
+        subject = {
+            "schema": hosted.SCHEMA, "profile": hosted.PROFILE, "scope": copy.deepcopy(hosted.SCOPE),
+            "environment": environment, "operator": self.op, "core_root": "/opt/core",
+            "core_source": {}, "identities": self.identity, "installation_root": "/opt/subject",
+            "package": {"root": "/opt/runtime", "manifest_sha256": "4" * 64,
+                        "runtime_commit": "5" * 40, "runtime_tree": "6" * 40, "core_commit": "7" * 40},
+            "adapter": {"path": "/opt/runtime/" + hosted.ENTRY, "bytes": 1, "sha256": "8" * 64},
+            "python": {"path": "/usr/bin/python3.12", "bytes": 1, "sha256": "9" * 64,
+                       "version": [3, 12, 0], "prefix": "/usr", "base_prefix": "/usr"},
+        }
+        raw = hosted.canonical(subject)
+        held = unittest.mock.Mock(spec=hosted.Inputs)
+        held.read.return_value = raw
+        stderr = io.StringIO()
+        with contextlib.ExitStack() as stack:
+            def mock(target, name, **kwargs):
+                return stack.enter_context(patch.object(target, name, **kwargs))
+            mock(hosted.sys, "flags", new=types.SimpleNamespace(isolated=1, optimize=0))
+            mock(hosted.sys, "dont_write_bytecode", new=True)
+            mock(hosted, "Inputs", return_value=held)
+            protected = mock(hosted, "protected_path")
+            for name in ("getuid", "geteuid", "getgid", "getegid"):
+                mock(hosted.os, name, return_value=1000)
+            mock(hosted.os, "getgroups", return_value=[27, 1000])
+            mock(hosted.pwd, "getpwuid", return_value=types.SimpleNamespace(pw_name="worker", pw_gid=1000))
+            mock(hosted.os, "getgrouplist", return_value=[1000, 27])
+            observed = mock(hosted.os, "stat", side_effect=self.own_namespace_stat)
+            mock(hosted.Path, "read_text", return_value=self.namespace_environment()["boot_id"])
+            capabilities = mock(hosted, "require_zero_capabilities",
+                                side_effect=RuntimeError("capability boundary reached"))
+            request = mock(hosted, "read_request")
+            package = mock(hosted, "package_admission")
+            stack.enter_context(contextlib.redirect_stderr(stderr))
+            result = hosted.run_subject("/opt/subject/subject.json", digest(raw), self.args(subject))
+        self.assertEqual(result, 2)
+        protected.assert_called_once_with("/opt/subject/subject.json")
+        held.read.assert_called_once_with("/opt/subject/subject.json", digest(raw),
+                                          maximum=hosted.SUBJECT_LIMIT, root_readonly=True)
+        held.close.assert_called_once_with()
+        request.assert_not_called()
+        package.assert_not_called()
+        self.assertEqual(observed.call_args_list, [unittest.mock.call("/proc/self/ns/user")])
+        return stderr.getvalue(), capabilities
+
+    def test_worker_namespace_binding_never_needs_pid1_permission(self):
+        error, capabilities = self.run_namespace_subject(self.namespace_environment())
+        self.assertEqual(error, "capability boundary reached\n")
+        capabilities.assert_called_once_with()
+
+    def test_worker_namespace_rejects_boot_device_and_inode_drift(self):
+        original = self.namespace_environment()
+        cases = [
+            {**original, "boot_id": "cf661505-1f86-4da3-8153-5a72021fac45"},
+            {**original, "user_namespace": [5, 4026531837]},
+            {**original, "user_namespace": [4, 4026531838]},
+        ]
+        for changed in cases:
+            with self.subTest(environment=changed):
+                error, capabilities = self.run_namespace_subject(changed)
+                self.assertIn("same boot and initial user namespace required", error)
+                capabilities.assert_not_called()
+
 if __name__ == "__main__":
     unittest.main()

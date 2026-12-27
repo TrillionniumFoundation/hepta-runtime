@@ -344,3 +344,23 @@ and pass its manifest explicitly. Their original 18 controls and nested 16
 remain complete; publication and private-fixture refusals are additional
 subtests. Normal current-source generation/checking uses the fixed published
 payload and does not need private history.
+
+## Published Worker diagnostic source binding
+
+The published Worker diagnostic controls are an explicit replacement in the
+current source domain. Their complete predecessor is retained at
+`retained/authoring/worker_terminal_failure_v1/exec_diagnostic_tests.py`:
+23380 bytes, SHA256
+`7454e05d64b5d685463ddf0734e6bc765f88a2cf6a7c57552804b2f339faa5e9`,
+Git blob `834bdf095ac426ca3320746b82b6be7dfda26630` from the fixed 8e967
+predecessor. The existing `EXTRA_RETAINED` checks bind this original to both
+the retained additions map and source binding. `BASELINE.json`, all seventeen
+primary retained files, and every author function remain unchanged.
+
+The manifest now declares 226 reviewed inputs, including sixteen replacements,
+210 additions and 28 author/retained files: 3559 bound source paths in total.
+The connected-source controls retain their thirty test bodies while explicitly
+binding the current complete entry source. Generated maps, bindings and source
+relations must be produced and checked by the original author. Its whole
+3321-source inverse and original physical-reader controls remain required.
+These declarations confer no native, installed, recovery or product qualification.

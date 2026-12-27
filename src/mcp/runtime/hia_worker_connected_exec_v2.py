@@ -24,7 +24,7 @@ import time as _hc_time
 _HC_PROTOCOL = "hepta.hia.worker-connected-exec.selection.v2"
 _HC_RECEIPT = "hepta.hia.worker-connected-exec-custody.v2"
 _HC_ORIGINAL_START_SHA256 = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
-_HC_ORIGINAL_ENTRY_SHA256 = "b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1"
+_HC_ORIGINAL_ENTRY_SHA256 = "8001508ae7a09753e8061a014d5efba80867c453fbb4b61e91590a054a0a41de"
 _HC_SEIZE = 0x4206
 _HC_DETACH = 17
 _HC_OPTIONS = 0x10 | 0x100000  # TRACEEXEC | EXITKILL, never an optional subset.

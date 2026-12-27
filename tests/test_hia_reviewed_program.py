@@ -400,7 +400,7 @@ class ProjectionTests(unittest.TestCase):
     def test_legacy_entry_parser_bytes_are_original(self):
         raw=(ROOT/"src/mcp/runtime/hia_worker_entry.py").read_bytes()
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
-            "b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1")
+            "8001508ae7a09753e8061a014d5efba80867c453fbb4b61e91590a054a0a41de")
 
 class AdditionalExecutionBoundaryTests(unittest.TestCase):
     @classmethod
@@ -486,5 +486,111 @@ class AdditionalExecutionBoundaryTests(unittest.TestCase):
             value=self.status_fixture();value[field]=False
             with self.subTest(field=field),self.assertRaises(ValueError):
                 self.integration.terminal(value,{"job_id":"finite-control"},37)
+
+
+class AuthorizeDescriptorTests(unittest.TestCase):
+    """Exercise the real authorize path; only administrator/kernel custody is a fixture."""
+    def setUp(self):
+        HostTests.setUp(self)
+        self.config["namespace"].update(uid=1000, gid=1000)
+        self.output=self.base/"authority.json"
+    def authorize(self, *, missing=False, changed=False):
+        rows=[]
+        for name,_,_ in r.CASES:
+            raw=image_bytes(name)
+            if changed and name=="probe_zero":
+                raw=raw[:-1]+b"\x01"
+            path=self.base/(name+".elf");path.write_bytes(raw)
+            if not (missing and name=="probe_eight"):
+                rows.append({"path":str(path),**r.pin(raw)})
+        userns=os.readlink("/proc/self/ns/user")
+        manifest={"deployment":"fixture","boot_id":h.boot_id(),
+            "initial_user_namespace":userns,"uid":1000,"gid":1000,
+            "tools":{"python":self.config["python"]},
+            "runtime_sources":{name:h.pin(self.sources[name])for name in h.VERITY_SOURCES},
+            "images":rows}
+        manifest_raw=h.canonical(manifest)
+        self.config["installation"].update(h.pin(manifest_raw))
+        delivery={"schema":"hepta.hia.reviewed-program-admission.v1",
+            "status":"PASS_REVIEWED_PROGRAM_DELIVERY","source_pair":PAIR,
+            "runtime_binary":{"sha256":self.config["runtime_binary_sha256"]},
+            "execution_consumer_recovery_qualified":False,
+            "connected_fsverity_execution_qualified":False,
+            "programs":copy.deepcopy(self.config["programs"])}
+        delivery_path=self.base/"delivery.json";delivery_path.write_bytes(h.canonical(delivery))
+        plan={"ready":True,"operator":self.config,"delivery":{
+            "path":str(delivery_path),**h.pin(delivery_path.read_bytes())}}
+        original_capture=h.capture;captures=[]
+        @contextlib.contextmanager
+        def capture(path,expected,deadline,**options):
+            if path==self.config["installation"]["path"]:
+                self.assertTrue(options.get("root_owned"))
+                self.assertEqual(expected,h.pin(manifest_raw))
+                yield manifest_raw
+            else:
+                with original_capture(path,expected,deadline,**options)as raw:yield raw
+        @contextlib.contextmanager
+        def open_image(path,uid,gid,deadline):
+            self.assertEqual((uid,gid),(0,0))
+            fd=os.open(path,os.O_RDONLY|os.O_NOFOLLOW|os.O_CLOEXEC)
+            try:yield fd
+            finally:os.close(fd)
+        def capture_image(fd,row,identity,deadline):
+            self.assertEqual(identity,(0,0));raw=os.pread(fd,row["bytes"]+1,0)
+            self.assertEqual(h.pin(raw),{key:row[key]for key in("bytes","sha256")})
+            captures.append(row["path"])
+            return raw,h.stamp(os.fstat(fd))
+        images=types.SimpleNamespace(parse=r.decode,validate_manifest=lambda value:value,
+            canonical=h.canonical,open_root_path=open_image,capture_image=capture_image)
+        def loaded(raw,name,filename):
+            self.assertEqual(name,"_administrator_reviewed_program_images")
+            self.assertEqual(raw,self.sources["src/mcp/runtime/hia_worker_verity_image_v1.py"])
+            return images
+        def readlink(path):
+            self.assertIn(path,("/proc/self/ns/user","/proc/1/ns/user"));return userns
+        def root_fstat(fd):
+            actual=os.fstat(fd)
+            return types.SimpleNamespace(st_uid=0,st_mode=actual.st_mode&~0o022)
+        admin=types.SimpleNamespace(getuid=lambda:0,geteuid=lambda:0,getgid=lambda:0,
+            getegid=lambda:0,readlink=readlink,open=os.open,close=os.close,
+            fstat=root_fstat,**{key:getattr(os,key)for key in(
+                "O_RDONLY","O_DIRECTORY","O_NOFOLLOW","O_CLOEXEC")})
+        with patch.object(cli,"os",admin),patch.object(cli,"load",loaded),\
+             patch.object(h,"capture",capture):
+            result=cli.authorize(plan,r,h,future(),self.output)
+        self.assertEqual(len(captures),6)
+        return result
+    def test_authorize_decodes_original_utf8_descriptors_and_publishes(self):
+        result=self.authorize()
+        self.assertEqual(result["status"],"PASS_CREATE_ONLY_OPERATOR_AUTHORITY")
+        self.assertEqual(self.output.read_bytes(),h.canonical(self.config))
+        self.assertEqual(self.output.stat().st_mode&0o777,0o444)
+        self.assertEqual(result["native_executions"],0)
+        self.assertFalse(result["whole_business_worker_qualified"])
+    def test_authorize_refuses_missing_exact_image_before_publication(self):
+        with self.assertRaisesRegex(ValueError,"did not install every exact HIA-linked image"):
+            self.authorize(missing=True)
+        self.assertFalse(self.output.exists())
+    def test_authorize_refuses_same_extent_different_image_bytes(self):
+        with self.assertRaisesRegex(ValueError,"did not install every exact HIA-linked image"):
+            self.authorize(changed=True)
+        self.assertFalse(self.output.exists())
+
+
+class EntrySourceBindingTests(unittest.TestCase):
+    def test_changed_complete_entry_bytes_are_rejected_before_projection(self):
+        case=AdditionalExecutionBoundaryTests("test_source_bound_bundle_preserves_original_status")
+        case.contract=module(ROOT/"deploy/worker-connected-verity/test_contract.py",
+                             "reviewed_entry_source_binding_fixture")
+        sources={name:(ROOT/name).read_bytes()for name in h.SOURCE_PATHS}
+        name="src/mcp/runtime/hia_worker_entry.py";original=sources[name]
+        for altered in (b"!" + original[1:], original + b"\n"):
+            with self.subTest(extent=len(altered)):
+                self.assertNotEqual(altered,original)
+                case.sources={**sources,name:altered}
+                with patch.object(h,"project_start",side_effect=AssertionError("unbound entry reached projection")) as projected:
+                    with self.assertRaisesRegex(ValueError,"original sealed resource class changed"):
+                        case.prepared("changed_complete_entry_" + str(len(altered)))
+                    projected.assert_not_called()
 
 if __name__=="__main__":unittest.main(verbosity=2)

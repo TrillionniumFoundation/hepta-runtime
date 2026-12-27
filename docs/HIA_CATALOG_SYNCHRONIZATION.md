@@ -6,11 +6,14 @@ matching list of tool names is insufficient: an input enum, result schema,
 description, or metadata change changes the raw catalog identity used by both
 process boundaries.
 
-The current source pair selects Core
-`b0a7ad3ff2c01f1f68e4b03461c470bca355343b`. Its complete 451,805-byte catalog is
+The current source selection is recorded in `config/hia-source-pair.json`.
+The Runtime catalog must match that manifest and the exact selected Core bytes.
+
+The retained source-pair observation for Core
+`b0a7ad3ff2c01f1f68e4b03461c470bca355343b` recorded a 451,805-byte catalog,
 `12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd`.
-It retains the closed five-format import list and the original explicit Typed
-producer requirement. Current `hia_describe` input and output reject
+That revision retained the closed five-format import list and the explicit Typed
+producer requirement; its `hia_describe` input and output rejected
 `observation_key`.
 
 The complete 451,950-byte main catalog from Core

@@ -227,15 +227,19 @@ def protected_path(path, *, directory=False):
         for fd in reversed(opened):
             os.close(fd)
 
-def namespace():
+def current_namespace():
     user = os.stat("/proc/self/ns/user")
-    initial = os.stat("/proc/1/ns/user")
-    require((user.st_dev, user.st_ino) == (initial.st_dev, initial.st_ino),
-            "initial user namespace required")
     boot = Path("/proc/sys/kernel/random/boot_id").read_text().strip()
     require(re.fullmatch("[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}", boot),
             "kernel boot identity differs")
     return {"boot_id": boot, "user_namespace": [user.st_dev, user.st_ino]}
+
+def namespace():
+    environment = current_namespace()
+    initial = os.stat("/proc/1/ns/user")
+    require(environment["user_namespace"] == [initial.st_dev, initial.st_ino],
+            "initial user namespace required")
+    return environment
 
 def operator_selection(value):
     require(type(value) is dict and set(value) == OPERATOR_FIELDS,
@@ -762,7 +766,10 @@ def run_subject(filename, expected_sha256, argv):
                 and os.getgid() == os.getegid() == op["gid"]
                 and sorted(os.getgroups()) == op["groups"],
                 "installed operator credentials differ")
-        require(namespace() == subject["environment"], "same boot and initial user namespace required")
+        # The root-owned subject binds the initial namespace observed at installation.
+        # Unprivileged service must not need ptrace access to PID 1's namespace.
+        require(current_namespace() == subject["environment"],
+                "same boot and initial user namespace required")
         require_zero_capabilities()
         require(not any(key.startswith("HEPTA_HIA_") for key in os.environ),
                 "implicit helper or execution environment selection refused")

@@ -181,7 +181,7 @@ def authorize(plan, resource, host, deadline, output):
             before = images.capture_image(fd,row,(0,0),deadline)
             image_captures.append((fd,row,before))
         inventory = {(row["bytes"],row["sha256"]) for row in manifest["images"]}
-        required = {tuple(resource.decode(row["descriptor_json"])["image"][key]
+        required = {tuple(resource.decode(row["descriptor_json"].encode("utf-8"))["image"][key]
                           for key in ("bytes","sha256")) for row in operator["programs"].values()}
         require(required <= inventory, "administrator did not install every exact HIA-linked image")
         raw = host.canonical(operator)
