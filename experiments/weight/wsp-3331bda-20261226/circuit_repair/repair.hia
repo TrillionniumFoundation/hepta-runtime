@@ -1,0 +1,53 @@
+hia-asm.v1 hepta.hia.program.v8 wsp_circuit_repair
+exports(cr_rebuild,cr_release)
+fn cr_rebuild(source:i64,current:i64,orientation:i64,seal:i64) -> (i64) effects() entry(entry)
+block entry(source:i64,current:i64,orientation:i64,seal:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  inverse:i64 = const() {"value":-1}
+  required:i64 = const() {"value":15}
+  high:i64 = const() {"value":4611686018427387904}
+  mask:i64 = const() {"value":9223372036854775807}
+  infinity:i64 = const() {"value":9218868437227405312}
+  reject:i64 = const() {"value":9221120237041090560}
+  valid:bool = compare.eq(seal,required)
+  plus:bool = compare.eq(orientation,one)
+  minus:bool = compare.eq(orientation,inverse)
+  signed:bool = bool.or(plus,minus)
+  allowed:bool = bool.and(signed,valid)
+  a:i64 = bit.and(source,mask)
+  b:i64 = bit.and(current,mask)
+  sf:bool = compare.lt(a,infinity)
+  cf:bool = compare.lt(b,infinity)
+  finite:bool = bool.and(sf,cf)
+  combined:i64 = bit.or(a,b)
+  nonzero:bool = compare.gt(combined,zero)
+  real:bool = bool.and(finite,nonzero)
+  ok:bool = bool.and(allowed,real)
+  bit:i64 = int.add.wrap(high,high)
+  flipped:i64 = int.add.wrap(source,bit)
+  proposal:i64 = select(minus,flipped,source)
+  unchanged:bool = compare.eq(current,proposal)
+  unique:i64 = select(unchanged,reject,proposal)
+  answer:i64 = select(ok,unique,reject)
+  ret(answer)
+end
+fn cr_release(verified:i64,rows:i64,baseline:i64,wrong:i64,actions:i64) -> (i64) effects() entry(entry)
+block entry(verified:i64,rows:i64,baseline:i64,wrong:i64,actions:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  count:i64 = const() {"value":64}
+  exact:bool = compare.eq(verified,one)
+  allrows:bool = compare.eq(rows,count)
+  deficit:bool = compare.gt(baseline,zero)
+  bounded:bool = compare.le(baseline,count)
+  labels:bool = compare.eq(wrong,zero)
+  legal:bool = compare.eq(actions,zero)
+  artifact:bool = bool.and(exact,allrows)
+  before:bool = bool.and(deficit,bounded)
+  after:bool = bool.and(labels,legal)
+  recovered:bool = bool.and(before,after)
+  accept:bool = bool.and(artifact,recovered)
+  answer:i64 = select(accept,one,zero)
+  ret(answer)
+end
