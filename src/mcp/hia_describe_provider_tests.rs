@@ -299,27 +299,41 @@ fn retained_82f8_module_observations_preserve_all_five_original_profiles_without
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn capacity_v97_discovery_binds_each_current_operator_without_retained_admission() {
+	use SelfhostModuleProfile as Module;
+
 	let retained = ContractView::for_retained_owner(hia_contract::RETAINED_82F8_SHA256).unwrap();
 	let arguments = json!({"section":"manifest"});
 	let mut observations = Vec::new();
 	for (selection, helper) in [
+		(Module::ClassicV9CapacityV97ObjectDevelopmentV1, None),
 		(
-			SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+			Module::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+			Some("e".repeat(64)),
+		),
+		(
+			Module::ClassicV9CapacityV97GenerationalObjectDevelopmentV1,
 			None,
 		),
 		(
-			SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+			Module::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1,
+			Some("e".repeat(64)),
+		),
+		(
+			Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1,
 			Some("e".repeat(64)),
 		),
 	] {
 		let mut selected = config();
-		selected.hosts.get_mut("worker").unwrap().execution_mode =
-			super::super::runtime::config::ExecutionMode::Operator;
+		let host = selected.hosts.get_mut("worker").unwrap();
+		host.execution_mode = super::super::runtime::config::ExecutionMode::Operator;
+		host.allow_job_network = true;
+		host.allowed_cwd_prefixes.clear();
 		let profile = selected.hia_worker.as_mut().unwrap();
 		profile.selfhost_module_profile = Some(selection);
 		profile.selfhost_compiler_manifest = Some("/srv/install/v97.json".into());
 		profile.selfhost_compiler_sha256 = Some("d".repeat(64));
 		profile.selfhost_module_native_helpers_sha256 = helper;
+		selected.validate().unwrap();
 		let request = prepare_request(
 			&selected,
 			"hia_describe",
@@ -340,11 +354,13 @@ fn capacity_v97_discovery_binds_each_current_operator_without_retained_admission
 		assert!(validate_report_with_contract(retained, &older, &old_bytes, 0).is_err());
 		observations.push((request, bytes));
 	}
-	let [(plain, plain_bytes), (core, core_bytes)] = observations.as_slice() else {
-		unreachable!()
-	};
-	assert_ne!(plain.worker.request_sha256, core.worker.request_sha256);
-	assert_ne!(plain.worker.profile_sha256, core.worker.profile_sha256);
-	assert!(validate_report(plain, core_bytes, 0).is_err());
-	assert!(validate_report(core, plain_bytes, 0).is_err());
+	// The same manifest and helper pins must never alias two distinct operator selections.
+	for (index, (first, first_bytes)) in observations.iter().enumerate() {
+		for (other, other_bytes) in &observations[index + 1..] {
+			assert_ne!(first.worker.request_sha256, other.worker.request_sha256);
+			assert_ne!(first.worker.profile_sha256, other.worker.profile_sha256);
+			assert!(validate_report(first, other_bytes, 0).is_err());
+			assert!(validate_report(other, first_bytes, 0).is_err());
+		}
+	}
 }

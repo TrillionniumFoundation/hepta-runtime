@@ -176,6 +176,16 @@ pub enum SelfhostModuleProfile {
 	ClassicV9CapacityV97ObjectDevelopmentV1,
 	#[serde(rename = "module-built-classic-v9-capacity-v97-native-core-object-development-v1")]
 	ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-capacity-v97-generational-object-development-v1")]
+	ClassicV9CapacityV97GenerationalObjectDevelopmentV1,
+	#[serde(
+		rename = "module-built-classic-v9-capacity-v97-generational-native-core-object-development-v1"
+	)]
+	ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1,
+	#[serde(
+		rename = "module-built-classic-v9-capacity-v97-generational-native-json-core-object-development-v1"
+	)]
+	ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -199,6 +209,15 @@ impl SelfhostModuleProfile {
 			}
 			Self::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-capacity-v97-native-core-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97GenerationalObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-generational-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-generational-native-core-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-generational-native-json-core-object-development-v1"
 			}
 		}
 	}
@@ -737,6 +756,8 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 /// Resolve the internal Core helper and the legacy helper as distinct selections.
 /// A module helper pin is never an independent native-helper authority.
 fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&str>> {
+	use SelfhostModuleProfile as Module;
+
 	let external =
 		profile.native_helpers_manifest.is_some() || profile.native_helpers_sha256.is_some();
 	match (
@@ -746,18 +767,21 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		(None, None) => Ok(profile.native_helpers_sha256.as_deref()),
 		(
 			Some(
-				SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+				Module::ClassicV9ObjectDevelopmentV1
+				| Module::ClassicV9GenerationalObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97ObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97GenerationalObjectDevelopmentV1,
 			),
 			None,
 		) if !external => Ok(None),
 		(
 			Some(
-				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+				Module::ClassicV9NativeCoreObjectDevelopmentV1
+				| Module::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+				| Module::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
@@ -1598,13 +1622,18 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	use SelfhostModuleProfile as Module;
+
 	// The retained 82f8 catalogue admitted only the original five module routes.
 	if !contract.is_current()
 		&& matches!(
 			profile.selfhost_module_profile,
 			Some(
-				SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1
-					| SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1
+				Module::ClassicV9CapacityV97ObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97GenerationalObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1
 			)
 		) {
 		bail!("historical HIA owner introduced a capacity-v97 module selection");
