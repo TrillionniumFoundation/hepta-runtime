@@ -1,0 +1,133 @@
+hia-asm.v1 hepta.hia.program.v8 bf16_radius
+exports(rn_word,rn_mac,rn_carry,rn_digit,rn_compare,rn_inside,rn_mid,rn_final)
+fn rn_word(bits:i64) -> (i64) effects(trap) entry(entry)
+block entry(bits:i64)
+  zero:i64 = const() {"value":0}
+  max:i64 = const() {"value":4294967295}
+  half:i64 = const() {"value":32768}
+  bias:i64 = const() {"value":32767}
+  place:i64 = const() {"value":65536}
+  emask:i64 = const() {"value":2139095040}
+  short:i64 = const() {"value":32640}
+  invalid:i64 = const() {"value":-1}
+  low:bool = compare.ge(bits,zero)
+  high:bool = compare.le(bits,max)
+  domain:bool = bool.and(low,high)
+  exp:i64 = bit.and(bits,emask)
+  finite:bool = compare.lt(exp,emask)
+  parity:i64 = bit.and(bits,place)
+  odd:bool = compare.eq(parity,place)
+  add:i64 = select(odd,half,bias)
+  adjusted:i64 = int.add.wrap(bits,add)
+  word:i64 = int.div.checked(adjusted,place)
+  be:i64 = bit.and(word,short)
+  kept:bool = compare.lt(be,short)
+  accepted:bool = bool.and(domain,finite)
+  ok:bool = bool.and(accepted,kept)
+  result:i64 = select(ok,word,invalid)
+  ret(result)
+end
+fn rn_mac(a:i64,m:i64,b:i64,n:i64,c:i64) -> (i64) effects() entry(entry)
+block entry(a:i64,m:i64,b:i64,n:i64,c:i64)
+  x:i64 = int.mul.wrap(a,m)
+  y:i64 = int.mul.wrap(b,n)
+  z:i64 = int.add.wrap(x,y)
+  result:i64 = int.add.wrap(z,c)
+  ret(result)
+end
+fn rn_carry(total:i64) -> (i64) effects(trap) entry(entry)
+block entry(total:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  radix:i64 = const() {"value":65536}
+  q:i64 = int.div.checked(total,radix)
+  high:i64 = int.mul.wrap(q,radix)
+  residue:i64 = int.sub.wrap(total,high)
+  neg:bool = compare.lt(residue,zero)
+  borrow:i64 = select(neg,one,zero)
+  result:i64 = int.sub.wrap(q,borrow)
+  ret(result)
+end
+fn rn_digit(total:i64,carry:i64) -> (i64) effects() entry(entry)
+block entry(total:i64,carry:i64)
+  zero:i64 = const() {"value":0}
+  radix:i64 = const() {"value":65536}
+  invalid:i64 = const() {"value":-1}
+  high:i64 = int.mul.wrap(carry,radix)
+  low:i64 = int.sub.wrap(total,high)
+  ge:bool = compare.ge(low,zero)
+  lt:bool = compare.lt(low,radix)
+  legal:bool = bool.and(ge,lt)
+  result:i64 = select(legal,low,invalid)
+  ret(result)
+end
+fn rn_compare(previous:i64,x:i64,y:i64) -> (i64) effects() entry(entry)
+block entry(previous:i64,x:i64,y:i64)
+  negative:i64 = const() {"value":-1}
+  positive:i64 = const() {"value":1}
+  less:bool = compare.lt(x,y)
+  greater:bool = compare.gt(x,y)
+  high:i64 = select(greater,positive,previous)
+  result:i64 = select(less,negative,high)
+  ret(result)
+end
+fn rn_inside(relative:i64,absolute:i64,stored:i64) -> (i64) effects() entry(entry)
+block entry(relative:i64,absolute:i64,stored:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  neg:i64 = const() {"value":-1}
+  a:bool = compare.ge(relative,neg)
+  b:bool = compare.le(relative,zero)
+  ab:bool = bool.and(a,b)
+  c:bool = compare.ge(absolute,neg)
+  d:bool = compare.le(absolute,zero)
+  cd:bool = bool.and(c,d)
+  e:bool = compare.ge(stored,neg)
+  f:bool = compare.le(stored,zero)
+  ef:bool = bool.and(e,f)
+  pre:bool = bool.and(ab,cd)
+  all:bool = bool.and(pre,ef)
+  result:i64 = select(all,one,zero)
+  ret(result)
+end
+fn rn_mid(lo:i64,hi:i64) -> (i64) effects(trap) entry(entry)
+block entry(lo:i64,hi:i64)
+  zero:i64 = const() {"value":0}
+  two:i64 = const() {"value":2}
+  limit:i64 = const() {"value":1048577}
+  invalid:i64 = const() {"value":-1}
+  nonneg:bool = compare.ge(lo,zero)
+  bounded:bool = compare.le(hi,limit)
+  span:i64 = int.sub.wrap(hi,lo)
+  enough:bool = compare.ge(span,two)
+  domain:bool = bool.and(nonneg,bounded)
+  ok:bool = bool.and(domain,enough)
+  total:i64 = int.add.wrap(lo,hi)
+  mid:i64 = int.div.checked(total,two)
+  result:i64 = select(ok,mid,invalid)
+  ret(result)
+end
+fn rn_final(k:i64,ceiling:i64,within:i64,next_status:i64,match:i64) -> (i64) effects() entry(entry)
+block entry(k:i64,ceiling:i64,within:i64,next_status:i64,match:i64)
+  zero:i64 = const() {"value":0}
+  one:i64 = const() {"value":1}
+  limit:i64 = const() {"value":1048576}
+  absent:i64 = const() {"value":-1}
+  low:bool = compare.ge(k,zero)
+  high:bool = compare.le(ceiling,limit)
+  domain:bool = bool.and(low,high)
+  valid:bool = compare.eq(within,one)
+  bound:bool = compare.eq(match,one)
+  readback:bool = bool.and(valid,bound)
+  at:bool = compare.eq(k,ceiling)
+  no:bool = compare.eq(next_status,absent)
+  capped:bool = bool.and(at,no)
+  below:bool = compare.lt(k,ceiling)
+  over:bool = compare.eq(next_status,zero)
+  tight:bool = bool.and(below,over)
+  adjacent:bool = bool.or(capped,tight)
+  legal:bool = bool.and(domain,readback)
+  ok:bool = bool.and(legal,adjacent)
+  result:i64 = select(ok,one,zero)
+  ret(result)
+end
