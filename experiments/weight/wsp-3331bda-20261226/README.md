@@ -4,6 +4,7 @@
 
 | 目标 | 已执行的组件 | 验证边界 |
 |---|---|---|
+| 控制进程消失后恢复 | [HIA 恢复协议与实机中断](plan_recover/README.zh.md) | 25 个合成事务中 14 件确认恢复、1 件确认未写，10 件保留隔离。原件全部不变，覆盖丢失创建和撤回应答 |
 | 从观察卡生成编辑方案并验收 | [HIA 有类型计划与 REA 事务](plan_runtime/README.zh.md) · [GPT 与规则对照](plans_eval/README.zh.md) | 16 张卡中 12 件修复行为，6 件通过初次双律验收。规则也能通过这 6 件。新 128 世界使其中 1 件转负。全部 33 件实机工件均已恢复 |
 | 估计分布改变后的可靠区间 | [精确有理数证书](plan_runtime/EXACT.md) | 7 个修复件在两种模拟律、固定 128 世界支持的替换混合中有正半径。逐项给出再多一个百万分点即可能转负的见证 |
 | 约束 BF16 实际写入半径 | [HIA 平方和与相邻剂量](bf16_radius/README.zh.md) | [实际 Qwen 四方向](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/311f270a98792f927867a2ed5257f39989b31197/research/wsp-3331bda-20261226/toolkit_study)均核对最大点和后继。每个方向一次搜索与独立复核，未激活 |

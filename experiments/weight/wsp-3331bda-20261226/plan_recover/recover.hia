@@ -1,0 +1,181 @@
+hia-asm.v1 hepta.hia.program.v8 plan_recover
+exports(rr_equal,rr_word,rr_edge,rr_action)
+fn rr_equal(a:i64,b:i64,c:i64,d:i64,e:i64,f:i64,g:i64,h:i64) -> (i64) effects() entry(entry)
+block entry(a:i64,b:i64,c:i64,d:i64,e:i64,f:i64,g:i64,h:i64)
+  x2:bool = compare.eq(a,e)
+  x3:bool = compare.eq(b,f)
+  x4:bool = bool.and(x2,x3)
+  x5:bool = compare.eq(c,g)
+  x6:bool = bool.and(x4,x5)
+  x7:bool = compare.eq(d,h)
+  x8:bool = bool.and(x6,x7)
+  x9:i64 = const() {"value":1}
+  x10:i64 = const() {"value":0}
+  x11:i64 = select(x8,x9,x10)
+  ret(x11)
+end
+fn rr_word(index:i64,old:i64,proposed:i64,reverse:i64) -> (i64) effects() entry(entry)
+block entry(index:i64,old:i64,proposed:i64,reverse:i64)
+  x2:i64 = const() {"value":2}
+  x3:bool = compare.eq(index,x2)
+  x4:i64 = const() {"value":0}
+  x5:bool = compare.eq(old,x4)
+  x6:bool = bool.and(x3,x5)
+  x7:i64 = const() {"value":4604930618986332160}
+  x8:bool = compare.eq(proposed,x7)
+  x9:bool = bool.and(x6,x8)
+  x10:bool = compare.eq(reverse,x4)
+  x11:bool = bool.and(x9,x10)
+  x12:bool = compare.eq(index,x2)
+  x13:bool = compare.eq(old,x7)
+  x14:bool = bool.and(x12,x13)
+  x15:bool = compare.eq(proposed,x4)
+  x16:bool = bool.and(x14,x15)
+  x17:i64 = const() {"value":1}
+  x18:bool = compare.eq(reverse,x17)
+  x19:bool = bool.and(x16,x18)
+  x20:i64 = const() {"value":-1}
+  x21:i64 = select(x19,x4,x20)
+  x22:i64 = select(x11,x7,x21)
+  ret(x22)
+end
+fn rr_edge(previous:i64,current:i64) -> (i64) effects() entry(entry)
+block entry(previous:i64,current:i64)
+  x2:i64 = const() {"value":0}
+  x3:bool = compare.eq(previous,x2)
+  x4:i64 = const() {"value":1}
+  x5:bool = compare.eq(current,x4)
+  x6:bool = bool.and(x3,x5)
+  x7:i64 = const() {"value":-1}
+  x8:i64 = select(x6,x4,x7)
+  x9:bool = compare.eq(previous,x4)
+  x10:i64 = const() {"value":2}
+  x11:bool = compare.eq(current,x10)
+  x12:bool = bool.and(x9,x11)
+  x13:i64 = select(x12,x10,x8)
+  x14:bool = compare.eq(previous,x4)
+  x15:i64 = const() {"value":8}
+  x16:bool = compare.eq(current,x15)
+  x17:bool = bool.and(x14,x16)
+  x18:i64 = select(x17,x15,x13)
+  x19:bool = compare.eq(previous,x10)
+  x20:i64 = const() {"value":3}
+  x21:bool = compare.eq(current,x20)
+  x22:bool = bool.and(x19,x21)
+  x23:i64 = select(x22,x20,x18)
+  x24:bool = compare.eq(previous,x20)
+  x25:i64 = const() {"value":4}
+  x26:bool = compare.eq(current,x25)
+  x27:bool = bool.and(x24,x26)
+  x28:i64 = select(x27,x25,x23)
+  x29:bool = compare.eq(previous,x20)
+  x30:i64 = const() {"value":5}
+  x31:bool = compare.eq(current,x30)
+  x32:bool = bool.and(x29,x31)
+  x33:i64 = select(x32,x30,x28)
+  x34:bool = compare.eq(previous,x25)
+  x35:bool = compare.eq(current,x30)
+  x36:bool = bool.and(x34,x35)
+  x37:i64 = select(x36,x30,x33)
+  x38:bool = compare.eq(previous,x30)
+  x39:i64 = const() {"value":6}
+  x40:bool = compare.eq(current,x39)
+  x41:bool = bool.and(x38,x40)
+  x42:i64 = select(x41,x39,x37)
+  x43:bool = compare.eq(previous,x39)
+  x44:i64 = const() {"value":7}
+  x45:bool = compare.eq(current,x44)
+  x46:bool = bool.and(x43,x45)
+  x47:i64 = select(x46,x44,x42)
+  ret(x47)
+end
+fn rr_action(stage:i64,patches:i64,restores:i64,source:i64,chain:i64,disk:i64,handles:i64,approved:i64,locked:i64,blocked:i64) -> (i64) effects() entry(entry)
+block entry(stage:i64,patches:i64,restores:i64,source:i64,chain:i64,disk:i64,handles:i64,approved:i64,locked:i64,blocked:i64)
+  x2:i64 = const() {"value":1}
+  x3:bool = compare.eq(source,x2)
+  x4:bool = compare.eq(chain,x2)
+  x5:bool = bool.and(x3,x4)
+  x6:bool = compare.eq(disk,x2)
+  x7:bool = bool.and(x5,x6)
+  x8:bool = compare.eq(handles,x2)
+  x9:bool = bool.and(x7,x8)
+  x10:bool = compare.eq(approved,x2)
+  x11:bool = bool.and(x9,x10)
+  x12:bool = compare.eq(locked,x2)
+  x13:bool = bool.and(x11,x12)
+  x14:i64 = const() {"value":0}
+  x15:bool = compare.eq(blocked,x14)
+  x16:bool = bool.and(x13,x15)
+  x17:bool = compare.eq(stage,x2)
+  x18:bool = compare.eq(patches,x14)
+  x19:bool = bool.and(x17,x18)
+  x20:bool = compare.eq(restores,x14)
+  x21:bool = bool.and(x19,x20)
+  x22:i64 = const() {"value":10}
+  x23:i64 = const() {"value":-1}
+  x24:i64 = select(x21,x22,x23)
+  x25:i64 = const() {"value":2}
+  x26:bool = compare.eq(stage,x25)
+  x27:bool = compare.eq(patches,x2)
+  x28:bool = bool.and(x26,x27)
+  x29:bool = compare.eq(restores,x14)
+  x30:bool = bool.and(x28,x29)
+  x31:i64 = const() {"value":11}
+  x32:i64 = select(x30,x31,x24)
+  x33:i64 = const() {"value":3}
+  x34:bool = compare.eq(stage,x33)
+  x35:bool = compare.eq(patches,x2)
+  x36:bool = bool.and(x34,x35)
+  x37:bool = compare.eq(restores,x14)
+  x38:bool = bool.and(x36,x37)
+  x39:i64 = const() {"value":12}
+  x40:i64 = select(x38,x39,x32)
+  x41:i64 = const() {"value":4}
+  x42:bool = compare.eq(stage,x41)
+  x43:bool = compare.eq(patches,x2)
+  x44:bool = bool.and(x42,x43)
+  x45:bool = compare.eq(restores,x14)
+  x46:bool = bool.and(x44,x45)
+  x47:i64 = select(x46,x39,x40)
+  x48:i64 = const() {"value":5}
+  x49:bool = compare.eq(stage,x48)
+  x50:bool = compare.eq(patches,x2)
+  x51:bool = bool.and(x49,x50)
+  x52:bool = compare.eq(restores,x14)
+  x53:bool = bool.and(x51,x52)
+  x54:i64 = const() {"value":13}
+  x55:i64 = select(x53,x54,x47)
+  x56:bool = compare.eq(stage,x48)
+  x57:bool = compare.eq(patches,x2)
+  x58:bool = bool.and(x56,x57)
+  x59:bool = compare.eq(restores,x2)
+  x60:bool = bool.and(x58,x59)
+  x61:i64 = const() {"value":14}
+  x62:i64 = select(x60,x61,x55)
+  x63:i64 = const() {"value":6}
+  x64:bool = compare.eq(stage,x63)
+  x65:bool = compare.eq(patches,x2)
+  x66:bool = bool.and(x64,x65)
+  x67:bool = compare.eq(restores,x2)
+  x68:bool = bool.and(x66,x67)
+  x69:i64 = const() {"value":15}
+  x70:i64 = select(x68,x69,x62)
+  x71:i64 = const() {"value":7}
+  x72:bool = compare.eq(stage,x71)
+  x73:bool = compare.eq(patches,x2)
+  x74:bool = bool.and(x72,x73)
+  x75:bool = compare.eq(restores,x2)
+  x76:bool = bool.and(x74,x75)
+  x77:i64 = const() {"value":16}
+  x78:i64 = select(x76,x77,x70)
+  x79:i64 = const() {"value":8}
+  x80:bool = compare.eq(stage,x79)
+  x81:bool = compare.eq(patches,x14)
+  x82:bool = bool.and(x80,x81)
+  x83:bool = compare.eq(restores,x14)
+  x84:bool = bool.and(x82,x83)
+  x85:i64 = const() {"value":17}
+  x86:i64 = select(x84,x85,x78)
+  x87:i64 = select(x16,x86,x23)
+  ret(x87)
+end
