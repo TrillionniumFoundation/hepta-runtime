@@ -17,8 +17,6 @@ from unittest import mock
 
 HERE = Path(__file__).resolve(strict=True).parent
 ROOT = HERE.parents[1]
-sys.path.insert(0, str(HERE))
-import policy
 
 def load_module(name, filename):
     module = types.ModuleType(name)
@@ -26,6 +24,8 @@ def load_module(name, filename):
     exec(compile(filename.read_bytes(), str(filename), "exec", dont_inherit=True, optimize=0),
          module.__dict__)
     return module
+
+policy = load_module("_verity_contract_policy", HERE / "policy.py")
 
 IMAGE_PATH = ROOT / "src/mcp/runtime/hia_worker_verity_image_v1.py"
 image = load_module("_verity_contract_controls", IMAGE_PATH)
