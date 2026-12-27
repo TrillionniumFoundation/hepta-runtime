@@ -11,14 +11,15 @@ async fn hia_dispatch_queues_before_ownership_and_recovers_cancelled_waiters() {
 	use std::task::{Context, Waker};
 
 	let pool = tokio::sync::Semaphore::new(HIA_DISPATCH_LIMIT);
+	let stop = tokio_util::sync::CancellationToken::new();
 	let mut slots = Vec::new();
 	for _ in 0..HIA_DISPATCH_LIMIT {
-		slots.push(dispatch_slot(&pool).await.unwrap());
+		slots.push(dispatch_slot(&pool, &stop).await.unwrap());
 	}
 	let mut cx = Context::from_waker(Waker::noop());
-	let mut first = Box::pin(dispatch_slot(&pool));
-	let mut cancelled = Box::pin(dispatch_slot(&pool));
-	let mut last = Box::pin(dispatch_slot(&pool));
+	let mut first = Box::pin(dispatch_slot(&pool, &stop));
+	let mut cancelled = Box::pin(dispatch_slot(&pool, &stop));
+	let mut last = Box::pin(dispatch_slot(&pool, &stop));
 	assert!(first.as_mut().poll(&mut cx).is_pending());
 	assert!(cancelled.as_mut().poll(&mut cx).is_pending());
 	assert!(last.as_mut().poll(&mut cx).is_pending());
@@ -30,15 +31,55 @@ async fn hia_dispatch_queues_before_ownership_and_recovers_cancelled_waiters() {
 	drop(slots);
 	assert_eq!(pool.available_permits(), HIA_DISPATCH_LIMIT);
 	pool.close();
-	assert!(dispatch_slot(&pool).await.is_err());
+	assert!(dispatch_slot(&pool, &stop).await.is_err());
+}
+
+#[tokio::test]
+async fn hia_dispatch_observes_cancellation_before_admission_only() {
+	use std::future::Future;
+	use std::task::{Context, Poll, Waker};
+	use tokio_util::sync::CancellationToken;
+
+	let mut cx = Context::from_waker(Waker::noop());
+	for grant_first in [false, true] {
+		let pool = tokio::sync::Semaphore::new(1);
+		let mut holder = Some(pool.try_acquire().unwrap());
+		let stop = CancellationToken::new();
+		let mut queued = Box::pin(dispatch_slot(&pool, &stop));
+		assert!(queued.as_mut().poll(&mut cx).is_pending());
+		if grant_first {
+			drop(holder.take());
+		}
+		stop.cancel();
+		assert!(matches!(queued.as_mut().poll(&mut cx), Poll::Ready(Err(_))));
+		drop(queued);
+		drop(holder);
+		assert_eq!(pool.available_permits(), 1);
+	}
+
+	let pool = tokio::sync::Semaphore::new(1);
+	let stop = CancellationToken::new();
+	let admitted = dispatch_slot(&pool, &stop).await.unwrap();
+	stop.cancel();
+	assert_eq!(pool.available_permits(), 0);
+	drop(admitted);
+	assert!(dispatch_slot(&pool, &stop).await.is_err());
+	assert_eq!(pool.available_permits(), 1);
 }
 
 #[test]
 fn hia_queue_covers_observation_and_both_dispatch_paths_before_owner_lookup() {
+	let server: String = include_str!("server.rs").split_whitespace().collect();
+	let calls: Vec<_> = server.split("hia_provider::execute(").skip(1).collect();
+	assert_eq!(calls.len(), 2);
+	for call in calls {
+		let (args, _) = call.split_once(".await").unwrap();
+		assert!(args.contains("&context.ct"));
+	}
 	let src = include_str!("hia_provider.rs");
 	let body = src.split_once("pub(super) async fn execute(").unwrap().1;
 	let permit = body
-		.find("let _slot = dispatch_slot(&HIA_DISPATCH)")
+		.find("let _slot = dispatch_slot(&HIA_DISPATCH, stop)")
 		.unwrap();
 	for event in [
 		"runtime_config()?",
