@@ -59,6 +59,36 @@ in that path. No functions, recursion or schema predicates are removed to obtain
 these component results. Cold qualification, installed business, the public
 default route and old-stack removal remain false.
 
+## Ordinary dispatch typed output
+
+The slot dispatch successor now validates the complete canonical worker response
+before entering the ordinary response owner. Service ordinal 16 requests native
+output schema 12 with the pinned catalog, resumes only after a zero schema
+result, and turns invalid typed output into the existing bridge failure. This
+keeps malformed worker output out of a successful business result and successful
+audit classification. Service ordinals 1–15 keep their preceding transition.
+
+The reproducible development fixture performs 50 actual native calls through
+dispatch, the complete output schema, response and MCP reply. It covers five
+valid envelopes, two malformed envelopes, Unicode request identity, both reply
+profiles and all preceding service ordinals. The source author replays the exact
+retained 64-role builder; the current builder has a separate source identity.
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/qualify_dispatch_typed.py \
+  --runtime hia --hepta /path/to/Hepta \
+  --bootstrap /path/to/development-bootstrap --output /tmp/hia-slot-typed-native
+```
+
+Stateful components use the explicit development B3. The complete 176-function
+output schema uses the direct development backend with an additional HIA-owned
+32 MiB workspace. Every original function is preserved and the borrowed-byte
+ABI retains its 1 MiB limit. The controlled business-response fixture has no
+active audit ticket; ordinary audit, installed worker and matching-current cold
+qualification remain separate gates. `DISPATCH_TYPED_NATIVE_SUMMARY.json`
+records this scope, without transferring the preceding 19-call report to the
+new dispatch source.
+
 ## Explicit word64 semantic projection
 
 `project_word64_v1.py` verifies the original Core v9 document, preserves every

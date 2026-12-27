@@ -316,7 +316,7 @@
     "tests_run": 18
   },
   "controlled_audit_acknowledgement": true,
-  "controlled_fixture_scope": "Top-level controlled_* markers describe the original four-component routing gate only. Later SDK/session and transaction gates consume actual native descriptors and real isolated SQLite transactions respectively.",
+  "controlled_fixture_scope": "Top-level controlled_* markers describe the original four-component routing gate only. Later SDK/session and transaction gates consume actual native descriptors and real isolated SQLite transactions respectively. The dispatch source has a later typed-output continuation; its separate 50-call native boundary fixture is ordinary_typed_dispatch. The original routing report remains historical and is not relabelled.",
   "controlled_response_digest": true,
   "controlled_session_descriptor": true,
   "default_route_enabled": false,
@@ -333,9 +333,9 @@
       "sha256": "632ae45bd971a9b2f2b4ca77576b88c66fdf414e14aacc53a920f045bee435b3"
     },
     "dispatch": {
-      "bytes": 301987,
+      "bytes": 303922,
       "path": "hia/native/public_hia_slot_service_dispatch_v1.hepta",
-      "sha256": "14c560d4952f99c51789ee32b70e6f26bb98caf68013c0f3db7fc46f20dc8646"
+      "sha256": "97aa1f642e2f4431f98ec1a42af57311bc189e62333560f262dab584a8526179"
     },
     "input_schema": {
       "bytes": 419601,
@@ -488,6 +488,15 @@
   },
   "old_stack_removed": false,
   "ordinary_service_selectors_modified": false,
+  "ordinary_typed_dispatch": {
+    "actual_native_calls": 50,
+    "controlled_business_response_fixture": true,
+    "current_cold_qualified": false,
+    "ordinary_audit_composed": false,
+    "report": "evidence/DISPATCH_TYPED_NATIVE_SUMMARY.json",
+    "status": "ACTUAL_NATIVE_TYPED_DISPATCH_PASS",
+    "supersedes_dispatch_source_only": true
+  },
   "prior_attempts": [
     {
       "job_id": "1a2863d1189-774e-3575",
@@ -525,6 +534,11 @@
       "status": "LAUNCH_UNKNOWN"
     }
   ],
+  "prior_dispatch_source": {
+    "bytes": 301987,
+    "path": "hia/native/public_hia_slot_service_dispatch_v1.hepta",
+    "sha256": "14c560d4952f99c51789ee32b70e6f26bb98caf68013c0f3db7fc46f20dc8646"
+  },
   "public_route_qualified": false,
   "remaining_blockers": [
     "Migrate all eight complete sources through the newly qualified current-source cold, modular and recursive/bool G3 chain and a source-compiled HIA ABI packer; re-admit all immutable producer bytes and rerun full protocol transactions. HTTP v9 word64 stores require explicit lossless semantic lowering.",
