@@ -3,7 +3,7 @@
 Use this development endpoint with the exact clean Hepta checkout named in
 [the M3 manifest](../../config/hia-capacity-v97-m3-source-pair.json).
 It is separate from the Runtime SSH worker and its 12 operations. It uses the
-reference implementation of [the v5 text plan](https://github.com/TrillionniumFoundation/Hepta/blob/1f4cca1f35bd5ee2b93d5c3d8b9e92b676192636/docs/HIA_MACHINE_TEXT.md).
+reference implementation of [the v5 text plan](https://github.com/TrillionniumFoundation/Hepta/blob/0785eef9cebb818efdf88cfb31617acaeb839466/docs/HIA_MACHINE_TEXT.md).
 No generated object leaves the worker. No service registration is needed.
 
 ## Launch

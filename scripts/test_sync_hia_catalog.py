@@ -61,6 +61,35 @@ class CatalogSynchronizationTests(unittest.TestCase):
                  "-c", "commit.gpgsign=false", "commit", "--quiet", "-m", "Synthetic source fixture")
         return self.git("rev-parse", "HEAD")
 
+    def test_m3_checks_dynamic_roots_even_when_the_document_digest_matches(self):
+        files = {}
+        for name in ("tools/hia_plan_text.py", "rust/hia-core-shadow/Cargo.toml",
+                     "rust/hia-core-shadow/Cargo.lock", "rust/hia-core-shadow/src/lib.rs",
+                     "experiments/hia_compiler_modules_v9_generations/entry.py"):
+            path = self.hepta / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"fixture")
+            files[name] = hashlib.sha256(path.read_bytes()).hexdigest()
+        support = self.source.parent / "HIA_SELFHOST_CORE_SUPPORT.json"
+
+        def check(members):
+            support.write_text(json.dumps({"source_identity": {"files": members}}))
+            return synchronize(self.runtime, hepta_root=self.hepta, expected_hepta_sha=self.pin_source(),
+                               m3_support_sha256=hashlib.sha256(support.read_bytes()).hexdigest())
+
+        self.assertTrue(check(files)["source_bytes_checked"])
+        for name in files:
+            with self.subTest(name=name), self.assertRaisesRegex(ValueError, "support omits source"):
+                check({k: v for k, v in files.items() if k != name})
+        with self.assertRaisesRegex(ValueError, "support digest differs"):
+            check({**files, "tools/hia_plan_text.py": "0" * 64})
+        with self.assertRaisesRegex(ValueError, "invalid M3 support member"):
+            check({**files, "tools/absent.py": "0" * 64})
+
+    def test_m3_inspection_cannot_run_without_its_source_revision(self):
+        with self.assertRaisesRegex(ValueError, "pinned checkout and digest"):
+            synchronize(self.runtime, hepta_root=self.hepta, m3_support_sha256="0" * 64)
+
     def test_exact_pair_and_local_check_leave_every_byte_and_mtime_unchanged(self):
         before = self.snapshot()
         result = synchronize(self.runtime, hepta_root=self.hepta)

@@ -73,7 +73,52 @@ def _git(root, *arguments):
     return _git_bytes(root, *arguments).decode("utf-8").strip()
 
 
-def _tracked_source_bytes(root, expected_sha):
+# Mirrors the dynamic source roots of the pinned v97 M3 pair. Check these
+# independently of the generated manifest and never import Hepta to do so.
+M3_PYTHON_ROOTS = (
+    "hepta/", "tools/",
+    "experiments/hia_compiler_modules_v4/",
+    "experiments/hia_compiler_modules_v5/",
+    "experiments/hia_compiler_modules_v5_workspace/",
+    "experiments/hia_compiler_modules_v5_install/",
+    "experiments/hia_compiler_modules_v5_worker/",
+    "experiments/hia_compiler_owners_modular/",
+    "experiments/hia_word64_consumers/",
+    "experiments/hia_compiler_modules_v9_worker/",
+    "experiments/hia_compiler_modules_v9_generations/",
+)
+
+
+def check_m3_support(raw, observed, support_sha256):
+    """Reconcile declared file digests and the dynamic roots with the verified tree."""
+    if raw is None or hashlib.sha256(raw).hexdigest() != support_sha256:
+        raise ValueError("M3 support changed during observation")
+    support = json.loads(raw, object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
+    identity = support.get("source_identity") if isinstance(support, dict) else None
+    files = identity.get("files") if isinstance(identity, dict) else None
+    if not isinstance(files, dict) or not files:
+        raise ValueError("M3 requires a nonempty source identity")
+    paths = observed.keys()
+    shadow = "rust/hia-core-shadow/"
+    required = {shadow + name for name in ("Cargo.toml", "Cargo.lock")}
+    for name in paths:
+        if name.startswith(M3_PYTHON_ROOTS) and name.endswith(".py"):
+            required.add(name)
+        if name.startswith(shadow) and name.endswith(".rs"):
+            subpath = name[len(shadow):]
+            if "/" not in subpath or subpath.startswith(("src/", "tests/", "benches/", "examples/")):
+                required.add(name)
+    if missing := required - files.keys():
+        raise ValueError("M3 support omits source: " + min(missing))
+    for name, expected in files.items():
+        if name not in paths or not isinstance(expected, str) or not re.fullmatch("[a-f0-9]{64}", expected):
+            raise ValueError("invalid M3 support member: " + name)
+        if observed[name] != expected:
+            raise ValueError("M3 support digest differs: " + name)
+    return len(files)
+
+
+def _tracked_source_bytes(root, expected_sha, *, m3_support_sha256=None):
     """Compare the selected tree, index and every actual regular source file.
 
     Unchanged assume-unchanged/skip-worktree flags remain accepted only after
@@ -120,6 +165,7 @@ def _tracked_source_bytes(root, expected_sha):
                 value.st_mtime_ns, value.st_ctime_ns)
 
     check_index()
+    observed, support = {}, None
     for raw_path, (mode, expected, relative) in entries.items():
         path = root.joinpath(*relative.parts)
         before = path.lstat()
@@ -128,6 +174,10 @@ def _tracked_source_bytes(root, expected_sha):
         # Bind the read to one regular, singly linked descriptor, refusing
         # symlinks at every directory component and enforcing the existing cap.
         raw, source_mode = read_indexed_file(root, raw_path)
+        if m3_support_sha256 is not None:
+            observed[relative.as_posix()] = hashlib.sha256(raw).hexdigest()
+            if raw_path == b"docs/HIA_SELFHOST_CORE_SUPPORT.json":
+                support = raw
         if bool(source_mode & 0o111) != (mode == b"100755"):
             raise ValueError("tracked Hepta source mode differs from the pinned tree: " + str(relative))
         if stamp(path.lstat()) != stamp(before):
@@ -140,6 +190,8 @@ def _tracked_source_bytes(root, expected_sha):
     check_index()
     if _git_bytes(root, "ls-files", "--others", "--exclude-standard", "-z"):
         raise ValueError("untracked source files in pinned Hepta checkout")
+    if m3_support_sha256 is not None:
+        check_m3_support(support, observed, m3_support_sha256)
     return len(entries)
 
 
@@ -171,19 +223,20 @@ with tempfile.TemporaryDirectory(prefix="hia-source-byte-inspection-") as cache:
         catalog, _ = read_indexed_file(root, SOURCE_CATALOG.as_posix().encode("utf-8"))
         if catalog != _git_bytes(root, "show", expected + ":" + SOURCE_CATALOG.as_posix()):
             raise ValueError("Hepta catalog bytes differ from the pinned source blob")
-        files = _tracked_source_bytes(root, expected)
+        support_sha = sys.argv[4] if len(sys.argv) == 5 else None
+        files = _tracked_source_bytes(root, expected, m3_support_sha256=support_sha)
         if _git(root, "rev-parse", "HEAD") != expected:
             raise ValueError("Hepta source revision changed during byte observation")
         print(json.dumps({"hepta_source_sha": actual,
                           "object_format": _git(root, "rev-parse", "--show-object-format"),
-                          "source_files": files}))
+                          "source_files": files, "m3_support_sha256": support_sha}))
     except Exception as error:
         print(str(error), file=sys.stderr)
         raise SystemExit(1)
 """
 
 
-def check_source_revision(hepta_root, expected_sha):
+def check_source_revision(hepta_root, expected_sha, *, m3_support_sha256=None):
     if not isinstance(expected_sha, str) or re.fullmatch(r"[0-9a-f]{40}", expected_sha) is None:
         raise ValueError("expected Hepta source SHA must be 40 lowercase hexadecimal characters")
     # CI's build and compiler selections remain in the caller. Only this
@@ -191,7 +244,8 @@ def check_source_revision(hepta_root, expected_sha):
     # a claim that those build selections or a Worker execution were qualified.
     result = subprocess.run(
         [sys.executable, "-I", "-B", "-S", "-c", _SOURCE_INSPECTION,
-         str(ROOT / "scripts"), str(Path(hepta_root).absolute()), expected_sha],
+         str(ROOT / "scripts"), str(Path(hepta_root).absolute()), expected_sha,
+         *([] if m3_support_sha256 is None else [m3_support_sha256])],
         env={"PATH": os.defpath, "LANG": "C.UTF-8", "LC_ALL": "C.UTF-8"},
         capture_output=True, text=True, check=False, timeout=45,
     )
@@ -200,6 +254,7 @@ def check_source_revision(hepta_root, expected_sha):
     inspected = json.loads(result.stdout, object_pairs_hook=_unique_object,
                            parse_constant=_invalid_constant)
     if (not isinstance(inspected, dict) or inspected.get("hepta_source_sha") != expected_sha
+            or inspected.get("m3_support_sha256") != m3_support_sha256
             or inspected.get("object_format") not in ("sha1", "sha256")
             or type(inspected.get("source_files")) is not int or inspected["source_files"] <= 0):
         raise ValueError("Hepta source inspector did not return its complete source identity")
@@ -222,7 +277,12 @@ def _replace_if_different(path, payload):
     return True
 
 
-def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, write=False):
+def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, write=False,
+                m3_support_sha256=None):
+    if m3_support_sha256 is not None and (
+            expected_hepta_sha is None or not isinstance(m3_support_sha256, str)
+            or re.fullmatch(r"[a-f0-9]{64}", m3_support_sha256) is None):
+        raise ValueError("M3 support inspection requires the pinned checkout and digest")
     runtime_root = Path(runtime_root)
     if hepta_root is None and (write or expected_hepta_sha is not None):
         raise ValueError("--hepta-root is required for --write or --expected-hepta-sha")
@@ -230,7 +290,7 @@ def synchronize(runtime_root=ROOT, *, hepta_root=None, expected_hepta_sha=None, 
     if hepta_root is not None:
         hepta_root = Path(hepta_root)
         if expected_hepta_sha is not None:
-            source_sha = check_source_revision(hepta_root, expected_hepta_sha)
+            source_sha = check_source_revision(hepta_root, expected_hepta_sha, m3_support_sha256=m3_support_sha256)
         raw = (hepta_root / SOURCE_CATALOG).read_bytes()
     else:
         raw = (runtime_root / RUNTIME_CATALOG).read_bytes()

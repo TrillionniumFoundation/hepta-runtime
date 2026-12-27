@@ -26,9 +26,9 @@ ENV = {"PATH": "/usr/bin:/bin", "LANG": "C", "LC_ALL": "C", "HOME": "/dev/null",
 
 
 SCHEMA = "hepta.hia.machine-preview.v1"
-HEAD = "1f4cca1f35bd5ee2b93d5c3d8b9e92b676192636"
-TREE = "d575e448f791cbcc9763efabc61051bbc4a50575"
-INVENTORY = "a3bf4a400aa24c16c18a28a8d0a6bc3b28d27b84a433bc065cdf0754c38e81de"
+HEAD = "0785eef9cebb818efdf88cfb31617acaeb839466"
+TREE = "cf26f75b1d3b3946e9583a62af6a685a739868b2"
+INVENTORY = "34eb1ee7f889a242effa1b5461b7be4f476e551b4ad2d4b217e2cfd778aa61af"
 PREFIX = "hia_v5_"
 DESCRIPTIONS = {
     "profile": "Discover v5 x86-64 Linux plan capabilities and a multi-function example.",

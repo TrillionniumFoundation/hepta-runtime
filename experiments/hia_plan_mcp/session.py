@@ -11,7 +11,7 @@ HERE=Path(__file__).resolve().parent
 ROOT=Path(sys.argv[1]).resolve(strict=True)
 START=[sys.executable,"-I","-S","-B",str(HERE/"preview.py"),"--checkout",str(ROOT)]
 CLI=[sys.executable,"-I","-S","-B",str(ROOT/"tools/hia_plan_text.py")]
-HEAD="1f4cca1f35bd5ee2b93d5c3d8b9e92b676192636"
+HEAD="0785eef9cebb818efdf88cfb31617acaeb839466"
 assert __debug__ and sys.flags.isolated and sys.dont_write_bytecode
 src=(HERE/"branches.hepta").read_text()
 candidate=(HERE/"branches.hiamachine").read_text()

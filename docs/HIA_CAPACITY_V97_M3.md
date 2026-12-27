@@ -1,6 +1,6 @@
 # Capacity v97 generational development profiles
 
-Use a clean Hepta checkout at `1f4cca1f35bd5ee2b93d5c3d8b9e92b676192636`
+Use a clean Hepta checkout at `0785eef9cebb818efdf88cfb31617acaeb839466`
 and record the full Runtime revision and executable digest separately. Check
 the pair before installing any producer.
 
@@ -8,10 +8,15 @@ The paired Hepta tree adds an explicit v5 text plan tool on top of
 [7e09c66](https://github.com/TrillionniumFoundation/Hepta/commit/7e09c66e6487a3f5052c2eaf01d6f25d282584a2).
 This Runtime integrates the previous dispatch changes on top of 92c904a
 and adds [a separate read-only stdio endpoint](../experiments/hia_plan_mcp).
-The existing 12 tools, language registry and ordinary worker digests are
-unchanged from that pair. The earlier runtime qualification at 04aae3c
-does not establish the result of a new cold build. Rebuild the generation
-chain and record both revisions. The original M0 pins are independent.
+The existing 12 tools and language registry are unchanged.
+The support manifest now includes tools/hia_plan_text.py. The ordinary
+worker identity changes with that manifest. The previous pair at 4f8d507
+and 1f4cca1 passed document comparison but failed cold replay. A fresh
+cross-check now reconciles each support digest and all dynamic Python
+and Rust source roots against the same bytes observed by the isolated
+Git inspector. It does not import the selected Hepta checkout. The
+explicit worker probe remains separate. Rebuild the generation chain.
+The original M0 pins are independent.
 
 ```sh
 python3 -I -B scripts/test_hia_source_pair.py

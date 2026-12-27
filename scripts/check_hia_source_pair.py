@@ -24,7 +24,7 @@ PAIR = Path("config/hia-source-pair.json")
 CAPACITY_V97_PAIR = Path("config/hia-capacity-v97-source-pair.json")
 CAPACITY_V97_SOURCE = "13e44015971731d0e0e2efe6ef74fc8e868eb507"
 CAPACITY_V97_M3_PAIR = Path("config/hia-capacity-v97-m3-source-pair.json")
-CAPACITY_V97_M3_SOURCE = "1f4cca1f35bd5ee2b93d5c3d8b9e92b676192636"
+CAPACITY_V97_M3_SOURCE = "0785eef9cebb818efdf88cfb31617acaeb839466"
 PIN_FIELDS = {"worker_sha256", "backend_sha256", "catalog_sha256"}
 
 
@@ -80,7 +80,8 @@ def check_pair(hepta_root, *, runtime_root=ROOT, observe_default_worker=False,
     runtime_root, hepta_root = Path(runtime_root).resolve(), Path(hepta_root).resolve()
     pair = selected_pair(runtime_root, capacity_v97, capacity_v97_m3=capacity_v97_m3)
     result = synchronize(runtime_root, hepta_root=hepta_root,
-                         expected_hepta_sha=pair["hepta_source_sha"])
+                         expected_hepta_sha=pair["hepta_source_sha"],
+                         m3_support_sha256=pair["selfhost_support_sha256"] if capacity_v97_m3 else None)
     if result["catalog_sha256"] != pair["catalog_sha256"]:
         raise ValueError("selected source-pair catalog differs from the exact cross-repository catalog")
     if (hepta_root / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json").stat().st_size != pair["catalog_bytes"]:
