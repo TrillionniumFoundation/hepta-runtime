@@ -1,8 +1,15 @@
 # Capacity v97 generational development profiles
 
-Use a clean Hepta checkout at `0ef53ce37e3faf910b85c13d7d74c731cc16f481`
+Use a clean Hepta checkout at `9628db1b819d5b7c1d2ea5fdb2836c347795802a`
 and record the full Runtime revision and executable digest separately. Check
 the pair before installing any producer.
+
+This branch pairs M3 with the unified Hepta tree. The former `0ef53ce`
+qualification belongs to the [earlier Runtime revision](https://github.com/TrillionniumFoundation/hepta-runtime/commit/69204b81f1cbf0a3cb40ec60a556a1cf44401a2c).
+Rebuild the generation chain even though the 12-tool catalog is unchanged.
+The language registry, self-host support manifest and observed ordinary
+worker now have new digests. The ordinary and original capacity M0 pins
+remain independent.
 
 ```sh
 python3 -I -B scripts/test_hia_source_pair.py

@@ -24,7 +24,7 @@ PAIR = Path("config/hia-source-pair.json")
 CAPACITY_V97_PAIR = Path("config/hia-capacity-v97-source-pair.json")
 CAPACITY_V97_SOURCE = "13e44015971731d0e0e2efe6ef74fc8e868eb507"
 CAPACITY_V97_M3_PAIR = Path("config/hia-capacity-v97-m3-source-pair.json")
-CAPACITY_V97_M3_SOURCE = "0ef53ce37e3faf910b85c13d7d74c731cc16f481"
+CAPACITY_V97_M3_SOURCE = "9628db1b819d5b7c1d2ea5fdb2836c347795802a"
 PIN_FIELDS = {"worker_sha256", "backend_sha256", "catalog_sha256"}
 
 
