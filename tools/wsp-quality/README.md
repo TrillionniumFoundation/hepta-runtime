@@ -1,0 +1,163 @@
+# WSP native quality gates and reversible research transactions
+
+This package contains three separately qualified HIA scalar kernels, exact host evidence transport, and a portable checkpoint rejection/rollback demonstration. It is a standalone research component under `tools/wsp-quality/`; it does not register a new MCP endpoint or install a production model.
+
+| Component | Actual execution recorded | What it establishes |
+| --- | --- | --- |
+| Strict quality gate | 320 frozen cases in each of two roles; zero mismatches | Numeric decision and exact ABI transport |
+| TRAIN candidate | One native call, rejection mask 64 | Exact TRAIN improvements do not qualify as heldout evidence |
+| First fresh holdout | 18 native calls, all mask 30 | Numeric diagnostic; missing exact chronology prevents full packet construction |
+| Clock holdout | 30 complete v3 packets and native calls, all mask 30 | Exact identity/family/method/chronology bindings plus numeric rejection |
+| FOSD holdout | 42 complete v3 packets and native calls, all mask 30 | The same strict gate remains in force for model-law graph additions |
+| Clock selector | 255 qualification calls; all pass | Exact word selection at the designated legal tick |
+| Local FOSD selector | 309 qualification calls; all pass | Conditional action selection from supplied conservative local bounds |
+| Actual checkpoint rollback | Candidate applied to an isolated copy, actual HIA mask 30, exact parent restored | Host transaction orchestration with native decision; original inputs unchanged |
+
+Counts above refer to separate experiments and must not be combined into an optimization speed or quality claim. Detailed proof limitations and per-component identities are retained below and in the component summaries.
+
+
+The kernel implements one narrow decision rule: accept supplied simultaneous holdout improvement lower bounds only when mean, tail-risk and call-cost components are non-degrading and J improves strictly beyond the preregistered margin.
+
+The inputs are improvement quantities with these directions:
+
+| Input | Meaning | Requirement |
+| --- | --- | --- |
+| mean | candidate mean minus parent mean | lower bound >= 0 |
+| risk | parent CVaR minus candidate CVaR | lower bound >= 0 |
+| calls | parent calls minus candidate calls | lower bound >= 0 |
+| j | candidate J minus parent J | lower bound > margin |
+| margin | frozen minimum J improvement | canonical nonnegative finite binary64 |
+| scope | evidence kind | 2 = externally validated simultaneous holdout lower bounds |
+
+TRAIN point estimates and exact finite-world values are not population confidence bounds. A caller must validate statistical coverage and provenance before supplying scope 2. The host packet adapter checks agreement with an externally trusted contract; matching self-reported metadata does not prove the world generator, data independence or inference procedure.
+
+## Executable artifact
+
+QUALITY_GATE.core.json is standalone HIA primitive Core v8, not a Python simulation. It contains a single exported function, six unsigned 64-bit inputs, one unsigned 64-bit output, 46 operations, no memory effects and no loops. Five inputs transport binary64 bit patterns. The result is a rejection bitmask; zero is numeric eligibility, and no result grants deployment authority.
+
+| Bit | Rejection reason |
+| --- | --- |
+| 1 | any numeric input is NaN or infinite |
+| 2 | mean improvement is negative |
+| 4 | risk improvement is negative |
+| 8 | call-cost improvement is negative |
+| 16 | J improvement does not strictly exceed the supplied margin |
+| 32 | the margin has its sign bit set, including negative zero |
+| 64 | the input is not typed as verified holdout lower bounds |
+
+On nonfinite input, additional diagnostic bits may also be set. Every such case is rejected by bit 1.
+
+## Why integer comparisons are sufficient
+
+For a binary64 word u, finiteness is exactly (u & (2^63-1)) < 0x7ff0000000000000. For a finite number, numerical nonnegativity including signed zero is exactly u <= 2^63. On canonical nonnegative finite words, unsigned integer ordering equals numerical ordering. Consequently the kernel does not subtract nearly equal floats and does not need a floating-point instruction.
+
+Passing an ordinary nearest-rounded lower bound is unsafe: a negative rational smaller than the least subnormal magnitude can become -0 and pass a >= 0 comparison. quality_gate.directed_bits instead rounds every lower bound toward negative infinity and the J margin toward positive infinity.
+
+If b <= L is the transported lower bound and m >= epsilon is the transported margin, then b >= 0 implies L >= 0, while b > m implies L > epsilon. Thus transport is conservative, including underflow. An unrepresentable finite outward bound is rejected.
+
+## Actual validation
+
+The live HeptaRuntime route admitted the exact Core, emitted a Linux x86-64 shared object using hia-direct and GNU ld, checked the encoding, and validated the retained object/final ELF using the independent Safe Core machine model. LLVM, a C/Rust code generator and an external assembler were not used.
+
+The five validation obligations returned SAT for caller nonvacuity and UNSAT for memory-bound violations, SysV violations, missing termination and disagreement between Core and final-image return/abort/caller-byte observations. The model visited 128 machine terminal paths and 4,089 symbolic instruction steps. The final ELF has 13,720 bytes; machine text has 1,622 bytes. This is an all-input result within the declared independent Core/x86/ELF model and caller assumptions, not a proof of the complete hardware ISA, checker implementation or statistical bound construction.
+
+A separate live evaluation completed the frozen 320-case workload in both baseline and candidate roles using the same immutable native kernel. The unchanged comparison outcome is expected and is not an optimization-quality claim. The cases include signed zeros, finite extremes, subnormals, signaling and quiet NaNs, infinities, J-margin boundaries, invalid evidence scopes and frozen random inputs.
+
+WORKLOAD.json contains 512 oracle cases. WORKLOAD_NATIVE320.json is the first 320, selected only to fit the live 65,536-character inline artifact limit. The remaining 192 were checked by the host oracle and are not claimed as live native observations.
+
+## Host adapter and recovery
+
+quality_packet.py binds comparison, parent, candidate, selection, holdout and complete statistical-family identities to the exact frozen contract, requires exact family size and bound-method agreement, verifies metric directions, candidate-before-holdout chronology, statistical unit and the declared familywise error allowance, and converts exact rational strings conservatively. Its output explicitly states that external statistical validity remains a caller obligation.
+
+The executor reset after initial validation. The exact HIA source, workloads, emitted machine bytes and immutable receipts were recovered from retained tool results and copied to a persistent ROG task directory. The recovered host implementation was then checked there against all 512 frozen cases, 1,033 rational rounding cases, three positive packet scenarios and twelve rejected evidence scenarios. Source identities are recorded in RECOVERED_TRANSPORT_RESULT.json. The parser bounds both string length and decimal exponent before constructing an exact rational. The rejection cases cover family identity, method identity, family size, candidate identity, TRAIN schema, alpha, directions, statistical unit, chronology, missing metric, excessive exponent and duplicate JSON fields.
+
+Run the recovered transport qualification with:
+
+    python3 qualify_transport.py
+
+This is a host-side consistency check. Reproducing native admission requires the discovered HIA artifact, context, candidate, verify, emit and evaluate route with the frozen Core/workload bytes and the exact installed profiles in SOURCE_PINS.json. No production slot adoption, live allocation replacement or training/checkpoint mutation was performed.
+
+The shared service cost ledger contains historical requests outside this study. Its overall sum must not be attributed to this experiment; the scoped evaluation and validation costs are reported separately. The evaluation's external model and discovery costs were left unknown rather than set to zero.
+
+## Actual new-candidate TRAIN invocation
+
+The new tick-4 STOP-subset candidate was evaluated by the separate exact full-Actor PMF study. Its observed TRAIN improvements, in this gate's orientation, are:
+
+| Improvement | Exact finite TRAIN value, display |
+| --- | ---: |
+| candidate mean minus parent mean | +0.0007645691445115521 |
+| parent CVaR minus candidate CVaR | +0.00015922284514195735 |
+| parent calls minus candidate calls | +0.016249999999999994 |
+| candidate J minus parent J | +0.0009668748557970414 |
+
+The private evidence bundle's invoke_train_native.py reads the source study's exact rational differences, verifies the exact result and both checkpoint identities, converts the values conservatively, and calls the previously emitted HIA ELF through the scalar ABI. A sealed memfd holds the exact pinned bytes during loading and execution. Python supplies arguments and observes the return; the gate runs in emitted machine code.
+
+The actual six hexadecimal argument words were:
+
+    3f490dabbc5089a3
+    3f24dea1d348460e
+    3f90a3d70a3d70a2
+    3f4faebbf146cba9
+    0000000000000000
+    0000000000000001
+
+The final word is scope 1 (TRAIN). The native return was 64, matching the independently computed rejection mask. Every TRAIN metric is strictly positive, but the candidate is not eligible without verified independent simultaneous lower bounds. The heldout packet constructor was not called. This invocation wrote no checkpoint, and parent/candidate/result/ELF hashes were unchanged afterward.
+
+The private receipt SHA256 is a05dece1b6b96f784a48184207306a069ed1fe0917e516d5b3c0f0d44fd7f396. It pins the exact rational source, protocol, selection result, input inventory and machine image. The single call took 6,763 ns including ctypes overhead; this one observation is not a performance comparison.
+
+
+## Actual fresh-holdout numerical diagnostic
+
+The separate fresh three-arm study provided 18 sets of simultaneous improvement lower bounds across IID, OOD and pooled paired units. The registered statistical family contains 9,090 coordinates; its canonical binding SHA256 is 82e4e149b0a2693bbe1b5255e223abaeee340f588f0576ec7e8f86783a8c70bb. The method source is frozen_head_statistics.py, SHA256 6de2a3af49df3b6801277ca71e07013e851011e39ac9ddfb1d2f0e3b54b8bb5e.
+
+All 18 sets were actually passed to the same sealed HIA ELF. Every call returned 30 (mean, risk, calls and J numerical conditions all rejected); no call passed. The receipt binds the exact report, complete family, method source, model files, freeze record and entropy-intent records, and checks that their bytes remain unchanged.
+
+This run is explicitly a conditional numerical diagnostic. The source does not record the exact chronology fields required by quality_packet.py, so the packet constructor was not called and no timestamps were invented from file mtimes or job creation times. The source statistical component itself reports that external sampling/provenance validation was not performed. Scope 2 was supplied only to test the lower-bound numerical conditions; it is not evidence that external validation passed.
+
+The private receipt SHA256 is b9b273550a13dd06816749f1eee9c8a9dbf8ab5a965fd12d105c1747cdd8951c, with all 18 exact rational inputs, parameter words and native return values. There were no checkpoint writes or deployment actions. Failure of these lower-bound acceptance conditions is not a proof of population degradation.
+
+## Runtime integration boundary
+
+Place this standalone qualification component under tools/wsp-quality/. It uses the existing HIA artifact, context, candidate, verify, emit and evaluate interfaces. No new MCP endpoint is registered. No production adoption or deployment was performed.
+
+This component supplies the independent-metric acceptance rule and conservative transport. External statistical construction, candidate selection, full-Actor execution, artifact publication and host rollback remain separately identified components. A matching contract or scope flag cannot prove independence, simultaneous coverage or model improvement. The runtime experiment establishes that this gate executes as native HIA and rejects the tested inadmissible evidence; it does not establish a fully autonomous general weight-circuit editor.
+
+## Complete follow-up quality packets
+
+The second, clock-gated study supplied 30 groups under a 15,150-coordinate family; the third, local-FOSD study supplied 42 groups under a 21,210-coordinate family. Both used 512 paired IID/OOD blocks. Their exact candidate-freeze and holdout-start times were read as Python integers from the actual saved records, never inferred from mtimes or represented through JavaScript floating point.
+
+The full v3 packet adapter was executed for every group. It binds the exact family identity and size, method source identity, alpha, policy identity (including a graph manifest for graph additions), comparison, directions, statistical unit and exact chronology. Each set of numerical lower bounds was rounded conservatively and passed to the same pinned native ELF. All 72 calls returned mask 30. A deliberately inconsistent integer/hex argument was rejected before any FFI call.
+
+These per-group contracts were assembled after evaluation from the previously frozen design and observed output; the files are not falsely presented as pre-evaluation registrations. Root independently recalculated the saved moment-to-bound outputs: 15,150 and 21,210 coordinates respectively. This independent review does not re-execute the PMFs or independently establish world sampling. The packets retain `external_statistical_validity_verified=false`. A failing simultaneous bound does not by itself prove population degradation.
+
+The exact public summaries are `CLOCK_HOLDOUT_NATIVE_RESULT.json` and `FOSD_HOLDOUT_NATIVE_RESULT.json`. Raw contracts, evidence, argument words and native observations remain in the private evidence archive.
+
+## Native loaders and graph additions
+
+`native_quality.py` verifies the exact ELF digest, places the image in a sealed memfd and calls its exported scalar function through ctypes. It checks agreement between integer argument words and their hexadecimal representations so JSON transport cannot silently round 64-bit words.
+
+The clock selector in `clock_gate_v1/` returns a candidate payload only when the actual and target ticks are equal and both lie in 0..6. The payload is copied as an uninterpreted u64, preserving NaNs and signed zeros. The graph-level caller can route to one complete original Actor; it does not replace the Actor head with a host approximation.
+
+The selector in `local_fosd_gate_v1/` permits only parent continuation to candidate terminal action, with finite nonnegative CDF margin and strictly positive finite mean gain under scope 1. Scope 1 is that selector's learned-model local-certificate type. It is not the quality gate's scope namespace. The native function does not calculate PMFs or verify a model's environment law. Its own-law mathematical certificate remains insufficient for population acceptance: the separate strict quality gate rejected every third-study group.
+
+The kernels are graph additions with explicit ABIs. They are not pure weight edits or a complete HIA implementation of the model.
+
+## Actual isolated checkpoint rejection and rollback
+
+`rollback_checkpoint.py` is the portable, actually exercised coordinator for the retained parent and Direct candidate. Supply the actual pinned checkpoint paths, saved failed quality receipt, retained quality ELF, and a new transaction directory:
+
+```sh
+python3 rollback_checkpoint.py   --parent /path/to/parent.json.gz   --candidate /path/to/candidate.json.gz   --quality-receipt /path/to/HOLDOUT_NATIVE_RECEIPT.private.json   --native /path/to/QUALITY_GATE.so   --transaction-dir /path/to/new-isolated-transaction
+```
+
+The coordinator verifies identities, copies the parent and candidate into its new directory, atomically applies the candidate to the isolated active file, invokes the actual native failed quality gate, restores the parent on rejection, and verifies full parent SHA256 and byte equality. The source checkpoints are never changed. The public `ROLLBACK_AUDIT.json` records the tested source and actual result.
+
+This is host file transaction orchestration plus an HIA decision. It is not represented as native gzip/JSON tensor editing, crash-consistent cross-tensor commit, or a production installation.
+
+## Exact candidate precision and native artifact route
+
+The read-only precision audit actually executed the pinned original NumPy constructor. Both original and candidate network arrays are F64. The edit footprint contains 147 coordinates: 87 changed F64 words and 60 exact no-ops. All numerical changes are within that footprint. None of the 87 changed candidate coefficients is losslessly representable as F32. The complete 147-word manifest is private; its exact digest and the original source/checkpoint digests are public in `PRECISION_AUDIT.json`.
+
+The initial connected-tool description advertised only F32/F16/BF16. Subsequent fixed-source inspection established that upstream `src/mcp/weight_tensor.rs` already supports finite F64 single-tensor artifact patches and recorded inverses. That existing implementation is being used for a separate new actual-candidate transaction qualification; no lossy conversion or F32-half reinterpretation is used. The initial advertised-interface finding is not a claim that current upstream source lacks F64.
+
+The canonical evidence envelope, model-law certificate, native numeric decision, immutable parameter artifact and production deployment remain separate validation boundaries. No public result in this package claims a fully autonomous general circuit editor, production NDU qualification, or improved population quality.
