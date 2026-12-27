@@ -134,7 +134,7 @@ class ProviderFrames:
                 "resource_enforcement_verified": False}
 
 
-def exercise(root, runtime, source, settings, stale, loop, provider=None):
+def exercise(root, runtime, source, settings, stale, loop, provider=None, decisions=False):
     from hia_mcp_catalog import verify_native
     from mcp_tool_contract import canonical, ToolContract
     from hia_agent_native_transport import MCPStdio, QualificationFailure
@@ -202,7 +202,7 @@ def exercise(root, runtime, source, settings, stale, loop, provider=None):
                 raise AssertionError(f"Rust accepted empty arguments for {name}")
         original = refusal(server, "hia_slot_status", stale)
     require(not any((root / "worker").iterdir()), "unexpected Worker state before local probes")
-    worker, samples = worker_checks(root, settings["hia_worker"], schemas, stale, original, loop, provider)
+    worker, samples = worker_checks(root, settings["hia_worker"], schemas, stale, original, loop, provider, decisions)
     with connect("profile", settings) as server:
         require(original == refusal(server, "hia_slot_status", stale), "Rust request identity changed on restart")
         changed = refusal(server, "hia_slot_status", dict(stale, target_slot="other"))
@@ -217,7 +217,7 @@ def exercise(root, runtime, source, settings, stale, loop, provider=None):
                     "v2_stale_admission_rejections": sorted(samples)}
 
 
-def worker_checks(root, profile, schemas, stale, refused_id, loop, provider=None):
+def worker_checks(root, profile, schemas, stale, refused_id, loop, provider=None, decisions=False):
     from hia_agent_native_qualification import Session, ToolClient, campaign_binding, scripted_loop
     from mcp_tool_contract import canonical
 
@@ -294,6 +294,9 @@ def worker_checks(root, profile, schemas, stale, refused_id, loop, provider=None
         report["v2"] = {"calls": len(client.records), "tools": len(schemas),
                         "adoption": scenario["adoption"]["current"], "stale_adoption": "rejected",
                         "after_rollback": scenario["slot_status"]["current"]}
+    if decisions:
+        from hia_offline_context import trial
+        report["decisions"] = trial(ToolClient(request))
     return report, samples
 
 
@@ -304,11 +307,15 @@ def main():
     parser.add_argument("--runtime-sha256", required=True)
     parser.add_argument("--hepta-root", type=Path, required=True)
     parser.add_argument("--worker-loop", action="store_true")
+    parser.add_argument("--context-decisions", action="store_true",
+                        help="exercise the same candidate against two frozen size objectives")
     parser.add_argument("--provider-libtest", type=Path)
     parser.add_argument("--provider-libtest-sha256")
     args = parser.parse_args()
     require((args.provider_libtest is None) == (args.provider_libtest_sha256 is None),
             "supply the Rust provider libtest path and trusted digest together")
+    require(not args.context_decisions or (args.worker_loop and args.provider_libtest is not None),
+            "context decisions require --worker-loop and both libtest arguments")
     require(sys.flags.isolated and sys.dont_write_bytecode, "run with python3 -I -B")
     source, runtime, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta_root))
     require(binary_digest(runtime) == args.runtime_sha256, "unexpected Runtime binary digest")
@@ -323,15 +330,18 @@ def main():
         require(pair["status"] == "SOURCE_PAIR_CHECKED" and pair["default_worker_observed"] is True,
                 "missing paired installation observation")
         sys.path[:0] = [str(source / "deploy"), str(hepta / "tools")]
+        if args.context_decisions:
+            sys.path.insert(0, str(Path(__file__).resolve().parent))
         settings = config(root, hepta, pair["default_worker_installation"])
         stale = {"catalog_sha256": "0" * 64, "request_key": "offline/stale", "target_slot": "main"}
         require(stale["catalog_sha256"] != pair["catalog_sha256"], "stale control is current")
         provider = (None if args.provider_libtest is None else
                     ProviderFrames(args.provider_libtest, args.provider_libtest_sha256, root, settings))
-        worker, stdio = exercise(root, runtime, source, settings, stale, args.worker_loop, provider)
+        worker, stdio = exercise(root, runtime, source, settings, stale, args.worker_loop, provider, args.context_decisions)
         if provider is not None:
             summary = provider.summary(args.worker_loop)
-            require(summary["checked_reports"] == 4 + worker.get("v2", {}).get("calls", 0),
+            calls = 4 + worker.get("v2", {}).get("calls", 0) + worker.get("decisions", {}).get("calls", 0)
+            require(summary["checked_reports"] == calls and summary["refused_controls"] == 8 * calls,
                     "incomplete provider coverage")
             worker["offline_provider"] = summary
         require(binary_digest(runtime) == args.runtime_sha256, "Runtime binary changed during test")

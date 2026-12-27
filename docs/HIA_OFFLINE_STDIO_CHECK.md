@@ -85,3 +85,45 @@ The driver reports the counts under `independent_worker.offline_provider`.
 This test invokes the real provider functions and a local Worker. It
 leaves the live service dispatch, durable job controller, resource limits,
 transport, service installation and deployment unqualified.
+
+## Paired size objectives
+
+Add `--context-decisions` to the provider command above. This opt-in
+regression requires both pinned binaries and `--worker-loop`. The client
+uses the same Worker request path, schema checks and Rust report checks as
+the 42-call fixture. The extra requests use separate campaign keys, target
+slots and frozen contexts. Only temporary test state changes.
+
+The [client](../tests/hia_offline_context.py) asks for a block with
+`hia_inspect`. It follows the SSA names and computes coefficients modulo
+256 for constants and wrapping additions. It accepts a returned expression
+only when the input coefficient is one. For this 133-operation fixture,
+the client recovers the increment 197 and proposes a compact v2 program.
+Both programs must pass admission. The candidate needs separate equivalence
+and encoding evidence. Each context requires all four results for each
+of the 256 inputs, covering baseline and candidate on both VM and native
+code. The client checks each result against the inferred modular addition.
+
+The two thresholds were chosen after seeing a Linux x86-64 size measurement.
+They test decisions about the same candidate. The check deliberately fails
+if another toolchain places this fixture outside that size interval.
+
+| Minimum reduction | Expected decision | Required final state |
+| --- | --- | --- |
+| 20% | Adopt, inspect the new slot, then roll back | Baseline active at generation 0, epoch 2 |
+| 25% | Retain the original | Slot absent at generation 0, epoch 0 |
+
+The second context must reject both the first context's receipt
+(`E_HIA_RECEIPT_BINDING`) and a forced adoption with its own insufficient
+evaluation (`E_HIA_EVALUATION_REQUIRED`). The client separately checks the
+current slot after the refusals. Baseline and candidate artifact digests must
+each agree across contexts.
+
+The [recorded local result](evidence/hia-local-context.json) uses the default
+source pair. Both trials observed 17,816 and 13,720 **shared library** bytes,
+a drop of 4,096 bytes or 22.99%. This includes ELF layout and alignment.
+The trials add 85 reports to the existing 46. Rust accepted 131 matching
+reports and rejected 1,048 invalid controls. The stdio executable and the
+provider test build have separate recorded digests. This is a deterministic
+client regression with local processes. It measures neither LLM proposal
+quality nor inference latency. The live transport requirements above remain.
