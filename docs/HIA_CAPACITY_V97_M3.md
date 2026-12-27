@@ -1,6 +1,6 @@
 # Capacity v97 generational development profiles
 
-Use a clean Hepta checkout at `f74fb4b15a27d3e00cac375f03d6076f6af42a24`
+Use a clean Hepta checkout at `0ef53ce37e3faf910b85c13d7d74c731cc16f481`
 and record the full Runtime revision and executable digest separately. Check
 the pair before installing any producer.
 
