@@ -109,6 +109,48 @@ def loaded_fixture_binding(module, path, raw):
             "loaded_original_code_and_defaults_checked": True}
 
 
+def current_reference_oracle(original, observations):
+    """Bind the retained oracle proxy to the current explicit reference branch.
+
+    Current HIAAgentService separates its installed native result selector from
+    its original reference result method. The retained oracle's small proxy
+    predates that split. Supply those two fields only on that proxy; actual
+    service instances, selected native images and the oracle code stay intact.
+    """
+    from hepta.hia_agent_service import HIAAgentService
+    require(not observations and original.__globals__.get("SimpleNamespace") is types.SimpleNamespace,
+            "one retained original reference proxy constructor required")
+    reference = HIAAgentService._reference_slot_status_result
+    require(isinstance(reference, types.FunctionType) and reference.__closure__ is None
+            and reference.__defaults__ is None and reference.__kwdefaults__ is None,
+            "complete current original result reference method required")
+    reference_code = reference.__code__
+    proof = {"original_foreign_oracle_code_object_unchanged": True,
+        "reference_method": reference.__qualname__,
+        "reference_source": reference.__code__.co_filename,
+        "reference_code_object_and_defaults_retained": True,
+        "native_selector_on_reference_proxy": None, "actual_service_selector_changed": False,
+        "actual_proxy_bindings": 0}
+
+    def reference_proxy(**fields):
+        require(set(fields) == {"catalog_sha256", "_slot_status_snapshot", "_observe_slot"}
+                and fields["_slot_status_snapshot"] is None and callable(fields["_observe_slot"]),
+                "retained reference proxy fields differ")
+        require(HIAAgentService._reference_slot_status_result is reference
+                and reference.__code__ is reference_code and reference.__defaults__ is None
+                and reference.__kwdefaults__ is None,
+                "actual current original result reference method changed")
+        proxy = types.SimpleNamespace(**fields)
+        proxy._slot_result = None
+        proxy._reference_slot_status_result = types.MethodType(reference, proxy)
+        proof["actual_proxy_bindings"] += 1
+        return proxy
+
+    selected = retained_function(original, {"SimpleNamespace": reference_proxy})
+    observations.append(proof)
+    return selected
+
+
 def current_executor(legacy, source_pins, fixture_sha, catalog_sha, *, fixture_loader, journal_derivation):
     """Configure current source/catalog identities without changing old modules.
 
@@ -122,6 +164,7 @@ def current_executor(legacy, source_pins, fixture_sha, catalog_sha, *, fixture_l
     constructor = retained_function(legacy.SealedClassicImage.__init__, {"SOURCE_PINS": source_pins})
     CurrentImage = type("CurrentOfficialServiceImage", (legacy.SealedClassicImage,), {"__init__": constructor})
     fixture_bindings = []
+    reference_bindings = []
 
     def configured_import(name, path, raw):
         module = (fixture_loader(name, path, raw) if Path(path).name == "test_hia_agent_slot_status.py"
@@ -142,6 +185,8 @@ def current_executor(legacy, source_pins, fixture_sha, catalog_sha, *, fixture_l
             module.Runner = CurrentCatalogOutput
         elif Path(path).name == "qualify_slot_transactions.py":
             module.development_journal_entry = journal_derivation(module.development_journal_entry)
+        elif Path(path).name == "qualify_slot_result.py":
+            module.foreign_oracle = current_reference_oracle(module.foreign_oracle, reference_bindings)
         elif Path(path).name == "test_hia_agent_slot_status.py":
             require(pin(raw)["sha256"] == fixture_sha and not fixture_bindings,
                     "one exact current fixture source must execute")
@@ -152,6 +197,7 @@ def current_executor(legacy, source_pins, fixture_sha, catalog_sha, *, fixture_l
         "SealedClassicImage": CurrentImage, "FIXTURE_SHA": fixture_sha,
         "CATALOG_SHA": catalog_sha, "imported": configured_import})
     execute.current_fixture_binding_records = fixture_bindings
+    execute.current_reference_oracle_bindings = reference_bindings
     return CurrentImage, execute
 
 
@@ -244,12 +290,15 @@ def main():
         captures[path] = raw
         return raw
 
-    def recheck():
+    def recheck_runtime():
         require(all(path.read_bytes() == raw for path, raw in captures.items()), "runtime execution input changed")
-        if compiler is not None:
-            compiler._recheck()
+
+    def recheck():
+        recheck_runtime()
         if product_reader is not None:
             product_reader.recheck()
+        elif compiler is not None:
+            compiler._recheck()
 
     def load(name, path):
         require(name not in sys.modules, "fresh captured module name required")
@@ -284,16 +333,9 @@ def main():
     try:
         area = output / "official-compiler"
         area.mkdir(mode=0o700)
-        compiler = g3.compiler_type(api.compiler_api())(
-            runtime, root, paths["cold_report"], area,
-            g3_baseline=paths["baseline"], g3_generations=paths["generations"],
-            _profile_input=paths["profile"])
-        inputs = legacy.Inputs(compiler.context.selection.capture_file)
-        selected_products = None
-        product_module = load("current_business_product_admission",
-            Path(__file__).resolve().with_name("current_business_products.py"))
+        selected_products, existing_custody = None, None
         if args.products is not None:
-            product_raw = inputs.read(paths["products"])
+            product_raw = capture(paths["products"])
             require(pin(product_raw)["sha256"] == args.products_sha256,
                     "explicit complete official product selection digest differs")
             selected_products = g3.read_json(product_raw)
@@ -301,8 +343,30 @@ def main():
                     and set(selected_products["components"]) == set(legacy.ROLES)
                     and selected_products["business_targets_executed"] is False,
                     "all eight independent official modules must precede transaction execution")
+            selected = selected_products["components"][legacy.ROLES[0]]["manifest"]
+            manifest_path = Path(selected["path"])
+            require(set(selected) == {"path", "bytes", "sha256"}
+                    and manifest_path.is_absolute() and manifest_path.resolve(strict=True) == manifest_path,
+                    "complete original first component manifest required")
+            manifest_raw = capture(manifest_path)
+            require(pin(manifest_raw) == {key: selected[key] for key in ("bytes", "sha256")},
+                    "original first component manifest bytes differ")
+            existing_custody = g3.read_json(manifest_raw)["compiler_custody"]
+        compiler = g3.compiler_type(api.compiler_api())(
+            runtime, root, paths["cold_report"], area,
+            g3_baseline=paths["baseline"], g3_generations=paths["generations"],
+            _profile_input=paths["profile"], _existing_custody=existing_custody)
+        inputs = legacy.Inputs(compiler.context.selection.capture_file)
+        product_module = load("current_business_product_admission",
+            Path(__file__).resolve().with_name("current_business_products.py"))
+        if args.products is not None:
+            require(inputs.read(paths["products"]) == product_raw
+                    and inputs.read(manifest_path) == manifest_raw,
+                    "complete existing product selection changed during compiler admission")
             product_reader = product_module.Products(compiler, g3, inputs, output / "product-admission")
             report["product_selection"] = {"path": str(paths["products"]), **pin(product_raw)}
+            report["existing_complete_packer_admitted"] = existing_custody
+            report["replacement_packer_compiled_at_execution_boundary"] = False
         fixture_path = root / "tests/test_hia_agent_slot_status.py"
         fixture_raw = inputs.read(fixture_path)
         case_proof = original_case_contract(fixture_raw)
@@ -356,7 +420,12 @@ def main():
             report["components"][role] = custody
             products[role] = raw, original, custody
             source_pins[role] = len(original), pin(original)["sha256"]
-            recheck()
+            if selected_products is None:
+                recheck()
+            else:
+                # admit() just completed this full product/compiler boundary.
+                # Only the separately captured qualifier sources remain here.
+                recheck_runtime()
             print(json.dumps({"role": role, "producer_path": custody["producer_path"],
                 "source": pin(original), "image": pin(raw)}, sort_keys=True), flush=True)
         derived_journal = []
@@ -379,6 +448,10 @@ def main():
                 and execute.current_fixture_binding_records[0]["complete_fixture"] == pin(fixture_raw),
                 "actual executed original fixture binding was not checked")
         require(len(derived_journal) == 1, "one complete retained journal derivation must execute")
+        require(len(execute.current_reference_oracle_bindings) == 1
+                and execute.current_reference_oracle_bindings[0]["actual_proxy_bindings"]
+                    == legacy.EXPECTED_CALLS["slot_result"],
+                "each original actual result call must retain its independent reference oracle")
         inputs.recheck()
         recheck()
         result_raw = (output / "transactions/REPORT.json").read_bytes()
@@ -389,6 +462,7 @@ def main():
             strict_original_transaction_result_admitted=True, current_producers_rechecked=True,
             loaded_original_fixture_binding=execute.current_fixture_binding_records[0],
             explicit_runtime_journal_derivation=derived_journal[0],
+            current_reference_oracle_binding=execute.current_reference_oracle_bindings[0],
             transactions_report=pin(result_raw), compiler_custody=compiler.bootstrap(),
             compiler_source_identity=compiler.source_identity,
             full_reply_business_count=transactions["full_reply_business_count"],

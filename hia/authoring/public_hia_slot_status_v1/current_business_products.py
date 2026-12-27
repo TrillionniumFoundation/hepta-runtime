@@ -81,11 +81,9 @@ def current_schema_source(role, current, catalog, *, root, capture):
     if role == "input_schema":
         from tools import generate_hia_mcp_input_diagnostic as author
         relative = "tools/generate_hia_mcp_input_diagnostic.py"
-        document = author.document(author.source_program(catalog), "mcp_input_diagnostic")
     else:
         from tools import generate_hia_agent_schema as author
         relative = "tools/generate_hia_agent_schema.py"
-        document = author.document(catalog, profile="response")
     root = Path(root)
     author_path = root / relative
     assembly_path = root / "hepta/hia_agent_assembly.py"
@@ -93,6 +91,10 @@ def current_schema_source(role, current, catalog, *, root, capture):
             and Path(assembly.__file__).resolve() == assembly_path,
             "current schema author escapes admitted compiler source")
     author_raw, assembly_raw = capture(author_path), capture(assembly_path)
+    if role == "input_schema":
+        document = author.document(author.source_program(catalog), "mcp_input_diagnostic")
+    else:
+        document = author.document(catalog, profile="response")
     reproduced = assembly.render_assembly(document).encode()
     require(reproduced == current,
             "complete current schema source differs from actual catalog author output")
@@ -113,6 +115,7 @@ class Products:
         output.mkdir(mode=0o700)
         self.retained, self.packers = [], {}
         self._bound_retained, self._bound_inputs = (), inputs
+        self._bound_compiler, self._bound_context = compiler, compiler.context
 
     def read(self, path):
         return self.inputs.read(Path(path))
@@ -132,7 +135,8 @@ class Products:
         return raw
 
     def check_inventory(self):
-        require(self.inputs is self._bound_inputs and len(self.retained) == len(self._bound_retained)
+        require(self.compiler is self._bound_compiler and self.compiler.context is self._bound_context
+                and self.inputs is self._bound_inputs and len(self.retained) == len(self._bound_retained)
                 and all(actual is original for actual, original in zip(self.retained, self._bound_retained)),
                 "original retained capture identity or inventory was replaced")
 
@@ -143,12 +147,12 @@ class Products:
         self._bound_retained += captures
 
     def recheck(self):
-        # Admissions return the same shared CurrentG3 context in several
-        # capture tuples. Check each actual object once in this boundary, as
-        # the retained complete protocol reader does. Never reuse this set at
-        # another boundary: all original bytes are read again on every call.
+        # The actual compiler rechecks this same context, including all source
+        # inventories and physical predecessor bytes. Include it in this one
+        # boundary's identity set; never retain the set or reuse a prior PASS.
         self.check_inventory()
-        seen = set()
+        self.compiler._recheck()
+        seen = {id(self._bound_context)}
         for capture in self.retained:
             if id(capture) not in seen:
                 capture.recheck()
