@@ -107,7 +107,7 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
         frozen_rows = json.loads((HIA / registry.DECLARATION).read_bytes())
         frozen = {row["name"] for row in frozen_rows}
         self.assertEqual(len(names), len(set(names)))
-        self.assertEqual(len(names), 142)
+        self.assertEqual(len(names), 144)
         self.assertEqual(len(frozen_rows), len(frozen))
         self.assertEqual(len(frozen), 136)
         self.assertEqual(frozen - set(names), set())
@@ -115,6 +115,7 @@ class CurrentSourceRegistrationTests(legacy.CurrentSourceRegistrationTests):
         current_only = {
             "hia_slot_status", "process_retire_unobserved", "process_observe_hia",
             "hia_scalar_slot", "process_android_scalar_call", "process_android_scalar_observe",
+            "hia_owned_slot", "hia_owned_observe",
         }
         self.assertEqual(set(names) - frozen, current_only)
         registered = set(self.expected["registered_tools"])
