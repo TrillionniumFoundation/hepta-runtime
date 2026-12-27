@@ -866,6 +866,7 @@ class WorkflowControls(unittest.TestCase):
             "(matrix.lane == 'generation_core' || matrix.lane == 'generation_core_json')": set(lanes[2:]),
             "matrix.lane == 'generation_core'": {"generation_core"},
             "matrix.lane == 'generation_core_json'": {"generation_core_json"},
+            "matrix.lane != 'generation_core_json'": set(lanes[:3]),
         }
         outcome_commands = {
             "module_core": "scripts/hia_current_module_core_ci.py outcomes",
@@ -887,7 +888,10 @@ class WorkflowControls(unittest.TestCase):
                                if condition[1].startswith("${{ " + guard + " && ")]
                     self.assertEqual(len(matches), 1, identity)
                     owners = matches[0]
-                    self.assertNotIn(identity, ci.COMMON_STAGES)
+                    if identity == "build":
+                        self.assertEqual(condition[1], "${{ matrix.lane != 'generation_core_json' && success() }}")
+                    else:
+                        self.assertNotIn(identity, ci.COMMON_STAGES)
                 for lane in owners:
                     selected[lane].add(identity)
             elif condition and condition[1].startswith("always() && matrix.lane == "):
@@ -903,7 +907,7 @@ class WorkflowControls(unittest.TestCase):
             "module_core": set(ci.STAGES),
             "generation": set(ci.required_stages("generation")),
             "generation_core": set(ci.required_stages("generation_core")),
-            "generation_core_json": set(ci.COMMON_STAGES)
+            "generation_core_json": (set(ci.COMMON_STAGES) - {"build"})
                 | set(ci.PROFILE_STAGES["generation"][:-1])
                 | set(ci.PROFILE_STAGES["generation_core"][:-1]) | fifth,
         }

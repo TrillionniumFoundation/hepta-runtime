@@ -5,6 +5,93 @@
 
 use super::*;
 
+#[tokio::test]
+async fn hia_dispatch_queues_before_ownership_and_recovers_cancelled_waiters() {
+	use std::future::Future;
+	use std::task::{Context, Waker};
+
+	let pool = tokio::sync::Semaphore::new(HIA_DISPATCH_LIMIT);
+	let stop = tokio_util::sync::CancellationToken::new();
+	let mut slots = Vec::new();
+	for _ in 0..HIA_DISPATCH_LIMIT {
+		slots.push(dispatch_slot(&pool, &stop).await.unwrap());
+	}
+	let mut cx = Context::from_waker(Waker::noop());
+	let mut first = Box::pin(dispatch_slot(&pool, &stop));
+	let mut cancelled = Box::pin(dispatch_slot(&pool, &stop));
+	let mut last = Box::pin(dispatch_slot(&pool, &stop));
+	assert!(first.as_mut().poll(&mut cx).is_pending());
+	assert!(cancelled.as_mut().poll(&mut cx).is_pending());
+	assert!(last.as_mut().poll(&mut cx).is_pending());
+	drop(cancelled);
+	drop(slots.pop().unwrap());
+	assert!(last.as_mut().poll(&mut cx).is_pending());
+	drop(first.await.unwrap());
+	drop(last.await.unwrap());
+	drop(slots);
+	assert_eq!(pool.available_permits(), HIA_DISPATCH_LIMIT);
+	pool.close();
+	assert!(dispatch_slot(&pool, &stop).await.is_err());
+}
+
+#[tokio::test]
+async fn hia_dispatch_observes_cancellation_before_admission_only() {
+	use std::future::Future;
+	use std::task::{Context, Poll, Waker};
+	use tokio_util::sync::CancellationToken;
+
+	let mut cx = Context::from_waker(Waker::noop());
+	for grant_first in [false, true] {
+		let pool = tokio::sync::Semaphore::new(1);
+		let mut holder = Some(pool.try_acquire().unwrap());
+		let stop = CancellationToken::new();
+		let mut queued = Box::pin(dispatch_slot(&pool, &stop));
+		assert!(queued.as_mut().poll(&mut cx).is_pending());
+		if grant_first {
+			drop(holder.take());
+		}
+		stop.cancel();
+		assert!(matches!(queued.as_mut().poll(&mut cx), Poll::Ready(Err(_))));
+		drop(queued);
+		drop(holder);
+		assert_eq!(pool.available_permits(), 1);
+	}
+
+	let pool = tokio::sync::Semaphore::new(1);
+	let stop = CancellationToken::new();
+	let admitted = dispatch_slot(&pool, &stop).await.unwrap();
+	stop.cancel();
+	assert_eq!(pool.available_permits(), 0);
+	drop(admitted);
+	assert!(dispatch_slot(&pool, &stop).await.is_err());
+	assert_eq!(pool.available_permits(), 1);
+}
+
+#[test]
+fn hia_queue_covers_observation_and_both_dispatch_paths_before_owner_lookup() {
+	let server: String = include_str!("server.rs").split_whitespace().collect();
+	let calls: Vec<_> = server.split("hia_provider::execute(").skip(1).collect();
+	assert_eq!(calls.len(), 2);
+	for call in calls {
+		let (args, _) = call.split_once(".await").unwrap();
+		assert!(args.contains("&context.ct"));
+	}
+	let src = include_str!("hia_provider.rs");
+	let body = src.split_once("pub(super) async fn execute(").unwrap().1;
+	let permit = body
+		.find("let _slot = dispatch_slot(&HIA_DISPATCH, stop)")
+		.unwrap();
+	for event in [
+		"runtime_config()?",
+		"hia_release_owner::acquire(",
+		"return observe_frozen(",
+		"return execute_legacy(",
+		"execute_selected(",
+	] {
+		assert!(permit < body.find(event).unwrap(), "{event}");
+	}
+}
+
 fn config() -> RuntimeConfig {
 	serde_json::from_value(json!({
 		"state_dir":"/controller/state", "hosts":{"worker":{
@@ -881,6 +968,7 @@ fn unconfirmed_original_launch_cannot_be_reported_as_accepted() {
 			&request,
 			handle.clone(),
 			&raw,
+			false,
 		)
 		.unwrap();
 		assert_eq!(response["status"], "unknown", "{raw}");
@@ -908,11 +996,46 @@ fn acknowledged_original_launch_remains_accepted_until_terminal_output_is_observ
 			&request,
 			handle.clone(),
 			&raw,
+			false,
 		)
 		.unwrap();
 		assert_eq!(response["status"], "accepted");
 		assert_eq!(response["operation"], handle);
 		assert!(response.get("error").is_none());
+		assert!(response.get("result").is_none());
+	}
+}
+
+#[test]
+fn stopped_direct_owner_preserves_unknown_outcome_and_original_operation() {
+	let request = prepared();
+	let expected_id = format!("hia_{}", request.worker.request_sha256);
+	let unavailable = json!({"state":"status_unavailable","outcome":"unknown"});
+	for (launch_state, status) in [
+		("launch_unknown", Value::Null),
+		("launched", Value::Null),
+		("launched", json!({"state":"running"})),
+		("launched", unavailable),
+	] {
+		let raw = json!({"job":{"id":"job-1", "host":request.params.host,
+			"idempotency_key":request.params.idempotency_key, "launch_state":launch_state,
+			"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap()},
+			"status":status});
+		let handle = operation(&request, &raw).unwrap();
+		let response = incomplete_observation_with_contract(
+			ContractView::current(),
+			&request,
+			handle.clone(),
+			&raw,
+			true,
+		)
+		.unwrap();
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["operation"], handle);
+		assert_eq!(response["request_id"], expected_id);
+		assert_eq!(response["error"]["code"], "HIA_OBSERVATION_UNAVAILABLE");
+		assert_eq!(response["error"]["phase"], "runtime_observation");
+		assert_eq!(response["error"]["retry_action"], "observe_original");
 		assert!(response.get("result").is_none());
 	}
 }

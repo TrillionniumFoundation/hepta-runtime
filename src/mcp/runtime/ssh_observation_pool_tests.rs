@@ -293,8 +293,72 @@ struct AgentControl {
 	response_fault: AtomicUsize,
 }
 
+// Only the isolated tests' Unix sockets need short names. Keep all state,
+// configuration and pins in the caller's temporary tree.
+struct FixtureRoots {
+	files: tempfile::TempDir,
+	sockets: Option<tempfile::TempDir>,
+}
+
+impl FixtureRoots {
+	fn new_in(parent: &Path, external_peer: bool) -> Self {
+		let files = tempfile::Builder::new()
+			.permissions(std::fs::Permissions::from_mode(0o700))
+			.tempdir_in(parent)
+			.unwrap();
+		// The external peer deliberately kills its helper. Keep its entire
+		// fixture under the driver's original cleanup authority.
+		let sockets = (!external_peer).then(|| {
+			let base = Path::new("/tmp");
+			let opened = profile::open_absolute(base, true).unwrap();
+			let info = opened.metadata().unwrap();
+			let owner = info.uid() == unsafe { libc::geteuid() };
+			assert!(info.uid() == 0 || owner);
+			assert!(info.mode() & 0o022 == 0 || info.mode() & 0o1000 != 0);
+			let root = tempfile::Builder::new()
+				.prefix("hr-")
+				.permissions(std::fs::Permissions::from_mode(0o700))
+				.tempdir_in(base)
+				.unwrap();
+			profile::private_directory(root.path()).unwrap();
+			root
+		});
+		Self { files, sockets }
+	}
+
+	fn socket_root(&self) -> &tempfile::TempDir {
+		self.sockets.as_ref().unwrap_or(&self.files)
+	}
+}
+
+#[test]
+fn isolated_socket_roots_preserve_long_fixture_paths_and_cleanup() {
+	let long = tempfile::Builder::new()
+		.prefix("long-observation-fixture-temporary-directory-")
+		.permissions(std::fs::Permissions::from_mode(0o700))
+		.tempdir()
+		.unwrap();
+	let first = FixtureRoots::new_in(long.path(), false);
+	let second = FixtureRoots::new_in(long.path(), false);
+	let original = FixtureRoots::new_in(long.path(), true);
+	assert_eq!(original.socket_root().path(), original.files.path());
+	assert!(first.files.path().starts_with(long.path()));
+	profile::private_directory(first.files.path()).unwrap();
+	let socket = first.socket_root().path().to_owned();
+	let other = second.socket_root().path();
+	assert_ne!(socket, other);
+	let name = format!("hp-o-{}-{}", u32::MAX, "0".repeat(32));
+	let master = format!("m-{}", u64::MAX);
+	let too_long = first.files.path().join(&name).join("m-1");
+	assert!(check_control_socket_path(&too_long).is_err());
+	check_control_socket_path(&socket.join(name).join(master)).unwrap();
+	drop(first);
+	assert!(!socket.try_exists().unwrap());
+	profile::private_directory(other).unwrap();
+}
+
 async fn fixture() -> (
-	tempfile::TempDir,
+	FixtureRoots,
 	PathBuf,
 	tokio::task::JoinHandle<()>,
 	Arc<AgentControl>,
@@ -305,7 +369,7 @@ async fn fixture() -> (
 async fn fixture_with_cold_host(
 	cold: bool,
 ) -> (
-	tempfile::TempDir,
+	FixtureRoots,
 	PathBuf,
 	tokio::task::JoinHandle<()>,
 	Arc<AgentControl>,
@@ -317,14 +381,16 @@ async fn fixture_with_file_policy(
 	cold: bool,
 	files: bool,
 ) -> (
-	tempfile::TempDir,
+	FixtureRoots,
 	PathBuf,
 	tokio::task::JoinHandle<()>,
 	Arc<AgentControl>,
 ) {
-	let root = tempfile::tempdir().unwrap();
-	std::fs::set_permissions(root.path(), std::fs::Permissions::from_mode(0o700)).unwrap();
-	let state = root.path().join("state");
+	let kind = std::env::var("HEPTA_A15_TEST_FIXTURE");
+	let external_peer = kind.as_deref() == Ok("external-peer");
+	let roots = FixtureRoots::new_in(&std::env::temp_dir(), external_peer);
+	let root = roots.socket_root();
+	let state = roots.files.path().join("state");
 	std::fs::create_dir(&state).unwrap();
 	std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();
 	let mut spec = json!({"state_dir":state,"hosts":{"fixture":{
@@ -339,16 +405,16 @@ async fn fixture_with_file_policy(
 		spec["hosts"]["fixture"]["allowed_read_path_prefixes"] =
 			json!(["/allowed", "/allowed/nested"]);
 	}
-	if std::env::var("HEPTA_A15_TEST_FIXTURE").as_deref() == Ok("many-hosts") {
+	if kind.as_deref() == Ok("many-hosts") {
 		for index in 1..12 {
 			spec["hosts"][format!("fixture-{index}")] = spec["hosts"]["fixture"].clone();
 		}
 	}
 	let runtime = serde_json::from_value(spec).unwrap();
 	crate::mcp::runtime::config::init_runtime(runtime).unwrap();
-	let known = root.path().join("known_hosts");
+	let known = roots.files.path().join("known_hosts");
 	private_write(&known, b"");
-	let config = root.path().join("ssh_config");
+	let config = roots.files.path().join("ssh_config");
 	private_write(&config, format!("Host hepta-observation-fixture hepta-observation-cold-fixture\n HostName 127.0.0.1\n Port 9\n User nobody\n BatchMode yes\n ForwardAgent no\n StrictHostKeyChecking yes\n UserKnownHostsFile {}\n GlobalKnownHostsFile /dev/null\n", known.display()).as_bytes());
 	let agent = root.path().join("agent");
 	let listener = tokio::net::UnixListener::bind(&agent).unwrap();
@@ -417,7 +483,7 @@ async fn fixture_with_file_policy(
 			}
 		}
 	});
-	let path = root.path().join("profile.json");
+	let path = roots.files.path().join("profile.json");
 	let hex = |path: &str| {
 		profile::digest(&std::fs::read(path).unwrap())
 			.iter()
@@ -429,7 +495,7 @@ async fn fixture_with_file_policy(
 		"known_hosts":known,"known_hosts_sha256":hex(known.to_str().unwrap()),
 		"ssh_sha256":hex("/usr/bin/ssh"),"false_sha256":hex("/usr/bin/false"),"shell_sha256":hex("/bin/sh"),
 		"agent_socket":agent,"socket_parent":root.path()})).unwrap());
-	(root, path, server, control)
+	(roots, path, server, control)
 }
 
 async fn core(path: &Path) -> Arc<Core> {
@@ -1465,11 +1531,12 @@ fn isolated_actual_ssh_guard_cancellation_and_ownership_fixtures() {
 #[ignore = "launched only by the bounded isolated subprocess test"]
 async fn isolated_helper() {
 	let kind = std::env::var("HEPTA_A15_TEST_FIXTURE").expect("isolated fixture required");
-	let (root, path, agent, agent_control) = if kind.starts_with("fair-") {
+	let (roots, path, agent, agent_control) = if kind.starts_with("fair-") {
 		fixture_with_cold_host(true).await
 	} else {
 		fixture().await
 	};
+	let root = roots.socket_root();
 	if kind == "external-peer" {
 		external_peer_helper(&path).await;
 	} else if kind.starts_with("owner-custody-") {

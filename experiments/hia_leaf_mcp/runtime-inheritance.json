@@ -1,0 +1,115 @@
+{
+  "adapted_transport": {
+    "file": "experiments/hia_plan_mcp/preview.py",
+    "sha256": "17d4303412ba9f9337dba2eae221d9d43df1a35d8b22f73f0ee0aaee13e20539"
+  },
+  "catalogue_model_sha256": "b892c48b3573c906a2498c5392d145f49a24ee7d80fc900e2fa56f03ade3bb1a",
+  "changes_default_tool_surface": false,
+  "deployment_authority": false,
+  "development_only": true,
+  "entrypoint": [
+    "python3",
+    "-I",
+    "-S",
+    "-B",
+    "server.py",
+    "HEPTA_ROOT",
+    "Z3_ROOT",
+    "CVC5_ROOT"
+  ],
+  "execution": false,
+  "hepta": {
+    "count": 4611,
+    "head": "0785eef9cebb818efdf88cfb31617acaeb839466",
+    "helper": "24d88246cac15b63ec93203cf8789742cd801f7dc12c335aba81becddbbd1a87",
+    "inventory_sha256": "34eb1ee7f889a242effa1b5461b7be4f476e551b4ad2d4b217e2cfd778aa61af",
+    "tree": "cf26f75b1d3b3946e9583a62af6a685a739868b2"
+  },
+  "http": false,
+  "lock_sha256": "71b70fa5bf2e918472b01154d92d64daaf3111cf3ec5c356ddb743385ef41552",
+  "must_copy": [
+    "server.py",
+    "dependencies.json",
+    "hia_leaf_plan/__init__.py",
+    "hia_leaf_plan/base.py",
+    "hia_leaf_plan/compiler.py",
+    "hia_leaf_plan/model.py",
+    "samples/weighted.alt.plan",
+    "samples/weighted.hepta",
+    "samples/weighted.plan",
+    "samples/wsp_clock_select.hepta",
+    "samples/wsp_clock_select.plan"
+  ],
+  "optional_contracts": {
+    "activation": [
+      "--evidence",
+      "EVIDENCE_ROOT"
+    ],
+    "catalogue_model_sha256": "34ce2b9ab7b46b7eab91f5db1155d1e540e79e1aa14382f3cd181ba0e86d0ae2",
+    "directory": "experiments/hia_context_evidence",
+    "evidence_files": 32,
+    "evidence_git_required": false,
+    "evidence_revision": "d65451fc5a91bff9068fcbd277b1f3c238c65cb3",
+    "files": {
+      "contracts.lock.json": "6ef8f98fe4f336d17d8166edf15f31739ed347e13a860fbc331355991d32b7b3",
+      "contracts.py": "78ea0f22b67b1698dcdb4ef5a4869bf8c70f23a70dc85153d31da5109f7008ca"
+    },
+    "llvm": {
+      "sha256": "3523f50f635d2a1ea47518a392451f2854b92823ceaf1345fb806099dd1a3b8a",
+      "soname": "libLLVM.so.19.1",
+      "version": "19.1.7"
+    },
+    "tools": [
+      "hia_leaf_contract_profile",
+      "hia_leaf_contract_check",
+      "hia_leaf_contract_choices"
+    ]
+  },
+  "production_activated": false,
+  "publish": false,
+  "qualification": "Reference Python stdio adapter only. No installed Runtime, native Rust MCP route, or deployment qualification.",
+  "regression_artifacts": {
+    "admission.json": "8eb30a738f1a63ee5f5f16aeca7d254c8d647f70d4b89f09563ef1df47f2d317",
+    "admission.py": "d09d07dfbd034f64e65f08b7159e50ee7c04d1bce8afd9c00948390807e54c33",
+    "compat.json.gz": "8aee62a3f6198c5b2595bfc43fe78cc09a42ef696e80ee0e12c83ed104b448a2",
+    "compatibility.json": "5994c9b03f263944671aef8c36512271b5d7becbe806fe50e43fea6ad9cd80a5",
+    "compatibility.py": "027c62763613e3063c565a9cbcb0e8cc206f71d7f5c20e11ab08e1cf970ffeed",
+    "contracts_admission.json": "8192a9aa9b9d577b249d140b9b8f3238c6bd6a252b387c6b4dabe41f7a712484",
+    "contracts_admission.py": "df5c0e49a8503f0eb907974a7eada3048310ad0b99f316239a8634112ac25d8b",
+    "contracts_session.json": "8cccd6047d23458541a6139750b84b6d897b066d8e0e3d92911be80cb95ba1c4",
+    "contracts_session.py": "c04dafb23a4bfc77c619ed86627f207eb7c51d802bc2c534de1d4e1c1ebfafa3",
+    "session.json": "c67f2f5e8b7d0d4f7f3f2bf79d471eba467afa95a7061d5ec13ef1c2d05ded8b",
+    "session.py": "facd3bfb405f60838096e7cd12a32b6723bc0143dee049a796259454c5f18e9d"
+  },
+  "required_checks": [
+    "sha256sum -c SHA256SUMS",
+    "session.py",
+    "admission.py",
+    "compatibility.py",
+    "contracts_session.py (opt-in)",
+    "contracts_admission.py (opt-in)"
+  ],
+  "runtime_base": "d63f2221431a2dbe30f6c3b773888b77cee99ae4",
+  "runtime_base_manifest_sha256": "bd220786b4e7eb0eeea9b15a8e348f4af1f70a4e2576678d264e15e6f24be1d6",
+  "runtime_commit": null,
+  "runtime_commit_rule": "Record the exact clean integrating Runtime commit in a separate qualification receipt.",
+  "runtime_source_pair": {
+    "file": "config/hia-capacity-v97-m3-source-pair.json",
+    "sha256": "655587b5f8c18756498300dd0e77b47d092630357161d28e1fdf56056b1d2842"
+  },
+  "schema": "hepta.hia.leaf-mcp-development-handoff.v1",
+  "server": "hia-leaf-plan-review",
+  "server_sha256": "5f2596333e58438630e672ad647368ecd6f3f8d79a31c1a297484d5f15be9fc3",
+  "ssh": false,
+  "suggested_directory": "experiments/hia_leaf_mcp",
+  "tools": [
+    "hia_leaf_profile",
+    "hia_leaf_describe",
+    "hia_leaf_check",
+    "hia_leaf_choices",
+    "hia_leaf_apply",
+    "hia_leaf_locate"
+  ],
+  "transport": "stdio",
+  "worker_installed": false
+}

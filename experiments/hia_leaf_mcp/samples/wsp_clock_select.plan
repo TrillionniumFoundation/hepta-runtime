@@ -1,0 +1,15 @@
+hia-leaf-plan.v1
+target x86_64-unknown-linux-gnu sysv-amd64
+core 877484ea227fac83fbdb02feae3700936ae758ae39d88f65ee8a560452aae144
+entry wsp_clock_select
+bind parent_word rdi
+bind candidate_word rsi
+bind actual_tick rdx
+bind target_tick rcx
+align 32
+mov rax rdi => parent_word
+cmp rdx rcx => same_tick
+cmov.e rax rsi => -
+cmp.i8 rdx @last_tick => actual_valid
+cmov.a rax rdi => selected_word
+ret

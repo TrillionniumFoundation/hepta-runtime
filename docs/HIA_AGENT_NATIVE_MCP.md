@@ -18,6 +18,94 @@ The source contract is `src/mcp/hia_tool_catalog.json`. `tools/list` preserves i
 input and output schemas, including nullable references and conditional claims.
 Both requests and complete worker reports are checked against that contract.
 
+## Compare an explicit Agent plan
+
+[The comparison client](../scripts/hia_agent_plan.py) lets an Agent inspect
+`hia-asm.v2`, read the selected plan schema, and compare one explicit v5 plan
+against canonical lowering of the **same Core**. It accepts the ordinary default
+direct Worker on Linux x86-64. Each invocation checks the complete paired Hepta
+checkout and default Worker identity. With a reviewed Runtime binary and config,
+it also checks every page of the live MCP tool family before sending HIA calls.
+
+Run this example from the Runtime source checkout with a clean, paired Hepta
+checkout and its ordinary Python dependencies. Use a new output directory for
+each invocation. The parent directory must exist.
+
+```sh
+python3 -I -B scripts/hia_agent_plan.py --hepta-root /absolute/Hepta \
+  --runtime /absolute/hepta-runtime --runtime-config /absolute/runtime.json \
+  --campaign-id plus7-object-1 --example --output /private/plus7-object-1
+```
+
+Replace both Runtime options with `--local-domain` to exercise a temporary
+in-process Worker without MCP. This route removes its store at exit. Its
+references cannot be reused in another store. The object-only example uses
+the wrapping-u8 function `transform(x) = x + 7`. Its explicit plan assigns
+`x` and `increment` to `r8` and `r9`, compacts their stack slots and requests
+the exact short immediate forms. The client performs no search.
+
+For your own input, replace `--example` with
+`--source task.hepta --workload workload.json`. Supply a v2 assembly file and
+a `hepta.hia.agent.workload.v1` JSON object with expected results. This
+inspection stops before emission. Read `target`, `core.functions` and
+`plan_schema` from `report.json`. Author an explicit v5 plan bound to
+`core.program_sha256`, then add `--plan plan.json` to compare the two objects.
+A stale Core digest fails before the first build. The Worker checks the
+assignment, layout and liveness rules and the client reads back the emitted
+objects against the plan evidence.
+
+Add `--evaluate` **only for a workload approved for native execution**. This
+requests the separate linker and executes both shared images through
+`hia_evaluate`. The example covers all 256 u8 inputs. The objective measures
+the actual linked file bytes by default. To measure the total native call
+time on the same workload, select `--evaluate --metric latency_ns`. The
+metric is frozen before emission. Timing includes the ctypes call boundary
+and uses fixed baseline-then-candidate order. A single trial does not
+establish a speed advantage. The report preserves both measured values,
+the measurement scope and unknown model costs. The client records improved,
+unchanged and regressed outcomes and never adopts a candidate.
+Encoding and plan checks retain their original assumptions about the encoder
+and canonical lowering.
+
+The private `calls.jsonl` records each intent before dispatch and each reply
+or error, including artifact pages and the original proof scopes. Keep the
+journal private. For each separate comparison, use a fresh campaign ID.
+After uncertain delivery, recover the exact original request through its
+existing Runtime owner and unchanged store. A different plan or output kind
+must never replace an unresolved request. A complete `report.json` requires
+all requested checks and any selected workload to finish.
+
+Run the client controls, including real local inspection, object comparison,
+stale-plan refusal and the 256-case shared workload, with
+`python3 -I -B scripts/test_hia_agent_plan.py --hepta-root /absolute/Hepta -v`.
+Add `--runtime /absolute/hepta-runtime` to check the real stdio router with
+and without the pinned Worker configuration. That additional control calls
+`tools/list` and `effective_config` without dispatching any SSH job. A full
+Worker comparison over MCP still needs a live, authorized installation.
+
+### External call comparison
+
+To measure the same four exported `transform(u8) -> u8` functions without
+Python calls inside the timed loop, put the reviewed `rustc`, `g++` and `gcc`
+on `PATH` and run the local Linux x86-64 benchmark.
+
+```sh
+python3 -I -B scripts/benchmark_hia_agent_plan.py --hepta-root /absolute/Hepta \
+  --output /private/plus7-abi-1
+```
+
+This builds and evaluates the fixed example in a fresh local store, then
+loads only the two matching shared images read from that run and the two
+newly compiled references. Rust and C++ use native CPU selection and level
+3 optimization. The C driver checks all 256 results for every implementation,
+warms each function, pins one logical CPU and times dependent calls through
+the same function-pointer interface in all 24 orders. Each batch contains
+2,097,152 calls with an independently checked checksum. Inspect
+`benchmark.json` for compiler versions, commands, hashes and separate
+wall-clock and thread CPU medians, and `samples.csv` for the raw samples. These measurements include
+call, ABI and checksum overhead. They describe one byte operation on one host.
+They exclude model, build and deployment costs.
+
 ## Configured HIA discovery before worker access
 
 The existing `effective_config({})` tool exposes an optional `hia_worker`
@@ -117,9 +205,9 @@ execution/terminal-consumer authority.
 
 ## Complete source producer and current catalog
 
-The selected Hepta source is
-[`17a779bd834e64f50acdef296e2813e9d23daea1`](https://github.com/TrillionniumFoundation/Hepta/commit/17a779bd834e64f50acdef296e2813e9d23daea1).
-Runtime embeds its exact 451,950-byte default catalog:
+Read the exact Hepta commit from `hepta_source_sha` in the
+[Runtime source-pair manifest](../config/hia-source-pair.json).
+Runtime embeds the selected source's exact 451,950-byte default catalog:
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`.
 This is the catalog's source identity, not an installed Worker identity or a
 claim that the selected source pair has passed its native qualification.

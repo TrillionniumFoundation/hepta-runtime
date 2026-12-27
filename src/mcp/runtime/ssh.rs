@@ -27,6 +27,10 @@ pub fn start_direct_transport() -> Result<DirectTransportGuard> {
 	direct::start()
 }
 
+pub(crate) fn direct_owner_stopped() -> bool {
+	direct::owner_stopped()
+}
+
 pub fn freeze_direct_transport() {
 	direct::freeze();
 }
