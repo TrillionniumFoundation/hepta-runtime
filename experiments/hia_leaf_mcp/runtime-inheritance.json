@@ -52,7 +52,7 @@
     "evidence_revision": "d65451fc5a91bff9068fcbd277b1f3c238c65cb3",
     "files": {
       "contracts.lock.json": "6ef8f98fe4f336d17d8166edf15f31739ed347e13a860fbc331355991d32b7b3",
-      "contracts.py": "78ea0f22b67b1698dcdb4ef5a4869bf8c70f23a70dc85153d31da5109f7008ca"
+      "contracts.py": "01307c6eeb1c99d7dac94e0253a880b822a820aab606072eb1efa994034df1c6"
     },
     "llvm": {
       "sha256": "3523f50f635d2a1ea47518a392451f2854b92823ceaf1345fb806099dd1a3b8a",
@@ -65,6 +65,34 @@
       "hia_leaf_contract_choices"
     ]
   },
+  "optional_wsp": {
+    "activation": [
+      "--evidence",
+      "EVIDENCE_ROOT",
+      "--wsp"
+    ],
+    "additional_evidence_files": 20,
+    "auto_selection": false,
+    "catalogue_model_sha256": "e0a5bc8fe116545efd33f945bd6f1a349d048d098063706aa227699e1f9e83bd",
+    "directory": "experiments/hia_context_evidence",
+    "evidence_files": 52,
+    "evidence_git_required": false,
+    "evidence_revision": "2ecf54cf6239991a8481847d7e9b1d4be4244bd0",
+    "files": {
+      "wsp.lock.json": "4fb25ca4bd403b0d912bf379961ad569d98f04799eaaed2001c6279bc58a2b83",
+      "wsp.py": "cc7a5f305b25830ec90a1bda59f7c67d9cef9783e203dc752b153910f7f4f258"
+    },
+    "requires": "optional_contracts",
+    "rules": [
+      "wsp_quality_gate",
+      "wsp_local_fosd_select"
+    ],
+    "tools": [
+      "hia_leaf_wsp_plans",
+      "hia_leaf_wsp_edit",
+      "hia_leaf_wsp_locate"
+    ]
+  },
   "production_activated": false,
   "publish": false,
   "qualification": "Reference Python stdio adapter only. No installed Runtime, native Rust MCP route, or deployment qualification.",
@@ -75,11 +103,14 @@
     "compatibility.json": "5994c9b03f263944671aef8c36512271b5d7becbe806fe50e43fea6ad9cd80a5",
     "compatibility.py": "027c62763613e3063c565a9cbcb0e8cc206f71d7f5c20e11ab08e1cf970ffeed",
     "contracts_admission.json": "8192a9aa9b9d577b249d140b9b8f3238c6bd6a252b387c6b4dabe41f7a712484",
-    "contracts_admission.py": "df5c0e49a8503f0eb907974a7eada3048310ad0b99f316239a8634112ac25d8b",
+    "contracts_admission.py": "c08fea63ab2edb8c491736a20b80388bee1461e8bc93211355809989560ebc70",
     "contracts_session.json": "8cccd6047d23458541a6139750b84b6d897b066d8e0e3d92911be80cb95ba1c4",
     "contracts_session.py": "c04dafb23a4bfc77c619ed86627f207eb7c51d802bc2c534de1d4e1c1ebfafa3",
     "session.json": "c67f2f5e8b7d0d4f7f3f2bf79d471eba467afa95a7061d5ec13ef1c2d05ded8b",
-    "session.py": "facd3bfb405f60838096e7cd12a32b6723bc0143dee049a796259454c5f18e9d"
+    "session.py": "facd3bfb405f60838096e7cd12a32b6723bc0143dee049a796259454c5f18e9d",
+    "wsp_admission.json": "d3e55dbc689ab5fb31432972710fb6723b82eaedede7f851ea5fa5b5e305b2d4",
+    "wsp_session.json": "2cbd6c6be35bd4a8194a64ef9dff25f1a53a81dbcdcdc7fb8bd001d39db8a681",
+    "wsp_session.py": "d0804276b13a5b59ec5f131ac80e3bacb26bd58d42fb2294dfe1219b931f975e"
   },
   "required_checks": [
     "sha256sum -c SHA256SUMS",
@@ -87,10 +118,12 @@
     "admission.py",
     "compatibility.py",
     "contracts_session.py (opt-in)",
-    "contracts_admission.py (opt-in)"
+    "contracts_admission.py (opt-in)",
+    "wsp_session.py (--evidence E --wsp)",
+    "contracts_admission.py (--evidence E --wsp)"
   ],
-  "runtime_base": "d63f2221431a2dbe30f6c3b773888b77cee99ae4",
-  "runtime_base_manifest_sha256": "bd220786b4e7eb0eeea9b15a8e348f4af1f70a4e2576678d264e15e6f24be1d6",
+  "runtime_base": "d4c9c74533e8840648ea3178148823e082662ea6",
+  "runtime_base_manifest_sha256": "a4f1fd55d5faab82e788cc560db0353c5b353bb6fb259f2883629e288b72c59d",
   "runtime_commit": null,
   "runtime_commit_rule": "Record the exact clean integrating Runtime commit in a separate qualification receipt.",
   "runtime_source_pair": {
@@ -99,7 +132,7 @@
   },
   "schema": "hepta.hia.leaf-mcp-development-handoff.v1",
   "server": "hia-leaf-plan-review",
-  "server_sha256": "5f2596333e58438630e672ad647368ecd6f3f8d79a31c1a297484d5f15be9fc3",
+  "server_sha256": "95df424b2be52971d4f8ce027ba4d83662f8132f6231f656b02fe62fe9b10984",
   "ssh": false,
   "suggested_directory": "experiments/hia_leaf_mcp",
   "tools": [

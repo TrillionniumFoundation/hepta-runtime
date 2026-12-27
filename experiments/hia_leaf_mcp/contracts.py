@@ -117,6 +117,9 @@ def llvm_facade(lock):
 
 
 class Evidence:
+    verifier = CONTRACT
+    arm_ops = A64
+
     def __init__(self, root):
         require(
             root.is_absolute() and root.resolve(strict=True) == root and root.is_dir()
@@ -181,17 +184,22 @@ class Evidence:
 
     def boot(self, roots, api):
         arm = {
-            k: self._module(k, A64 + k + ".py")
+            k: self._module(
+                k, (A64 if k in ("verify", "core") else self.arm_ops) + k + ".py"
+            )
             for k in ("core", "decode", "encoder", "machine", "verify")
         }
-        self.grammar = self._module("contract", CONTRACT + "contract.py")
-        self.review = self._module("cross_review", CONTRACT + "review.py")
+        self.grammar = self._module("contract", self.verifier + "contract.py")
+        self.review = self._module("cross_review", self.verifier + "review.py")
         # All named imports are already the captured modules. Preserve the original
         # setup's module hashes, trusted Hepta inventory and solver checks.
         original = sys.path[:]
         # The upstream standalone CLI appends these source directories to sys.path.
         # Pin them as non-importable while it performs its own mandatory checks.
-        denied = [str(self.root / name.rstrip("/")) for name in (X64, A64, CONTRACT)]
+        denied = [
+            str(self.root / name.rstrip("/"))
+            for name in sorted({X64, A64, CONTRACT, self.verifier, self.arm_ops})
+        ]
         require(all(item not in original for item in denied))
         cached = {
             item: sys.path_importer_cache[item]
@@ -217,15 +225,8 @@ class Evidence:
         arm["decode"].c = llvm_facade(self.lock["llvm"])
         self.request = json.loads(self.blobs[CONTRACT + "request.json"])
         self.expected = json.loads(self.blobs[CONTRACT + "reply.json"])
-        self.examples = {
-            k: self.review.example(
-                "weighted" if k == "weighted" else "wsp_clock_select",
-                k in ("clock_short", "clock_domain"),
-                k == "clock_domain",
-            )
-            for k in EXAMPLES
-        }
-        for label, q in self.examples.items():
+        self.examples = {}
+        for label in EXAMPLES:
             name = "weighted" if label == "weighted" else "wsp_clock_select"
             arm_plan = name + (
                 "_ccmp" if label in ("clock_short", "clock_domain") else ""
@@ -237,15 +238,25 @@ class Evidence:
                 "aarch64": A64 + "samples/" + arm_plan + ".plan",
                 "contract": CONTRACT + contract + ".contract",
             }
-            require(q == {k: self.blobs[v].decode() for k, v in expected.items()})
+            q = {k: self.blobs[v].decode() for k, v in expected.items()}
+            if self.verifier == CONTRACT:
+                require(
+                    q
+                    == self.review.example(
+                        name,
+                        label in ("clock_short", "clock_domain"),
+                        label == "clock_domain",
+                    )
+                )
+            self.examples[label] = q
         require(self.examples["clock_domain"] == self.request)
         require(wire(self.review.checked(self.request)) == wire(self.expected))
         self.verify()
 
-    def diagnose(self, q):
+    def diagnose(self, q, details=None):
         r = self.review
         try:
-            data = r.check(q)
+            data = r.check(q) if details is None else r.check(q, details)
         except self.grammar.Error as e:
             meta = dict(e.details)
             if meta["code"] == "entry":

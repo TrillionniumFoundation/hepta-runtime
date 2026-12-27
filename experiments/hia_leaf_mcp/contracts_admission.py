@@ -12,12 +12,34 @@ HERE = Path(__file__).resolve().parent
 assert (
     __debug__ and sys.flags.isolated and sys.flags.no_site and sys.dont_write_bytecode
 )
-assert len(sys.argv) == 6 and sys.argv[4] == "--evidence"
+assert (
+    len(sys.argv) >= 6
+    and sys.argv[4] == "--evidence"
+    and sys.argv[6:] in ([], ["--wsp"])
+)
+OPTIONS = sys.argv[6:]
+WSP = bool(OPTIONS)
+COUNT = 12 if WSP else 9
+EXPECTED = "v5-arm-complete/reply.json" if WSP else "v5-leaf-contract/reply.json"
+ADDED = json.loads((HERE / "wsp.lock.json").read_bytes())["files"] if WSP else {}
 CMD = [sys.executable, "-I", "-S", "-B", str(HERE / "server.py"), *sys.argv[1:4]]
 ENV = {"PATH": "/usr/bin:/bin", "LC_ALL": "C"}
 SOURCE = Path(sys.argv[5])
 VERSIONS = ("2025-03-26", "2025-06-18", "2025-11-25")
-PROFILE = {"name": "hia_leaf_contract_profile", "arguments": {}}
+PROFILE = (
+    {"name": "hia_leaf_wsp_plans", "arguments": {"rule": "quality"}}
+    if WSP
+    else {"name": "hia_leaf_contract_profile", "arguments": {}}
+)
+
+
+def result(data):
+    if WSP:
+        assert data["selected"] is None and [x["index"] for x in data["accepted"]] == [
+            1
+        ]
+        return data["accepted"][0]
+    return data
 
 
 def frame(n, method, params=None):
@@ -52,7 +74,7 @@ def drive(path, version):
     ) + frame(6, "ping")
     assert len(call) <= 4096
     p = subprocess.run(
-        [*CMD, "--evidence", str(path)],
+        [*CMD, "--evidence", str(path), *OPTIONS],
         input=call,
         env=ENV,
         capture_output=True,
@@ -71,17 +93,17 @@ def drive(path, version):
     )
     tools = replies[1]["result"]["tools"]
     modern = version != "2025-03-26"
-    assert len(tools) == 9 and all(("outputSchema" in t) == modern for t in tools)
+    assert len(tools) == COUNT and all(("outputSchema" in t) == modern for t in tools)
     assert replies[4]["error"]["code"] == -32001 and replies[6]["result"] == {}
     response = replies[5]["result"]
     assert not response["isError"] and ("structuredContent" in response) == modern
     payload = json.loads(response["content"][0]["text"])
     assert not modern or payload == response["structuredContent"]
     assert payload["ok"] and not payload["executed"]
-    assert payload["result"]["receipt"] == json.loads(
-        (SOURCE / "v5-leaf-contract/reply.json").read_bytes()
+    assert result(payload["result"])["receipt"] == json.loads(
+        (SOURCE / EXPECTED).read_bytes()
     )
-    return payload["result"]["receipt_sha256"]
+    return result(payload["result"])["receipt_sha256"]
 
 
 def legacy():
@@ -121,9 +143,11 @@ def wrong_files(root):
         ]
     )
 
+    targets.extend(ADDED)
+
     def denied():
         p = subprocess.run(
-            [*CMD, "--evidence", str(root)],
+            [*CMD, "--evidence", str(root), *OPTIONS],
             input=b"",
             capture_output=True,
             env=ENV,
@@ -155,7 +179,7 @@ def wrong_files(root):
 def drift(root):
     # Test after a real initialize, then recover on a new ID within the same server.
     with subprocess.Popen(
-        [*CMD, "--evidence", str(root)],
+        [*CMD, "--evidence", str(root), *OPTIONS],
         stdin=subprocess.PIPE,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
@@ -169,8 +193,8 @@ def drift(root):
 
         try:
             p.stdin.write(init(VERSIONS[-1]) + frame(1, "tools/list"))
-            assert read()["id"] == 0 and len(read()["result"]["tools"]) == 9
-            path = root / "v5-leaf-contract/reply.json"
+            assert read()["id"] == 0 and len(read()["result"]["tools"]) == COUNT
+            path = root / EXPECTED
             old = path.read_bytes()
             path.write_bytes(old + b"\n")
             p.stdin.write(frame(2, "tools/call", PROFILE))
@@ -184,9 +208,9 @@ def drift(root):
             path.write_bytes(old)
             p.stdin.write(frame(3, "tools/call", PROFILE))
             retried = read()
-            assert retried["id"] == 3 and retried["result"]["structuredContent"][
-                "result"
-            ]["receipt"] == json.loads(old)
+            assert retried["id"] == 3 and result(
+                retried["result"]["structuredContent"]["result"]
+            )["receipt"] == json.loads(old)
             p.stdin.close()
             assert (
                 p.wait(timeout=60) == 0 and not p.stderr.read() and not p.stdout.read()
@@ -200,6 +224,8 @@ def drift(root):
 def main():
     legacy()
     pins = json.loads((HERE / "contracts.lock.json").read_text())["files"]
+    assert pins.keys().isdisjoint(ADDED)
+    pins.update(ADDED)
     with TemporaryDirectory(dir=HERE) as directory:
         root = Path(directory)
         size = 0

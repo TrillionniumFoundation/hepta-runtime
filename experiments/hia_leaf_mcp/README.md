@@ -2,13 +2,72 @@
 
 使用官方 Python MCP SDK 1.29.0，已在真实 stdio 子进程里走通工具发现、故意引入错误、诊断、选择合法编辑、按 ELF 字节定位和跨进程冷复验。服务只处理内联文本、受检查的收据和编辑。没有文件读写工具、任意路径、命令、原始对象、执行、发布或部署参数。
 
-这是基于 Runtime d63f2221431a2dbe30f6c3b773888b77cee99ae4 的独立开发实验。未启动 HTTP、SSH 或生产服务，未变更 Runtime 默认工具。Hepta 绑定到 **0785eef9cebb818efdf88cfb31617acaeb839466**，与本次 M3 源配对一致。
+本次升级以 Runtime 开发提交 d4c9c74533e8840648ea3178148823e082662ea6 的同一实验为基础。未启动 HTTP、SSH 或生产服务，未变更 Runtime 默认工具。Hepta 绑定到 **0785eef9cebb818efdf88cfb31617acaeb839466**，与本次 M3 源配对一致。
 
-## 可选的 x86-64 与 AArch64 共同契约
+## 启用 WSP 全域契约、预算与字节位置
+
+| 启动参数 | 只读工具数 | 证据 |
+| --- | ---: | --- |
+| H、Z、CV | 6 | 原 Linux x86-64 叶函数接口 |
+| 另加 --evidence E | 9 | 原 32 个共同契约依赖 |
+| 再加 --wsp | 12 | 上述 32 个文件和 [wsp.lock.json](wsp.lock.json) 中的 20 个文件 |
+
+H 仍指向固定的 0785eef9cebb818efdf88cfb31617acaeb839466 干净检出，Z 和 CV 是求解器目录。十二工具模式的 E 指向 Hepta **2ecf54cf6239991a8481847d7e9b1d4be4244bd0** 的 experiments/hia_context_evidence 目录，或保持原相对位置的受保护文件集。本次逐一比对该提交的 52 个 Git blob。它们合计 224,736 字节，并未另外打包。运行时 E 无需 Git，两个锁均须通过。旧九工具模式可以继续使用原证据。启动前请阅读下文的环境和依赖要求。
+
+~~~sh
+python3 -I -S -B server.py "$H" "$Z" "$CV" --evidence "$E" --wsp
+~~~
+
+三个新增工具与原有工具共用同一个 stdio 进程。先发现工具，调用 hia_leaf_wsp_plans。以下参数要求两套架构都满足各自的正文字节和实际指令上限，包含 ret。
+
+~~~json
+{
+  "rule": "quality",
+  "syntax": "v2",
+  "budgets": {
+    "x86_64": {"text_bytes": 211, "instructions": 52},
+    "aarch64": {"text_bytes": 132, "instructions": 33}
+  }
+}
+~~~
+
+rule 可选 quality 或 fosd。syntax 默认为 v2，也接受 v1。不传 budgets 时使用完整契约的冻结上限，显式传入时须给齐四个正整数。字节范围 1 至 4096，指令数范围 1 至 1024，另受已有计划长度和机器模型限制。具体操作如下。
+
+1. 在结果的 next_call.arguments 读取 source、contract 和两套 candidates。序号 0 是上一版，1 是缩短版，两者共用同一份源、同一份契约和同一份 x86 计划。aarch64_changed_lines 按从 1 开始的左闭右开行区间列出计划差异。可将 next_call 原样提交 hia_leaf_contract_choices，或交给该工具不同的显式候选。ok 表明完成批量核验，仍需查看 accepted 与 rejected。selected 始终为空。
+2. 取 source、contract 以及某个候选中的 x86_64、aarch64，组成四字段请求。成功候选的 request_sha256 或失败项 diagnostic.request_sha256 绑定这四段文本。哈希按 UTF-8、键排序、无额外空格、非 ASCII 不转义的 JSON 复算。hia_leaf_wsp_edit 除四字段外还需要 request_sha256、arch、line、old、new。行号从 1 开始，新旧行均不带换行。只接受调用方指定的一行指令替换，禁止借机改头部、Core、调用约定、前置条件或预算。失败的初稿也能作为修改起点。替换后整份候选必须重新通过证明。
+3. 用户决定是否采用已验收的修改。客户端可独立构造替换后的文本，与返回的 next_call.arguments 逐字比较后再提交 hia_leaf_contract_check。服务不保存文本、不代选、不重写工作树。receipt_sha256 绑定已核验的完整收据，包含原文、契约、两个计划、所有目标对象和位置表的摘要。
+4. hia_leaf_wsp_locate 接收这四段文本、receipt_sha256、target 和 pc。target 必须为上轮返回的六个目标之一。pc 是从该入口 .text 开头算起的字节偏移，允许落在指令内部。服务重新证明计划并核对对象、解码表和收据，返回 instruction_pc、object_range、plan_span、源与规范 v1 位置。字节范围左闭右开。辅助操作的 direct 可为空，consumers 给出依赖它的已证明值。这里不接收已装载进程的绝对地址。
+
+### 实测
+
+| 规则 | x86 字节 / 条数 | ARM 上版 | ARM 缩短版 | 上版首次超过短版预算的 PC / 计划行 |
+| --- | ---: | ---: | ---: | ---: |
+| wsp_quality_gate | 211 / 52 | 152 / 38 | 132 / 33 | 132 / 44 |
+| wsp_local_fosd_select | 98 / 23 | 84 / 21 | 72 / 18 | 72 / 28 |
+
+按上版预算提交，两套计划均通过。按缩短版预算提交，只有短版通过。将质量门 x86 限制到 51 条，或将 FOSD ARM 限制到 71 字节，两套都失败。first_excess 定位首次超过上限的真实指令，不能据此直接删掉那行。上限只描述代码体积和指令总数。
+
+质量门计划第 20 行为 ccmp.lo x11 x7 2 => -，FOSD 计划第 25 行为 ccmp.ls x7 @three 2 => -。客户端先把 NZCV 从 2 改为 0。两个错误分别到计划第 23、26 行的值断言才暴露。诊断同时给出失败断言所在的 edit_span，以及在与冻结计划恰差一行时给出 single_line_difference。参考行只说明文本差异，是否满足当前约束仍须复验。
+
+接着，客户端主动选择将 0 改为 **3**。它与冻结值 2 的差异只涉及这里未使用的 V 位。两个新计划都通过 Z3 与 cvc5 对全域语义的验证，五个 ARM 目标的对象哈希均发生变化，x86 对象保持不变。从实际发射的 Android 质量门对象回查 PC 39，命中对象区间 [100,104) 的第 20 行，依赖它的 HIA 源值在第 30 行。iOS 模拟器 FOSD 的 PC 62 命中 [380,384) 的第 25 行，消费者在源第 33 行。另查 x86 的 PC 7，质量门命中布尔清零辅助指令，FOSD 命中立即数加载。没有运行这些对象。
+
+### WSP 复验与限制
+
+~~~sh
+set -eo pipefail
+python3 -I -B wsp_session.py "$H" "$Z" "$CV" --evidence "$E" --wsp | cmp - wsp_session.json
+python3 -I -S -B contracts_admission.py "$H" "$Z" "$CV" --evidence "$E" --wsp | cmp - wsp_admission.json
+~~~
+
+- [wsp_session.json](wsp_session.json) 记录官方 SDK 通过两个新启动的服务进程完成的 17 对并发调用、34 次工具响应和 12 项额外的模式拒绝，包括发现、预算、单行修改、明确提交、PC 归属和冷复验。过期请求、错行、混用不同 Core 的计划、错收据和越界 PC 都被拒绝。客户端还能通过原有 describe 读出改动后 HIA 的真实新 Core，将契约和两个计划的摘要一并更新后仍会遭到未登记 Core 拒绝。
+- [wsp_admission.json](wsp_admission.json) 覆盖三种协议、3 次超额并发、6 次撤回、3 次新 ID 重试和 32 项文件错误。在临时副本中更改已加载服务使用的回执后，下一次调用失败，恢复后同一服务可重试。所有测试文件均位于本目录的临时子目录，退出时清理。
+- 新增工具对两个 WSP 入口分别固定全域契约和已登记 Core，仅预算可变。通用 hia_leaf_contract_check 和 hia_leaf_contract_choices 仍允许显式的受限后置条件。首轮语义证明总要核对全部输入的 Core 与机器返回等价。双求解器共用指令语义模型，不能保证最终进程、OS、设备或任意程序安全。ARM Linux 与 Android 的对象可以相同。页映射、链接、真机和性能均在本项验收范围之外。
+
+## 原九工具模式的 x86-64 与 AArch64 共同契约
 
 启动参数增加 --evidence 后，同一个 stdio 服务会发现另外三个工具，合计九个。省略该参数时仍为原有六个工具，原始工具列表哈希和三组回归结果均保持一致。没有将额外工具注册到生产服务。
 
-此处有两份独立的 Hepta 输入。
+以下配置适用于仅添加 --evidence 的九工具模式。
 
 - H 仍为 **0785eef9cebb818efdf88cfb31617acaeb839466** 的干净 Git 检出，使用原有完整的 4,611 项身份核对。
 - E 是 **d65451fc5a91bff9068fcbd277b1f3c238c65cb3** 中 experiments/hia_context_evidence 目录的规范绝对路径，直接包含 v5-leaf-contract、v5-arm-leaf 和 v5-leaf-plan。亦可用只提供 contracts.lock.json 中 32 个文件、保持相对目录不变的受保护副本。本次按提交中的 Git blob 逐一确认了这 32 项的 SHA-256。运行时 E 无需 Git 元数据，其他实验目录和草稿不参与判断。
@@ -119,5 +178,5 @@ python3 -I -S -B compatibility.py "$H" "$Z" "$CV" | cmp - compatibility.json
 runtime-inheritance.json 列出建议位置 experiments/hia_leaf_mcp、入口、锁文件、默认与扩展工具、必要文件及回归材料。建议按以下顺序处理。
 
 1. 独立开发分支先核对 config/hia-capacity-v97-m3-source-pair.json 的 SHA-256 和 hepta_source_sha。dependencies.json 同时记录了参考传输实现 experiments/hia_plan_mcp/preview.py 的固定哈希。服务运行不需要导入该文件。
-2. 将本目录整体作为独立实验引入，保持 hia_leaf_plan/ 四个源文件和五个 samples/ 样本的原始字节。四个模块与前一份冻结的 v5-leaf-plan 完全一致。compat.json.gz 保存由早期 53 份计划抽取的源、计划及预期收据哈希。这里保留已有的 12 项生产工具清单。
+2. 将本目录整体作为独立实验引入，保留按需启用的 WSP 适配器、两份锁和相应的回归材料。保持 hia_leaf_plan/ 四个源文件和五个 samples/ 样本的原始字节。四个模块与前一份冻结的 v5-leaf-plan 完全一致。compat.json.gz 保存由早期 53 份计划抽取的源、计划及预期收据哈希。本实验没有改动生产工具清单。
 3. 在新检出重放上述检查，另记集成分支的确切 Git 提交和配对。当前 runtime_commit 为 null，因为这里没有创建或发布 Runtime 分支。生产合并、Rust 路由、已安装服务及远程工人的验收仍须分别进行。

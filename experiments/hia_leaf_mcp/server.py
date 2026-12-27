@@ -136,14 +136,19 @@ def obj(props, required=None):
     }
 
 
-BRIDGE_SHA = "78ea0f22b67b1698dcdb4ef5a4869bf8c70f23a70dc85153d31da5109f7008ca"
+BRIDGE_SHA = "01307c6eeb1c99d7dac94e0253a880b822a820aab606072eb1efa994034df1c6"
 CROSS = None
 EVIDENCE = None
 
 
-def enable_contracts(path):
+WSP_SHA = "cc7a5f305b25830ec90a1bda59f7c67d9cef9783e203dc752b153910f7f4f258"
+
+
+def enable_contracts(path, wsp=False):
     global CROSS, EVIDENCE
     CROSS = trusted_module(HERE / "contracts.py", BRIDGE_SHA)
+    if wsp:
+        CROSS = trusted_module(HERE / "wsp.py", WSP_SHA).extend(CROSS)
     EVIDENCE = CROSS.Evidence(path)
     DESCRIPTIONS.update(CROSS.NAMES)
 
@@ -854,11 +859,18 @@ def main():
         type=Path,
         help="Absolute root containing the three pinned evidence packages",
     )
+    parser.add_argument(
+        "--wsp",
+        action="store_true",
+        help="Enable WSP budget, edit and PC checks with the expanded pinned evidence set",
+    )
     args = parser.parse_args()
+    if args.wsp and not args.evidence:
+        parser.error("--wsp needs --evidence")
     roots = (args.checkout, args.z3_root, args.cvc5_root)
     try:
         if args.evidence is not None:
-            enable_contracts(args.evidence)
+            enable_contracts(args.evidence, args.wsp)
         if args.worker:
             return worker(roots)
         source_checker(roots)
@@ -868,6 +880,8 @@ def main():
     signal.signal(signal.SIGTERM, signal.default_int_handler)
     try:
         opts = ("--evidence", args.evidence) if EVIDENCE else ()
+        if args.wsp:
+            opts += ("--wsp",)
         Server((*roots, *opts)).run()
     except (BrokenPipeError, KeyboardInterrupt):
         return 1
