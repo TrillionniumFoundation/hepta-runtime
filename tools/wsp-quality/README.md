@@ -1,5 +1,34 @@
 # WSP native quality gates and reversible research transactions
 
+## E6 executable dependencies and physics edit preflight
+
+The [E6 renewal dependency inspector](e6_dependency_preflight_v1/README.md)
+maps the original model's execution, admission and metadata fields. The NumPy
+consumer executes stored transition tables; changing raw or physical metadata
+alone leaves that execution projection unchanged. A proposed raw-led physics
+edit must rebuild and compare the physical parameters, all three generators and
+all twelve transition tables. Head-only edits can inherit a value-identical core.
+External JSON statements do not authorize a repair.
+
+The frozen four-scenario qualification checked the original parent, the actual
+17-word B17 edit, a raw-only negative case and a fully materialized engineering
+physics perturbation. The original parent agreed with the pinned independent
+SciPy reconstruction to maximum physical error 0, generator error
+1.8735013540549517e-16 and table error 2.4646951146678475e-14, within unchanged
+predeclared budgets. The run made three law rebuilds, nine generator calls and
+36 matrix exponentials, with 1.59914 seconds complete-process CPU. No Torch,
+Actor, world, training or explicit RNG calls occurred. The original artifacts
+remained unchanged.
+
+An [independent saved-evidence review](e6_dependency_preflight_v1/independent_review/README_ZH.md)
+confirmed the field mapping, core inheritance, rejection of the metadata-only
+change and the reported materialized consistency. Original baseline replay
+arrays were temporary and were not separately saved; their error maxima remain
+source-bound observed reports. Rebuilding and rechecking with the same numerical
+method establishes consistency, not independent model quality or bitwise Torch
+equivalence. This component is a portable inspection/preflight API; connection
+to the write lifecycle and runtime service registration are separate work.
+
 ## Callable stored-patch coordinator and independently reviewed evidence linkage
 
 The [research coordinator v1](research_coordinator_v1/README.md) exposes a
