@@ -117,3 +117,62 @@ The focused controls run with
 `python3 -I -B tests/test_hia_cross_host_lifecycle.py`.
 The real private writer control runs with
 `python3 -I -B tests/test_hia_cross_host_inflight.py`.
+
+## Failed, timed-out and cancelled original Workers
+
+`tests/hia_cross_host_failure.py` uses the same path, revision, digest and
+campaign arguments. Select `--mode failed`, `--mode timed_out`, or
+`--mode cancelled`, with a different unused namespace for each invocation.
+The supplied configuration must select the ordinary default Worker with its
+actual three installation digests and the normal 120-second limit.
+
+| Mode | Private controlled input | Required native result |
+| --- | --- | --- |
+| `failed` | One deliberately incorrect Worker source pin in the retained campaign configuration | `failed`, exit 2, the actual pin-admission diagnostic |
+| `timed_out` | A four-second limit in this campaign configuration and a private journal writer hold of at most eight seconds | `timed_out`, with the timeout flag and confirmed complete terminal |
+| `cancelled` | Cancellation through `process_cancel` of this campaign's accepted Worker, after it is observed running during the private writer hold | `cancelled`, with the cancellation flag and confirmed complete terminal |
+
+The latter two fixtures initialize only their new private journal before the
+first dedicated discovery request. They do not change the journal's existing
+ten-second busy timeout. The ordinary lifecycle and in-flight gates retain
+their original Worker budgets and requests.
+
+Each case independently reads the actual installed Worker identity. Its
+retained native owner must bind the exact executable, arguments, stdin,
+installation profile, environment, request key, memory limit and timeout.
+Passing requires `HIA_WORKER_TERMINATED` with `status: unknown` and
+`retry_action: observe_original`. An exact repeat and a normally restarted
+controller must retain that same response and original Worker, with no new
+owner. Both observations retain every stdout/stderr byte, the full original
+owner and the same confirmed native terminal.
+
+The first development timeout attempt reached its deadline during the
+initial `hia_describe`, before its writer fixture began. That original
+`INCOMPLETE` report remains intact. The narrowly scoped
+`tests/hia_cross_host_failure_recovery.py` accepts only that complete initial
+discovery intent/response and normal original controller exit. It verifies a
+confirmed timeout before observing the original request, writes separate
+`recovery-initial-timeout` evidence, and starts no Worker. Two fresh controller
+sessions must preserve the original four-second limit, UNKNOWN response,
+owner, terminal and complete logs. This is an initialization-timeout recovery
+result; it is not relabelled as a writer-contention result.
+
+Run the failure evidence boundary controls with
+`python3 -I -B tests/test_hia_cross_host_failure.py`.
+
+## Separate installed-release path
+
+These default and M3 gates exercise the fixed Worker installation path in
+`hia_provider::execute_legacy`. Selecting `worker_release_manifest` enters
+`execute_selected` and retains a `FrozenOwner`; its installed-release journal,
+terminal lease consumer and observation after a new release selection need
+separate actual qualification. A machine-encoding image release or a Python
+Worker installation does not supply that native Worker subject.
+
+The selected subject requires the actual native Worker entry, capsule,
+descriptor, launcher, collection verifier, complete immutable inventory and
+installation receipt. It must match the Runtime's current compiled catalog.
+Historical retained catalogs permit observation of an existing frozen owner;
+they do not authorize a new selected release. Missing historical installation
+members, a fixture business program, or component-only lease evidence cannot
+replace a complete current installation.
