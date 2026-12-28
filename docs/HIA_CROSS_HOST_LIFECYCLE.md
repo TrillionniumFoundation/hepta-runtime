@@ -176,3 +176,79 @@ Historical retained catalogs permit observation of an existing frozen owner;
 they do not authorize a new selected release. Missing historical installation
 members, a fixture business program, or component-only lease evidence cannot
 replace a complete current installation.
+
+`tests/hia_selected_release_prepare.py` prepares the operator side on the Linux
+Worker host. Supply an existing real subject and its SHA256, the exact clean
+helper-source commit, a native ledger policy image with its SHA256, and the
+private base runtime configuration. It pins all seven helper modules, derives
+authority from the actual host and controller/Worker state paths, and initializes
+one new empty HIA ledger. It never generates a subject or dispatches a Worker.
+Its successful status is `INITIALIZED_NOT_WORKER_QUALIFIED`. Installation,
+Worker state and ledger remain disjoint. Both output and journal must be new;
+an interrupted preparation is retained rather than silently reinitialized.
+
+```sh
+python3 -I -S -B tests/hia_selected_release_prepare.py \
+  --base-config /private/base-config.json \
+  --subject /immutable/release-a-subject.json --subject-sha256 ACTUAL_SUBJECT_SHA256 \
+  --helper-source /exact/Hepta --helper-revision FULL_COMMIT \
+  --policy-image /qualified/installed-release-ledger.image.bin \
+  --policy-image-sha256 ACTUAL_IMAGE_SHA256 \
+  --output /private/selection-a --journal-root /private/ledger-a
+```
+
+Prepare a second real installation with the same artifact roots and authority,
+a different subject, and its own ledger. Transfer both generated runtime
+configurations to the controller unchanged. The base configuration must already
+use the eventual gate output as its sole controller workspace and
+`<output>.controller-state` as its state directory. Remote state paths are
+`<remote-root>/owner-state` and `<remote-root>/worker-state`; only that remote
+root is admitted for writes. The gate observes the prepared private root and
+requires both business-state directories to be absent. Artifact roots may be
+empty: this gate uploads UTF-8 and does not broaden the installed capsule scope.
+
+`tests/hia_cross_host_selected.py` records client source, working-directory Git
+source, Runtime binary, installed catalog, supplied subjects and original
+installation receipts separately. Construction/cold qualification is not
+inferred from a working-directory revision or inherited from an earlier report.
+
+```sh
+python3 -I -B tests/hia_cross_host_selected.py \
+  --runtime /private/hepta-runtime --runtime-sha256 ACTUAL_RUNTIME_SHA256 \
+  --hepta /exact/client-source --hepta-revision FULL_CLIENT_COMMIT \
+  --catalog /exact/selected-catalog.json --catalog-sha256 ACTUAL_COMPILED_CATALOG_SHA256 \
+  --worker-source /remote/exact/worker-source --worker-revision FULL_WORKING_DIRECTORY_COMMIT \
+  --observation-python /usr/bin/python3 \
+  --config-a /controller/config-a.json --config-b /controller/config-b.json \
+  --receipt-a /remote/original-install-a.stdout --receipt-b /remote/original-install-b.stdout \
+  --output /controller/new-scene --remote-root /remote/private-scene --campaign unique-campaign
+```
+
+The gate executes discovery, manifest reads and an artifact upload under A,
+then replays the exact requests after a controller restart. After selecting B,
+it observes A's original keyed mutation before issuing any new B requests.
+B performs its own discovery and upload; a final restart reobserves both
+original mutations. Each original job must retain its complete native request,
+selected profile, frozen owner, successful terminal and stdout/stderr. Complete
+job inventories rule out replacement Workers. Implicit read-only discovery IDs
+are profile-bound; only explicit keyed mutations are claimed to survive a
+different release selection. The report distinguishes a changed collection,
+changed Worker identity and changed installation locator.
+
+MCP `completed` does not prove lease consumption. For every original job the
+gate independently reads the actual request, supervisor start, cgroup origin,
+durable exit/witness and `worker-release-terminal.json`. It calls only the
+pinned helper's read-only `observe` operation. Passing requires native ledger
+state `RELEASED` (3), the exact original lease/body/job, the complete proof SHA256,
+and raw ledger bytes matching that observation. No gate code invokes a release
+transition. Missing proofs and retained `BOUND`/`FENCED` leases are recorded even
+when the business response completed. Already consumed proofs cannot change.
+This covers successful original native-owner consumption; installed failure
+custody, reclamation, source-version upgrade semantics and production activation
+need their own actual evidence.
+
+Run the negative boundary controls with
+`python3 -I -B tests/test_hia_cross_host_selected.py`. Their labelled synthetic
+records reject altered authority, expanded installation limits and purported
+release without its actual proof. Their success is not an installed-Worker
+qualification result.
