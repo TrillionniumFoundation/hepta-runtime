@@ -1,0 +1,115 @@
+{
+  "schema": "hepta.wsp.structural-bound-native-manifest.v1",
+  "abi": {
+    "symbol": "wsp_structural_calls_lower_q48",
+    "arguments": [
+      "successes_k:u64",
+      "threshold_j:u64"
+    ],
+    "returns": "u64 unsigned Q48",
+    "calling_convention": "SysV AMD64",
+    "platform": "Linux x86_64"
+  },
+  "formula": {
+    "n": 512,
+    "k": [
+      0,
+      512
+    ],
+    "j": [
+      0,
+      20
+    ],
+    "zero_or_invalid": "0",
+    "positive": "floor((k * 2^50) / (1536 * 2^(j + ceil((j+10)/k))))",
+    "decoded": "returned_word / 2^48",
+    "strict_rounding_error_upper": "1/281474976710656"
+  },
+  "files": {
+    "core": {
+      "path": "STRUCTURAL_BOUND.core.json",
+      "sha256": "afa8cad0f70f2a73ccb2346babdb96fcae6f1aa8822321c13889e10b43dccfba",
+      "bytes": 2698
+    },
+    "native": {
+      "path": "STRUCTURAL_BOUND.so",
+      "sha256": "0c762d1229a7f20d04a42750e38ceef33df1cfcd99609d7c496ace79e96a0a01",
+      "bytes": 13736
+    },
+    "object": {
+      "path": "STRUCTURAL_BOUND.o",
+      "sha256": "71a74ec0084b0b2a31ed30606c1aaa1b691a80fb0604c17a387212c22cd7b703"
+    },
+    "loader": {
+      "path": "native_structural.py",
+      "sha256": "67bb59b89e27b7fafc100e98996100d7a02bd490995780c42669e7979685b19b",
+      "bytes": 1876
+    },
+    "qualifier": {
+      "path": "qualify_structural.py",
+      "sha256": "cb505305677e38b2e5c2d80fb45300caabb2b722fd9cf8a2153f15119d0a0820",
+      "bytes": 5780
+    },
+    "qualification": {
+      "path": "qualification/QUALIFICATION.json",
+      "sha256": "e40c7bd656cdf0cb2682806553e69586ed81b7cdab835b67409e4e8608e6fa4b",
+      "bytes": 2147
+    },
+    "observations": {
+      "path": "qualification/OBSERVATIONS.private.json",
+      "sha256": "9ac4dd2c0cf053ac0ebfa906b283c92ef3f92120e52cb1fad684f1429269e71d",
+      "bytes": 1527240
+    },
+    "build_receipt": {
+      "path": "BUILD_RECEIPT.private.json",
+      "sha256": "fa28d0139c6912acc43277e12567d925941d4b96e482cfe3a24432b13be37747"
+    },
+    "native_verification_receipt": {
+      "path": "NATIVE_VERIFICATION_RECEIPT.private.json",
+      "sha256": "2b71f75188c6063eca63742477843bd3e066792d3ebd8f72f2771ab5052610ee"
+    },
+    "independent_machine_result": {
+      "path": "MACHINE_PROOF.private.json",
+      "sha256": "51b19bc6e2b58bf5e02945091d4b2a5c8362caa578ee6c215a2c571ee51d09fc"
+    }
+  },
+  "canonical_core_sha256": "c777380f39cb1de0a5f6e5d4b7016f2b4afb211f794edde753fbe5bcf2225943",
+  "reference_statistics_source_sha256": "dec725dc89a5277988bd65183ce7e49623dad25b5af0fac2f1674fc668fa2481",
+  "native_build": {
+    "codegen": "hia-direct",
+    "external_linker": "GNU ld 2.42",
+    "llvm_or_c_or_rust_codegen": false,
+    "external_assembler": false,
+    "machine_text_bytes": 838,
+    "frame_bytes": 272
+  },
+  "qualification": {
+    "complete_finite_domain_native_calls": 10773,
+    "invalid_boundary_native_calls": 149,
+    "total_native_calls": 10922,
+    "host_type_refusals": 12,
+    "mismatches": 0,
+    "status": "passed",
+    "service_workload_cases": 55,
+    "service_workload_executed": false
+  },
+  "proof": {
+    "core_admission": "proved",
+    "core_behavior_check": "canonical identity only",
+    "encoding_check": "proved same-implementation reemission",
+    "independent_lowering_refinement": "unsupported",
+    "unsupported_reason": "E_HIA_SAFE_CORE: operation lies outside Safe Core: int.div.checked",
+    "all_input_machine_refinement_proved": false
+  },
+  "scope": {
+    "numeric_encoding_only": true,
+    "population_confidence_coverage_proven": false,
+    "sample_count_provenance_verified": false,
+    "iid_or_model_law_fosd_proven": false,
+    "auxiliary_compute_cost_included": false,
+    "quality_gate_bypass": false,
+    "deployment_authorized": false,
+    "registered_new_mcp_tool": false,
+    "production_model_or_service_modified": false
+  }
+}

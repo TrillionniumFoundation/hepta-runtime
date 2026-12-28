@@ -1,0 +1,55 @@
+{
+  "abi_arguments": [
+    "artifact:pointer",
+    "artifact_length:u64",
+    "expected_words:pointer",
+    "expected_length:u64",
+    "replacement_words:pointer",
+    "replacement_length:u64"
+  ],
+  "abi_return": "u64: upper32 borrowed-byte ABI status, lower32 Core result",
+  "artifact_payload_offset": 640,
+  "caller_assumptions": [
+    "live correctly sized buffers",
+    "no concurrent mutation",
+    "exclusive artifact access"
+  ],
+  "core_status": {
+    "0": "success",
+    "1": "length",
+    "2": "expected-old mismatch",
+    "3": "nonfinite expected or replacement"
+  },
+  "f64_words": 196,
+  "foreign_buffer_exports": [
+    [
+      "wsp_f64_196_transaction",
+      2208
+    ]
+  ],
+  "format": "196 exact little-endian IEEE-754 binary64 words; no numeric conversion",
+  "not_provided": [
+    "safetensors parsing",
+    "persistent file transaction",
+    "locking",
+    "fsync",
+    "crash recovery",
+    "statistical approval",
+    "production adoption"
+  ],
+  "required_lengths": [
+    2208,
+    1568,
+    1568
+  ],
+  "schema": "hepta.wsp.hia-f64-196-memory-contract.v1",
+  "symbol": "wsp_f64_196_transaction",
+  "two_pass": "validate every word and all expected bytes before the first buffer.store; inverse uses the same interface with exchanged expected/replacement",
+  "wrapper_status": {
+    "0": "entered Core",
+    "1": "extent",
+    "2": "null",
+    "3": "address overflow",
+    "4": "mutable alias"
+  }
+}

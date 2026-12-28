@@ -1,0 +1,238 @@
+{
+  "CPU_seconds": 0.295370243,
+  "GPU_used": false,
+  "assumptions": [
+    "The pinned small interpreter implements the admitted unsigned Core operations faithfully.",
+    "The identified Python runtime and Z3 bit-vector/Float64 semantics are trusted.",
+    "The separate supplied-ELF proof binds this exact Core to the retained ELF under its stated ABI/loader assumptions."
+  ],
+  "checker": {
+    "binding": {
+      "bytes": 210,
+      "sha256": "53c4529a01f38e7c0d593b7548c79e0d7398aa09f7d7cbd1773470859ee2febd"
+    },
+    "library": {
+      "bytes": 22597712,
+      "sha256": "56d9977b9276bcb8cda9973a14058fcaa9f3bfee14ed57408b9faacd76d4d8f3"
+    },
+    "name": "Z3",
+    "python": "3.12.3",
+    "version": "4.15.4"
+  },
+  "checks": [
+    {
+      "CPU_seconds": 0.049660621,
+      "expected": "unsat",
+      "name": "all_words_reference_counterexample",
+      "query": {
+        "bytes": 2184,
+        "sha256": "a1fbf800bf31ed947d36bcca874226b0da0f2fe99ef7958a5d335576746ed3c6"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.04959977406542748
+    },
+    {
+      "CPU_seconds": 0.007275123000000022,
+      "expected": "unsat",
+      "name": "endpoint_validity_counterexample",
+      "query": {
+        "bytes": 1043,
+        "sha256": "3822dd6c372f0e80b75ab3b82bbdc3ff0fc3472b66146065db6b6b63ec9b80aa"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.0071764609310775995
+    },
+    {
+      "CPU_seconds": 0.030095805000000003,
+      "expected": "unsat",
+      "name": "valid_interval_order_counterexample",
+      "query": {
+        "bytes": 1000,
+        "sha256": "f3a5ebddb0b6b9ac24e0134d3e212881f2ffa2ff12d3269f64053d5eea4d9b15"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.030052454909309745
+    },
+    {
+      "CPU_seconds": 0.023707459999999986,
+      "expected": "unsat",
+      "name": "valid_nonterminal_preservation_counterexample",
+      "query": {
+        "bytes": 1829,
+        "sha256": "d8f07c6d40726e28047d566baf9d8cbcd7934e6f7bbcf182bc7a8807520ecc5e"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.023667471017688513
+    },
+    {
+      "CPU_seconds": 0.008567420999999992,
+      "expected": "unsat",
+      "name": "ambiguous_terminal_preservation_counterexample",
+      "query": {
+        "bytes": 1984,
+        "sha256": "879884fa944f076f1b950e132eeb3e7653b9cca3dc55339897e40e083ebd41c3"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.008525045937858522
+    },
+    {
+      "CPU_seconds": 0.0010129070000000073,
+      "expected": "unsat",
+      "name": "invalid_action_priority_counterexample",
+      "query": {
+        "bytes": 1251,
+        "sha256": "9f4d63b5c20795befb1ad73e928449e9165ad52087d2392377e2095f00108fdf"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.0009624750819057226
+    },
+    {
+      "CPU_seconds": 0.005766574000000024,
+      "expected": "unsat",
+      "name": "signed_zero_order_counterexample",
+      "query": {
+        "bytes": 1319,
+        "sha256": "d34ba9d04876a21c04f243bc8b40b7830d871b2b1d47a82fa4a0e7b0427125f4"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.005718496977351606
+    },
+    {
+      "CPU_seconds": 0.005725917000000025,
+      "expected": "unsat",
+      "name": "half_point_parent_preservation_counterexample",
+      "query": {
+        "bytes": 1489,
+        "sha256": "c03006eaa0d0d237baab2e22db213a7908d356589443af78a63c743321332bbf"
+      },
+      "status": "unsat",
+      "wall_seconds": 0.005691996077075601
+    },
+    {
+      "CPU_seconds": 0.006004304999999988,
+      "expected": "sat",
+      "name": "valid_terminal_nonempty",
+      "query": {
+        "bytes": 929,
+        "sha256": "1f4a3252d3338f58373294f713ca8f841418e7b2da1ae5558ab5fdc4058ebefa"
+      },
+      "status": "sat",
+      "wall_seconds": 0.005962077993899584,
+      "witness_u64_hex": {
+        "lower_bits": "17a0139020000000",
+        "parent_action": "0000000000000004",
+        "upper_bits": "17a61393fffe83bf"
+      }
+    },
+    {
+      "CPU_seconds": 0.0037843830000000023,
+      "expected": "sat",
+      "name": "invalid_endpoint_nonempty",
+      "query": {
+        "bytes": 807,
+        "sha256": "960b685c7240d75247360869478240a245f48e99603ac387011bba7adf9da543"
+      },
+      "status": "sat",
+      "wall_seconds": 0.0037479460006579757,
+      "witness_u64_hex": {
+        "lower_bits": "7ff0000000000000",
+        "parent_action": "0000000000000005",
+        "upper_bits": "7ff0000000000000"
+      }
+    },
+    {
+      "CPU_seconds": 0.005728179,
+      "expected": "sat",
+      "name": "reversed_valid_interval_nonempty",
+      "query": {
+        "bytes": 819,
+        "sha256": "3c7001c99c51e10635a954cb265aed67aeee7e7e7c9cff74a4f42cd423128c00"
+      },
+      "status": "sat",
+      "wall_seconds": 0.005686052027158439,
+      "witness_u64_hex": {
+        "lower_bits": "3feffdffffffffff",
+        "parent_action": "0000000000000005",
+        "upper_bits": "3fe0000000000000"
+      }
+    },
+    {
+      "CPU_seconds": 0.005149154999999961,
+      "expected": "sat",
+      "name": "strict_positive_nonempty",
+      "query": {
+        "bytes": 898,
+        "sha256": "7bf7d30764b9e7b54a6ebae7ecc80046b848796d2cbce7163e882a9d91610ae0"
+      },
+      "status": "sat",
+      "wall_seconds": 0.005106309079565108,
+      "witness_u64_hex": {
+        "lower_bits": "3fe09865fffffff8",
+        "parent_action": "0000000000000004",
+        "upper_bits": "3fe09865fffffff8"
+      }
+    },
+    {
+      "CPU_seconds": 0.006513360999999995,
+      "expected": "sat",
+      "name": "strict_negative_nonempty",
+      "query": {
+        "bytes": 918,
+        "sha256": "6078a63bc41d91b7bb681e6481524c8d14c007000b75b573b0bb5d156d6036c3"
+      },
+      "status": "sat",
+      "wall_seconds": 0.006472424021922052,
+      "witness_u64_hex": {
+        "lower_bits": "1e3244920bffffff",
+        "parent_action": "0000000000000005",
+        "upper_bits": "1e3701b22c000000"
+      }
+    },
+    {
+      "CPU_seconds": 0.0057701729999999896,
+      "expected": "sat",
+      "name": "ambiguous_terminal_nonempty",
+      "query": {
+        "bytes": 998,
+        "sha256": "889c76776a03210c0888f456e311901dca4fb1562c27785a1faec87a1e3d5734"
+      },
+      "status": "sat",
+      "wall_seconds": 0.00572939298581332,
+      "witness_u64_hex": {
+        "lower_bits": "07efffffffffffff",
+        "parent_action": "0000000000000005",
+        "upper_bits": "3ff0000000000000"
+      }
+    }
+  ],
+  "core": {
+    "bytes": 3728,
+    "sha256": "10401d7b61d6707e4a54703cf944ba95cbbc29468e22bd5ce08a68b95be52c74"
+  },
+  "domain": "all2^192 triples of u64 action/lower-word/upper-word in the identified SMT semantics",
+  "native_sha256_for_separate_lowering_proof": "e6139107669e369ae743003c09e818d1f27863fb3dfdcb68517f8aadee2c6f64",
+  "new_Actor_calls": 0,
+  "new_entropy": 0,
+  "new_native_calls": 0,
+  "new_worlds": 0,
+  "proved": true,
+  "schema": "hepta.wsp.interval-terminal-ieee-core-proof.v1",
+  "semantics": {
+    "half_point": "[.5,.5] preserves parent",
+    "priority": "action>5:7; invalid endpoint:6; reversed valid endpoints:8; then action routing",
+    "signed_zero": "both signs valid and equal for order",
+    "terminal": "L>.5 selects5; U<.5 selects4; otherwise parent",
+    "valid_nonterminal": "0..3 unchanged"
+  },
+  "source": {
+    "bytes": 8003,
+    "sha256": "651d1826d4f7ab807c553bcfd0d642b86f9398e3fcd382e78491e3d7cc212903"
+  },
+  "unproved": [
+    "No calibration or coverage validity of supplied intervals.",
+    "No model quality, market return, population gate or deployment permission.",
+    "No kernel proof of Z3/Python or complete hardware ISA semantics.",
+    "No actual calibration, Actor, rollout or holdout experiment is added."
+  ],
+  "wall_seconds": 0.29470586800016463
+}

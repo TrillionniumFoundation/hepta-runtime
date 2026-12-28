@@ -249,6 +249,23 @@ class NativeCommonEnvironmentControls(unittest.TestCase):
                     support.native_environment_workspace(self.selected(root, **changes), env,
                         typed_selection={"reviewed": "seven-fields"})
 
+    def test_existing_common_rejects_keyed_discovery_before_output_or_ssh(self):
+        selected = self.selected(Path("/unused"), keyed_discovery=True)
+        with patch.object(support, "environment_workspace", return_value=selected.existing_dev_root) as base, \
+                patch.object(support, "ExistingDevSSH") as ssh, patch.object(Path, "mkdir") as mkdir:
+            with self.assertRaisesRegex(RuntimeError, "original common and Typed scenes"):
+                support.qualification_environment_workspace(
+                    selected, {}, typed_selection={"reviewed": True})
+            base.assert_called_once_with(selected, {})
+            ssh.assert_not_called()
+            mkdir.assert_not_called()
+        hosted = self.selected(None, environment_profile=support.NATIVE_GITHUB_ENVIRONMENT,
+            allow_disposable_sshd=True, existing_dev_ssh_target=None, keyed_discovery=True)
+        environment = {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+                       "RUNNER_TEMP": "/tmp"}
+        self.assertEqual(support.native_environment_workspace(
+            hosted, environment, typed_selection=None), Path("/tmp").resolve())
+
     def test_existing_common_does_not_enable_other_scenarios_or_clear_overrides(self):
         selected = self.selected(Path("/unused"))
         for field in support.NATIVE_EXISTING_UNQUALIFIED_SCENARIOS:

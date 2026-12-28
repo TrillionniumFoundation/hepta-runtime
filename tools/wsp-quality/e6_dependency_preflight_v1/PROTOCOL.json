@@ -1,0 +1,139 @@
+{
+  "schema": "hepta.wsp.e6-renewal-dependency-qualification-protocol.v1",
+  "purpose": "Artifact dependency inspect/preflight only; prior gauge theory is not rerun.",
+  "parent": {
+    "file": "CHECKPOINT.private.json.gz",
+    "bytes": 172222,
+    "sha256": "da7e77018f55126fe75cb83b1013ac117b444314228438a1e1abde866b620e3d"
+  },
+  "B17": {
+    "file": "BELIEF17.private.json.gz",
+    "bytes": 162017,
+    "sha256": "cbf8412a0633853f97f4b7aa284e2afca9f38c79e8f8d6d0a6bd0b4711e6af54"
+  },
+  "sources": {
+    "joint_law.py": {
+      "bytes": 4396,
+      "sha256": "2e7f19a2534567e31370eea24dec096a309e4db4aa42770efbf544bed84bcf65"
+    },
+    "legacy_task.py": {
+      "bytes": 12163,
+      "sha256": "d8e88364932bb344e4df811f40163550e9c198b8e34778b5664c72367f4bde06"
+    },
+    "joint_model.py": {
+      "bytes": 10575,
+      "sha256": "250ec083ce30e11ea55c0347ed2fbc549be02a514e97c6da472699820afd3284"
+    },
+    "joint_native_policy.rs": {
+      "bytes": 16990,
+      "sha256": "424e42f9f100736ebb65c8ac0e6df06763d17576d93e4750c0435e0575197b4d"
+    },
+    "joint_deploy.py": {
+      "bytes": 4445,
+      "sha256": "c91ef40c484000e2a2b923425467c03fbbfb4e15a1f54856f6c850f9242c8e26"
+    },
+    "joint_task.py": {
+      "bytes": 12845,
+      "sha256": "51139ba57004f2a5d69381af2f781b3717404318f122d8b6bec8416004efffa5"
+    },
+    "joint_kernel.py": {
+      "bytes": 10539,
+      "sha256": "0439cf12f4519c29b1b079adb2ebc66eb86a252c59a2754770acc58ed5cff0e9"
+    }
+  },
+  "contexts": [
+    [
+      0.25,
+      -1
+    ],
+    [
+      0.25,
+      0
+    ],
+    [
+      0.25,
+      1
+    ],
+    [
+      0.5,
+      -1
+    ],
+    [
+      0.5,
+      0
+    ],
+    [
+      0.5,
+      1
+    ],
+    [
+      0.75,
+      -1
+    ],
+    [
+      0.75,
+      0
+    ],
+    [
+      0.75,
+      1
+    ],
+    [
+      1.5,
+      -1
+    ],
+    [
+      1.5,
+      0
+    ],
+    [
+      1.5,
+      1
+    ]
+  ],
+  "numerical_profile": {
+    "numpy": "2.3.5",
+    "scipy": "1.17.0",
+    "dtype": "IEEE binary64",
+    "physical_absolute_tolerance": 2e-14,
+    "generator_absolute_tolerance": 2e-12,
+    "transition_absolute_tolerance": 2e-11,
+    "post_result_tolerance_adjustment_permitted": false,
+    "interpretation": "Numerical correspondence under this fixed method/environment; no original Torch bit recovery or certified universal floating-point bound.",
+    "basis": "Engineering correspondence thresholds, not certified universal errors. n_grid31 dx=b/16; source b[.8,1.2],sigma[.35,.8],abs(mu)<=1.1 implies active diagonal<=256 and Q infinity norm<=512. Physical2e-14/generator2e-12 explicit F64 budgets. Transition2e-11 equals existing independent law own row-sum guard; Rust table row mass1e-9. Independent SciPy does not restore original Torch bits."
+  },
+  "engineering_change": {
+    "source": "original parent core.raw",
+    "index": 2,
+    "name": "gain",
+    "operation": "binary64 addition of exactly representable 1/4",
+    "delta": 0.25,
+    "network_change": false,
+    "quality_improvement_claim": false
+  },
+  "scenarios": [
+    "original parent actual numerical dependency replay",
+    "actual B17 head-only modification with entire core identical",
+    "raw[2]+=1/4 metadata only with executable tables unchanged: reject functional repair even external JSON passed",
+    "raw[2]+=1/4 engineering change then full physical/3Q/12expm rebuild and live consistency check"
+  ],
+  "expected_counts_when_all_pass": {
+    "law_rebuilds": 3,
+    "generator_calls": 9,
+    "matrix_exponentials": 36,
+    "Torch_imports": 0,
+    "Actor_calls": 0,
+    "world_evaluations": 0,
+    "explicit_RNG_or_entropy_calls": 0
+  },
+  "trust": "Live pinned-code replay supplies numeric dependency evidence. External self-reported JSON and source hashes alone prove neither numerical execution nor mathematical/model quality.",
+  "preserve_input_bytes": true,
+  "retain_all_failures": true,
+  "no_prior_gauge_or_native_suite_replay": true,
+  "protocol_must_be_saved_Library_before_replay": true,
+  "thread_environment": {
+    "OPENBLAS_NUM_THREADS": "1",
+    "OMP_NUM_THREADS": "1",
+    "MKL_NUM_THREADS": "1"
+  }
+}

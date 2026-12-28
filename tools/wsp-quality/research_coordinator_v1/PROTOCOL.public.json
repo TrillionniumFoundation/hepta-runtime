@@ -1,0 +1,90 @@
+{
+  "private_exact_protocol": {
+    "bytes": 3616,
+    "sha256": "01a987999958aa1e33b155faee27e4d1d4728824aed3a2f46df4a144e7041e46"
+  },
+  "private_parameter_values_omitted": true,
+  "protocol": {
+    "CLI_invocations": 11,
+    "cases": [
+      {
+        "expected": "exact fixed engineering target obtained by HIA forward; missing quality recorded; HIA inverse; host publishes all original 9988 bytes; completed verify and recover no-op",
+        "expected_native_parameter_calls": 2,
+        "name": "valid_stored_plan_missing_quality_native_cycle"
+      },
+      {
+        "expected": "replay generation zero plan after generation one completed; exit 3 StaleGeneration; no trial/state/current mutation",
+        "expected_native_parameter_calls": 0,
+        "name": "stale_generation_rejected_before_reservation"
+      },
+      {
+        "expected": "on an explicit second negative-case copy substitute pinned engineering target bytes for bound current; exit 3 WrongModel; no trial/state/current mutation",
+        "expected_native_parameter_calls": 0,
+        "name": "wrong_model_rejected_before_reservation"
+      }
+    ],
+    "commands": [
+      "describe",
+      "init-research",
+      "inspect",
+      "plan-stored-patch",
+      "apply-isolated",
+      "verify",
+      "recover"
+    ],
+    "fixture_construction": {
+      "file_byte_offset": 736,
+      "operation": "xor least significant fraction bit with 1; exponent and sign unchanged",
+      "payload_word_index": 66,
+      "tensor": "model.scorer.1.A",
+      "tensor_coordinate": [
+        0,
+        0
+      ]
+    },
+    "kernel": {
+      "bytes": 17832,
+      "new_compile": false,
+      "sha256": "e0e6afb399f107f13763927d25551f23ce00ac95b059a0788565f6293bcbf96c",
+      "symbol": "wsp_f32_laya2379_transaction"
+    },
+    "no_new_GPU_work": true,
+    "no_new_world_sampling": true,
+    "planner_kind": "Stored parent-child word differences and fixed name/layout mapping; not autonomous semantic optimization.",
+    "production_writes": false,
+    "purpose": "Make the existing actual Laya F32 native edit and unchanged host durable layer callable through one versioned stored-plan CLI.",
+    "qualification_limits": [
+      "No replay of old 7379 kernel or 7 durable qualification cases",
+      "No new coordinator crash-window injection; inherited host failure evidence is separate",
+      "No Laya end-to-end model evaluation or quality approval",
+      "All old lost raw-evidence gaps remain explicit; this is a new interface integration"
+    ],
+    "quality_policy": "Unproved by default. Missing, negative and asserted external evidence cannot authorize acceptance in this version. Every successful temporary application must roll back.",
+    "reason_for_new_fixture": "Original historical parent and diagnostic target are not locally readable while the h service is stalled. Root explicitly authorized a separately pinned one-word engineering fixture. No missing original bytes are inferred.",
+    "retain_all_failures": true,
+    "schema": "hepta.wsp.research-coordinator-minimal-integration-protocol.engineering-v1",
+    "source_freeze_before_execution": true,
+    "supported_pair": {
+      "changed_F32_words": 1,
+      "changed_bytes": 1,
+      "engineering_target": {
+        "bytes": 9988,
+        "sha256": "2c8fe319f7e16c7848374eea6a8cbb073ecb0d9729daa2c9efdea6a82e781a3b"
+      },
+      "header_bytes": 472,
+      "preimage": {
+        "bytes": 9988,
+        "sha256": "94a8a2275e92fa6343b5c2b662c3a440c3cc870f067d73e86bb1c0069b880ee0"
+      },
+      "protected_ACT_payload_bytes": 264,
+      "target_is_complete_historical_parent": false,
+      "target_is_original_diagnostic": false
+    },
+    "target_quality_claim": false,
+    "total_expected_model_calls": 0,
+    "total_expected_native_parameter_calls": 2,
+    "total_expected_native_quality_calls": 0,
+    "whole_process_cost_includes_waited_CLI_children": true
+  },
+  "schema": "hepta.wsp.research-coordinator-public-protocol-projection.v1"
+}

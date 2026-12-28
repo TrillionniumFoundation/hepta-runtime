@@ -1766,7 +1766,8 @@ def retain_selected_worker_report(transport, config, original, pins, output, jou
     request_sha = sha256(encoded(request)).hexdigest()
     # Read-only calls bind their owner to the entire worker request. Keyed
     # calls keep the original tool/key identity so changed bodies still collide.
-    key = original["arguments"].get("request_key")
+    field = "observation_key" if original["tool"] == "hia_describe" else "request_key"
+    key = original["arguments"].get(field)
     identity = ({"tool": original["tool"], "key": key} if isinstance(key, str)
                 else {"tool": original["tool"], "readonly_request_sha256": request_sha})
     owner_key = "hia-agent-" + sha256(encoded(identity)).hexdigest()
@@ -4234,35 +4235,41 @@ def validate_native_slot_status_observation(response, *, arguments, identities, 
 
 
 def validate_slot_status_conflict(recorded, arguments):
+    return validate_owner_conflict(recorded, "hia_slot_status", arguments)
+
+
+def validate_owner_conflict(recorded, tool, arguments):
     """A transport outage or unrelated rejection cannot qualify key-conflict handling."""
+    field = "observation_key" if tool == "hia_describe" else "request_key"
+    expected = {"code": "HIA_OWNER_UNAVAILABLE", "tool": tool,
+                "request_key": None, "retry_action": "observe_original"}
+    expected[field] = arguments[field]
     require(type(recorded) is dict and type(recorded.get("request")) is dict
             and type(recorded.get("response")) is dict,
-            "slot-status conflict has no complete MCP request/error record")
+            "owner conflict has no complete MCP request/error record")
     request, response = recorded["request"], recorded["response"]
     error = response.get("error")
     require(request.get("jsonrpc") == response.get("jsonrpc") == "2.0"
             and type(request.get("id")) is int and request["id"] > 0
             and type(response.get("id")) is int and response["id"] == request["id"]
             and request.get("method") == "tools/call"
-            and request.get("params") == {"name": "hia_slot_status", "arguments": arguments}
+            and request.get("params") == {"name": tool, "arguments": arguments}
             and "result" not in response
             and type(error) is dict and type(error.get("code")) is int and error["code"] == -32603
-            and error.get("data") == {"code": "HIA_OWNER_UNAVAILABLE", "tool": "hia_slot_status",
-                "request_key": arguments["request_key"], "retry_action": "observe_original"},
-            "slot-status conflict is not the bound native-owner MCP refusal")
-    owner_key = "hia-agent-" + sha256(encoded({
-        "tool": "hia_slot_status", "key": arguments["request_key"]})).hexdigest()
+            and error.get("data") == expected,
+            "key conflict is not the bound native-owner MCP refusal")
+    owner_key = "hia-agent-" + sha256(encoded({"tool": tool, "key": arguments[field]})).hexdigest()
     require(type(error.get("message")) is str
             and ("idempotency key `" + owner_key + "` is already bound to a different request")
                 in error["message"],
-            "slot-status conflict was replaced by an unrelated owner failure")
+            "key conflict was replaced by an unrelated owner failure")
     return error
 
 
 NATIVE_GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
 NATIVE_EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
 NATIVE_EXISTING_UNQUALIFIED_SCENARIOS = (
-    "native_slot_status", "selfhost_object_producer", "selfhost_scalar_shared_producer",
+    "keyed_discovery", "native_slot_status", "selfhost_object_producer", "selfhost_scalar_shared_producer",
     "selfhost_scalar_shared_execution", "selfhost_scalar_leaf_execution",
     "hosted_arm64_objects", "hosted_arm64_object_proofs", "hosted_arm64_native_owners",
     "hosted_arm64_native_core_owners", "hosted_arm64_native_json_core_owners")
@@ -4318,6 +4325,55 @@ def native_environment_ssh(args, private, output, environment):
     return DisposableSSH(private, output, environment)
 
 
+def observe_keyed_discovery(transport, config, pins, output, journal, checked_call, check_sources, session):
+    """Check two real discovery owners and an altered retry before a controller restart."""
+    from tools.hia_agent_native_transport import QualificationFailure
+    tool = "hia_describe"
+    observations = {}
+    inventory = job_ids(transport, journal)
+    for label in ("first", "fresh"):
+        arguments = {"section": "manifest", "observation_key": "joint-discovery:" + label}
+        response = checked_call(tool, arguments)
+        require(response.get("status") == "completed"
+                and response["result"].get("observation_key") == arguments["observation_key"]
+                and response["result"]["manifest"] == session.discovery["manifest"]
+                and session.manifest["installation"] == pins,
+                "keyed discovery did not return the selected installation and observation key")
+        original = {"tool": tool, "arguments": arguments, "response": response}
+        receipt = retain_selected_worker_report(transport, config, original, pins, output, journal,
+            directory_name="discovery-worker-" + label)
+        owner_id = receipt["owner"]["id"]
+        require(owner_id not in inventory
+                and job_ids(transport, journal) == sorted([*inventory, owner_id]),
+                "new discovery key did not add exactly one matching terminal owner")
+        inventory = sorted([*inventory, owner_id])
+        require(checked_call(tool, arguments) == response and job_ids(transport, journal) == inventory,
+                "identical discovery retry changed the response or launched a worker")
+        observations[label] = {**original, "receipt": receipt}
+    first, fresh = observations["first"], observations["fresh"]
+    require(first["response"]["request_id"] != fresh["response"]["request_id"]
+            and first["receipt"]["worker"]["request_sha256"] != fresh["receipt"]["worker"]["request_sha256"],
+            "new discovery observation reused the original request")
+    changed = {**first["arguments"], "section": "language"}
+    start = len(transport.protocol_records)
+    check_sources()
+    try:
+        transport.rpc("tools/call", {"name": tool, "arguments": changed})
+    except QualificationFailure:
+        records = [row for row in transport.protocol_records[start:]
+                   if row["response"].get("id") == row["request"].get("id")]
+        require(len(records) == 1, "keyed discovery conflict lacks a unique MCP error")
+        validate_owner_conflict(records[0], tool, changed)
+        observations["conflict"] = records[0]
+    else:
+        raise RuntimeError("changed discovery section reused a reserved observation key")
+    check_sources()
+    require(checked_call(tool, first["arguments"]) == first["response"]
+            and job_ids(transport, journal) == inventory,
+            "conflicting discovery changed the retained observation or its owner")
+    return observations
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--runtime", type=Path, required=True)
@@ -4337,6 +4393,8 @@ def main(argv=None):
     parser.add_argument("--private-local-root", type=Path)
     parser.add_argument("--native-slot-status", action="store_true",
                         help="Also qualify keyed slot snapshots through the actual native journal and slot ledger")
+    parser.add_argument("--keyed-discovery", action="store_true",
+                        help="Qualify observation keys, conflicting requests and restart replay via SSH")
     parser.add_argument("--assembly-v2", action="store_true",
                         help="Also run all twelve tools from v2 source and replay its import and slot snapshot after restart")
     parser.add_argument("--selfhost-object-producer", action="store_true",
@@ -4604,6 +4662,11 @@ def main(argv=None):
                                     + "-" + args.expected_hepta_source[:12])
         report["campaign"] = campaign
         session = Session(client, prefix=campaign["request_prefix"])
+        if args.keyed_discovery:
+            report["keyed_discovery"] = observe_keyed_discovery(
+                transport, config, pins, output, journal, checked_call, check_import_sources, session)
+            report["checks"]["keyed_discovery_original_fresh_and_conflict"] = True
+            save()
         report["scenario"] = scripted_loop(session, target_slot=campaign["target_slot"])
         require(len(lease_evidence) > 0, "scripted qualification did not exercise a consumer lease")
         report["checks"]["eleven_tool_scripted_loop"] = True
@@ -4681,6 +4744,19 @@ def main(argv=None):
         report["replayed_response"] = replay
         report["checks"]["restart_exact_replay_without_new_job"] = True
         report["checks"]["old_operation_observed_through_native_owner"] = True
+        if args.keyed_discovery:
+            for label in ("first", "fresh"):
+                observation = report["keyed_discovery"][label]
+                observed = checked_call("hia_describe", observation["arguments"])
+                require(observed == observation["response"] and job_ids(transport, journal) == ids_before,
+                        "keyed discovery restart changed response or worker inventory")
+                retained = retain_selected_worker_report(transport, config, observation, pins,
+                    output, journal, directory_name="restarted-discovery-" + label)
+                require(retained["owner"]["id"] == observation["receipt"]["owner"]["id"]
+                        and retained["worker"] == observation["receipt"]["worker"],
+                        "keyed discovery restart lost the exact original worker receipt")
+                observation["restart"] = retained
+            report["checks"]["keyed_discovery_restart_retains_both_workers"] = True
         if args.assembly_v2:
             for tool in ("hia_candidate", "hia_slot_status"):
                 original_v2 = next(row for row in report["assembly_v2"]["calls"] if row["tool"] == tool)
