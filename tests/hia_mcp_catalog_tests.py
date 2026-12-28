@@ -13,7 +13,8 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "deploy"))
 
-from hia_mcp_catalog import freeze, registered_tools, registered_tools_from_catalog, verify_native
+from hia_mcp_catalog import (BUILD_CONTRACTS, catalog_path, freeze, registered_tools,
+                             registered_tools_from_catalog, verify_native)
 from mcp_tool_contract import ANNOTATIONS, ToolContract, canonical, make_contract
 
 
@@ -142,7 +143,7 @@ class Retained61325Tests(unittest.TestCase):
         # This only constructs an eleven-tool observation for comparison. It
         # must not turn the distinct historical bytes into the C703 contract.
         observation = registered_tools_from_catalog(self.catalog, "c703-native-v1")
-        for build in ("default", "c703-native-v1"):
+        for build in BUILD_CONTRACTS:
             with self.subTest(build=build), self.assertRaises(ValueError):
                 verify_native(observation, build)
         self.assertNotIn("hia_slot_status", self.tools)
@@ -205,7 +206,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(restored).hexdigest(),
                          "82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957")
         observation = registered_tools_from_catalog(prior)
-        for build in ("default", "c703-native-v1"):
+        for build in BUILD_CONTRACTS:
             with self.subTest(build=build), self.assertRaises(ValueError):
                 verify_native(observation, build)
         return current
@@ -353,7 +354,7 @@ class BuildContractProfileTests(unittest.TestCase):
                 self.assertEqual(worker["catalog_sha256"], expected,
                                  "example must pass the default provider's catalog binding")
 
-    def test_c703_is_an_explicit_exact_catalog_not_a_union_or_default_replacement(self):
+    def test_three_build_profiles_embed_separate_exact_catalogs(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
         # The current family adds the keyed slot snapshot and the explicit
@@ -362,6 +363,7 @@ class BuildContractProfileTests(unittest.TestCase):
         expected = {
             "default": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
             "c703-native-v1": "5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68",
+            "native-collection-v1": "2a4a57178273c289c3b19435d29f9dbda5bc2b18ec967565a3b8daf4f277781e",
         }
         for profile, pin in expected.items():
             self.assertEqual(hashlib.sha256(catalog_path(profile).read_bytes()).hexdigest(), pin)
@@ -490,15 +492,74 @@ class BuildContractProfileTests(unittest.TestCase):
                 self.assertEqual(canonical(actual), canonical(old))
 
     def test_other_build_contract_cannot_pass_actual_registration_comparison(self):
-        for selected, other in (("default", "c703-native-v1"), ("c703-native-v1", "default")):
-            with self.subTest(selected=selected), self.assertRaisesRegex(ValueError, "differs"):
-                verify_native({"tools": registered_tools(other)}, selected)
+        for selected in BUILD_CONTRACTS:
+            for other in BUILD_CONTRACTS:
+                if selected == other:
+                    continue
+                with self.subTest(selected=selected, other=other), self.assertRaisesRegex(ValueError, "differs"):
+                    verify_native({"tools": registered_tools(other)}, selected)
 
     def test_build_contract_selection_is_closed_and_does_not_read_an_arbitrary_path(self):
         from hia_mcp_catalog import catalog_path
-        for value in ("", "automatic", "C703-native-v1", "/tmp/catalog.json", "../hia_tool_catalog.json"):
+        for value in ("", "automatic", "C703-native-v1", "Native-collection-v1", "native-collection-v2",
+                      "/tmp/catalog.json", "../hia_tool_catalog.json"):
             with self.subTest(value=value), self.assertRaisesRegex(ValueError, "Unknown reviewed"):
                 catalog_path(value)
+
+
+class NativeCollectionCatalogTests(unittest.TestCase):
+    """Explicit source contract only; no installed Worker has been executed."""
+
+    def setUp(self):
+        self.profile = "native-collection-v1"
+        self.tools = {row["name"]: row for row in registered_tools(self.profile)}
+
+    def test_native_collection_is_its_own_complete_closed_registration(self):
+        from hia_mcp_catalog import LEGACY_TOOL_NAMES
+        self.assertEqual(set(self.tools), LEGACY_TOOL_NAMES)
+        self.assertEqual(len(self.tools), 11)
+        self.assertNotIn("observation_key", self.tools["hia_describe"]["inputSchema"]["properties"])
+        self.assertNotIn("hia_slot_status", self.tools)
+        native = list(self.tools.values())
+        self.assertEqual(verify_native({"tools": native}, self.profile), native)
+        for bad in (native[:-1], native + native[:1], native + [{"name":"hia_unreviewed"}]):
+            with self.subTest(count=len(bad)), self.assertRaisesRegex(ValueError, "allowlist"):
+                verify_native({"tools": bad}, self.profile)
+        expected = json.loads((ROOT / "deploy/contracts/hepta-hia-native-collection-v1.json").read_bytes())
+        self.assertEqual(canonical(freeze(self.profile)), canonical(expected))
+        ToolContract(expected).verify_integrity()
+
+    def test_same_tool_count_cannot_substitute_c703_or_a_mixed_catalog(self):
+        c703 = {row["name"]: row for row in registered_tools("c703-native-v1")}
+        self.assertEqual(set(c703), set(self.tools))
+        for name in ("hia_candidate", "hia_verify", "hia_emit", "hia_evaluate", "hia_adopt"):
+            mixed = dict(self.tools); mixed[name] = c703[name]
+            with self.subTest(tool=name), self.assertRaisesRegex(ValueError, "differs"):
+                verify_native({"tools": list(mixed.values())}, self.profile)
+
+    def test_native_source_formats_and_result_proofs_do_not_inherit_default_routes(self):
+        formats = self.tools["hia_candidate"]["inputSchema"]["properties"]["change"]["oneOf"][0]["properties"]["format"]["enum"]
+        self.assertEqual(formats, ["hia-asm.v1", "core-json", "core-workspace-json.v1",
+                                   "typed-workspace-json.v3", "typed-workspace-json.v6"])
+        emit = self.tools["hia_emit"]["inputSchema"]["properties"]
+        self.assertEqual(emit["output_kind"]["enum"], ["object", "shared", "executable"])
+        self.assertEqual([row["properties"]["kind"]["const"] for row in emit["codegen"]["oneOf"]],
+                         ["canonical", "agent_plan", "explicit_scalar_leaf"])
+        checker = self.tools["hia_verify"]["outputSchema"]["properties"]["result"]["properties"]["checks"]["items"]["properties"]["checker"]
+        self.assertEqual(len(checker["oneOf"]), 2)
+        for index, branch in enumerate(checker["oneOf"]):
+            methods = branch["properties"]["method"]["enum"]
+            self.assertIn("independent_selfhost_scalar_leaf_validation", methods)
+            self.assertIn("arm64-scalar-supplied-object-smt-v1", methods)
+            self.assertNotIn("independent_scalar_call_supplied_elf_validation", methods)
+            self.assertNotIn("independent_scalar_call_core_equivalence", methods)
+            self.assertIn("python" if index == 0 else "native", branch["required"])
+            self.assertNotIn("native" if index == 0 else "python", branch["properties"])
+            self.assertIs(branch["additionalProperties"], False)
+        raw = catalog_path(self.profile).read_text()
+        for later in ("complete-pipeline-source-object.v1", "module-workspace-json.v1",
+                      "scalar-call-loaded-execution-v1", "agent-slot-ledger-native.v1"):
+            self.assertNotIn(later, raw)
 
 
 if __name__ == "__main__":

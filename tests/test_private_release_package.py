@@ -148,9 +148,9 @@ class PrivateReleasePackageTests(unittest.TestCase):
                         self.assertIn(flag, completed.stdout.decode())
         self.assertEqual(before, package.inventory(self.bundle))
 
-    def test_original_catalog_cli_retains_default_and_c703_scopes(self):
+    def test_original_catalog_cli_keeps_three_separate_build_profiles(self):
         before = self.verify()
-        for profile, count in (("default", 12), ("c703-native-v1", 11)):
+        for profile, count in (("default", 12), ("c703-native-v1", 11), ("native-collection-v1", 11)):
             completed = self.cli("deploy/hia_mcp_catalog.py", "--build-contract-profile", profile,
                                  "--output", self.work / (profile + ".json"))
             self.assertEqual(completed.returncode, 0, completed.stderr.decode())

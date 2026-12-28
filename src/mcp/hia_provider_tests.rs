@@ -5144,24 +5144,33 @@ fn switching_leaf_to_arm_changes_the_request_but_retains_the_original_mutation_o
 fn hia_build_contract_profile_refuses_other_catalog_before_request_admission() {
 	let good = config();
 	validate_profile(&good).unwrap();
-	let mut wrong = good.clone();
-	wrong.hia_worker.as_mut().unwrap().catalog_sha256 = if hia_contract::C703_CONTRACT_SELECTED {
-		"ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c"
-	} else {
-		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
+	for unselected in [
+		include_bytes!("hia_tool_catalog.json").as_slice(),
+		include_bytes!("hia_tool_catalog_c703_native_v1.json").as_slice(),
+		include_bytes!("hia_tool_catalog_retained_ef881_v1.json").as_slice(),
+		include_bytes!("hia_tool_catalog_native_collection_v1.json").as_slice(),
+	] {
+		let digest = hia_contract::sha256(unselected);
+		if digest == hia_contract::catalog_sha256() {
+			continue;
+		}
+		let mut wrong = good.clone();
+		wrong.hia_worker.as_mut().unwrap().catalog_sha256 = digest.clone();
+		assert!(validate_profile(&wrong)
+			.unwrap_err()
+			.to_string()
+			.contains("catalog differs"));
+		assert!(prepare_request(
+			&wrong,
+			"hia_describe",
+			json!({"section":"manifest"}),
+			Path::new("/controller")
+		)
+		.is_err());
+		let mut changed = artifact_request("bounded");
+		changed["catalog_sha256"] = json!(digest);
+		assert!(prepare_request(&good, "hia_artifact", changed, Path::new("/controller")).is_err());
 	}
-	.into();
-	assert!(validate_profile(&wrong)
-		.unwrap_err()
-		.to_string()
-		.contains("catalog differs"));
-	assert!(prepare_request(
-		&wrong,
-		"hia_describe",
-		json!({"section":"manifest"}),
-		Path::new("/controller")
-	)
-	.is_err());
 	let request = prepare_request(
 		&good,
 		"hia_artifact",
@@ -5175,9 +5184,6 @@ fn hia_build_contract_profile_refuses_other_catalog_before_request_admission() {
 		.windows(2)
 		.any(|pair| pair[0] == "--expected-catalog-sha256"
 			&& pair[1] == hia_contract::catalog_sha256()));
-	let mut changed = artifact_request("bounded");
-	changed["catalog_sha256"] = json!(wrong.hia_worker.unwrap().catalog_sha256);
-	assert!(prepare_request(&good, "hia_artifact", changed, Path::new("/controller")).is_err());
 }
 
 #[test]
@@ -6483,7 +6489,7 @@ mod complete_pipeline;
 #[path = "hia_scalar_call_provider_tests.rs"]
 mod scalar_call;
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[path = "hia_scalar_equivalence_provider_tests.rs"]
 mod scalar_equivalence;
 

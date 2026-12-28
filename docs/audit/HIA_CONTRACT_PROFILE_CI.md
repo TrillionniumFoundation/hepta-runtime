@@ -5,7 +5,7 @@ with the default build contract. An explicitly selected `c703-native-v1` build
 could therefore change without that workflow testing its separate provider,
 catalog, validation and source-binding behavior.
 
-The workflow now runs four independent jobs:
+The workflow now runs six independent jobs:
 
 | Build contract | Cargo feature selection |
 | --- | --- |
@@ -13,6 +13,8 @@ The workflow now runs four independent jobs:
 | `default` | `--no-default-features` |
 | `c703-native-v1` | `--all-features` |
 | `c703-native-v1` | `--no-default-features` |
+| `native-collection-v1` | `--all-features` |
+| `native-collection-v1` | `--no-default-features` |
 
 Each job checks out and retains the original candidate commit and tree, uses
 Rust 1.95.0 and cargo-nextest 0.9.137, checks formatting, runs the selected HIA
@@ -26,6 +28,9 @@ test thread, zero retries and no fail-fast; the matrix also does not fail fast.
 A failing or timed-out job remains a failing qualification, including when
 another mode succeeds. Logs, tool versions, the actual selected profile and
 feature mode, and source identity are retained in mode-specific artifacts.
+
+Pushes to `main` and the cross-host lifecycle candidate branches now run this
+closed matrix as well as the previous branch and pull-request triggers.
 
 Changes to the profile selector in `build.rs`, configuration, Cargo manifests
 or the lockfile now also trigger this workflow. The checked-in matrix is

@@ -16,11 +16,24 @@ use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog.json");
 #[cfg(hia_c703_native_contract)]
 pub(super) const CATALOG_BYTES: &[u8] = include_bytes!("hia_tool_catalog_c703_native_v1.json");
+#[cfg(hia_native_collection_contract)]
+pub(super) const CATALOG_BYTES: &[u8] =
+	include_bytes!("hia_tool_catalog_native_collection_v1.json");
 pub(super) const C703_CONTRACT_SELECTED: bool = cfg!(hia_c703_native_contract);
+pub(super) const NATIVE_COLLECTION_CONTRACT_SELECTED: bool = cfg!(hia_native_collection_contract);
+pub(super) const ELEVEN_TOOL_CONTRACT_SELECTED: bool =
+	C703_CONTRACT_SELECTED || NATIVE_COLLECTION_CONTRACT_SELECTED;
+pub(super) const BUILD_CONTRACT_PROFILE: &str = if NATIVE_COLLECTION_CONTRACT_SELECTED {
+	"native-collection-v1"
+} else if C703_CONTRACT_SELECTED {
+	"c703-native-v1"
+} else {
+	"default"
+};
 pub(super) const CONTRACT_VERSION: &str = "hepta.hia.agent-native.v1";
 pub(super) const MAX_WORKER_BYTES: usize = 512 * 1024;
 const LEGACY_TOOLS: &[&str] = &[
@@ -36,9 +49,9 @@ const LEGACY_TOOLS: &[&str] = &[
 	"hia_adopt",
 	"hia_rollback",
 ];
-#[cfg(hia_c703_native_contract)]
+#[cfg(any(hia_c703_native_contract, hia_native_collection_contract))]
 pub(super) const TOOLS: &[&str] = LEGACY_TOOLS;
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 pub(super) const TOOLS: &[&str] = &[
 	"hia_describe",
 	"hia_artifact",
@@ -119,80 +132,107 @@ fn catalog() -> &'static Catalog {
 	CATALOG.get_or_init(|| parse_catalog(CATALOG_BYTES))
 }
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_61325_SHA256: &str =
 	"61325aadc2fa6740c84037227c9410f5e299267d908cfbbd0be6b05eedfbfbf8";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_61325_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_61325_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_EF881_SHA256: &str =
 	"ef8811bbcdc763c7cd8729a4429c624db92b1c04c045281fbd7955e35f76c55c";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_EF881_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ef881_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_ECBA_SHA256: &str =
 	"ecbaecaa9cf622ce7a0c3513a8da9861998176f55c9c45a6bb82b7ff9c22cf29";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_ECBA_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ecba_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_967184_SHA256: &str =
 	"96718468897a64b9518bb886ce846f23319c9f446d4f87f97e67d57607abe771";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_967184_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_967184_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_4A5_SHA256: &str =
 	"4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_4A5_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_4a5_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_EBE_SHA256: &str =
 	"ebe67b7bc4c853efd66c2e33a22a927ffd84b0779bc5d80fee450500fd82d106";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_EBE_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_ebe_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_6B680_SHA256: &str =
 	"6b6800f9033d8f1e54438b241be86f747f9cb2597258a14fbc478f0eec5b5e18";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_6B680_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_6b680_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_28673_SHA256: &str =
 	"28673df88e8a1af7403b68c200f6c39df3f63bc9b3b491e349db07326395be2f";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_28673_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_28673_v1.json");
 
-#[cfg(any(test, not(hia_c703_native_contract)))]
+#[cfg(any(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 pub(super) const RETAINED_82F8_SHA256: &str =
 	"82f8aeec4f6e9a6ad0362f73bbd6db9605ada4a9bb3804c9d9780ab4110f2957";
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 const RETAINED_82F8_BYTES: &[u8] = include_bytes!("hia_tool_catalog_retained_82f8_v1.json");
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum ContractKind {
 	Current,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	Retained61325,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	RetainedEf881,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	RetainedEcba,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	Retained967184,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	Retained4a5,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	RetainedEbe,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	Retained6b680,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	Retained28673,
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	Retained82f8,
 }
 
@@ -214,55 +254,55 @@ impl ContractView {
 		if digest == catalog_sha256() {
 			return Ok(Self::current());
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_61325_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::Retained61325,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_EF881_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::RetainedEf881,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_ECBA_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::RetainedEcba,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_967184_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::Retained967184,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_4A5_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::Retained4a5,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_EBE_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::RetainedEbe,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_6B680_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::Retained6b680,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_28673_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::Retained28673,
 			});
 		}
-		#[cfg(not(hia_c703_native_contract))]
+		#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 		if digest == RETAINED_82F8_SHA256 {
 			return Ok(Self {
 				kind: ContractKind::Retained82f8,
@@ -280,21 +320,21 @@ impl ContractView {
 	pub(crate) fn permits_typed_workspace_profiles(self) -> bool {
 		match self.kind {
 			ContractKind::Current => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEcba => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained967184 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained4a5 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEbe => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained6b680 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained28673 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained82f8 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained61325 | ContractKind::RetainedEf881 => false,
 		}
 	}
@@ -304,7 +344,7 @@ impl ContractView {
 	/// owners still bind their helper package in the captured profile/envelope.
 	pub(crate) fn requires_native_selection_binding(self) -> bool {
 		match self.kind {
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained61325 => false,
 			_ => true,
 		}
@@ -314,28 +354,28 @@ impl ContractView {
 	/// This view cannot admit a new owner or authorize another process execution.
 	pub(crate) fn permits_complete_pipeline_profiles(self) -> bool {
 		match self.kind {
-			ContractKind::Current => !C703_CONTRACT_SELECTED,
-			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Current => !ELEVEN_TOOL_CONTRACT_SELECTED,
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained4a5 | ContractKind::RetainedEbe => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained6b680 | ContractKind::Retained28673 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained82f8 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			_ => false,
 		}
 	}
 
 	pub(crate) fn permits_scalar_call_profiles(self) -> bool {
 		match self.kind {
-			ContractKind::Current => !C703_CONTRACT_SELECTED,
-			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Current => !ELEVEN_TOOL_CONTRACT_SELECTED,
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEbe
 			| ContractKind::Retained6b680
 			| ContractKind::Retained28673 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained82f8 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			_ => false,
 		}
 	}
@@ -344,10 +384,10 @@ impl ContractView {
 	/// validates their original records; it cannot authorize another admission.
 	pub(crate) fn permits_module_profiles(self) -> bool {
 		match self.kind {
-			ContractKind::Current => !C703_CONTRACT_SELECTED,
-			#[cfg(not(hia_c703_native_contract))]
+			ContractKind::Current => !ELEVEN_TOOL_CONTRACT_SELECTED,
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained82f8 => true,
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			_ => false,
 		}
 	}
@@ -355,23 +395,23 @@ impl ContractView {
 	pub(crate) fn sha256(self) -> String {
 		match self.kind {
 			ContractKind::Current => catalog_sha256(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained61325 => RETAINED_61325_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEf881 => RETAINED_EF881_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEcba => RETAINED_ECBA_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained967184 => RETAINED_967184_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained4a5 => RETAINED_4A5_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEbe => RETAINED_EBE_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained6b680 => RETAINED_6B680_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained28673 => RETAINED_28673_SHA256.to_owned(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained82f8 => RETAINED_82F8_SHA256.to_owned(),
 		}
 	}
@@ -379,7 +419,7 @@ impl ContractView {
 	fn catalog(self) -> &'static Catalog {
 		match self.kind {
 			ContractKind::Current => catalog(),
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained61325 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -388,7 +428,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_61325_BYTES, LEGACY_TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEf881 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -397,7 +437,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_EF881_BYTES, LEGACY_TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEcba => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -406,7 +446,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_ECBA_BYTES, LEGACY_TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained967184 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -415,7 +455,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_967184_BYTES, TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained4a5 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -424,7 +464,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_4A5_BYTES, TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::RetainedEbe => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -433,7 +473,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_EBE_BYTES, TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained6b680 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -442,7 +482,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_6B680_BYTES, TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained28673 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -451,7 +491,7 @@ impl ContractView {
 					parse_catalog_with_tools(RETAINED_28673_BYTES, TOOLS)
 				})
 			}
-			#[cfg(not(hia_c703_native_contract))]
+			#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 			ContractKind::Retained82f8 => {
 				static RETAINED: OnceLock<Catalog> = OnceLock::new();
 				RETAINED.get_or_init(|| {
@@ -853,10 +893,16 @@ mod retained_tests;
 #[path = "hia_slot_status_contract_tests.rs"]
 mod slot_status_tests;
 
-#[cfg(all(test, not(hia_c703_native_contract)))]
+#[cfg(all(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 #[path = "hia_complete_pipeline_contract_tests.rs"]
 mod complete_pipeline_contract_tests;
 
-#[cfg(all(test, not(hia_c703_native_contract)))]
+#[cfg(all(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 #[path = "hia_scalar_equivalence_contract_tests.rs"]
 mod scalar_equivalence_contract_tests;

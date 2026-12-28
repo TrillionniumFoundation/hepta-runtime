@@ -33,10 +33,12 @@ class CatalogSynchronizationTests(unittest.TestCase):
             path.write_bytes(raw)
         self.protected = {
             self.runtime / "src/mcp/hia_tool_catalog_c703_native_v1.json": b"frozen-c703\n",
+            self.runtime / "src/mcp/hia_tool_catalog_native_collection_v1.json": b"frozen-native-collection\n",
             self.runtime / "src/mcp/hia_tool_catalog_retained_6b680_v1.json": b"retained-owner\n",
             self.runtime / "src/mcp/hia_tool_catalog_retained_28673_v1.json": b"retained-asm-v2-owner\n",
             self.runtime / "src/mcp/hia_tool_catalog_retained_82f8_v1.json": b"retained-module-owner\n",
             self.runtime / "deploy/contracts/hepta-hia-c703-native-v1.json": b"frozen-deploy\n",
+            self.runtime / "deploy/contracts/hepta-hia-native-collection-v1.json": b"frozen-native-deploy\n",
         }
         for path, raw in self.protected.items():
             path.write_bytes(raw)

@@ -83,11 +83,7 @@ fn effective_config_hia_reports_configuration_without_probing_installation() {
 	assert_eq!(hia["host"], "primary");
 	assert_eq!(
 		hia["registered_contract"],
-		if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
-			"c703-native-v1"
-		} else {
-			"default"
-		}
+		crate::mcp::hia_contract::BUILD_CONTRACT_PROFILE
 	);
 	assert_eq!(hia["worker_probe_performed"], false);
 	assert_eq!(hia["installed_identity_verified"], false);
@@ -302,6 +298,24 @@ fn effective_config_hia_retention_checks_actual_projection_and_exact_identity() 
 	assert!(safe_effective_config_summary(&expected, &expected));
 	let legacy = result(&config());
 	assert!(safe_effective_config_summary(&legacy, &legacy));
+	for profile in ["default", "c703-native-v1", "native-collection-v1"] {
+		let mut changed = expected.clone();
+		changed["hia_worker"]["registered_contract"] = json!(profile);
+		assert_eq!(
+			safe_effective_config_summary(&changed, &expected),
+			profile == crate::mcp::hia_contract::BUILD_CONTRACT_PROFILE
+		);
+	}
+	for unknown in [
+		"automatic",
+		"native-collection-v2",
+		"/unreviewed/catalog.json",
+	] {
+		let mut changed = expected.clone();
+		changed["hia_worker"]["registered_contract"] = json!(unknown);
+		assert!(!safe_effective_config_summary(&changed, &changed));
+	}
+
 	for (pointer, value) in [
 		("/hia_worker/host", json!("gpu")),
 		("/hia_worker/registered_contract", json!("different")),
@@ -730,7 +744,7 @@ fn effective_config_hia_complete_source_selection_keeps_private_inputs_redacted(
 	profile.complete_pipeline_source_manifest_sha256 = Some("c".repeat(64));
 	profile.complete_pipeline_source_cold_report = Some("/SECRET_HIA_ROOT/cold.json".into());
 	profile.complete_pipeline_source_cold_report_sha256 = Some("d".repeat(64));
-	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+	if crate::mcp::hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 		assert_eq!(
 			render_effective_config(Ok(&config))
 				.unwrap_err()
@@ -774,7 +788,7 @@ fn effective_config_scalar_call_execution_reports_selection_without_installation
 		.as_mut()
 		.unwrap()
 		.scalar_call_execution_profile = Some(ScalarCallExecutionProfile::LoadedExecutionV1);
-	if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
+	if crate::mcp::hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 		assert_eq!(
 			render_effective_config(Ok(&config))
 				.unwrap_err()

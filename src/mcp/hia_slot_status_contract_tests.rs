@@ -13,7 +13,7 @@ fn request() -> Value {
 	})
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 fn response() -> Value {
 	json!({
 		"contract_version":CONTRACT_VERSION,
@@ -37,7 +37,7 @@ fn response() -> Value {
 
 #[test]
 fn selected_catalog_admits_slot_status_only_in_the_new_default_family() {
-	if C703_CONTRACT_SELECTED {
+	if ELEVEN_TOOL_CONTRACT_SELECTED {
 		assert_eq!(TOOLS.len(), 11);
 		assert!(!TOOLS.contains(&"hia_slot_status"));
 		assert!(validate_input("hia_slot_status", &request()).is_err());
@@ -49,7 +49,7 @@ fn selected_catalog_admits_slot_status_only_in_the_new_default_family() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn old_ecba_catalog_is_exact_and_cannot_admit_the_new_observation_tool() {
 	assert_eq!(RETAINED_ECBA_BYTES.len(), 330970);
@@ -109,7 +109,7 @@ fn old_ecba_catalog_is_exact_and_cannot_admit_the_new_observation_tool() {
 	assert!(retained.validate_output("hia_verify", &proof).is_err());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn slot_observation_requires_one_explicit_key_without_caller_authority_fields() {
 	let ordinary = request();
@@ -136,7 +136,7 @@ fn slot_observation_requires_one_explicit_key_without_caller_authority_fields() 
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn slot_observation_preserves_absence_and_exact_unsigned_version_bounds() {
 	let absent = response();
@@ -190,7 +190,7 @@ fn slot_observation_preserves_absence_and_exact_unsigned_version_bounds() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn native_slot_provenance_is_closed_and_cannot_claim_new_execution_or_proof_authority() {
 	let mut ordinary = response();

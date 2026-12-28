@@ -22,7 +22,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 	] {
 		assert!(ContractView::for_retained_owner(&unknown).is_err());
 	}
-	#[cfg(hia_c703_native_contract)]
+	#[cfg(any(hia_c703_native_contract, hia_native_collection_contract))]
 	{
 		assert!(ContractView::for_retained_owner(RETAINED_61325_SHA256).is_err());
 		assert!(ContractView::for_retained_owner(RETAINED_EF881_SHA256).is_err());
@@ -37,7 +37,7 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		)
 		.is_err());
 	}
-	#[cfg(not(hia_c703_native_contract))]
+	#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 	{
 		let retained = ContractView::for_retained_owner(RETAINED_EF881_SHA256).unwrap();
 		assert!(!retained.is_current());
@@ -64,6 +64,19 @@ fn hia_retained_contract_registry_is_closed_and_build_profile_specific() {
 		source_retained
 			.validate_input("hia_describe", &json!({"section":"manifest"}))
 			.unwrap();
+	}
+	for unselected in [
+		include_bytes!("hia_tool_catalog.json").as_slice(),
+		include_bytes!("hia_tool_catalog_c703_native_v1.json").as_slice(),
+		include_bytes!("hia_tool_catalog_native_collection_v1.json").as_slice(),
+	] {
+		let digest = sha256(unselected);
+		if digest != catalog_sha256() {
+			assert!(
+				ContractView::for_retained_owner(&digest).is_err(),
+				"{digest}"
+			);
+		}
 	}
 	// Initializing a retained view never swaps the public router's contract.
 	let source: Value = serde_json::from_slice(CATALOG_BYTES).unwrap();
@@ -100,16 +113,16 @@ fn hia_retained_schema_recursion_uses_the_explicit_pattern_table() {
 	assert!(check_with_catalog(&explicit, &schema, &json!({"payload":["other"]}), "$", 0).is_err());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 fn reference() -> Value {
 	json!({"id":"recorded","sha256":"a".repeat(64),"uri":"hia://artifacts/recorded"})
 }
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 fn profile() -> Value {
 	json!({"id":"profile","sha256":"b".repeat(64)})
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_61325_keeps_its_original_eleven_tool_scope() {
 	assert_eq!(RETAINED_61325_BYTES.len(), 226542);
@@ -188,7 +201,7 @@ fn retained_61325_keeps_its_original_eleven_tool_scope() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_28673_adds_only_the_reviewed_asm_v2_import_format() {
 	assert_eq!(RETAINED_6B680_BYTES.len(), 451039);
@@ -223,7 +236,7 @@ fn retained_28673_adds_only_the_reviewed_asm_v2_import_format() {
 	assert_eq!(restored, previous);
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_82f8_adds_only_the_reviewed_declared_module_import() {
 	assert_eq!(RETAINED_82F8_BYTES.len(), 451319);
@@ -275,7 +288,7 @@ fn retained_82f8_adds_only_the_reviewed_declared_module_import() {
 	assert_eq!(restored, previous);
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_28673_keeps_asm_v2_and_original_profiles_without_module_import() {
 	let current = ContractView::current();
@@ -322,7 +335,7 @@ fn retained_28673_keeps_asm_v2_and_original_profiles_without_module_import() {
 	assert!(ContractView::current().is_current());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_28673_complete_owner_is_observation_only_and_keeps_all_bindings() {
 	use crate::mcp::hia_provider::{prepare_request, retained_tests::fixture_with_catalog};
@@ -370,7 +383,7 @@ fn retained_28673_complete_owner_is_observation_only_and_keeps_all_bindings() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_6b680_keeps_original_capabilities_without_promoting_asm_v2() {
 	let current = ContractView::current();
@@ -401,7 +414,7 @@ fn retained_6b680_keeps_original_capabilities_without_promoting_asm_v2() {
 	assert!(retained.validate_input("hia_describe", &injected).is_err());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn hia_retained_4a5_preserves_original_complete_source_and_typed_observations() {
 	assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
@@ -461,7 +474,7 @@ fn hia_retained_4a5_preserves_original_complete_source_and_typed_observations() 
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn hia_retained_4a5_does_not_promote_new_scalar_execution_markers() {
 	let retained = ContractView::for_retained_owner(RETAINED_4A5_SHA256).unwrap();
@@ -497,7 +510,7 @@ fn hia_retained_4a5_does_not_promote_new_scalar_execution_markers() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn hia_retained_4a5_preserves_the_original_contract() {
 	assert_eq!(RETAINED_4A5_BYTES.len(), 439593);
@@ -560,7 +573,7 @@ fn hia_retained_4a5_preserves_the_original_contract() {
 	assert_eq!(restored, previous);
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn hia_retained_ef881_inputs_refuse_new_typed_scope() {
 	assert_eq!(RETAINED_EF881_BYTES.len(), 254082);
@@ -596,7 +609,7 @@ fn hia_retained_ef881_inputs_refuse_new_typed_scope() {
 	assert!(retained.validate_input("hia_emit", &emit).is_err());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta() {
 	let old: Value = serde_json::from_slice(RETAINED_EF881_BYTES).unwrap();
@@ -690,7 +703,7 @@ fn hia_retained_ef881_router_compatibility_is_the_exact_reviewed_additive_delta(
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn current_catalog_adds_only_the_reviewed_describe_observation_key() {
 	assert_eq!(RETAINED_82F8_BYTES.len(), 451319);
@@ -739,7 +752,7 @@ fn current_catalog_adds_only_the_reviewed_describe_observation_key() {
 	assert_eq!(restored, previous);
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_82f8_keeps_original_profiles_and_legacy_describe_observations() {
 	let current = ContractView::current();
@@ -805,7 +818,7 @@ fn retained_82f8_keeps_original_profiles_and_legacy_describe_observations() {
 	assert!(ContractView::current().is_current());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_82f8_complete_owner_is_observation_only_and_keeps_all_bindings() {
 	use crate::mcp::hia_provider::{prepare_request, retained_tests::fixture_with_catalog};

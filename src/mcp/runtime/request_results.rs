@@ -356,7 +356,7 @@ fn safe_configured_hia_shape(hia: &Value) -> bool {
 		&& hia["installed_identity_verified"] == false
 		&& matches!(
 			hia["registered_contract"].as_str(),
-			Some("default" | "c703-native-v1")
+			Some("default" | "c703-native-v1" | "native-collection-v1")
 		) && keys(
 		&hia["selected_profiles"],
 		&[

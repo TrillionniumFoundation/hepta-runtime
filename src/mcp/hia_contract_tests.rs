@@ -682,23 +682,50 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 		assert!(validate_input("hia_emit", &request).is_err());
 	} else {
 		let verify = output_schema("hia_verify");
-		let methods = verify["properties"]["result"]["properties"]["checks"]["items"]["properties"]
-			["checker"]["properties"]["method"]["enum"]
-			.as_array()
-			.unwrap();
-		for expected in [
-			"independent_selfhost_scalar_shared_validation",
-			"independent_selfhost_scalar_leaf_validation",
-			"arm64-scalar-supplied-object-smt-v1",
-			"independent_scalar_call_supplied_elf_validation",
-		] {
+		let checker = &verify["properties"]["result"]["properties"]["checks"]["items"]
+			["properties"]["checker"];
+		let branches: Vec<&Value> = if NATIVE_COLLECTION_CONTRACT_SELECTED {
+			let branches = checker["oneOf"].as_array().unwrap();
+			assert_eq!(branches.len(), 2);
+			branches.iter().collect()
+		} else {
+			vec![checker]
+		};
+		for (index, branch) in branches.into_iter().enumerate() {
+			let methods = branch["properties"]["method"]["enum"].as_array().unwrap();
+			for expected in [
+				"independent_selfhost_scalar_shared_validation",
+				"independent_selfhost_scalar_leaf_validation",
+				"arm64-scalar-supplied-object-smt-v1",
+			] {
+				assert_eq!(
+					methods
+						.iter()
+						.filter(|method| method.as_str() == Some(expected))
+						.count(),
+					1
+				);
+			}
 			assert_eq!(
 				methods
 					.iter()
-					.filter(|method| method.as_str() == Some(expected))
+					.filter(|method| method.as_str()
+						== Some("independent_scalar_call_supplied_elf_validation"))
 					.count(),
-				1
+				usize::from(!NATIVE_COLLECTION_CONTRACT_SELECTED)
 			);
+			let mut response = scoped_verification_response();
+			let checker = &mut response["result"]["checks"][0]["checker"];
+			if index == 1 {
+				checker.as_object_mut().unwrap().remove("python");
+				checker["native"] =
+					json!({"profile":"native-scalar", "image_sha256":"c".repeat(64)});
+			}
+			checker["method"] = json!("independent_selfhost_scalar_leaf_validation");
+			validate_output("hia_verify", &response).unwrap();
+			response["result"]["checks"][0]["checker"]["method"] =
+				json!("arm64-scalar-supplied-object-smt-v1");
+			validate_output("hia_verify", &response).unwrap();
 		}
 		let emit = input_schema("hia_emit");
 		let choices = emit["properties"]["codegen"]["oneOf"].as_array().unwrap();
@@ -719,7 +746,7 @@ fn supplied_scalar_call_proof_route_retains_scope_and_selected_catalog_boundarie
 	let mut response = scoped_verification_response();
 	response["result"]["checks"][0]["checker"]["method"] =
 		json!("independent_scalar_call_supplied_elf_validation");
-	if C703_CONTRACT_SELECTED {
+	if ELEVEN_TOOL_CONTRACT_SELECTED {
 		assert!(validate_output("hia_verify", &response).is_err());
 		return;
 	}
@@ -751,7 +778,15 @@ fn hia_build_contract_exact_catalog_and_descriptions_are_fixed_at_build_time() {
 		sha256(c703),
 		"5fa3f5dd168df0eb4c3017df5326d916da0983ccc70c9ad2f4d862bb9913ca68"
 	);
-	let selected: &[u8] = if C703_CONTRACT_SELECTED {
+	let native_collection = include_bytes!("hia_tool_catalog_native_collection_v1.json");
+	assert_eq!(native_collection.len(), 346959);
+	assert_eq!(
+		sha256(native_collection),
+		"2a4a57178273c289c3b19435d29f9dbda5bc2b18ec967565a3b8daf4f277781e"
+	);
+	let selected: &[u8] = if NATIVE_COLLECTION_CONTRACT_SELECTED {
+		native_collection
+	} else if C703_CONTRACT_SELECTED {
 		c703
 	} else {
 		default
@@ -788,15 +823,14 @@ fn hia_build_contract_workspace_formats_are_closed_to_the_selected_catalog() {
 		let request = json!({"catalog_sha256":catalog_sha256(),"context":profile(),"request_key":"workspace",
 			"change":{"kind":"import","format":format,"source":reference()}});
 		let admitted = matches!(format, "hia-asm.v1" | "core-json")
-			|| (!C703_CONTRACT_SELECTED
+			|| (!ELEVEN_TOOL_CONTRACT_SELECTED
+				&& matches!(format, "hia-asm.v2" | "module-workspace-json.v1"))
+			|| (!C703_CONTRACT_SELECTED && format == "core-workspace-json.v1")
+			|| (ELEVEN_TOOL_CONTRACT_SELECTED
 				&& matches!(
 					format,
-					"hia-asm.v2" | "core-workspace-json.v1" | "module-workspace-json.v1"
-				)) || (C703_CONTRACT_SELECTED
-			&& matches!(
-				format,
-				"typed-workspace-json.v3" | "typed-workspace-json.v6"
-			));
+					"typed-workspace-json.v3" | "typed-workspace-json.v6"
+				));
 		assert_eq!(
 			validate_input("hia_candidate", &request).is_ok(),
 			admitted,
@@ -819,10 +853,51 @@ fn hia_build_contract_native_checker_is_distinct_from_python_or_unscoped_claims(
 	checker["native"] = json!({"profile":"hia.native.worker.v1","image_sha256":"d".repeat(64)});
 	assert_eq!(
 		validate_output("hia_verify", &response).is_ok(),
-		C703_CONTRACT_SELECTED
+		ELEVEN_TOOL_CONTRACT_SELECTED
 	);
+	let mut mixed = response.clone();
+	mixed["result"]["checks"][0]["checker"]["python"] =
+		json!({"implementation":"CPython", "version":"3.12"});
+	assert!(validate_output("hia_verify", &mixed).is_err());
+	let mut missing = response.clone();
+	missing["result"]["checks"][0]["checker"]
+		.as_object_mut()
+		.unwrap()
+		.remove("native");
+	assert!(validate_output("hia_verify", &missing).is_err());
 	response["result"]["checks"][0]["global_safety_proved"] = json!(true);
 	assert!(validate_output("hia_verify", &response).is_err());
+}
+
+#[test]
+fn eleven_tool_contracts_keep_later_operator_results_out_of_the_wire_schema() {
+	if !ELEVEN_TOOL_CONTRACT_SELECTED {
+		return;
+	}
+	let contract = ContractView::current();
+	assert!(!contract.permits_complete_pipeline_profiles());
+	assert!(!contract.permits_scalar_call_profiles());
+	assert!(!contract.permits_module_profiles());
+	let response = scoped_verification_response();
+	validate_output("hia_verify", &response).unwrap();
+	for (field, value) in [
+		(
+			"complete_pipeline_source_profile",
+			"hepta.hia.agent.complete-pipeline-source-object.v1",
+		),
+		(
+			"scalar_call_execution_profile",
+			"scalar-call-loaded-execution-v1",
+		),
+		(
+			"selfhost_module_profile",
+			"module-built-classic-v9-generational-native-json-core-object-development-v1",
+		),
+	] {
+		let mut changed = response.clone();
+		changed["result"][field] = json!(value);
+		assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+	}
 }
 
 #[test]
@@ -904,7 +979,14 @@ fn typed_workspace_formats_keep_owner_selection_out_of_the_caller_schema() {
 		arbitrary[field] = json!("/caller/cannot/supply");
 		assert!(validate_input("hia_emit", &arbitrary).is_err(), "{field}");
 	}
-	assert_eq!(TOOLS.len(), if C703_CONTRACT_SELECTED { 11 } else { 12 });
+	assert_eq!(
+		TOOLS.len(),
+		if ELEVEN_TOOL_CONTRACT_SELECTED {
+			11
+		} else {
+			12
+		}
+	);
 }
 
 /// Wire-schema fixtures only; no graph, module object, linker or ELF is executed.
@@ -1031,13 +1113,13 @@ fn describe_observation_keys_are_optional_bounded_and_default_only() {
 		explicit["observation_key"] = json!(key);
 		assert_eq!(
 			validate_input("hia_describe", &explicit).is_ok(),
-			!C703_CONTRACT_SELECTED
+			!ELEVEN_TOOL_CONTRACT_SELECTED
 		);
 		let mut completed = response.clone();
 		completed["result"]["observation_key"] = json!(key);
 		assert_eq!(
 			validate_output("hia_describe", &completed).is_ok(),
-			!C703_CONTRACT_SELECTED
+			!ELEVEN_TOOL_CONTRACT_SELECTED
 		);
 	}
 	for key in [

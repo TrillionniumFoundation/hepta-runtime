@@ -3,6 +3,8 @@ name: HIA native helper contract
 on:
   push:
     branches:
+      - main
+      - 'codex/hia-cross-host-*'
       - 'codex/hia-native-helper-runtime-*'
       - 'codex/hia-three-loop-*'
   pull_request:
@@ -16,6 +18,7 @@ on:
       - 'src/mcp/server_tests.rs'
       - 'deploy/hia_mcp_catalog.py'
       - 'deploy/contracts/hepta-hia-agent-native-v1.json'
+      - 'deploy/contracts/hepta-hia-native-collection-v1.json'
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
@@ -40,7 +43,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        contract_profile: [default, c703-native-v1]
+        contract_profile: [default, c703-native-v1, native-collection-v1]
         features: [all, no-default]
     env:
       HEPTA_HIA_BUILD_CONTRACT_PROFILE: ${{ matrix.contract_profile }}
@@ -87,7 +90,7 @@ jobs:
         run: |
           set -euo pipefail
           case "$HEPTA_HIA_BUILD_CONTRACT_PROFILE" in
-            default|c703-native-v1) ;;
+            default|c703-native-v1|native-collection-v1) ;;
             *) printf '%s\n' 'unsupported HIA contract profile' >&2; exit 2 ;;
           esac
           case "$TEST_FEATURE_MODE" in

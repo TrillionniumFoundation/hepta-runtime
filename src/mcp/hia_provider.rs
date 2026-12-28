@@ -25,7 +25,10 @@ const SELFHOST_SCALAR_LEAF_EXECUTION: &str = "selfhost-scalar-leaf-execution-v1"
 
 // This reviewed catalogue already admitted complete source owners. Retaining it
 // must not erase their original capability or grant it to older catalogues.
-#[cfg(all(test, not(hia_c703_native_contract)))]
+#[cfg(all(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 const COMPLETE_PIPELINE_SOURCE_V1_CATALOG_SHA256: &str =
 	"4a5af01c70c6b7ff4161b9c359698aa60c591b4f34b0904aaffcd9528c398abf";
 const SCALAR_CALL_REFINEMENT_METHOD: &str = "independent_scalar_call_supplied_elf_validation";
@@ -760,8 +763,11 @@ fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile)
 	if profile.selfhost_module_profile.is_none() {
 		return Ok(());
 	}
-	if hia_contract::C703_CONTRACT_SELECTED {
-		bail!("the c703-native-v1 build contract does not admit v9 module operator profiles");
+	if hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
+		bail!(
+			"the {} build contract does not admit v9 module operator profiles",
+			hia_contract::BUILD_CONTRACT_PROFILE
+		);
 	}
 	if config.host(&profile.host)?.execution_mode != super::runtime::config::ExecutionMode::Operator
 	{
@@ -803,8 +809,11 @@ fn validate_scalar_call_execution_selection(
 	if profile.scalar_call_execution_profile.is_none() {
 		return Ok(());
 	}
-	if hia_contract::C703_CONTRACT_SELECTED {
-		bail!("the c703-native-v1 build contract does not admit scalar-call execution profiles");
+	if hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
+		bail!(
+			"the {} build contract does not admit scalar-call execution profiles",
+			hia_contract::BUILD_CONTRACT_PROFILE
+		);
 	}
 	if config.host(&profile.host)?.execution_mode != super::runtime::config::ExecutionMode::Operator
 	{
@@ -864,8 +873,11 @@ fn validate_complete_pipeline_selection(
 			"HIA complete pipeline source delivery requires all six fixed administrator fields"
 		),
 	};
-	if hia_contract::C703_CONTRACT_SELECTED {
-		bail!("the c703-native-v1 build contract does not admit complete pipeline source profiles");
+	if hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
+		bail!(
+			"the {} build contract does not admit complete pipeline source profiles",
+			hia_contract::BUILD_CONTRACT_PROFILE
+		);
 	}
 	let selected = serde_json::to_value(profile)?;
 	if selected
@@ -1469,7 +1481,7 @@ fn process_params(
 // The observation key shares the existing durable owner protocol. Payload and
 // profile remain outside the owner key so an altered retry cannot select a new job.
 fn explicit_request_key<'a>(tool: &str, arguments: &'a Value) -> Option<&'a str> {
-	let field = if tool == "hia_describe" && !hia_contract::C703_CONTRACT_SELECTED {
+	let field = if tool == "hia_describe" && !hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 		"observation_key"
 	} else {
 		"request_key"
@@ -2645,7 +2657,10 @@ pub(super) async fn execute(tool: &str, arguments: Value, workdir: &Path) -> Res
 #[path = "hia_provider_tests.rs"]
 mod tests;
 
-#[cfg(all(test, not(hia_c703_native_contract)))]
+#[cfg(all(
+	test,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 #[path = "hia_provider_retained_tests.rs"]
 pub(crate) mod retained_tests;
 

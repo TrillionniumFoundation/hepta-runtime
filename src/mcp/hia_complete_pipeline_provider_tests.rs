@@ -31,14 +31,17 @@ fn source_config() -> RuntimeConfig {
 }
 
 fn source_available() -> bool {
-	if !hia_contract::C703_CONTRACT_SELECTED {
+	if !hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 		source_config().validate().unwrap();
 		return true;
 	}
 	let selected = source_config();
 	assert_eq!(
 		selected.validate().unwrap_err().root_cause().to_string(),
-		"the c703-native-v1 build contract does not admit complete pipeline source profiles"
+		format!(
+			"the {} build contract does not admit complete pipeline source profiles",
+			hia_contract::BUILD_CONTRACT_PROFILE
+		)
 	);
 	let original = prepared();
 	validate_report(
@@ -108,7 +111,7 @@ fn complete_pipeline_selection_is_exactly_six_closed_administrator_fields() {
 			}
 		}
 		let selected: RuntimeConfig = serde_json::from_value(raw).unwrap();
-		let expected = mask == 0 || mask == 63 && !hia_contract::C703_CONTRACT_SELECTED;
+		let expected = mask == 0 || mask == 63 && !hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED;
 		assert_eq!(
 			selected.validate().is_ok(),
 			expected,
@@ -439,7 +442,7 @@ fn complete_pipeline_preflight_refusals_keep_typed_diagnostics_and_no_operation(
 		("hia_adopt", c703_scenario_arguments("hia_adopt")),
 		("hia_rollback", c703_scenario_arguments("hia_rollback")),
 	];
-	if !hia_contract::C703_CONTRACT_SELECTED {
+	if !hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 		let mut asm_v2 = candidate;
 		asm_v2["change"]["format"] = json!("hia-asm.v2");
 		cases.push(("hia_candidate", asm_v2));
@@ -449,7 +452,7 @@ fn complete_pipeline_preflight_refusals_keep_typed_diagnostics_and_no_operation(
 		prepare_request(&config(), tool, arguments.clone(), Path::new("/controller")).unwrap();
 		let error = prepare_request(&selected, tool, arguments.clone(), Path::new("/controller"))
 			.unwrap_err();
-		let expected = if hia_contract::C703_CONTRACT_SELECTED {
+		let expected = if hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 			"HIA_ADMISSION_REFUSED"
 		} else {
 			"E_HIA_COMPLETE_PIPELINE_PROFILE"
@@ -692,7 +695,7 @@ fn complete_pipeline_administrator_selection_is_never_a_tool_input() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn complete_pipeline_fields_cannot_extend_all_reviewed_historical_owners() {
 	for digest in [

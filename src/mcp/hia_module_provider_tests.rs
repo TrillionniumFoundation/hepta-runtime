@@ -143,10 +143,10 @@ fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
 }
 
 #[test]
-fn c703_contract_never_admits_current_module_selections() {
+fn eleven_tool_contracts_never_admit_current_module_selections() {
 	for selection in MODULE_PROFILES {
 		let selected = module_config(selection);
-		if hia_contract::C703_CONTRACT_SELECTED {
+		if hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 			assert!(selected.validate().is_err());
 		} else {
 			selected.validate().unwrap();
@@ -154,7 +154,7 @@ fn c703_contract_never_admits_current_module_selections() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn module_profiles_require_both_exact_manifest_pins_and_permitted_immutable_paths() {
 	for selection in MODULE_PROFILES {
@@ -216,7 +216,7 @@ fn module_profiles_require_both_exact_manifest_pins_and_permitted_immutable_path
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn module_selection_rejects_every_mixed_or_partial_alternative_authority() {
 	let alternatives = [
@@ -274,7 +274,7 @@ fn module_selection_rejects_every_mixed_or_partial_alternative_authority() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn internal_core_helper_pin_cannot_be_absent_or_select_another_scope() {
 	for selection in MODULE_PROFILES {
@@ -309,7 +309,7 @@ fn internal_core_helper_pin_cannot_be_absent_or_select_another_scope() {
 	assert!(selected_native_helpers_sha256(orphan.hia_worker.as_ref().unwrap()).is_err());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 	let original = prepare_request(
@@ -404,7 +404,7 @@ fn module_admin_selection_reaches_fixed_worker_argv_and_durable_profile() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn public_tool_arguments_cannot_select_module_profile_or_internal_helper() {
 	for selection in MODULE_PROFILES {
@@ -430,7 +430,7 @@ fn public_tool_arguments_cannot_select_module_profile_or_internal_helper() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 	for selection in MODULE_PROFILES {
@@ -457,7 +457,7 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn private_json_owner_changes_cannot_reuse_a_core_only_identity() {
 	let selection = SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1;
@@ -504,7 +504,7 @@ fn private_json_owner_changes_cannot_reuse_a_core_only_identity() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() {
 	let (original, original_report) = scoped_verification_report();
@@ -556,7 +556,7 @@ fn module_core_proof_binds_internal_helper_to_all_three_independent_locations() 
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn module_emission_cannot_claim_linking_execution_or_external_codegen() {
 	let canonical =
@@ -592,7 +592,7 @@ fn module_emission_cannot_claim_linking_execution_or_external_codegen() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn module_effect_refusals_stay_observable_but_completed_effects_are_rejected() {
 	for selection in MODULE_PROFILES {

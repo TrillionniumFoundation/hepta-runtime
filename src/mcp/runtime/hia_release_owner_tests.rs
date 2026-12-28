@@ -376,7 +376,10 @@ fn hia_release_terminal_binds_complete_owner_bytes_under_the_original_lock() {
 
 // These fixtures restore a complete synthetic predecessor owner directly. The
 // current publisher must reject them; no Worker, helper or terminal consumer runs.
-#[cfg(all(unix, not(hia_c703_native_contract)))]
+#[cfg(all(
+	unix,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 fn write_retained_fixture(lock: &OwnerLock, owner: &FrozenOwner) -> Vec<u8> {
 	let raw = serde_json::to_vec(owner).unwrap();
 	let mut file = open_at(
@@ -392,7 +395,10 @@ fn write_retained_fixture(lock: &OwnerLock, owner: &FrozenOwner) -> Vec<u8> {
 	raw
 }
 
-#[cfg(all(unix, not(hia_c703_native_contract)))]
+#[cfg(all(
+	unix,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 #[test]
 fn hia_retained_owner_reader_preserves_exact_predecessor_bytes_and_original_job() {
 	for catalog in [
@@ -403,7 +409,10 @@ fn hia_retained_owner_reader_preserves_exact_predecessor_bytes_and_original_job(
 	}
 }
 
-#[cfg(all(unix, not(hia_c703_native_contract)))]
+#[cfg(all(
+	unix,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 fn assert_retained_owner_bytes_and_job(catalog: &str) {
 	let root = directory();
 	let (_, current) = admission(root.path(), "payload");
@@ -466,7 +475,10 @@ fn assert_retained_owner_bytes_and_job(catalog: &str) {
 	);
 }
 
-#[cfg(all(unix, not(hia_c703_native_contract)))]
+#[cfg(all(
+	unix,
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 #[test]
 fn hia_retained_owner_reader_rejects_unknown_catalogue_and_changed_original_body() {
 	let root = directory();
@@ -503,7 +515,10 @@ fn hia_retained_owner_reader_rejects_unknown_catalogue_and_changed_original_body
 	assert_eq!(std::fs::read(path).unwrap(), changed);
 }
 
-#[cfg(all(target_os = "linux", not(hia_c703_native_contract)))]
+#[cfg(all(
+	target_os = "linux",
+	not(any(hia_c703_native_contract, hia_native_collection_contract))
+))]
 #[test]
 fn hia_retained_old_and_current_observers_share_the_original_physical_lock() {
 	use std::sync::mpsc;

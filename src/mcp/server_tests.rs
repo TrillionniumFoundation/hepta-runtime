@@ -570,7 +570,7 @@ fn hia_registered_router_metadata_matches_the_reviewed_catalog() {
 		})
 		.map(|tool| tool.name.to_string())
 		.collect();
-	let expected_unselected = if super::hia_contract::C703_CONTRACT_SELECTED {
+	let expected_unselected = if super::hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 		std::collections::BTreeSet::from(["hia_slot_status".to_owned()])
 	} else {
 		std::collections::BTreeSet::new()
@@ -1722,7 +1722,7 @@ async fn hia_slot_status_discovery_and_refusal_follow_the_selected_catalog_over_
 	let expected: std::collections::BTreeSet<_> =
 		super::hia_contract::TOOLS.iter().copied().collect();
 	assert_eq!(observed, expected);
-	let selected = !super::hia_contract::C703_CONTRACT_SELECTED;
+	let selected = !super::hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED;
 	assert_eq!(observed.contains("hia_slot_status"), selected);
 	if selected {
 		let status = listing

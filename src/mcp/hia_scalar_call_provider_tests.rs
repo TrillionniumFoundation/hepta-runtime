@@ -30,14 +30,17 @@ fn scalar_config() -> RuntimeConfig {
 }
 
 fn scalar_available() -> bool {
-	if hia_contract::C703_CONTRACT_SELECTED {
+	if hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 		assert_eq!(
 			scalar_config()
 				.validate()
 				.unwrap_err()
 				.root_cause()
 				.to_string(),
-			"the c703-native-v1 build contract does not admit scalar-call execution profiles"
+			format!(
+				"the {} build contract does not admit scalar-call execution profiles",
+				hia_contract::BUILD_CONTRACT_PROFILE
+			)
 		);
 		false
 	} else {
@@ -546,7 +549,7 @@ fn scalar_call_refinement_keeps_exact_checker_native_subject_and_original_proof_
 		.is_none());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn scalar_call_profile_cannot_be_added_to_any_reviewed_historical_owner() {
 	for digest in [
@@ -574,7 +577,7 @@ fn scalar_call_profile_cannot_be_added_to_any_reviewed_historical_owner() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_complete_source_owners_keep_only_their_original_capability() {
 	for digest in [
@@ -647,7 +650,7 @@ fn retained_complete_source_owners_keep_only_their_original_capability() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_scalar_owners_replay_their_original_bound_proof() {
 	for digest in [
@@ -658,7 +661,7 @@ fn retained_scalar_owners_replay_their_original_bound_proof() {
 	}
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 fn retained_scalar_owner_replays_its_original_bound_proof(digest: &str) {
 	let (mut original, previous_report) = scalar_proof_report(true);
 	let contract = ContractView::for_retained_owner(digest).unwrap();

@@ -95,10 +95,13 @@ fn hia_build_contract_discovery_key_is_not_admitted_by_c703() {
 		json!({"section":"manifest","observation_key":"fresh"}),
 		Path::new("/controller"),
 	);
-	assert_eq!(request.is_ok(), !hia_contract::C703_CONTRACT_SELECTED);
+	assert_eq!(
+		request.is_ok(),
+		!hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED
+	);
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn explicit_discovery_retry_keeps_owner_and_new_key_selects_fresh_observation() {
 	let args = json!({"section":"manifest","observation_key":"observe-1"});
@@ -120,7 +123,7 @@ fn explicit_discovery_retry_keeps_owner_and_new_key_selects_fresh_observation() 
 		.is_err());
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn explicit_discovery_key_conflicts_on_changed_payload_or_profile_without_new_owner() {
 	let first = prepare(json!({"section":"manifest","observation_key":"observe-1"}));
@@ -156,7 +159,7 @@ fn explicit_discovery_key_conflicts_on_changed_payload_or_profile_without_new_ow
 	assert_ne!(first.params.stdin, changed.params.stdin);
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn completed_discovery_cannot_omit_substitute_or_invent_its_observation_key() {
 	let first = prepare(json!({"section":"manifest","observation_key":"observe-1"}));
@@ -191,7 +194,7 @@ fn completed_discovery_cannot_omit_substitute_or_invent_its_observation_key() {
 	);
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn discovery_key_preserves_terminal_rejection_without_claiming_a_snapshot() {
 	let request = prepare(json!({"section":"manifest","observation_key":"observe-1"}));
@@ -204,7 +207,7 @@ fn discovery_key_preserves_terminal_rejection_without_claiming_a_snapshot() {
 	validate_report(&request, &canonical(&rejected).unwrap(), 0).unwrap();
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 fn captured_predecessor(mut request: PreparedRequest, digest: &str) -> PreparedRequest {
 	// Construct complete original bytes for a predecessor; no current admission
 	// or live Worker is claimed by this synthetic retention control.
@@ -232,7 +235,7 @@ fn captured_predecessor(mut request: PreparedRequest, digest: &str) -> PreparedR
 	request
 }
 
-#[cfg(not(hia_c703_native_contract))]
+#[cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 #[test]
 fn retained_82f8_module_observations_preserve_all_five_original_profiles_without_admission() {
 	let retained = ContractView::for_retained_owner(hia_contract::RETAINED_82F8_SHA256).unwrap();

@@ -144,11 +144,7 @@ fn render_effective_config(config: Result<&RuntimeConfig>) -> Result<String> {
 	let hia_worker = config.hia_worker.as_ref().map(|profile| HiaWorkerSummary {
 		scope: "configured_profile_only",
 		host: &profile.host,
-		registered_contract: if crate::mcp::hia_contract::C703_CONTRACT_SELECTED {
-			"c703-native-v1"
-		} else {
-			"default"
-		},
+		registered_contract: crate::mcp::hia_contract::BUILD_CONTRACT_PROFILE,
 		worker_probe_performed: false,
 		installed_identity_verified: false,
 		selected_profiles: HiaProfileSummary {

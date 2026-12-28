@@ -35,6 +35,7 @@ SOURCE_PAYLOAD = (
     "config/hia-worker.example.json",
     "src/mcp/hia_tool_catalog.json",
     "src/mcp/hia_tool_catalog_c703_native_v1.json",
+    "src/mcp/hia_tool_catalog_native_collection_v1.json",
     "scripts/check_hia_source_pair.py",
     "scripts/sync_hia_catalog.py",
     "scripts/source_byte_boundary.py",
@@ -50,6 +51,7 @@ REQUIRED = frozenset(SOURCE_PAYLOAD) | {
     "deploy/operator_recovery.py",
     "deploy/mcp_tool_contract.py", "deploy/contracts/hepta-hia-agent-native-v1.json",
     "deploy/contracts/hepta-hia-c703-native-v1.json",
+    "deploy/contracts/hepta-hia-native-collection-v1.json",
 }
 MANIFEST_KEYS = {
     "schema", "payload_profile", "source_commit", "source_tree",

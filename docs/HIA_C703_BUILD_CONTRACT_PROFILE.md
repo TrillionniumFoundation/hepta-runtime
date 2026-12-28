@@ -21,9 +21,9 @@ HEPTA_HIA_BUILD_CONTRACT_PROFILE=c703-native-v1 \
   cargo +1.95.0 build --locked --release --bin hepta-runtime
 ```
 
-The build script accepts only an absent value, `default`, or
-`c703-native-v1`. Empty, malformed and unknown values fail before compiling
-the application. Cargo tracks the selector and both catalog files as build
+The build script accepts an absent value, `default`, `c703-native-v1`, or
+[the separate `native-collection-v1` profile](HIA_NATIVE_COLLECTION_BUILD_CONTRACT.md). Empty, malformed and unknown values fail before compiling
+the application. Cargo tracks the selector and all three catalog files as build
 inputs. The compiled profile cannot be changed by a tool argument, runtime
 environment variable, worker report, or runtime-config path.
 

@@ -2,7 +2,7 @@
 // Copyright 2026 TrillionniumFoundation
 // SPDX-License-Identifier: Apache-2.0
 //! Keyed observation ownership and hostile slot-response boundary regressions.
-#![cfg(not(hia_c703_native_contract))]
+#![cfg(not(any(hia_c703_native_contract, hia_native_collection_contract)))]
 
 use super::*;
 
