@@ -73,6 +73,31 @@ fn migration_branches() -> Vec<Value> {
 	.collect()
 }
 
+/// The one additional current resource migration is independently closed.
+fn resource_migration_branch() -> Value {
+	json!({
+		"type":"object",
+		"properties":{
+			"kind":{"const":"migrate"},
+			"adapter":{"const":"upgrade_core_v8_to_v9"},
+			"source":{
+				"type":"object",
+				"properties":{
+					"id":{"type":"string","pattern":"^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"},
+					"sha256":{"type":"string","pattern":"^[0-9a-f]{64}$"},
+					"uri":{"type":"string","pattern":"^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"}
+				},
+				"required":["id","sha256","uri"],"additionalProperties":false
+			},
+			"target_core_schema":{"const":"hepta.hia.program.v9"},
+			"legacy_profile":{"type":"null"},
+			"source_map":{"type":"boolean"}
+		},
+		"required":["kind","adapter","source","target_core_schema"],
+		"additionalProperties":false
+	})
+}
+
 const WORD64_VALIDATION_METHOD: &str = "independent_borrowed_word64_supplied_elf_validation";
 const WORD64_CHECKER_ENUMS: [&str; 3] = [
 	"/outputSchema/properties/result/properties/checks/items/properties/checker/properties/method/enum",
@@ -143,6 +168,15 @@ pub(crate) fn restore_pre_migration_catalog(mut current: Value) -> Value {
 	let branches = candidate["inputSchema"]["properties"]["change"]["oneOf"]
 		.as_array_mut()
 		.unwrap();
+	// Remove only the exact final resource variant before applying the
+	// unchanged three-migration and word64 inverses to the whole catalog.
+	assert_eq!(branches.len(), 6, "migration branch count");
+	assert_eq!(
+		canonical(&branches[5]),
+		canonical(&resource_migration_branch()),
+		"unreviewed resource migration declaration"
+	);
+	branches.pop();
 	assert_eq!(branches.len(), 5, "migration branch count");
 	assert_eq!(
 		&branches[2..],
@@ -480,6 +514,7 @@ fn migrations_are_current_schema_only_and_never_extend_retained_views() {
 		("upgrade_core_to_v6", "hepta.hia.program.v6"),
 		("upgrade_core_to_v7", "hepta.hia.program.v7"),
 		("import_legacy_composite_v2", "hepta.hia.program.v6"),
+		("upgrade_core_v8_to_v9", "hepta.hia.program.v9"),
 	] {
 		for source_map in [None, Some(false), Some(true)] {
 			let mut request = json!({
@@ -660,5 +695,165 @@ fn word64_inverse_cannot_hide_unrelated_verify_or_catalog_changes() {
 				"pre-migration complete catalog identity"
 			},
 		);
+	}
+}
+
+#[test]
+fn resource_migration_inverse_rejects_unreviewed_members_types_and_order() {
+	let baseline = reviewed_default_catalog();
+	for mutation in [
+		"missing",
+		"duplicate",
+		"reordered",
+		"duplicate_in_old_slot",
+		"kind",
+		"adapter",
+		"target",
+		"legacy_profile",
+		"missing_map",
+		"map_type",
+		"map_required",
+		"source_identity",
+		"source_id",
+		"source_required_order",
+		"source_extra",
+		"outer_additional_integer",
+		"source_additional_integer",
+		"extra_property",
+		"extra_branch_key",
+		"required_missing",
+		"required_order",
+	] {
+		let mut current = baseline.clone();
+		let candidate = current["tools"]
+			.as_array_mut()
+			.unwrap()
+			.iter_mut()
+			.find(|tool| tool["name"] == "hia_candidate")
+			.unwrap();
+		let branches = candidate["inputSchema"]["properties"]["change"]["oneOf"]
+			.as_array_mut()
+			.unwrap();
+		match mutation {
+			"missing" => {
+				branches.pop();
+			}
+			"duplicate" => branches.push(branches[5].clone()),
+			"reordered" => branches.swap(4, 5),
+			"duplicate_in_old_slot" => branches[4] = branches[5].clone(),
+			_ => {
+				let branch = &mut branches[5];
+				match mutation {
+					"kind" => branch["properties"]["kind"]["const"] = json!("patch"),
+					"adapter" => branch["properties"]["adapter"]["const"] = json!("unreviewed"),
+					"target" => {
+						branch["properties"]["target_core_schema"]["const"] =
+							json!("hepta.hia.program.v8")
+					}
+					"legacy_profile" => {
+						branch["properties"]["legacy_profile"] = json!({"type":"string"})
+					}
+					"missing_map" => {
+						branch["properties"]
+							.as_object_mut()
+							.unwrap()
+							.remove("source_map");
+					}
+					"map_type" => branch["properties"]["source_map"] = json!({"type":"integer"}),
+					"map_required" => branch["required"]
+						.as_array_mut()
+						.unwrap()
+						.push(json!("source_map")),
+					"source_identity" => {
+						branch["properties"]["source"]["properties"]["sha256"]["pattern"] =
+							json!(".*")
+					}
+					"source_id" => {
+						branch["properties"]["source"]["properties"]["id"]["pattern"] = json!(".*")
+					}
+					"source_required_order" => branch["properties"]["source"]["required"]
+						.as_array_mut()
+						.unwrap()
+						.swap(0, 1),
+					"source_extra" => {
+						branch["properties"]["source"]["properties"]["unreviewed"] =
+							json!({"type":"boolean"})
+					}
+					"outer_additional_integer" => branch["additionalProperties"] = json!(0),
+					"source_additional_integer" => {
+						branch["properties"]["source"]["additionalProperties"] = json!(0)
+					}
+					"extra_property" => {
+						branch["properties"]["unreviewed"] = json!({"type":"boolean"})
+					}
+					"extra_branch_key" => branch["unreviewed"] = json!(false),
+					"required_missing" => {
+						branch["required"].as_array_mut().unwrap().pop();
+					}
+					"required_order" => branch["required"].as_array_mut().unwrap().swap(0, 1),
+					_ => unreachable!(),
+				}
+			}
+		}
+		refusal(
+			current,
+			match mutation {
+				"missing" | "duplicate" => "migration branch count",
+				"duplicate_in_old_slot" => "unreviewed migration declaration",
+				_ => "unreviewed resource migration declaration",
+			},
+		);
+	}
+}
+
+#[test]
+fn current_resource_migration_rejects_changed_live_request_without_retained_authority() {
+	reviewed_default_catalog();
+	let baseline = json!({
+		"catalog_sha256":catalog_sha256(),
+		"context":{"id":"context","sha256":"a".repeat(64)},
+		"request_key":"explicit-resource-migration",
+		"change":{
+			"kind":"migrate","adapter":"upgrade_core_v8_to_v9",
+			"source":{"id":"source","sha256":"b".repeat(64),"uri":"hia://artifacts/source"},
+			"target_core_schema":"hepta.hia.program.v9"
+		}
+	});
+	assert_eq!(
+		ContractView::current()
+			.validate_input("hia_candidate", &baseline)
+			.is_ok(),
+		!C703_CONTRACT_SELECTED
+	);
+	for mutation in ["adapter", "target", "legacy", "map_type", "source", "extra"] {
+		let mut request = baseline.clone();
+		match mutation {
+			"adapter" => request["change"]["adapter"] = json!("unreviewed"),
+			"target" => request["change"]["target_core_schema"] = json!("hepta.hia.program.v8"),
+			"legacy" => request["change"]["legacy_profile"] = json!("unreviewed"),
+			"map_type" => request["change"]["source_map"] = json!(0),
+			"source" => request["change"]["source"]["sha256"] = json!("unreviewed"),
+			"extra" => request["change"]["unreviewed"] = json!(false),
+			_ => unreachable!(),
+		}
+		assert!(ContractView::current()
+			.validate_input("hia_candidate", &request)
+			.is_err());
+	}
+	for digest in [
+		RETAINED_12D_SHA256,
+		RETAINED_676_SHA256,
+		RETAINED_B23_SHA256,
+	] {
+		if C703_CONTRACT_SELECTED {
+			assert!(ContractView::for_retained_owner(digest).is_err());
+		} else {
+			let mut request = baseline.clone();
+			request["catalog_sha256"] = json!(digest);
+			assert!(ContractView::for_retained_owner(digest)
+				.unwrap()
+				.validate_input("hia_candidate", &request)
+				.is_err());
+		}
 	}
 }
