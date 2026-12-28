@@ -107,7 +107,7 @@
     "registry_grants_execution": false
   },
   "source_scope": {
-    "default_catalog_sha256": "2e235de565e4384e36618590b9c022fd7ee3f8fff697fac04b772e458ba55a80",
+    "default_catalog_sha256": "c48472aa177ddc81914cc59b10ed7a53d80d64a7aac122ad6ece1b97de0931fb",
     "declaration": "hepta.hia_linux_owned_profile.declaration",
     "declaration_source_sha256": "9090200a69e473f767e2c53a8c8d9e7c58c0d6291591bb39882be5168fa3407c"
   },
@@ -2594,6 +2594,56 @@
                   },
                   "target_core_schema": {
                     "const": "hepta.hia.program.v6"
+                  },
+                  "legacy_profile": {
+                    "type": "null"
+                  },
+                  "source_map": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "adapter",
+                  "source",
+                  "target_core_schema"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "migrate"
+                  },
+                  "adapter": {
+                    "const": "upgrade_core_v8_to_v9"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "target_core_schema": {
+                    "const": "hepta.hia.program.v9"
                   },
                   "legacy_profile": {
                     "type": "null"

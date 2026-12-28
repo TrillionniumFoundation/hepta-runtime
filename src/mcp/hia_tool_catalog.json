@@ -2499,6 +2499,56 @@
                   "target_core_schema"
                 ],
                 "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "const": "migrate"
+                  },
+                  "adapter": {
+                    "const": "upgrade_core_v8_to_v9"
+                  },
+                  "source": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"
+                      },
+                      "sha256": {
+                        "type": "string",
+                        "pattern": "^[0-9a-f]{64}$"
+                      },
+                      "uri": {
+                        "type": "string",
+                        "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "sha256",
+                      "uri"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "target_core_schema": {
+                    "const": "hepta.hia.program.v9"
+                  },
+                  "legacy_profile": {
+                    "type": "null"
+                  },
+                  "source_map": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "kind",
+                  "adapter",
+                  "source",
+                  "target_core_schema"
+                ],
+                "additionalProperties": false
               }
             ]
           }

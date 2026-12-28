@@ -14,7 +14,8 @@
       "assembly_core_schemas": [
         "hepta.hia.program.v6",
         "hepta.hia.program.v7",
-        "hepta.hia.program.v8"
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
       ],
       "assembly_header": "hia-asm.v1",
       "backend": "aarch64-direct",
@@ -39,7 +40,8 @@
         "hepta.hia.program.v5",
         "hepta.hia.program.v6",
         "hepta.hia.program.v7",
-        "hepta.hia.program.v8"
+        "hepta.hia.program.v8",
+        "hepta.hia.program.v9"
       ],
       "default_kind": "object",
       "default_selected": false,
@@ -96,9 +98,13 @@
         "buffer.fill_range",
         "buffer.len",
         "buffer.load",
+        "buffer.load.u64.be",
+        "buffer.load.u64.le",
         "buffer.move_within",
         "buffer.new",
         "buffer.store",
+        "buffer.store.u64.be",
+        "buffer.store.u64.le",
         "buffer.swap",
         "buffer.try_new",
         "call",
@@ -675,7 +681,8 @@
         "assembly_core_schemas": [
           "hepta.hia.program.v6",
           "hepta.hia.program.v7",
-          "hepta.hia.program.v8"
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
         ],
         "compiler_host": null,
         "core_schemas": [
@@ -686,7 +693,8 @@
           "hepta.hia.program.v5",
           "hepta.hia.program.v6",
           "hepta.hia.program.v7",
-          "hepta.hia.program.v8"
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
         ],
         "hosted_admission_and_publication": true,
         "producer": "hosted-python",
@@ -832,6 +840,80 @@
           "hepta.hia.composite.v3",
           "hepta.hia.composite.v4"
         ],
+        "explicit_context_maps": {
+          "canonical_core_changed": false,
+          "default_hosted_selection_guard_changed": false,
+          "fallback_after_selection": false,
+          "machine_locations": false,
+          "macos_execution_context": {
+            "actual_current_mac_selection_required": true,
+            "cli_entry": null,
+            "compilation_or_execution_performed": false,
+            "compiler_identity_checked_before_and_after": true,
+            "composite_or_assembly_supported": false,
+            "default_verify_source_with_map_accepts_selection": false,
+            "input_format": "core-json",
+            "mcp_entry": null,
+            "metadata_owner": "explicit reference JSON positions and original Core verification",
+            "primitive_schemas": [
+              "hepta.hia.program.v1",
+              "hepta.hia.program.v2",
+              "hepta.hia.program.v3",
+              "hepta.hia.program.v4",
+              "hepta.hia.program.v5",
+              "hepta.hia.program.v6",
+              "hepta.hia.program.v7",
+              "hepta.hia.program.v8",
+              "hepta.hia.program.v9"
+            ],
+            "sdk_entry": "hepta.hia_core_api.verify_macos_core_with_complete_map"
+          },
+          "map_schema": "hepta.hia.complete-source-map.v1",
+          "mapping_grants_admission": false,
+          "mapping_grants_execution": false,
+          "max_map_bytes": 67108864,
+          "max_map_records": 2097152,
+          "module_workspace": {
+            "additional_native_owner": false,
+            "contract_locations": [
+              "params",
+              "results",
+              "effects",
+              "return_loans",
+              "targets"
+            ],
+            "input_format": "module-workspace-json.v1",
+            "name_resolution": "actual graph function inventory; no generated-name decoding",
+            "native_graph_invocations": 1,
+            "same_link_receipt_and_original_positions_required": true,
+            "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+            "typed_mcp_uses_existing_hosted_positions": true,
+            "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
+          },
+          "native_intake": {
+            "additional_native_owner": false,
+            "closed_or_v3_intake_supported": false,
+            "composite_or_assembly_supported": false,
+            "input_format": "core-json",
+            "owner_profile": "hepta.hia.program.arm64-scalar-hia-lowering-object.v4",
+            "primitive_schemas": [
+              "hepta.hia.program.v1",
+              "hepta.hia.program.v2",
+              "hepta.hia.program.v3",
+              "hepta.hia.program.v4",
+              "hepta.hia.program.v5",
+              "hepta.hia.program.v6",
+              "hepta.hia.program.v7",
+              "hepta.hia.program.v8",
+              "hepta.hia.program.v9"
+            ],
+            "raw_replay": false,
+            "same_verified_object_and_live_arena_required": true,
+            "sdk_entry": "hepta.hia_core_api.complete_map_for_live_core_intake"
+          },
+          "schema": "hepta.hia.context-complete-source-map-profile.v1",
+          "scope_reset": false
+        },
         "fallback_after_selection": false,
         "index_schema": "hepta.hia.complete-source-map-index.v1",
         "machine_locations": false,
@@ -1150,6 +1232,80 @@
       "hepta.hia.composite.v3",
       "hepta.hia.composite.v4"
     ],
+    "explicit_context_maps": {
+      "canonical_core_changed": false,
+      "default_hosted_selection_guard_changed": false,
+      "fallback_after_selection": false,
+      "machine_locations": false,
+      "macos_execution_context": {
+        "actual_current_mac_selection_required": true,
+        "cli_entry": null,
+        "compilation_or_execution_performed": false,
+        "compiler_identity_checked_before_and_after": true,
+        "composite_or_assembly_supported": false,
+        "default_verify_source_with_map_accepts_selection": false,
+        "input_format": "core-json",
+        "mcp_entry": null,
+        "metadata_owner": "explicit reference JSON positions and original Core verification",
+        "primitive_schemas": [
+          "hepta.hia.program.v1",
+          "hepta.hia.program.v2",
+          "hepta.hia.program.v3",
+          "hepta.hia.program.v4",
+          "hepta.hia.program.v5",
+          "hepta.hia.program.v6",
+          "hepta.hia.program.v7",
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "sdk_entry": "hepta.hia_core_api.verify_macos_core_with_complete_map"
+      },
+      "map_schema": "hepta.hia.complete-source-map.v1",
+      "mapping_grants_admission": false,
+      "mapping_grants_execution": false,
+      "max_map_bytes": 67108864,
+      "max_map_records": 2097152,
+      "module_workspace": {
+        "additional_native_owner": false,
+        "contract_locations": [
+          "params",
+          "results",
+          "effects",
+          "return_loans",
+          "targets"
+        ],
+        "input_format": "module-workspace-json.v1",
+        "name_resolution": "actual graph function inventory; no generated-name decoding",
+        "native_graph_invocations": 1,
+        "same_link_receipt_and_original_positions_required": true,
+        "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+        "typed_mcp_uses_existing_hosted_positions": true,
+        "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
+      },
+      "native_intake": {
+        "additional_native_owner": false,
+        "closed_or_v3_intake_supported": false,
+        "composite_or_assembly_supported": false,
+        "input_format": "core-json",
+        "owner_profile": "hepta.hia.program.arm64-scalar-hia-lowering-object.v4",
+        "primitive_schemas": [
+          "hepta.hia.program.v1",
+          "hepta.hia.program.v2",
+          "hepta.hia.program.v3",
+          "hepta.hia.program.v4",
+          "hepta.hia.program.v5",
+          "hepta.hia.program.v6",
+          "hepta.hia.program.v7",
+          "hepta.hia.program.v8",
+          "hepta.hia.program.v9"
+        ],
+        "raw_replay": false,
+        "same_verified_object_and_live_arena_required": true,
+        "sdk_entry": "hepta.hia_core_api.complete_map_for_live_core_intake"
+      },
+      "schema": "hepta.hia.context-complete-source-map-profile.v1",
+      "scope_reset": false
+    },
     "fallback_after_selection": false,
     "index_schema": "hepta.hia.complete-source-map-index.v1",
     "machine_locations": false,
@@ -1445,7 +1601,7 @@
           "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
           "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
           "hia_core_json_source_map.py": "579247709799d197f85d6aaa7a9c04870948fcdf0a564228d56eee8fe3018aa4",
-          "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+          "hia_core_json_source_map_intake.py": "49a0c32db610d1249124343f26911f543063946b3b63fa35bdc979b9e8c759f0",
           "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
           "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
           "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
@@ -1459,7 +1615,7 @@
           "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
           "hia_module_core_json_intake.py": "faec2e73198d9e2bf58ce77b7e8c617603feb83f058d91a480d19a13981b4666",
           "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
-          "hia_native_helpers.py": "e594865f1762f5d6904974ad77a1c997a3245a4332f9463cdab40b3b37330ecc",
+          "hia_native_helpers.py": "90b484def56fefae6f7538df6ae4dd216290507e455f22e695d7dcfe77bdcda6",
           "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
           "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
           "hia_program.py": "84951a11452e34dc4f704b09a5f23124664eb2b11dc372364620540754900675",
@@ -1713,7 +1869,7 @@
           "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
           "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
           "hia_core_json_source_map.py": "579247709799d197f85d6aaa7a9c04870948fcdf0a564228d56eee8fe3018aa4",
-          "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+          "hia_core_json_source_map_intake.py": "49a0c32db610d1249124343f26911f543063946b3b63fa35bdc979b9e8c759f0",
           "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
           "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
           "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
@@ -1727,7 +1883,7 @@
           "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
           "hia_module_core_json_intake.py": "faec2e73198d9e2bf58ce77b7e8c617603feb83f058d91a480d19a13981b4666",
           "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
-          "hia_native_helpers.py": "e594865f1762f5d6904974ad77a1c997a3245a4332f9463cdab40b3b37330ecc",
+          "hia_native_helpers.py": "90b484def56fefae6f7538df6ae4dd216290507e455f22e695d7dcfe77bdcda6",
           "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
           "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
           "hia_program.py": "84951a11452e34dc4f704b09a5f23124664eb2b11dc372364620540754900675",
@@ -2009,7 +2165,7 @@
           "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
           "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
           "hia_core_json_source_map.py": "579247709799d197f85d6aaa7a9c04870948fcdf0a564228d56eee8fe3018aa4",
-          "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+          "hia_core_json_source_map_intake.py": "49a0c32db610d1249124343f26911f543063946b3b63fa35bdc979b9e8c759f0",
           "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
           "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
           "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
@@ -2023,7 +2179,7 @@
           "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
           "hia_module_core_json_intake.py": "faec2e73198d9e2bf58ce77b7e8c617603feb83f058d91a480d19a13981b4666",
           "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
-          "hia_native_helpers.py": "e594865f1762f5d6904974ad77a1c997a3245a4332f9463cdab40b3b37330ecc",
+          "hia_native_helpers.py": "90b484def56fefae6f7538df6ae4dd216290507e455f22e695d7dcfe77bdcda6",
           "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
           "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
           "hia_program.py": "84951a11452e34dc4f704b09a5f23124664eb2b11dc372364620540754900675",
@@ -2299,7 +2455,7 @@
       "module-workspace-json.v1"
     ],
     "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
-    "catalog_sha256": "2e235de565e4384e36618590b9c022fd7ee3f8fff697fac04b772e458ba55a80",
+    "catalog_sha256": "c48472aa177ddc81914cc59b10ed7a53d80d64a7aac122ad6ece1b97de0931fb",
     "schema_projection": "hepta.hia_language_registry.mcp_schema_projection",
     "tool_names": [
       "hia_describe",
@@ -2397,6 +2553,28 @@
         },
         "target_core_profile": "closed-ssa-integer-byte-resources-range-fill-64-v6",
         "target_core_schema": "hepta.hia.program.v6"
+      },
+      {
+        "adapter": "upgrade_core_v8_to_v9",
+        "adapter_relation": "operational_payload_unchanged_excluding_schema",
+        "adapter_source_profile": null,
+        "ambiguous_primitive_v2_requires": null,
+        "behavior_equivalence_proved": false,
+        "finite_behavior_profile": "hia.migration.resource-cfg.v8-to-v9.v1",
+        "legacy_profiles": [
+          null
+        ],
+        "source_core_schemas": [
+          "hepta.hia.program.v8"
+        ],
+        "source_input": "direct primitive v8 Core; both exact versions and the unchanged operational payload are reverified",
+        "source_mapping": {
+          "nominal_expansion_origins_supported": false,
+          "source_format": "direct primitive Core JSON in original UTF-8 bytes",
+          "supported": true
+        },
+        "target_core_profile": "closed-ssa-fixed-width-byte-memory-64-v9",
+        "target_core_schema": "hepta.hia.program.v9"
       }
     ],
     "behavior_relation": {
@@ -2500,6 +2678,241 @@
       ],
       "whole_language_soundness_proved": false
     },
+    "behavior_relations": [
+      {
+        "allowed_declared_effects": [
+          "trap"
+        ],
+        "backend_refinement_proved": false,
+        "behavior_equivalence_proved": false,
+        "execution_authority_granted": false,
+        "function_shape": "one entry block, scalar parameters/results, ret terminator",
+        "input": "independently reverified direct primitive Core; explicit legacy-v2 selection",
+        "integer_model": "declared finite-width bit-vectors; usize/isize are 64-bit",
+        "limits": {
+          "max_functions": 64,
+          "max_query_bytes": 2097152,
+          "max_scalar_operations": 4096,
+          "timeout_ms": 5000
+        },
+        "observables": [
+          "ordered scalar return values",
+          "first arithmetic trap class and operation ordinal"
+        ],
+        "preconditions": [],
+        "profile": "hia.migration.scalar-straight-line.v1-v7.v1",
+        "proof_method": "UNSAT counterexample query for every function and all scalar inputs",
+        "scalar_operations": [
+          "bit.and",
+          "bit.not",
+          "bit.or",
+          "bit.xor",
+          "bool.and",
+          "bool.not",
+          "bool.or",
+          "compare.eq",
+          "compare.ge",
+          "compare.gt",
+          "compare.le",
+          "compare.lt",
+          "compare.ne",
+          "const",
+          "int.add.checked",
+          "int.add.wrap",
+          "int.cast",
+          "int.div.checked",
+          "int.mul.checked",
+          "int.mul.wrap",
+          "int.neg.checked",
+          "int.rem.checked",
+          "int.shl.checked",
+          "int.shr.checked",
+          "int.sub.checked",
+          "int.sub.wrap",
+          "select"
+        ],
+        "schema": "hepta.hia.migration-behavior-profile.v1",
+        "selection": "automatic bounded check after the explicitly selected original adapter",
+        "source_core_schemas": [
+          "hepta.hia.program.v1",
+          "hepta.hia.program.v2",
+          "hepta.hia.program.v3",
+          "hepta.hia.program.v4",
+          "hepta.hia.program.v5",
+          "hepta.hia.program.v6",
+          "hepta.hia.program.v7"
+        ],
+        "target_core_schemas": [
+          "hepta.hia.program.v6",
+          "hepta.hia.program.v7"
+        ],
+        "trap_classes": {
+          "1": "overflow, invalid shift, or checked cast",
+          "2": "division or remainder by zero"
+        },
+        "trusted_components": [
+          "Core admission",
+          "existing scalar bit-vector encoder",
+          "Z3 4.15.4"
+        ],
+        "unsupported": [
+          "resources or ownership transitions",
+          "returned loans",
+          "calls",
+          "branches or loops",
+          "nominal expansion",
+          "Core v8/v9 migration",
+          "machine or backend equivalence"
+        ],
+        "value_types": [
+          "bool",
+          "unit",
+          "i8",
+          "u8",
+          "i16",
+          "u16",
+          "i32",
+          "u32",
+          "i64",
+          "u64",
+          "isize",
+          "usize"
+        ],
+        "whole_language_soundness_proved": false
+      },
+      {
+        "allocation_coupling": "the same admissible allocation outcome sequence and related resource states",
+        "backend_refinement_proved": false,
+        "backend_support": {
+          "backend_refinement_proved": false,
+          "emission_or_loaded_bytes_qualified": false,
+          "migration_receipt_selects_machine_validation": false,
+          "profiles": [
+            {
+              "source": "hepta.hia.program.llvm-linux-aarch64-parameter-loan-returns-object.v8",
+              "target": "aarch64-unknown-linux-gnu",
+              "target_profile": "hepta.hia.program.llvm-linux-aarch64-word-memory-object.v9"
+            },
+            {
+              "source": "hepta.hia.program.llvm-linux-riscv64-lp64d-object.v8",
+              "target": "riscv64-unknown-linux-gnu",
+              "target_profile": "hepta.hia.program.llvm-linux-riscv64-lp64d-object.v9"
+            },
+            {
+              "source": "hepta.hia.program.llvm-linux-x86_64-parameter-loan-returns.v8",
+              "target": "x86_64-unknown-linux-gnu",
+              "target_profile": "hepta.hia.program.llvm-linux-x86_64-word-memory.v9"
+            }
+          ],
+          "same_schema_optimization_after_migration": true,
+          "scope": "actual declared native profile names; separate emitter and artifact admission required",
+          "structural_relation_implies_machine_support": false
+        },
+        "barrier_rules": {
+          "borrow.mut": "exclusive_loan",
+          "borrow.read": "shared_loan",
+          "buffer.copy": "checked_disjoint_copy",
+          "buffer.copy_range": "checked_disjoint_offset_copy",
+          "buffer.fill": "fill_entire_view",
+          "buffer.fill_range": "check_complete_range_before_fill",
+          "buffer.len": "byte_extent",
+          "buffer.load": "checked_byte_load",
+          "buffer.move_within": "checked_overlap_memmove",
+          "buffer.new": "zeroed_byte_allocation",
+          "buffer.store": "checked_byte_store",
+          "buffer.swap": "check_both_indices_before_swap",
+          "buffer.try_new": "zeroed_byte_allocation_or_empty_owner_false",
+          "call": "checked_callee_and_parameter_loan_contract",
+          "chain.empty": "empty_chain",
+          "chain.head_mut": "exclusive_head_loan",
+          "chain.head_read": "shared_head_loan",
+          "chain.is_empty": "chain_empty_test",
+          "chain.pop": "pop_or_empty_payload_false",
+          "chain.try_push": "push_or_return_owned_inputs",
+          "loan.end": "end_local_childless_loan",
+          "owner.drop": "release_unborrowed_owner",
+          "owner.move": "move_unborrowed_owner"
+        },
+        "behavior_equivalence_proved": false,
+        "call_composition": "every actual callee body checked; original scalar DAG or closed resource profile",
+        "execution_authority_granted": false,
+        "function_shape": "identical interfaces, CFG, terminators and ordered resource/call barriers",
+        "input": "independently reverified direct primitive v8 and v9 Core",
+        "integer_model": "original finite-width scalar encoder; usize/isize are 64-bit",
+        "limits": {
+          "max_functions": 64,
+          "max_obligations": 1024,
+          "max_query_bytes": 2097152,
+          "max_scalar_operations": 4096,
+          "max_total_operations_both_documents": 4096,
+          "timeout_ms": 5000
+        },
+        "observables": [
+          "scalar values at each unchanged barrier and CFG edge",
+          "first arithmetic trap class and operation ordinal within its block",
+          "corresponding owners, byte contents, chains and allocation outcomes",
+          "corresponding live loans, permissions, parents and formal return origins",
+          "identical resource/call transitions and return/trap observations"
+        ],
+        "operation_budget_scope": "all operations in both complete documents, including barriers",
+        "preconditions": [],
+        "profile": "hia.migration.resource-cfg.v8-to-v9.v1",
+        "proof_method": "shared closed v8/v9 transition relation and UNSAT scalar-segment counterexample queries",
+        "scalar_operations": [
+          "bit.and",
+          "bit.not",
+          "bit.or",
+          "bit.xor",
+          "bool.and",
+          "bool.not",
+          "bool.or",
+          "compare.eq",
+          "compare.ge",
+          "compare.gt",
+          "compare.le",
+          "compare.lt",
+          "compare.ne",
+          "const",
+          "int.add.checked",
+          "int.add.wrap",
+          "int.cast",
+          "int.div.checked",
+          "int.mul.checked",
+          "int.mul.wrap",
+          "int.neg.checked",
+          "int.rem.checked",
+          "int.shl.checked",
+          "int.shr.checked",
+          "int.sub.checked",
+          "int.sub.wrap",
+          "select"
+        ],
+        "schema": "hepta.hia.migration-behavior-profile.v1",
+        "selection": "explicit upgrade_core_v8_to_v9 adapter; no optimizer schema relabel",
+        "source_core_schemas": [
+          "hepta.hia.program.v8"
+        ],
+        "target_core_schemas": [
+          "hepta.hia.program.v9"
+        ],
+        "trusted_components": [
+          "canonical Core admission",
+          "shared opcode contracts",
+          "existing closed resource/loan model",
+          "existing scalar encoder",
+          "Z3 4.15.4"
+        ],
+        "unsupported": [
+          "other version pairs",
+          "nominal expansion",
+          "resource-operation rewrites",
+          "changed effects or returned-loan contracts",
+          "new v9 word-memory instructions absent from the v8 source",
+          "termination, evaluator cost or general backend equivalence"
+        ],
+        "whole_language_soundness_proved": false
+      }
+    ],
     "entrypoints": {
       "cli": {
         "action": "migrate",
@@ -2512,7 +2925,7 @@
           "--target-core-schema",
           "SCHEMA"
         ],
-        "description": "Explicit hosted migration through a reverified adapter. Finite behavior profile hia.migration.scalar-straight-line.v1-v7.v1: one entry block, scalar parameters/results, ret terminator. Verification requires UNSAT counterexample query for every function and all scalar inputs and compares ordered scalar return values; first arithmetic trap class and operation ordinal. Unsupported or inconclusive checks remain unknown: resources or ownership transitions; returned loans; calls; branches or loops; nominal expansion; Core v8/v9 migration; machine or backend equivalence. A declaration is not a proof receipt and grants no backend or execution authority.",
+        "description": "Explicit hosted migration through a reverified adapter. Finite behavior profile hia.migration.scalar-straight-line.v1-v7.v1: one entry block, scalar parameters/results, ret terminator. Verification requires UNSAT counterexample query for every function and all scalar inputs and compares ordered scalar return values; first arithmetic trap class and operation ordinal. Unsupported or inconclusive checks remain unknown: resources or ownership transitions; returned loans; calls; branches or loops; nominal expansion; Core v8/v9 migration; machine or backend equivalence. The separate explicit v8-to-v9 profile hia.migration.resource-cfg.v8-to-v9.v1 checks identical interfaces, CFG, terminators and ordered resource/call barriers using shared closed v8/v9 transition relation and UNSAT scalar-segment counterexample queries. Its unsupported domains remain unknown: other version pairs; nominal expansion; resource-operation rewrites; changed effects or returned-loan contracts; new v9 word-memory instructions absent from the v8 source; termination, evaluator cost or general backend equivalence. A declaration is not a proof receipt and grants no backend or execution authority.",
         "help_command": [
           "hia",
           "migrate",
@@ -2545,7 +2958,7 @@
       }
     },
     "guarantees": {
-      "behavior_relation": "bounded finite scalar model; unsupported inputs remain unknown",
+      "behavior_relation": "bounded scalar and explicit v8-to-v9 resource models; unsupported inputs remain unknown",
       "context_supplies_overflow_effects_ownership_or_release": false,
       "original_nominal_input_rewritten": false,
       "registry_grants_admission": false,
@@ -2587,7 +3000,7 @@
     },
     "unsupported": [
       "automatic adapter inference for the historical v2 collision",
-      "upgrades to Core v8/v9 or arbitrary target versions",
+      "upgrades to Core v8, v9 sources/downgrades, and unlisted target pairs",
       "native CLI migration and selected native/producer Worker migration",
       "machine-code, backend or whole-language equivalence from target admission",
       "exact migration origins for nominal expansion or object-only inputs without original wire"
@@ -2928,6 +3341,23 @@
     "source_maps": {
       "canonical_core_changed": false,
       "closed_core_intake_supported": false,
+      "complete_map": {
+        "additional_native_owner": false,
+        "contract_locations": [
+          "params",
+          "results",
+          "effects",
+          "return_loans",
+          "targets"
+        ],
+        "input_format": "module-workspace-json.v1",
+        "name_resolution": "actual graph function inventory; no generated-name decoding",
+        "native_graph_invocations": 1,
+        "same_link_receipt_and_original_positions_required": true,
+        "sdk_entry": "hepta.hia_core_api.link_module_workspace_with_complete_map",
+        "typed_mcp_uses_existing_hosted_positions": true,
+        "validation_entry": "hepta.hia_core_api.validate_module_complete_source_map"
+      },
       "function_ids": "linked Core array indexes and actual linked names",
       "generated_module_name_has_single_source_token": false,
       "index_schema": "hepta.hia.module-source-map-index.v1",
@@ -3062,6 +3492,10 @@
       },
       "atomic_selection_lock_held": false,
       "backend_refinement_proved": false,
+      "build_encoding_namespace_fields": [
+        "encoding_manifest",
+        "encoding_manifest_sha256"
+      ],
       "bundle_schema": "hepta.hia.cli-native-bundle.v2",
       "control_owner": "HIA argument, presentation and continuation images",
       "control_schema": "hepta.hia.cli-control-native.v2",
@@ -3072,7 +3506,8 @@
         "pinned Z3"
       ],
       "format_schema": "hepta.hia.cli-format-native.v2",
-      "namespace_field_count": 23,
+      "formatter_state_base": 1280,
+      "namespace_field_count": 25,
       "native_execution_qualified": false,
       "native_semantic_checker_implemented": false,
       "other_native_helper_selection": "rejected",
@@ -3599,7 +4034,7 @@
               "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
               "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
               "hia_core_json_source_map.py": "579247709799d197f85d6aaa7a9c04870948fcdf0a564228d56eee8fe3018aa4",
-              "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+              "hia_core_json_source_map_intake.py": "49a0c32db610d1249124343f26911f543063946b3b63fa35bdc979b9e8c759f0",
               "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
               "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
               "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
@@ -3613,7 +4048,7 @@
               "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
               "hia_module_core_json_intake.py": "faec2e73198d9e2bf58ce77b7e8c617603feb83f058d91a480d19a13981b4666",
               "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
-              "hia_native_helpers.py": "e594865f1762f5d6904974ad77a1c997a3245a4332f9463cdab40b3b37330ecc",
+              "hia_native_helpers.py": "90b484def56fefae6f7538df6ae4dd216290507e455f22e695d7dcfe77bdcda6",
               "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
               "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
               "hia_program.py": "84951a11452e34dc4f704b09a5f23124664eb2b11dc372364620540754900675",
@@ -3877,7 +4312,7 @@
               "hia_core_json_frontend_native.py": "0096940b5354d0c846535b189fff70392ec2f71f853139fc51dffd00b0160beb",
               "hia_core_json_intake_native.py": "b4ee4d7428203bdfb5d207473cde877248d7b6eedc586c7f1fa8a2b0a73d4ff4",
               "hia_core_json_source_map.py": "579247709799d197f85d6aaa7a9c04870948fcdf0a564228d56eee8fe3018aa4",
-              "hia_core_json_source_map_intake.py": "401e3088240009b997d24d8132b6f341dbc5c31702136c32069ebd19a1713a4b",
+              "hia_core_json_source_map_intake.py": "49a0c32db610d1249124343f26911f543063946b3b63fa35bdc979b9e8c759f0",
               "hia_core_module_graph_image.py": "8441b6562181755529a60f4784a84c544935c6ceb6b4d0ceb1733a7bbc6d5359",
               "hia_function_shape_native.py": "856ed1419f1109d7cdb542875c640c3b0294879e52c7b64b606b53d75b26b6b7",
               "hia_instruction_policy_native.py": "73e771f4819199849f2d6148ec9d6e6c1ad9e90c847e6f95c7f32214e5e30e23",
@@ -3891,7 +4326,7 @@
               "hia_loaded_source.py": "5a87d223045d7d1f0042b0ccccbd1e38bb5f5619c5fa15115246a01406cc6781",
               "hia_module_core_json_intake.py": "faec2e73198d9e2bf58ce77b7e8c617603feb83f058d91a480d19a13981b4666",
               "hia_native_admission_io.py": "0fd10458b236c0732a5ff797bf1d1696b81ff5e45900c7006a38c244192d7f67",
-              "hia_native_helpers.py": "e594865f1762f5d6904974ad77a1c997a3245a4332f9463cdab40b3b37330ecc",
+              "hia_native_helpers.py": "90b484def56fefae6f7538df6ae4dd216290507e455f22e695d7dcfe77bdcda6",
               "hia_opcodes.py": "89b65445d62f2b2c1476a8b70bb7dddf432aedba9bc021793c66cdcb5e705a75",
               "hia_producer_scope_state.py": "43e5a2a38bf8f812a9947ab226bb88357b35df3f9d3761ca07f2a8bf827e96f9",
               "hia_program.py": "84951a11452e34dc4f704b09a5f23124664eb2b11dc372364620540754900675",
@@ -4169,7 +4604,7 @@
   "ordinary_execution_catalogs": {
     "linux-owned-native-v1": {
       "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
-      "catalog_sha256": "8a07041fa1fe126c182534216b5c468befacbcfd8aae135f42f37b8bfc40dc3f",
+      "catalog_sha256": "d8c6c3b967fbfef14f460e43e2522132787f31ec5e17d882f7e1910c2affb432",
       "execution_mode": "linux-owned-native-v1",
       "schema": "hepta.hia.mcp-schema-projection.v1",
       "tools": [
@@ -6622,6 +7057,56 @@
                       },
                       "target_core_schema": {
                         "const": "hepta.hia.program.v6"
+                      }
+                    },
+                    "required": [
+                      "kind",
+                      "adapter",
+                      "source",
+                      "target_core_schema"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "additionalProperties": false,
+                    "properties": {
+                      "adapter": {
+                        "const": "upgrade_core_v8_to_v9"
+                      },
+                      "kind": {
+                        "const": "migrate"
+                      },
+                      "legacy_profile": {
+                        "type": "null"
+                      },
+                      "source": {
+                        "additionalProperties": false,
+                        "properties": {
+                          "id": {
+                            "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$",
+                            "type": "string"
+                          },
+                          "sha256": {
+                            "pattern": "^[0-9a-f]{64}$",
+                            "type": "string"
+                          },
+                          "uri": {
+                            "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$",
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "sha256",
+                          "uri"
+                        ],
+                        "type": "object"
+                      },
+                      "source_map": {
+                        "type": "boolean"
+                      },
+                      "target_core_schema": {
+                        "const": "hepta.hia.program.v9"
                       }
                     },
                     "required": [
@@ -17354,7 +17839,7 @@
     },
     "macos-arm64-scalar-executable": {
       "catalog_schema": "hepta.hia.agent-native-tool-catalog.v1",
-      "catalog_sha256": "8d416720a366157c7cc4f899fdcb30333c1f72bb60bb14872ff49a3c321161fc",
+      "catalog_sha256": "d74485c6b99ad88fb52a8bd150887805b079ead42e1b349595a51fcc13ccfdeb",
       "execution_mode": "macos-arm64-scalar-executable",
       "schema": "hepta.hia.mcp-schema-projection.v1",
       "tools": [
@@ -19608,7 +20093,7 @@
       ]
     }
   ],
-  "registry_sha256": "77e149df8ef6e294fe4027f26e45810f31987b3f2422ee2a8d63ceffdafbaa7a",
+  "registry_sha256": "33351b1ed603d652ea52f1e287791ed155fbd252d9f678386670f6b627c5f7bb",
   "schema": "hepta.hia.language-registry.v1",
   "versions": {
     "canonical_core_schema": "hepta.hia.program.v6",

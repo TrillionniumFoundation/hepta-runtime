@@ -173,6 +173,184 @@ class Retained61325Tests(unittest.TestCase):
 
 class BuildContractProfileTests(unittest.TestCase):
 
+    def _without_current_resource_migration(self, actual):
+        """Remove only the exact appended v8-to-v9 resource migration branch."""
+        actual = copy.deepcopy(actual)
+        if actual["name"] != "hia_candidate":
+            return actual
+        expected = {
+            "type": "object",
+            "properties": {
+                "kind": {"const": "migrate"},
+                "adapter": {"const": "upgrade_core_v8_to_v9"},
+                "source": {
+                    "type": "object",
+                    "properties": {
+                        "id": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9_.:/-]{0,191}$"},
+                        "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+                        "uri": {"type": "string", "pattern": "^hia://artifacts/[A-Za-z0-9][A-Za-z0-9._~-]{0,191}$"},
+                    },
+                    "required": ["id", "sha256", "uri"],
+                    "additionalProperties": False,
+                },
+                "target_core_schema": {"const": "hepta.hia.program.v9"},
+                "legacy_profile": {"type": "null"},
+                "source_map": {"type": "boolean"},
+            },
+            "required": ["kind", "adapter", "source", "target_core_schema"],
+            "additionalProperties": False,
+        }
+        branches = actual["inputSchema"]["properties"]["change"]["oneOf"]
+        self.assertIs(type(branches), list)
+        self.assertEqual(len(branches), 6)
+        # Canonical bytes retain JSON types: False must not compare equal to 0.
+        self.assertEqual(canonical(branches[-1]), canonical(expected))
+        branches.pop()
+        return actual
+
+    def _without_current_resource_migration_catalog(self, raw):
+        import hashlib
+        value = json.loads(raw)
+        self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(), raw)
+        self.assertEqual(sum(tool["name"] == "hia_candidate"
+                             for tool in value["tools"]), 1)
+        value["tools"] = [self._without_current_resource_migration(tool)
+                          for tool in value["tools"]]
+        restored = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+        # The complete previous catalog still includes all three word64 enums.
+        self.assertEqual(len(restored), 458748)
+        self.assertEqual(hashlib.sha256(restored).hexdigest(),
+                         "2e235de565e4384e36618590b9c022fd7ee3f8fff697fac04b772e458ba55a80")
+        return restored
+
+    def test_resource_migration_inverse_restores_the_exact_whole_catalog(self):
+        import hashlib
+        from hia_mcp_catalog import catalog_path
+        raw = catalog_path("default").read_bytes()
+        self.assertEqual(len(raw), 460430)
+        self.assertEqual(hashlib.sha256(raw).hexdigest(),
+                         "c48472aa177ddc81914cc59b10ed7a53d80d64a7aac122ad6ece1b97de0931fb")
+        document = json.loads(raw)
+        before = canonical(document)
+        restored = self._without_current_resource_migration_catalog(raw)
+        previous = json.loads(restored)
+        self.assertEqual(len(raw) - len(restored), 1682)
+        self.assertEqual(canonical(document), before)
+        self.assertEqual(catalog_path("default").read_bytes(), raw)
+        self.assertEqual([tool["name"] for tool in document["tools"]],
+                         [tool["name"] for tool in previous["tools"]])
+        self.assertEqual(len(document["tools"]), 12)
+        for current, prior in zip(document["tools"], previous["tools"], strict=True):
+            with self.subTest(tool=current["name"]):
+                self.assertEqual(canonical(self._without_current_resource_migration(current)),
+                                 canonical(prior))
+                if current["name"] != "hia_candidate":
+                    self.assertEqual(canonical(current), canonical(prior))
+        actual = registered_tools()
+        self.assertEqual(verify_native({"tools": actual}), actual)
+        with self.assertRaisesRegex(ValueError, "hia_candidate inputSchema"):
+            verify_native(registered_tools_from_catalog(previous))
+
+    def test_resource_migration_inverse_refuses_branch_order_type_and_extent_drift(self):
+        from hia_mcp_catalog import catalog_path
+        original_raw = catalog_path("default").read_bytes()
+        original = json.loads(original_raw)
+        for mutation in ("missing", "duplicate", "misplaced", "kind", "adapter", "target",
+                         "legacy", "source_map", "missing_source_map", "required_source_map",
+                         "outer_false_is_zero", "source_false_is_zero", "source_identity",
+                         "extra_property", "extra_source_property", "extra_branch_member",
+                         "required_order", "source_required_order"):
+            value = copy.deepcopy(original)
+            candidate = next(tool for tool in value["tools"] if tool["name"] == "hia_candidate")
+            branches = candidate["inputSchema"]["properties"]["change"]["oneOf"]
+            branch = branches[-1]
+            properties = branch["properties"]
+            if mutation == "missing":
+                branches.pop()
+            elif mutation == "duplicate":
+                branches.append(copy.deepcopy(branch))
+            elif mutation == "misplaced":
+                branches[-1], branches[-2] = branches[-2], branches[-1]
+            elif mutation == "kind":
+                properties["kind"]["const"] = "import"
+            elif mutation == "adapter":
+                properties["adapter"]["const"] = "upgrade_core_to_v7"
+            elif mutation == "target":
+                properties["target_core_schema"]["const"] = "hepta.hia.program.v8"
+            elif mutation == "legacy":
+                properties["legacy_profile"] = {"type": "string"}
+            elif mutation == "source_map":
+                properties["source_map"]["type"] = "integer"
+            elif mutation == "missing_source_map":
+                properties.pop("source_map")
+            elif mutation == "required_source_map":
+                branch["required"].append("source_map")
+            elif mutation == "outer_false_is_zero":
+                branch["additionalProperties"] = 0
+            elif mutation == "source_false_is_zero":
+                properties["source"]["additionalProperties"] = 0
+            elif mutation == "source_identity":
+                properties["source"]["properties"]["sha256"]["pattern"] = ".*"
+            elif mutation == "extra_property":
+                properties["unreviewed"] = {"type": "boolean"}
+            elif mutation == "extra_source_property":
+                properties["source"]["properties"]["unreviewed"] = {"type": "boolean"}
+            elif mutation == "extra_branch_member":
+                branch["unreviewed"] = False
+            elif mutation == "required_order":
+                branch["required"][0], branch["required"][1] = branch["required"][1], branch["required"][0]
+            else:
+                properties["source"]["required"].reverse()
+            before = canonical(value)
+            raw = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(AssertionError):
+                    self._without_current_resource_migration(candidate)
+                with self.assertRaises(AssertionError):
+                    self._without_current_resource_migration_catalog(raw)
+                with self.assertRaisesRegex(ValueError, "hia_candidate inputSchema"):
+                    verify_native(registered_tools_from_catalog(value))
+                self.assertEqual(canonical(value), before)
+        self.assertEqual(catalog_path("default").read_bytes(), original_raw)
+
+    def test_resource_migration_inverse_cannot_hide_unrelated_catalog_changes(self):
+        from hia_mcp_catalog import catalog_path
+        original_raw = catalog_path("default").read_bytes()
+        original = json.loads(original_raw)
+        duplicate_key = (b'{"schema": ' + json.dumps(original["schema"]).encode()
+                         + b", " + original_raw[1:])
+        for label, raw in (("noncanonical_bytes", original_raw + b"\n"),
+                           ("duplicate_json_key", duplicate_key)):
+            with self.subTest(mutation=label), self.assertRaises(AssertionError):
+                self._without_current_resource_migration_catalog(raw)
+        for mutation in ("other_tool", "old_import", "old_migration", "candidate_output",
+                         "duplicate_candidate", "missing_candidate"):
+            value = copy.deepcopy(original)
+            candidate = next(tool for tool in value["tools"] if tool["name"] == "hia_candidate")
+            branches = candidate["inputSchema"]["properties"]["change"]["oneOf"]
+            if mutation == "other_tool":
+                next(tool for tool in value["tools"] if tool["name"] == "hia_read")[
+                    "description"] += " unreviewed"
+            elif mutation == "old_import":
+                branches[0]["properties"]["format"]["enum"].append("unreviewed")
+            elif mutation == "old_migration":
+                branches[2]["properties"]["adapter"]["const"] = "unreviewed"
+            elif mutation == "candidate_output":
+                candidate["outputSchema"]["additionalProperties"] = 0
+            elif mutation == "duplicate_candidate":
+                value["tools"].append(copy.deepcopy(candidate))
+            else:
+                value["tools"].remove(candidate)
+            raw = (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
+            with self.subTest(mutation=mutation):
+                with self.assertRaises(AssertionError):
+                    self._without_current_resource_migration_catalog(raw)
+                with self.assertRaises(ValueError):
+                    verify_native(registered_tools_from_catalog(value))
+                self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(),
+                                 raw)
+        self.assertEqual(catalog_path("default").read_bytes(), original_raw)
+
     def _without_current_word64_validation(self, actual):
         """Restore only the three explicitly declared word64 checker enums."""
         actual = copy.deepcopy(actual)
@@ -215,7 +393,8 @@ class BuildContractProfileTests(unittest.TestCase):
     def test_word64_inverse_restores_the_exact_whole_catalog_without_changing_live_registration(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
-        raw = catalog_path("default").read_bytes()
+        live_raw = catalog_path("default").read_bytes()
+        raw = self._without_current_resource_migration_catalog(live_raw)
         self.assertEqual(len(raw), 458748)
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "2e235de565e4384e36618590b9c022fd7ee3f8fff697fac04b772e458ba55a80")
@@ -224,7 +403,7 @@ class BuildContractProfileTests(unittest.TestCase):
         restored = self._without_current_word64_validation_catalog(raw)
         prior = json.loads(restored)
         self.assertEqual(canonical(document), original)
-        self.assertEqual(catalog_path("default").read_bytes(), raw)
+        self.assertEqual(catalog_path("default").read_bytes(), live_raw)
         self.assertEqual(len(raw) - len(restored), 267)
         method = "independent_borrowed_word64_supplied_elf_validation"
         self.assertEqual(raw.decode().count('"' + method + '"'), 3)
@@ -237,8 +416,11 @@ class BuildContractProfileTests(unittest.TestCase):
                     self.assertEqual(canonical(actual), canonical(previous))
         actual = registered_tools()
         self.assertEqual(verify_native({"tools": actual}), actual)
+        live_without_word64 = json.loads(live_raw)
+        live_without_word64["tools"] = [self._without_current_word64_validation(tool)
+                                        for tool in live_without_word64["tools"]]
         with self.assertRaisesRegex(ValueError, "hia_verify"):
-            verify_native(registered_tools_from_catalog(prior))
+            verify_native(registered_tools_from_catalog(live_without_word64))
 
     def test_word64_inverse_refuses_missing_duplicate_misplaced_and_malformed_enums(self):
         method = "independent_borrowed_word64_supplied_elf_validation"
@@ -277,7 +459,9 @@ class BuildContractProfileTests(unittest.TestCase):
 
     def test_word64_inverse_cannot_hide_unrelated_catalog_or_registration_changes(self):
         from hia_mcp_catalog import catalog_path
-        original_raw = catalog_path("default").read_bytes()
+        live_raw = catalog_path("default").read_bytes()
+        live = json.loads(live_raw)
+        original_raw = self._without_current_resource_migration_catalog(live_raw)
         original = json.loads(original_raw)
         duplicate_key = (b'{"schema": ' + json.dumps(original["schema"]).encode()
                          + b", " + original_raw[1:])
@@ -308,12 +492,25 @@ class BuildContractProfileTests(unittest.TestCase):
             with self.subTest(mutation=mutation):
                 with self.assertRaises(AssertionError):
                     self._without_current_word64_validation_catalog(raw)
+                live_value = copy.deepcopy(value)
+                live_candidate = next(tool for tool in live_value["tools"]
+                                      if tool["name"] == "hia_candidate")
+                old_candidate = next(tool for tool in original["tools"]
+                                     if tool["name"] == "hia_candidate")
+                self.assertEqual(canonical(live_candidate), canonical(old_candidate))
+                current_candidate = next(tool for tool in live["tools"]
+                                         if tool["name"] == "hia_candidate")
+                live_candidate["inputSchema"]["properties"]["change"]["oneOf"].append(
+                    copy.deepcopy(current_candidate["inputSchema"]["properties"]["change"]["oneOf"][-1]))
                 with self.assertRaises(ValueError):
-                    verify_native(registered_tools_from_catalog(value))
+                    verify_native(registered_tools_from_catalog(live_value))
                 self.assertEqual((json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode(),
                                  raw)
 
     def _without_current_migration(self, actual):
+        return self._without_prior_migration(self._without_current_resource_migration(actual))
+
+    def _without_prior_migration(self, actual):
         # Remove only the three exact hosted migration declarations. The
         # entire previous candidate remains bound after this inverse.
         import hashlib
@@ -380,14 +577,14 @@ class BuildContractProfileTests(unittest.TestCase):
 
     def _without_current_migration_catalog(self, raw):
         value = json.loads(raw)
-        value["tools"] = [self._without_current_migration(tool) for tool in value["tools"]]
+        value["tools"] = [self._without_prior_migration(tool) for tool in value["tools"]]
         return (json.dumps(value, ensure_ascii=False, indent=2) + "\n").encode()
 
     def test_current_migration_restores_every_byte_of_the_prior_complete_catalog(self):
         import hashlib
         from hia_mcp_catalog import catalog_path
         raw = self._without_current_word64_validation_catalog(
-            catalog_path("default").read_bytes())
+            self._without_current_resource_migration_catalog(catalog_path("default").read_bytes()))
         self.assertEqual(len(raw), 458481)
         self.assertEqual(hashlib.sha256(raw).hexdigest(),
                          "26e19764ac8878faf97c5f901fa6b0265db436266a09243a3d917ba1a403f493")
@@ -538,7 +735,7 @@ class BuildContractProfileTests(unittest.TestCase):
         self.assertEqual(hashlib.sha256(prior_raw).hexdigest(),
                          "12d7fa73c34905f52f8cb6b96e9830b2b71cbb19331166510af5d6bd17f650bd")
         current_raw = self._without_current_word64_validation_catalog(
-            catalog_path("default").read_bytes())
+            self._without_current_resource_migration_catalog(catalog_path("default").read_bytes()))
         current_raw = self._without_current_migration_catalog(current_raw)
         self.assertEqual(len(current_raw), 452436)
         self.assertEqual(hashlib.sha256(current_raw).hexdigest(),
@@ -874,7 +1071,8 @@ class BuildContractProfileTests(unittest.TestCase):
         for profile, pin in expected.items():
             raw = catalog_path(profile).read_bytes()
             if profile == "default":
-                raw = self._without_current_word64_validation_catalog(raw)
+                raw = self._without_current_word64_validation_catalog(
+                    self._without_current_resource_migration_catalog(raw))
             self.assertEqual(hashlib.sha256(raw).hexdigest(), pin)
             tools = registered_tools(profile)
             self.assertEqual(len(tools), 12 if profile == "default" else 11)
