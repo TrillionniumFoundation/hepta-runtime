@@ -45,3 +45,20 @@ The first fixture now owns 22 ordinary Worker calls. After the original 14 calls
 The second fixture still requires six upload/readback owners and two Worker reviews. Both fixtures must close before original-proof publication. The dedicated Pair8 CLI uses the pinned linker from the local build. Recheck uses an empty executable search path. Both receipt pins must independently reject a mismatch. Preserve the private output, including `ordinary-native/`, `static-publication/`, `native-refinement/`, both journals and all original terminal files. These records are sensitive. Only a redacted summary should leave the qualification environment.
 
 The 18 checks cover static builds and proofs. The qualifier never loads or runs the supplied images, changes a slot or enables deployment. Run the inert controls with `python -I -B tests/test_hia_pair8_native_refinement.py`.
+
+## Select Worker validation of the ordinary Core v9 image
+
+Use the [scalar v9 fixture](../tests/fixtures/hia_pair8_scalar_v9_source_pair.json) with the same private loopback prerequisites, a fresh output directory and this separate selection.
+
+```sh
+python -I -B tests/hia_pair8_mcp_integration.py \
+  --runtime "$RUNTIME_BINARY" --runtime-source "$RUNTIME_SOURCE" --hepta "$HEPTA_SOURCE" \
+  --expected-runtime-source "$RUNTIME_COMMIT" --expected-runtime-binary-sha256 "$BINARY_SHA" \
+  --expected-hepta-source eb7e69615c0e1ff69a407d1ca4516ad9808f4aef \
+  --environment-profile private-local-ssh-v1 --allow-private-local-sshd \
+  --private-local-root "$PRIVATE_ROOT" --output "$NEW_OUTPUT" --worker-scalar-v9
+```
+
+The first fixture keeps all 22 prior operations, including the ordinary v1 refusal. Ten additional Worker calls read the issued static profile, request only `lowering_refinement` on the original build with `validation_scalar_v9`, and read the receipt, evidence, assumptions and five SMT queries. Restart must retain all 32 original owners and replies. An MCP replay checks the retained operation. It does not imply a second Worker process.
+
+Once that private fixture closes, the client independently checks the exact ordinary Core, object and ELF with v3. The two new checks require the issued static proof and agreement with the client on every query byte, solver identity, original build, image and modeled result. Preserve `worker-scalar-v9/` alongside the other private evidence. The second fixture and the separate local eight-byte Pair8 build keep their original boundaries. These 20 checks confer no execution, adoption or deployment authority.
