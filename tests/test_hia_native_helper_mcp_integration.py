@@ -1922,6 +1922,48 @@ class SharedWorkerReportControls(unittest.TestCase):
         self.owner["idempotency_key"] = "hia-agent-181c4c8fdbac53e1ed07d9da5714d7dea1decee22c045cbf785fd28e4b617daf"
         written(self.root / "controller/jobs/original.json", self.owner)
 
+    def test_explicit_observation_uses_tool_and_key_instead_of_readonly_request_digest(self):
+        arguments = {"section": "manifest", "observation_key": "new-observation"}
+        self.original = {"tool": "hia_describe", "arguments": arguments,
+                         "response": {"status": "completed", "result": {"observation_key": "new-observation"}}}
+        request = {"schema": "hia-agent-worker-request-v1", "tool": "hia_describe",
+                   "arguments": arguments, "profile_sha256": self.worker["profile_sha256"],
+                   "catalog_sha256": self.pins["catalog_sha256"]}
+        request_sha = sha256(integration.encoded(request)).hexdigest()
+        self.worker.update(tool="hia_describe", request_sha256=request_sha,
+                           response=copy.deepcopy(self.original["response"]))
+        for identity, valid in (({"key": "new-observation"}, True),
+                                ({"key": "another-observation"}, False),
+                                ({"readonly_request_sha256": request_sha}, False)):
+            self.owner["idempotency_key"] = "hia-agent-" + sha256(
+                integration.encoded({"tool": "hia_describe", **identity})).hexdigest()
+            written(self.root / "controller/jobs/original.json", self.owner)
+            if valid:
+                self.assertEqual(self.retain()["owner"], self.owner)
+            else:
+                with self.assertRaises(RuntimeError):
+                    self.retain()
+
+    def test_discovery_conflict_requires_exact_key_owner_and_response(self):
+        arguments = {"section": "language", "observation_key": "observe"}
+        key = "hia-agent-" + sha256(integration.encoded(
+            {"tool": "hia_describe", "key": "observe"})).hexdigest()
+        data = {"tool": "hia_describe", "observation_key": "observe", "request_key": None,
+                "code": "HIA_OWNER_UNAVAILABLE", "retry_action": "observe_original"}
+        error = {"code": -32603, "data": data,
+                 "message": "idempotency key `" + key + "` is already bound to a different request"}
+        row = {"request": {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+                           "params": {"name": "hia_describe", "arguments": arguments}},
+               "response": {"jsonrpc": "2.0", "id": 1, "error": error}}
+        self.assertEqual(integration.validate_owner_conflict(row, "hia_describe", arguments), error)
+        for invalid in ({"id": True}, {"result": {}}, {"error": {**error, "message": "timeout"}},
+                        {"error": {**error, "data": {**data, "observation_key": "foreign"}}},
+                        {"error": {**error, "data": {**data, "request_key": "observe"}}}):
+            changed = copy.deepcopy(row)
+            changed["response"].update(invalid)
+            with self.assertRaises(RuntimeError):
+                integration.validate_owner_conflict(changed, "hia_describe", arguments)
+
     def test_keyless_describe_failure_retains_its_actual_readonly_owner(self):
         self.keyless_fixture()
         self.assertNotIn("request_key", self.original["arguments"])

@@ -386,6 +386,26 @@ pub struct OctofsServer {
 	rea_readbacks: Arc<rea_evidence_readback::ReadbackRegistry>,
 }
 
+// The provider reserves a discovery owner by observation_key, while other
+// tools use request_key. Preserve the existing nullable request_key field.
+fn hia_owner_error_data(tool: &str, arguments: &serde_json::Value) -> serde_json::Value {
+	let mut data = serde_json::json!({
+		"code": "HIA_OWNER_UNAVAILABLE",
+		"tool": tool,
+		"request_key": arguments.get("request_key"),
+		"retry_action": "observe_original"
+	});
+	if tool == "hia_describe" {
+		if let Some(key) = arguments
+			.get("observation_key")
+			.and_then(|key| key.as_str())
+		{
+			data["observation_key"] = serde_json::Value::from(key);
+		}
+	}
+	data
+}
+
 impl OctofsServer {
 	/// Create a new server instance with the given session root directory.
 	pub fn new() -> Self {
@@ -440,11 +460,11 @@ impl OctofsServer {
 				None,
 			)
 		})?;
-		let request_key = arguments.get("request_key").cloned();
+		let owner_data = hia_owner_error_data(tool, &arguments);
 		let response = hia_provider::execute(tool, arguments, &self.workdir.get_current()).await
 			.map_err(|error| ErrorData::internal_error(
 				format!("HIA request unavailable: {error}. Preserve the tool, request key and all arguments; observe the original request after any uncertain effect."),
-				Some(serde_json::json!({"code":"HIA_OWNER_UNAVAILABLE", "tool":tool, "request_key":request_key, "retry_action":"observe_original"})),
+				Some(owner_data),
 			))?;
 		hia_contract::wire(response).map_err(|_| {
 			ErrorData::internal_error(

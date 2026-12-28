@@ -39,6 +39,40 @@ use tokio::sync::Mutex;
 
 use super::OctofsServer;
 
+#[test]
+fn hia_owner_error_keeps_discovery_and_mutation_keys_separate() {
+	let mut expected = json!({
+		"code": "HIA_OWNER_UNAVAILABLE",
+		"tool": "hia_describe",
+		"request_key": null,
+		"retry_action": "observe_original"
+	});
+	assert_eq!(
+		super::hia_owner_error_data("hia_describe", &json!({"section":"manifest"})),
+		expected
+	);
+	expected["observation_key"] = json!("observation-1");
+	assert_eq!(
+		super::hia_owner_error_data(
+			"hia_describe",
+			&json!({"section":"manifest","observation_key":"observation-1"})
+		),
+		expected
+	);
+	assert_eq!(
+		super::hia_owner_error_data(
+			"hia_slot_status",
+			&json!({"request_key":"slot-1","observation_key":"other"})
+		),
+		json!({
+			"code": "HIA_OWNER_UNAVAILABLE",
+			"tool": "hia_slot_status",
+			"request_key": "slot-1",
+			"retry_action": "observe_original"
+		})
+	);
+}
+
 /// Minimal client that records unsolicited `resources/updated` pushes and Claude
 /// Code channel messages.
 #[derive(Clone, Debug)]
