@@ -62,3 +62,22 @@ python -I -B tests/hia_pair8_mcp_integration.py \
 The first fixture keeps all 22 prior operations, including the ordinary v1 refusal. Ten additional Worker calls read the issued static profile, request only `lowering_refinement` on the original build with `validation_scalar_v9`, and read the receipt, evidence, assumptions and five SMT queries. Restart must retain all 32 original owners and replies. An MCP replay checks the retained operation. It does not imply a second Worker process.
 
 Once that private fixture closes, the client independently checks the exact ordinary Core, object and ELF with v3. The two new checks require the issued static proof and agreement with the client on every query byte, solver identity, original build, image and modeled result. Preserve `worker-scalar-v9/` alongside the other private evidence. The second fixture and the separate local eight-byte Pair8 build keep their original boundaries. These 20 checks confer no execution, adoption or deployment authority.
+
+## Bind a frozen ordinary baseline to the retained Pair8 build
+
+Use the [frozen baseline fixture](../tests/fixtures/hia_pair8_baseline_source_pair.json) in a fresh private workspace. This explicit selection includes the scalar v9 checks above.
+
+```sh
+python -I -B tests/hia_pair8_mcp_integration.py \
+  --runtime "$RUNTIME_BINARY" --runtime-source "$RUNTIME_SOURCE" --hepta "$HEPTA_SOURCE" \
+  --expected-runtime-source "$RUNTIME_COMMIT" --expected-runtime-binary-sha256 "$BINARY_SHA" \
+  --expected-hepta-source ad61c55263e033cf19234b91b07d6ec60f0ba11a \
+  --environment-profile private-local-ssh-v1 --allow-private-local-sshd \
+  --private-local-root "$PRIVATE_ROOT" --output "$NEW_OUTPUT" --worker-frozen-baseline
+```
+
+The first private fixture retains all 32 prior operations. It then uses the original two Core pages, the release objective, the single `calculate(0,0)` workload and a fixed budget for a new ordinary context with the original base program frozen. Rust MCP routes five input uploads and seven operations for the context, two admissions, equivalence, baseline admission proof, canonical build and explicit v3 refinement. Eight reads retain the new evidence, build receipt, object, ELF and three distinct query pages. Two additional query references must exactly match the earlier pages. Restart must return all 52 original owners and terminals. The second fixture retains its six ordinary owners and two package reviewers.
+
+After both fixtures close, the client checks the baseline ELF independently, compares and replays all five queries and retains the originals under `frozen-baseline/`. With an empty executable search path the local CLI rechecks the earlier specialist build twice against the original Worker context. Each wrong equivalence, build or refinement receipt pin must fail separately. The 23 checks preserve the earlier version 1 report and add a separate version 2 preflight. The latter binds both Core programs, receipts, ABI, frozen inputs and proofs. Evaluation, loaded bytes, adoption and future calls remain outside this static qualification. No image is executed and no release policy changes.
+
+Run the inert controls with `python -I -B tests/test_hia_pair8_baseline.py`. Keep the raw records private.

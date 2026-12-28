@@ -31,6 +31,8 @@ NATIVE_PAIR = "tests/fixtures/hia_pair8_native_source_pair.json"
 NATIVE_HELPER = "tests/hia_pair8_native_refinement.py"
 V9_PAIR = "tests/fixtures/hia_pair8_scalar_v9_source_pair.json"
 V9_HELPER = "tests/hia_pair8_scalar_v9.py"
+BASELINE_PAIR = "tests/fixtures/hia_pair8_baseline_source_pair.json"
+BASELINE_HELPER = "tests/hia_pair8_baseline.py"
 PUBLICATION_HELPER = "tests/hia_pair8_worker_publication.py"
 OPERATOR_HELPER = "tests/hia_pair8_operator_package.py"
 CATALOG = "src/mcp/hia_tool_catalog.json"
@@ -71,11 +73,16 @@ def argument_parser():
                       help="Retain ordinary MCP emission and require the separate local Pair8 build and proof receipts")
     mode.add_argument("--worker-scalar-v9", action="store_true",
                       help="Also require the ordinary Worker to prove and return the retained v9 ELF via hia_verify")
+    mode.add_argument("--worker-frozen-baseline", action="store_true",
+                      help="Also bind a frozen ordinary baseline and its v9 proof to the retained specialist build")
     p.set_defaults(allow_disposable_sshd=False)
     return p
 
 
 def scenario(args):
+    if args.worker_frozen_baseline:
+        return BASELINE_PAIR, (*INPUTS, BASELINE_PAIR, OPERATOR_HELPER, PUBLICATION_HELPER,
+                               NATIVE_HELPER, V9_HELPER, BASELINE_HELPER)
     if args.worker_scalar_v9:
         return V9_PAIR, (*INPUTS, V9_PAIR, OPERATOR_HELPER, PUBLICATION_HELPER, NATIVE_HELPER, V9_HELPER)
     if args.worker_native_refinement:
@@ -272,7 +279,7 @@ def main(argv=None):
     rt, binary, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta))
     require(Path(__file__).resolve() == rt / DRIVER, "driver must be the selected Runtime source")
     selected, inputs = scenario(args)
-    worker_review = selected in (WORKER_PAIR, PUBLICATION_PAIR, NATIVE_PAIR, V9_PAIR)
+    worker_review = selected in (WORKER_PAIR, PUBLICATION_PAIR, NATIVE_PAIR, V9_PAIR, BASELINE_PAIR)
     admitted = reviewed_inputs(rt, args.expected_runtime_source, inputs)
     support, common, custody = support_modules(rt, admitted)
     root = support.private_local_workspace(args, os.environ)
@@ -378,18 +385,23 @@ def main(argv=None):
                             journal=lambda event: support.record(journal, event))
         snapshots = pair.worker_snapshots(client, config["hia_worker"], hepta)
         validate_reads(client.records, *snapshots)
-        native = scalar = None
+        native = scalar = baseline = None
         expected_owners = 14
-        if selected in (NATIVE_PAIR, V9_PAIR):
+        if selected in (NATIVE_PAIR, V9_PAIR, BASELINE_PAIR):
             native, = support_modules(rt, admitted, (NATIVE_HELPER,))
             native.collect(common, client, pins)
             expected_owners = native.COUNT
             report["checks"]["ordinary_emit_verify_and_exact_receipt_reads"] = True
-        if selected == V9_PAIR:
+        if selected in (V9_PAIR, BASELINE_PAIR):
             scalar, = support_modules(rt, admitted, (V9_HELPER,))
             scalar.collect(common, native, client, pins)
             expected_owners = scalar.COUNT
             report["checks"]["explicit_v9_worker_profile_receipt_and_five_query_reads"] = True
+        if selected == BASELINE_PAIR:
+            baseline, = support_modules(rt, admitted, (BASELINE_HELPER,))
+            baseline.collect(common, native, scalar, client, pins)
+            expected_owners = baseline.COUNT
+            report["checks"]["frozen_baseline_equivalence_and_v9_worker_originals"] = True
         report["checks"]["admission_equivalence_and_exact_core_reads"] = True
         owners = report["original_owners"] = []
         for index, row in enumerate(client.records):
@@ -415,7 +427,8 @@ def main(argv=None):
             report["ordinary_native"] = native.verify_ordinary(common, custody, output, prior, pins, hepta)
             report["checks"]["ordinary_worker_supplied_v9_elf_independent_client_proof"] = True
         if scalar is not None:
-            report["scalar_v9"] = scalar.verify(common, custody, native, output, report, pins, hepta)
+            prior = report if baseline is None else dict(report, calls=report["calls"][:scalar.COUNT])
+            report["scalar_v9"] = scalar.verify(common, custody, native, output, prior, pins, hepta)
             report["checks"]["worker_v3_matches_exact_client_elf_and_query_bytes"] = True
         if selected != PAIR:
             # The first daemon and both stdio sessions have already closed. A
@@ -481,7 +494,7 @@ def main(argv=None):
                     and reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
                     "package fixture cleanup incomplete or inputs changed")
             report["checks"]["operator_package_fixture_closed"] = True
-            if selected in (PUBLICATION_PAIR, NATIVE_PAIR, V9_PAIR):
+            if selected in (PUBLICATION_PAIR, NATIVE_PAIR, V9_PAIR, BASELINE_PAIR):
                 require(transport is None and ssh is None and sources() == report["sources"],
                         "unclosed private fixture or changed publication source")
                 publication, = support_modules(rt, admitted, (PUBLICATION_HELPER,))
@@ -498,6 +511,13 @@ def main(argv=None):
                             "native qualification inputs changed")
                     report["checks"]["local_pair8_native_build_receipt_and_refinement_replayed"] = True
                     report["checks"]["wrong_native_receipt_pins_refused"] = True
+                if baseline is not None:
+                    report["frozen_baseline"] = baseline.recheck(common, custody, native, scalar, hepta,
+                                                                  output, private, report, pins)
+                    require(reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
+                            "baseline qualification inputs changed")
+                    report["checks"]["frozen_baseline_client_v3_and_retained_build_bound"] = True
+                    report["checks"]["wrong_baseline_receipt_pins_refused"] = True
         report["sources_after"] = sources()
         require(report["sources_after"] == report["sources"]
                 and check_pair(hepta, runtime_root=projected, observe_default_worker=True) == report["pair"],
