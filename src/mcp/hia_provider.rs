@@ -156,6 +156,50 @@ impl ScalarCallExecutionProfile {
 	}
 }
 
+/// Operator-only selection. None preserves legacy profile and job identities.
+#[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
+pub enum CheckedExecution {
+	#[serde(rename = "scalar-call-loaded-execution-v1")]
+	Scalar,
+	#[serde(rename = "borrowed-word-loaded-execution-v1")]
+	Word,
+	#[serde(rename = "borrowed-ranges-loaded-execution-v1")]
+	Ranges,
+}
+
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+#[serde(deny_unknown_fields)]
+pub struct CheckedEncoding {
+	pub execution_profile: CheckedExecution,
+	pub manifest: String,
+	pub manifest_sha256: String,
+}
+
+impl CheckedEncoding {
+	fn present<'de, D: serde::Deserializer<'de>>(d: D) -> Result<Option<Self>, D::Error> {
+		// An explicit null must not silently downgrade to ordinary scalar execution.
+		Self::deserialize(d).map(Some)
+	}
+
+	fn append_args(&self, args: &mut Vec<String>) {
+		let borrowed = match self.execution_profile {
+			CheckedExecution::Scalar => None,
+			CheckedExecution::Word => Some("borrowed-word-loaded-execution-v1"),
+			CheckedExecution::Ranges => Some("borrowed-ranges-loaded-execution-v1"),
+		};
+		if let Some(profile) = borrowed {
+			args.extend(["--borrowed-word-execution-profile".into(), profile.into()]);
+		}
+		let prefix = if borrowed.is_some() { "borrowed-word" } else { "scalar-call" };
+		args.extend([
+			format!("--{prefix}-encoding-manifest"),
+			self.manifest.clone(),
+			format!("--{prefix}-encoding-manifest-sha256"),
+			self.manifest_sha256.clone(),
+		]);
+	}
+}
+
 /// Development-only v9 module producers selected by the administrator.
 /// These routes retain the complete compiler subject and forbid target execution.
 #[derive(Clone, Copy, Debug, Deserialize, Serialize, PartialEq, Eq)]
@@ -251,6 +295,9 @@ pub struct HiaWorkerProfile {
 	/// None is omitted so existing durable request and profile identities are unchanged.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
 	pub scalar_call_execution_profile: Option<ScalarCallExecutionProfile>,
+	/// Omit for ordinary execution. A selection binds the dedicated encoder to one profile.
+	#[serde(default, deserialize_with = "CheckedEncoding::present", skip_serializing_if = "Option::is_none")]
+	pub checked_encoding: Option<CheckedEncoding>,
 	/// The fixed graph/object/linker composition is seven fields, all present or all absent.
 	/// Omitted fields preserve the old profile and durable request serialization.
 	#[serde(default, skip_serializing_if = "Option::is_none")]
@@ -427,6 +474,17 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 				== Some(SELFHOST_SCALAR_LEAF_EXECUTION))
 	{
 		bail!("the c703-native-v1 build contract does not admit leaf or ARM operator profiles");
+	}
+	validate_checked_encoding(ContractView::current(), profile)?;
+	if let Some(selection) = &profile.checked_encoding {
+		let path = &selection.manifest;
+		if host.execution_mode != super::runtime::config::ExecutionMode::Operator
+			|| !inside(path, &host.allowed_read_path_prefixes)
+			|| inside(path, &host.protected_path_prefixes)
+			|| inside(path, &host.allowed_write_path_prefixes)
+		{
+			bail!("checked encoding requires an operator-selected read-only installation");
+		}
 	}
 	validate_module_selection(config, profile)?;
 	validate_scalar_call_execution_selection(config, profile)?;
@@ -790,6 +848,44 @@ fn validate_module_selection(config: &RuntimeConfig, profile: &HiaWorkerProfile)
 				.any(|prefix| name.starts_with(prefix))
 			}) {
 		bail!("HIA module compilation excludes other helpers, producers, delivery, execution and Worker releases");
+	}
+	Ok(())
+}
+
+fn validate_checked_encoding(
+	contract: ContractView,
+	profile: &HiaWorkerProfile,
+) -> Result<()> {
+	let Some(selection) = &profile.checked_encoding else {
+		return Ok(());
+	};
+	if !contract.is_current() || hia_contract::C703_CONTRACT_SELECTED {
+		bail!("checked encoding requires the current HIA execution contract");
+	}
+	if (selection.execution_profile == CheckedExecution::Scalar)
+		!= profile.scalar_call_execution_profile.is_some()
+	{
+		bail!("checked encoding and scalar-call execution selection disagree");
+	}
+	let path = &selection.manifest;
+	if !super::rea_provider::absolute_normal_path(path)
+		|| !super::rea_provider::is_sha256(&selection.manifest_sha256)
+		|| Path::new(path).starts_with(&profile.state_root)
+		|| inside(path, &profile.artifact_roots)
+	{
+		bail!("checked encoding requires an absolute pinned manifest outside mutable inputs");
+	}
+	let selected = serde_json::to_value(profile)?;
+	let keys = selected.as_object().context("expected HIA profile")?.keys();
+	for key in keys {
+		if !matches!(
+			key.as_str(),
+			"host" | "python_executable" | "working_directory" | "state_root" | "artifact_roots"
+			| "worker_sha256" | "backend_sha256" | "catalog_sha256" | "timeout_seconds"
+			| "memory_max_bytes" | "checked_encoding" | "scalar_call_execution_profile"
+		) {
+			bail!("checked encoding excludes other producer, helper and release selections");
+		}
 	}
 	Ok(())
 }
@@ -1336,6 +1432,9 @@ fn process_params(
 			execution.as_str().into(),
 		]);
 	}
+	if let Some(encoding) = &profile.checked_encoding {
+		encoding.append_args(&mut args);
+	}
 	if let Some(hosted) = profile.hosted_scalar_object_profile {
 		args.extend([
 			"--hosted-scalar-object-profile".into(),
@@ -1586,6 +1685,7 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	validate_checked_encoding(contract, profile)?;
 	if profile.selfhost_module_profile.is_some() && !contract.permits_module_profiles() {
 		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");
 	}
@@ -1854,7 +1954,7 @@ fn validate_result_bindings_with_contract(
 		{
 			bail!("HIA complete pipeline source emission changed its unexecuted object scope");
 		}
-		if profile.scalar_call_execution_profile.is_some()
+		if (profile.scalar_call_execution_profile.is_some() || profile.checked_encoding.is_some())
 			&& (arguments["output_kind"] != "shared"
 				|| arguments["codegen"]["kind"] != "canonical"
 				|| result["linker_used"] != true
@@ -1993,6 +2093,33 @@ fn validate_result_bindings_with_contract(
 			"native_helpers_sha256":selected_native_helpers_sha256(profile)?
 		}))?);
 		for check in checks {
+			if profile.checked_encoding.as_ref().is_some_and(|s| s.execution_profile != CheckedExecution::Scalar)
+				&& matches!(check["status"].as_str(), Some("proved" | "refuted"))
+				&& check["claim"] == "lowering_refinement"
+			{
+				let expected = match profile.checked_encoding.as_ref().map(|s| s.execution_profile) {
+					Some(CheckedExecution::Word) => "hia-validation_borrowed_word-v1",
+					Some(CheckedExecution::Ranges) => "hia-validation_borrowed_ranges-v1",
+					_ => bail!("missing borrowed encoding profile"),
+				};
+				let checker = &check["checker"];
+				let solver = &checker["solver"];
+				if arguments["validation_profile"]["id"] != expected
+					|| check["profile"] != arguments["validation_profile"]
+					|| subject.get("kind") != Some(&json!("native_artifact"))
+					|| !arguments["base_program"].is_null()
+					|| checker["method"] != "independent_safe_core_machine_validation"
+					|| checker["name"] != SCALAR_CALL_REFINEMENT_CHECKER
+					|| !checker["auxiliary_checker_sha256"].as_str().is_some_and(super::rea_provider::is_sha256)
+					|| solver["name"] != "Z3"
+					|| solver["version"] != "4.15.4"
+					|| !["binding_sha256", "library_sha256"].iter().all(|field| {
+						solver[field].as_str().is_some_and(super::rea_provider::is_sha256)
+					})
+				{
+					bail!("checked borrowed refinement requires its supplied ELF and pinned checker");
+				}
+			}
 			if profile.scalar_call_execution_profile.is_some()
 				&& matches!(check["status"].as_str(), Some("proved" | "refuted"))
 				&& check["claim"] == "lowering_refinement"

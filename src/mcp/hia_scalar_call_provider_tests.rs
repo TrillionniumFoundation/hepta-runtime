@@ -716,3 +716,108 @@ fn retained_scalar_owner_replays_its_original_bound_proof(digest: &str) {
 			.is_err());
 	}
 }
+
+fn checked_config(profile: &str) -> RuntimeConfig {
+	let base = if profile == PROFILE { scalar_config() } else { operator_config() };
+	let mut full = serde_json::to_value(base).unwrap();
+	full["hia_worker"]["checked_encoding"] = json!({
+		"execution_profile": profile,
+		"manifest": "/srv/encoder/manifest.json",
+		"manifest_sha256": "d".repeat(64)
+	});
+	serde_json::from_value(full).unwrap()
+}
+
+const WORD: &str = "borrowed-word-loaded-execution-v1";
+const RANGES: &str = "borrowed-ranges-loaded-execution-v1";
+
+#[test]
+fn checked_encoding_is_closed_and_explicit() {
+	for name in [PROFILE, WORD, RANGES] {
+		let config = checked_config(name);
+		assert_eq!(config.validate().is_ok(), !hia_contract::C703_CONTRACT_SELECTED);
+		let full = serde_json::to_value(&config).unwrap();
+		for field in ["execution_profile", "manifest", "manifest_sha256"] {
+			let mut bad = full.clone();
+			bad["hia_worker"]["checked_encoding"].as_object_mut().unwrap().remove(field);
+			assert!(serde_json::from_value::<RuntimeConfig>(bad).is_err());
+		}
+		for value in [Value::Null, json!(false), json!({})] {
+			let mut bad = full.clone();
+			bad["hia_worker"]["checked_encoding"] = value;
+			assert!(serde_json::from_value::<RuntimeConfig>(bad).is_err());
+		}
+		for (field, value) in [
+			("execution_profile", json!("unreviewed")),
+			("executable", json!("/srv/other")),
+			("manifest", json!("relative.json")),
+			("manifest", json!("/srv/../forbidden")),
+			("manifest", json!("/srv/hia-state/encoder")),
+			("manifest", json!("/srv/inputs/encoder")),
+			("manifest", json!("/outside/encoder")),
+			("manifest_sha256", json!("F".repeat(64))),
+			("manifest_sha256", json!("f".repeat(63))),
+		] {
+			let mut bad = full.clone();
+			bad["hia_worker"]["checked_encoding"][field] = value;
+			if let Ok(selected) = serde_json::from_value::<RuntimeConfig>(bad) {
+				assert!(selected.validate().is_err(), "{field}");
+			}
+		}
+		let mut args = artifact_request("source");
+		args["checked_encoding"] = full["hia_worker"]["checked_encoding"].clone();
+		assert!(hia_contract::validate_input("hia_artifact", &args).is_err());
+	}
+}
+
+#[test]
+fn checked_encoding_refuses_mixed_authority() {
+	for profile in [PROFILE, WORD, RANGES] {
+		let mut wrong = checked_config(profile);
+		wrong.hia_worker.as_mut().unwrap().scalar_call_execution_profile =
+			(profile != PROFILE).then_some(ScalarCallExecutionProfile::LoadedExecutionV1);
+		assert!(wrong.validate().is_err());
+		let mut writable = checked_config(profile);
+		writable.hosts.get_mut("worker").unwrap().allowed_write_path_prefixes.push("/srv/encoder".into());
+		assert!(writable.validate().is_err());
+		let mut mixed = checked_config(profile);
+		mixed.hia_worker.as_mut().unwrap().native_helpers_manifest = Some("/srv/helpers".into());
+		mixed.hia_worker.as_mut().unwrap().native_helpers_sha256 = Some("e".repeat(64));
+		assert!(mixed.validate().is_err());
+		let mut isolated = checked_config(profile);
+		isolated.hosts = config().hosts;
+		assert!(isolated.validate().is_err());
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+#[test]
+fn checked_encoding_pins_argv_and_request_identities() {
+	let mut identities = BTreeSet::new();
+	for name in [PROFILE, WORD, RANGES] {
+		let selected = checked_config(name);
+		let prepare = |cfg: &RuntimeConfig| prepare_request(cfg, "hia_artifact", artifact_request("source"),
+			Path::new("/controller")).unwrap();
+		let report = prepare(&selected);
+		let args = &report.params.args;
+		assert_eq!(&args[..5], ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker"]);
+		let lane = if name == PROFILE { "scalar-call" } else { "borrowed-word" };
+		for (flag, value) in [("execution-profile", name.to_string()),
+			("encoding-manifest", "/srv/encoder/manifest.json".to_owned()),
+			("encoding-manifest-sha256", "d".repeat(64))] {
+			let option = format!("--{lane}-{flag}");
+			assert_eq!(args.windows(2).filter(|a| a[0] == option && a[1] == value).count(), 1);
+		}
+		let old = prepare(&operator_config());
+		assert_eq!(report.params.idempotency_key, old.params.idempotency_key);
+		assert_eq!(report.params.env, old.params.env);
+		assert!(identities.insert(report.worker.profile_sha256.clone()));
+		let mut changed = checked_config(name);
+		let p = changed.hia_worker.as_mut().unwrap().checked_encoding.as_mut().unwrap();
+		p.manifest_sha256 = "e".repeat(64);
+		let alternate = prepare(&changed);
+		assert_ne!(report.worker.request_sha256, alternate.worker.request_sha256);
+		let historical = ContractView::for_retained_owner(hia_contract::RETAINED_EF881_SHA256).unwrap();
+		assert!(validate_retained_native_profile_scope(historical, &report.profile).is_err());
+	}
+}
