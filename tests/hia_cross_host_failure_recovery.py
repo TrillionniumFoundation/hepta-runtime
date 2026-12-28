@@ -15,7 +15,6 @@ import json
 import os
 from pathlib import Path
 import shlex
-import subprocess
 import sys
 import traceback
 
@@ -129,7 +128,8 @@ def run(args):
         require(gate.host_identity() == prior["controller_identity"], "recovery moved controller machines")
         command = [worker["python_executable"], "-I", "-B", "-c", gate.remote_probe_source(),
                    worker["working_directory"], args.hepta_revision, str(remote_root), "observe"]
-        remote = subprocess.run([*gate.ssh_argv(host), shlex.join(command)], capture_output=True, timeout=45)
+        remote = gate.retained_command(output, "remote-observe",
+            [*gate.ssh_argv(host), shlex.join(command)], event, timeout=45)
         require(remote.returncode == 0 and not remote.stderr and json.loads(remote.stdout) == prior["remote_before"],
                 "original remote machine or source differs")
         sys.path.insert(0, str(hepta))

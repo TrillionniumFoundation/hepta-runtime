@@ -8,6 +8,9 @@ import copy
 import importlib.util
 import json
 from pathlib import Path
+import subprocess
+import sys
+import tempfile
 import unittest
 
 path = Path(__file__).with_name("hia_cross_host_lifecycle.py")
@@ -17,6 +20,44 @@ exec(compile(path.read_bytes(), str(path), "exec"), gate.__dict__)
 
 
 class LifecycleControls(unittest.TestCase):
+    def test_prerequisite_keeps_exact_streams_and_failure_without_retry(self):
+        for exit_code in (0, 7):
+            with self.subTest(exit_code=exit_code), tempfile.TemporaryDirectory() as temporary:
+                output, events = Path(temporary), []
+                command = [sys.executable, "-I", "-B", "-c",
+                    "import os,sys; os.write(1,sys.stdin.buffer.read()); "
+                    "os.write(2,b'diagnostic\\x00\\xff'); raise SystemExit(" + str(exit_code) + ")"]
+                result = gate.retained_command(output, "original", command, events.append,
+                                               data=b"request\x00\xff", timeout=5)
+                self.assertEqual(result.returncode, exit_code)
+                self.assertEqual(result.stdout, b"request\x00\xff")
+                self.assertEqual(result.stderr, b"diagnostic\x00\xff")
+                self.assertEqual([row["phase"] for row in events], ["command_intent", "command_result"])
+                for name in ("stdout", "stderr"):
+                    raw = (output / ("original." + name)).read_bytes()
+                    self.assertEqual(raw, getattr(result, name))
+                    self.assertEqual(events[-1]["streams"][name], {
+                        "path": "original." + name, "bytes": len(raw), "sha256": gate.sha256(raw).hexdigest()})
+                with self.assertRaises(FileExistsError):
+                    gate.retained_command(output, "original", command, events.append, timeout=5)
+
+    def test_prerequisite_timeout_preserves_partial_streams_and_original_exception(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            output, events = Path(temporary), []
+            command = [sys.executable, "-I", "-B", "-c",
+                "import os,time; os.write(1,b'accepted original\\n'); "
+                "os.write(2,b'pending observation\\n'); time.sleep(30)"]
+            with self.assertRaises(subprocess.TimeoutExpired):
+                gate.retained_command(output, "original", command, events.append, timeout=1)
+            self.assertEqual((output / "original.stdout").read_bytes(), b"accepted original\n")
+            self.assertEqual((output / "original.stderr").read_bytes(), b"pending observation\n")
+            self.assertEqual([row["phase"] for row in events], ["command_intent", "command_error"])
+            self.assertEqual(events[-1]["error"]["type"], "TimeoutExpired")
+            self.assertIs(events[-1]["replacement_launch_authorized"], False)
+            for name in ("stdout", "stderr"):
+                raw = (output / ("original." + name)).read_bytes()
+                self.assertEqual(events[-1]["streams"][name]["sha256"], gate.sha256(raw).hexdigest())
+
     def test_distinct_host_requires_machine_identity_and_nonloopback_route(self):
         first, second = {"machine_identity_sha256": "1" * 64}, {"machine_identity_sha256": "2" * 64}
         gate.distinct_hosts(first, second, "hostname worker.example\n")

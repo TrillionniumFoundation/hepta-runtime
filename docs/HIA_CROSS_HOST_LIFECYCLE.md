@@ -81,6 +81,11 @@ stream digests allow inspection of the same original operations.
 
 `INCOMPLETE` preserves the original evidence. Inspect the retained configuration
 and original jobs; do not change a request key to retry an uncertain operation.
+SSH prerequisite and observation commands write directly to exclusive stream
+files. Normal exits, nonzero exits and timeouts retain and sync every captured
+byte, with stream lengths and hashes in the journal. A timeout remains a failed
+observation; it does not authorize another remote launch or prove that the
+original remote command stopped.
 The gate refuses an existing output namespace. Its report binds the executable
 bytes but does not itself attest the binary's build provenance: retain the
 separate exact-source build record with the campaign evidence. A passing

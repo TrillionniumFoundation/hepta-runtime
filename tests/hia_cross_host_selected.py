@@ -19,7 +19,6 @@ from pathlib import Path
 import re
 import shlex
 import stat
-import subprocess
 import sys
 import traceback
 
@@ -251,10 +250,8 @@ def run(args):
         event({"phase": "remote_intent", "sequence": command_number, "argv": argv,
                "stdin_sha256": sha256(data).hexdigest()})
         write_new(output / (prefix + ".stdin"), data)
-        result = subprocess.run([*gate.ssh_argv(host), shlex.join(argv)], input=data,
-                                capture_output=True, timeout=timeout)
-        write_new(output / (prefix + ".stdout"), result.stdout)
-        write_new(output / (prefix + ".stderr"), result.stderr)
+        result = gate.retained_command(output, prefix,
+            [*gate.ssh_argv(host), shlex.join(argv)], event, data=data, timeout=timeout)
         event({"phase": "remote_result", "sequence": command_number, "returncode": result.returncode,
                "stdout_sha256": sha256(result.stdout).hexdigest(), "stderr_sha256": sha256(result.stderr).hexdigest()})
         require(result.returncode == 0 and not result.stderr, "private remote observation failed; exact streams retained")
@@ -385,8 +382,9 @@ def run(args):
         return results
 
     try:
-        policy = subprocess.run([*gate.ssh_argv(host)[:1], "-G", *gate.ssh_argv(host)[1:]],
-                                capture_output=True, timeout=15, check=True)
+        policy = gate.retained_command(output, "ssh-policy",
+            [*gate.ssh_argv(host)[:1], "-G", *gate.ssh_argv(host)[1:]], event, timeout=15)
+        policy.check_returncode()
         require(not policy.stderr, "existing SSH policy observation failed")
         report["ssh_policy_sha256"] = sha256(policy.stdout).hexdigest()
         report["controller_identity"] = gate.host_identity()

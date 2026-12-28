@@ -79,7 +79,8 @@ def run(args):
     def remote_probe(mode):
         command = [worker["python_executable"], "-I", "-B", "-c", gate.remote_probe_source(),
                    worker["working_directory"], args.hepta_revision, str(args.remote_root), mode]
-        result = subprocess.run([*gate.ssh_argv(host), shlex.join(command)], capture_output=True, timeout=45)
+        result = gate.retained_command(output, "remote-" + mode,
+            [*gate.ssh_argv(host), shlex.join(command)], event, timeout=45)
         event({"phase": "remote_probe", "mode": mode, "returncode": result.returncode,
             "stdout": result.stdout.decode(), "stderr": result.stderr.decode()})
         require(result.returncode == 0 and not result.stderr, "original remote source observation failed")
@@ -162,8 +163,9 @@ def run(args):
     try:
         report["controller_identity"] = gate.host_identity()
         report["remote_before"] = remote_probe("prepare")
-        policy = subprocess.run([*gate.ssh_argv(host)[:1], "-G", *gate.ssh_argv(host)[1:]],
-            capture_output=True, check=True, timeout=15)
+        policy = gate.retained_command(output, "ssh-policy",
+            [*gate.ssh_argv(host)[:1], "-G", *gate.ssh_argv(host)[1:]], event, timeout=15)
+        policy.check_returncode()
         require(not policy.stderr, "SSH policy discovery wrote diagnostics")
         gate.distinct_hosts(report["controller_identity"], report["remote_before"]["identity"], policy.stdout.decode())
         sys.path.insert(0, str(hepta))
