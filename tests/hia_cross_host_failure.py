@@ -131,6 +131,7 @@ def run(args):
                 "cancelled": "cancel_only_this_accepted_worker_during_private_journal_hold"}[args.mode]}}
     journal = (output / "journal.jsonl").open("xb")
     transport, locker = None, None
+    command_number = 0
 
     def event(row):
         journal.write(wire(row) + b"\n")
@@ -138,8 +139,11 @@ def run(args):
         os.fsync(journal.fileno())
 
     def remote(command):
+        nonlocal command_number
+        command_number += 1
         event({"phase": "remote_intent", "argv": command})
-        result = subprocess.run([*gate.ssh_argv(host), shlex.join(command)], capture_output=True, timeout=45)
+        result = gate.retained_command(output, "remote-%04d" % command_number,
+            [*gate.ssh_argv(host), shlex.join(command)], event, timeout=45)
         event({"phase": "remote_result", "returncode": result.returncode,
                "stdout": result.stdout.decode(), "stderr": result.stderr.decode()})
         require(result.returncode == 0 and not result.stderr, "remote prerequisite failed; original output retained")
@@ -235,8 +239,9 @@ def run(args):
     try:
         report["controller_identity"] = gate.host_identity()
         report["remote_before"] = probe("prepare")
-        policy = subprocess.run([*gate.ssh_argv(host)[:1], "-G", *gate.ssh_argv(host)[1:]],
-                                capture_output=True, check=True, timeout=15)
+        policy = gate.retained_command(output, "ssh-policy",
+            [*gate.ssh_argv(host)[:1], "-G", *gate.ssh_argv(host)[1:]], event, timeout=15)
+        policy.check_returncode()
         require(not policy.stderr, "SSH policy observation wrote diagnostics")
         gate.distinct_hosts(report["controller_identity"], report["remote_before"]["identity"], policy.stdout.decode())
         report["ssh_policy_sha256"] = sha256(policy.stdout).hexdigest()

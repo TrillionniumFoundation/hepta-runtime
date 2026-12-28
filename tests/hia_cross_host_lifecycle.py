@@ -51,6 +51,41 @@ def write_new(path, raw):
         os.fsync(stream.fileno())
 
 
+def retained_command(output, prefix, argv, event, *, data=None, timeout=45, sequence=None):
+    """Keep exact prerequisite streams even when the original command times out.
+
+    A lost SSH client is not evidence that its remote command stopped. Record
+    the same failed observation and propagate it; never retry its operation.
+    """
+    paths = {name: Path(output) / (prefix + "." + name) for name in ("stdout", "stderr")}
+    identity = {"capture": prefix, **({"sequence": sequence} if sequence is not None else {})}
+    event({"phase": "command_intent", **identity, "argv": argv,
+           "stdin_sha256": sha256(data or b"").hexdigest()})
+    with paths["stdout"].open("xb") as stdout, paths["stderr"].open("xb") as stderr:
+        def retained():
+            for stream in (stdout, stderr):
+                stream.flush()
+                os.fsync(stream.fileno())
+            raw = {name: path.read_bytes() for name, path in paths.items()}
+            return raw, {name: {"path": path.name, "bytes": len(raw[name]),
+                               "sha256": sha256(raw[name]).hexdigest()}
+                         for name, path in paths.items()}
+
+        try:
+            result = subprocess.run(argv, input=data, stdout=stdout, stderr=stderr,
+                                    timeout=timeout, check=False)
+        except BaseException as error:
+            _, streams = retained()
+            event({"phase": "command_error", **identity, "streams": streams,
+                   "error": {"type": type(error).__name__, "message": str(error)},
+                   "replacement_launch_authorized": False})
+            raise
+        raw, streams = retained()
+        event({"phase": "command_result", **identity, "returncode": result.returncode,
+               "streams": streams, **{name + "_sha256": row["sha256"] for name, row in streams.items()}})
+        return subprocess.CompletedProcess(result.args, result.returncode, raw["stdout"], raw["stderr"])
+
+
 def git(root, *args):
     return subprocess.check_output(["git", "--no-replace-objects", "-C", str(root), *args], timeout=30)
 
@@ -359,13 +394,7 @@ def run(args):
         nonlocal counter
         counter += 1
         prefix = "%03d" % counter
-        event({"phase": "command_intent", "sequence": counter, "argv": argv,
-               "stdin_sha256": sha256(data or b"").hexdigest()})
-        result = subprocess.run(argv, input=data, capture_output=True, timeout=timeout, check=False)
-        write_new(output / (prefix + ".stdout"), result.stdout)
-        write_new(output / (prefix + ".stderr"), result.stderr)
-        event({"phase": "command_result", "sequence": counter, "returncode": result.returncode,
-               "stdout_sha256": sha256(result.stdout).hexdigest(), "stderr_sha256": sha256(result.stderr).hexdigest()})
+        result = retained_command(output, prefix, argv, event, data=data, timeout=timeout, sequence=counter)
         require(result.returncode == 0 and result.stderr == b"", "SSH prerequisite failed; original streams retained")
         return result.stdout
 
