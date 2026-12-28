@@ -594,8 +594,118 @@ class KernelAuditWindow:
             self.observation["observation_error"] = error_value(error)
 
 
+
+def kernel_gnu_build_id(raw):
+    """Decode bounded native x86-64 .notes; never infer an installed image."""
+    if type(raw) is not bytes or not 0 < len(raw) <= 65536 or sys.byteorder != "little":
+        raise ValueError("unsupported or oversized native kernel notes")
+    offset, records, found = 0, 0, []
+    while offset < len(raw):
+        if len(raw) - offset < 12:
+            raise ValueError("truncated kernel note header")
+        namesz, descsz, kind = (int.from_bytes(raw[offset + i:offset + i + 4], "little")
+                              for i in (0, 4, 8))
+        offset += 12
+        if not 0 < namesz <= 256 or descsz > 65536:
+            raise ValueError("kernel note extent differs")
+        name_end = offset + namesz
+        desc_start = (name_end + 3) & ~3
+        desc_end = desc_start + descsz
+        next_offset = (desc_end + 3) & ~3
+        if next_offset > len(raw):
+            raise ValueError("truncated kernel note payload")
+        name, value = raw[offset:name_end], raw[desc_start:desc_end]
+        if any(raw[name_end:desc_start]) or any(raw[desc_end:next_offset]):
+            raise ValueError("noncanonical kernel note padding")
+        if name == b"GNU\0" and kind == 3:
+            if not 1 <= len(value) <= 64:
+                raise ValueError("GNU build identifier extent differs")
+            found.append(value.hex())
+        offset = next_offset
+        records += 1
+        if records > 256:
+            raise ValueError("kernel note record bound exceeded")
+    if len(found) != 1:
+        raise ValueError("running kernel GNU build identifier unavailable or not unique")
+    return {"status": "OBSERVED", "format": "native-little-endian-ELF-notes",
+            "name": "GNU", "note_type": 3, "value": found[0],
+            "records": records, "installed_image_match_proved": False}
+
+
+def privileged_platform_context(expected_boot, original_uid):
+    """An explicit root observer after failure; it never executes a Worker."""
+    if type(expected_boot) is not str or str(uuid.UUID(expected_boot)) != expected_boot:
+        raise ValueError("noncanonical original boot selector")
+    if type(original_uid) is not int or not 0 < original_uid < (1 << 32):
+        raise ValueError("original unprivileged uid selector differs")
+    result = {"schema": "hepta.runtime.failed-worker-privileged-platform-context.v1",
+              "status": "UNAVAILABLE", "diagnostic_only": True,
+              "observer_scope": "separate-post-failure-root-read-only",
+              "expected_boot_id": expected_boot, "original_unprivileged_uid": original_uid,
+              "uid": os.getuid(), "euid": os.geteuid(),
+              "permission_cause_determined": False, "kernel_event_birth_identity_proved": False,
+              "boot_image_identity_proved": False, "execution_proved": False,
+              "lease_release_authorized": False, "security_policy_changed": False,
+              "other_identity_selected": False, "observer_identity_is_failed_exec_identity": False}
+    if result["uid"] != 0 or result["euid"] != 0:
+        result["status"] = "UNAVAILABLE_ROOT_OBSERVER_NOT_PRESENT"
+        return result
+    before = os.uname()
+    result["uname_before"] = dict(zip(("sysname", "nodename", "release", "version", "machine"), before))
+    if before.sysname != "Linux" or before.machine != "x86_64" or sys.byteorder != "little":
+        result["status"] = "UNAVAILABLE_UNSUPPORTED_OBSERVER_PLATFORM"
+        return result
+    boot = platform_text("/proc/sys/kernel/random/boot_id", 64)
+    result["boot_before"] = boot
+    if boot.get("status") != "OBSERVED" or boot.get("complete") is not True or boot.get("text") != expected_boot + "\n":
+        return result
+    release = before.release
+    if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._+-]{0,127}", release) is None:
+        raise ValueError("kernel release cannot select a fixed file")
+    paths = ("/proc/version", "/proc/version_signature", "/proc/self/attr/current",
+             "/sys/module/apparmor/parameters/enabled",
+             "/sys/module/apparmor/parameters/hash_policy",
+             "/sys/module/apparmor/parameters/export_binary",
+             "/sys/kernel/security/apparmor/.ns_name",
+             "/sys/kernel/security/apparmor/.ns_level",
+             "/etc/apparmor.d/unprivileged_userns", "/boot/config-" + release)
+    result["files"] = {path: platform_text(path) for path in paths}
+    result["observer_namespaces"] = {}
+    for name in ("user", "mnt"):
+        try:
+            value = os.readlink("/proc/self/ns/" + name)
+            if re.fullmatch(name + r":\[[0-9]+\]", value) is None:
+                raise ValueError("observer namespace identity differs")
+            result["observer_namespaces"][name] = {"status": "OBSERVED", "value": value}
+        except Exception as error:
+            result["observer_namespaces"][name] = {"status": "UNAVAILABLE", **error_value(error)}
+    notes, raw = platform_read("/sys/kernel/notes", 65536)
+    if raw is not None:
+        notes["base64"] = base64.b64encode(raw).decode("ascii")
+        try:
+            notes["gnu_build_id"] = kernel_gnu_build_id(raw)
+        except Exception as error:
+            notes["gnu_build_id"] = {"status": "UNAVAILABLE", **error_value(error)}
+    result["kernel_notes"] = notes
+    result["installed_image_file"] = platform_read("/boot/vmlinuz-" + release, 64 << 20, keep=False)[0]
+    result["installed_file_is_boot_image_proof"] = False
+    result["packages"] = platform_packages(release)
+    result["loaded_policy"] = platform_policy()
+    result["selected_policy_bytes_complete"] = (
+        result["loaded_policy"].get("status") == "OBSERVED"
+        and result["loaded_policy"].get("export_sha256_matches_bytes") is True)
+    result["boot_after"] = platform_text("/proc/sys/kernel/random/boot_id", 64)
+    result["uname_after"] = dict(zip(("sysname", "nodename", "release", "version", "machine"), os.uname()))
+    if result["boot_after"] == boot and result["uname_after"] == result["uname_before"]:
+        result["status"] = "OBSERVED_SAME_BOOT_ROOT_CONTEXT"
+    return result
+
 if __name__ == "__main__":
-    if len(sys.argv) != 3 or sys.argv[1] != "--capture-platform-context":
+    if len(sys.argv) == 3 and sys.argv[1] == "--capture-platform-context":
+        value = platform_context(sys.argv[2])
+    elif (len(sys.argv) == 4 and sys.argv[1] == "--capture-privileged-platform-context"
+          and re.fullmatch(r"[1-9][0-9]{0,9}", sys.argv[3])):
+        value = privileged_platform_context(sys.argv[2], int(sys.argv[3]))
+    else:
         raise SystemExit(2)
-    print(json.dumps(platform_context(sys.argv[2]), sort_keys=True,
-                     separators=(",", ":"), allow_nan=False))
+    print(json.dumps(value, sort_keys=True, separators=(",", ":"), allow_nan=False))
