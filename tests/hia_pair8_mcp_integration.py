@@ -24,6 +24,7 @@ ENVIRONMENT = "private-local-ssh-v1"
 DRIVER = "tests/hia_pair8_mcp_integration.py"
 PAIR = "tests/fixtures/hia_pair8_source_pair.json"
 OPERATOR_PAIR = "tests/fixtures/hia_pair8_operator_source_pair.json"
+WORKER_PAIR = "tests/fixtures/hia_pair8_worker_source_pair.json"
 OPERATOR_HELPER = "tests/hia_pair8_operator_package.py"
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CONTRACT = "deploy/contracts/hepta-hia-agent-native-v1.json"
@@ -52,8 +53,11 @@ def argument_parser():
         p.add_argument("--expected-" + name, required=True)
     p.add_argument("--environment-profile", choices=[ENVIRONMENT], required=True)
     p.add_argument("--allow-private-local-sshd", action="store_true", required=True)
-    p.add_argument("--operator-package", action="store_true",
-                   help="Also qualify the separate operator package over a fresh private loopback")
+    mode = p.add_mutually_exclusive_group()
+    mode.add_argument("--operator-package", action="store_true",
+                      help="Also qualify the separate operator package over a fresh private loopback")
+    mode.add_argument("--worker-package-review", action="store_true",
+                      help="Select the explicit retained-package Worker review protocol on private loopback")
     p.set_defaults(allow_disposable_sshd=False)
     return p
 
@@ -243,8 +247,9 @@ def main(argv=None):
     require(sys.flags.isolated and sys.dont_write_bytecode, "run this qualifier with Python -I -B")
     rt, binary, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta))
     require(Path(__file__).resolve() == rt / DRIVER, "driver must be the selected Runtime source")
-    selected = OPERATOR_PAIR if args.operator_package else PAIR
-    inputs = (*INPUTS, OPERATOR_PAIR, OPERATOR_HELPER) if args.operator_package else INPUTS
+    worker_review = args.worker_package_review
+    selected = WORKER_PAIR if worker_review else OPERATOR_PAIR if args.operator_package else PAIR
+    inputs = (*INPUTS, selected, OPERATOR_HELPER) if selected != PAIR else INPUTS
     admitted = reviewed_inputs(rt, args.expected_runtime_source, inputs)
     support, common, custody = support_modules(rt, admitted)
     root = support.private_local_workspace(args, os.environ)
@@ -369,7 +374,7 @@ def main(argv=None):
                 "selected sources changed before handoff")
         report["local"] = local_stage(pair, custody, hepta, output / "local", snapshots)
         report["checks"]["pair8_build_fresh_recheck_queries_and_refusals"] = True
-        if args.operator_package:
+        if selected != PAIR:
             # The first daemon and both stdio sessions have already closed. A
             # fresh state root keeps the original 14-owner inventory intact.
             save()
@@ -380,10 +385,13 @@ def main(argv=None):
             for folder in (workspace, isolated, workspace / "inputs"):
                 folder.mkdir(mode=0o700)
             journal = (workspace / "calls.jsonl").open("xb")
-            phase = report["operator_package"] = dict(schema="hepta.runtime.pair8-operator-mcp.v1",
-                transport_sessions=[], profile=operator.PROFILE, worker_opaque_artifact_only=True,
-                worker_package_verification=False, explicit_operator_process=True,
+            schema = "hepta.runtime.pair8-worker-mcp.v1" if worker_review else "hepta.runtime.pair8-operator-mcp.v1"
+            phase = report["worker_package" if worker_review else "operator_package"] = dict(
+                schema=schema, transport_sessions=[], profile=operator.PROFILE, worker_opaque_artifact_only=not worker_review,
+                worker_package_verification=worker_review, explicit_operator_process=True,
                 image_executed=False, deployment_authority=False)
+            if worker_review:
+                phase.update(ordinary_hia_verify_used_for_package=False, publication_or_execution_authority=False)
             check_binary()
             raw, expected = operator.prepare(common, custody, hepta, output / "local", report["local"], snapshots)
             phase["expected_review"] = expected
@@ -404,18 +412,26 @@ def main(argv=None):
             verify_native(phase["tools_list"])
             client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
                                 journal=lambda event: support.record(journal, event))
-            recovered = operator.roundtrip(client, common, pins, raw)
+            if worker_review:
+                cases = operator.worker_roundtrip(client, common, pins, raw, expected)
+            else:
+                recovered = operator.roundtrip(client, common, pins, raw)
+                cases = operator.controls(common, recovered, expected)
             phase["calls"] = client.records
             phase["original_owners"] = [retain_owner(support, common, custody, transport, config, pins,
                 row, workspace, journal, index) for index, row in enumerate(client.records)]
-            report["checks"]["package_opaque_worker_bytes_and_original_owners"] = True
-            cases = operator.controls(common, recovered, expected)
-            operator.run(support, common, custody, transport, journal, config, workspace, phase, cases)
-            report["checks"]["operator_process_verified_and_rehashed_proof_refused"] = True
+            report["checks"]["worker_review_both_packages_upload_readback_and_owners" if worker_review
+                             else "package_opaque_worker_bytes_and_original_owners"] = True
+            operator.run(support, common, custody, transport, journal, config, workspace, phase, cases,
+                         worker_review=worker_review)
+            report["checks"]["worker_review_verified_and_rehashed_proof_refused" if worker_review
+                             else "operator_process_verified_and_rehashed_proof_refused"] = True
             disconnect()
             transport = connect()
-            operator.run(support, common, custody, transport, journal, config, workspace, phase, cases, restart=True)
-            report["checks"]["package_restart_retained_four_workers_two_verifiers"] = True
+            operator.run(support, common, custody, transport, journal, config, workspace, phase, cases,
+                         worker_review=worker_review, restart=True)
+            report["checks"]["package_restart_retained_six_workers_two_worker_reviews" if worker_review
+                             else "package_restart_retained_four_workers_two_verifiers"] = True
             disconnect()
             close_ssh()
             require(not errors and custody.read_original(output / "local/supplied.json") == raw

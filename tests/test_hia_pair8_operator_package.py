@@ -52,6 +52,16 @@ class OperatorPackage(unittest.TestCase):
                 "--environment-profile", q.ENVIRONMENT, "--allow-private-local-sshd"]
         parser = q.argument_parser()
         self.assertIs(parser.parse_args(args).operator_package, False)
+        self.assertIs(parser.parse_args(args).worker_package_review, False)
+        self.assertIs(parser.parse_args(args+["--worker-package-review"]).worker_package_review, True)
+        with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit):
+            parser.parse_args(args+["--worker-package-review", "--operator-package"])
+        self.assertNotIn(q.WORKER_PAIR, q.INPUTS)
+        worker = json.loads((ROOT / q.WORKER_PAIR).read_bytes())
+        self.assertIs(worker["production_activated"], False)
+        self.assertEqual(worker["hepta_source_sha"], "f68c664c60a8bcae03153f36d8aabfc41290cd5d")
+        self.assertEqual(worker["default_worker_installation"]["worker_sha256"],
+                         "65b63bacd77d8eaec99cb1116901703895506955dcd1130acf2cb217445025ef")
         self.assertIs(parser.parse_args(args + ["--operator-package"]).operator_package, True)
         for bad in (args[:-1], args + ["--target", "another"], args + ["--executable", "other"],
                     args + ["--operator-package-file", "external"], args + ["--allow-disposable-sshd"]):
@@ -174,6 +184,64 @@ class OperatorPackage(unittest.TestCase):
         for code, length in ((0, 11), (2, 10), (1, 11), (True, 11)):
             with self.assertRaises(RuntimeError):
                 op.terminal(API, failed, "review", nonce, code, length)
+
+    def test_worker_inherits_only_review_pins_and_bound_upload(self):
+        pins = json.loads((ROOT/q.WORKER_PAIR).read_bytes())["default_worker_installation"]
+        profile = self.config["hia_worker"]
+        profile.update(pins)
+        authority = dict(schema="hepta.hia.agent.artifact-profile.v1", inline_utf8_characters=65536,
+                         max_path_bytes=8*1024**2, path_root_count=1,
+                         path_roots_sha256=op.digest(API.encoded(profile["artifact_roots"])),
+                         symlink_capture=False, path_authority="administrator configured roots only")
+        artifact_profile = dict(id="hia-artifact-v1", sha256=op.digest(API.encoded(authority)))
+        expected = dict(ok=True, status="verified", package_sha256=self.pin, package_bytes=len(self.raw),
+                        claims=op.CLAIMS, execution_authority=False, release_qualified=False)
+        for seq, (name, data, receipt) in enumerate(op.controls(API, self.raw, expected), 1):
+            ref = dict(id="a-"+"e"*32, uri="hia://artifacts/"+"f"*32, sha256=op.digest(data))
+            key = f"pair8-worker-package/{seq}/call"
+            args = dict(catalog_sha256=pins["catalog_sha256"], request_key=key,
+                        artifact_profile=artifact_profile, source=dict(kind="utf8", text=data.decode()))
+            upload = dict(tool="hia_artifact", arguments=args)
+            digest = op.digest(API.encoded(upload))
+            upload["response"] = dict(contract_version="hepta.hia.agent-native.v1", status="completed",
+                request_id="r-"+digest, result=dict(artifact=ref, byte_length=str(len(data)),
+                    content_admitted_as_program=False, execution_authority_granted=False))
+            path = self.workspace / (name+".json")
+            command, report = op.worker_command(API, self.config, path, name, data, receipt, upload)
+            self.assertEqual(command["args"][4], "hepta.hia_agent_worker")
+            self.assertNotIn("--bootstrap", command["args"])
+            self.assertNotIn(str(path), command["args"])
+            self.assertEqual(command["args"][-3:], ["--expected-package-sha256", ref["sha256"], "--request-json-stdin"])
+            self.assertEqual(command["env"], {})
+            self.assertEqual(command["host"], "loopback")
+            payload = json.loads(command["stdin"])
+            self.assertEqual(payload["artifact"], ref)
+            self.assertEqual(payload["upload_request_key"], key)
+            self.assertEqual(payload["installation"], pins)
+            self.assertEqual(payload.pop("request_sha256"), op.digest(API.encoded(payload)))
+            self.assertEqual(report["request_sha256"], op.digest(API.encoded(payload)))
+            self.assertEqual(report["upload_request_sha256"], digest)
+            self.assertIs(report["execution_authority"], False)
+            self.assertEqual(report["status"], "verified" if seq == 1 else "rejected")
+            if seq == 1:
+                self.assertEqual(report["review"], expected)
+            else:
+                self.assertNotIn("review", report)
+                self.assertEqual(report["code"], "E_HIA_PAIR8_PACKAGE")
+            for bad in (dict(upload, arguments=dict(args, request_key="other")),
+                        dict(upload, arguments=dict(args, source={})), dict(upload, tool="hia_verify"),
+                        dict(upload, response=dict(upload["response"], request_id="other"))):
+                with self.assertRaises(RuntimeError):
+                    op.worker_command(API, self.config, path, name, data, receipt, bad)
+
+    def test_worker_owner_count_and_mode_are_mandatory(self):
+        phase = dict(calls=[{}]*6, original_owners=[dict(owner=j) for j in "abcdef"],
+                     worker_package_verification=False, worker_opaque_artifact_only=True)
+        support = Mock()
+        for selected in (True, False):
+            with self.assertRaises(RuntimeError):
+                op.run(support, API, None, None, None, self.config, self.workspace, phase, (), worker_review=selected)
+        support.generic_call.assert_not_called()
 
     def test_unexpected_owner_stops_before_process_start(self):
         phase = dict(calls=[{}]*4, original_owners=[dict(owner=j) for j in "abcd"])

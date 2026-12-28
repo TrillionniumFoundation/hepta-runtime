@@ -2,7 +2,7 @@
 """Separate, explicit private-loopback tests for a checked Pair8 operator package.
 
 The ordinary Worker stores and returns opaque bytes. A distinct original process
-runs the operator's bounded supplied-byte checker. No image is executed.
+uses either the operator CLI or the selected Worker review protocol. No image is executed.
 """
 from hashlib import sha256
 from pathlib import Path
@@ -150,7 +150,8 @@ def validate_owner(api, config, args, launch, previous):
             "unexpected review owner")
     host = config["hosts"]["loopback"]
     body = {k: v for k, v in args.items() if k != "idempotency_key"}
-    binding = digest(api.encoded(dict(body, stdin=None)))
+    body.setdefault("stdin", None)
+    binding = digest(api.encoded(body))
     matches(api, owner, host="loopback", ssh_target=host["ssh_target"], execution_mode="operator",
             cwd=args["cwd"], args=args["args"], env_keys=[], executable=args["executable"],
             request_digest=binding, request_fingerprint=int(binding[:16], 16),
@@ -164,12 +165,16 @@ def validate_owner(api, config, args, launch, previous):
     return owner
 
 
-def review(support, api, custody, transport, journal, config, output, name, raw, expected, *, previous=None):
+def review(support, api, custody, transport, journal, config, output, name, raw, expected, *,
+           previous=None, worker_upload=None):
     path = output / (name + ".json")
     if previous is None:
         custody.create(path, raw)
     require(custody.read_original(path) == raw, "changed retained package")
-    args = arguments(config, path, digest(raw), name)
+    if worker_upload is None:
+        args = arguments(config, path, digest(raw), name)
+    else:
+        args, expected = worker_command(api, config, path, name, raw, expected, worker_upload)
     before = support.job_ids(transport, journal)
     if previous is not None:
         require(previous["owner"]["id"] in before, "missing original verifier")
@@ -190,8 +195,15 @@ def review(support, api, custody, transport, journal, config, output, name, raw,
     same(api, api.decode_json(owner_raw), owner)
     process_raw = custody.read_original(Path(owner["remote_job_dir"]) / "request.json")
     process = api.decode_json(process_raw)
-    require("stdin" not in process and "stdin_path" not in process, "unexpected process input")
-    matches(api, process, **{k: v for k, v in args.items() if k not in ("host", "idempotency_key")},
+    require("stdin" not in process, "unexpected inline process input")
+    if worker_upload is None:
+        require("stdin_path" not in process, "unexpected operator input")
+    else:
+        stdin_path = Path(owner["remote_job_dir"]) / "stdin.bin"
+        require(process["stdin_path"] == str(stdin_path)
+                and custody.read_original(stdin_path, limit=4096) == args["stdin"].encode(),
+                "Worker review stdin differs from the original upload")
+    matches(api, process, **{k: v for k, v in args.items() if k not in ("host", "idempotency_key", "stdin")},
             job_dir=owner["remote_job_dir"], job_id=job, unit=owner["unit"], execution_mode="operator",
             platform="linux", allow_detached_fallback=False, request_digest=owner["request_digest"],
             request_fingerprint=owner["request_digest"], terminal_publication_protocol=1)
@@ -208,6 +220,10 @@ def review(support, api, custody, transport, journal, config, output, name, raw,
     custody.create(directory / "owner-record.json", owner_raw)
     observation = dict(owner=owner, status=status, capture=capture, outcome=expected, input_sha256=digest(raw),
                        owner_record_sha256=digest(owner_raw), request_sha256=digest(process_raw))
+    if worker_upload is not None:
+        require(stdout == api.encoded(expected) + b"\n", "noncanonical Worker review report")
+        custody.create(directory / "stdin.bin", args["stdin"].encode())
+        observation.update(stdin_sha256=digest(args["stdin"].encode()), report_sha256=digest(stdout))
     if previous is not None:
         same(api, observation, previous)
     return observation
@@ -223,10 +239,15 @@ def controls(api, raw, expected):
     return (("issued", raw, expected), ("changed-proof", api.encoded(altered) + b"\n", REFUSAL))
 
 
-def run(support, api, custody, transport, journal, config, output, phase, cases, *, restart=False):
+def run(support, api, custody, transport, journal, config, output, phase, cases, *, restart=False, worker_review=False):
     calls, owners = phase["calls"], phase["original_owners"]
     names = [owner["owner"] for owner in owners]
-    require(len(calls) == len(owners) == len(set(names)) == 4, "wrong package owner count")
+    workers = 6 if worker_review else 4
+    require(len(calls) == len(owners) == len(set(names)) == workers, "wrong package owner count")
+    if worker_review:
+        require(phase["worker_package_verification"] is True and phase["worker_opaque_artifact_only"] is False
+                and [case[0] for case in cases] == ["issued", "changed-proof"],
+                "Worker review selection or case order changed")
     if restart:
         names += [obs["owner"]["id"] for obs in phase["reviewers"]]
     require(support.job_ids(transport, journal) == sorted(names), "unexpected owner inventory")
@@ -245,8 +266,73 @@ def run(support, api, custody, transport, journal, config, output, phase, cases,
     for index, (name, raw, expected) in enumerate(cases):
         previous = phase["reviewers"][index] if restart else None
         reviewers.append(review(support, api, custody, transport, journal, config, output, name, raw, expected,
-                                previous=previous))
+                                previous=previous, worker_upload=calls[2 + 2*index] if worker_review else None))
     if not restart:
         names += [x["owner"]["id"] for x in reviewers]
-    require(len(names) == len(set(names)) == 6 and support.job_ids(transport, journal) == sorted(names),
-            "operator package requires four Worker and two original verifier owners")
+    require(len(names) == len(set(names)) == workers + 2 and support.job_ids(transport, journal) == sorted(names),
+            "missing Worker or original verifier owners")
+
+
+def worker_roundtrip(client, api, pins, raw, expected):
+    """Require two genuine opaque uploads. Worker review later binds their own journal entries."""
+    from hia_agent_native_qualification import Session
+
+    session = Session(client, prefix="pair8-worker-package")
+    same(api, session.manifest["installation"], pins)
+    cases = controls(api, raw, expected)
+    for seq, (_, data, _) in enumerate(cases, 1):
+        artifact = session.artifact(data.decode())
+        require(session.read(artifact) == data and len(client.records) == 2 + 2*seq,
+                "changed Worker review subject or unexpected page")
+        validate_pages(api, client.records[:2] + client.records[-2:], data, session.profiles["artifact"])
+    return cases
+
+
+def worker_command(api, config, path, name, raw, expected, upload):
+    """Build the independent operator protocol from exact completed Worker input registrations."""
+    profile = config["hia_worker"]
+    pin = digest(raw)
+    command = arguments(config, path, pin, name)
+    require(profile["artifact_roots"] == [str(path.parent / "inputs")], "different artifact authority")
+    installation = {k+"_sha256": profile[k+"_sha256"] for k in ("worker", "backend", "catalog")}
+    authority = dict(schema="hepta.hia.agent.artifact-profile.v1", inline_utf8_characters=65536,
+                     max_path_bytes=8*1024**2, path_root_count=1,
+                     path_roots_sha256=digest(api.encoded(profile["artifact_roots"])),
+                     symlink_capture=False, path_authority="administrator configured roots only")
+    artifact_profile = dict(id="hia-artifact-v1", sha256=digest(api.encoded(authority)))
+    seq = 1 if name == "issued" else 2
+    key = f"pair8-worker-package/{seq}/call"
+    arguments_in = dict(artifact_profile=artifact_profile, catalog_sha256=installation["catalog_sha256"],
+                        request_key=key, source=dict(kind="utf8", text=raw.decode()))
+    identity = digest(api.encoded(dict(tool="hia_artifact", arguments=arguments_in)))
+    ref = upload["response"]["result"]["artifact"]
+    require(set(ref) == {"id", "uri", "sha256"} and ref["sha256"] == pin
+            and re.fullmatch("a-[0-9a-f]{32}", ref["id"])
+            and re.fullmatch("hia://artifacts/[0-9a-f]{32}", ref["uri"]), "different package reference")
+    response = dict(contract_version="hepta.hia.agent-native.v1", status="completed", request_id="r-"+identity,
+        result=dict(artifact=ref, byte_length=str(len(raw)), content_admitted_as_program=False,
+                    execution_authority_granted=False))
+    matches(api, upload, tool="hia_artifact", arguments=arguments_in, response=response)
+    request = dict(schema="hepta.hia.worker.pair8-review-request.v1", profile=PROFILE, installation=installation,
+                   artifact_profile=artifact_profile, artifact=ref, upload_request_key=key)
+    request["request_sha256"] = digest(api.encoded(request))
+    stdin = api.encoded(request) + b"\n"
+    require(len(stdin) <= 4096, "unexpected Worker review input size")
+    argv = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker", "--pair8-package-review-profile", PROFILE,
+            "--state-root", profile["state_root"], "--artifact-root", profile["artifact_roots"][0]]
+    for k, v in installation.items():
+        argv.extend(["--expected-"+k.replace("_", "-"), v])
+    argv += ["--expected-package-sha256", pin, "--request-json-stdin"]
+    command.update(args=argv, stdin=stdin.decode(), idempotency_key=f"pair8-worker-review/{name}/{pin}")
+    report = dict(schema="hepta.hia.worker.pair8-review-report.v1", profile=PROFILE, installation=installation,
+                  artifact_profile=artifact_profile, artifact=ref, request_sha256=request["request_sha256"],
+                  upload_request_sha256=identity, package_sha256=pin, package_bytes=len(raw), artifact_executed=False,
+                  execution_authority=False, deployment_authority=False, release_qualified=False)
+    if name == "issued":
+        matches(api, expected, ok=True, status="verified", package_sha256=pin, package_bytes=len(raw), claims=CLAIMS,
+                execution_authority=False, release_qualified=False)
+        report.update(status="verified", review=expected)
+    else:
+        same(api, expected, REFUSAL)
+        report.update(status="rejected", code="E_HIA_PAIR8_PACKAGE", reason="fresh checked package differs")
+    return command, report
