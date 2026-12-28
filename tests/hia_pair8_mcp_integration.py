@@ -25,6 +25,8 @@ DRIVER = "tests/hia_pair8_mcp_integration.py"
 PAIR = "tests/fixtures/hia_pair8_source_pair.json"
 OPERATOR_PAIR = "tests/fixtures/hia_pair8_operator_source_pair.json"
 WORKER_PAIR = "tests/fixtures/hia_pair8_worker_source_pair.json"
+PUBLICATION_PAIR = "tests/fixtures/hia_pair8_publication_source_pair.json"
+PUBLICATION_HELPER = "tests/hia_pair8_worker_publication.py"
 OPERATOR_HELPER = "tests/hia_pair8_operator_package.py"
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CONTRACT = "deploy/contracts/hepta-hia-agent-native-v1.json"
@@ -58,8 +60,17 @@ def argument_parser():
                       help="Also qualify the separate operator package over a fresh private loopback")
     mode.add_argument("--worker-package-review", action="store_true",
                       help="Select the explicit retained-package Worker review protocol on private loopback")
+    mode.add_argument("--worker-checked-publication", action="store_true",
+                      help="After both private fixtures close, require the original Worker proofs for static publication")
     p.set_defaults(allow_disposable_sshd=False)
     return p
+
+
+def scenario(args):
+    if args.worker_checked_publication:
+        return PUBLICATION_PAIR, (*INPUTS, PUBLICATION_PAIR, OPERATOR_HELPER, PUBLICATION_HELPER)
+    selected = WORKER_PAIR if args.worker_package_review else OPERATOR_PAIR if args.operator_package else PAIR
+    return selected, ((*INPUTS, selected, OPERATOR_HELPER) if selected != PAIR else INPUTS)
 
 
 def reviewed_inputs(root, commit, names=INPUTS):
@@ -247,9 +258,8 @@ def main(argv=None):
     require(sys.flags.isolated and sys.dont_write_bytecode, "run this qualifier with Python -I -B")
     rt, binary, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta))
     require(Path(__file__).resolve() == rt / DRIVER, "driver must be the selected Runtime source")
-    worker_review = args.worker_package_review
-    selected = WORKER_PAIR if worker_review else OPERATOR_PAIR if args.operator_package else PAIR
-    inputs = (*INPUTS, selected, OPERATOR_HELPER) if selected != PAIR else INPUTS
+    selected, inputs = scenario(args)
+    worker_review = selected in (WORKER_PAIR, PUBLICATION_PAIR)
     admitted = reviewed_inputs(rt, args.expected_runtime_source, inputs)
     support, common, custody = support_modules(rt, admitted)
     root = support.private_local_workspace(args, os.environ)
@@ -438,6 +448,15 @@ def main(argv=None):
                     and reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
                     "package fixture cleanup incomplete or inputs changed")
             report["checks"]["operator_package_fixture_closed"] = True
+            if selected == PUBLICATION_PAIR:
+                require(transport is None and ssh is None and sources() == report["sources"],
+                        "unclosed private fixture or changed publication source")
+                publication, = support_modules(rt, admitted, (PUBLICATION_HELPER,))
+                report["static_publication"] = publication.run(common, custody, hepta, output, private, report, pins)
+                require(reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
+                        "publication inputs changed")
+                report["checks"]["original_core_and_worker_review_required_for_static_publication"] = True
+                report["checks"]["wrong_core_pin_and_rehashed_worker_report_refused"] = True
         report["sources_after"] = sources()
         require(report["sources_after"] == report["sources"]
                 and check_pair(hepta, runtime_root=projected, observe_default_worker=True) == report["pair"],
