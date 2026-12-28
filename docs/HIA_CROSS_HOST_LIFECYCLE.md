@@ -197,9 +197,15 @@ original process must retain its 3600-second work / 3603-second observer budget,
 successful terminal, full stdout digest and empty stderr digest. The original
 installer bytes must equal the actual `hia-worker-install` collection member.
 
-The Runtime's existing limits remain 512 MiB for a complete collection, at most
-four volumes and 384 collection members, at most 768 files and 768 directories
-in the complete installation, and at most 1 MiB for the canonical subject.
+The HIASET01 protocol permits at most 400 members across at most four volumes;
+each legacy volume separately contains 1–384 members. Subject metadata must
+describe a feasible aggregate, and the snapshot checks every volume's actual
+partition before the source-pinned original reader verifies all members and
+payloads. The earlier total-member cap of 384 incorrectly reused the per-volume
+limit. The Runtime retains its narrower 512 MiB complete-collection limit,
+the 256 MiB per-volume and 128 KiB manifest limits, at most 768 files and 768
+directories in the complete installation, and at most 1 MiB for the canonical
+subject. The closed subject schema does not gain synthetic per-volume evidence.
 Symlinks, special files, omitted or extra Store members, changed file modes,
 and replaced physical inputs fail admission. The tool never trims a collection
 or an installation to fit these limits. It verifies the complete HIASET01 bytes

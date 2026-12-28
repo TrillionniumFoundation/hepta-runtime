@@ -80,9 +80,12 @@ def parse_subject(raw, expected, worker):
             and subject.get("selection_kind") == "operator-pinned-manifest-v1",
             "supplied subject is not the installed native Worker profile")
     collection, installed = subject["collection"], subject["worker"]
-    require(collection["format"] == "HIASET01" and 64 <= collection["bytes"] <= 512 << 20
-            and 1 <= collection["volumes"] <= 4 and 1 <= collection["members"] <= 384,
-            "real collection exceeds the existing Runtime admission bounds")
+    require(all(type(collection.get(key)) is int for key in ("bytes", "volumes", "members"))
+            and collection["format"] == "HIASET01" and 64 <= collection["bytes"] <= 512 << 20
+            and 1 <= collection["volumes"] <= 4
+            and collection["volumes"] <= collection["members"] <= 400
+            and collection["members"] <= collection["volumes"] * 384,
+            "real collection exceeds the Runtime total or legacy-volume admission bounds")
     inventory = installed["inventory"]
     require(0 < len(inventory["files"]) <= 768 and 0 < len(inventory["directories"]) <= 768
             and sha256(wire(inventory) + b"\n").hexdigest() == installed["inventory_sha256"],

@@ -77,6 +77,23 @@ class SelectedControls(unittest.TestCase):
         with self.assertRaises(ValueError):
             selected.prep.parse_subject(raw, sha256(raw).hexdigest(), config["hia_worker"])
 
+    def test_subject_total_and_per_volume_capacity_are_separate_closed_domains(self):
+        config = self.config(); subject = self.subject(config)
+        for volumes, members in [(1, 1), (1, 384), (2, 389), (2, 400), (4, 400)]:
+            changed = copy.deepcopy(subject)
+            changed["collection"].update(volumes=volumes, members=members)
+            raw = wire(changed) + b"\n"
+            with self.subTest(volumes=volumes, members=members):
+                selected.prep.parse_subject(raw, sha256(raw).hexdigest(), config["hia_worker"])
+        for volumes, members in [(1, 385), (2, 401), (0, 1), (5, 400), (4, 3),
+                                  (True, 1), (1, True), (1.0, 1), (1, 1.0),
+                                  (2**64 - 1, 400), (2, 2**64 - 1)]:
+            changed = copy.deepcopy(subject)
+            changed["collection"].update(volumes=volumes, members=members)
+            raw = wire(changed) + b"\n"
+            with self.subTest(volumes=volumes, members=members), self.assertRaises(ValueError):
+                selected.prep.parse_subject(raw, sha256(raw).hexdigest(), config["hia_worker"])
+
     def test_frozen_owner_cannot_change_original_stdin_profile_or_authority(self):
         config = self.config(); profile = config["hia_worker"]
         subject = self.subject(config); subject_raw = wire(subject) + b"\n"

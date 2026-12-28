@@ -2527,7 +2527,18 @@ fn private_remote_code(code: &str) -> Result<String> {
 const BOUND_OBSERVATION_CODE: &str = r#"
 import io, json
 _original_query = json.load(sys.stdin)
-_bound_job = private_job_directory(_original_query["job_dir"])
+try:
+    _bound_job = private_job_directory(_original_query["job_dir"])
+except FileNotFoundError:
+    # The controller already retained this original job identity. A missing
+    # remote directory cannot prove that its uncertain launch never executed.
+    # Keep read/cancel and every unsafe-directory failure on their strict path.
+    if _RETIREMENT_OBSERVATION_KIND != "status":
+        raise
+    print(json.dumps({"job_id": _original_query["job_id"],
+        "state": "status_unavailable", "outcome": "unknown",
+        "status_authoritative": False, "automatic_retry": False}, sort_keys=True))
+    raise SystemExit(0)
 _bound_request = private_read_json("request.json")
 if _bound_request is None and _RETIREMENT_OBSERVATION_KIND in ("status", "read"):
     _retired = observe_retirement(_original_query, _RETIREMENT_OBSERVATION_KIND)

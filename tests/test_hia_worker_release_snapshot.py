@@ -214,7 +214,8 @@ class StoreControls(unittest.TestCase):
     def test_narrow_collection_header_bounds_apply_before_original_reader(self):
         original = types.SimpleNamespace(collection_members=mock.Mock(side_effect=AssertionError("must not read")))
         for volumes, members, size in [(0, 1, 201), (5, 1, 201), (1, 0, 201),
-                                       (1, 385, 201), (1, 1, 202)]:
+                                       (1, 385, 201), (2, 401, 201), (4, 3, 201),
+                                       (1, 1, 202)]:
             raw = struct.pack("<8s7Q", b"HIASET01", 1, volumes, members, 201, size, 1, 0) + bytes(137)
             with self.subTest(volumes=volumes, members=members, size=size), self.assertRaises(ValueError):
                 snapshot.collection(raw, sha256(raw).hexdigest(), original)
@@ -228,6 +229,112 @@ class StoreControls(unittest.TestCase):
         with mock.patch.object(snapshot, "MAX_COLLECTION", 200), self.assertRaises(ValueError):
             snapshot.collection(raw, sha256(raw).hexdigest(), original)
         original.collection_members.assert_not_called()
+
+
+def collection_fixture(group_sizes):
+    """Synthetic complete wire framing; no executable or installation evidence."""
+    volumes, rows, all_rows = [], [], []
+    ordinal = 0
+    for number, count in enumerate(group_sizes):
+        body = bytearray(struct.pack("<8s2Q", b"HIAREL01" if count <= 256 else b"HIAREL02", count, 0))
+        group = []
+        for _ in range(count):
+            name = ("member-%04d" % ordinal).encode()
+            content = b"[" + struct.pack("<Q", ordinal) + b"]"
+            mode = 0o500 if ordinal % 2 else 0o400
+            body.extend(struct.pack("<3Q", len(name), mode, len(content)))
+            body.extend(name)
+            group.append((name, mode, content, number, len(body)))
+            body.extend(content)
+            ordinal += 1
+        volumes.append(bytes(body)); rows.append(group); all_rows.extend(group)
+    manifest = 64 + 64 * len(volumes) + sum(72 + len(row[0]) for row in all_rows)
+    size = manifest + sum(map(len, volumes))
+    header = struct.pack("<8s7Q", b"HIASET01", 1, len(volumes), ordinal, manifest,
+                         size, sum(len(row[2]) for row in all_rows), 0)
+    descriptors, entries, members, volume_rows = [], [], {}, []
+    offset, first = manifest, 0
+    for body, group in zip(volumes, rows):
+        digest = sha256(body).digest()
+        descriptors.append(struct.pack("<4Q", offset, len(body), first, len(group)) + digest)
+        volume_rows.append({"offset": offset, "bytes": len(body), "first_member": first,
+                            "files": len(group), "sha256": digest.hex()})
+        for name, mode, content, number, relative in group:
+            digest = sha256(content).digest()
+            entries.append(struct.pack("<5Q", len(name), mode, len(content), number, relative) + digest + name)
+            members[name.decode()] = {"mode": mode, "bytes": len(content),
+                                      "offset": offset + relative, "sha256": digest.hex()}
+        first += len(group); offset += len(body)
+    raw = header + b"".join(descriptors + entries + volumes)
+    assert len(raw) == size
+    review = {"volumes": len(volumes), "members": ordinal, "manifest_bytes": manifest,
+              "payload_bytes": sum(len(row[2]) for row in all_rows), "volume_rows": volume_rows}
+    return raw, members, review
+
+
+class CollectionPartitionControls(unittest.TestCase):
+    def reader(self, raw, members, review):
+        def read(observed, expected):
+            self.assertEqual(observed, raw)
+            self.assertEqual(expected, sha256(raw).hexdigest())
+            return copy.deepcopy(members), copy.deepcopy(review)
+        return types.SimpleNamespace(collection_members=mock.Mock(side_effect=read))
+
+    def test_complete_389_and_400_members_cross_volumes_without_raising_single_volume_bound(self):
+        for groups in [(1,), (256,), (384,), (384, 5), (200, 189), (384, 16), (100, 100, 100, 100)]:
+            raw, members, review = collection_fixture(groups)
+            original = self.reader(raw, members, review)
+            with self.subTest(groups=groups):
+                actual, summary = snapshot.collection(raw, sha256(raw).hexdigest(), original)
+                self.assertEqual(actual, members)
+                self.assertEqual(summary["members"], sum(groups))
+                self.assertEqual(summary["volumes"], len(groups))
+                self.assertEqual(summary["manifest_sha256"], sha256(raw[:review["manifest_bytes"]]).hexdigest())
+                original.collection_members.assert_called_once()
+                for row in actual.values():
+                    content = raw[row["offset"]:row["offset"] + row["bytes"]]
+                    self.assertEqual(sha256(content).hexdigest(), row["sha256"])
+                    self.assertEqual(content[:1] + content[-1:], b"[]")
+
+    def test_401_total_385_in_any_volume_and_empty_volumes_fail_before_original_reader(self):
+        for groups in [(385,), (385, 4), (4, 385), (384, 17), (0, 389), (389, 0)]:
+            raw, _, _ = collection_fixture(groups)
+            original = types.SimpleNamespace(collection_members=mock.Mock(side_effect=AssertionError("must not read")))
+            with self.subTest(groups=groups), self.assertRaises(ValueError):
+                snapshot.collection(raw, sha256(raw).hexdigest(), original)
+            original.collection_members.assert_not_called()
+
+    def test_volume_descriptors_cannot_omit_overlap_or_reassign_members_or_bytes(self):
+        raw, _, review = collection_fixture((384, 5))
+        changes = [(64, review["volume_rows"][0]["offset"] + 1),
+                   (64 + 8, (256 << 20) + 1), (64 + 16, 1), (64 + 24, 383),
+                   (128, review["volume_rows"][1]["offset"] - 1),
+                   (128 + 8, review["volume_rows"][1]["bytes"] - 1),
+                   (128 + 16, 383), (128 + 24, 4)]
+        for position, value in changes:
+            changed = bytearray(raw); struct.pack_into("<Q", changed, position, value)
+            changed = bytes(changed)
+            original = types.SimpleNamespace(collection_members=mock.Mock(side_effect=AssertionError("must not read")))
+            with self.subTest(position=position, value=value), self.assertRaises(ValueError):
+                snapshot.collection(changed, sha256(changed).hexdigest(), original)
+            original.collection_members.assert_not_called()
+
+    def test_reader_receipt_must_match_every_actual_volume_and_header_field(self):
+        raw, members, review = collection_fixture((384, 5))
+        changes = []
+        for key in ("volumes", "members", "manifest_bytes", "payload_bytes"):
+            changes.append({**review, key: review[key] + 1})
+        for key, value in [("files", 385), ("files", True), ("first_member", 1),
+                           ("offset", 1), ("bytes", 1), ("sha256", "0" * 64)]:
+            changed = copy.deepcopy(review); changed["volume_rows"][0][key] = value
+            changes.append(changed)
+        changes.extend([{**review, "volume_rows": review["volume_rows"][:1]},
+                        {**review, "synthetic_evidence": True}])
+        for index, changed in enumerate(changes):
+            original = self.reader(raw, members, changed)
+            with self.subTest(index=index), self.assertRaises(ValueError):
+                snapshot.collection(raw, sha256(raw).hexdigest(), original)
+            original.collection_members.assert_called_once()
 
 
 @unittest.skipUnless(hasattr(os, "O_PATH"), "the installed capture contract is Linux-only")
@@ -311,8 +418,13 @@ class PhysicalControls(unittest.TestCase):
             snapshot.inventory(runtime, fd)
 
     def test_inventory_bound_is_not_increased_to_fit_extra_inputs(self):
-        for index in range(768):
+        for index in range(767):
             (self.root / ("member-" + str(index))).write_bytes(b"")
+        with runtime._hr_root(str(self.root)) as fd:
+            installed, physical = snapshot.inventory(runtime, fd)
+        self.assertEqual(len(installed["files"]), 768)
+        self.assertEqual(len(physical["files"]), 768)
+        (self.root / "member-overflow").write_bytes(b"")
         with runtime._hr_root(str(self.root)) as fd, self.assertRaises(ValueError):
             snapshot.inventory(runtime, fd)
 

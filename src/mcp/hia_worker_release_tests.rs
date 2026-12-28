@@ -187,6 +187,121 @@ fn hia_worker_release_rejects_partial_inventory_and_cross_subject_overrides() {
 	assert!(bad.validate().is_err());
 }
 
+fn collection_fixture(volumes: u64, members: u64) -> WorkerReleaseSubject {
+	let (_, mut subject, _) = fixture();
+	let prefix = format!("store/{}/", subject.collection.sha256);
+	let existing = subject
+		.worker
+		.inventory
+		.files
+		.iter()
+		.filter(|row| row.path.starts_with(&prefix))
+		.count();
+	for index in existing..members as usize {
+		subject.worker.inventory.files.push(FileRow {
+			path: format!("{prefix}member-{index:04}"),
+			bytes: 1,
+			mode: 0o400,
+			sha256: "9".repeat(64),
+		});
+	}
+	subject.collection.volumes = volumes;
+	subject.collection.members = members;
+	subject.collection.manifest_bytes = 65_536;
+	subject.collection.bytes = 1 << 20;
+	refresh_inventory(&mut subject);
+	subject
+}
+
+fn refresh_inventory(subject: &mut WorkerReleaseSubject) {
+	subject
+		.worker
+		.inventory
+		.files
+		.sort_by(|a, b| a.path.cmp(&b.path));
+	subject
+		.worker
+		.inventory
+		.directories
+		.sort_by(|a, b| a.path.cmp(&b.path));
+	subject.worker.inventory_sha256 = hia_contract::sha256(
+		&canonical_lf(&serde_json::to_value(&subject.worker.inventory).unwrap()).unwrap(),
+	);
+}
+
+#[test]
+fn hia_worker_release_separates_collection_total_from_legacy_volume_capacity() {
+	// These metadata fixtures test admission, not a native collection receipt.
+	// Full per-volume bytes are checked by the source-pinned snapshot reader.
+	for (volumes, members) in [(1, 384), (2, 389), (2, 400), (4, 400)] {
+		let subject = collection_fixture(volumes, members);
+		subject.validate().unwrap();
+		assert_eq!(subject.worker.inventory.files.len(), members as usize + 4);
+		let raw =
+			String::from_utf8(canonical_lf(&serde_json::to_value(&subject).unwrap()).unwrap())
+				.unwrap();
+		assert_eq!(
+			WorkerReleaseSubject::parse(&raw, &hia_contract::sha256(raw.as_bytes())).unwrap(),
+			subject
+		);
+	}
+	let good = collection_fixture(2, 389);
+	for (volumes, members) in [
+		(1, 385),
+		(2, 401),
+		(0, 1),
+		(5, 400),
+		(4, 3),
+		(u64::MAX, 400),
+		(2, u64::MAX),
+	] {
+		let mut bad = good.clone();
+		bad.collection.volumes = volumes;
+		bad.collection.members = members;
+		assert!(
+			bad.validate().is_err(),
+			"volumes={volumes} members={members}"
+		);
+	}
+}
+
+#[test]
+fn hia_worker_release_400_members_do_not_raise_complete_inventory_bounds() {
+	let mut subject = collection_fixture(2, 400);
+	for index in subject.worker.inventory.files.len()..768 {
+		subject.worker.inventory.files.push(FileRow {
+			path: format!("installed-extra-{index:04}"),
+			bytes: 1,
+			mode: 0o400,
+			sha256: "8".repeat(64),
+		});
+	}
+	for index in subject.worker.inventory.directories.len()..768 {
+		subject.worker.inventory.directories.push(DirectoryRow {
+			path: format!("store/installed-directory-{index:04}"),
+			mode: 0o500,
+		});
+	}
+	refresh_inventory(&mut subject);
+	subject.validate().unwrap();
+	let mut bad = subject.clone();
+	bad.worker.inventory.files.push(FileRow {
+		path: "installed-extra-overflow".into(),
+		bytes: 1,
+		mode: 0o400,
+		sha256: "8".repeat(64),
+	});
+	refresh_inventory(&mut bad);
+	assert!(bad.validate().is_err());
+	let mut bad = subject;
+	bad.worker.inventory.directories.push(DirectoryRow {
+		path: "store/installed-directory-overflow".into(),
+		mode: 0o500,
+	});
+	refresh_inventory(&mut bad);
+	assert!(bad.validate().is_err());
+}
+
 #[test]
 fn hia_worker_release_paired_selection_cannot_change_authority_or_accept_other_argv_profiles() {
 	let (config, subject, _) = fixture();

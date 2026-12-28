@@ -17,6 +17,8 @@ use super::runtime::config::{ExecutionMode, Platform, RuntimeConfig};
 pub(crate) const SUBJECT_SCHEMA: &str = "hepta.hia.worker-release-subject.v1";
 pub(crate) const SUBJECT_PROFILE: &str = "linux-x86_64-native-worker-operator-snapshot-v1";
 pub(crate) const MAX_SUBJECT_BYTES: usize = 1 << 20;
+const MAX_COLLECTION_MEMBERS: u64 = 400;
+const MAX_COLLECTION_VOLUME_MEMBERS: u64 = 384;
 
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
 #[serde(deny_unknown_fields)]
@@ -207,11 +209,15 @@ impl WorkerReleaseSubject {
 		let c = &self.collection;
 		pin(&c.sha256)?;
 		pin(&c.manifest_sha256)?;
+		// This closed subject has aggregate counts. The full collection reader
+		// and native verifier bind each individual legacy volume to these pins.
 		if c.format != "HIASET01"
 			|| c.bytes > 512 << 20
 			|| c.bytes < 64
 			|| !(1..=4).contains(&c.volumes)
-			|| !(1..=384).contains(&c.members)
+			|| !(1..=MAX_COLLECTION_MEMBERS).contains(&c.members)
+			|| c.members < c.volumes
+			|| c.members > c.volumes * MAX_COLLECTION_VOLUME_MEMBERS
 			|| c.manifest_bytes < 64 + c.volumes * 64 + c.members * 73
 			|| c.manifest_bytes > 131_072
 			|| c.manifest_bytes > c.bytes

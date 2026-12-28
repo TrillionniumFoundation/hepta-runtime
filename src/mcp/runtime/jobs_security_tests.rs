@@ -867,6 +867,97 @@ fn bound_remote_control_fixture() -> (tempfile::TempDir, std::path::PathBuf, Str
 
 #[cfg(unix)]
 #[test]
+fn missing_original_remote_directory_is_unknown_without_creation_or_replay() {
+	use std::os::unix::fs::PermissionsExt;
+	for existing_components in 0..3 {
+		let temporary = tempdir().unwrap();
+		let root = std::fs::canonicalize(temporary.path()).unwrap();
+		let state = root.join("private-state");
+		let jobs = state.join("jobs");
+		let job = jobs.join("missing-original");
+		for path in [&state, &jobs].into_iter().take(existing_components) {
+			std::fs::create_dir(path).unwrap();
+			std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
+		}
+		let status = bound_remote_control_probe(STATUS_CODE, &job);
+		assert!(
+			status.status.success(),
+			"{}",
+			String::from_utf8_lossy(&status.stderr)
+		);
+		assert!(status.stderr.is_empty());
+		let value: Value = serde_json::from_slice(&status.stdout).unwrap();
+		assert_eq!(value, unavailable_status("job-control"));
+		assert_eq!(state.exists(), existing_components > 0);
+		assert_eq!(jobs.exists(), existing_components > 1);
+		assert!(!job.exists());
+		for code in [READ_CODE, CANCEL_CODE] {
+			let refused = bound_remote_control_probe(code, &job);
+			assert!(!refused.status.success());
+			assert!(refused.stdout.is_empty());
+		}
+		assert_eq!(state.exists(), existing_components > 0);
+		assert_eq!(jobs.exists(), existing_components > 1);
+		assert!(!job.exists());
+	}
+}
+
+#[cfg(unix)]
+#[test]
+fn unavailable_remote_status_does_not_mask_unsafe_ancestors_or_missing_binding() {
+	use std::os::unix::fs::{symlink, PermissionsExt};
+	for kind in [
+		"directory-mode",
+		"regular-file",
+		"symlink",
+		"dangling-symlink",
+	] {
+		let temporary = tempdir().unwrap();
+		let root = std::fs::canonicalize(temporary.path()).unwrap();
+		let state = root.join("private-state");
+		let jobs = state.join("jobs");
+		let job = jobs.join("missing-original");
+		std::fs::create_dir(&state).unwrap();
+		std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();
+		let outside = root.join("outside");
+		match kind {
+			"directory-mode" => {
+				std::fs::create_dir(&jobs).unwrap();
+				std::fs::set_permissions(&jobs, std::fs::Permissions::from_mode(0o775)).unwrap();
+			}
+			"regular-file" => write_private(&jobs, b"unchanged").unwrap(),
+			"symlink" => {
+				std::fs::create_dir(&outside).unwrap();
+				symlink(&outside, &jobs).unwrap();
+			}
+			"dangling-symlink" => symlink(&outside, &jobs).unwrap(),
+			_ => unreachable!(),
+		}
+		let original = std::fs::symlink_metadata(&jobs).unwrap();
+		let refused = bound_remote_control_probe(STATUS_CODE, &job);
+		assert!(!refused.status.success(), "{kind}");
+		assert!(refused.stdout.is_empty(), "{kind}");
+		assert_eq!(
+			std::fs::symlink_metadata(&jobs)
+				.unwrap()
+				.permissions()
+				.mode(),
+			original.permissions().mode()
+		);
+		assert!(!job.exists());
+	}
+	let (_temporary, job, _request) = bound_remote_control_fixture();
+	std::fs::remove_file(job.join("request.json")).unwrap();
+	let refused = bound_remote_control_probe(STATUS_CODE, &job);
+	assert!(!refused.status.success());
+	assert!(refused.stdout.is_empty());
+	assert!(String::from_utf8_lossy(&refused.stderr)
+		.contains("remote job request binding missing or mismatched"));
+	assert!(!job.join("request.json").exists());
+}
+
+#[cfg(unix)]
+#[test]
 fn remote_status_and_cancel_accept_only_regular_bound_completion() {
 	let (_temporary, job, _request) = bound_remote_control_fixture();
 	let status = bound_remote_control_probe(STATUS_CODE, &job);

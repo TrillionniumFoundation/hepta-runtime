@@ -26,6 +26,9 @@ import traceback
 import types
 
 MAX_COLLECTION = 512 << 20
+MAX_COLLECTION_MEMBERS = 400
+MAX_COLLECTION_VOLUME_MEMBERS = 384
+MAX_COLLECTION_VOLUME_BYTES = 256 << 20
 MAX_SUBJECT = 1 << 20
 PROBE_SECONDS = 120
 KINDS = ("read", "readonly", "native", "evaluate-replay", "evaluate-intake", "evaluate-full")
@@ -248,17 +251,34 @@ def collection(raw, expected, original):
     require(64 <= len(raw) <= MAX_COLLECTION and raw[:8] == b"HIASET01"
             and is_pin(expected) and sha256(raw).hexdigest() == expected,
             "complete collection exceeds Runtime bounds or differs from its pin")
-    # Read the fixed header before invoking the original, wider producer reader.
+    # The HIASET01 total is 400; each legacy volume separately holds at most 384.
+    # Preflight only its bounded partition, then let the original reader verify
+    # every member, canonical legacy header, payload and digest without trimming.
     version, volumes, count, manifest, size, payload, reserved = struct.unpack_from("<7Q", raw, 8)
     require(version == 1 and reserved == 0 and size == len(raw)
-            and 1 <= volumes <= 4 and 1 <= count <= 384,
-            "collection header exceeds the unchanged Runtime admission profile")
-    members, review = original.collection_members(raw, expected)
-    require(len(members) == count and review["volumes"] == volumes,
-            "original collection reader disagrees with the fixed header")
-    manifest = review["manifest_bytes"]
-    require(type(manifest) is int and 64 + volumes * 64 + count * 73 <= manifest <= 131072,
+            and 1 <= volumes <= 4 and volumes <= count <= MAX_COLLECTION_MEMBERS
+            and count <= volumes * MAX_COLLECTION_VOLUME_MEMBERS,
+            "collection header exceeds the Runtime total or legacy-volume admission profile")
+    require(64 + volumes * 64 + count * 73 <= manifest <= min(131072, len(raw)),
             "collection manifest exceeds the unchanged Runtime admission profile")
+    volume_rows, first, offset = [], 0, manifest
+    for number in range(volumes):
+        at = 64 + number * 64
+        start, size, declared_first, files = struct.unpack_from("<4Q", raw, at)
+        require(start == offset and declared_first == first
+                and 1 <= files <= MAX_COLLECTION_VOLUME_MEMBERS and files <= count - first
+                and 24 <= size <= MAX_COLLECTION_VOLUME_BYTES and size <= len(raw) - start,
+                "collection legacy-volume count or complete partition differs")
+        volume_rows.append({"offset": start, "bytes": size, "first_member": first,
+                            "files": files, "sha256": raw[at + 32:at + 64].hex()})
+        first, offset = first + files, start + size
+    require(first == count and offset == len(raw), "collection volumes omit members or bytes")
+    members, review = original.collection_members(raw, expected)
+    expected_review = {"volumes": volumes, "members": count, "manifest_bytes": manifest,
+                       "payload_bytes": payload, "volume_rows": volume_rows}
+    require(type(members) is dict and len(members) == count and type(review) is dict
+            and wire(review) == wire(expected_review),
+            "original collection reader disagrees with the complete bounded partition")
     return members, {"format": "HIASET01", "sha256": expected, "bytes": len(raw),
                      "volumes": volumes, "members": count, "manifest_bytes": manifest,
                      "manifest_sha256": sha256(raw[:manifest]).hexdigest()}
