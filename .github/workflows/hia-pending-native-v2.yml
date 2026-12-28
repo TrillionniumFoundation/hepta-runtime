@@ -93,6 +93,15 @@ jobs:
             --source hia --prepare-historical-fixture "$RUNNER_TEMP/hia-registry-history" \
             --historical-git-root "$GITHUB_WORKSPACE" --fetch-missing-history
 
+      - name: Retain fixed historical fixture preparation
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: pending-native-v2-history-${{ inputs.source_sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-registry-history/PREPARATION.json
+          if-no-files-found: ignore
+          retention-days: 14
+
       - name: Current HIA source registration consistency
         run: |
           set -euo pipefail

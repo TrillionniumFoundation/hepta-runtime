@@ -1485,7 +1485,10 @@ fn selected_hia_dispatch_gate_rejects_replaced_authority_contract_or_input() {
 			"contract.validate_input(tool,&arguments)",
 			"contract.validate_input(tool,&replacement)",
 		),
-		("})?;letrequest_key=", "}).ok();letrequest_key="),
+		(
+			"format!(\"HIAinputdoesnotmatchitsadvertisedcontract:{error}\"),None,)})?;",
+			"format!(\"HIAinputdoesnotmatchitsadvertisedcontract:{error}\"),None,)}).ok();",
+		),
 		(
 			"hia_provider::execute(tool,arguments,&self.workdir.get_current()).await",
 			concat!(
