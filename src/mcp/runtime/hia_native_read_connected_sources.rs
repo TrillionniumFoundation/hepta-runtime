@@ -121,6 +121,36 @@ pub(crate) fn launch_sources(original: &str) -> Result<(String, String)> {
 	Ok((super::bounded(entry)?, projected_start(original)?))
 }
 
+// Keep complete source bytes in the original 256 KiB decoded-program limit.
+// Raw literal chunks avoid JSON's newline/quote expansion. A final LF makes
+// trailing quotes and backslashes unambiguous; slicing removes only that LF.
+fn source_literal(source: &str) -> Result<String> {
+	if source.contains('\r') || source.contains('\0') {
+		// Python normalizes physical CR line endings, even in raw literals.
+		return Ok(serde_json::to_string(source)?);
+	}
+	let fence = if source.matches("'''").count() <= source.matches("\"\"\"").count() {
+		"'''"
+	} else {
+		"\"\"\""
+	};
+	let separator = format!("+{}+", serde_json::to_string(fence)?);
+	let chunks = source
+		.split(fence)
+		.map(|part| format!("r{fence}{part}\n{fence}[:-1]"))
+		.collect::<Vec<_>>();
+	Ok(format!("({})", chunks.join(&separator)))
+}
+
+pub(crate) fn complete_launch_source(entry: &str, terminal: &str, start: &str) -> Result<String> {
+	Ok(format!(
+		"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
+		source_literal(entry)?,
+		source_literal(terminal)?,
+		start
+	))
+}
+
 #[cfg(test)]
 #[path = "hia_native_read_connected_sources_tests.rs"]
 mod tests;

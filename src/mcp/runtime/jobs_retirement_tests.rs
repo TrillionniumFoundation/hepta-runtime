@@ -491,6 +491,11 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		retirement_digest_hex(&Sha256::digest(pre_installed_helper.as_bytes())),
 		"d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a"
 	);
+	let pre_compatibility_helper = include_str!("fixtures/launch_retirement_qualified_v2_61175.py");
+	assert_eq!(
+		retirement_digest_hex(&Sha256::digest(pre_compatibility_helper.as_bytes())),
+		"262facb9f27121bfa38191e258f0440a0e5fa804dd288b868da2e22267300166"
+	);
 	let payload = json!({
 		"schema":"hepta.retirement-controls-input.v2",
 		"archive_base64":base64::engine::general_purpose::STANDARD.encode(archive),
@@ -501,6 +506,7 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		"pre_diagnostic_qualified_v2_helper":pre_diagnostic_helper,
 		"single_compiler_qualified_v2_helper":single_compiler_helper,
 		"pre_installed_qualified_v2_helper":pre_installed_helper,
+		"pre_compatibility_qualified_v2_helper":pre_compatibility_helper,
 		"bound":BOUND_OBSERVATION_CODE,
 		"status":STATUS_CODE,
 		"read":READ_CODE,
@@ -535,6 +541,45 @@ fn retirement_recovered_real_controls_and_current_launcher_compatibility() {
 		assert_eq!(suite["methods"], 27);
 		assert_eq!(suite["skips"], 0);
 	}
-	assert_eq!(report["suites"][3]["methods"], 14);
+	assert_eq!(report["suites"][3]["methods"], 16);
 	assert_eq!(report["actual_provider_or_workload_dispatches"], 0);
+}
+
+#[test]
+fn retirement_pre_compatibility_ack_only_resyncs_the_exact_original_fence() {
+	let record = original();
+	let before = serde_json::to_vec(&record).unwrap();
+	let mut value = qualified_ack();
+	value["qualified_current_start_helper_sha256"] =
+		json!(RETIREMENT_PRE_COMPATIBILITY_START_SHA256);
+	value["qualified_current_start_closure_sha256"] =
+		json!(RETIREMENT_PRE_COMPATIBILITY_CLOSURE_SHA256);
+	value["reused_retirement"] = json!(true);
+	assert_eq!(retain_retirement_outcome(&record, Ok(value.clone())), value);
+	value["reused_retirement"] = json!(false);
+	assert_eq!(
+		retain_retirement_outcome(&record, Ok(value.clone()))["state"],
+		"retirement_unknown"
+	);
+	value["reused_retirement"] = json!(true);
+	for (key, replacement) in [
+		(
+			"qualified_current_start_helper_sha256",
+			json!(RETIREMENT_PREVIOUS_START_SHA256),
+		),
+		(
+			"qualified_current_start_closure_sha256",
+			json!("f".repeat(64)),
+		),
+		("request_digest", json!("c".repeat(64))),
+	] {
+		let mut mixed = value.clone();
+		mixed[key] = replacement;
+		assert_eq!(
+			retain_retirement_outcome(&record, Ok(mixed))["state"],
+			"retirement_unknown",
+			"{key}"
+		);
+	}
+	assert_eq!(serde_json::to_vec(&record).unwrap(), before);
 }

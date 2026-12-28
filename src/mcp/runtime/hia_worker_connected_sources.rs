@@ -10,7 +10,7 @@ use std::io::Write;
 const SOURCE: &str = include_str!("hia_worker_connected_exec_v2.py");
 const ENTRY: &str = include_str!("hia_worker_entry.py");
 const START_SHA256: &str = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
-const ENTRY_SHA256: &str = "b38d9333aec7185ba6f9d75fb69db948873cacdd2530aed891e62ddf1f83f8c1";
+const ENTRY_SHA256: &str = "8001508ae7a09753e8061a014d5efba80867c453fbb4b61e91590a054a0a41de";
 fn digest(raw: &str) -> String {
 	Sha256::digest(raw.as_bytes())
 		.iter()

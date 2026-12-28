@@ -230,12 +230,9 @@ fn explicit_native_connected_complete_source_obeys_original_transport_and_direct
 	use std::fs;
 	let original = jobs::connected_worker_original_start();
 	let (entry, start) = native::launch_sources(original).unwrap();
-	let complete = format!(
-		"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
-		serde_json::to_string(&entry).unwrap(),
-		serde_json::to_string(include_str!("hia_worker_terminal.py")).unwrap(),
-		start
-	);
+	let complete =
+		native::complete_launch_source(&entry, include_str!("hia_worker_terminal.py"), &start)
+			.unwrap();
 	assert!(complete.len() <= 262144);
 	let packed = super::super::launch_source_transport(
 		super::super::ReleaseVersion::NativeReadV2,

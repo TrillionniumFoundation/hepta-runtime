@@ -5270,8 +5270,13 @@ const RETIREMENT_LEGACY_START_SHA256: &str =
 const RETIREMENT_CURRENT_START_SHA256: &str =
 	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
 const RETIREMENT_CURRENT_CLOSURE_SHA256: &str =
-	"61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5";
+	"5dab2fadc1183f55ee1156faf89618cf0c20575bb331e6bca40c115d26901bed";
 const RETIREMENT_CURRENT_PROFILE: &str = "hepta.launch-retirement-qualified-helpers.v2";
+// The previous diagnostic closure identifies an existing fence only.
+const RETIREMENT_PRE_COMPATIBILITY_START_SHA256: &str =
+	"62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2";
+const RETIREMENT_PRE_COMPATIBILITY_CLOSURE_SHA256: &str =
+	"61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5";
 // Retained v2 fences preserve their qualified consumer identity. These pins
 // authorize only re-sync of an existing fence, never new management requests.
 const RETIREMENT_PREVIOUS_START_SHA256: &str =
@@ -5430,6 +5435,9 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 			let retained_single_compiler = ack.reused_retirement
 				&& start == RETIREMENT_SINGLE_COMPILER_START_SHA256
 				&& closure == RETIREMENT_SINGLE_COMPILER_CLOSURE_SHA256;
+			let retained_pre_compatibility = ack.reused_retirement
+				&& start == RETIREMENT_PRE_COMPATIBILITY_START_SHA256
+				&& closure == RETIREMENT_PRE_COMPATIBILITY_CLOSURE_SHA256;
 			let retained_pre_installed = ack.reused_retirement
 				&& start == RETIREMENT_PRE_INSTALLED_START_SHA256
 				&& closure == RETIREMENT_PRE_INSTALLED_CLOSURE_SHA256;
@@ -5441,7 +5449,8 @@ fn retain_retirement_outcome(record: &JobRecord, remote: Result<Value>) -> Value
 					|| retained_transport
 					|| retained_pre_diagnostic
 					|| retained_single_compiler
-					|| retained_pre_installed)
+					|| retained_pre_installed
+					|| retained_pre_compatibility)
 				&& ack.matches_original(record)
 			{
 				return value;

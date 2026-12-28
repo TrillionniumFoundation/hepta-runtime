@@ -229,12 +229,20 @@ impl SelectedAdmission {
 		} else {
 			start
 		};
-		let complete = format!(
-			"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
-			serde_json::to_string(&entry)?,
-			serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
-			start
-		);
+		let complete = if native_selection.is_some() {
+			super::hia_native_read_sources::connected::complete_launch_source(
+				&entry,
+				include_str!("hia_worker_terminal.py"),
+				&start,
+			)?
+		} else {
+			format!(
+				"HIA_WORKER_ENTRY_SOURCE = {}\nHIA_WORKER_TERMINAL_SOURCE = {}\n{}",
+				serde_json::to_string(&entry)?,
+				serde_json::to_string(include_str!("hia_worker_terminal.py"))?,
+				start
+			)
+		};
 		launch_source_transport(
 			self.version(),
 			connected_selection.is_some() || verity_selection.is_some(),

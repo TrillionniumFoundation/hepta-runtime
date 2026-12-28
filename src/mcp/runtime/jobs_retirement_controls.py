@@ -23,7 +23,7 @@ import unittest
 ARCHIVE_SHA = "65bfc0b02f7cdd9d0ca7774d3c474566132179b14713f64e7b72742b678a41f5"
 LEGACY_START_SHA = "b4a01e3fb1f7f24b174948d804dab7857e339900d36f29436e1023750166c2ec"
 CURRENT_START_SHA = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
-CLOSURE_SHA = "61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5"
+CLOSURE_SHA = "5dab2fadc1183f55ee1156faf89618cf0c20575bb331e6bca40c115d26901bed"
 PREVIOUS_START_SHA = "56faef6410ed49b4a9b96af6ef7617b17627c0f1f7cd1929bce72dfd8706e40e"
 PREVIOUS_CLOSURE_SHA = "b4101151e5e7a6ddba79cfd8e87746d79cc47c010a0c3b28e06edb46b4adb63e"
 PREVIOUS_HELPER_SHA = "60d550719a3ce830b2e9503cb70971dbd9b51d2ff62bab7a2209b6638846aaef"
@@ -39,6 +39,9 @@ SINGLE_COMPILER_HELPER_SHA = "4472fa235843d510d8f72070e293a973a35ba878d4de1ffd80
 PRE_INSTALLED_START_SHA = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
 PRE_INSTALLED_CLOSURE_SHA = "97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc"
 PRE_INSTALLED_HELPER_SHA = "d6f4d550a40675c786fbb5551a60aaa26059e178510dcf5c5b1322b84d06335a"
+PRE_COMPATIBILITY_START_SHA = CURRENT_START_SHA
+PRE_COMPATIBILITY_CLOSURE_SHA = "61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5"
+PRE_COMPATIBILITY_HELPER_SHA = "262facb9f27121bfa38191e258f0440a0e5fa804dd288b868da2e22267300166"
 PROFILE = {
     "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
     "qualified_current_start_helper_sha256": CURRENT_START_SHA,
@@ -58,6 +61,9 @@ SINGLE_COMPILER_PROFILE = dict(PROFILE,
 PRE_INSTALLED_PROFILE = dict(PROFILE,
     qualified_current_start_helper_sha256=PRE_INSTALLED_START_SHA,
     qualified_current_start_closure_sha256=PRE_INSTALLED_CLOSURE_SHA)
+PRE_COMPATIBILITY_PROFILE = dict(PROFILE,
+    qualified_current_start_helper_sha256=PRE_COMPATIBILITY_START_SHA,
+    qualified_current_start_closure_sha256=PRE_COMPATIBILITY_CLOSURE_SHA)
 INPUTS = {
     "inputs/installed/source/src/mcp/runtime/jobs.rs":
         "be63d9bb9aabd49229ec36cf1b97fa302369322edb85128ff750145f90e89440",
@@ -172,6 +178,8 @@ def main():
     assert sha(single_compiler_helper.encode()) == SINGLE_COMPILER_HELPER_SHA
     pre_installed_helper = payload["pre_installed_qualified_v2_helper"]
     assert sha(pre_installed_helper.encode()) == PRE_INSTALLED_HELPER_SHA
+    pre_compatibility_helper = payload["pre_compatibility_qualified_v2_helper"]
+    assert sha(pre_compatibility_helper.encode()) == PRE_COMPATIBILITY_HELPER_SHA
     reports = []
     with tempfile.TemporaryDirectory(prefix="hepta-retirement-qualification-") as temporary:
         # macOS's default /var TMPDIR is a symlink. The original build also
@@ -512,6 +520,45 @@ sys.addaudithook(retirement_no_workload_effect)
                     with self.subTest(field=field):
                         query = dict(self.query)
                         query[field] = LEGACY_START_SHA
+                        self.refused(self.retire(query))
+                        self.assertFalse(self.f.job.exists())
+
+            def test_pre_compatibility_fence_keeps_exact_original_bytes_and_identity(self):
+                query = dict(self.query, **PRE_COMPATIBILITY_PROFILE)
+                code = baseline.PRIVATE + "\n" + pre_compatibility_helper + "\n" + baseline.ENTRY
+                first = self.good(self.f.run(code, query))
+                path = self.f.job / "launch.json"
+                before = path.read_bytes()
+                fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+                          "st_size", "st_mtime_ns", "st_ctime_ns")
+                identity = tuple(getattr(path.stat(), key) for key in fields)
+                for kind in ("status", "read"):
+                    value = self.good(self.observe(kind))
+                    for key, expected in PRE_COMPATIBILITY_PROFILE.items():
+                        self.assertEqual(value[key], expected)
+                    self.assertFalse(value["retirement_publication_confirmed"])
+                    self.assertFalse(value["historical_output_available"])
+                reused = self.good(self.retire())
+                self.assertEqual(reused["schema"], first["schema"])
+                self.assertTrue(reused["reused_retirement"])
+                self.assertTrue(reused["retirement_publication_confirmed"])
+                self.assertEqual(reused["fence_sha256"], first["fence_sha256"])
+                for key, expected in PRE_COMPATIBILITY_PROFILE.items():
+                    self.assertEqual(reused[key], expected)
+                self.assertEqual(path.read_bytes(), before)
+                self.assertEqual(tuple(getattr(path.stat(), key) for key in fields), identity)
+                self.assert_fence_refusal(self.f.run(payload["start_script"], self.f.old_query), before)
+
+            def test_pre_compatibility_tuple_cannot_create_a_new_or_mixed_fence(self):
+                variants = [dict(self.query, **PRE_COMPATIBILITY_PROFILE)]
+                for key, replacement in (
+                        ("qualified_current_start_helper_sha256", PREVIOUS_START_SHA),
+                        ("qualified_current_start_closure_sha256", "f" * 64),
+                        ("qualified_legacy_start_helper_sha256", CURRENT_START_SHA)):
+                    variants.append(dict(self.query, **dict(PRE_COMPATIBILITY_PROFILE,
+                                                             **{key: replacement})))
+                for query in variants:
+                    with self.subTest(query=query):
                         self.refused(self.retire(query))
                         self.assertFalse(self.f.job.exists())
 

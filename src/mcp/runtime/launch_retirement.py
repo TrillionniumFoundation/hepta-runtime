@@ -21,7 +21,7 @@ RETIREMENT_CURRENT_SCHEMA = "hepta.remote-launch-retirement.v2"
 RETIREMENT_CURRENT_RESULT_SCHEMA = "hepta.process-retire-unobserved-result.v2"
 RETIREMENT_CURRENT_PROFILE = "hepta.launch-retirement-qualified-helpers.v2"
 RETIREMENT_CURRENT_HELPER_SHA256 = "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2"
-RETIREMENT_CURRENT_CLOSURE_SHA256 = "61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5"
+RETIREMENT_CURRENT_CLOSURE_SHA256 = "5dab2fadc1183f55ee1156faf89618cf0c20575bb331e6bca40c115d26901bed"
 RETIREMENT_MAX_BYTES = 8192
 _RETIREMENT_BINDING_KEYS = ("job_id", "job_dir", "unit", "request_digest")
 _RETIREMENT_RECORD_KEYS = frozenset({
@@ -75,6 +75,13 @@ _RETIREMENT_PRE_INSTALLED_QUALIFICATION = {
     "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
     "qualified_current_start_closure_sha256": "97e1725a803e5cf9cfd0df1e68d1c00c1e2ff6f2d97306f925b1a4cf9e726dbc",
 }
+# The preceding complete entry bytes remain valid for existing fences only.
+_RETIREMENT_PRE_COMPATIBILITY_QUALIFICATION = {
+    "retirement_profile": "hepta.launch-retirement-qualified-helpers.v2",
+    "qualified_current_start_helper_sha256": "62836c4de2095ee9e0a42ff8dd8c21b6547807c6f9bea1bd22ec8b3dc2c535a2",
+    "qualified_legacy_start_helper_sha256": RETIREMENT_HELPER_SHA256,
+    "qualified_current_start_closure_sha256": "61175be35c9d71edd7abaa332f7e2854f3b9b85838072793981c83252e252da5",
+}
 _RETIREMENT_CURRENT_RECORD_KEYS = (
     _RETIREMENT_RECORD_KEYS - {"old_start_helper_sha256"}
 ) | frozenset(_RETIREMENT_CURRENT_QUALIFICATION)
@@ -89,7 +96,8 @@ def _retirement_qualification(value, retained=False):
                                            _RETIREMENT_RETAINED_QUALIFICATION,
                                            _RETIREMENT_PRE_DIAGNOSTIC_QUALIFICATION,
                                            _RETIREMENT_SINGLE_COMPILER_QUALIFICATION,
-                                           _RETIREMENT_PRE_INSTALLED_QUALIFICATION):
+                                           _RETIREMENT_PRE_INSTALLED_QUALIFICATION,
+                                           _RETIREMENT_PRE_COMPATIBILITY_QUALIFICATION):
             return dict(qualification)
         _retirement_fail("RETIREMENT_CURRENT_QUALIFICATION_REQUIRED")
     if value.get("old_start_helper_sha256") == RETIREMENT_HELPER_SHA256:

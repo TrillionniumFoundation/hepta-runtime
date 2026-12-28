@@ -311,3 +311,77 @@ fn native_observation_protocols_bind_original_owner_and_refuse_absence_null_or_m
 	assert!(validate_observed_execution_protocols(&owner, &expected).is_err());
 	validate_observed_execution_protocols(&owner, &json!({})).unwrap();
 }
+
+#[cfg(unix)]
+#[test]
+fn native_connected_complete_literals_preserve_all_original_bytes_without_evaluation() {
+	use std::process::{Command, Stdio};
+	use std::time::{Duration, Instant};
+	let original = super::super::super::jobs::connected_worker_original_start();
+	let (entry, _) = launch_sources(original).unwrap();
+	let mut inputs = vec![
+		("".to_owned(), "".to_owned()),
+		(
+			"line\n\"quotes\"\n\\path\\".to_owned(),
+			"hépta 🦀\n".to_owned(),
+		),
+		(
+			"'''\"\"\"\\\n''\\\"\"\"tail\\".to_owned(),
+			"\r\n\r\0".to_owned(),
+		),
+		(
+			"'''; __import__('os')._exit(91); #\n\"\"\"".to_owned(),
+			"\\\ntrailing quote'".to_owned(),
+		),
+	];
+	inputs.push((entry, include_str!("hia_worker_terminal.py").to_owned()));
+	let cases: Vec<_> = inputs
+		.iter()
+		.map(|(entry, terminal)| {
+			serde_json::json!({
+				"source": complete_launch_source(entry, terminal, "").unwrap(),
+				"entry": entry,
+				"terminal": terminal
+			})
+		})
+		.collect();
+	let script = r#"import json, sys
+rows = json.load(sys.stdin)
+for row in rows:
+    scope = {}
+    exec(compile(row["source"], "<literal-byte-control>", "exec",
+                 dont_inherit=True, optimize=0), {"__builtins__": {}}, scope)
+    assert set(scope) == {"HIA_WORKER_ENTRY_SOURCE", "HIA_WORKER_TERMINAL_SOURCE"}
+    assert scope["HIA_WORKER_ENTRY_SOURCE"].encode("utf-8") == row["entry"].encode("utf-8")
+    assert scope["HIA_WORKER_TERMINAL_SOURCE"].encode("utf-8") == row["terminal"].encode("utf-8")
+print(len(rows))
+"#;
+	let mut child = Command::new("python3")
+		.args(["-I", "-S", "-B", "-c", script])
+		.stdin(Stdio::piped())
+		.stdout(Stdio::piped())
+		.stderr(Stdio::piped())
+		.spawn()
+		.unwrap();
+	let deadline = Instant::now() + Duration::from_secs(5);
+	serde_json::to_writer(child.stdin.take().unwrap(), &cases).unwrap();
+	loop {
+		if child.try_wait().unwrap().is_some() {
+			break;
+		}
+		if Instant::now() >= deadline {
+			let kill = child.kill();
+			let wait = child.wait();
+			panic!("literal byte control exceeded deadline: kill={kill:?}, wait={wait:?}");
+		}
+		std::thread::sleep(Duration::from_millis(5));
+	}
+	let output = child.wait_with_output().unwrap();
+	assert!(
+		output.status.success(),
+		"{}",
+		String::from_utf8_lossy(&output.stderr)
+	);
+	assert!(output.stderr.is_empty());
+	assert_eq!(output.stdout, format!("{}\n", cases.len()).as_bytes());
+}
