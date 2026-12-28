@@ -212,3 +212,66 @@ scenario summaries. The CLI exercised actual stdio discovery and admission.
 Launch of valid requests used the local test driver and Rust libtest.
 These results give no service activation, remote dispatch, or independent
 native semantic proof.
+
+## Agent handoff to the local Pair8 encoder
+
+The optional `--pair8` case uses the [83d2284 source pair](evidence/hia-offline-pair8-pair.json).
+Use a clean Hepta checkout at `83d22844fffdc0e9b6ce58c4301088f15716b1e1`.
+Keep the default pair and the earlier scalar fixture unchanged. Set the
+same trusted binary variables as above. The local replay uses Linux x86-64,
+GNU ld 2.44 at `/usr/bin/ld` and Python with jsonschema and Z3 4.15.4.
+
+```sh
+set -eu
+pair=$(mktemp -d)
+git archive --format=tar HEAD scripts deploy src/mcp/hia_tool_catalog.json | tar -C "$pair" -xf -
+mkdir "$pair/config"
+cp docs/evidence/hia-offline-pair8-pair.json "$pair/config/hia-source-pair.json"
+python3 -I -B tests/hia_offline_stdio_contract.py \
+  --runtime-source "$pair" --hepta-root "$HEPTA_ROOT" \
+  --runtime "$RUNTIME_BIN" --runtime-sha256 "$TRUSTED_BINARY_SHA256" \
+  --provider-libtest "$provider" --provider-libtest-sha256 "$TRUSTED_PROVIDER_SHA256" \
+  --worker-loop --context-decisions --scalar-returns --scalar-coverage --pair8
+```
+
+Keep just `--pair8` on the last line to isolate the handoff. Both runs
+require the pinned Rust provider test binary. The [client](../tests/hia_offline_pair8.py)
+keeps the operations on the two sides separate.
+
+1. The ordinary Worker imports a v9 unsigned minimum expressed two ways,
+   proves admission and behavior equivalence, and supplies both Core
+   artifacts via `hia_read`. The client checks the byte digests against
+   the issued references and the proof. The Rust provider prepares every
+   request and validates the replies. The Worker finishes its part here.
+2. The client writes the two exact snapshots into a private directory,
+   then runs Hepta's [local reference CLI](https://github.com/TrillionniumFoundation/Hepta/blob/83d22844fffdc0e9b6ce58c4301088f15716b1e1/docs/HIA_PAIR8_CHECKED.md).
+   The command `build-pair8 --route standalone-hia` uses a bounded HIA VM
+   to encode eight bytes, a hosted ELF writer and GNU ld. The client
+   extracts the raw relocatable object and reads the linked file.
+3. A fresh `recheck-pair8` process receives the two Core files, raw object
+   and final image, with an empty executable search path. No build report
+   is supplied. The client verifies both reports against the actual bytes,
+   compares the Core obligations with the Worker proof, checks the five
+   machine query digests and replays each query in a fresh Z3 solver.
+
+The six local refusal cases remain separate from Rust's invalid-report
+controls. Changing only one ELF file breaks text agreement. Changing both
+to compute the maximum yields a machine counterexample. A different base
+breaks Core equivalence. A different instruction that still computes the
+minimum, or an equivalent candidate demanding a different instruction,
+fails the exact encoding check.
+
+The Pair8 case never loads, executes, publishes to a Worker slot or adopts
+its local image. The other scenarios still use their own standard fixtures.
+No new MCP tool, SSH transport, live deployment, general proof of compiler
+correctness or performance comparison is implied.
+
+The [recorded run](evidence/hia-offline-pair8.json) used the Rust sources
+from `00707b2c7fcffc444011c86c5ce645b4d9ca31b1`. The full command checked
+237 Worker reports across 12 tools and rejected 1,896 report controls.
+The two scalar cases plus Pair8 reproduced the same three summaries in
+110 reports with 880 refusals. Pair8 alone reproduced its summary in
+18 reports with 144 refusals, including four discovery reports. All three
+runs produced the same `89f039f70f42c7c3` text, object and linked image.
+The earlier scalar pair at 8476a26 reproduced both scalar summaries with
+the new Rust binaries. Default discovery also passed at e34644b.

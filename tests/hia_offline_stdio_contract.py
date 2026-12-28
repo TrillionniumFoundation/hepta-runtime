@@ -135,7 +135,7 @@ class ProviderFrames:
 
 
 def exercise(root, runtime, source, settings, stale, loop, provider=None, decisions=False,
-             scalar_returns=False, scalar_coverage=False):
+             scalar_returns=False, scalar_coverage=False, pair8=False):
     from hia_mcp_catalog import verify_native
     from mcp_tool_contract import canonical, ToolContract
     from hia_agent_native_transport import MCPStdio, QualificationFailure
@@ -204,7 +204,7 @@ def exercise(root, runtime, source, settings, stale, loop, provider=None, decisi
         original = refusal(server, "hia_slot_status", stale)
     require(not any((root / "worker").iterdir()), "unexpected Worker state before local probes")
     worker, samples = worker_checks(root, settings["hia_worker"], schemas, stale, original, loop,
-                                    provider, decisions, scalar_returns, scalar_coverage)
+                                    provider, decisions, scalar_returns, scalar_coverage, pair8)
     with connect("profile", settings) as server:
         require(original == refusal(server, "hia_slot_status", stale), "Rust request identity changed on restart")
         changed = refusal(server, "hia_slot_status", dict(stale, target_slot="other"))
@@ -220,7 +220,7 @@ def exercise(root, runtime, source, settings, stale, loop, provider=None, decisi
 
 
 def worker_checks(root, profile, schemas, stale, refused_id, loop, provider=None, decisions=False,
-                  scalar_returns=False, scalar_coverage=False):
+                  scalar_returns=False, scalar_coverage=False, pair8=False):
     from hia_agent_native_qualification import Session, ToolClient, campaign_binding, scripted_loop
     from mcp_tool_contract import canonical
 
@@ -306,6 +306,9 @@ def worker_checks(root, profile, schemas, stale, refused_id, loop, provider=None
     if scalar_coverage:
         from hia_offline_scalar_returns import coverage
         report["scalar_coverage"] = coverage(ToolClient(request))
+    if pair8:
+        from hia_offline_pair8 import trial as pair_trial
+        report["pair8"] = pair_trial(ToolClient(request), profile)
     return report, samples
 
 
@@ -322,6 +325,8 @@ def main():
                         help="check scalar return equivalence and mandatory proof consumption")
     parser.add_argument("--scalar-coverage", action="store_true",
                         help="check mixed public returns and abstract call models on both v8 and v9")
+    parser.add_argument("--pair8", action="store_true",
+                        help="read exact Worker Core bytes and run local build-pair8 and recheck-pair8")
     parser.add_argument("--provider-libtest", type=Path)
     parser.add_argument("--provider-libtest-sha256")
     args = parser.parse_args()
@@ -331,6 +336,7 @@ def main():
             "context decisions require --worker-loop and both libtest arguments")
     require(not (args.scalar_returns or args.scalar_coverage) or args.provider_libtest is not None,
             "scalar checks require both libtest arguments")
+    require(not args.pair8 or args.provider_libtest is not None, "pair8 requires both libtest arguments")
     require(sys.flags.isolated and sys.dont_write_bytecode, "run with python3 -I -B")
     source, runtime, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta_root))
     require(binary_digest(runtime) == args.runtime_sha256, "unexpected Runtime binary digest")
@@ -345,7 +351,7 @@ def main():
         require(pair["status"] == "SOURCE_PAIR_CHECKED" and pair["default_worker_observed"] is True,
                 "missing paired installation observation")
         sys.path[:0] = [str(source / "deploy"), str(hepta / "tools")]
-        if args.context_decisions or args.scalar_returns or args.scalar_coverage:
+        if args.context_decisions or args.scalar_returns or args.scalar_coverage or args.pair8:
             sys.path.insert(0, str(Path(__file__).resolve().parent))
         settings = config(root, hepta, pair["default_worker_installation"])
         stale = {"catalog_sha256": "0" * 64, "request_key": "offline/stale", "target_slot": "main"}
@@ -353,11 +359,11 @@ def main():
         provider = (None if args.provider_libtest is None else
                     ProviderFrames(args.provider_libtest, args.provider_libtest_sha256, root, settings))
         worker, stdio = exercise(root, runtime, source, settings, stale, args.worker_loop,
-                                 provider, args.context_decisions, args.scalar_returns, args.scalar_coverage)
+                                 provider, args.context_decisions, args.scalar_returns, args.scalar_coverage, args.pair8)
         if provider is not None:
             summary = provider.summary(args.worker_loop)
             calls = 4 + sum(worker.get(name, {}).get("calls", 0) for name in
-                            ("v2", "decisions", "scalar_returns", "scalar_coverage"))
+                            ("v2", "decisions", "scalar_returns", "scalar_coverage", "pair8"))
             require(summary["checked_reports"] == calls and summary["refused_controls"] == 8 * calls,
                     "incomplete provider coverage")
             worker["offline_provider"] = summary

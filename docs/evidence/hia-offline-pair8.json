@@ -1,0 +1,582 @@
+{
+  "active_runtime_pair_unchanged": true,
+  "focused_repeat": {
+    "checked_reports": 110,
+    "matched": [
+      "scalar_returns",
+      "scalar_coverage",
+      "pair8"
+    ],
+    "output_sha256": "8a8dce2f2ef87e6f0b96c1dc4c6d27760ffcc2f8392e16180ffcf1ce3ec6179a",
+    "refused_controls": 880
+  },
+  "full_run": {
+    "hepta_source_sha": "83d22844fffdc0e9b6ce58c4301088f15716b1e1",
+    "independent_worker": {
+      "changed_observation_rejected": true,
+      "decisions": {
+        "adopt": {
+          "after": {
+            "epoch": "2",
+            "generation": "0"
+          },
+          "baseline_bytes": 17816,
+          "baseline_sha256": "521af9d41df642d520464aded30a5c79696c033ec41b7be637984344fd8cbbfd",
+          "candidate_bytes": 13720,
+          "candidate_sha256": "f566542e1856c5c6cd500372aa2ed75e38dae18beb7857879e5c435e52862f6b",
+          "context_sha256": "ce711174c95cea095c638e3a73a0773d8f8e0e9605fe778124e5fab82706889f",
+          "decision": "adopt",
+          "inferred_increment": 197,
+          "input_ops": 133,
+          "measured_cases": 256,
+          "measurement_sha256": "a096ccbe9ec78335710860ecb4ca00d41740b94c7f62ae60b6ed71705f69de8d",
+          "outcome": "improved",
+          "threshold": 0.2
+        },
+        "calls": 85,
+        "client": "deterministic tool-only u8 affine fold",
+        "latency_claim": false,
+        "llm_exercised": false,
+        "metric": "shared artifact bytes",
+        "no_update": {
+          "after": {
+            "epoch": "0",
+            "generation": "0"
+          },
+          "baseline_bytes": 17816,
+          "baseline_sha256": "521af9d41df642d520464aded30a5c79696c033ec41b7be637984344fd8cbbfd",
+          "candidate_bytes": 13720,
+          "candidate_sha256": "f566542e1856c5c6cd500372aa2ed75e38dae18beb7857879e5c435e52862f6b",
+          "context_sha256": "2a948cf6132078d503a44c24244f584c188e6a01a725d49deb9a440109f342f5",
+          "decision": "no_update",
+          "forced_adoption_refusal": "E_HIA_EVALUATION_REQUIRED",
+          "inferred_increment": 197,
+          "input_ops": 133,
+          "measured_cases": 256,
+          "measurement_sha256": "101f5b638172eb7403566ff84143a3351d4066f2f08a45c1a9dd7de0cedfe8f3",
+          "other_context_refusal": "E_HIA_RECEIPT_BINDING",
+          "outcome": "unchanged",
+          "threshold": 0.25
+        }
+      },
+      "describe_request_id": "r-27f8d7806fe3a1f7c9fe5d1302723e3d41f697e8a7be01fa4c0adc44c7cb088a",
+      "describe_restart_replayed": true,
+      "offline_provider": {
+        "checked_reports": 237,
+        "launch": "local_test_driver",
+        "native_job_owner_exercised": false,
+        "refused_controls": 1896,
+        "resource_enforcement_verified": false,
+        "rust_libtest_sha256": "fccd3b186cbce5ffab73571fef0f8845b52f9b2578bc50cbc8e7da5901f14ae0",
+        "tools": [
+          "hia_adopt",
+          "hia_artifact",
+          "hia_candidate",
+          "hia_context",
+          "hia_describe",
+          "hia_emit",
+          "hia_evaluate",
+          "hia_inspect",
+          "hia_read",
+          "hia_rollback",
+          "hia_slot_status",
+          "hia_verify"
+        ]
+      },
+      "pair8": {
+        "calls": 14,
+        "local_cli": {
+          "build": "verified_core_direct_native_bound",
+          "encoder": "bounded-hia-core-vm",
+          "fresh_solver_results": [
+            {
+              "name": "caller_contract_nonvacuous",
+              "query_sha256": "088dbc8f1c236bb887dccc6f0ce750250570e9b8aee9c29ead77080eeb59fb6f",
+              "result": "sat"
+            },
+            {
+              "name": "machine_memory_access_bounds",
+              "query_sha256": "6bd7adeec0b1bcdc7f8ac2641aa29cf8a0eb17f54f6e6b110cf88f2e2a200e83",
+              "result": "unsat"
+            },
+            {
+              "name": "sysv_stack_alignment_and_preservation",
+              "query_sha256": "9781502c59e612ca7d44ee1045ae870f44437f9795552b2e6ec6d8f6144a4170",
+              "result": "unsat"
+            },
+            {
+              "name": "all_inputs_reach_a_terminal_model_outcome",
+              "query_sha256": "a7b0bd0f7b5de5e0f401fe846254390d6b1b9951cee23541304f0df44dc91757",
+              "result": "unsat"
+            },
+            {
+              "name": "core_to_final_image_return_abort_and_caller_bytes",
+              "query_sha256": "ef30704bb9070868e3a75da5b96e3426bf1c69e4306beca9c3aa2d7333d3a9f3",
+              "result": "unsat"
+            }
+          ],
+          "linker_sha256": "d2766988b6a1b1d1518cdc09242e726d1f24e151e16410ada3092b11ffd9081b",
+          "object_writer": "hosted",
+          "recheck": "verified",
+          "recheck_claims": {
+            "artifact_executed": false,
+            "deployment_authority": false,
+            "fresh_core_equivalence_checked": true,
+            "fresh_final_image_checked": true,
+            "loaded_bytes_bound": false,
+            "producer_reemission_used": false
+          },
+          "refused": {
+            "different_base": "E_HIA_OPT_NOT_VERIFIED: rejected: a scalar/effect/trap counterexample exists",
+            "equivalent_candidate": "E_HIA_OPT_DIRECT_BINDING: compact pair differs from the requested literal, object or final image",
+            "equivalent_instruction": "E_HIA_OPT_DIRECT_BINDING: compact pair differs from the requested literal, object or final image",
+            "image_only": "E_HIA_OPT_DIRECT_PROOF: E_HIA_SAFE_CORE_ELF: leaf object and final text must match without relocations",
+            "object_and_image": "E_HIA_OPT_DIRECT_PROOF: E_HIA_SAFE_CORE: core_to_final_image_return_abort_and_caller_bytes: sat",
+            "object_only": "E_HIA_OPT_DIRECT_PROOF: E_HIA_SAFE_CORE_ELF: leaf object and final text must match without relocations"
+          },
+          "target": "x86_64-unknown-linux-gnu",
+          "text_hex": "89f039f70f42c7c3"
+        },
+        "sha256": {
+          "base": "6ce05c83380a9ab5325e51edceb888c5fe716c6538683631da687d52e4f7f540",
+          "candidate": "59dc80bab9c1d52ec25ce5dc984270b7cafcb195a70442bcc39c186c6861375a",
+          "image": "43c6406e7a7f292dab5b4c7b48bac765209d2403251fe177a4bf4c0b4bb70578",
+          "object": "add57e89b7e637319a63fa105316acf5622a18f90b35ca900e8889f6c6a1a243"
+        },
+        "source_sha256": "755a2602898569c2a483a1e1832434520118285b6afe16e99a9faeb9a8ee903b",
+        "worker": {
+          "checker_sha256": "8c10912f6cc09739046652b54d115c50842aab162e472ddeb67c6b24cbdd4933",
+          "core_equivalence": "verified",
+          "pair8_emitted": false,
+          "solver": "4.15.4"
+        }
+      },
+      "scalar_coverage": {
+        "calls": 62,
+        "results": {
+          "v8_call": {
+            "base": "5b9cdac6e5db1dc772ef059dbc717ce7a54ab45eccfd3f87d45e1c62240b8d9c",
+            "candidate": "a726693addaab63ab2be94eab7db29d748bee21e904810b636055bb897d7f1fb",
+            "method": "compositional_scalar_effect",
+            "query": "9d1fbdf4d7e9cb927dd9f6ae70b2b938e6db1e76b4771d791b53f480ea294b4d",
+            "status": "unknown"
+          },
+          "v8_finite": {
+            "base": "1bac14f544f4020df88b2812b7e417056c0169e1f61268d984213c5523facedb",
+            "candidate": "95e58d2ab8b52e3b22ae933d075d5c06f5b8bafd477544521424b5a1750e546c",
+            "entry_cases": {
+              "one": 256,
+              "pair": 4
+            },
+            "method": "finite_domain",
+            "status": "proved"
+          },
+          "v8_multi": {
+            "base": "a49ab3cc09cc5790f2bf0f6ba739f44b79bd27669b8e7066dc9fc8b2fa990dc9",
+            "candidate": "2599c424edf6b335052638b187259163cb9827bfb511c08bd598b053b26b0ac4",
+            "method": "compositional_scalar_effect",
+            "query": "0d5c32a5501c4cafa673a0cbab889e79e000c1247a404dcf21a5b2d381699558",
+            "status": "refuted",
+            "vm_counterexample": {
+              "after": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  255,
+                  0
+                ]
+              },
+              "before": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  0,
+                  255
+                ]
+              },
+              "case": {
+                "arguments": [
+                  0,
+                  255
+                ],
+                "function": "pair"
+              }
+            }
+          },
+          "v9_call": {
+            "base": "b16b060770674f39965ee05b2aabdfc6b97041143d06268828af5fd68da79c1c",
+            "candidate": "e6c3e7abe4a535f46ec8821ee6641837f94d6fb190c2f247421a03a26ae5b8e6",
+            "method": "compositional_scalar_effect",
+            "query": "9d1fbdf4d7e9cb927dd9f6ae70b2b938e6db1e76b4771d791b53f480ea294b4d",
+            "status": "unknown"
+          },
+          "v9_finite": {
+            "base": "b2b1ae067a5c8a1f686aa22f3d0f7d1b878cfbe62398784ca6072292c02326cd",
+            "candidate": "74045f522fd0e77dfcf11401d84ee586ed203a0887b2c149c27ebd03be498403",
+            "entry_cases": {
+              "one": 256,
+              "pair": 4
+            },
+            "method": "finite_domain",
+            "status": "proved"
+          },
+          "v9_multi": {
+            "base": "ae9cf9d6464355af48cf046733fc99c841ec255ba36c07d277038d99b52fbc78",
+            "candidate": "21f33166094e3cc7571e4723b27eea624363f01f31ac35368a1cdf1dd8f27ab2",
+            "method": "compositional_scalar_effect",
+            "query": "0d5c32a5501c4cafa673a0cbab889e79e000c1247a404dcf21a5b2d381699558",
+            "status": "refuted",
+            "vm_counterexample": {
+              "after": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  255,
+                  0
+                ]
+              },
+              "before": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  0,
+                  255
+                ]
+              },
+              "case": {
+                "arguments": [
+                  0,
+                  255
+                ],
+                "function": "pair"
+              }
+            }
+          }
+        }
+      },
+      "scalar_returns": {
+        "adopted": false,
+        "base": "2a0dfc1722b4f9422239da7bff46ebac17fa17e5d35ababb19e935c59690ae9e",
+        "baseline_bytes": 13720,
+        "calls": 30,
+        "candidate": "d08275b26c62a294a52ebfc0edc284359d86292a2ccffe250a1d29210e6e3337",
+        "candidate_bytes": 13720,
+        "cases": 8,
+        "checked_results": 32,
+        "checker": "8c10912f6cc09739046652b54d115c50842aab162e472ddeb67c6b24cbdd4933",
+        "independent_machine_refinement": false,
+        "missing": "E_HIA_CLAIM_REQUIRED",
+        "observation_sha256": "a699ce483354d7fea56411c695cfb5572104076a51fd5cf6e385adcc0389b02b",
+        "outcome": "unchanged",
+        "refuted_return": "y",
+        "return_obligation": {
+          "block": "start",
+          "candidate_observed": [
+            "x"
+          ],
+          "function": "calculate",
+          "observed": [
+            "result"
+          ],
+          "result": "unsat",
+          "segment": 0,
+          "smt2_sha256": "a4ecada978ef9b3d37b585adf7dc06d53b3fec5f1346f9644b488df460201e02"
+        },
+        "solver": "4.15.4",
+        "verified_return": "x"
+      },
+      "stale_body_digest_matched": true,
+      "v2": {
+        "adoption": {
+          "epoch": "1",
+          "generation": "1"
+        },
+        "after_rollback": {
+          "epoch": "2",
+          "generation": "0"
+        },
+        "calls": 42,
+        "stale_adoption": "rejected",
+        "tools": 12
+      }
+    },
+    "installation": {
+      "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "29fe97ca869df7ce1091e5c23d2aa863e058a0ded7390b06a348108654865ba3"
+    },
+    "mcp_worker_dispatch_exercised": false,
+    "production_activated": false,
+    "runtime_binary_sha256": "957d451745c0dc1e3fc3ea5cc9d9ac69e5c84375fe882a0e5903b8c0b9ceeedf",
+    "rust_stdio": {
+      "empty_arguments_rejected": 12,
+      "jobs_created": 0,
+      "registered": 126,
+      "restart_replayed": true,
+      "schemas": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_describe",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "stale_request_id": "hia_adeed55a4a0d954aa91dcc8281988ffa31673d1de5fe10d6f585fd70f1f8ee67",
+      "v2_stale_admission_rejections": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "without_profile": 114
+    }
+  },
+  "historical_scalar_pair": {
+    "checked_reports": 96,
+    "hepta_source_sha": "8476a26e6890ff57d5525af0154adc89d94c57b6",
+    "installation": {
+      "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "f02acaf23404ca69116cec3a1570d7162e6b870d6ac356be5733d80aa31d23d8"
+    },
+    "matched": [
+      "scalar_returns",
+      "scalar_coverage"
+    ],
+    "output_sha256": "2e705905206a451bb3886bf0f73f2ecbd32dde01742d0859416167a4855a662d",
+    "refused_controls": 768
+  },
+  "isolated_rust_tests": {
+    "contract": 51,
+    "passed": 210,
+    "provider": 159,
+    "replayed_frame_counted_in_provider_studies_only": true
+  },
+  "legacy_discovery": {
+    "hepta_source_sha": "e34644b877621cb6e549c15f2cfd2f894d1b24ae",
+    "independent_worker": {
+      "changed_observation_rejected": true,
+      "describe_request_id": "r-27f8d7806fe3a1f7c9fe5d1302723e3d41f697e8a7be01fa4c0adc44c7cb088a",
+      "describe_restart_replayed": true,
+      "offline_provider": {
+        "checked_reports": 4,
+        "launch": "local_test_driver",
+        "native_job_owner_exercised": false,
+        "refused_controls": 32,
+        "resource_enforcement_verified": false,
+        "rust_libtest_sha256": "fccd3b186cbce5ffab73571fef0f8845b52f9b2578bc50cbc8e7da5901f14ae0",
+        "tools": [
+          "hia_describe"
+        ]
+      },
+      "stale_body_digest_matched": true
+    },
+    "installation": {
+      "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "a14c2c54633a4af73acd2173292f043ebb64d0f26a05ac548cbfe332844787b7"
+    },
+    "mcp_worker_dispatch_exercised": false,
+    "production_activated": false,
+    "runtime_binary_sha256": "957d451745c0dc1e3fc3ea5cc9d9ac69e5c84375fe882a0e5903b8c0b9ceeedf",
+    "rust_stdio": {
+      "empty_arguments_rejected": 12,
+      "jobs_created": 0,
+      "registered": 126,
+      "restart_replayed": true,
+      "schemas": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_describe",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "stale_request_id": "hia_adeed55a4a0d954aa91dcc8281988ffa31673d1de5fe10d6f585fd70f1f8ee67",
+      "v2_stale_admission_rejections": [],
+      "without_profile": 114
+    }
+  },
+  "mcp_worker_dispatch_exercised": false,
+  "pair8_checked_hepta_unit_tests": {
+    "excluded": "test_rewrite_and_live_bytes_all_relations_both_directions",
+    "module": "tests.test_hia_pair8_checked.Pair8CheckedTests",
+    "passed": 12
+  },
+  "pair8_local_cli_only": true,
+  "pair8_native_execution": false,
+  "pair8_repeat": {
+    "checked_reports": 18,
+    "matched": [
+      "pair8"
+    ],
+    "output_sha256": "83967d966f0556c6facce15493d78a63a34dc02786ef7cbe2d330e6ff39c71fa",
+    "refused_controls": 144
+  },
+  "pair8_without_provider_refused": true,
+  "pair8_worker_emission": false,
+  "previous_scalar_summaries_matched": true,
+  "production_activated": false,
+  "python_controls": {
+    "scripts/test_hia_source_pair.py": {
+      "passed": 4,
+      "python_flags": "-IB"
+    },
+    "scripts/test_source_byte_boundary.py": {
+      "passed": 6,
+      "python_flags": "-EsB"
+    },
+    "scripts/test_sync_hia_catalog.py": {
+      "passed": 23,
+      "python_flags": "-EsB"
+    },
+    "tests/test_hia_native_helper_mcp_integration.py": {
+      "passed": 118,
+      "python_flags": "-IB"
+    },
+    "tests/test_hia_slot_service_author_context.py": {
+      "passed": 8,
+      "python_flags": "-IB"
+    },
+    "tests/test_hia_slot_status_mcp_integration.py": {
+      "passed": 10,
+      "python_flags": "-IB"
+    }
+  },
+  "runtime_inputs": {
+    "Cargo.lock": "d3cda2ac15280c6c5dc864dee1a2eb8481ccbca790d71c54d7ed698c12e79050",
+    "config/hia-source-pair.json": "849379698299d7b66cc483ab402c623862121585bfe7ea4efd867d0ce6928169",
+    "docs/evidence/hia-offline-pair8-pair.json": "738904293e1c7febbb638b04044e120aa0323aa37170713a767e07d29563ab94",
+    "docs/evidence/hia-offline-scalar.json": "5b1602ba75338418bf022106b9b549f410011162400b2e795ac2f187c1d299ef",
+    "scripts/check_hia_source_pair.py": "fc17f29658b08fc1859af3739af2b71f13d574d30c4fcc5711250f2ccfb5eff3",
+    "src/mcp/hia_offline_provider_tests.rs": "b132d5086d89772cf94c96d3c37eadad0676b68496cc775750cb93a5f1c98053",
+    "tests/hia_offline_context.py": "2e7308233dc12c9b081dd36413d37f677bc3feb3a517e6c9e8a7fc0ce016af7d",
+    "tests/hia_offline_pair8.py": "e151161fa859a968b28653270b98aee08d0500ae483ef6045615abee014af8a4",
+    "tests/hia_offline_scalar_returns.py": "254976ae680830c352e9219318b55458fc403cfc5729759484f2ae73fd9f1193",
+    "tests/hia_offline_stdio_contract.py": "68cd2dfeb528e6e430ebcd2b9320ad47ce53848c122df3ed313d7a3722bc1617"
+  },
+  "runtime_rust_source_sha": "00707b2c7fcffc444011c86c5ce645b4d9ca31b1",
+  "schema": "hia.offline-provider-pair8.v1",
+  "source_pair_controls_repeated_on_candidate": 4,
+  "source_pair_matrix": {
+    "83d2284__83d2284": {
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "changed": [],
+      "cross_repository_checked": true,
+      "default_worker_installation": {
+        "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+        "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+        "worker_sha256": "29fe97ca869df7ce1091e5c23d2aa863e058a0ded7390b06a348108654865ba3"
+      },
+      "default_worker_observed": true,
+      "deployment_contract_sha256": "8cad7615b46fd308b465f2b767d0c487ea29e86768a780202c9f30f07ed95c43",
+      "hepta_source_sha": "83d22844fffdc0e9b6ce58c4301088f15716b1e1",
+      "mode": "check",
+      "native_or_mcp_qualified": false,
+      "production_activated": false,
+      "schema": "hepta.runtime.source-pair-check.v1",
+      "source_bytes_checked": true,
+      "source_revision_checked": true,
+      "status": "SOURCE_PAIR_CHECKED",
+      "tool_count": 12
+    },
+    "83d2284__8476a26": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 83d22844fffdc0e9b6ce58c4301088f15716b1e1, found 8476a26e6890ff57d5525af0154adc89d94c57b6"
+    },
+    "83d2284__e34644b": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 83d22844fffdc0e9b6ce58c4301088f15716b1e1, found e34644b877621cb6e549c15f2cfd2f894d1b24ae"
+    },
+    "8476a26__83d2284": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 8476a26e6890ff57d5525af0154adc89d94c57b6, found 83d22844fffdc0e9b6ce58c4301088f15716b1e1"
+    },
+    "8476a26__8476a26": {
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "changed": [],
+      "cross_repository_checked": true,
+      "default_worker_installation": {
+        "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+        "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+        "worker_sha256": "f02acaf23404ca69116cec3a1570d7162e6b870d6ac356be5733d80aa31d23d8"
+      },
+      "default_worker_observed": true,
+      "deployment_contract_sha256": "8cad7615b46fd308b465f2b767d0c487ea29e86768a780202c9f30f07ed95c43",
+      "hepta_source_sha": "8476a26e6890ff57d5525af0154adc89d94c57b6",
+      "mode": "check",
+      "native_or_mcp_qualified": false,
+      "production_activated": false,
+      "schema": "hepta.runtime.source-pair-check.v1",
+      "source_bytes_checked": true,
+      "source_revision_checked": true,
+      "status": "SOURCE_PAIR_CHECKED",
+      "tool_count": 12
+    },
+    "8476a26__e34644b": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 8476a26e6890ff57d5525af0154adc89d94c57b6, found e34644b877621cb6e549c15f2cfd2f894d1b24ae"
+    },
+    "e34644b__83d2284": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected e34644b877621cb6e549c15f2cfd2f894d1b24ae, found 83d22844fffdc0e9b6ce58c4301088f15716b1e1"
+    },
+    "e34644b__8476a26": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected e34644b877621cb6e549c15f2cfd2f894d1b24ae, found 8476a26e6890ff57d5525af0154adc89d94c57b6"
+    },
+    "e34644b__e34644b": {
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "changed": [],
+      "cross_repository_checked": true,
+      "default_worker_installation": {
+        "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+        "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+        "worker_sha256": "a14c2c54633a4af73acd2173292f043ebb64d0f26a05ac548cbfe332844787b7"
+      },
+      "default_worker_observed": true,
+      "deployment_contract_sha256": "8cad7615b46fd308b465f2b767d0c487ea29e86768a780202c9f30f07ed95c43",
+      "hepta_source_sha": "e34644b877621cb6e549c15f2cfd2f894d1b24ae",
+      "mode": "check",
+      "native_or_mcp_qualified": false,
+      "production_activated": false,
+      "schema": "hepta.runtime.source-pair-check.v1",
+      "source_bytes_checked": true,
+      "source_revision_checked": true,
+      "status": "SOURCE_PAIR_CHECKED",
+      "tool_count": 12
+    },
+    "new_pair_changed_language_registry_sha256": {
+      "expected_rejection": "selected source-pair document differs: HIA_LANGUAGE_REGISTRY.json"
+    },
+    "new_pair_changed_selfhost_support_sha256": {
+      "expected_rejection": "selected source-pair document differs: HIA_SELFHOST_CORE_SUPPORT.json"
+    },
+    "new_pair_changed_worker_sha256": {
+      "expected_rejection": "actual default Worker/backend/catalog identity differs from the selected source pair"
+    }
+  },
+  "toolchain": {
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "channel_manifest_sha256": "821ff14e4c4a1cbe1e8915f35aff0a3fbbdf8d293ad48ab8f31e3b0440c581f9",
+    "linker": "GNU ld (GNU Binutils for Debian) 2.44",
+    "platform": "Linux x86_64",
+    "profile": "Cargo dev for stdio, test for provider, opt-level 0, debug info off, incremental off",
+    "python": "3.12.16",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "z3": "4.15.4"
+  }
+}
