@@ -230,6 +230,53 @@ def platform_read(path, limit, *, directory=None, keep=True):
             os.close(fd)
 
 
+def platform_revision(directory):
+    """Read one AppArmor namespace-revision record, not an EOF stream.
+
+    ns_revision_read in security/apparmor/apparmorfs.c publishes a decimal
+    long plus newline; another read on that fd can wait or return EAGAIN.
+    Each before/after observation therefore opens its own descriptor.
+    """
+    row = {"path": "revision", "status": "UNAVAILABLE", "complete": False,
+           "record_protocol": "apparmor-namespace-revision-decimal-line-v1",
+           "read_calls": 0, "eof_required": False, "descriptor_closed": False}
+    fd = None
+    raw = None
+    try:
+        if type(directory) is not int or directory < 0:
+            raise ValueError("revision requires the bound policy directory")
+        fd = os.open("revision", os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK,
+                     dir_fd=directory)
+        stamp = lambda s: {key: getattr(s, key) for key in PLATFORM_FIELDS}
+        before = os.fstat(fd)
+        row["physical_before"] = stamp(before)
+        if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+            raise ValueError("revision is not a regular single-link interface")
+        row["read_calls"] = 1
+        raw = os.read(fd, 32)
+        if (re.fullmatch(rb"(?:0|[1-9][0-9]{0,18})\n", raw) is None
+                or int(raw[:-1]) > (1 << 63) - 1):
+            raise ValueError("revision is not one complete canonical decimal-line record")
+        row["physical_after"] = stamp(os.fstat(fd))
+        row["path_after"] = stamp(os.stat("revision", dir_fd=directory, follow_symlinks=False))
+        if row["physical_before"] != row["physical_after"] or row["physical_after"] != row["path_after"]:
+            raise ValueError("revision identity changed during its record read")
+        row.update(status="OBSERVED", complete=True, bytes=len(raw),
+                   sha256=hashlib.sha256(raw).hexdigest(), revision=int(raw[:-1]))
+    except Exception as error:
+        row.update(status="UNAVAILABLE", complete=False, **error_value(error))
+        raw = None
+    finally:
+        if fd is not None:
+            try:
+                os.close(fd)
+                row["descriptor_closed"] = True
+            except Exception as error:
+                row.update(status="UNAVAILABLE", complete=False, **error_value(error))
+                raw = None
+    return row, raw
+
+
 def platform_text(path, limit=65536, *, directory=None):
     row, raw = platform_read(path, limit, directory=directory)
     if raw is not None:
@@ -256,7 +303,7 @@ def platform_policy():
         policy = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
         descriptors.append(policy)
         result["policy_directory"] = {key: getattr(os.fstat(policy), key) for key in PLATFORM_FIELDS}
-        revision, revision_raw = platform_read("revision", 256, directory=policy)
+        revision, revision_raw = platform_revision(policy)
         result["revision_before"] = revision
         flags = os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC | os.O_NOFOLLOW
         profiles = os.open("profiles", flags, dir_fd=policy); descriptors.append(profiles)
@@ -302,7 +349,7 @@ def platform_policy():
         result["export_links_after"] = {key: os.readlink(key, dir_fd=profile) for key in links}
         if result["export_links_after"] != {key: row["target"] for key, row in links.items()}:
             raise ValueError("loaded policy export changed during observation")
-        revision_after, after_raw = platform_read("revision", 256, directory=policy)
+        revision_after, after_raw = platform_revision(policy)
         result["revision_after"] = revision_after
         if revision_raw is None or revision != revision_after or revision_raw != after_raw:
             raise ValueError("loaded policy revision was unavailable or changed")
@@ -373,7 +420,8 @@ def platform_context(expected_boot):
         "/proc/sys/kernel/apparmor_restrict_unprivileged_unconfined",
         "/etc/apparmor.d/unprivileged_userns", "/etc/apparmor.d/abi/4.0",
         "/boot/config-" + release)
-    result["files"] = {path: platform_text(path) for path in paths}
+    result["files"] = {path: platform_text(path, 512 << 10) if path == "/boot/config-" + release
+                       else platform_text(path) for path in paths}
     notes, raw = platform_read("/sys/kernel/notes", 65536)
     if raw is not None:
         notes["base64"] = base64.b64encode(raw).decode("ascii")
@@ -669,7 +717,8 @@ def privileged_platform_context(expected_boot, original_uid):
              "/sys/kernel/security/apparmor/.ns_name",
              "/sys/kernel/security/apparmor/.ns_level",
              "/etc/apparmor.d/unprivileged_userns", "/boot/config-" + release)
-    result["files"] = {path: platform_text(path) for path in paths}
+    result["files"] = {path: platform_text(path, 512 << 10) if path == "/boot/config-" + release
+                       else platform_text(path) for path in paths}
     result["observer_namespaces"] = {}
     for name in ("user", "mnt"):
         try:

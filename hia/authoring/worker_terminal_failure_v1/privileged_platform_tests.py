@@ -2,6 +2,9 @@
 # SPDX-License-Identifier: Apache-2.0
 """Finite synthetic controls; no sudo, Worker, policy write or root observation."""
 from copy import deepcopy
+from contextlib import contextmanager
+from types import SimpleNamespace
+import errno
 import hashlib
 import os
 from pathlib import Path
@@ -331,6 +334,286 @@ class PrivilegedContextTests(unittest.TestCase):
                 result = collect.capture_privileged_context(root, case, case["kernel_audit_window"], root,
                                                             time.monotonic() + 3, "/usr/bin/python3.12")
             self.assertEqual(result["status"], "UNAVAILABLE"); self.assertEqual(case, before)
+
+
+
+@contextmanager
+def revision_event_protocol(*, opened=None, frames=None, first_eagain=(), change=None,
+                            close_error=False):
+    """Real owned fds; only the kernel's record/EAGAIN protocol is simulated."""
+    original_open, original_read, original_close = os.open, os.read, os.close
+    open_file = original_open if opened is None else opened
+    active = {}
+    state = {"opens": [], "reads": [], "closed": []}
+    def open_record(path, flags, *args, **kwargs):
+        index = len(state["opens"])
+        if path == "revision" and change is not None:
+            change(index)
+        fd = open_file(path, flags, *args, **kwargs)
+        if path == "revision":
+            state["opens"].append((fd, flags, kwargs.get("dir_fd")))
+            active[fd] = [index, 0]
+        return fd
+    def read_record(fd, size):
+        if fd not in active:
+            return original_read(fd, size)
+        index, count = active[fd]
+        active[fd][1] += 1
+        state["reads"].append((index, fd, size))
+        if count or index in first_eagain:
+            raise BlockingIOError(errno.EAGAIN, "revision has no next notification")
+        if frames is not None and index in frames:
+            return frames[index]
+        return original_read(fd, size)
+    def close_record(fd):
+        revision = fd in active
+        original_close(fd)
+        if revision:
+            del active[fd]
+            state["closed"].append(fd)
+            if close_error:
+                raise OSError(errno.EIO, "synthetic close completion unavailable")
+    with patch.object(audit.os, "open", side_effect=open_record), \
+            patch.object(audit.os, "read", side_effect=read_record), \
+            patch.object(audit.os, "close", side_effect=close_record):
+        yield state
+    if active:
+        raise AssertionError("revision descriptor leaked")
+
+
+class RevisionRecordTests(unittest.TestCase):
+    def bound_directory(self, root, raw=b"12\n"):
+        path = root / "revision"
+        path.write_bytes(raw)
+        path.chmod(0o400)
+        return os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+
+    def assert_closed(self, fd):
+        with self.assertRaises(OSError) as error:
+            os.fstat(fd)
+        self.assertEqual(error.exception.errno, errno.EBADF)
+
+    def test_one_complete_notification_uses_one_read_and_closes_real_fd(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = self.bound_directory(Path(temporary))
+            try:
+                with revision_event_protocol() as events:
+                    row, raw = audit.platform_revision(directory)
+                self.assertEqual(raw, b"12\n")
+                self.assertEqual(row["status"], "OBSERVED")
+                self.assertTrue(row["complete"]); self.assertTrue(row["descriptor_closed"])
+                self.assertEqual(row["revision"], 12)
+                self.assertEqual(row["sha256"], hashlib.sha256(raw).hexdigest())
+                self.assertEqual(row["read_calls"], 1); self.assertFalse(row["eof_required"])
+                self.assertEqual(len(events["opens"]), 1)
+                fd, flags, base = events["opens"][0]
+                self.assertEqual(base, directory)
+                self.assertEqual(flags, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW | os.O_NONBLOCK)
+                self.assertEqual(events["reads"], [(0, fd, 32)])
+                self.assertEqual(events["closed"], [fd]); self.assert_closed(fd)
+                self.assertEqual(row["physical_before"], row["physical_after"])
+                self.assertEqual(row["physical_after"], row["path_after"])
+                self.assertEqual(set(row["physical_before"]), set(audit.PLATFORM_FIELDS))
+            finally:
+                os.close(directory)
+
+    def test_generic_eof_reader_still_refuses_record_then_eagain(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = self.bound_directory(Path(temporary))
+            try:
+                with revision_event_protocol() as events:
+                    row, raw = audit.platform_read("revision", 256, directory=directory)
+                self.assertEqual(row["status"], "UNAVAILABLE"); self.assertIsNone(raw)
+                self.assertEqual(row["errno"], errno.EAGAIN); self.assertFalse(row["complete"])
+                self.assertEqual(len(events["reads"]), 2)
+                self.assertEqual(events["closed"], [events["opens"][0][0]])
+                self.assert_closed(events["opens"][0][0])
+            finally:
+                os.close(directory)
+
+    def test_first_read_eagain_is_not_eof_success_or_a_retry(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = self.bound_directory(Path(temporary))
+            try:
+                with revision_event_protocol(first_eagain=(0,)) as events, \
+                        patch.object(audit.subprocess, "Popen") as process:
+                    row, raw = audit.platform_revision(directory)
+                self.assertEqual(row["status"], "UNAVAILABLE"); self.assertIsNone(raw)
+                self.assertFalse(row["complete"]); self.assertEqual(row["errno"], errno.EAGAIN)
+                self.assertTrue(row["descriptor_closed"])
+                self.assertEqual(len(events["opens"]), 1); self.assertEqual(len(events["reads"]), 1)
+                self.assert_closed(events["opens"][0][0]); process.assert_not_called()
+            finally:
+                os.close(directory)
+
+    def test_canonical_decimal_line_and_signed_long_bound(self):
+        for raw in (b"0\n", b"12\n", b"9223372036854775807\n"):
+            with self.subTest(raw=raw), tempfile.TemporaryDirectory() as temporary:
+                directory = self.bound_directory(Path(temporary), raw)
+                try:
+                    row, found = audit.platform_revision(directory)
+                    self.assertEqual(found, raw); self.assertEqual(row["status"], "OBSERVED")
+                    self.assertEqual(row["revision"], int(raw[:-1])); self.assertTrue(row["descriptor_closed"])
+                finally:
+                    os.close(directory)
+
+    def test_incomplete_noncanonical_duplicate_and_overflow_records_refuse(self):
+        cases = (b"", b"\n", b"12", b"01\n", b"+1\n", b"-1\n", b"-0\n",
+                 b" 1\n", b"1 \n", b"1\r\n", b"1.0\n", b"1\0\n", b"\xff\n",
+                 b"1\n2\n", b"1\n\n", b"1\ntrailer", b"9223372036854775808\n",
+                 b"9999999999999999999\n", b"1" * 100 + b"\n")
+        for raw in cases:
+            with self.subTest(raw=raw), tempfile.TemporaryDirectory() as temporary:
+                directory = self.bound_directory(Path(temporary), raw)
+                try:
+                    with revision_event_protocol() as events:
+                        row, found = audit.platform_revision(directory)
+                    self.assertEqual(row["status"], "UNAVAILABLE"); self.assertIsNone(found)
+                    self.assertFalse(row["complete"]); self.assertTrue(row["descriptor_closed"])
+                    self.assertNotIn("revision", row)
+                    self.assertEqual(len(events["reads"]), 1)
+                    self.assert_closed(events["opens"][0][0])
+                finally:
+                    os.close(directory)
+
+    def test_missing_symlink_nonregular_and_multiple_links_never_read(self):
+        for kind in ("missing", "symlink", "fifo", "directory", "hardlink"):
+            with self.subTest(kind=kind), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary); path = root / "revision"
+                if kind in ("symlink", "hardlink"):
+                    (root / "target").write_bytes(b"12\n")
+                    if kind == "symlink": path.symlink_to("target")
+                    else: os.link(root / "target", path)
+                elif kind == "fifo": os.mkfifo(path, 0o600)
+                elif kind == "directory": path.mkdir()
+                directory = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_CLOEXEC)
+                try:
+                    with patch.object(audit.os, "read") as read:
+                        row, raw = audit.platform_revision(directory)
+                    self.assertEqual(row["status"], "UNAVAILABLE"); self.assertIsNone(raw)
+                    self.assertFalse(row["complete"]); read.assert_not_called()
+                finally:
+                    os.close(directory)
+
+    def test_all_nine_fd_identity_changes_are_rejected(self):
+        for field in audit.PLATFORM_FIELDS:
+            with self.subTest(field=field), tempfile.TemporaryDirectory() as temporary:
+                directory = self.bound_directory(Path(temporary))
+                original_fstat = os.fstat
+                calls = 0
+                def changed(fd):
+                    nonlocal calls
+                    value = original_fstat(fd); calls += 1
+                    if calls == 2:
+                        fields = {key: getattr(value, key) for key in audit.PLATFORM_FIELDS}
+                        fields[field] += 1
+                        return SimpleNamespace(**fields)
+                    return value
+                try:
+                    with revision_event_protocol() as events, patch.object(audit.os, "fstat", side_effect=changed):
+                        row, raw = audit.platform_revision(directory)
+                    self.assertEqual(row["status"], "UNAVAILABLE"); self.assertIsNone(raw)
+                    self.assertFalse(row["complete"]); self.assertTrue(row["descriptor_closed"])
+                    self.assert_closed(events["opens"][0][0])
+                finally:
+                    os.close(directory)
+
+    def test_same_bytes_new_path_inode_during_read_is_rejected(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary); directory = self.bound_directory(root)
+            original_stat = os.stat
+            def replace(path, *args, **kwargs):
+                replacement = root / "replacement"
+                replacement.write_bytes(b"12\n"); replacement.chmod(0o400)
+                os.replace(replacement, root / "revision")
+                return original_stat(path, *args, **kwargs)
+            try:
+                with revision_event_protocol() as events, patch.object(audit.os, "stat", side_effect=replace):
+                    row, raw = audit.platform_revision(directory)
+                self.assertEqual(row["status"], "UNAVAILABLE"); self.assertIsNone(raw)
+                self.assertTrue(row["descriptor_closed"]); self.assert_closed(events["opens"][0][0])
+            finally:
+                os.close(directory)
+
+    def test_close_failure_cannot_publish_a_successful_record(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            directory = self.bound_directory(Path(temporary))
+            try:
+                with revision_event_protocol(close_error=True) as events:
+                    row, raw = audit.platform_revision(directory)
+                self.assertEqual(row["status"], "UNAVAILABLE"); self.assertIsNone(raw)
+                self.assertFalse(row["complete"]); self.assertFalse(row["descriptor_closed"])
+                self.assertEqual(row["errno"], errno.EIO)
+                self.assertEqual(len(events["closed"]), 1); self.assert_closed(events["closed"][0])
+            finally:
+                os.close(directory)
+
+    def test_policy_uses_two_fresh_record_opens_and_keeps_authority_false(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            _, _, body, opened = existing.PlatformContextTests().policy_fixture(root)
+            with revision_event_protocol(opened=opened) as events:
+                result = audit.platform_policy()
+            self.assertEqual(result["status"], "OBSERVED")
+            self.assertEqual(len(events["opens"]), 2)
+            self.assertEqual([x[0] for x in events["reads"]], [0, 1])
+            self.assertEqual([x[2] for x in events["reads"]], [32, 32])
+            self.assertEqual(events["closed"], [x[0] for x in events["opens"]])
+            self.assertEqual(result["revision_before"], result["revision_after"])
+            self.assertEqual(result["export_bytes"]["sha256"], hashlib.sha256(body).hexdigest())
+            self.assertFalse(result["policy_at_failed_exec_proved"])
+            self.assertFalse(result["source_file_is_loaded_policy"])
+
+    def test_policy_changed_or_unavailable_revision_refuses_complete_status(self):
+        for change in ("value", "first_eagain", "second_eagain", "same_value_new_inode"):
+            with self.subTest(change=change), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary)
+                _, _, _, opened = existing.PlatformContextTests().policy_fixture(root)
+                def replace(index):
+                    if change == "same_value_new_inode" and index == 1:
+                        new = root / "replacement"; new.write_bytes(b"12\n"); new.chmod(0o400)
+                        os.replace(new, root / "revision")
+                errors = (0,) if change == "first_eagain" else (1,) if change == "second_eagain" else ()
+                frames = {1: b"13\n"} if change == "value" else None
+                with revision_event_protocol(opened=opened, frames=frames, first_eagain=errors,
+                                             change=replace) as events:
+                    result = audit.platform_policy()
+                self.assertEqual(result["status"], "UNAVAILABLE")
+                self.assertFalse(result["policy_at_failed_exec_proved"])
+                self.assertFalse(result["source_file_is_loaded_policy"])
+                self.assertEqual(events["closed"], [x[0] for x in events["opens"]])
+
+    def test_config_has_its_own_bound_in_both_observers(self):
+        helper = PrivilegedContextTests()
+        privileged, calls = helper.run_root()
+        self.assertEqual(privileged["status"], "OBSERVED_SAME_BOOT_ROOT_CONTEXT")
+        self.assertIn(("text", "/boot/config-7.0.0-fixture", 512 << 10), calls)
+        self.assertTrue(all(item[2] <= 65536 for item in calls
+                            if item[0] == "text" and not item[1].startswith("/boot/config-")))
+        kernel, calls, text, read, policy = helper.root_mocks()
+        with patch.object(audit.os, "uname", return_value=kernel), \
+                patch.object(audit, "platform_text", side_effect=text), \
+                patch.object(audit, "platform_read", side_effect=read), \
+                patch.object(audit, "platform_policy", return_value=policy), \
+                patch.object(audit, "platform_packages", return_value={}):
+            ordinary = audit.platform_context(BOOT)
+        self.assertEqual(ordinary["status"], "OBSERVED_SAME_BOOT_CONTEXT")
+        self.assertIn(("text", "/boot/config-7.0.0-fixture", 512 << 10), calls)
+        self.assertFalse(ordinary["permission_cause_determined"])
+        self.assertFalse(ordinary["boot_image_identity_proved"])
+
+    def test_config_size_boundary_does_not_expand_general_eof_reader(self):
+        for size in (280895, 512 << 10, (512 << 10) + 1):
+            with self.subTest(size=size), tempfile.TemporaryDirectory() as temporary:
+                path = Path(temporary) / "config"; path.write_bytes(b"x" * size)
+                general = audit.platform_text(path)
+                selected = audit.platform_text(path, 512 << 10)
+                self.assertEqual(general["status"], "UNAVAILABLE")
+                if size <= 512 << 10:
+                    self.assertEqual(selected["status"], "OBSERVED")
+                    self.assertEqual(selected["bytes"], size); self.assertEqual(len(selected["text"]), size)
+                else:
+                    self.assertEqual(selected["status"], "UNAVAILABLE"); self.assertFalse(selected["complete"])
 
 
 if __name__ == "__main__":
