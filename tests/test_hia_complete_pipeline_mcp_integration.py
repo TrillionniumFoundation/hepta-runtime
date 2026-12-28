@@ -11,9 +11,11 @@ import os
 from pathlib import Path
 import struct
 import subprocess
+import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 
 SPEC = importlib.util.spec_from_file_location("complete_pipeline_mcp_controls",
@@ -121,6 +123,180 @@ class SourceBoundaryTests(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "invalid retained artifact label"):
                 reader.read(ref(raw), "../outside")
             self.assertEqual(set(output.iterdir()), before)
+
+
+class PrivateSSHControls(unittest.TestCase):
+    """Inert data and selection controls. No SSH, Worker or MCP server runs."""
+
+    def setUp(self):
+        workspace = tempfile.TemporaryDirectory()
+        self.addCleanup(workspace.cleanup)
+        self.root = Path(workspace.name).resolve()
+        self.base = ["--runtime", str(self.root / "runtime"), "--runtime-source", str(self.root),
+                     "--hepta", str(self.root), "--cold-report", str(self.root / "cold.json"),
+                     "--output", str(self.root / "output"), "--expected-runtime-source", "a" * 40,
+                     "--expected-hepta-source", "b" * 40]
+        self.options = ["--environment-profile", integration.PRIVATE_LOCAL_ENVIRONMENT,
+                        "--allow-private-local-sshd", "--private-local-root", str(self.root)]
+        self.parser = integration.argument_parser()
+        self.args = self.parser.parse_args(self.base + self.options)
+        path = Path(__file__).with_name("hia_native_helper_mcp_integration.py")
+        spec = importlib.util.spec_from_file_location("pipeline_support_controls", path)
+        self.support = importlib.util.module_from_spec(spec)
+        exec(compile(path.read_bytes(), str(path), "exec"), self.support.__dict__)
+
+    def test_default_is_preserved_and_private_options_never_select_a_fallback(self):
+        original = self.parser.parse_args(self.base)
+        self.assertEqual(original.environment_profile, integration.GITHUB_ENVIRONMENT)
+        self.assertFalse(original.allow_private_local_sshd)
+        self.assertIsNone(original.private_local_root)
+        runner = {"RUNNER_TEMP": str(self.root), "GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted"}
+        original.allow_disposable_sshd = True
+        self.assertEqual(integration.environment_workspace(original, runner), self.root)
+        for profile in (integration.GITHUB_ENVIRONMENT, integration.EXISTING_DEV_ENVIRONMENT):
+            for enabled, root in ((True, None), (False, self.root), (True, self.root)):
+                args = deepcopy(self.args)
+                args.environment_profile = profile
+                args.allow_private_local_sshd, args.private_local_root = enabled, root
+                with self.subTest(profile=profile, enabled=enabled, root=root), self.assertRaisesRegex(
+                        RuntimeError, "private local fields require"):
+                    integration.environment_workspace(args, runner, self.support)
+        self.args.allow_private_local_sshd = False
+        with self.assertRaisesRegex(RuntimeError, "explicit profile and authorization"):
+            integration.environment_workspace(self.args, runner, self.support)
+
+    def test_private_profile_rejects_other_authority_and_inherited_overrides(self):
+        with self.assertRaisesRegex(RuntimeError, "admitted Runtime support"):
+            integration.environment_workspace(self.args, {})
+        for field, value in (("allow_disposable_sshd", True), ("existing_dev_root", self.root),
+                             ("existing_dev_ssh_target", "ssh://fixture@127.0.0.1:2222")):
+            args = deepcopy(self.args)
+            setattr(args, field, value)
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "other SSH selections"):
+                integration.environment_workspace(args, {}, self.support)
+        for name in ("HEPTA_HIA_CONTROL_MANIFEST", "HEPTA_HIA_AGENT_WORKER", "HIA_TRANSPORT_CONFIGURATION"):
+            with self.subTest(name=name), self.assertRaisesRegex(RuntimeError, "inherited producer"):
+                integration.environment_workspace(self.args, {name: ""}, self.support)
+        self.assertFalse((self.root / "output").exists())
+
+    def test_private_workspace_retains_real_owner_and_canonical_path_requirements(self):
+        if os.getuid() == 0:
+            with self.assertRaisesRegex(RuntimeError, "non-root"):
+                integration.environment_workspace(self.args, {}, self.support)
+        else:
+            self.assertEqual(integration.environment_workspace(self.args, {}, self.support), self.root)
+        alias = self.root / "alias"
+        alias.symlink_to(self.root, target_is_directory=True)
+        ordinary = self.root / "file"
+        ordinary.write_bytes(b"inert")
+        for path in (alias, ordinary, None, Path("relative")):
+            self.args.private_local_root = path
+            with self.subTest(path=path), self.assertRaisesRegex(RuntimeError, "canonical directory"):
+                integration.environment_workspace(self.args, {}, self.support)
+        self.args.private_local_root = self.root
+        self.root.chmod(0o722)
+        with self.assertRaisesRegex(RuntimeError, "without other writers"):
+            integration.environment_workspace(self.args, {}, self.support)
+
+    def test_private_ssh_fixture_bytes_must_match_selected_git_source(self):
+        path = self.root / self.support.PRIVATE_LOCAL_FIXTURE
+        path.parent.mkdir()
+        path.write_bytes(b"# inert fixture\n")
+        def git(*args):
+            return subprocess.check_output(["git", "-C", str(self.root), *args], text=True).strip()
+        git("init", "-q", "--template=", "--initial-branch=fixture")
+        git("add", "tests")
+        git("-c", "user.name=HIA source control", "-c", "user.email=fixture@example.invalid",
+            "-c", "commit.gpgsign=false", "commit", "-qm", "source fixture")
+        git("update-index", "--assume-unchanged", self.support.PRIVATE_LOCAL_FIXTURE)
+        path.write_bytes(b"raise AssertionError('changed fixture must never load')\n")
+        self.assertEqual(git("status", "--porcelain", "--untracked-files=no"), "")
+        with self.assertRaisesRegex(RuntimeError, "differs from selected Git bytes"):
+            self.support.private_local_ssh_fixture(self.root, git("rev-parse", "HEAD"), self.root, self.root, {})
+
+    def test_private_config_is_mandatory_and_no_ambient_auth_or_detached_fallback_is_allowed(self):
+        path = self.root / "ssh" / "ssh_config"
+        path.parent.mkdir()
+        path.write_bytes(b"inert private config")
+        target = "ssh://fixture@127.0.0.1:2222"
+        ssh = SimpleNamespace(ssh_config_file=path, started=True, port=2222, user=SimpleNamespace(pw_name="fixture"),
+                              target=target, env={}, check_selection=Mock())
+        host = {"ssh_target": target, "allow_detached_fallback": False}
+        for field, value in (("target", "ssh://fixture@example.invalid:2222"), ("started", False),
+                             ("ssh_config_file", self.root / "other"), ("env", {"SSH_AUTH_SOCK": "/inert"}),
+                             ("env", {"SSH_ASKPASS": "inert"}), ("env", {"GIT_SSH_COMMAND": "inert"})):
+            with self.subTest(field=field, value=value), patch.object(ssh, field, value), self.assertRaises(RuntimeError):
+                integration.bind_private_ssh(ssh, self.root, host)
+            self.assertNotIn("ssh_config_file", host)
+        with self.assertRaisesRegex(RuntimeError, "owner selection"):
+            integration.bind_private_ssh(ssh, self.root, dict(host, allow_detached_fallback=True))
+        integration.bind_private_ssh(ssh, self.root, host)
+        self.assertEqual(host["ssh_config_file"], str(path))
+        ssh.check_selection.assert_called()
+        other = path.with_name("other")
+        path.rename(other)
+        path.symlink_to(other)
+        with self.assertRaisesRegex(RuntimeError, "original client config"):
+            integration.bind_private_ssh(ssh, self.root, host)
+
+    def test_failed_private_start_is_closed_and_never_retries_another_route(self):
+        # Reach the driver's failure path with inert files and prohibited process
+        # launch. The fixture never starts and this run can only return HOLD.
+        for name in ("runtime", "cold.json", "build.json", "hia-workspace-compile",
+                     "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json", "src/mcp/hia_tool_catalog.json"):
+            path = self.root / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(b"inert")
+        pins = dict(worker_sha256="1" * 64, backend_sha256="2" * 64, catalog_sha256=integration.digest(b"inert"))
+        owner = Mock(source_sha256="3" * 64)
+        owner.start.side_effect = RuntimeError("inert private setup failure")
+        owner.close.return_value = ["inert cleanup observation"]
+        support = Mock(prepared_context=None)
+        support.private_local_workspace.return_value = self.root
+        support.source_identity.return_value = {}
+        support.prepare_source_imports.return_value = []
+        support.admit_cold_compiler.return_value = (None, b"inert", {})
+        support.retained_selfhost_command.return_value = subprocess.CompletedProcess(
+            [], 0, stdout=integration.encoded(pins), stderr=b"")
+        support.private_local_ssh_fixture.return_value = owner
+        builder = Mock()
+        builder.current_sources.return_value = {}
+        builder.build.return_value = self.root / "hia-workspace-compile"
+        modules = {"tools": SimpleNamespace(build_hia_core_workspace_pipeline=builder),
+            "tools.hia_agent_native_qualification": SimpleNamespace(ToolClient=None, Session=None),
+            "tools.hia_agent_native_transport": SimpleNamespace(MCPStdio=None)}
+        local = SimpleNamespace(flags=SimpleNamespace(isolated=1), dont_write_bytecode=True,
+            platform="linux", executable="/inert/python", version="fixture", path=[])
+        with patch.object(integration, "sys", local), patch.dict(sys.modules, modules), \
+                patch.object(integration, "load_reviewed_support", return_value=support), \
+                patch.object(subprocess, "Popen", side_effect=AssertionError("process launch prohibited")), \
+                patch.object(os, "uname", return_value=SimpleNamespace(machine="x86_64")), \
+                patch.object(os, "umask"), patch.dict(os.environ, {}, clear=True), patch("builtins.print"):
+            self.assertEqual(integration.main(self.base + self.options), 1)
+        report = json.loads((self.root / "output/report.json").read_bytes())
+        self.assertEqual(report["status"], "HOLD")
+        self.assertEqual(report["error"]["message"], "inert private setup failure")
+        self.assertEqual(report["cleanup_errors"], ["inert cleanup observation"])
+        self.assertEqual(report["private_local_ssh_fixture_sha256"], owner.source_sha256)
+        support.private_local_ssh_fixture.assert_called_once_with(
+            self.root, "a" * 40, self.root / "output.private", self.root / "output", {})
+        owner.start.assert_called_once_with()
+        owner.close.assert_called_once_with()
+        support.DisposableSSH.assert_not_called()
+        support.ExistingDevSSH.assert_not_called()
+
+    def test_private_owner_rpc_and_discovery_stop_before_or_after_a_changed_selection(self):
+        for name, args in (("list_tools", ()), ("rpc", ("tools/call", {})), ("call", ("hia_read", {}))):
+            for side in ("before", "after"):
+                changed = RuntimeError("changed selection")
+                check = Mock(side_effect=[changed] if side == "before" else [None, changed])
+                endpoint = Mock()
+                transport = integration.PrivateTransport(endpoint, check)
+                with self.subTest(name=name, side=side), self.assertRaisesRegex(RuntimeError, "changed selection"):
+                    getattr(transport, name)(*args)
+                self.assertEqual(getattr(endpoint, name).call_count, int(side == "after"))
+                transport.close()
+                endpoint.close.assert_called_once_with()
 
 
 class ReceiptDataControls(unittest.TestCase):

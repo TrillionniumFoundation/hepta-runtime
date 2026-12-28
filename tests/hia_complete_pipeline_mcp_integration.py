@@ -7,7 +7,8 @@ This additional qualification requires matching-source cold originals, real
 pipeline construction, MCP/SSH completion, complete readback and original-owner
 replay. The default stops at object delivery; --execute-reviewed-object adds a
 separate finite native consumer. Neither route qualifies production deployment
-or a whole native Worker.
+or a whole native Worker. An explicitly authorized private-local-ssh-v1
+run uses only the reviewed temporary loopback fixture and its private config.
 """
 from __future__ import annotations
 
@@ -43,6 +44,7 @@ NATIVE_WALL_MS = 20000
 WORKER_WALL_SECONDS = 120
 GITHUB_ENVIRONMENT = "github-disposable-ssh-v1"
 EXISTING_DEV_ENVIRONMENT = "existing-dev-ssh-v1"
+PRIVATE_LOCAL_ENVIRONMENT = "private-local-ssh-v1"
 
 
 def require(condition, message):
@@ -95,7 +97,14 @@ def preserved_environment(environment):
     return dict(environment)
 
 
-def environment_workspace(args, environment):
+def environment_workspace(args, environment, support=None):
+    if args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT:
+        require(support is not None, "private local SSH requires the admitted Runtime support")
+        return support.private_local_workspace(args, environment)
+    # Also used by older reviewed drivers without private SSH selection fields.
+    require(not getattr(args, "allow_private_local_sshd", False)
+            and getattr(args, "private_local_root", None) is None,
+            "private local fields require their explicit environment profile")
     if args.environment_profile == GITHUB_ENVIRONMENT:
         require(args.existing_dev_root is None and args.existing_dev_ssh_target is None,
                 "existing dev fields require their explicit environment profile")
@@ -496,17 +505,58 @@ def run_scene(session, *, selection, originals, sources, pins, output, jobs, obj
     return scene
 
 
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
+def bind_private_ssh(ssh, private, host):
+    """Bind the owned listener to its exact client configuration, including on restart."""
+    ssh.check_selection()
+    require(ssh.started is True and type(ssh.port) is int and 1024 <= ssh.port <= 65535
+            and ssh.target == f"ssh://{ssh.user.pw_name}@127.0.0.1:{ssh.port}" == host["ssh_target"]
+            and host["allow_detached_fallback"] is False, "private loopback owner selection changed")
+    expected = private / "ssh" / "ssh_config"
+    require(ssh.ssh_config_file == expected and expected.resolve(strict=True) == expected
+            and expected.is_file(), "private SSH requires its own original client config")
+    require(not any(key.startswith(("SSH_", "GIT_SSH")) for key in ssh.env),
+            "private SSH cannot inherit authentication settings")
+    host["ssh_config_file"] = str(expected)
+
+
+class PrivateTransport:
+    """Check the private selection around owner RPCs as well as HIA tool calls."""
+    def __init__(self, transport, check):
+        self.transport, self.check = transport, check
+
+    def __getattr__(self, name):
+        return getattr(self.transport, name)
+
+    def _invoke(self, method, *args):
+        self.check()
+        result = method(*args)
+        self.check()
+        return result
+
+    def rpc(self, method, arguments):
+        return self._invoke(self.transport.rpc, method, arguments)
+
+    def call(self, tool, arguments):
+        return self._invoke(self.transport.call, tool, arguments)
+
+    def list_tools(self):
+        return self._invoke(self.transport.list_tools)
+
+
+def argument_parser():
+    parser = argparse.ArgumentParser(description=__doc__, allow_abbrev=False)
     for name in ("runtime", "runtime-source", "hepta", "cold-report", "output"):
         parser.add_argument("--" + name, type=Path, required=True)
     parser.add_argument("--expected-runtime-source", required=True)
     parser.add_argument("--expected-hepta-source", required=True)
     parser.add_argument("--allow-disposable-sshd", action="store_true")
-    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT),
+    parser.add_argument("--environment-profile", choices=(GITHUB_ENVIRONMENT, EXISTING_DEV_ENVIRONMENT,
+                        PRIVATE_LOCAL_ENVIRONMENT),
                         default=GITHUB_ENVIRONMENT)
     parser.add_argument("--existing-dev-ssh-target")
     parser.add_argument("--existing-dev-root", type=Path)
+    parser.add_argument("--allow-private-local-sshd", action="store_true")
+    parser.add_argument("--private-local-root", type=Path)
     parser.add_argument("--execute-reviewed-object", action="store_true",
         help="separately consume the reviewed loop/call fixture with the same-source HIA linker")
     continuation = parser.add_mutually_exclusive_group()
@@ -515,14 +565,27 @@ def main(argv=None):
     continuation.add_argument("--prepared-context", type=Path,
         help="reuse only the shared original producer bytes from a completed default MCP scene")
     parser.add_argument("--expected-prepared-context-sha256")
-    args = parser.parse_args(argv)
+    return parser
+
+
+def main(argv=None):
+    args = argument_parser().parse_args(argv)
     require(not args.prepare_reviewed_continuation or not args.execute_reviewed_object,
             "prepared continuation must retain the default identity scene")
     require((args.prepared_context is not None) == (args.expected_prepared_context_sha256 is not None)
             and (args.prepared_context is None or args.execute_reviewed_object),
             "prepared continuation requires its original SHA256 and the reviewed object consumer")
     require(sys.flags.isolated == 1 and sys.dont_write_bytecode is True, "qualification requires Python -I -B")
-    workspace = environment_workspace(args, os.environ)
+    runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
+    private_local = args.environment_profile == PRIVATE_LOCAL_ENVIRONMENT
+
+    def reviewed_support():
+        return load_reviewed_support(runtime_source, args.expected_runtime_source,
+            include_object_consumer=args.execute_reviewed_object,
+            include_prepared_context=args.prepare_reviewed_continuation or args.prepared_context is not None)
+
+    support = reviewed_support() if private_local else None
+    workspace = environment_workspace(args, os.environ, support)
     require(sys.platform == "linux" and os.uname().machine == "x86_64", "Linux x86-64 host required")
     environment = preserved_environment(os.environ)
     os.umask(0o077)
@@ -533,8 +596,7 @@ def main(argv=None):
     private.mkdir(mode=0o700)
     inputs = output / "inputs"
     inputs.mkdir(mode=0o700)
-    runtime, runtime_source, hepta = args.runtime.resolve(), args.runtime_source.resolve(), args.hepta.resolve()
-    support = ssh = transport = client = journal = object_consumer = prepared_context = None
+    ssh = transport = client = journal = object_consumer = prepared_context = None
     continuation_module = None
     report = {"schema": "hepta.runtime.complete-pipeline-source-mcp.v1", "status": "STARTED", "checks": {},
         "environment_profile": args.environment_profile,
@@ -567,10 +629,16 @@ def main(argv=None):
     def check_sources():
         observed = [support.source_import_inventory(root) for root in (hepta, runtime_source)]
         require(observed == report["python_source_imports"], "importable source changed during MCP qualification")
-        if args.environment_profile == EXISTING_DEV_ENVIRONMENT and ssh is not None:
+        if args.environment_profile in (EXISTING_DEV_ENVIRONMENT, PRIVATE_LOCAL_ENVIRONMENT) and ssh is not None:
             ssh.check_selection()
+        if private_local and "runtime_config_sha256" in report:
+            require(config_path.resolve(strict=True) == config_path
+                    and digest(config_path.read_bytes()) == report["runtime_config_sha256"],
+                    "private Runtime configuration changed during qualification")
 
     def checked_call(tool, arguments):
+        if private_local:
+            return transport.call(tool, arguments)
         check_sources()
         response = transport.call(tool, arguments)
         check_sources()
@@ -578,9 +646,8 @@ def main(argv=None):
 
     try:
         save()
-        support = load_reviewed_support(runtime_source, args.expected_runtime_source,
-            include_object_consumer=args.execute_reviewed_object,
-            include_prepared_context=args.prepare_reviewed_continuation or args.prepared_context is not None)
+        if support is None:
+            support = reviewed_support()
         continuation_module = getattr(support, "prepared_context", None)
         journal = (output / "calls.jsonl").open("xb")
         report["sources"] = {"runtime": support.source_identity(runtime_source, args.expected_runtime_source),
@@ -654,7 +721,13 @@ def main(argv=None):
             check_sources()
             report["checks"]["same_source_HIA_static_linker_and_independent_Core_controls"] = True
             save()
-        if args.environment_profile == GITHUB_ENVIRONMENT:
+        if private_local:
+            # Retain ownership before start so partial setup also reaches close().
+            ssh = support.private_local_ssh_fixture(runtime_source, args.expected_runtime_source,
+                                                    private, output, environment)
+            report["private_local_ssh_fixture_sha256"] = ssh.source_sha256
+            ssh.start()
+        elif args.environment_profile == GITHUB_ENVIRONMENT:
             ssh = support.DisposableSSH(private, output, environment)
             ssh.start()
         config = {"state_dir": str(private / "controller-state"), "controller_workspace_roots": [str(output)],
@@ -669,13 +742,32 @@ def main(argv=None):
                 "working_directory": str(hepta), "state_root": str(private / "worker-state"),
                 "artifact_roots": [str(inputs)], **pins, **selection,
                 "timeout_seconds": WORKER_WALL_SECONDS, "memory_max_bytes": 1073741824}}
+        if private_local:
+            bind_private_ssh(ssh, private, config["hosts"]["loopback"])
+            report["checks"]["private_same_user_host_and_resource_properties_observed"] = True
         config_path = output / "runtime-config.json"
         write_json(config_path, config)
+        if private_local:
+            raw = config_path.read_bytes()
+            require(decode_json(raw) == config, "private Runtime configuration differs from selection")
+            report["runtime_config_sha256"] = digest(raw)
+            save()
 
         def open_transport():
             check_sources()
-            return MCPStdio([str(runtime), "mcp", "--path", str(output), "--runtime-config", str(config_path)],
+            if private_local:
+                require(digest(runtime.read_bytes()) == report["runtime_binary_sha256"],
+                        "private Runtime binary changed before MCP launch")
+            actual = MCPStdio([str(runtime), "mcp", "--path", str(output), "--runtime-config", str(config_path)],
                 cwd=runtime_source, env=ssh.env, timeout=180)
+            if not private_local:
+                return actual
+            try:
+                check_sources()
+            except BaseException:
+                actual.close()
+                raise
+            return PrivateTransport(actual, check_sources)
 
         transport = open_transport()
         listing = transport.list_tools()
@@ -741,6 +833,10 @@ def main(argv=None):
             require(digest(runtime.read_bytes()) == report["runtime_binary_sha256"],
                     "continued Runtime binary changed during qualification")
             report["prepared_context"] = prepared_context.summary()
+        if private_local:
+            check_sources()
+            require(digest(runtime.read_bytes()) == report["runtime_binary_sha256"],
+                    "private Runtime binary changed during qualification")
         report["status"] = "PASS"
     except BaseException as exc:
         report["status"] = "HOLD"
