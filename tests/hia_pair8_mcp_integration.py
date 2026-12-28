@@ -4,7 +4,8 @@
 
 Use a clean selected Runtime and Hepta checkout with the reviewed test pair.
 The Worker proves and returns Core snapshots. Only the separate local client
-builds and rechecks the ELF files. No image loading, adoption or activation.
+builds and rechecks the Pair8 ELF files. The explicit native option also
+retains the ordinary Worker backend as a separate reference. No image loading, adoption or activation.
 """
 from __future__ import annotations
 
@@ -26,6 +27,8 @@ PAIR = "tests/fixtures/hia_pair8_source_pair.json"
 OPERATOR_PAIR = "tests/fixtures/hia_pair8_operator_source_pair.json"
 WORKER_PAIR = "tests/fixtures/hia_pair8_worker_source_pair.json"
 PUBLICATION_PAIR = "tests/fixtures/hia_pair8_publication_source_pair.json"
+NATIVE_PAIR = "tests/fixtures/hia_pair8_native_source_pair.json"
+NATIVE_HELPER = "tests/hia_pair8_native_refinement.py"
 PUBLICATION_HELPER = "tests/hia_pair8_worker_publication.py"
 OPERATOR_HELPER = "tests/hia_pair8_operator_package.py"
 CATALOG = "src/mcp/hia_tool_catalog.json"
@@ -62,11 +65,15 @@ def argument_parser():
                       help="Select the explicit retained-package Worker review protocol on private loopback")
     mode.add_argument("--worker-checked-publication", action="store_true",
                       help="After both private fixtures close, require the original Worker proofs for static publication")
+    mode.add_argument("--worker-native-refinement", action="store_true",
+                      help="Retain ordinary MCP emission and require the separate local Pair8 build and proof receipts")
     p.set_defaults(allow_disposable_sshd=False)
     return p
 
 
 def scenario(args):
+    if args.worker_native_refinement:
+        return NATIVE_PAIR, (*INPUTS, NATIVE_PAIR, OPERATOR_HELPER, PUBLICATION_HELPER, NATIVE_HELPER)
     if args.worker_checked_publication:
         return PUBLICATION_PAIR, (*INPUTS, PUBLICATION_PAIR, OPERATOR_HELPER, PUBLICATION_HELPER)
     selected = WORKER_PAIR if args.worker_package_review else OPERATOR_PAIR if args.operator_package else PAIR
@@ -235,10 +242,10 @@ def local_stage(pair, custody, checkout, out, snapshots):
                 recheck_claims=replay["claims"], results=results, refused=refusals)
 
 
-def verify_replay(support, custody, transport, journal, calls, owners):
-    """Reopen stdio, replay the exact operands and proof, then reconcile all 14 terminals."""
+def verify_replay(support, custody, transport, journal, calls, owners, *, expected=14):
+    """Reopen stdio, replay the exact operands and proof, then reconcile all selected terminals."""
     ids = sorted(row["owner"] for row in owners)
-    require(len(ids) == len(set(ids)) == len(calls) == 14
+    require(len(ids) == len(set(ids)) == len(calls) == expected
             and support.job_ids(transport, journal) == ids, "missing or extra original owners")
     for row in calls:
         require(transport.call(row["tool"], row["arguments"]) == row["response"],
@@ -259,7 +266,7 @@ def main(argv=None):
     rt, binary, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta))
     require(Path(__file__).resolve() == rt / DRIVER, "driver must be the selected Runtime source")
     selected, inputs = scenario(args)
-    worker_review = selected in (WORKER_PAIR, PUBLICATION_PAIR)
+    worker_review = selected in (WORKER_PAIR, PUBLICATION_PAIR, NATIVE_PAIR)
     admitted = reviewed_inputs(rt, args.expected_runtime_source, inputs)
     support, common, custody = support_modules(rt, admitted)
     root = support.private_local_workspace(args, os.environ)
@@ -365,6 +372,11 @@ def main(argv=None):
                             journal=lambda event: support.record(journal, event))
         snapshots = pair.worker_snapshots(client, config["hia_worker"], hepta)
         validate_reads(client.records, *snapshots)
+        native = None
+        if selected == NATIVE_PAIR:
+            native, = support_modules(rt, admitted, (NATIVE_HELPER,))
+            native.collect(common, client, pins)
+            report["checks"]["ordinary_emit_verify_and_exact_receipt_reads"] = True
         report["checks"]["admission_equivalence_and_exact_core_reads"] = True
         owners = report["original_owners"] = []
         for index, row in enumerate(client.records):
@@ -372,7 +384,8 @@ def main(argv=None):
         report["checks"]["all_worker_stdin_reports_and_original_terminals"] = True
         disconnect()
         transport = connect()
-        report["replayed_terminals"] = verify_replay(support, custody, transport, journal, client.records, owners)
+        report["replayed_terminals"] = verify_replay(support, custody, transport, journal, client.records,
+            owners, expected=14 if native is None else native.COUNT)
         report["checks"]["restart_exact_responses_original_owners_no_new_jobs"] = True
         disconnect()
         close_ssh()
@@ -384,6 +397,9 @@ def main(argv=None):
                 "selected sources changed before handoff")
         report["local"] = local_stage(pair, custody, hepta, output / "local", snapshots)
         report["checks"]["pair8_build_fresh_recheck_queries_and_refusals"] = True
+        if native is not None:
+            report["ordinary_native"] = native.verify_ordinary(common, custody, output, report, pins, hepta)
+            report["checks"]["ordinary_worker_supplied_v9_elf_independent_client_proof"] = True
         if selected != PAIR:
             # The first daemon and both stdio sessions have already closed. A
             # fresh state root keeps the original 14-owner inventory intact.
@@ -448,15 +464,23 @@ def main(argv=None):
                     and reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
                     "package fixture cleanup incomplete or inputs changed")
             report["checks"]["operator_package_fixture_closed"] = True
-            if selected == PUBLICATION_PAIR:
+            if selected in (PUBLICATION_PAIR, NATIVE_PAIR):
                 require(transport is None and ssh is None and sources() == report["sources"],
                         "unclosed private fixture or changed publication source")
                 publication, = support_modules(rt, admitted, (PUBLICATION_HELPER,))
-                report["static_publication"] = publication.run(common, custody, hepta, output, private, report, pins)
+                core_report = report if native is None else dict(report, calls=report["calls"][:14])
+                report["static_publication"] = publication.run(common, custody, hepta, output, private, core_report, pins)
                 require(reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
                         "publication inputs changed")
                 report["checks"]["original_core_and_worker_review_required_for_static_publication"] = True
                 report["checks"]["wrong_core_pin_and_rehashed_worker_report_refused"] = True
+                if native is not None:
+                    report["native_refinement"] = native.issue_and_recheck(common, custody, hepta, output,
+                                                                          private, report, pins)
+                    require(reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
+                            "native qualification inputs changed")
+                    report["checks"]["local_pair8_native_build_receipt_and_refinement_replayed"] = True
+                    report["checks"]["wrong_native_receipt_pins_refused"] = True
         report["sources_after"] = sources()
         require(report["sources_after"] == report["sources"]
                 and check_pair(hepta, runtime_root=projected, observe_default_worker=True) == report["pair"],

@@ -20,3 +20,28 @@ The local CLI reads the original verification receipt, the original review reque
 Retain the complete private output, including `static-publication/`, the journals and `report.json`. The 14 checks cover a static package only. The ordinary Worker has no checked execution profile in this fixture. No image is loaded or executed, no slot is changed, and no production deployment is authorized.
 
 The inert controls run with `python -I -B tests/test_hia_pair8_worker_publication.py`.
+
+## Add the ordinary Worker build and dedicated Pair8 native proof
+
+Select the [native fixture](../tests/fixtures/hia_pair8_native_source_pair.json) for Hepta `f28961aebb93b4eedc4ccf6534a79ef09e1e5b6e`. Use the same private loopback prerequisites and a fresh output directory. The host also needs GNU ld in `/usr/bin` or `/bin`. Use only the explicitly reviewed installation. The original release, catalog and earlier four qualification selections remain unchanged.
+
+```sh
+python -I -B tests/hia_pair8_mcp_integration.py \
+  --runtime "$RUNTIME_BINARY" --runtime-source "$RUNTIME_SOURCE" --hepta "$HEPTA_SOURCE" \
+  --expected-runtime-source "$RUNTIME_COMMIT" --expected-runtime-binary-sha256 "$BINARY_SHA" \
+  --expected-hepta-source f28961aebb93b4eedc4ccf6534a79ef09e1e5b6e \
+  --environment-profile private-local-ssh-v1 --allow-private-local-sshd \
+  --private-local-root "$PRIVATE_ROOT" --output "$NEW_OUTPUT" --worker-native-refinement
+```
+
+The first fixture now owns 22 ordinary Worker calls. After the original 14 calls, Rust stdio MCP routes `hia_emit` and `hia_verify` to the Worker, then reads both receipts, both binary artifacts and both verification records. Restart must return the same responses, owners and terminals. After cleanup, the client checks the supplied ordinary ELF bytes under the version 3 Safe Core checker and replays all five queries.
+
+| Owner | Evidence | Boundary |
+| --- | --- | --- |
+| Ordinary Worker over MCP and SSH | Shared object, final ELF, build receipt, verification receipt | Encoding rederivation succeeds. Its version 1 machine profile returns `unsupported` for the v9 candidate. |
+| Independent local client | Same ordinary Core, object and ELF, checked with the explicit version 3 profile | The client retains a separate proof. The original Worker result stays unchanged. |
+| Local Pair8 operator | A distinct eight-byte entry for the same candidate, new `hia_emit` build receipt and `hia_verify` native proof | This dedicated build profile runs locally after the two fixtures close. The supplied object and image must match the reviewed package exactly. |
+
+The second fixture still requires six upload/readback owners and two Worker reviews. Both fixtures must close before original-proof publication. The dedicated Pair8 CLI uses the pinned linker from the local build. Recheck uses an empty executable search path. Both receipt pins must independently reject a mismatch. Preserve the private output, including `ordinary-native/`, `static-publication/`, `native-refinement/`, both journals and all original terminal files. These records are sensitive. Only a redacted summary should leave the qualification environment.
+
+The 18 checks cover static builds and proofs. The qualifier never loads or runs the supplied images, changes a slot or enables deployment. Run the inert controls with `python -I -B tests/test_hia_pair8_native_refinement.py`.
