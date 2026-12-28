@@ -23,6 +23,8 @@ import traceback
 ENVIRONMENT = "private-local-ssh-v1"
 DRIVER = "tests/hia_pair8_mcp_integration.py"
 PAIR = "tests/fixtures/hia_pair8_source_pair.json"
+OPERATOR_PAIR = "tests/fixtures/hia_pair8_operator_source_pair.json"
+OPERATOR_HELPER = "tests/hia_pair8_operator_package.py"
 CATALOG = "src/mcp/hia_tool_catalog.json"
 CONTRACT = "deploy/contracts/hepta-hia-agent-native-v1.json"
 HELPERS = ("tests/hia_native_helper_mcp_integration.py", "tests/hia_complete_pipeline_mcp_integration.py",
@@ -50,6 +52,8 @@ def argument_parser():
         p.add_argument("--expected-" + name, required=True)
     p.add_argument("--environment-profile", choices=[ENVIRONMENT], required=True)
     p.add_argument("--allow-private-local-sshd", action="store_true", required=True)
+    p.add_argument("--operator-package", action="store_true",
+                   help="Also qualify the separate operator package over a fresh private loopback")
     p.set_defaults(allow_disposable_sshd=False)
     return p
 
@@ -72,8 +76,8 @@ def reviewed_inputs(root, commit, names=INPUTS):
     return result
 
 
-def support_modules(root, admitted):
-    for name in HELPERS:
+def support_modules(root, admitted, helpers=HELPERS):
+    for name in helpers:
         path = root / name
         spec = importlib.util.spec_from_file_location("pair8_" + path.stem, path)
         module = importlib.util.module_from_spec(spec)
@@ -81,11 +85,11 @@ def support_modules(root, admitted):
         yield module
 
 
-def project_pair(private, admitted):
+def project_pair(private, admitted, pair=PAIR):
     """Supply the original checker with three admitted files, leaving defaults untouched."""
     root = private / "research-pair"
     root.mkdir(mode=0o700)
-    for name, target in ((PAIR, "config/hia-source-pair.json"), (CATALOG, CATALOG), (CONTRACT, CONTRACT)):
+    for name, target in ((pair, "config/hia-source-pair.json"), (CATALOG, CATALOG), (CONTRACT, CONTRACT)):
         path = root / target
         path.parent.mkdir(mode=0o700, parents=True)
         with path.open("xb") as out:
@@ -239,10 +243,12 @@ def main(argv=None):
     require(sys.flags.isolated and sys.dont_write_bytecode, "run this qualifier with Python -I -B")
     rt, binary, hepta = (p.resolve(strict=True) for p in (args.runtime_source, args.runtime, args.hepta))
     require(Path(__file__).resolve() == rt / DRIVER, "driver must be the selected Runtime source")
-    admitted = reviewed_inputs(rt, args.expected_runtime_source)
+    selected = OPERATOR_PAIR if args.operator_package else PAIR
+    inputs = (*INPUTS, OPERATOR_PAIR, OPERATOR_HELPER) if args.operator_package else INPUTS
+    admitted = reviewed_inputs(rt, args.expected_runtime_source, inputs)
     support, common, custody = support_modules(rt, admitted)
     root = support.private_local_workspace(args, os.environ)
-    selection = common.decode_json(admitted[PAIR])
+    selection = common.decode_json(admitted[selected])
     require(selection["hepta_source_sha"] == args.expected_hepta_source, "different Hepta research pair")
     require(digest(binary.read_bytes()) == args.expected_runtime_binary_sha256, "different Runtime binary")
     output = args.output.resolve()
@@ -262,11 +268,12 @@ def main(argv=None):
     ssh = transport = client = None
     journal = (output / "calls.jsonl").open("xb")
     errors = []
-    config_path = output / "runtime-config.json"
+    phase, workspace = report, output
+    config_path = workspace / "runtime-config.json"
 
     def save():
         if client is not None:
-            report["calls"] = client.records
+            phase["calls"] = client.records
         report["elapsed_ns"] = str(time.monotonic_ns() - started)
         common.write_json(output / "report.json", report)
 
@@ -276,7 +283,7 @@ def main(argv=None):
 
     def check():
         require([support.source_import_inventory(path) for path in (hepta, rt)] == report["python_source_imports"]
-                and digest(custody.read_original(config_path)) == report["config_sha256"],
+                and digest(custody.read_original(config_path)) == phase["config_sha256"],
                 "source imports or Runtime configuration changed")
         ssh.check_selection()
 
@@ -286,7 +293,7 @@ def main(argv=None):
     def connect():
         check()
         check_binary()
-        actual = MCPStdio([str(binary), "mcp", "--path", str(output), "--runtime-config", str(config_path)],
+        actual = MCPStdio([str(binary), "mcp", "--path", str(workspace), "--runtime-config", str(config_path)],
                           cwd=rt, env=ssh.env, timeout=180)
         try:
             check()
@@ -300,7 +307,7 @@ def main(argv=None):
         if transport is not None:
             active, transport = transport, None
             try:
-                report["transport_sessions"].append(dict(initialize=active.initialized,
+                phase["transport_sessions"].append(dict(initialize=active.initialized,
                     protocol=active.protocol_records, stderr=active.stderr()))
             finally:
                 active.close()
@@ -319,7 +326,7 @@ def main(argv=None):
         sys.path[:0] = [str(rt / "scripts"), str(rt / "tests"), str(hepta / "tools")]
         from check_hia_source_pair import check_pair
         from hia_mcp_catalog import verify_native
-        projected = project_pair(private, admitted)
+        projected = project_pair(private, admitted, selected)
         report["pair"] = check_pair(hepta, runtime_root=projected, observe_default_worker=True)
         pins = report["pair"]["default_worker_installation"]
         require(pins == selection["default_worker_installation"] and report["pair"]["source_bytes_checked"] is True,
@@ -358,10 +365,63 @@ def main(argv=None):
         report["checks"]["private_ssh_closed_before_client_build"] = True
         save()
         check_binary()
-        require(sources() == report["sources"] and reviewed_inputs(rt, args.expected_runtime_source) == admitted,
+        require(sources() == report["sources"] and reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
                 "selected sources changed before handoff")
         report["local"] = local_stage(pair, custody, hepta, output / "local", snapshots)
         report["checks"]["pair8_build_fresh_recheck_queries_and_refusals"] = True
+        if args.operator_package:
+            # The first daemon and both stdio sessions have already closed. A
+            # fresh state root keeps the original 14-owner inventory intact.
+            save()
+            journal.close()
+            client = None
+            operator, = support_modules(rt, admitted, (OPERATOR_HELPER,))
+            workspace, isolated = output / "operator", private / "operator"
+            for folder in (workspace, isolated, workspace / "inputs"):
+                folder.mkdir(mode=0o700)
+            journal = (workspace / "calls.jsonl").open("xb")
+            phase = report["operator_package"] = dict(schema="hepta.runtime.pair8-operator-mcp.v1",
+                transport_sessions=[], profile=operator.PROFILE, worker_opaque_artifact_only=True,
+                worker_package_verification=False, explicit_operator_process=True,
+                image_executed=False, deployment_authority=False)
+            check_binary()
+            raw, expected = operator.prepare(common, custody, hepta, output / "local", report["local"], snapshots)
+            phase["expected_review"] = expected
+            report["checks"]["operator_package_bound_to_issued_subjects_and_queries"] = True
+            require(sources() == report["sources"] and reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
+                    "selected inputs changed before package transport")
+            config_path = workspace / "runtime-config.json"
+            ssh = support.private_local_ssh_fixture(rt, args.expected_runtime_source, isolated, workspace, os.environ)
+            require(ssh.source_sha256 == report["private_local_ssh_fixture_sha256"], "different SSH fixture")
+            ssh.start()
+            config = configuration(hepta, workspace, isolated, ssh.target, pins)
+            common.bind_private_ssh(ssh, isolated, config["hosts"]["loopback"])
+            config_raw = common.encoded(config) + b"\n"
+            custody.create(config_path, config_raw)
+            phase["config_sha256"] = digest(config_raw)
+            transport = connect()
+            phase["tools_list"] = transport.list_tools()
+            verify_native(phase["tools_list"])
+            client = ToolClient(transport.call, catalog_path=hepta / "docs/HIA_AGENT_NATIVE_TOOL_CATALOG.json",
+                                journal=lambda event: support.record(journal, event))
+            recovered = operator.roundtrip(client, common, pins, raw)
+            phase["calls"] = client.records
+            phase["original_owners"] = [retain_owner(support, common, custody, transport, config, pins,
+                row, workspace, journal, index) for index, row in enumerate(client.records)]
+            report["checks"]["package_opaque_worker_bytes_and_original_owners"] = True
+            cases = operator.controls(common, recovered, expected)
+            operator.run(support, common, custody, transport, journal, config, workspace, phase, cases)
+            report["checks"]["operator_process_verified_and_rehashed_proof_refused"] = True
+            disconnect()
+            transport = connect()
+            operator.run(support, common, custody, transport, journal, config, workspace, phase, cases, restart=True)
+            report["checks"]["package_restart_retained_four_workers_two_verifiers"] = True
+            disconnect()
+            close_ssh()
+            require(not errors and custody.read_original(output / "local/supplied.json") == raw
+                    and reviewed_inputs(rt, args.expected_runtime_source, inputs) == admitted,
+                    "package fixture cleanup incomplete or inputs changed")
+            report["checks"]["operator_package_fixture_closed"] = True
         report["sources_after"] = sources()
         require(report["sources_after"] == report["sources"]
                 and check_pair(hepta, runtime_root=projected, observe_default_worker=True) == report["pair"],
@@ -383,7 +443,7 @@ def main(argv=None):
                     if status.get("terminal_publication_confirmed") is not True:
                         errors.append("unconfirmed original job: " + job)
                     if status.get("state") != "succeeded":
-                        support.retain_failed_worker_output(transport, job, output, journal, directory_name="failed-" + job)
+                        support.retain_failed_worker_output(transport, job, workspace, journal, directory_name="failed-" + job)
             except Exception as exc:
                 errors.append("original owner reconciliation: " + str(exc))
         for action in (disconnect, close_ssh, journal.close):
