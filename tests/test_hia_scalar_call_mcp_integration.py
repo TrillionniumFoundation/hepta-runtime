@@ -950,9 +950,19 @@ class ProductAncestryEvidenceControls(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "one bounded owned regular file"):
                 qualification.read_product_ancestry(path, qualification.time.monotonic() + 5)
             path.chmod(0o644)
-            path.write_bytes(raw)
+            # Allocate a distinct live inode before replacing the original name;
+            # same-byte writes need not advance either filesystem timestamp.
+            replacement = root / "replacement.json"
+            replacement.write_bytes(raw)
+            replacement.chmod(0o644)
+            replaced = replacement.stat()
+            replacement_identity = (replaced.st_dev, replaced.st_ino)
+            self.assertNotEqual(replacement_identity, original[1]["physical"][:2])
+            os.replace(replacement, path)
             current = qualification.read_product_ancestry(path, qualification.time.monotonic() + 5)
             self.assertEqual(current[0], original[0])
+            self.assertEqual(current[1]["sha256"], original[1]["sha256"])
+            self.assertEqual(current[1]["physical"][:2], replacement_identity)
             self.assertNotEqual(current[1]["physical"], original[1]["physical"])
 
     @staticmethod
