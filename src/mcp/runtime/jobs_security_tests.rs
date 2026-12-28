@@ -825,7 +825,7 @@ fn bound_remote_control_probe(code: &str, job: &std::path::Path) -> std::process
 	let query = json!({
 		"job_id": "job-control",
 		"job_dir": job,
-		"unit": "hepta-runtime-job-control",
+		"unit": "hepta-runtime-job-job-control",
 		"request_digest": "a".repeat(64),
 	});
 	let mut child = Command::new("python3")
@@ -851,12 +851,12 @@ fn bound_remote_control_fixture() -> (tempfile::TempDir, std::path::PathBuf, Str
 
 	let temporary = tempdir().unwrap();
 	let root = std::fs::canonicalize(temporary.path()).unwrap();
-	let job = private_fixture(&root, "job");
+	let job = private_fixture(&root, "job-control");
 	std::fs::set_permissions(&job, std::fs::Permissions::from_mode(0o700)).unwrap();
 	let request = json!({
 		"job_id": "job-control",
 		"job_dir": job,
-		"unit": "hepta-runtime-job-control",
+		"unit": "hepta-runtime-job-job-control",
 		"request_digest": "a".repeat(64),
 	})
 	.to_string();
@@ -874,7 +874,7 @@ fn missing_original_remote_directory_is_unknown_without_creation_or_replay() {
 		let root = std::fs::canonicalize(temporary.path()).unwrap();
 		let state = root.join("private-state");
 		let jobs = state.join("jobs");
-		let job = jobs.join("missing-original");
+		let job = jobs.join("job-control");
 		for path in [&state, &jobs].into_iter().take(existing_components) {
 			std::fs::create_dir(path).unwrap();
 			std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700)).unwrap();
@@ -916,7 +916,7 @@ fn unavailable_remote_status_does_not_mask_unsafe_ancestors_or_missing_binding()
 		let root = std::fs::canonicalize(temporary.path()).unwrap();
 		let state = root.join("private-state");
 		let jobs = state.join("jobs");
-		let job = jobs.join("missing-original");
+		let job = jobs.join("job-control");
 		std::fs::create_dir(&state).unwrap();
 		std::fs::set_permissions(&state, std::fs::Permissions::from_mode(0o700)).unwrap();
 		let outside = root.join("outside");
@@ -948,12 +948,32 @@ fn unavailable_remote_status_does_not_mask_unsafe_ancestors_or_missing_binding()
 	}
 	let (_temporary, job, _request) = bound_remote_control_fixture();
 	std::fs::remove_file(job.join("request.json")).unwrap();
-	let refused = bound_remote_control_probe(STATUS_CODE, &job);
-	assert!(!refused.status.success());
-	assert!(refused.stdout.is_empty());
-	assert!(String::from_utf8_lossy(&refused.stderr)
-		.contains("remote job request binding missing or mismatched"));
+	std::fs::remove_file(job.join("exit.json")).unwrap();
+	// A missing request with no retirement lock must remain a refusal, even
+	// though a missing original directory has a read-only unknown status.
+	for code in [STATUS_CODE, READ_CODE, CANCEL_CODE] {
+		let refused = bound_remote_control_probe(code, &job);
+		assert!(!refused.status.success());
+		assert!(refused.stdout.is_empty());
+	}
+	// Use the actual retirement query/namespace contract so observation can
+	// prove that no fence exists before reaching the original binding check.
+	write_private(job.join("launch.lock"), b"").unwrap();
+	for code in [STATUS_CODE, READ_CODE, CANCEL_CODE] {
+		let refused = bound_remote_control_probe(code, &job);
+		assert!(!refused.status.success());
+		assert!(refused.stdout.is_empty());
+		let error = String::from_utf8_lossy(&refused.stderr);
+		assert!(
+			error.contains("remote job request binding missing or mismatched"),
+			"{error}"
+		);
+	}
 	assert!(!job.join("request.json").exists());
+	assert!(!job.join("exit.json").exists());
+	assert!(!job.join("launch.json").exists());
+	assert_eq!(std::fs::read(job.join("launch.lock")).unwrap(), b"");
+	assert_eq!(std::fs::read_dir(&job).unwrap().count(), 1);
 }
 
 #[cfg(unix)]
