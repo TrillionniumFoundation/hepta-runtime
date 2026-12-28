@@ -177,6 +177,87 @@ they do not authorize a new selected release. Missing historical installation
 members, a fixture business program, or component-only lease evidence cannot
 replace a complete current installation.
 
+### Read-only snapshot of an actual native installation
+
+`tests/hia_worker_release_snapshot.py` runs on the Linux x86_64 Worker host.
+It consumes the unchanged output of the original native protocol-03 installer:
+`<installation>.native-install-evidence/{stdout.bin,stderr.bin,process.json}`.
+The operator supplies the full stdout and process digests, the collection and
+catalog digests, and the actual compiler and cold-report digests. Compiler,
+cold-report and installer paths are read from the original process arguments;
+the snapshot command does not choose replacements or rerun installation.
+
+The tool pins exact clean Runtime and Hepta Git commits and trees. It reads
+the original Runtime capture implementation and extracts only the existing
+collection reader and process-group lifetime functions from the pinned Hepta
+source. No native builder module is imported or executed. The original success
+envelope must contain all 23 unconfigured installation fields, every named
+profile and controller member must exist in the complete inventory, and the
+original process must retain its 3600-second work / 3603-second observer budget,
+successful terminal, full stdout digest and empty stderr digest. The original
+installer bytes must equal the actual `hia-worker-install` collection member.
+
+The Runtime's existing limits remain 512 MiB for a complete collection, at most
+four volumes and 384 collection members, at most 768 files and 768 directories
+in the complete installation, and at most 1 MiB for the canonical subject.
+Symlinks, special files, omitted or extra Store members, changed file modes,
+and replaced physical inputs fail admission. The tool never trims a collection
+or an installation to fit these limits. It verifies the complete HIASET01 bytes
+with the original reader, checks every installed collection member, and binds
+the entry's actual ELF configuration, profile, descriptor, capsule and launcher.
+
+Two held native images perform read-only observations: the installed entry's
+`--installation-manifest` command and the installed `hia-release-set verify`
+command on the complete collection. Each has a 120-second observation deadline
+and the unchanged three-second process-group cleanup function. Full raw streams
+and process records remain in the new private output directory. Unknown cleanup
+cannot become terminal stream evidence, and failed probes produce no subject.
+The tool rechecks complete bytes, physical metadata, installation inventory and
+source identity after these observations.
+
+```sh
+/usr/bin/python3 -I -S -B tests/hia_worker_release_snapshot.py \
+  --runtime-source /exact/runtime --runtime-revision FULL_RUNTIME_COMMIT \
+  --runtime-tree FULL_RUNTIME_TREE --observer-sha256 ACTUAL_OBSERVER_SHA256 \
+  --hepta-source /exact/native-source --hepta-revision FULL_WORKER_SOURCE_COMMIT \
+  --hepta-tree FULL_WORKER_SOURCE_TREE \
+  --installation /actual/installation-a \
+  --collection /actual/release.hiapack --collection-sha256 ACTUAL_COLLECTION_SHA256 \
+  --catalog-sha256 ACTUAL_SOURCE_CATALOG_SHA256 \
+  --installation-result /actual/installation-a.native-install-evidence/stdout.bin \
+  --installation-result-sha256 ACTUAL_INSTALL_STDOUT_SHA256 \
+  --installation-process /actual/installation-a.native-install-evidence/process.json \
+  --installation-process-sha256 ACTUAL_INSTALL_PROCESS_SHA256 \
+  --compiler-sha256 ACTUAL_ORIGINAL_COMPILER_SHA256 \
+  --cold-report-sha256 ACTUAL_ORIGINAL_COLD_REPORT_SHA256 \
+  --output /private/new-snapshot-a
+```
+
+Artifact roots default to the original empty list. If the actual installation
+used roots, repeat `--artifact-root` in precisely that original order. The
+capsule, original installation arguments and later selected configuration must
+all preserve the same roots. Output must be new and disjoint from the installed
+files, original evidence, source checkouts and artifact roots.
+
+Success writes `worker-release-subject.json` and an independent
+`snapshot-observation.json` with status
+`SNAPSHOT_COMPLETE_NOT_MCP_QUALIFICATION`. This is an operator-pinned observation
+of an actual installation; it is not a subject claimed to have been emitted by
+the native installer, a repeat of the original installation execution, a new
+cold-build qualification, or an installed MCP lifecycle qualification. Keep the
+original durable installation job and its full evidence separately. Real MCP
+execution, restart, terminal lease consumption and selection change remain the
+subsequent gate's responsibility. If two original installations use one source
+and one collection, report their difference as installation identity; do not
+claim a Worker source upgrade.
+
+The snapshot's source controls run with
+`/usr/bin/python3 -I -B tests/test_hia_worker_release_snapshot.py` and are wired
+into the six-mode HIA contract workflow. Synthetic parser and failure controls
+in that suite never create an installed qualification receipt.
+
+### Prepare the selected ledger and exercise the real Worker
+
 `tests/hia_selected_release_prepare.py` prepares the operator side on the Linux
 Worker host. Supply an existing real subject and its SHA256, the exact clean
 helper-source commit, a native ledger policy image with its SHA256, and the

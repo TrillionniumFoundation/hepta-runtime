@@ -1660,6 +1660,14 @@ fn hia_registered_typed_workspace_routes_keep_the_seven_owner_fields_private() {
 				"typed-workspace-json.v3",
 				"typed-workspace-json.v6"
 			])
+		} else if super::hia_contract::NATIVE_COLLECTION_CONTRACT_SELECTED {
+			json!([
+				"hia-asm.v1",
+				"core-json",
+				"core-workspace-json.v1",
+				"typed-workspace-json.v3",
+				"typed-workspace-json.v6"
+			])
 		} else {
 			json!([
 				"hia-asm.v1",

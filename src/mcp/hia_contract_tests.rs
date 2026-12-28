@@ -725,7 +725,35 @@ fn combined_catalog_preserves_leaf_and_arm_proof_routes_without_merging_authorit
 			validate_output("hia_verify", &response).unwrap();
 			response["result"]["checks"][0]["checker"]["method"] =
 				json!("arm64-scalar-supplied-object-smt-v1");
+			// Both catalogs bind this method to a complete ARM object
+			// proof. A changed method on the Core fixture is insufficient.
+			assert!(validate_output("hia_verify", &response).is_err());
+			response["result"]["hosted_scalar_object_proof_profile"] =
+				json!("hepta.hia.arm64-scalar-supplied-object-semantics.v1");
+			response["result"]["target_triple"] = json!("aarch64-linux-android");
+			response["result"]["object_format"] = json!("ELF64");
+			response["result"]["checks"][0]["claim"] = json!("lowering_refinement");
+			response["result"]["checks"][0]["property"]["id"] = json!("lowering_refinement");
+			for subject in ["/result/subject", "/result/checks/0/subject"] {
+				let value = response.pointer_mut(subject).unwrap();
+				value["kind"] = json!("native_artifact");
+				value["backend_profile"] = profile();
+				value["native_artifact"] = reference();
+				value["build_receipt"] = reference();
+			}
 			validate_output("hia_verify", &response).unwrap();
+			for field in [
+				"hosted_scalar_object_proof_profile",
+				"target_triple",
+				"object_format",
+			] {
+				let mut changed = response.clone();
+				changed["result"].as_object_mut().unwrap().remove(field);
+				assert!(validate_output("hia_verify", &changed).is_err(), "{field}");
+			}
+			let mut mismatched_format = response.clone();
+			mismatched_format["result"]["object_format"] = json!("MACHO64");
+			assert!(validate_output("hia_verify", &mismatched_format).is_err());
 		}
 		let emit = input_schema("hia_emit");
 		let choices = emit["properties"]["codegen"]["oneOf"].as_array().unwrap();

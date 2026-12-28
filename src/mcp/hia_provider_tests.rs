@@ -5964,7 +5964,7 @@ fn typed_workspace_admin_fields_remain_unavailable_to_tool_callers() {
 	}
 	assert_eq!(
 		hia_contract::TOOLS.len(),
-		if hia_contract::C703_CONTRACT_SELECTED {
+		if hia_contract::ELEVEN_TOOL_CONTRACT_SELECTED {
 			11
 		} else {
 			12
@@ -6017,7 +6017,17 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 	validate_report(&selected, &serde_json::to_vec(&admitted).unwrap(), 0).unwrap();
 	let (unselected, transferred) = candidate_report(&config(), workspace);
 	assert!(validate_report(&unselected, &serde_json::to_vec(&transferred).unwrap(), 0).is_err());
-	for format in ["core-json", "hia-asm.v1", "hia-asm.v2"] {
+	let formats: &[&str] = if hia_contract::NATIVE_COLLECTION_CONTRACT_SELECTED {
+		&[
+			"core-json",
+			"hia-asm.v1",
+			"typed-workspace-json.v3",
+			"typed-workspace-json.v6",
+		]
+	} else {
+		&["core-json", "hia-asm.v1", "hia-asm.v2"]
+	};
+	for &format in formats {
 		let change = json!({"kind":"import","format":format,"source":artifact});
 		let (legacy, original) = candidate_report(&config(), change.clone());
 		validate_report(&legacy, &serde_json::to_vec(&original).unwrap(), 0).unwrap();
@@ -6040,6 +6050,22 @@ fn typed_workspace_candidate_success_requires_the_selected_workspace_import() {
 			&selected.profile
 		)
 		.is_err());
+	}
+	if hia_contract::NATIVE_COLLECTION_CONTRACT_SELECTED {
+		for format in ["hia-asm.v2", "module-workspace-json.v1"] {
+			let mut unsupported = selected.worker.arguments.clone();
+			unsupported["change"]["format"] = json!(format);
+			assert!(hia_contract::validate_input("hia_candidate", &unsupported).is_err());
+			for profile in [&config(), &typed_workspace_config()] {
+				assert!(prepare_request(
+					profile,
+					"hia_candidate",
+					unsupported.clone(),
+					Path::new("/controller")
+				)
+				.is_err());
+			}
+		}
 	}
 	let mut patch_arguments = selected.worker.arguments.clone();
 	patch_arguments["change"] = json!({"kind":"patch", "base_program":artifact,

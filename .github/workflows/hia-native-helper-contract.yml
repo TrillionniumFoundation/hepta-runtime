@@ -23,6 +23,8 @@ on:
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_slot_status_mcp_integration.py'
+      - 'tests/hia_worker_release_snapshot.py'
+      - 'tests/test_hia_worker_release_snapshot.py'
       - '.github/workflows/hia-native-helper-contract.yml'
   workflow_dispatch:
 
@@ -105,7 +107,7 @@ jobs:
             -E 'test(hia_) | test(native_jobs) | test(native_job_)' \
             2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/selected-mode.log"
 
-      - name: Catalog and native slot-status source controls
+      - name: Catalog, snapshot and native slot-status source controls
         run: |
           set -euo pipefail
           python3 -B tests/hia_mcp_catalog_tests.py -v \
@@ -114,6 +116,8 @@ jobs:
             2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/joint-source-controls.log"
           python3 -B tests/test_hia_slot_status_mcp_integration.py -v \
             2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/slot-status-source-controls.log"
+          /usr/bin/python3 -I -B tests/test_hia_worker_release_snapshot.py -v \
+            2>&1 | tee "$RUNNER_TEMP/hia-helper-contract/snapshot-source-controls.log"
 
       - name: Confirm tested source remains unchanged
         run: |
