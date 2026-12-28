@@ -149,3 +149,66 @@ for the current one.
 The experiments used a separately pinned debug stdio binary and provider
 test binary. These observations cover local development inputs. A release
 build, remote dispatch and installation require their own qualification.
+
+## Scalar return checks through the Rust provider
+
+The two opt-in flags below use the same Rust provider frames, independent
+Worker process, schema checks and installation checks as the existing
+scenarios. Each request has eight refusal controls. Neither scenario uses
+an adoption slot. Both require the matching provider test binary.
+
+- `--scalar-returns` loads the pinned v9 workload from the selected Hepta
+  checkout. It requires the Worker to prove the direct return of x and
+  refute the return of y. It reads the names at the return position and
+  checks the SMT query digest. Evaluation must refuse the candidate when
+  its behavior receipt is absent, even with admission and encoding receipts.
+  After supplying all three receipts the client checks eight inputs on the
+  baseline and candidate in both the VM and native execution.
+- `--scalar-coverage` checks three cases in each of v8 and v9. A changed
+  two-result function beside an unchanged u8 function needs an actual
+  distinguishing public input. A SAT result involving an unconstrained
+  call return must stay unknown when no real VM difference was established.
+  A finite example with a u8 entry and two Boolean arguments on a second
+  entry must check all 256 + 4 cases and report both entries.
+
+### Reproduce the research pair
+
+The [test pair](evidence/hia-offline-scalar-pair.json) pins Hepta
+`8476a26e6890ff57d5525af0154adc89d94c57b6`. Keep the existing checkout and Runtime defaults intact. Use a
+clean separate Hepta checkout for this revision and an empty temporary
+directory for the test inputs. The test only needs the Runtime checker,
+the deployment contracts and the default catalog in that directory.
+The regular check still compares the complete Hepta worktree and index
+against its commit, verifies the registry and support contract, then
+observes the actual default Worker installation.
+
+Set the binary paths and trusted build digests as above. Export `HEPTA_ROOT`
+for the separate checkout, `provider` for the library test and
+`TRUSTED_PROVIDER_SHA256` for its digest. The Python interpreter must have
+jsonschema and Z3 4.15.4 available under isolated mode. Use Linux x86-64
+with GNU ld, libc development files and executable sealed memfd support.
+
+```sh
+set -eu
+pair=$(mktemp -d)
+git archive --format=tar HEAD scripts deploy src/mcp/hia_tool_catalog.json | tar -C "$pair" -xf -
+mkdir "$pair/config"
+cp docs/evidence/hia-offline-scalar-pair.json "$pair/config/hia-source-pair.json"
+python3 -I -B tests/hia_offline_stdio_contract.py \
+  --runtime-source "$pair" --hepta-root "$HEPTA_ROOT" \
+  --runtime "$RUNTIME_BIN" --runtime-sha256 "$TRUSTED_BINARY_SHA256" \
+  --provider-libtest "$provider" --provider-libtest-sha256 "$TRUSTED_PROVIDER_SHA256" \
+  --worker-loop --context-decisions --scalar-returns --scalar-coverage
+```
+
+The [local report](evidence/hia-offline-scalar.json) distinguishes the
+legacy pair, the intermediate Worker at 41176ad and the new pair. The
+intermediate Worker passed the direct-return case. The additional coverage
+scenario caught a false positive on the mixed interface in v8. The checked
+Worker at 8476a26 returned a concrete pair swap in both versions.
+The full run covered 223 local provider reports and 1,784 refusals. A
+separate run with just the two scalar flags and discovery reproduced both
+scenario summaries. The CLI exercised actual stdio discovery and admission.
+Launch of valid requests used the local test driver and Rust libtest.
+These results give no service activation, remote dispatch, or independent
+native semantic proof.

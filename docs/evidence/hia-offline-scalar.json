@@ -1,0 +1,645 @@
+{
+  "active_runtime_pair_unchanged": true,
+  "candidate": {
+    "hepta_source_sha": "8476a26e6890ff57d5525af0154adc89d94c57b6",
+    "independent_worker": {
+      "changed_observation_rejected": true,
+      "decisions": {
+        "adopt": {
+          "after": {
+            "epoch": "2",
+            "generation": "0"
+          },
+          "baseline_bytes": 17816,
+          "baseline_sha256": "521af9d41df642d520464aded30a5c79696c033ec41b7be637984344fd8cbbfd",
+          "candidate_bytes": 13720,
+          "candidate_sha256": "f566542e1856c5c6cd500372aa2ed75e38dae18beb7857879e5c435e52862f6b",
+          "context_sha256": "a381fcc447e9f353ebd83c2233b52fccf8ae5be24a2a2f11c7c217a4a391bfa9",
+          "decision": "adopt",
+          "inferred_increment": 197,
+          "input_ops": 133,
+          "measured_cases": 256,
+          "measurement_sha256": "d2a1d004b8391f42306eae31476e15d14359bea2b0c0842eceac41585073a1c9",
+          "outcome": "improved",
+          "threshold": 0.2
+        },
+        "calls": 85,
+        "client": "deterministic tool-only u8 affine fold",
+        "latency_claim": false,
+        "llm_exercised": false,
+        "metric": "shared artifact bytes",
+        "no_update": {
+          "after": {
+            "epoch": "0",
+            "generation": "0"
+          },
+          "baseline_bytes": 17816,
+          "baseline_sha256": "521af9d41df642d520464aded30a5c79696c033ec41b7be637984344fd8cbbfd",
+          "candidate_bytes": 13720,
+          "candidate_sha256": "f566542e1856c5c6cd500372aa2ed75e38dae18beb7857879e5c435e52862f6b",
+          "context_sha256": "fb3acac6d6a871b5010b74e1b724cea5d9c0acca74d642c5c82370d242d23065",
+          "decision": "no_update",
+          "forced_adoption_refusal": "E_HIA_EVALUATION_REQUIRED",
+          "inferred_increment": 197,
+          "input_ops": 133,
+          "measured_cases": 256,
+          "measurement_sha256": "de65b8092732b938574168d44017de8c31d69a2d34f26c90db8bdc488d91315d",
+          "other_context_refusal": "E_HIA_RECEIPT_BINDING",
+          "outcome": "unchanged",
+          "threshold": 0.25
+        }
+      },
+      "describe_request_id": "r-27f8d7806fe3a1f7c9fe5d1302723e3d41f697e8a7be01fa4c0adc44c7cb088a",
+      "describe_restart_replayed": true,
+      "offline_provider": {
+        "checked_reports": 223,
+        "launch": "local_test_driver",
+        "native_job_owner_exercised": false,
+        "refused_controls": 1784,
+        "resource_enforcement_verified": false,
+        "rust_libtest_sha256": "f0ba7defc96fcaca7b2d7c7a5e16e154f97cc175c0d91d13e77a604fcfb10e89",
+        "tools": [
+          "hia_adopt",
+          "hia_artifact",
+          "hia_candidate",
+          "hia_context",
+          "hia_describe",
+          "hia_emit",
+          "hia_evaluate",
+          "hia_inspect",
+          "hia_read",
+          "hia_rollback",
+          "hia_slot_status",
+          "hia_verify"
+        ]
+      },
+      "scalar_coverage": {
+        "calls": 62,
+        "results": {
+          "v8_call": {
+            "base": "5b9cdac6e5db1dc772ef059dbc717ce7a54ab45eccfd3f87d45e1c62240b8d9c",
+            "candidate": "a726693addaab63ab2be94eab7db29d748bee21e904810b636055bb897d7f1fb",
+            "method": "compositional_scalar_effect",
+            "query": "9d1fbdf4d7e9cb927dd9f6ae70b2b938e6db1e76b4771d791b53f480ea294b4d",
+            "status": "unknown"
+          },
+          "v8_finite": {
+            "base": "1bac14f544f4020df88b2812b7e417056c0169e1f61268d984213c5523facedb",
+            "candidate": "95e58d2ab8b52e3b22ae933d075d5c06f5b8bafd477544521424b5a1750e546c",
+            "entry_cases": {
+              "one": 256,
+              "pair": 4
+            },
+            "method": "finite_domain",
+            "status": "proved"
+          },
+          "v8_multi": {
+            "base": "a49ab3cc09cc5790f2bf0f6ba739f44b79bd27669b8e7066dc9fc8b2fa990dc9",
+            "candidate": "2599c424edf6b335052638b187259163cb9827bfb511c08bd598b053b26b0ac4",
+            "method": "compositional_scalar_effect",
+            "query": "0d5c32a5501c4cafa673a0cbab889e79e000c1247a404dcf21a5b2d381699558",
+            "status": "refuted",
+            "vm_counterexample": {
+              "after": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  255,
+                  0
+                ]
+              },
+              "before": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  0,
+                  255
+                ]
+              },
+              "case": {
+                "arguments": [
+                  0,
+                  255
+                ],
+                "function": "pair"
+              }
+            }
+          },
+          "v9_call": {
+            "base": "b16b060770674f39965ee05b2aabdfc6b97041143d06268828af5fd68da79c1c",
+            "candidate": "e6c3e7abe4a535f46ec8821ee6641837f94d6fb190c2f247421a03a26ae5b8e6",
+            "method": "compositional_scalar_effect",
+            "query": "9d1fbdf4d7e9cb927dd9f6ae70b2b938e6db1e76b4771d791b53f480ea294b4d",
+            "status": "unknown"
+          },
+          "v9_finite": {
+            "base": "b2b1ae067a5c8a1f686aa22f3d0f7d1b878cfbe62398784ca6072292c02326cd",
+            "candidate": "74045f522fd0e77dfcf11401d84ee586ed203a0887b2c149c27ebd03be498403",
+            "entry_cases": {
+              "one": 256,
+              "pair": 4
+            },
+            "method": "finite_domain",
+            "status": "proved"
+          },
+          "v9_multi": {
+            "base": "ae9cf9d6464355af48cf046733fc99c841ec255ba36c07d277038d99b52fbc78",
+            "candidate": "21f33166094e3cc7571e4723b27eea624363f01f31ac35368a1cdf1dd8f27ab2",
+            "method": "compositional_scalar_effect",
+            "query": "0d5c32a5501c4cafa673a0cbab889e79e000c1247a404dcf21a5b2d381699558",
+            "status": "refuted",
+            "vm_counterexample": {
+              "after": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  255,
+                  0
+                ]
+              },
+              "before": {
+                "first_trap": null,
+                "status": "returned",
+                "values": [
+                  0,
+                  255
+                ]
+              },
+              "case": {
+                "arguments": [
+                  0,
+                  255
+                ],
+                "function": "pair"
+              }
+            }
+          }
+        }
+      },
+      "scalar_returns": {
+        "adopted": false,
+        "base": "2a0dfc1722b4f9422239da7bff46ebac17fa17e5d35ababb19e935c59690ae9e",
+        "baseline_bytes": 13720,
+        "calls": 30,
+        "candidate": "d08275b26c62a294a52ebfc0edc284359d86292a2ccffe250a1d29210e6e3337",
+        "candidate_bytes": 13720,
+        "cases": 8,
+        "checked_results": 32,
+        "checker": "8c10912f6cc09739046652b54d115c50842aab162e472ddeb67c6b24cbdd4933",
+        "independent_machine_refinement": false,
+        "missing": "E_HIA_CLAIM_REQUIRED",
+        "observation_sha256": "a699ce483354d7fea56411c695cfb5572104076a51fd5cf6e385adcc0389b02b",
+        "outcome": "unchanged",
+        "refuted_return": "y",
+        "return_obligation": {
+          "block": "start",
+          "candidate_observed": [
+            "x"
+          ],
+          "function": "calculate",
+          "observed": [
+            "result"
+          ],
+          "result": "unsat",
+          "segment": 0,
+          "smt2_sha256": "a4ecada978ef9b3d37b585adf7dc06d53b3fec5f1346f9644b488df460201e02"
+        },
+        "solver": "4.15.4",
+        "verified_return": "x"
+      },
+      "stale_body_digest_matched": true,
+      "v2": {
+        "adoption": {
+          "epoch": "1",
+          "generation": "1"
+        },
+        "after_rollback": {
+          "epoch": "2",
+          "generation": "0"
+        },
+        "calls": 42,
+        "stale_adoption": "rejected",
+        "tools": 12
+      }
+    },
+    "installation": {
+      "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "f02acaf23404ca69116cec3a1570d7162e6b870d6ac356be5733d80aa31d23d8"
+    },
+    "mcp_worker_dispatch_exercised": false,
+    "production_activated": false,
+    "runtime_binary_sha256": "957d451745c0dc1e3fc3ea5cc9d9ac69e5c84375fe882a0e5903b8c0b9ceeedf",
+    "rust_stdio": {
+      "empty_arguments_rejected": 12,
+      "jobs_created": 0,
+      "registered": 126,
+      "restart_replayed": true,
+      "schemas": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_describe",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "stale_request_id": "hia_adeed55a4a0d954aa91dcc8281988ffa31673d1de5fe10d6f585fd70f1f8ee67",
+      "v2_stale_admission_rejections": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "without_profile": 114
+    }
+  },
+  "isolated_rust_tests": {
+    "contract": 51,
+    "passed": 210,
+    "provider": 159,
+    "replayed_frame_counted_in_provider_studies_only": true
+  },
+  "legacy_pair": {
+    "hepta_source_sha": "e34644b877621cb6e549c15f2cfd2f894d1b24ae",
+    "independent_worker": {
+      "changed_observation_rejected": true,
+      "decisions": {
+        "adopt": {
+          "after": {
+            "epoch": "2",
+            "generation": "0"
+          },
+          "baseline_bytes": 17816,
+          "baseline_sha256": "521af9d41df642d520464aded30a5c79696c033ec41b7be637984344fd8cbbfd",
+          "candidate_bytes": 13720,
+          "candidate_sha256": "f566542e1856c5c6cd500372aa2ed75e38dae18beb7857879e5c435e52862f6b",
+          "context_sha256": "a07be3fa89e0013061f2ef3a7c4e3f02da3172e1611017f6ff075aac5225772d",
+          "decision": "adopt",
+          "inferred_increment": 197,
+          "input_ops": 133,
+          "measured_cases": 256,
+          "measurement_sha256": "3b0b1d6d712acc87976528a06d84824144b2df62a41db7d4d8123143b7ec1639",
+          "outcome": "improved",
+          "threshold": 0.2
+        },
+        "calls": 85,
+        "client": "deterministic tool-only u8 affine fold",
+        "latency_claim": false,
+        "llm_exercised": false,
+        "metric": "shared artifact bytes",
+        "no_update": {
+          "after": {
+            "epoch": "0",
+            "generation": "0"
+          },
+          "baseline_bytes": 17816,
+          "baseline_sha256": "521af9d41df642d520464aded30a5c79696c033ec41b7be637984344fd8cbbfd",
+          "candidate_bytes": 13720,
+          "candidate_sha256": "f566542e1856c5c6cd500372aa2ed75e38dae18beb7857879e5c435e52862f6b",
+          "context_sha256": "d4af7caee8bd2f8ac26912d222c43f9f93837f370da139408fada40e43189285",
+          "decision": "no_update",
+          "forced_adoption_refusal": "E_HIA_EVALUATION_REQUIRED",
+          "inferred_increment": 197,
+          "input_ops": 133,
+          "measured_cases": 256,
+          "measurement_sha256": "dc7d2920d3855e20761dca2fc709d2831e78460b6044901ab5004c548aeae609",
+          "other_context_refusal": "E_HIA_RECEIPT_BINDING",
+          "outcome": "unchanged",
+          "threshold": 0.25
+        }
+      },
+      "describe_request_id": "r-27f8d7806fe3a1f7c9fe5d1302723e3d41f697e8a7be01fa4c0adc44c7cb088a",
+      "describe_restart_replayed": true,
+      "offline_provider": {
+        "checked_reports": 131,
+        "launch": "local_test_driver",
+        "native_job_owner_exercised": false,
+        "refused_controls": 1048,
+        "resource_enforcement_verified": false,
+        "rust_libtest_sha256": "f0ba7defc96fcaca7b2d7c7a5e16e154f97cc175c0d91d13e77a604fcfb10e89",
+        "tools": [
+          "hia_adopt",
+          "hia_artifact",
+          "hia_candidate",
+          "hia_context",
+          "hia_describe",
+          "hia_emit",
+          "hia_evaluate",
+          "hia_inspect",
+          "hia_read",
+          "hia_rollback",
+          "hia_slot_status",
+          "hia_verify"
+        ]
+      },
+      "stale_body_digest_matched": true,
+      "v2": {
+        "adoption": {
+          "epoch": "1",
+          "generation": "1"
+        },
+        "after_rollback": {
+          "epoch": "2",
+          "generation": "0"
+        },
+        "calls": 42,
+        "stale_adoption": "rejected",
+        "tools": 12
+      }
+    },
+    "installation": {
+      "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "a14c2c54633a4af73acd2173292f043ebb64d0f26a05ac548cbfe332844787b7"
+    },
+    "mcp_worker_dispatch_exercised": false,
+    "production_activated": false,
+    "runtime_binary_sha256": "957d451745c0dc1e3fc3ea5cc9d9ac69e5c84375fe882a0e5903b8c0b9ceeedf",
+    "rust_stdio": {
+      "empty_arguments_rejected": 12,
+      "jobs_created": 0,
+      "registered": 126,
+      "restart_replayed": true,
+      "schemas": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_describe",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "stale_request_id": "hia_adeed55a4a0d954aa91dcc8281988ffa31673d1de5fe10d6f585fd70f1f8ee67",
+      "v2_stale_admission_rejections": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "without_profile": 114
+    }
+  },
+  "matching_scalar_only_repeat": {
+    "checked_reports": 96,
+    "matched_both_scenarios": true,
+    "output_sha256": "8498a55e1a169999d110dcc4924527a47e12db7c102afecd5da27bfdda01bc2e",
+    "refused_controls": 768
+  },
+  "mcp_worker_dispatch_exercised": false,
+  "prior_coverage_refusal": "AssertionError: unexpected verification results {'behavior_equivalence': 'proved'}, expected {'behavior_equivalence': 'refuted'}",
+  "prior_scalar_run": {
+    "hepta_source_sha": "41176ad44c34bbbf8e59f9c8d19e46176e97d13e",
+    "independent_worker": {
+      "changed_observation_rejected": true,
+      "describe_request_id": "r-27f8d7806fe3a1f7c9fe5d1302723e3d41f697e8a7be01fa4c0adc44c7cb088a",
+      "describe_restart_replayed": true,
+      "offline_provider": {
+        "checked_reports": 34,
+        "launch": "local_test_driver",
+        "native_job_owner_exercised": false,
+        "refused_controls": 272,
+        "resource_enforcement_verified": false,
+        "rust_libtest_sha256": "f0ba7defc96fcaca7b2d7c7a5e16e154f97cc175c0d91d13e77a604fcfb10e89",
+        "tools": [
+          "hia_artifact",
+          "hia_candidate",
+          "hia_context",
+          "hia_describe",
+          "hia_emit",
+          "hia_evaluate",
+          "hia_read",
+          "hia_verify"
+        ]
+      },
+      "scalar_returns": {
+        "adopted": false,
+        "base": "2a0dfc1722b4f9422239da7bff46ebac17fa17e5d35ababb19e935c59690ae9e",
+        "baseline_bytes": 13720,
+        "calls": 30,
+        "candidate": "d08275b26c62a294a52ebfc0edc284359d86292a2ccffe250a1d29210e6e3337",
+        "candidate_bytes": 13720,
+        "cases": 8,
+        "checked_results": 32,
+        "checker": "8c10912f6cc09739046652b54d115c50842aab162e472ddeb67c6b24cbdd4933",
+        "independent_machine_refinement": false,
+        "missing": "E_HIA_CLAIM_REQUIRED",
+        "observation_sha256": "a699ce483354d7fea56411c695cfb5572104076a51fd5cf6e385adcc0389b02b",
+        "outcome": "unchanged",
+        "refuted_return": "y",
+        "return_obligation": {
+          "block": "start",
+          "candidate_observed": [
+            "x"
+          ],
+          "function": "calculate",
+          "observed": [
+            "result"
+          ],
+          "result": "unsat",
+          "segment": 0,
+          "smt2_sha256": "a4ecada978ef9b3d37b585adf7dc06d53b3fec5f1346f9644b488df460201e02"
+        },
+        "solver": "4.15.4",
+        "verified_return": "x"
+      },
+      "stale_body_digest_matched": true
+    },
+    "installation": {
+      "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "worker_sha256": "faf3af5a26d60784362c08640606f24e68704ee39e54b81fbcb3a093f5a3f4f3"
+    },
+    "mcp_worker_dispatch_exercised": false,
+    "production_activated": false,
+    "runtime_binary_sha256": "957d451745c0dc1e3fc3ea5cc9d9ac69e5c84375fe882a0e5903b8c0b9ceeedf",
+    "rust_stdio": {
+      "empty_arguments_rejected": 12,
+      "jobs_created": 0,
+      "registered": 126,
+      "restart_replayed": true,
+      "schemas": [
+        "hia_adopt",
+        "hia_artifact",
+        "hia_candidate",
+        "hia_context",
+        "hia_describe",
+        "hia_emit",
+        "hia_evaluate",
+        "hia_inspect",
+        "hia_read",
+        "hia_rollback",
+        "hia_slot_status",
+        "hia_verify"
+      ],
+      "stale_request_id": "hia_adeed55a4a0d954aa91dcc8281988ffa31673d1de5fe10d6f585fd70f1f8ee67",
+      "v2_stale_admission_rejections": [],
+      "without_profile": 114
+    }
+  },
+  "production_activated": false,
+  "python_controls": {
+    "scripts/test_hia_source_pair.py": {
+      "passed": 4,
+      "python_flags": "-IB"
+    },
+    "scripts/test_source_byte_boundary.py": {
+      "passed": 6,
+      "python_flags": "-EsB"
+    },
+    "scripts/test_sync_hia_catalog.py": {
+      "passed": 23,
+      "python_flags": "-EsB"
+    },
+    "tests/test_hia_native_helper_mcp_integration.py": {
+      "passed": 118,
+      "python_flags": "-IB"
+    },
+    "tests/test_hia_slot_service_author_context.py": {
+      "passed": 8,
+      "python_flags": "-IB"
+    },
+    "tests/test_hia_slot_status_mcp_integration.py": {
+      "passed": 10,
+      "python_flags": "-IB"
+    }
+  },
+  "runtime_inputs": {
+    "Cargo.lock": "d3cda2ac15280c6c5dc864dee1a2eb8481ccbca790d71c54d7ed698c12e79050",
+    "config/hia-source-pair.json": "849379698299d7b66cc483ab402c623862121585bfe7ea4efd867d0ce6928169",
+    "scripts/check_hia_source_pair.py": "fc17f29658b08fc1859af3739af2b71f13d574d30c4fcc5711250f2ccfb5eff3",
+    "src/mcp/hia_offline_provider_tests.rs": "b132d5086d89772cf94c96d3c37eadad0676b68496cc775750cb93a5f1c98053",
+    "tests/hia_offline_context.py": "2e7308233dc12c9b081dd36413d37f677bc3feb3a517e6c9e8a7fc0ce016af7d",
+    "tests/hia_offline_scalar_returns.py": "254976ae680830c352e9219318b55458fc403cfc5729759484f2ae73fd9f1193",
+    "tests/hia_offline_stdio_contract.py": "fe7a39f6c5f3972b76e87e5b3d7ebe53d42a9cd92c3c2f635ac46e118ed17acd"
+  },
+  "runtime_rust_source_sha": "e8a14ab4177824005ae380c371920adf2b4c7f27",
+  "schema": "hia.offline-provider-scalar.v1",
+  "source_pair_controls_repeated_on_candidate": 4,
+  "source_pair_matrix": {
+    "41176ad__41176ad": {
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "changed": [],
+      "cross_repository_checked": true,
+      "default_worker_installation": {
+        "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+        "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+        "worker_sha256": "faf3af5a26d60784362c08640606f24e68704ee39e54b81fbcb3a093f5a3f4f3"
+      },
+      "default_worker_observed": true,
+      "deployment_contract_sha256": "8cad7615b46fd308b465f2b767d0c487ea29e86768a780202c9f30f07ed95c43",
+      "hepta_source_sha": "41176ad44c34bbbf8e59f9c8d19e46176e97d13e",
+      "mode": "check",
+      "native_or_mcp_qualified": false,
+      "production_activated": false,
+      "schema": "hepta.runtime.source-pair-check.v1",
+      "source_bytes_checked": true,
+      "source_revision_checked": true,
+      "status": "SOURCE_PAIR_CHECKED",
+      "tool_count": 12
+    },
+    "41176ad__8476a26": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 41176ad44c34bbbf8e59f9c8d19e46176e97d13e, found 8476a26e6890ff57d5525af0154adc89d94c57b6"
+    },
+    "41176ad__e34644b": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 41176ad44c34bbbf8e59f9c8d19e46176e97d13e, found e34644b877621cb6e549c15f2cfd2f894d1b24ae"
+    },
+    "8476a26__41176ad": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 8476a26e6890ff57d5525af0154adc89d94c57b6, found 41176ad44c34bbbf8e59f9c8d19e46176e97d13e"
+    },
+    "8476a26__8476a26": {
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "changed": [],
+      "cross_repository_checked": true,
+      "default_worker_installation": {
+        "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+        "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+        "worker_sha256": "f02acaf23404ca69116cec3a1570d7162e6b870d6ac356be5733d80aa31d23d8"
+      },
+      "default_worker_observed": true,
+      "deployment_contract_sha256": "8cad7615b46fd308b465f2b767d0c487ea29e86768a780202c9f30f07ed95c43",
+      "hepta_source_sha": "8476a26e6890ff57d5525af0154adc89d94c57b6",
+      "mode": "check",
+      "native_or_mcp_qualified": false,
+      "production_activated": false,
+      "schema": "hepta.runtime.source-pair-check.v1",
+      "source_bytes_checked": true,
+      "source_revision_checked": true,
+      "status": "SOURCE_PAIR_CHECKED",
+      "tool_count": 12
+    },
+    "8476a26__e34644b": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected 8476a26e6890ff57d5525af0154adc89d94c57b6, found e34644b877621cb6e549c15f2cfd2f894d1b24ae"
+    },
+    "e34644b__41176ad": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected e34644b877621cb6e549c15f2cfd2f894d1b24ae, found 41176ad44c34bbbf8e59f9c8d19e46176e97d13e"
+    },
+    "e34644b__8476a26": {
+      "expected_rejection": "cannot verify Hepta source checkout: Hepta source revision differs: expected e34644b877621cb6e549c15f2cfd2f894d1b24ae, found 8476a26e6890ff57d5525af0154adc89d94c57b6"
+    },
+    "e34644b__e34644b": {
+      "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+      "changed": [],
+      "cross_repository_checked": true,
+      "default_worker_installation": {
+        "backend_sha256": "8308a2fe5cc0641e8504f6fd0cd18ba4e0d89bef3e6a409cd9fc026cc06b2fcc",
+        "catalog_sha256": "e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9",
+        "worker_sha256": "a14c2c54633a4af73acd2173292f043ebb64d0f26a05ac548cbfe332844787b7"
+      },
+      "default_worker_observed": true,
+      "deployment_contract_sha256": "8cad7615b46fd308b465f2b767d0c487ea29e86768a780202c9f30f07ed95c43",
+      "hepta_source_sha": "e34644b877621cb6e549c15f2cfd2f894d1b24ae",
+      "mode": "check",
+      "native_or_mcp_qualified": false,
+      "production_activated": false,
+      "schema": "hepta.runtime.source-pair-check.v1",
+      "source_bytes_checked": true,
+      "source_revision_checked": true,
+      "status": "SOURCE_PAIR_CHECKED",
+      "tool_count": 12
+    },
+    "new_pair_changed_language_registry_sha256": {
+      "expected_rejection": "selected source-pair document differs: HIA_LANGUAGE_REGISTRY.json"
+    },
+    "new_pair_changed_selfhost_support_sha256": {
+      "expected_rejection": "selected source-pair document differs: HIA_SELFHOST_CORE_SUPPORT.json"
+    },
+    "new_pair_changed_worker_sha256": {
+      "expected_rejection": "actual default Worker/backend/catalog identity differs from the selected source pair"
+    }
+  },
+  "toolchain": {
+    "cargo": "cargo 1.95.0 (f2d3ce0bd 2026-03-21)",
+    "channel_manifest_sha256": "821ff14e4c4a1cbe1e8915f35aff0a3fbbdf8d293ad48ab8f31e3b0440c581f9",
+    "linker": "GNU ld (GNU Binutils for Debian) 2.44",
+    "platform": "Linux x86_64",
+    "profile": "Cargo dev for stdio, test for provider, opt-level 0, debug info off, incremental off",
+    "python": "3.12.16",
+    "rustc": "rustc 1.95.0 (59807616e 2026-04-14)",
+    "z3": "4.15.4"
+  }
+}
