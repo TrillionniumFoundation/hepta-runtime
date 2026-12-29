@@ -237,6 +237,19 @@ def run_identity(environment):
     return result
 
 
+def producer_run_identity(environment):
+    """Bind the artifact to the successful dependency's explicit attempt."""
+    consumer = run_identity(environment)
+    attempt = environment.get("PRODUCER_RUN_ATTEMPT")
+    require(type(attempt) is str and re.fullmatch("[1-9][0-9]*", attempt),
+            "explicit original producer attempt required")
+    current = consumer["run_attempt"]
+    require((len(attempt), attempt) <= (len(current), current),
+            "producer attempt cannot follow the current consumer attempt")
+    return dict(consumer, run_attempt=attempt)
+
+
+
 def file_map(root):
     rows = {}
     for name in sorted(inventory(root)):
@@ -431,7 +444,8 @@ def publish(args):
     create(args.output / "transfer.json", transfer_raw)
     require(source_pair(ROOT, args.hepta, identity["runtime_commit"])[0] == pair,
             "source changed during artifact publication")
-    return {"status": "PASS", "transfer_sha256": digest(transfer_raw), "objects": 22, "cases_per_target": 868}
+    return {"status": "PASS", "transfer_sha256": digest(transfer_raw),
+            "producer_run_attempt": identity["run_attempt"], "objects": 22, "cases_per_target": 868}
 
 
 def admit_transfer(root, expected_sha, identity):
@@ -530,7 +544,8 @@ def capture_consumer(command, cwd, output, capture, report, save, *, clock=time.
 
 
 def consume(args):
-    identity = run_identity(os.environ)
+    environment = dict(os.environ)
+    identity = run_identity(environment)
     args.output.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.arm64-github-native-terminal.v1", "status": "STARTED",
               "run": identity, "scope": dict(SCOPE), "external_timeout_seconds": WHOLE_SECONDS}
@@ -542,15 +557,18 @@ def consume(args):
 
     try:
         save()
+        producer_identity = producer_run_identity(environment)
+        report["producer_run"] = producer_identity
+        report["producer_attempt_reused"] = producer_identity["run_attempt"] != identity["run_attempt"]
         report["platform"] = observe_platform()
-        artifact_id = os.environ.get("PRODUCER_ARTIFACT_ID", "")
-        artifact_digest = os.environ.get("PRODUCER_ARTIFACT_DIGEST", "")
+        artifact_id = environment.get("PRODUCER_ARTIFACT_ID", "")
+        artifact_digest = environment.get("PRODUCER_ARTIFACT_DIGEST", "")
         require(re.fullmatch("[1-9][0-9]*", artifact_id) is not None
                 and re.fullmatch("[0-9a-f]{64}", artifact_digest) is not None,
                 "exact producing-job artifact identity required")
         report["artifact"] = {"id": artifact_id, "upload_action_sha256": artifact_digest,
                               "transfer_files_independently_hashed": True}
-        transfer = admit_transfer(args.transfer, args.transfer_sha256, identity)
+        transfer = admit_transfer(args.transfer, args.transfer_sha256, producer_identity)
         pair, maps = source_pair(ROOT, args.hepta, identity["runtime_commit"])
         require(pair == transfer["source_pair"], "consumer source pair differs from producer")
         create(args.output / "source-before.json", wire(pair))
@@ -573,7 +591,7 @@ def consume(args):
         native_raw = ordinary(args.output / "native/summary.json")
         native = document(native_raw)
         validate_native(native)
-        require(admit_transfer(args.transfer, args.transfer_sha256, identity) == transfer,
+        require(admit_transfer(args.transfer, args.transfer_sha256, producer_identity) == transfer,
                 "original transported inputs changed during native consumption")
         after = source_pair(ROOT, args.hepta, identity["runtime_commit"])[0]
         require(after == pair, "source changed during native consumption")
@@ -635,6 +653,7 @@ def main(argv=None):
     if args.command == "publish" and os.environ.get("GITHUB_OUTPUT"):
         with open(os.environ["GITHUB_OUTPUT"], "a") as stream:
             stream.write("transfer_sha256=" + result["transfer_sha256"] + "\n")
+            stream.write("producer_run_attempt=" + result["producer_run_attempt"] + "\n")
     return 0
 
 

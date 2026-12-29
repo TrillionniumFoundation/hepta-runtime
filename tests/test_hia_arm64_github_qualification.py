@@ -179,6 +179,75 @@ class TransferControls(unittest.TestCase):
                 route.run_identity(changed)
 
 
+    def retry_environment(self, consumer="2", producer="1"):
+        return {"GITHUB_ACTIONS": "true", "RUNNER_ENVIRONMENT": "github-hosted",
+            "GITHUB_REPOSITORY": route.REPOSITORY, "GITHUB_RUN_ID": "7",
+            "GITHUB_RUN_ATTEMPT": consumer, "PRODUCER_RUN_ATTEMPT": producer,
+            "RUNTIME_SOURCE_SHA": "a" * 40, "HEPTA_SOURCE_SHA": route.HEPTA_SOURCE}
+
+    def test_consumer_retry_reads_the_exact_original_producer_artifact(self):
+        original = (self.root / "transfer.json").read_bytes()
+        for attempt in ("1", "2", "10"):
+            environment = self.retry_environment(consumer=attempt)
+            before = dict(environment)
+            current = route.run_identity(environment)
+            producer = route.producer_run_identity(environment)
+            with self.subTest(consumer_attempt=attempt):
+                self.assertEqual(current["run_attempt"], attempt)
+                self.assertEqual(producer, self.identity)
+                self.assertEqual(route.admit_transfer(self.root, self.pin, producer)["run"], self.identity)
+                self.assertEqual(environment, before)
+                self.assertEqual((self.root / "transfer.json").read_bytes(), original)
+                if attempt != "1":
+                    with self.assertRaisesRegex(RuntimeError, "another source/run/attempt"):
+                        route.admit_transfer(self.root, self.pin, current)
+
+    def test_explicit_producer_attempt_must_match_the_original_artifact(self):
+        producer = route.producer_run_identity(self.retry_environment(producer="2"))
+        with self.assertRaisesRegex(RuntimeError, "another source/run/attempt"):
+            route.admit_transfer(self.root, self.pin, producer)
+
+    def test_retry_preserves_complete_repository_run_and_source_binding(self):
+        for field, value in (("GITHUB_RUN_ID", "8"), ("RUNTIME_SOURCE_SHA", "d" * 40)):
+            environment = self.retry_environment()
+            environment[field] = value
+            producer = route.producer_run_identity(environment)
+            with self.subTest(field=field), self.assertRaisesRegex(RuntimeError, "another source/run/attempt"):
+                route.admit_transfer(self.root, self.pin, producer)
+        for field, value in (("GITHUB_REPOSITORY", "another/repository"),
+                             ("HEPTA_SOURCE_SHA", "d" * 40)):
+            environment = self.retry_environment()
+            environment[field] = value
+            with self.subTest(field=field), self.assertRaises(RuntimeError):
+                route.producer_run_identity(environment)
+
+    def test_missing_or_noncanonical_producer_attempt_is_refused(self):
+        environment = self.retry_environment()
+        del environment["PRODUCER_RUN_ATTEMPT"]
+        with self.assertRaisesRegex(RuntimeError, "producer attempt"):
+            route.producer_run_identity(environment)
+        for value in (None, True, 1, 1.0, [], "", "0", "01", "-1", "+1", "1\n", " 1", "１"):
+            with self.subTest(value=value), self.assertRaisesRegex(RuntimeError, "producer attempt"):
+                route.producer_run_identity(self.retry_environment(producer=value))
+
+    def test_future_producer_attempt_is_refused_with_decimal_order(self):
+        accepted = route.producer_run_identity(self.retry_environment(consumer="10", producer="9"))
+        self.assertEqual(accepted["run_attempt"], "9")
+        for consumer, producer in (("1", "2"), ("9", "10"), ("10", "11"),
+                                  ("99999999999999999999", "100000000000000000000")):
+            with self.subTest(consumer=consumer, producer=producer), self.assertRaisesRegex(
+                    RuntimeError, "cannot follow"):
+                route.producer_run_identity(self.retry_environment(consumer=consumer, producer=producer))
+
+    def test_retry_keeps_hash_inventory_and_original_gate_refusals(self):
+        producer = route.producer_run_identity(self.retry_environment())
+        with self.assertRaisesRegex(RuntimeError, "transport manifest"):
+            route.admit_transfer(self.root, "0" * 64, producer)
+        (self.root / "cold-report.json").write_bytes(b"modified original")
+        with self.assertRaisesRegex(RuntimeError, "inventory or original bytes"):
+            route.admit_transfer(self.root, self.pin, producer)
+
+
 class ProgressObservationControls(unittest.TestCase):
     def row(self, sequence=1, stage="target_started", **fields):
         return dict({"schema": "hepta.runtime.arm64-producer-progress.v1", "target": route.TARGET,

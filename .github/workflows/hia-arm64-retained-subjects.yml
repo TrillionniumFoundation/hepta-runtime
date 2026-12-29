@@ -62,6 +62,7 @@ jobs:
     timeout-minutes: 60
     outputs:
       transfer_sha256: ${{ steps.publish.outputs.transfer_sha256 }}
+      producer_run_attempt: ${{ steps.publish.outputs.producer_run_attempt }}
       artifact_id: ${{ steps.subjects.outputs.artifact-id }}
       artifact_digest: ${{ steps.subjects.outputs.artifact-digest }}
     steps:
@@ -264,6 +265,7 @@ jobs:
       - name: Observe native ARM and consume original subjects under external 90 seconds
         env:
           TRANSFER_SHA256: ${{ needs.linux-producer.outputs.transfer_sha256 }}
+          PRODUCER_RUN_ATTEMPT: ${{ needs.linux-producer.outputs.producer_run_attempt }}
           PRODUCER_ARTIFACT_ID: ${{ needs.linux-producer.outputs.artifact_id }}
           PRODUCER_ARTIFACT_DIGEST: ${{ needs.linux-producer.outputs.artifact_digest }}
         run: |
