@@ -1,0 +1,149 @@
+hia-asm.v2 hepta.hia.program.v9 context_decision
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Private SDK experiment only. A recommendation cannot authorize adoption.
+# HIACTX01, measured wall ns, forecast calls, complete flag, then
+# 19 adoption/rollback pairs and 12 (AB_A,AB_B,BA_A,BA_B) timing rows.
+# All words are little-endian u64. Return length 8 for a decision word.
+# Invalid or incomplete input returns zero output bytes. Always keep on error.
+fn f0(data:readbuf,out:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(*)
+  width:usize = buffer.len(data)
+  cap:usize = buffer.len(out)
+  exact:usize = const 720
+  needed:usize = const 8
+  input_ok:bool = compare.eq(width,exact)
+  output_ok:bool = compare.ge(cap,needed)
+  lengths:bool = bool.and(input_ok,output_ok)
+  branch lengths header(data,out) invalid()
+block invalid()
+  empty:u32 = const 0
+  ret(empty)
+block header(src:readbuf,dest:mutbuf)
+  m:usize = const 0
+  w:usize = const 8
+  d:usize = const 16
+  c:usize = const 24
+  magic:u64 = buffer.load.u64.le(src,m)
+  wall:u64 = buffer.load.u64.le(src,w)
+  demand:u64 = buffer.load.u64.le(src,d)
+  known:u64 = buffer.load.u64.le(src,c)
+  schema:u64 = const 3544430025669429576
+  zero:u64 = const 0
+  one:u64 = const 1
+  max_wall:u64 = const 1000000000000
+  max_calls:u64 = const 1000000000
+  tag:bool = compare.eq(magic,schema)
+  complete:bool = compare.eq(known,one)
+  identified:bool = bool.and(tag,complete)
+  wall_ok:bool = call(wall,max_wall) {"function":"bounded"}
+  demand_ok:bool = call(demand,max_calls) {"function":"bounded"}
+  bounds:bool = bool.and(wall_ok,demand_ok)
+  valid:bool = bool.and(identified,bounds)
+  first:usize = const 32
+  branch valid history(src,dest,wall,demand,first,zero,zero,zero) invalid()
+block history(h:readbuf,ho:mutbuf,hw:u64,hd:u64,at:usize,total:u64,max_a:u64,max_r:u64)
+  eight:usize = const 8
+  second:usize = int.add.wrap(at,eight)
+  next:usize = int.add.wrap(second,eight)
+  adopt:u64 = buffer.load.u64.le(h,at)
+  rollback:u64 = buffer.load.u64.le(h,second)
+  allowed:u64 = const 1000000000000
+  a_ok:bool = call(adopt,allowed) {"function":"bounded"}
+  r_ok:bool = call(rollback,allowed) {"function":"bounded"}
+  pair_ok:bool = bool.and(a_ok,r_ok)
+  branch pair_ok update(h,ho,hw,hd,next,total,max_a,max_r,adopt,rollback) invalid()
+block update(u:readbuf,uo:mutbuf,uw:u64,ud:u64,offset:usize,sum:u64,old_a:u64,old_r:u64,a:u64,r:u64)
+  larger_a:bool = compare.gt(a,old_a)
+  larger_r:bool = compare.gt(r,old_r)
+  new_a:u64 = select(larger_a,a,old_a)
+  new_r:u64 = select(larger_r,r,old_r)
+  both:u64 = int.add.wrap(a,r)
+  subtotal:u64 = int.add.wrap(sum,both)
+  stop:usize = const 336
+  more:bool = compare.lt(offset,stop)
+  branch more history(u,uo,uw,ud,offset,subtotal,new_a,new_r) reserve(u,uo,uw,ud,offset,subtotal,new_a,new_r)
+block reserve(p:readbuf,po:mutbuf,pw:u64,pd:u64,pos:usize,history_sum:u64,peak_a:u64,peak_r:u64)
+  # wall <= 10^12. Charge times 2048 <= 1.024 * 10^16.
+  peaks:u64 = int.add.wrap(peak_a,peak_r)
+  twice:u64 = int.add.wrap(peaks,peaks)
+  charged:u64 = int.add.wrap(pw,twice)
+  calls:u64 = const 2048
+  threshold:u64 = int.mul.wrap(charged,calls)
+  none:u64 = const 0
+  jump sample(p,po,pw,pd,pos,history_sum,threshold,none,none,none)
+block sample(s:readbuf,so:mutbuf,sw:u64,sd:u64,index:usize,prev:u64,limit:u64,count:u64,ab:u64,ba:u64)
+  stride:usize = const 8
+  i1:usize = int.add.wrap(index,stride)
+  i2:usize = int.add.wrap(i1,stride)
+  i3:usize = int.add.wrap(i2,stride)
+  i4:usize = int.add.wrap(i3,stride)
+  ab_a:u64 = buffer.load.u64.le(s,index)
+  ab_b:u64 = buffer.load.u64.le(s,i1)
+  ba_a:u64 = buffer.load.u64.le(s,i2)
+  ba_b:u64 = buffer.load.u64.le(s,i3)
+  max_time:u64 = const 4000000000
+  t0:bool = call(ab_a,max_time) {"function":"bounded"}
+  t1:bool = call(ab_b,max_time) {"function":"bounded"}
+  t2:bool = call(ba_a,max_time) {"function":"bounded"}
+  t3:bool = call(ba_b,max_time) {"function":"bounded"}
+  t01:bool = bool.and(t0,t1)
+  t23:bool = bool.and(t2,t3)
+  times_ok:bool = bool.and(t01,t23)
+  branch times_ok compare(s,so,sw,sd,i4,prev,limit,count,ab,ba,ab_a,ab_b,ba_a,ba_b) invalid()
+block compare(q:readbuf,qo:mutbuf,qw:u64,qd:u64,cursor:usize,old_sum:u64,bill:u64,hits:u64,forward:u64,reverse:u64,aa:u64,bb:u64,ra:u64,rb:u64)
+  # Two timings per image sum to at most 8 * 10^9. Saturate losses
+  # to zero before multiplying by <= 10^9 calls. Product <= 8 * 10^18.
+  before:u64 = int.add.wrap(aa,ra)
+  after:u64 = int.add.wrap(bb,rb)
+  positive:bool = compare.gt(before,after)
+  floor:u64 = select(positive,after,before)
+  delta:u64 = int.sub.wrap(before,floor)
+  gain:u64 = int.mul.wrap(delta,qd)
+  pays:bool = compare.gt(gain,bill)
+  forward_win:bool = compare.gt(aa,bb)
+  reverse_win:bool = compare.gt(ra,rb)
+  total_hits:u64 = call(hits,pays) {"function":"count_if"}
+  f_hits:u64 = call(forward,forward_win) {"function":"count_if"}
+  r_hits:u64 = call(reverse,reverse_win) {"function":"count_if"}
+  duration:u64 = int.add.wrap(before,after)
+  all_time:u64 = int.add.wrap(old_sum,duration)
+  end_at:usize = const 720
+  repeat:bool = compare.lt(cursor,end_at)
+  branch repeat sample(q,qo,qw,qd,cursor,all_time,bill,total_hits,f_hits,r_hits) finish(qo,qw,all_time,total_hits,f_hits,r_hits)
+block finish(result:mutbuf,elapsed:u64,nested:u64,paid:u64,fd:u64,rv:u64)
+  consistent:bool = compare.gt(elapsed,nested)
+  branch consistent decide(result,paid,fd,rv) invalid()
+block decide(sink:mutbuf,recover:u64,first_order:u64,other_order:u64)
+  # Rank 3 of 12 clears a strict threshold iff >= 10 clear it.
+  # Lower-middle rank 6 of 12 is positive iff >= 7 are positive.
+  ten:u64 = const 10
+  seven:u64 = const 7
+  confident:bool = compare.ge(recover,ten)
+  stable_ab:bool = compare.ge(first_order,seven)
+  stable_ba:bool = compare.ge(other_order,seven)
+  stable:bool = bool.and(stable_ab,stable_ba)
+  consider:bool = bool.and(confident,stable)
+  yes:u64 = const 1
+  no:u64 = const 0
+  signal:u64 = select(consider,yes,no)
+  origin:usize = const 0
+  _ = buffer.store.u64.le(sink,origin,signal)
+  written:u32 = const 8
+  ret(written)
+end
+fn bounded(value:u64,maximum:u64) -> (bool) effects() entry(check)
+block check(*)
+  bottom:u64 = const 0
+  nonzero:bool = compare.gt(value,bottom)
+  inside:bool = compare.le(value,maximum)
+  accepted:bool = bool.and(nonzero,inside)
+  ret(accepted)
+end
+fn count_if(prior:u64,condition:bool) -> (u64) effects() entry(add)
+block add(*)
+  step:u64 = const 1
+  plus:u64 = int.add.wrap(prior,step)
+  changed:u64 = select(condition,plus,prior)
+  ret(changed)
+end

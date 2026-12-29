@@ -96,9 +96,9 @@ Use the same interpreter and isolated directories as above. Run each script from
 the Runtime checkout with a new private trial directory.
 
 ```bash
-"$P" -IB tests/check_hia_native_sdk_gates.py "$ROOT" "$COLD/service/direct" "$COLD/control/native/flat"
-"$P" -IB tests/check_hia_native_sdk_cost.py "$ROOT" "$COLD/service/direct" "$COLD/control/native/flat"
-"$P" -IB tests/check_hia_native_direct_u8.py "$ROOT" "$COLD/service/bootstrap/private/g3/elf"
+"$PYTHON" -IB tests/check_hia_native_sdk_gates.py "$ROOT" "$COLD/service/direct" "$COLD/control/native/flat"
+"$PYTHON" -IB tests/check_hia_native_sdk_cost.py "$ROOT" "$COLD/service/direct" "$COLD/control/native/flat"
+"$PYTHON" -IB tests/check_hia_native_direct_u8.py "$ROOT" "$COLD/service/bootstrap/private/g3/elf"
 ```
 
 The [113-call private trial](hia_native_sdk_gates.json) compares an incorrect
@@ -123,3 +123,12 @@ artifacts. The GNU linker was used to load the checked objects in the test.
 The correct rewrite matched on all 256 u8 inputs. The wrong rewrite disagreed
 on all 256, although both smaller files had 808 bytes and both text sections
 had 146 bytes. No service selection changed.
+
+## Independent checks and cost accounting
+
+* [Check exact direct objects and final linked bytes](HIA_NATIVE_DIRECT_U8_PROOF.md) against a small common Core specification.
+* [Recompute the timing decision](HIA_NATIVE_SDK_DECISION.md) from the retained measurements.
+* [Rebuild the decision program in HIA](HIA_CONTEXT_DECISION.md) and compare its answers with the independent arithmetic implementation.
+* [Exercise private consumers](HIA_NATIVE_SDK_CONSUMERS.md) through adoption, rollback and clean reopens.
+
+The strict public decision remains keep_baseline. The isolated timings and hypothetical use counts confer no deployment authority.
