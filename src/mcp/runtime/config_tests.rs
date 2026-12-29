@@ -684,6 +684,7 @@ fn repeated_initialization_preserves_private_store_identity_and_job_bytes() {
 #[cfg(unix)]
 #[test]
 fn initialization_still_tightens_nonprivate_and_special_store_modes() {
+	use std::os::fd::AsRawFd;
 	use std::os::unix::fs::{DirBuilderExt, MetadataExt, PermissionsExt};
 	let root = tempfile::tempdir().unwrap();
 	for target in ["jobs", "audit"] {
@@ -700,6 +701,17 @@ fn initialization_still_tightens_nonprivate_and_special_store_modes() {
 					.unwrap();
 			}
 			let path = state.join(target);
+			// macOS can inherit a temporary directory's group outside our memberships,
+			// which would clear setgid before initialization has anything to tighten.
+			let directory = std::fs::File::open(&path).unwrap();
+			let gid = unsafe { libc::getegid() };
+			assert_eq!(
+				unsafe { libc::fchown(directory.as_raw_fd(), libc::uid_t::MAX, gid) },
+				0,
+				"bind the owned fixture group: {}",
+				std::io::Error::last_os_error()
+			);
+			assert_eq!(directory.metadata().unwrap().gid(), gid);
 			std::fs::set_permissions(&path, std::fs::Permissions::from_mode(mode)).unwrap();
 			let before = std::fs::symlink_metadata(&path).unwrap();
 			assert_eq!(before.mode() & 0o7777, mode);
@@ -713,6 +725,7 @@ fn initialization_still_tightens_nonprivate_and_special_store_modes() {
 			let after = std::fs::symlink_metadata(&path).unwrap();
 			assert_eq!(after.mode() & 0o7777, 0o700);
 			assert_eq!(after.uid(), unsafe { libc::geteuid() });
+			assert_eq!(after.gid(), gid);
 			assert_eq!((after.dev(), after.ino()), (before.dev(), before.ino()));
 			assert_eq!(std::fs::read(sentinel).unwrap(), b"retained original job");
 		}
