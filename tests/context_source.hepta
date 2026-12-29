@@ -1,0 +1,62 @@
+hia-asm.v2 hepta.hia.program.v9 context_source
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# A single recorded SDK comparison. The first 32 input bytes are the digest
+# from sha256_stream over the immutable HIABIND1 payload. The last 8 are
+# the context_decision word. Return a source slice in that same payload.
+# The adapter owns digest computation, input provenance and the byte store.
+# This component cannot admit artifacts, activate slots or execute output.
+fn f0(request:readbuf,result:mutbuf,scratch:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(*)
+  n:usize = buffer.len(request)
+  capacity:usize = buffer.len(result)
+  exact:usize = const 40
+  needed:usize = const 16
+  framed:bool = compare.eq(n,exact)
+  space:bool = compare.ge(capacity,needed)
+  valid:bool = bool.and(framed,space)
+  branch valid check(request,result) reject()
+block reject()
+  none:u32 = const 0
+  ret(none)
+block check(data:readbuf,out:mutbuf)
+  p0:usize = const 0
+  p1:usize = const 8
+  p2:usize = const 16
+  p3:usize = const 24
+  p4:usize = const 32
+  got0:u64 = buffer.load.u64.le(data,p0)
+  got1:u64 = buffer.load.u64.le(data,p1)
+  got2:u64 = buffer.load.u64.le(data,p2)
+  got3:u64 = buffer.load.u64.le(data,p3)
+  choice:u64 = buffer.load.u64.le(data,p4)
+  pin0:u64 = const 17619342928896619895
+  pin1:u64 = const 14945779548463181210
+  pin2:u64 = const 8582287989869944277
+  pin3:u64 = const 9914487450882894188
+  match0:bool = compare.eq(got0,pin0)
+  match1:bool = compare.eq(got1,pin1)
+  match2:bool = compare.eq(got2,pin2)
+  match3:bool = compare.eq(got3,pin3)
+  left:bool = bool.and(match0,match1)
+  right:bool = bool.and(match2,match3)
+  bound:bool = bool.and(left,right)
+  one:u64 = const 1
+  allowed:bool = compare.le(choice,one)
+  accepted:bool = bool.and(bound,allowed)
+  rewrite:bool = compare.eq(choice,one)
+  branch accepted emit(out,rewrite) reject()
+block emit(dst:mutbuf,use_b:bool)
+  a_start:u64 = const 232
+  a_length:u64 = const 7315
+  b_start:u64 = const 7547
+  b_length:u64 = const 289
+  offset:u64 = select(use_b,b_start,a_start)
+  length:u64 = select(use_b,b_length,a_length)
+  first:usize = const 0
+  second:usize = const 8
+  _ = buffer.store.u64.le(dst,first,offset)
+  _ = buffer.store.u64.le(dst,second,length)
+  written:u32 = const 16
+  ret(written)
+end
