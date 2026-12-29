@@ -1,0 +1,61 @@
+{
+  "Actor_calls": 0,
+  "Core_calls": 0,
+  "actual_environment_mutations": 0,
+  "case_count": 5,
+  "cases": [
+    {
+      "case": "clean_mapping",
+      "observation": {
+        "durable_runtime_job_id": null,
+        "other_keys_removed": 0,
+        "removed_key": null
+      },
+      "only_known_metadata_removed": true,
+      "rejected": false
+    },
+    {
+      "case": "only_runtime_metadata",
+      "observation": {
+        "durable_runtime_job_id": "1a2b2d07944-d253-304cd",
+        "other_keys_removed": 0,
+        "removed_key": "HEPTA_RUNTIME_JOB_ID"
+      },
+      "only_known_metadata_removed": true,
+      "rejected": false
+    },
+    {
+      "case": "runtime_plus_execution_override",
+      "mapping_unchanged": true,
+      "reason": "unexpected Hepta execution override",
+      "rejected": true
+    },
+    {
+      "case": "other_hepta_override",
+      "mapping_unchanged": true,
+      "reason": "unexpected Hepta execution override",
+      "rejected": true
+    },
+    {
+      "case": "malformed_job_metadata",
+      "mapping_unchanged": true,
+      "reason": "runtime job identifier syntax",
+      "rejected": true
+    }
+  ],
+  "external_process_calls": 0,
+  "mathematical_cases_executed": 0,
+  "native_calls": 0,
+  "passed": true,
+  "schema": "hepta.f64-linear-runtime-metadata-functional-qualification.v1",
+  "sources": {
+    "payload/recovery_environment.py": {
+      "bytes": 4195,
+      "sha256": "81175a2ec40e5c95559c5a4cbc5334732f37d05c41b779cc04e4e4597bd3dd93"
+    },
+    "qualify_recovery_environment.py": {
+      "bytes": 2520,
+      "sha256": "a8f6fe04cac7861e9ef8aa1d4c181733a2ccfddce9bac64be21921ee722a0b42"
+    }
+  }
+}

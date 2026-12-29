@@ -1,0 +1,77 @@
+{
+  "Actor_calls": 0,
+  "Core_observed": 0,
+  "artifact_bytes_before_result": 6972,
+  "coordinator_CPU_seconds": 0.001627304000000003,
+  "direct_child_system_seconds": 0.0,
+  "direct_child_user_seconds": 0.0,
+  "evaluation_started": false,
+  "failures": [
+    {
+      "message": "no ambient Hepta execution override",
+      "phase": "preflight",
+      "traceback": "Traceback (most recent call last):\n  File \"/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_f64_linear_v1/qualify_native.py\", line 33, in main\n    result['source_closure_before']=save('SOURCE_CLOSURE_BEFORE.json',environment(p))\n                                                                      ~~~~~~~~~~~^^^\n  File \"/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_f64_linear_v1/native_environment.py\", line 9, in environment\n    C.need(not any(k.startswith('HEPTA_') for k in os.environ),'no ambient Hepta execution override')\n    ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n  File \"/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_f64_linear_v1/COMMON.py\", line 13, in need\n    raise ValueError(message)\nValueError: no ambient Hepta execution override\n",
+      "type": "ValueError"
+    }
+  ],
+  "fit_calls": 0,
+  "maximum_RSS_KiB": 21388,
+  "model_quality_calls": 0,
+  "native_neural_forward": false,
+  "native_observed": 0,
+  "owned_calls": 0,
+  "passed": false,
+  "phase": "preflight",
+  "production_slot_adopt": false,
+  "protocol": {
+    "bytes": 6972,
+    "sha256": "497776c6eda43abf1a29917717e72e5d530ab2ed8760ce509d1de3ec30332c39"
+  },
+  "resources": {
+    "MemAvailable_bytes": 7127355392,
+    "ancestor_limits": [
+      {
+        "cpu.max": "25000 100000",
+        "memory.max": "1073741824",
+        "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a2b2d07944-d253-304cd.service"
+      },
+      {
+        "cpu.max": "max 100000",
+        "memory.max": "max",
+        "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice"
+      },
+      {
+        "cpu.max": "max 100000",
+        "memory.max": "max",
+        "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service"
+      },
+      {
+        "cpu.max": "max 100000",
+        "memory.max": "max",
+        "path": "/sys/fs/cgroup/user.slice/user-1000.slice"
+      },
+      {
+        "cpu.max": "max 100000",
+        "memory.max": "max",
+        "path": "/sys/fs/cgroup/user.slice"
+      },
+      {
+        "cpu.max": null,
+        "memory.max": null,
+        "path": "/sys/fs/cgroup"
+      }
+    ],
+    "ancestor_limits_may_be_stricter": true,
+    "nice": 19,
+    "pid": 1429692,
+    "self_cgroup": "/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a2b2d07944-d253-304cd.service",
+    "task_cgroup": {
+      "cpu.max": "25000 100000",
+      "memory.max": "1073741824",
+      "path": "/sys/fs/cgroup/user.slice/user-1000.slice/user@1000.service/app.slice/hepta-runtime-job-1a2b2d07944-d253-304cd.service"
+    },
+    "task_disk_available_bytes": 58925993984
+  },
+  "schema": "hepta.finite-binary64-linear-native-result.v1",
+  "wall_seconds": 0.003139565931633115
+}

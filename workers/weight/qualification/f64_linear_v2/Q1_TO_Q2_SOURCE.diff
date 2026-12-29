@@ -1,0 +1,37 @@
+--- q1/qualify_native.py
++++ q2/qualify_native.py
+@@ -6,6 +6,7 @@
+ sys.path.insert(0,str(HERE))
+ import COMMON as C
+ from native_environment import environment
++from recovery_environment import normalize_runtime_metadata,prior_attempt
+ 
+ def main():
+     parser=argparse.ArgumentParser();parser.add_argument('--protocol',type=Path,required=True);parser.add_argument('--protocol-sha256',required=True)
+@@ -17,7 +18,7 @@
+     C.need(not any(k=='hepta' or k.startswith('hepta.') for k in sys.modules),'source checks precede Hepta import')
+     for name,identity in p['sources'].items():
+         C.need(Path(name).name==name,'closed source filenames');C.read(HERE/name,identity)
+-    output=HERE/'run_q1';output.mkdir(mode=0o700,exist_ok=False)
++    output=HERE/'run_q2';output.mkdir(mode=0o700,exist_ok=False)
+     def save(name,value):return C.write(output/name,value)
+     save('NATIVE_PROTOCOL.json',raw)
+     wall,cpu=time.monotonic(),time.process_time()
+@@ -30,6 +31,8 @@
+     resource.setrlimit(resource.RLIMIT_CORE,(0,0))
+     try:
+         result['resources']=C.resource_readback(p['resources'],output)
++        result['prior_attempt_before']=save('PRIOR_ATTEMPT_BEFORE.json',prior_attempt(p))
++        result['runtime_metadata_normalization']=normalize_runtime_metadata(os.environ)
+         result['source_closure_before']=save('SOURCE_CLOSURE_BEFORE.json',environment(p))
+         workraw=C.read(HERE/'WORKLOAD.json',p['sources']['WORKLOAD.json']);workload=json.loads(workraw)
+         oracle=json.loads(C.read(HERE/'ORACLE_CASES.json',p['sources']['ORACLE_CASES.json']))
+@@ -122,6 +125,8 @@
+         result['official_slot_and_owned_counts']={'slots':slots,**owned}
+         after=environment(p);result['source_closure_after']=save('SOURCE_CLOSURE_AFTER.json',after)
+         C.need(result['source_closure_before']==result['source_closure_after'],'complete source closure unchanged')
++        result['prior_attempt_after']=save('PRIOR_ATTEMPT_AFTER.json',prior_attempt(p))
++        C.need(result['prior_attempt_before']==result['prior_attempt_after'],'original q1 evidence unchanged')
+         for name,identity in p['sources'].items():C.read(HERE/name,identity)
+         C.need(C.read(args.protocol)==raw,'protocol unchanged')
+         C.need('torch' not in sys.modules and 'numpy' not in sys.modules,'no model framework')

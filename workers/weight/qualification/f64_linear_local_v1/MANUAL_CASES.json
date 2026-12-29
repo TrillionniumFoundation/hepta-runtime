@@ -1,0 +1,581 @@
+{
+  "schema": "hepta.finite-binary64-linear-fixed-manual-cases.v1",
+  "status": "inputs_fixed_before_native",
+  "input_word_encoding": "16 hex digits, big-endian written integer bits; buffers serialize little-endian",
+  "normal_cases": [
+    {
+      "name": "zero_plus_plus",
+      "operation": "add",
+      "a_hex": "0000000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "zero_plus_plus",
+      "operation": "mul",
+      "a_hex": "0000000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "zero_plus_plus",
+      "operation": "compare",
+      "a_hex": "0000000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "zero_minus_minus",
+      "operation": "add",
+      "a_hex": "8000000000000000",
+      "b_hex": "8000000000000000"
+    },
+    {
+      "name": "zero_minus_minus",
+      "operation": "mul",
+      "a_hex": "8000000000000000",
+      "b_hex": "8000000000000000"
+    },
+    {
+      "name": "zero_minus_minus",
+      "operation": "compare",
+      "a_hex": "8000000000000000",
+      "b_hex": "8000000000000000"
+    },
+    {
+      "name": "zero_plus_minus",
+      "operation": "add",
+      "a_hex": "0000000000000000",
+      "b_hex": "8000000000000000"
+    },
+    {
+      "name": "zero_plus_minus",
+      "operation": "mul",
+      "a_hex": "0000000000000000",
+      "b_hex": "8000000000000000"
+    },
+    {
+      "name": "zero_plus_minus",
+      "operation": "compare",
+      "a_hex": "0000000000000000",
+      "b_hex": "8000000000000000"
+    },
+    {
+      "name": "zero_minus_plus",
+      "operation": "add",
+      "a_hex": "8000000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "zero_minus_plus",
+      "operation": "mul",
+      "a_hex": "8000000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "zero_minus_plus",
+      "operation": "compare",
+      "a_hex": "8000000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "one_identity",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "negative_identity",
+      "operation": "add",
+      "a_hex": "bff0000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "one_one",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "negative_one_one",
+      "operation": "add",
+      "a_hex": "bff0000000000000",
+      "b_hex": "bff0000000000000"
+    },
+    {
+      "name": "exact_cancel_one",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "bff0000000000000"
+    },
+    {
+      "name": "exact_cancel_max",
+      "operation": "add",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "ffefffffffffffff"
+    },
+    {
+      "name": "min_sub_sum",
+      "operation": "add",
+      "a_hex": "0000000000000001",
+      "b_hex": "0000000000000001"
+    },
+    {
+      "name": "normal_boundary",
+      "operation": "add",
+      "a_hex": "000fffffffffffff",
+      "b_hex": "0000000000000001"
+    },
+    {
+      "name": "min_normal_minus_max_sub",
+      "operation": "add",
+      "a_hex": "0010000000000000",
+      "b_hex": "800fffffffffffff"
+    },
+    {
+      "name": "min_normal_minus_min_sub",
+      "operation": "add",
+      "a_hex": "0010000000000000",
+      "b_hex": "8000000000000001"
+    },
+    {
+      "name": "max_plus_min_sub",
+      "operation": "add",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "0000000000000001"
+    },
+    {
+      "name": "tie_even_down",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "3ca0000000000000"
+    },
+    {
+      "name": "tie_odd_up",
+      "operation": "add",
+      "a_hex": "3ff0000000000001",
+      "b_hex": "3ca0000000000000"
+    },
+    {
+      "name": "negative_tie_even",
+      "operation": "add",
+      "a_hex": "bff0000000000000",
+      "b_hex": "bca0000000000000"
+    },
+    {
+      "name": "negative_tie_odd",
+      "operation": "add",
+      "a_hex": "bff0000000000001",
+      "b_hex": "bca0000000000000"
+    },
+    {
+      "name": "above_half",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "3ca0000000000001"
+    },
+    {
+      "name": "below_half",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "3c9fffffffffffff"
+    },
+    {
+      "name": "tiny_cancellation_below",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "bfefffffffffffff"
+    },
+    {
+      "name": "tiny_cancellation_above",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "bff0000000000001"
+    },
+    {
+      "name": "carry_tie",
+      "operation": "add",
+      "a_hex": "3fffffffffffffff",
+      "b_hex": "3ca0000000000000"
+    },
+    {
+      "name": "jam_far_negative",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "bc30000000000001"
+    },
+    {
+      "name": "jam_gap_four",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "bfbfffffffffffff"
+    },
+    {
+      "name": "overflow_sum",
+      "operation": "add",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "7fefffffffffffff"
+    },
+    {
+      "name": "overflow_halfway",
+      "operation": "add",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "7c90000000000000"
+    },
+    {
+      "name": "below_overflow_halfway",
+      "operation": "add",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "7c80000000000000"
+    },
+    {
+      "name": "negative_overflow",
+      "operation": "add",
+      "a_hex": "ffefffffffffffff",
+      "b_hex": "ffefffffffffffff"
+    },
+    {
+      "name": "one_identity",
+      "operation": "mul",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "negative_identity",
+      "operation": "mul",
+      "a_hex": "bff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "two_negatives",
+      "operation": "mul",
+      "a_hex": "bff0000000000000",
+      "b_hex": "bff0000000000000"
+    },
+    {
+      "name": "negative_zero",
+      "operation": "mul",
+      "a_hex": "8000000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "plus_zero_negative",
+      "operation": "mul",
+      "a_hex": "0000000000000000",
+      "b_hex": "bff0000000000000"
+    },
+    {
+      "name": "one_half_square",
+      "operation": "mul",
+      "a_hex": "3ff8000000000000",
+      "b_hex": "3ff8000000000000"
+    },
+    {
+      "name": "max_mantissas",
+      "operation": "mul",
+      "a_hex": "3fffffffffffffff",
+      "b_hex": "3fffffffffffffff"
+    },
+    {
+      "name": "near_one_limb_carries",
+      "operation": "mul",
+      "a_hex": "3ff0000000000001",
+      "b_hex": "3fefffffffffffff"
+    },
+    {
+      "name": "min_sub_identity",
+      "operation": "mul",
+      "a_hex": "0000000000000001",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "sub_tie_even_zero",
+      "operation": "mul",
+      "a_hex": "0000000000000001",
+      "b_hex": "3fe0000000000000"
+    },
+    {
+      "name": "negative_sub_tie_zero",
+      "operation": "mul",
+      "a_hex": "8000000000000001",
+      "b_hex": "3fe0000000000000"
+    },
+    {
+      "name": "sub_tie_odd_up",
+      "operation": "mul",
+      "a_hex": "0000000000000003",
+      "b_hex": "3fe0000000000000"
+    },
+    {
+      "name": "sub_tie_even_down",
+      "operation": "mul",
+      "a_hex": "0000000000000005",
+      "b_hex": "3fe0000000000000"
+    },
+    {
+      "name": "min_normal_half",
+      "operation": "mul",
+      "a_hex": "0010000000000000",
+      "b_hex": "3fe0000000000000"
+    },
+    {
+      "name": "subnormal_rounds_normal",
+      "operation": "mul",
+      "a_hex": "0010000000000000",
+      "b_hex": "3fefffffffffffff"
+    },
+    {
+      "name": "largest_sub_exact",
+      "operation": "mul",
+      "a_hex": "0010000000000000",
+      "b_hex": "3feffffffffffffe"
+    },
+    {
+      "name": "largest_sub_times_next_one",
+      "operation": "mul",
+      "a_hex": "000fffffffffffff",
+      "b_hex": "3ff0000000000001"
+    },
+    {
+      "name": "deep_underflow",
+      "operation": "mul",
+      "a_hex": "0010000000000000",
+      "b_hex": "0010000000000000"
+    },
+    {
+      "name": "max_identity",
+      "operation": "mul",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "overflow_product",
+      "operation": "mul",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "4000000000000000"
+    },
+    {
+      "name": "max_times_below_one",
+      "operation": "mul",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "3fefffffffffffff"
+    },
+    {
+      "name": "product_carry",
+      "operation": "mul",
+      "a_hex": "3fffffffffffffff",
+      "b_hex": "3ff0000000000001"
+    },
+    {
+      "name": "subnormal_normalization_52",
+      "operation": "mul",
+      "a_hex": "0000000000000001",
+      "b_hex": "7fefffffffffffff"
+    },
+    {
+      "name": "mixed_limbs",
+      "operation": "mul",
+      "a_hex": "3ff12345ffffffff",
+      "b_hex": "3ffabcde00000001"
+    },
+    {
+      "name": "product_negative_underflow",
+      "operation": "mul",
+      "a_hex": "8010000000000000",
+      "b_hex": "0010000000000000"
+    },
+    {
+      "name": "equal_one",
+      "operation": "compare",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "one_below",
+      "operation": "compare",
+      "a_hex": "3fefffffffffffff",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "one_above",
+      "operation": "compare",
+      "a_hex": "3ff0000000000001",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "negative_reversed",
+      "operation": "compare",
+      "a_hex": "bff0000000000001",
+      "b_hex": "bff0000000000000"
+    },
+    {
+      "name": "opposite_signs",
+      "operation": "compare",
+      "a_hex": "bff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "min_sub_vs_zero",
+      "operation": "compare",
+      "a_hex": "0000000000000001",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "negative_sub_vs_zero",
+      "operation": "compare",
+      "a_hex": "8000000000000001",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "positive_normal_boundary",
+      "operation": "compare",
+      "a_hex": "000fffffffffffff",
+      "b_hex": "0010000000000000"
+    },
+    {
+      "name": "negative_normal_boundary",
+      "operation": "compare",
+      "a_hex": "800fffffffffffff",
+      "b_hex": "8010000000000000"
+    },
+    {
+      "name": "max_vs_min",
+      "operation": "compare",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "0000000000000001"
+    },
+    {
+      "name": "negative_max_vs_min",
+      "operation": "compare",
+      "a_hex": "ffefffffffffffff",
+      "b_hex": "8000000000000001"
+    },
+    {
+      "name": "signed_extremes",
+      "operation": "compare",
+      "a_hex": "7fefffffffffffff",
+      "b_hex": "ffefffffffffffff"
+    },
+    {
+      "name": "positive_inf",
+      "operation": "add",
+      "a_hex": "7ff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "negative_inf",
+      "operation": "add",
+      "a_hex": "fff0000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "quiet_nan",
+      "operation": "add",
+      "a_hex": "7ff8000000000042",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "signaling_nan",
+      "operation": "add",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "fff0000000000001"
+    },
+    {
+      "name": "positive_inf",
+      "operation": "mul",
+      "a_hex": "7ff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "negative_inf",
+      "operation": "mul",
+      "a_hex": "fff0000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "quiet_nan",
+      "operation": "mul",
+      "a_hex": "7ff8000000000042",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "signaling_nan",
+      "operation": "mul",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "fff0000000000001"
+    },
+    {
+      "name": "positive_inf",
+      "operation": "compare",
+      "a_hex": "7ff0000000000000",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "negative_inf",
+      "operation": "compare",
+      "a_hex": "fff0000000000000",
+      "b_hex": "0000000000000000"
+    },
+    {
+      "name": "quiet_nan",
+      "operation": "compare",
+      "a_hex": "7ff8000000000042",
+      "b_hex": "3ff0000000000000"
+    },
+    {
+      "name": "signaling_nan",
+      "operation": "compare",
+      "a_hex": "3ff0000000000000",
+      "b_hex": "fff0000000000001"
+    },
+    {
+      "name": "normal_product_tie_odd",
+      "operation": "mul",
+      "a_hex": "3ff0000000000001",
+      "b_hex": "3ff8000000000000"
+    },
+    {
+      "name": "normal_product_tie_even",
+      "operation": "mul",
+      "a_hex": "3ff0000000000002",
+      "b_hex": "3ff4000000000000"
+    }
+  ],
+  "extent_cases": [
+    {
+      "name": "short_input",
+      "operation": "add",
+      "input_bytes": 15,
+      "output_bytes": 8
+    },
+    {
+      "name": "short_output",
+      "operation": "add",
+      "input_bytes": 16,
+      "output_bytes": 7
+    },
+    {
+      "name": "long_input",
+      "operation": "mul",
+      "input_bytes": 17,
+      "output_bytes": 8
+    },
+    {
+      "name": "long_output",
+      "operation": "mul",
+      "input_bytes": 16,
+      "output_bytes": 9
+    },
+    {
+      "name": "empty_input",
+      "operation": "compare",
+      "input_bytes": 0,
+      "output_bytes": 8
+    },
+    {
+      "name": "empty_output",
+      "operation": "compare",
+      "input_bytes": 16,
+      "output_bytes": 0
+    }
+  ],
+  "output_initializer_hex": "a5a5a5a5a5a5a5a5",
+  "new_model_calls": 0
+}

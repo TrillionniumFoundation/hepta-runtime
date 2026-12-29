@@ -1,0 +1,36 @@
+{
+  "schema": "hepta.p641.root-static-review.v1",
+  "scope": "source construction and bounded two-phase memory protocol; no Core/native invocation by this review",
+  "source_files": {
+    "build_source.py": {
+      "bytes": 7850,
+      "sha256": "bd66b81777f4251063e28d61b0128ef2326c12d855aa4d128be5fc02b70a3e71"
+    },
+    "patch_head147_f64.hia": {
+      "bytes": 13305,
+      "sha256": "76cc6ff0faef688a1c18882cf9c712fc9d5c9e85bb898dcbb1aeac6baaa71b4b"
+    }
+  },
+  "reviewed_invariants": [
+    "12-byte header precedes every header load",
+    "4324 words and 34592-byte payload exactly",
+    "record count is bounded by 147; exact 12+20*n patch extent",
+    "strictly increasing support only 4128..4271 and 4320..4322",
+    "all existing and replacement F64 exponent fields finite",
+    "bitwise old-word comparison before mutation",
+    "all records validated before the first store",
+    "last payload byte index is 34591; last maximum record byte index is 2951",
+    "inverse must consume actual staged output and saved before words"
+  ],
+  "p0_found": false,
+  "pending_qualification": [
+    "actual API readbuf/mutbuf isolation and no aliasing",
+    "Core and native status and full-buffer equality on positive/negative cases",
+    "actual image and complete metadata binding",
+    "single-owner stage/inverse with before-effect intents",
+    "exact radius verification remains a typed host responsibility, not an integer word-kernel claim"
+  ],
+  "new_model_fits": 0,
+  "new_test_worlds": 0,
+  "new_native_calls": 0
+}

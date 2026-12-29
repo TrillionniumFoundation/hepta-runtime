@@ -1,0 +1,36 @@
+--- local-v2/native_environment.py
++++ local-v3/native_environment.py
+@@ -24,6 +24,11 @@
+     for name,identity in p['abi_source_pins'].items():C.read(root/name,identity)
+     C.need(len(bindings['support_files'])==203 and len(bindings['dependencies'])==131,'original203 support/new131 local dependency closure')
+     for name,identity in bindings['support_files'].items():C.read(root/name,identity)
++    C.need(set(bindings.get('layout_files',{}))=={'pyproject.toml'},'one explicit original source-layout file')
++    for name,identity in bindings['layout_files'].items():C.read(root/name,identity)
++    actual_source={path.relative_to(root).as_posix() for path in root.rglob('*') if path.is_file()}
++    C.need(actual_source==set(files)|set(bindings['support_files'])|set(bindings['layout_files']) and
++           len(actual_source)==514,'exact514 source-layout files; no extra or missing file')
+     deps=Path(p['dependencies']);C.need(deps.resolve(strict=True)==deps and stat.S_IMODE(deps.stat().st_mode)==0o700,'private original dependency root')
+     actual=[];dirs=[]
+     for path in deps.rglob('*'):
+@@ -39,4 +44,5 @@
+     SB.read(p,'linker')
+     C.need('torch' not in sys.modules and 'numpy' not in sys.modules,'no model framework')
+     return {'package_sha256':p['hepta_package_sha256'],'package_file_count':len(files),'package_bytes':total,
+-            'support_files':bindings['support_files'],'dependencies':bindings['dependencies'],'linker':expected,'python':p['python']}
++            'support_files':bindings['support_files'],'layout_files':bindings['layout_files'],
++            'dependencies':bindings['dependencies'],'linker':expected,'python':p['python']}
+--- local-v2/SOURCE_BINDINGS.json
++++ local-v3/SOURCE_BINDINGS.json
+@@ -526,6 +526,12 @@
+     }
+   },
+   "hepta_package_sha256": "b704385a7c3808646848a6006db5e82633e319ff12dba7618204a0e1eb236d54",
++  "layout_files": {
++    "pyproject.toml": {
++      "bytes": 426,
++      "sha256": "97b48ef4d10f96bab48f1149d8f4093e4080c4bfb9cb361a9e4951bbbf54eb0e"
++    }
++  },
+   "origin": {
+     "excluded_bytecode": [
+       "rpds/__pycache__/__init__.cpython-312.pyc",

@@ -1,0 +1,137 @@
+{
+  "Runtime_RPC_registered": false,
+  "Rust_fence_extension_implemented": false,
+  "actual_native": {
+    "default_reference_slot_ledger": true,
+    "duplicate_extra_native_invocations": 0,
+    "fresh_role_leases": 3,
+    "native_probe_invocations": 3,
+    "two_service_stores": 2,
+    "u8_compiler_qualification_not_affine159": true
+  },
+  "cases": {
+    "test_call_budget_duplicate_conflict_and_local_lock": {
+      "passing_run": "q4"
+    },
+    "test_false_ack_retained_readonly_status_and_explicit_resume": {
+      "passing_run": "q4"
+    },
+    "test_lost_owner_never_recreated_by_cleanup": {
+      "passing_run": "q4"
+    },
+    "test_missing_owner_snapshot_and_close_create_nothing": {
+      "passing_run": "q4"
+    },
+    "test_pending_local_call_fences_same_and_new_request_ids": {
+      "passing_run": "q4"
+    },
+    "test_plan_precedes_partial_open_and_all_services_cleanup": {
+      "passing_run": "q4"
+    },
+    "test_real_two_store_three_lease_probe_and_close": {
+      "passing_run": "q4"
+    },
+    "test_sigkill_close_resumes_original_intent_without_old_ack": {
+      "passing_run": "q4"
+    },
+    "test_sigkill_native_pending_never_replays_or_releases": {
+      "passing_run": "q4"
+    },
+    "test_unplanned_acquisition_rejected_before_fence_or_release": {
+      "passing_run": "q4"
+    }
+  },
+  "clean_full_suite_single_run": true,
+  "final_run": "q4",
+  "final_run_tests_passed": 10,
+  "first_false_ACK_overwritten": false,
+  "first_full_run": {
+    "failed": 1,
+    "failure": "read-only SQL trace assertion omitted ROLLBACK on rejected observation",
+    "passed": 9,
+    "tests": 10
+  },
+  "full159_quality_or_production_qualified": false,
+  "inspection_admission_guard_qualified": true,
+  "original_failure_preserved": true,
+  "passed": true,
+  "portable_entry_run": {
+    "explicit_source_paths_inherited_by_child": true,
+    "passed": true,
+    "test": "test_sigkill_close_resumes_original_intent_without_old_ack"
+  },
+  "production_source_pins": {
+    "hepta/hia_owned_leases.py": {
+      "bytes": 25434,
+      "sha256": "fd698d6609ec02df5fc2bcd3e6378d04d2bffb00c3e768bf287cbcfe4e7217bc"
+    },
+    "workers/weight/weight_runtime/native_lifecycle.py": {
+      "bytes": 26555,
+      "sha256": "3119c75e0ba8325228357ccb86eea0a5dd1063ea3be65b4f5731de8d8712a2cc"
+    }
+  },
+  "readonly_status_performed_native_or_release": false,
+  "runs": {
+    "q1": {
+      "log": {
+        "bytes": 2382,
+        "sha256": "37aa7f8f4da91a3b1fb8317ead276c44fdc7c9378b2a8f93dad5b43df9d51b89"
+      },
+      "passed": false,
+      "result": {
+        "bytes": 21496,
+        "sha256": "f10b7107cb7cbf45cb6df421ef1952106d65a366d7b0ed27d21ac681b6bc75b7"
+      },
+      "tests": 10,
+      "wall_seconds": 12.73178378800003
+    },
+    "q2": {
+      "log": {
+        "bytes": 216,
+        "sha256": "6f3acadc3d306a36ca0457951f7d1c384ce906373f2abf0a94649c9a30a47b3f"
+      },
+      "passed": true,
+      "result": {
+        "bytes": 2650,
+        "sha256": "68c844290fcfb98d1173a890d69476d9a5f043f722876d91caa7b5738c55752c"
+      },
+      "tests": 1,
+      "wall_seconds": 0.145163797999885
+    },
+    "q3": {
+      "log": {
+        "bytes": 248,
+        "sha256": "4852112ec4e23db8a8a0933ffe8dad86315b736826be3b634bbb026f64ed1024"
+      },
+      "passed": true,
+      "result": {
+        "bytes": 2709,
+        "sha256": "f1f41a3de0af307cafc417dbfde9c3583af6a01e8fc64cbd37c11330defeda36"
+      },
+      "tests": 1,
+      "wall_seconds": 0.7984093280001616
+    },
+    "q4": {
+      "log": {
+        "bytes": 1515,
+        "sha256": "403a2acda2f94cd21ed94dbbef5831962c7ab664ad71cbe232178f695450bf09"
+      },
+      "passed": true,
+      "result": {
+        "bytes": 21851,
+        "sha256": "fe35e3562f6fe6275eab514f306729e9e234c20127ab8ba13a8d2d898778b0d9"
+      },
+      "tests": 10,
+      "wall_seconds": 11.451620058000117
+    }
+  },
+  "schema": "hepta.native-lifecycle-combined-qualification.v1",
+  "targeted_correction_run": {
+    "passed": true,
+    "production_code_changed": false,
+    "test": "test_lost_owner_never_recreated_by_cleanup"
+  },
+  "torch_imported": false,
+  "unique_cases_passed": 10,
+  "unknown_native_invocation_replayed_or_forced_released": false
+}

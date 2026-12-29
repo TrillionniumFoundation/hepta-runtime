@@ -1,0 +1,19 @@
+--- qualified_original/native_p641_science.py
++++ p641_route/native_p641_science.py
+@@ -1,6 +1,6 @@
+ """Bind one predeclared, already evaluated v3 candidate; no Actor import."""
+ import json
+-import p641
++from . import p641_words as p641
+ 
+ ARM = 'selected_direct'
+ CANDIDATE = {'bytes': 162022, 'sha256': 'aceda1cc5d8e85126374beba5f3684babda4ba3c10151e51eb9a104990dc8408'}
+@@ -10,6 +10,8 @@
+ 
+ 
+ def check(files):
++    if not __debug__:
++        raise ValueError('fixed science certificates require Python without -O')
+     before,candidate,learner,recipe = (files[k] for k in ('before','candidate','learner','recipe'))
+     assert p641.pin(before)==p641.BASE_CHECKPOINT and p641.pin(candidate)==CANDIDATE
+     assert p641.pin(files['seal'])['sha256']==SEAL

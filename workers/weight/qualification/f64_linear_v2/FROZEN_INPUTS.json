@@ -1,0 +1,59 @@
+{
+  "native_execution_started": false,
+  "payload": {
+    "bytes": 72421,
+    "sha256": "ea740f0b057cdf91fa07162abfd92eb3c0a1794f02ec7309543836d2667afcac"
+  },
+  "preparer": {
+    "bytes": 2785,
+    "sha256": "52e07808b6d312c52e54de20b519c0d93fa10be9d96c597f3a1d83afda7f98b8"
+  },
+  "protocol": {
+    "bytes": 9335,
+    "sha256": "ed775f0b5016ce2daf38a8fe1cbb36f26ad9f708c29aacb30d69bd0af915a671"
+  },
+  "q1_explicitly_failed_with_zero_calls": true,
+  "requests": {
+    "actual": {
+      "args": [
+        "-I",
+        "-S",
+        "/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_f64_linear_v2/qualify_native.py",
+        "--protocol",
+        "/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_f64_linear_v2/NATIVE_PROTOCOL.json",
+        "--protocol-sha256",
+        "ed775f0b5016ce2daf38a8fe1cbb36f26ad9f708c29aacb30d69bd0af915a671"
+      ],
+      "cpu_quota_percent": 25,
+      "cwd": "/home/qian-qi/hepta-wsp-3b67/native_route_v1/e044_f64_linear_v2",
+      "executable": "/usr/bin/python3",
+      "host": "rog",
+      "idempotency_key": "wsp-20261226-e044-f64-linear-native-v2",
+      "memory_max_bytes": 1073741824,
+      "nice": 19,
+      "timeout_seconds": 300
+    },
+    "prepare": {
+      "args": [
+        "-I",
+        "-S",
+        "/home/qian-qi/hepta-wsp-3b67/native_route_v1/E044_F64_LINEAR_Q2_PREPARE.py",
+        "--payload",
+        "/home/qian-qi/hepta-wsp-3b67/native_route_v1/E044_F64_LINEAR_V2_PAYLOAD.zip",
+        "--payload-sha256",
+        "ea740f0b057cdf91fa07162abfd92eb3c0a1794f02ec7309543836d2667afcac"
+      ],
+      "cpu_quota_percent": 25,
+      "cwd": "/home/qian-qi/hepta-wsp-3b67/native_route_v1",
+      "executable": "/usr/bin/python3",
+      "host": "rog",
+      "idempotency_key": "wsp-20261226-e044-f64-linear-prepare-v2",
+      "memory_max_bytes": 134217728,
+      "nice": 19,
+      "timeout_seconds": 30
+    }
+  },
+  "schema": "hepta.f64-linear-native-q2-freeze.v1",
+  "source_files": 26,
+  "source_scope": "one coordinator edit and new recovery helper; native_environment, HIA, integer model, Fraction oracle,95cases unchanged"
+}

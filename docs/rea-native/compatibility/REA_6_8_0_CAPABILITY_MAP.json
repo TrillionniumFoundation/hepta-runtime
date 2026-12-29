@@ -1,6 +1,6 @@
 {
   "schema": "hepta.rea.capability-map.v1",
-  "runtime_baseline": "5cb31e9f48aa6bbd1ac91ef0db5c55344ac8d79d",
+  "runtime_baseline": "73e12d840c9c9a8c47661c0432483d820b01d010",
   "interfaces": {
     "rea_inspect_artifact": {
       "source_paths": [
@@ -3043,6 +3043,21 @@
       "upstream_tools": [
         "inspect_recorded_crash"
       ]
+    },
+    "historical_environment_provenance": {
+      "kind": "python_cli",
+      "entrypoint": "python3 scripts/rea_compatibility_ledger.py check-mapping",
+      "required": true,
+      "source_paths": [
+        "scripts/rea_compatibility_ledger.py",
+        "scripts/rea_environment_provenance.py"
+      ],
+      "tests": [
+        "tests/rea_compatibility_ledger_tests.py",
+        "tests/rea_environment_provenance_tests.py"
+      ],
+      "scope": "Offline verification of the one pinned 19-string documentary deidentification, seven original stdout identities from Git history, and unchanged source-mapping rules. The separate explicit fetch-source command acquires the fixed historical objects. No host probing, target execution, current provider qualification, or upstream operation parity.",
+      "upstream_tools": []
     }
   }
 }

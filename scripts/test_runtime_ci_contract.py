@@ -101,6 +101,18 @@ class RuntimeCiContractTests(unittest.TestCase):
                     command = f"/usr/bin/python3 -B -m unittest discover -s scripts -p '{name}' -v"
                     self.assertEqual(source.count(command), 1)
 
+    def test_historical_documentary_source_is_explicit_before_offline_mapping(self):
+        fetch = "/usr/bin/python3 -B scripts/rea_environment_provenance.py fetch-source"
+        check = "/usr/bin/python3 -B scripts/rea_compatibility_ledger.py check-mapping"
+        regression = "/usr/bin/python3 -B tests/rea_environment_provenance_tests.py -v"
+        for lane, source in self.lanes.items():
+            with self.subTest(lane=lane):
+                self.assertEqual(source.count(fetch), 1)
+                self.assertEqual(source.count(regression), 1)
+                self.assertLess(source.index(fetch), source.index(check))
+                self.assertIn("HEPTA_REA_SOURCE_TOKEN: ${{ github.token }}", source)
+                self.assertIn("persist-credentials: false", source)
+
     def test_local_runner_keeps_both_feature_modes_and_zero_retries(self):
         commands = [command for _name, command in CHECKS]
         for feature in ("--all-features", "--no-default-features"):

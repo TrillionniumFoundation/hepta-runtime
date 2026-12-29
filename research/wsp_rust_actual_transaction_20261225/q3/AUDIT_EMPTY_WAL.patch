@@ -1,0 +1,30 @@
+--- frozen/AUDIT.py
++++ audit-only/AUDIT_EMPTY_WAL.py
+@@ -52,7 +52,12 @@
+     actual_inputs = inputs
+     dbpath = root / "service/state.sqlite3"
+     before = pin(dbpath.read_bytes())
+-    assert not dbpath.with_name(dbpath.name + "-wal").exists(), "closed snapshot required"
++    # A closed read-only SQLite connection may retain an empty WAL/SHM pair.
++    # Only absent or zero-byte WAL is admitted; nonempty WAL is never ignored.
++    sidecars_before = {suffix: pin(dbpath.with_name(dbpath.name+suffix).read_bytes())
++                       if dbpath.with_name(dbpath.name+suffix).exists() else None
++                       for suffix in ("-wal", "-shm")}
++    assert sidecars_before["-wal"] is None or sidecars_before["-wal"]["bytes"] == 0, "nonempty WAL requires a distinct audit protocol"
+     db = sqlite3.connect(dbpath.as_uri() + "?mode=ro&immutable=1", uri=True)
+     db.row_factory = sqlite3.Row
+     db.execute("PRAGMA query_only=ON")
+@@ -247,8 +252,12 @@
+     quota,period=map(int,resources['cpu_max'].split());assert quota==period and resources['nice']==10
+     db.close()
+     assert pin(dbpath.read_bytes()) == before, "read-only audit changed database"
++    sidecars_after = {suffix: pin(dbpath.with_name(dbpath.name+suffix).read_bytes())
++                      if dbpath.with_name(dbpath.name+suffix).exists() else None
++                      for suffix in ("-wal", "-shm")}
++    assert sidecars_after == sidecars_before, "read-only audit changed database sidecars"
+     result = {"schema": "hepta.weight.native-transaction-byte-audit.v1", "passed": True,
+-              "database_before_after": before, "database_unchanged": True, "new_native_invocations": 0,
++              "database_before_after": before, "database_sidecars_before_after": sidecars_before, "database_unchanged": True, "database_sidecars_unchanged": True, "new_native_invocations": 0,
+               "artifact_rows_verified": len(rows), "lifecycle_records_verified": len(records),
+               "owned_complete_calls": len(calls), "actual_patch_calls": len(patches), "actual_quality_calls": len(logits),
+               "admission_calls": admissions, "total_native_calls": len(calls) + admissions["native"],
