@@ -37,6 +37,37 @@ class U32Pair(unittest.TestCase):
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("invalid choice", result.stderr)
 
+    def test_owner_review_has_no_scene_or_recovery_options(self):
+        path = ENTRY.with_name("hia_arm64_u32_owners.py")
+        driver = runpy.run_path(str(path))
+        gate, arm = driver["lifecycle"]()
+        self.assertTrue(callable(gate["run"]))
+        self.assertIs(gate["arm_args"], arm["arguments"])
+        result = subprocess.run([sys.executable, "-IB", str(path), "--help"],
+                                capture_output=True, text=True, timeout=8)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("--offline-only", result.stdout)
+        self.assertIn("--owners-sha256", result.stdout)
+        for option in ("--mode", "--group", "--resume"):
+            self.assertNotIn(option, result.stdout)
+        with tempfile.TemporaryDirectory() as temp:
+            directory = Path(temp)
+            original = directory / "report.json"
+            original.write_bytes(b"unreviewed")
+            with self.assertRaises(ValueError):
+                driver["capture"](original, "0" * 64)
+            alias = directory / "alias"
+            alias.symlink_to(original)
+            with self.assertRaises(ValueError):
+                driver["capture"](alias, driver["digest"](original.read_bytes()))
+            from types import SimpleNamespace
+            for name in ("resume-after-scene", "resume-publication"):
+                existing = directory / name
+                existing.mkdir()
+                with self.assertRaises(ValueError):
+                    driver["completed"](SimpleNamespace(output=directory), gate, arm)
+                existing.rmdir()
+
     def test_pinned_inputs(self):
         driver = runpy.run_path(str(ENTRY))
         body, stdout = driver["driver"]()

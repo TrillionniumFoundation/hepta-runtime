@@ -1,0 +1,53 @@
+hia-asm.v1 hepta.hia.program.v8 hosted_receipt_v2
+fn f0(v0:readbuf,v1:mutbuf,v2:mutbuf) -> (u32) effects(read,write,trap) entry(b0)
+block b0(v0:readbuf,v1:mutbuf,v2:mutbuf)
+  v3:usize = buffer.len(v0)
+  v4:u64 = int.cast(v3) {"mode":"wrap"}
+  v5:u64 = const() {"value":36168}
+  v6:bool = compare.eq(v4,v5)
+  v7:u64 = const() {"value":0}
+  branch v6 b1(v0,v7,v7) b7(v0)
+block b1(v8:readbuf,v9:u64,v10:u64)
+  v11:u64 = const() {"value":8}
+  v12:bool = compare.lt(v9,v11)
+  branch v12 b2(v8,v9,v10) b3(v8,v9,v10)
+block b2(v13:readbuf,v14:u64,v15:u64)
+  v16:usize = int.cast(v14) {"mode":"wrap"}
+  v17:u8 = buffer.load(v13,v16)
+  v18:u64 = int.cast(v17) {"mode":"wrap"}
+  v19:u64 = const() {"value":256}
+  v20:u64 = int.mul.wrap(v15,v19)
+  v21:u64 = int.add.wrap(v20,v18)
+  v22:u64 = const() {"value":1}
+  v23:u64 = int.add.wrap(v14,v22)
+  jump b1(v13,v23,v21)
+block b3(v24:readbuf,v25:u64,v26:u64)
+  v27:u64 = const() {"value":5207342169668586496}
+  v28:bool = compare.eq(v26,v27)
+  branch v28 b4(v24,v25) b7(v24)
+block b4(v29:readbuf,v30:u64)
+  v31:u64 = const() {"value":18088}
+  v32:bool = compare.lt(v30,v31)
+  branch v32 b5(v29,v30) b6(v29)
+block b5(v33:readbuf,v34:u64)
+  v35:u64 = const() {"value":18080}
+  v36:u64 = int.add.wrap(v34,v35)
+  v37:usize = int.cast(v34) {"mode":"wrap"}
+  v38:usize = int.cast(v36) {"mode":"wrap"}
+  v39:u8 = buffer.load(v33,v37)
+  v40:u8 = buffer.load(v33,v38)
+  v41:u64 = int.cast(v39) {"mode":"wrap"}
+  v42:u64 = int.cast(v40) {"mode":"wrap"}
+  v43:bool = compare.eq(v41,v42)
+  v44:u64 = const() {"value":1}
+  v45:u64 = int.add.wrap(v34,v44)
+  branch v43 b4(v33,v45) b7(v33)
+block b6(v46:readbuf)
+  v47:u64 = const() {"value":0}
+  v48:u32 = int.cast(v47) {"mode":"wrap"}
+  ret(v48)
+block b7(v49:readbuf)
+  v50:u64 = const() {"value":1}
+  v51:u32 = int.cast(v50) {"mode":"wrap"}
+  ret(v51)
+end

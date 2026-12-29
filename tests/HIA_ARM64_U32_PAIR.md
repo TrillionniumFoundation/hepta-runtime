@@ -40,3 +40,37 @@ text and canonical Core digests against the independent local check. Keep
 installation paths and owner reports private. A failure or an unobserved
 terminal state remains unresolved. Never create a replacement operation to
 infer an earlier outcome.
+
+## Separate review of a completed scene
+
+The original campaign launcher has no resume mode. A separate
+`hia_arm64_u32_owners.py` observer accepts only a completed macOS multiply
+scene with 21 completed original requests, a complete owner inventory, a
+normal controller exit, and a final interrupted `process_read`. It refuses
+incomplete business requests, prior recovery output and every earlier
+group. Keep the original report, journal, session and controller registry.
+Take the original report and journal digests independently. For OWNERS_SHA
+use the SHA-256 of the compact, sorted UTF-8 JSON map of the 21 original
+job identifiers to the SHA-256 of each original registry file, without
+a trailing newline. Do not publish the map.
+
+```bash
+python3 -IB tests/hia_arm64_u32_owners.py --offline-only \
+  --runtime "$RUNTIME" --runtime-sha256 "$RUNTIME_SHA" \
+  --hepta "$LOCAL_SOURCE" --hepta-revision a1cba585fe93d51a3e2c8131bbfc5f362cd1b52b \
+  --config "$TRIAL/qa.json" --output "$TRIAL/qualified" \
+  --remote-root "$SESSION" --campaign "$LABEL" \
+  --report-sha256 "$REPORT_SHA" --journal-sha256 "$JOURNAL_SHA" --owners-sha256 "$OWNERS_SHA"
+```
+
+The offline command checks the original registry and captured logs.
+For a separate authorized review with a functioning existing route, omit
+`--offline-only` once. This uses the frozen controller's completed-scene
+path. It checks all original terminal statuses and exact Worker reports
+before issuing the idempotent restart replay. A missing prerequisite or a
+newly uncertain outcome remains unresolved. Preserve every failed attempt.
+
+In the recorded macOS u32 trial, all 21 business replies and 19 complete
+logs were checked offline. A separate observation stopped at the SSH
+prerequisite before starting a controller. There were no restart replays
+for that group. Both earlier small-group unknowns remain open.
