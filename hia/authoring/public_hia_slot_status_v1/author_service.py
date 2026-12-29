@@ -22,7 +22,10 @@ import sys
 import types
 
 sys.dont_write_bytecode = True
-EXTERNAL = "scripts/public_hia_service_external.py"
+# This successor reproduces the original 64-role author domain. The current
+# service builder has a different source profile; use the retained exact owner
+# instead of silently repinning a different executable author.
+EXTERNAL = "authoring/current_service_source_a205_v1/retained/scripts/public_hia_service_external.py"
 MANIFEST = "native/public_hia_service_external_sources.json"
 PINS = {
     EXTERNAL: {"bytes": 37414, "sha256": "b2eb4f96242570333eab0b9b44e4d4565aaef5501f993db85b8a1c61f34d7d46"},
@@ -168,6 +171,22 @@ def derive(runtime, catalog_path, output, *, roles=None):
     dispatch = changed("dispatch", "mcp_service_dispatch", edits=(("SOURCE", (
         ("4294967296 + get(w, 264)", "4294967296 + choose(get(w, 264) == 16, 12, get(w, 264))"),
         ("get(w, 264) > 15", "get(w, 264) > 16"),
+        ("        bind(w, S_RESPONSE, PURE_OUTPUT, result)\n"
+         "        put(w, 280, choose(get(w, 264) == 12, 4, 2))\n"
+         "        return enter(w, 5, 0)\n"
+         "    return 0\n",
+         "        bind(w, S_RESPONSE, PURE_OUTPUT, result)\n"
+         "        put(w, 280, choose(get(w, 264) == 12, 4, 2))\n"
+         "        if get(w, 264) == 16:\n"
+         "            put(w, PURE_WORK, 12)\n"
+         "            cp(w, S_CATALOG_PIN, PURE_WORK + 8)\n"
+         "            return pure(o, w, 8, P_OUTPUT_SCHEMA, PURE_OUTPUT, result, PURE_INPUT, 1048576, PURE_WORK, 33554432)\n"
+         "        return enter(w, 5, 0)\n"
+         "    if phase == 8:\n"
+         "        if get(w, 264) != 16 or result != 0:\n"
+         "            return rpc_error(w, 3)\n"
+         "        return enter(w, 5, 0)\n"
+         "    return 0\n"),
     )),), text_edits=(
         ("(*tool_names(), 'hia_resource_read', 'request_history', 'request_archive', 'usage_stats')",
          "(*tool_names(), 'hia_resource_read', 'request_history', 'request_archive', 'usage_stats', 'hia_slot_status')"),))

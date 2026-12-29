@@ -6,7 +6,12 @@ The author admits complete pinned predecessor sources, reproduces the whole pred
 
 `OBSERVED_BEFORE_ENVIRONMENT_LOSS.json` records prior completed tool observations. The raw report and native archive from that environment are unavailable; the record is not a replacement for a new retained native test run.
 
-The default route and embedded native service owner are not enabled or qualified by this transport increment. The remaining owner gate must preserve service ordinals 1–15, map a new internal ordinal 16 to public input/output schema 12, and exercise actual keyed slot-ledger/journal state through a fresh native service.
+The default route and installed native service are not qualified by this transport
+increment. The ordinary dispatcher now preserves service ordinals 1–15, maps
+internal ordinal 16 to public input/output schema 12, and executes with the
+current-source SDK, schemas and durable audit. The installed business child and
+its keyed slot-ledger/journal transactions remain a separate integration gate.
+The historical component observations below retain their original producer scope.
 
 ## Reproduce source
 
@@ -58,6 +63,134 @@ gate. Core v9 input-schema word64 operations also require explicit compatibility
 in that path. No functions, recursion or schema predicates are removed to obtain
 these component results. Cold qualification, installed business, the public
 default route and old-stack removal remain false.
+
+## Ordinary dispatch typed output
+
+The slot dispatch successor now validates the complete canonical worker response
+before entering the ordinary response owner. Service ordinal 16 requests native
+output schema 12 with the pinned catalog, resumes only after a zero schema
+result, and turns invalid typed output into the existing bridge failure. This
+keeps malformed worker output out of a successful business result and successful
+audit classification. Service ordinals 1–15 keep their preceding transition.
+
+The reproducible development fixture performs 50 actual native calls through
+dispatch, the complete output schema, response and MCP reply. It covers five
+valid envelopes, two malformed envelopes, Unicode request identity, both reply
+profiles and all preceding service ordinals. The source author replays the exact
+retained 64-role builder; the current builder has a separate source identity.
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/qualify_dispatch_typed.py \
+  --runtime hia --hepta /path/to/Hepta \
+  --bootstrap /path/to/development-bootstrap --output /tmp/hia-slot-typed-native
+```
+
+Stateful components use the explicit development B3. The complete 176-function
+output schema uses the direct development backend with an additional HIA-owned
+32 MiB workspace. Every original function is preserved and the borrowed-byte
+ABI retains its 1 MiB limit. The controlled business-response fixture has no
+active audit ticket; ordinary audit, installed worker and matching-current cold
+qualification remain separate gates. `DISPATCH_TYPED_NATIVE_SUMMARY.json`
+records this scope, without transferring the preceding 19-call report to the
+new dispatch source.
+
+## Ordinary dispatch and durable audit composition
+
+The next fixture joins the actual SDK/session descriptor to ordinary dispatch,
+input schema, admission, typed output, response and MCP reply. Its 21-owner HIA
+audit daemon uses real Linux sockets, byte-range locks, a sealed shared memfd,
+and an isolated private state directory. It durably publishes `unknown` before
+the business boundary, then completes the same ticket from the native response
+owner. No audit acknowledgement or schema success is supplied by the fixture.
+
+The retained run performs 113 native calls in the parent and 3,853 native calls
+in the audit daemon. The valid response produces a `completed` record. Invalid
+typed output returns RPC error `-32603` and leaves an `unknown` record. Invalid
+arguments return `-32602`, dispatch no business child, and finish the audit
+ticket as `unknown`. The record owner, exact allowed metadata fields, request
+identity and complete RPC wrapper bytes are checked. The daemon exits cleanly,
+and closing its owned child and descriptors twice has been exercised.
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/qualify_dispatch_audit.py \
+  --runtime hia --hepta /path/to/Hepta \
+  --bootstrap /path/to/development-bootstrap --output /tmp/hia-slot-ordinary-audit
+```
+
+The script freshly compiles 29 B3 owners and three direct development pure
+owners. Its source and helper inputs are rechecked after execution. The complete
+input schema also retains its original 8 MiB output allocation inside HIA; this
+bounded fixture captures returned diagnostics through the unchanged small
+borrowed-byte ABI. `DISPATCH_AUDIT_NATIVE_SUMMARY.json` records the exact scope.
+The child-transport business envelope remains a controlled fixture. Connecting
+the real installed worker and journal/ledger/result transactions, migrating the
+hosted SQL/object/business paths, and qualifying the matching current compiler
+remain open. The public default route and production flags remain disabled.
+
+## Current-source ordinary dispatch
+
+`build_current_dispatch_components.py` removes the remaining direct development
+backend from this ordinary fixture. It admits the complete matching modular and
+recursive-bool G3 lineage before loading projection dependencies, then compiles
+the complete SDK, input schema and output schema with those HIA owners. The SDK
+and input projection reconstruct every original Core v9 operation exactly; the
+176-function output source is unchanged. The HIA source packer produces all three
+complete ABI images. There are 36 native compilation calls and 75 original packer
+case calls, under the retained 20-second wall, 10-second CPU and 3-second cleanup
+budgets. Each outer driver additionally has an owned 180-second wall budget and
+3-second cleanup, with actual receipt/request binding and final ECHILD evidence.
+
+`qualify_current_dispatch.py` binds the same cold B3 to 29 freshly compiled state
+owners and independently re-admits all three G3 images. It joins the real SDK and
+session descriptors, ordinary dispatch, full input and output schemas, response,
+MCP reply and the 21-owner durable audit daemon. The original input schema keeps
+its 8,389,120-byte output allocation and 32 MiB workspace. Source bytes, loaded
+RX image bytes and native compiler output receipts are checked together.
+
+The retained Hepta source is
+`abcf410943bb4c38f62d2bb766e65c1a6700797d`, whose cold replay completed all 38
+stages and 11 top-level checks in 65.147 seconds under the original 180-second
+budget. The matching modular baseline performed 124 native calls and the
+recursive-bool lineage performed 160. The v2 ordinary run then completed 163
+parent native calls and 3,853 audit native calls in 65.134 seconds under owned
+180+3 supervision. Its successful response, invalid output and invalid input
+retain the existing completed/unknown classifications and RPC error codes.
+`evidence/CURRENT_SOURCE_ORDINARY_NATIVE_SUMMARY.json` binds the separate v1 and
+v2 reports. Failed older cold runs are retained separately and are not relabeled.
+
+Build fresh components using explicit digests of the actual matching lineage:
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/build_current_dispatch_components.py \
+  --runtime hia --compiler-root /path/to/Hepta \
+  --baseline /path/to/current-baseline --baseline-report-sha256 BASELINE_SHA256 \
+  --generations /path/to/current-G3 --generations-report-sha256 GENERATIONS_SHA256 \
+  --output /tmp/hia-current-ordinary-components
+```
+
+That builder reports compiled, bridged but unexecuted products. Execute the
+ordinary qualification with the new summary and packer report digests:
+
+```sh
+python3 -I -B hia/authoring/public_hia_slot_status_v1/qualify_current_dispatch.py \
+  --runtime hia --compiler-root /path/to/Hepta --cold-report /path/to/current-cold.json \
+  --baseline /path/to/current-baseline --baseline-report-sha256 BASELINE_SHA256 \
+  --generations /path/to/current-G3 --generations-report-sha256 GENERATIONS_SHA256 \
+  --components /tmp/hia-current-ordinary-components/components --components-sha256 SUMMARY_SHA256 \
+  --packer /tmp/hia-current-ordinary-components/current-slot-packer \
+  --packer-report-sha256 PACKER_REPORT_SHA256 --output /tmp/hia-current-ordinary-execution
+```
+
+The retained v2 run wraps this second command in the current compiler's
+`tools.hia_selfhost_process_owner.run_owned` with the unchanged 180+3 budget;
+its complete command, owner request, receipt and child logs are in the archive.
+The lifecycle regression also runs real detached children: normal completion
+reaps them, and a short fault-injection timeout rejects the run after cleanup.
+
+This qualification still supplies a controlled business response at the worker
+boundary. Actual journal/ledger/result SQL business, installed worker custody,
+default activation and whole-service replacement remain false. A current compiler
+qualification does not qualify an installed service or authorize old-stack removal.
 
 ## Explicit word64 semantic projection
 

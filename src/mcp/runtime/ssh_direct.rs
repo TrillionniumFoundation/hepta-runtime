@@ -629,6 +629,16 @@ impl Proxy {
 	}
 }
 
+/// Read the one-way stop state without starting or replacing an owner.
+/// A startup failure in DIRECT is just as permanent as a cancelled proxy.
+pub(super) fn owner_stopped() -> bool {
+	FROZEN.load(Ordering::Acquire)
+		|| DIRECT.get().is_some_and(|owner| match owner {
+			Ok(proxy) => proxy.core.stop.is_cancelled(),
+			Err(_) => true,
+		})
+}
+
 fn shared() -> Result<Arc<Proxy>> {
 	if FROZEN.load(Ordering::Acquire) {
 		bail!("direct SSH admission frozen");

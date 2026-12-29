@@ -2,6 +2,7 @@
 from __future__ import annotations
 from copy import deepcopy
 import importlib.util
+import json
 import os
 from pathlib import Path
 import shutil
@@ -44,6 +45,85 @@ def operation(name, target=None):
 
 
 class ServiceG3SourceControls(unittest.TestCase):
+    def existing_packer(self, root):
+        source = root / 'slot_bridge.hepta'
+        source.write_bytes(b'complete original source')
+        folder = root / 'producer' / 'current-slot-packer'
+        folder.mkdir(parents=True)
+        (folder / 'report.json').write_bytes(b'{"original_native_calls":6}')
+        (folder / 'compiled.elf').write_bytes(b'complete original image')
+        captures = []
+
+        def capture(path):
+            result = g3.PhysicalFile(path, base.read_regular)
+            captures.append(result)
+            return result
+
+        authority = {'schema': 'actual-current-authority', 'source_manifest': {'all': 'current'},
+                     'adapters': {'same-source': 'explicit-current-adapter'}}
+        proof = {'source': capture(source).record(),
+                 'compilation': capture(folder / 'report.json').record(),
+                 'image': capture(folder / 'compiled.elf').record(),
+                 'slot_abi': {'original': 'descriptor'},
+                 'actual_complete_image': g3.pin((folder / 'compiled.elf').read_bytes()),
+                 'native_compile_calls': 6}
+        path = folder.parent / 'COMPILER_CUSTODY.json'
+        path.write_text(json.dumps({**authority, 'slot_packer': proof}))
+        descriptor = {'schema': 'hepta.runtime.current-service-compiler-bootstrap.v2',
+                      'record': str(path), 'pin': g3.pin(path.read_bytes())}
+        captures.clear()
+        return source, folder, authority, descriptor, proof, capture, captures
+
+    def test_existing_packer_selection_binds_actual_physical_records(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, folder, authority, selected, proof, capture, captures = self.existing_packer(Path(directory))
+            self.assertEqual(g3.existing_packer_origin(selected, authority, source, capture), (folder, proof))
+            self.assertEqual({item.path for item in captures}, {
+                Path(selected['record']), source, folder / 'report.json', folder / 'compiled.elf'})
+            for item in captures:
+                item.recheck()
+
+    def test_existing_packer_cannot_borrow_another_compiler_source(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, _folder, authority, selected, _proof, capture, _captures = self.existing_packer(Path(directory))
+            authority['adapters']['same-source'] = 'different-adapter'
+            with self.assertRaisesRegex(ValueError, 'source or adapter authority differs'):
+                g3.existing_packer_origin(selected, authority, source, capture)
+
+    def test_existing_packer_changed_original_report_refused(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, folder, authority, selected, _proof, capture, _captures = self.existing_packer(Path(directory))
+            (folder / 'report.json').write_bytes(b'{"original_native_calls":5}')
+            with self.assertRaisesRegex(ValueError, 'physical compilation record differs'):
+                g3.existing_packer_origin(selected, authority, source, capture)
+
+    def test_existing_packer_changed_custody_pin_refused_before_image_read(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, _folder, authority, selected, _proof, capture, captures = self.existing_packer(Path(directory))
+            Path(selected['record']).write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError, 'custody bytes differ'):
+                g3.existing_packer_origin(selected, authority, source, capture)
+            self.assertEqual(len(captures), 1)
+
+    def test_existing_packer_custody_extra_fields_are_not_ignored(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, _folder, authority, selected, _proof, capture, _captures = self.existing_packer(Path(directory))
+            path = Path(selected['record'])
+            value = json.loads(path.read_bytes()); value['invented_override'] = True
+            path.write_text(json.dumps(value)); selected['pin'] = g3.pin(path.read_bytes())
+            with self.assertRaisesRegex(ValueError, 'source or adapter authority differs'):
+                g3.existing_packer_origin(selected, authority, source, capture)
+
+    def test_existing_packer_capture_still_detects_later_file_replacement(self):
+        with tempfile.TemporaryDirectory() as directory:
+            source, folder, authority, selected, _proof, capture, captures = self.existing_packer(Path(directory))
+            g3.existing_packer_origin(selected, authority, source, capture)
+            image = folder / 'compiled.elf'
+            replacement = folder / 'replacement'; replacement.write_bytes(image.read_bytes()); replacement.replace(image)
+            actual = next(item for item in captures if item.path == image)
+            with self.assertRaisesRegex(ValueError, 'retained producer file changed'):
+                actual.recheck()
+
     def test_small_source_selects_cold_before_execution(self):
         row = g3.source_plan(core(), LIMITS)
         self.assertEqual(row['producer_path'], 'cold-b3')

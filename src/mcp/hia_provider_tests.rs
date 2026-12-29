@@ -881,6 +881,7 @@ fn unconfirmed_original_launch_cannot_be_reported_as_accepted() {
 			&request,
 			handle.clone(),
 			&raw,
+			false,
 		)
 		.unwrap();
 		assert_eq!(response["status"], "unknown", "{raw}");
@@ -908,11 +909,46 @@ fn acknowledged_original_launch_remains_accepted_until_terminal_output_is_observ
 			&request,
 			handle.clone(),
 			&raw,
+			false,
 		)
 		.unwrap();
 		assert_eq!(response["status"], "accepted");
 		assert_eq!(response["operation"], handle);
 		assert!(response.get("error").is_none());
+		assert!(response.get("result").is_none());
+	}
+}
+
+#[test]
+fn stopped_direct_owner_preserves_unknown_outcome_and_original_operation() {
+	let request = prepared();
+	let expected_id = format!("hia_{}", request.worker.request_sha256);
+	let unavailable = json!({"state":"status_unavailable","outcome":"unknown"});
+	for (launch_state, status) in [
+		("launch_unknown", Value::Null),
+		("launched", Value::Null),
+		("launched", json!({"state":"running"})),
+		("launched", unavailable),
+	] {
+		let raw = json!({"job":{"id":"job-1", "host":request.params.host,
+			"idempotency_key":request.params.idempotency_key, "launch_state":launch_state,
+			"request_digest":super::super::runtime::jobs::request_digest(&request.params).unwrap()},
+			"status":status});
+		let handle = operation(&request, &raw).unwrap();
+		let response = incomplete_observation_with_contract(
+			ContractView::current(),
+			&request,
+			handle.clone(),
+			&raw,
+			true,
+		)
+		.unwrap();
+		assert_eq!(response["status"], "unknown");
+		assert_eq!(response["operation"], handle);
+		assert_eq!(response["request_id"], expected_id);
+		assert_eq!(response["error"]["code"], "HIA_OBSERVATION_UNAVAILABLE");
+		assert_eq!(response["error"]["phase"], "runtime_observation");
+		assert_eq!(response["error"]["retry_action"], "observe_original");
 		assert!(response.get("result").is_none());
 	}
 }

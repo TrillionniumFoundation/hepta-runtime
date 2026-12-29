@@ -34,13 +34,13 @@ class CurrentObservationMigrationControls(unittest.TestCase):
 
     def test_current_pair_preserves_every_original_production_obligation(self):
         restored, relation = prepare.historical_migration_target(self.root)
-        self.assertEqual(relation["source_profile"], "public-host-processes-current-v1")
+        self.assertEqual(relation["source_profile"], "public-compact-dispatch-current-v1")
         original = json.loads(restored["native/migration.json"])
         current = self.document()
-        self.assertEqual(current["current_source_registration"], prepare.CURRENT_PUBLIC_SOURCE_REGISTRATION)
+        self.assertEqual(current["current_source_registration"], prepare.COMPACT_DISPATCH_SOURCE_REGISTRATION)
         self.assertEqual([current["current_source_registration"][key] for key in
                           ("declaration_count", "source_registered_route_count", "source_unregistered_route_count")],
-                         [136, 38, 98])
+                         [136, 39, 97])
         self.assertEqual(len(current["legacy_tool_handlers"]), 125)
         for before, after in zip(original["legacy_tool_handlers"], current["legacy_tool_handlers"], strict=True):
             self.assertEqual({key: after[key] for key in before}, before)
@@ -93,7 +93,10 @@ class CurrentObservationMigrationControls(unittest.TestCase):
     def test_byte_and_mode_changes_cannot_enter_the_current_profile(self):
         path = self.root / "native/migration.json"
         raw = path.read_bytes()
-        for changed in (raw + b"\n", raw.replace(b'"source_registered_route_count": 38', b'"source_registered_route_count": 136')):
+        count = self.document()["current_source_registration"]["source_registered_route_count"]
+        original_count = f'"source_registered_route_count": {count}'.encode()
+        self.assertEqual(raw.count(original_count), 1)
+        for changed in (raw + b"\n", raw.replace(original_count, b'"source_registered_route_count": 136', 1)):
             self.assertNotEqual(changed, raw)
             path.write_bytes(changed)
             with self.assertRaisesRegex(ValueError, "migration source tuple"):

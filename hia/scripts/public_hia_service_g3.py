@@ -28,10 +28,10 @@ LEGACY_MODULE_PATHS = {
     'generate_compiler_module_v5_transport': 'experiments/hia_compiler_modules_v5/generate_compiler_module_v5_transport.py',
 }
 DRIVER_PINS = {
-    'current_consumer_admission.py': 'a1ec638ac04cee5f13dd770be75409ca69ec14d9124be06359d8d96888a4c75c',
+    'current_consumer_admission.py': '754f2036b0608991291d8e3a4513a97b050ba6a1e7bb80e349554f28aa3db9c8',
     'run_current_consumer.py': '2fdca898a661a7fc558046a5be56d449f14711a302ed63ce24b0b5529e7c7dcf',
     'run_current_source_slot_bridge.py': '9ccc486bb2d337ed6f4512406e18cf484895ebeab10f6f7f7fa5b88963fbd4fd',
-    'test_current_consumer_bindings.py': 'ee17060ebf3b1dea0ace0ccf3b2f426f627b0899123ec78db4117bdd4160a9d9',
+    'test_current_consumer_bindings.py': '8b64be70728ac28acb80fea2af8245f469cd8b1857ab7be7fea9de7a37ac4b91',
 }
 LOWERING_PINS = {
     'project_word64_workspace.py': '0fb3fb0f9b8731a4b2f7fc4dbf4469f625980d3134f5079daa1f32b0ef605cbd',
@@ -112,6 +112,43 @@ class PhysicalFile:
     def record(self):
         self.recheck()
         return {'path': str(self.path), **self.pin}
+
+
+def existing_packer_origin(descriptor, authority, source, capture):
+    """Select a complete existing producer for a read-only consumer boundary.
+
+    This only binds its physical records to this freshly admitted compiler.
+    The caller must still run the original complete native consumer admission
+    before using any packer bytes. No previous business result is accepted.
+    """
+    require(type(descriptor) is dict and set(descriptor) == {'schema', 'record', 'pin'}
+            and descriptor['schema'] == 'hepta.runtime.current-service-compiler-bootstrap.v2'
+            and type(descriptor['record']) is str and type(descriptor['pin']) is dict
+            and set(descriptor['pin']) == {'bytes', 'sha256'},
+            'complete explicit existing compiler custody required')
+    path = Path(descriptor['record'])
+    require(path.is_absolute() and path.resolve(strict=True) == path
+            and path.name == 'COMPILER_CUSTODY.json', 'canonical original compiler custody required')
+    origin = capture(path)
+    require(origin.pin == descriptor['pin'], 'selected original compiler custody bytes differ')
+    original = read_json(origin.raw)
+    require(type(original) is dict and set(original) == set(authority) | {'slot_packer'}
+            and {key: value for key, value in original.items() if key != 'slot_packer'} == authority,
+            'existing packer cold, G3, source or adapter authority differs')
+    proof = original['slot_packer']
+    require(type(proof) is dict and set(proof) == {'source', 'compilation', 'image',
+                'slot_abi', 'actual_complete_image', 'native_compile_calls'}
+            and type(proof['native_compile_calls']) is int and proof['native_compile_calls'] == 6,
+            'complete original six-call packer producer required')
+    folder = path.parent / 'current-slot-packer'
+    require(folder.resolve(strict=True) == folder and folder.is_dir(),
+            'original packer must remain beside its compiler custody')
+    for key, selected in (('source', source), ('compilation', folder / 'report.json'),
+                          ('image', folder / 'compiled.elf')):
+        require(proof[key] == capture(selected).record(),
+                'original packer physical ' + key + ' record differs')
+    origin.recheck()
+    return folder, proof
 
 
 def source_plan(document, limits, *, public_b3_contract=None):
@@ -351,9 +388,12 @@ def compiler_type(base):
 
     class CurrentServiceCompilerV2(base.CurrentServiceCompiler):
         def __init__(self, runtime, source, cold, area, *, compiler_profile=base.PROFILE,
-                     g3_baseline, g3_generations, _profile_input=None, _author_only=False):
+                     g3_baseline, g3_generations, _profile_input=None, _author_only=False,
+                     _existing_custody=None):
             require(sys.flags.isolated == 1 and sys.dont_write_bytecode and not sys.flags.optimize,
                     'isolated, nonoptimized compiler process required')
+            require(not _author_only or _existing_custody is None,
+                    'profile author cannot borrow an existing product')
             self.runtime, self.hepta, self.cold, self.area = (
                 Path(value).absolute() for value in (runtime, source, cold, area))
             require(all(path.resolve(strict=True) == path for path in
@@ -444,8 +484,13 @@ def compiler_type(base):
                 self._check_inputs()
                 return
             packer_source = self.hepta / 'experiments/hia_compiler_owners_modular/slot_bridge.hepta'
-            self.packer = self.area / 'current-slot-packer'
-            self.run_consumer(packer_source, 'service_packer', 2, self.packer)
+            original_packer = None
+            if _existing_custody is None:
+                self.packer = self.area / 'current-slot-packer'
+                self.run_consumer(packer_source, 'service_packer', 2, self.packer)
+            else:
+                self.packer, original_packer = existing_packer_origin(
+                    _existing_custody, self.authority, packer_source, self.capture)
             self.packer_sha = self.record(self.packer / 'report.json')['sha256']
             packer, abi, retained = self.admission.admit_consumer(self.context, self.packer, self.packer_sha)
             packer_tree = self.admission.EvidenceTree(self.packer, self.context.selection)
@@ -456,6 +501,8 @@ def compiler_type(base):
                 'compilation': self.record(self.packer / 'report.json'),
                 'image': self.record(self.packer / 'compiled.elf'), 'slot_abi': abi,
                 'actual_complete_image': pin(packer), 'native_compile_calls': 6}
+            require(original_packer is None or original_packer == self.authority['slot_packer'],
+                    'actual admitted existing packer image, ABI or producer differs')
             base.write_json(self.area / 'COMPILER_CUSTODY.json', self.authority)
             self.custody = self.capture(self.area / 'COMPILER_CUSTODY.json')
             self.descriptor = {'schema': 'hepta.runtime.current-service-compiler-bootstrap.v2',

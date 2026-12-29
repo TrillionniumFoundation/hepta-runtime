@@ -4,22 +4,33 @@
 //! Regression controls for the real v9 MCP administrator-selection boundary.
 
 use super::*;
+use SelfhostModuleProfile as Module;
 
-const MODULE_PROFILES: [SelfhostModuleProfile; 5] = [
+const MODULE_PROFILES: [SelfhostModuleProfile; 10] = [
 	SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1,
 	SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1,
+	SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+	Module::ClassicV9CapacityV97GenerationalObjectDevelopmentV1,
+	Module::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1,
+	Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1,
 ];
 
 fn internal_core_profile(selection: SelfhostModuleProfile) -> bool {
 	match selection {
 		SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1 => false,
+		| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV97ObjectDevelopmentV1
+		| Module::ClassicV9CapacityV97GenerationalObjectDevelopmentV1 => false,
 		SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
 		| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => true,
+		| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+		| SelfhostModuleProfile::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1
+		| Module::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1
+		| Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1 => true,
 	}
 }
 
@@ -87,6 +98,15 @@ fn module_profile_deserialization_is_finite_and_keeps_unknown_fields_closed() {
 	for invalid in [
 		json!("module-built-classic-object-development-v1"),
 		json!("module-built-classic-v10-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v96-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v96-native-core-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v97-native-json-core-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v97-object-development-v2"),
+		json!("module-built-classic-v9-capacity-v96-generational-object-development-v1"),
+		json!("module-built-classic-v9-capacity-v97-generational-object-development-v2"),
+		json!(
+			"module-built-classic-v9-capacity-v97-generational-native-json-object-development-v1"
+		),
 		json!("module-built-classic-v9-generational-native-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-native-json-core-object-development-v2"),
 		json!("module-built-classic-v9-generational-object-development-v2"),
@@ -127,7 +147,28 @@ fn module_wire_profile_names_and_selected_helpers_round_trip_exactly() {
 			"module-built-classic-v9-generational-native-json-core-object-development-v1",
 			Some("e".repeat(64)),
 		),
+		(
+			"module-built-classic-v9-capacity-v97-object-development-v1",
+			None,
+		),
+		(
+			"module-built-classic-v9-capacity-v97-native-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
+		(
+			"module-built-classic-v9-capacity-v97-generational-object-development-v1",
+			None,
+		),
+		(
+			"module-built-classic-v9-capacity-v97-generational-native-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
+		(
+			"module-built-classic-v9-capacity-v97-generational-native-json-core-object-development-v1",
+			Some("e".repeat(64)),
+		),
 	];
+	assert_eq!(MODULE_PROFILES.len(), expected.len());
 	for (selection, (name, helper)) in MODULE_PROFILES.into_iter().zip(expected) {
 		let configured = module_config(selection);
 		let wire = serde_json::to_value(&configured).unwrap();
@@ -460,7 +501,16 @@ fn module_worker_envelope_binds_the_exact_internal_helper_presence_and_hash() {
 #[cfg(not(hia_c703_native_contract))]
 #[test]
 fn private_json_owner_changes_cannot_reuse_a_core_only_identity() {
-	let selection = SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1;
+	for selection in [
+		Module::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+		Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1,
+	] {
+		check_json_owner_identity(selection);
+	}
+}
+
+#[cfg(not(hia_c703_native_contract))]
+fn check_json_owner_identity(selection: SelfhostModuleProfile) {
 	let config = module_config(selection);
 	let original = prepare_request(
 		&config,

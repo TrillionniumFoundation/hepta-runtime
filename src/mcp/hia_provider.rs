@@ -172,6 +172,20 @@ pub enum SelfhostModuleProfile {
 		rename = "module-built-classic-v9-generational-native-json-core-object-development-v1"
 	)]
 	ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-capacity-v97-object-development-v1")]
+	ClassicV9CapacityV97ObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-capacity-v97-native-core-object-development-v1")]
+	ClassicV9CapacityV97NativeCoreObjectDevelopmentV1,
+	#[serde(rename = "module-built-classic-v9-capacity-v97-generational-object-development-v1")]
+	ClassicV9CapacityV97GenerationalObjectDevelopmentV1,
+	#[serde(
+		rename = "module-built-classic-v9-capacity-v97-generational-native-core-object-development-v1"
+	)]
+	ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1,
+	#[serde(
+		rename = "module-built-classic-v9-capacity-v97-generational-native-json-core-object-development-v1"
+	)]
+	ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1,
 }
 
 impl SelfhostModuleProfile {
@@ -189,6 +203,21 @@ impl SelfhostModuleProfile {
 			}
 			Self::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1 => {
 				"module-built-classic-v9-generational-native-json-core-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97ObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-native-core-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97GenerationalObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-generational-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-generational-native-core-object-development-v1"
+			}
+			Self::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1 => {
+				"module-built-classic-v9-capacity-v97-generational-native-json-core-object-development-v1"
 			}
 		}
 	}
@@ -727,6 +756,8 @@ pub(super) fn validate_profile(config: &RuntimeConfig) -> Result<()> {
 /// Resolve the internal Core helper and the legacy helper as distinct selections.
 /// A module helper pin is never an independent native-helper authority.
 fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&str>> {
+	use SelfhostModuleProfile as Module;
+
 	let external =
 		profile.native_helpers_manifest.is_some() || profile.native_helpers_sha256.is_some();
 	match (
@@ -736,16 +767,21 @@ fn selected_native_helpers_sha256(profile: &HiaWorkerProfile) -> Result<Option<&
 		(None, None) => Ok(profile.native_helpers_sha256.as_deref()),
 		(
 			Some(
-				SelfhostModuleProfile::ClassicV9ObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalObjectDevelopmentV1,
+				Module::ClassicV9ObjectDevelopmentV1
+				| Module::ClassicV9GenerationalObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97ObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97GenerationalObjectDevelopmentV1,
 			),
 			None,
 		) if !external => Ok(None),
 		(
 			Some(
-				SelfhostModuleProfile::ClassicV9NativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
-				| SelfhostModuleProfile::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1,
+				Module::ClassicV9NativeCoreObjectDevelopmentV1
+				| Module::ClassicV9GenerationalNativeCoreObjectDevelopmentV1
+				| Module::ClassicV9GenerationalNativeJsonCoreObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1
+				| Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1,
 			),
 			Some(digest),
 		) if !external && super::rea_provider::is_sha256(digest) => Ok(Some(digest)),
@@ -1586,6 +1622,22 @@ fn validate_retained_native_profile_scope(
 	contract: ContractView,
 	profile: &HiaWorkerProfile,
 ) -> Result<()> {
+	use SelfhostModuleProfile as Module;
+
+	// The retained 82f8 catalogue admitted only the original five module routes.
+	if !contract.is_current()
+		&& matches!(
+			profile.selfhost_module_profile,
+			Some(
+				Module::ClassicV9CapacityV97ObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97NativeCoreObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97GenerationalObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97GenerationalNativeCoreObjectDevelopmentV1
+					| Module::ClassicV9CapacityV97GenerationalNativeJsonCoreObjectDevelopmentV1
+			)
+		) {
+		bail!("historical HIA owner introduced a capacity-v97 module selection");
+	}
 	if profile.selfhost_module_profile.is_some() && !contract.permits_module_profiles() {
 		bail!("historical HIA owner introduced a v9 module selection absent from its reviewed catalogue");
 	}
@@ -2405,7 +2457,23 @@ fn incomplete_observation_with_contract(
 	prepared: &PreparedRequest,
 	operation: Value,
 	raw: &Value,
+	direct_owner_stopped: bool,
 ) -> Result<Value> {
+	// Original HIA status reconciliation always uses direct SSH. A stopped
+	// owner cannot recover in this process. This says nothing about the
+	// remote effect. Preserve the same handle and do not substitute a job.
+	if direct_owner_stopped {
+		let message = concat!(
+			"This controller cannot observe the original job through direct SSH. ",
+			"The outcome is unknown. Keep the original job and request. Do not relaunch.",
+		);
+		return pending_with_contract(
+			contract,
+			prepared,
+			operation,
+			Some(("HIA_OBSERVATION_UNAVAILABLE", message)),
+		);
+	}
 	// A new start returns job + launch, without a status field. The jobs
 	// owner records an unconfirmed launch as launch_unknown; a later read
 	// may have no terminal proof without changing that original outcome.
@@ -2451,9 +2519,13 @@ async fn observe_prepared_with_contract(
 				Err(_) => pending_with_contract(contract, &prepared, original_operation, Some(("HIA_REPORT_INVALID", "Original worker report is incomplete, mismatched or outside the declared schema. No domain success is admitted; retain and inspect this original job."))),
 			}
 		}
-		Ok(None) => {
-			incomplete_observation_with_contract(contract, &prepared, original_operation, &raw)
-		}
+		Ok(None) => incomplete_observation_with_contract(
+			contract,
+			&prepared,
+			original_operation,
+			&raw,
+			super::runtime::ssh::direct_owner_stopped(),
+		),
 		Err(error) => {
 			observation_unavailable_with_contract(contract, &prepared, original_operation, &error)
 		}

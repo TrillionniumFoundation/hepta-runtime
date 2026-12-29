@@ -68,5 +68,65 @@ class SourcePairControls(unittest.TestCase):
             validate_worker_identity('{"worker_sha256":NaN}', self.pair)
 
 
+class CapacitySourceControls(unittest.TestCase):
+    def test_independent_revision_and_worker(self):
+        from check_hia_source_pair import CAPACITY_V97_SOURCE, selected_pair
+        ordinary = selected_pair(ROOT, False)
+        expanded = selected_pair(ROOT, True)
+        self.assertEqual(expanded["hepta_source_sha"], CAPACITY_V97_SOURCE)
+        self.assertNotEqual(ordinary["hepta_source_sha"], expanded["hepta_source_sha"])
+        self.assertFalse(expanded["production_activated"])
+        self.assertEqual(ordinary["catalog_sha256"], expanded["catalog_sha256"])
+        for actual, wanted in ((ordinary, expanded), (expanded, ordinary)):
+            with self.assertRaisesRegex(ValueError, "identity differs"):
+                validate_worker_identity(json.dumps(actual["default_worker_installation"]), wanted)
+
+    def test_m3_distinct_worker_and_exclusive_selection(self):
+        from check_hia_source_pair import CAPACITY_V97_M3_SOURCE, selected_pair
+        desired = selected_pair(ROOT, False, capacity_v97_m3=True)
+        self.assertEqual(desired["hepta_source_sha"], CAPACITY_V97_M3_SOURCE)
+        for previous in (selected_pair(ROOT, False), selected_pair(ROOT, True)):
+            self.assertNotEqual(desired["hepta_source_sha"], previous["hepta_source_sha"])
+            self.assertNotEqual(desired["selfhost_support_sha256"], previous["selfhost_support_sha256"])
+            self.assertEqual(desired["catalog_sha256"], previous["catalog_sha256"])
+            with self.assertRaisesRegex(ValueError, "identity differs"):
+                validate_worker_identity(json.dumps(previous["default_worker_installation"]), desired)
+        with self.assertRaisesRegex(ValueError, "mutually exclusive"):
+            selected_pair(ROOT, True, capacity_v97_m3=True)
+        for value in (1, None, PAIR, "v97"):
+            with self.assertRaisesRegex(ValueError, "explicit"):
+                selected_pair(ROOT, False, capacity_v97_m3=value)
+
+    def test_m3_does_not_accept_previous_capacity_identity(self):
+        from check_hia_source_pair import CAPACITY_V97_PAIR, CAPACITY_V97_M3_PAIR, selected_pair
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            cfg = root / CAPACITY_V97_M3_PAIR
+            cfg.parent.mkdir()
+            with self.assertRaises(FileNotFoundError):
+                selected_pair(root, False, capacity_v97_m3=True)
+            cfg.write_bytes((ROOT / CAPACITY_V97_PAIR).read_bytes())
+            with self.assertRaisesRegex(ValueError, "exact source revision"):
+                selected_pair(root, False, capacity_v97_m3=True)
+
+    def test_no_truthy_or_filename_override(self):
+        from check_hia_source_pair import selected_pair
+        for value in (None, 1, "v97", PAIR):
+            with self.assertRaisesRegex(ValueError, "explicit"):
+                selected_pair(ROOT, value)
+
+    def test_no_missing_or_replaced_pair_fallback(self):
+        from check_hia_source_pair import CAPACITY_V97_PAIR, selected_pair
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / PAIR).parent.mkdir()
+            (root / PAIR).write_bytes((ROOT / PAIR).read_bytes())
+            with self.assertRaises(FileNotFoundError):
+                selected_pair(root, True)
+            (root / CAPACITY_V97_PAIR).write_bytes((ROOT / PAIR).read_bytes())
+            with self.assertRaisesRegex(ValueError, "exact source revision"):
+                selected_pair(root, True)
+
+
 if __name__ == "__main__":
     unittest.main()
