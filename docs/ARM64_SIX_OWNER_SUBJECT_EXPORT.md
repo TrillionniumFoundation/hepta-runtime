@@ -22,7 +22,9 @@ The operator explicitly selects one of these complete Hepta revisions:
 | --- | --- |
 | `e271a4c6190bb50e8fc072303a56ba2090f61fbc` | Original retained producer pairing |
 | `3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f` | Previously reviewed pairing; retains its own qualification requirements |
-| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Current source pairing, requiring a fresh complete export |
+| `6062ee0fff7d8d53db0021c006360c89d2f9debc` | Requires its own complete export |
+| `2d69147fba56a459417a461ac4fb9e2bdcd40bf3` | Previously accepted by the exporter |
+| `a1cba585fe93d51a3e2c8131bbfc5f362cd1b52b` | [Direct local object check](ARM64_LOCAL_OBJECTS.md) completed. Full SSH export remains separate |
 
 Branch names, abbreviated revisions and other commits are rejected before
 producer setup. The selected revision is propagated from the parent request
@@ -297,8 +299,8 @@ These standard-library controls exercise actual file custody, complete-source
 byte/mode comparisons, canonical deduplication, original request/process
 bindings, per-lane controller recovery and rejection of changed
 owner/deadline/cleanup metadata. Source-pair controls reject implicit or
-unreviewed revisions (including the unselected 96cf ancestor) and all six
-ordered substitutions between the three admitted checkouts.
+unreviewed revisions (including the unselected 96cf ancestor) and all twenty
+ordered substitutions between the five admitted checkouts.
 The controller controls reject shared state,
 cross-lane owner records, changed Worker profiles and missing original
 terminals. The test
