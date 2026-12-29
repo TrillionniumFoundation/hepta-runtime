@@ -1,0 +1,141 @@
+hia-asm.v2 hepta.hia.program.v9 request_scan_edit
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# HIAEDIT1 plus a decision bit, the externally measured source-pair digest,
+# the unchanged original and the four replacement function definitions.
+# The caller must compute the digest over those same immutable bytes.
+fn f0(packet:readbuf,out:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(*)
+  length:usize = buffer.len(packet)
+  capacity:usize = buffer.len(out)
+  exact:usize = const 331495
+  needed:usize = const 322271
+  framed:bool = compare.eq(length,exact)
+  space:bool = compare.ge(capacity,needed)
+  usable:bool = bool.and(framed,space)
+  branch usable check(packet,out) invalid()
+block invalid()
+  none:u32 = const 0
+  ret(none)
+block check(data:readbuf,result:mutbuf)
+  p0:usize = const 0
+  p1:usize = const 8
+  p2:usize = const 16
+  p3:usize = const 24
+  p4:usize = const 32
+  p5:usize = const 40
+  tag:u64 = buffer.load.u64.le(data,p0)
+  policy:u64 = buffer.load.u64.le(data,p1)
+  a:u64 = buffer.load.u64.le(data,p2)
+  b:u64 = buffer.load.u64.le(data,p3)
+  c:u64 = buffer.load.u64.le(data,p4)
+  d:u64 = buffer.load.u64.le(data,p5)
+  wanted:u64 = const 3554546563470674248
+  one:u64 = const 1
+  pin0:u64 = const 15723760629331768573
+  pin1:u64 = const 13467867342987636656
+  pin2:u64 = const 14407727942055638848
+  pin3:u64 = const 1678792453356894863
+  version:bool = compare.eq(tag,wanted)
+  valid:bool = compare.le(policy,one)
+  choice:bool = bool.and(version,valid)
+  a_ok:bool = compare.eq(a,pin0)
+  b_ok:bool = compare.eq(b,pin1)
+  c_ok:bool = compare.eq(c,pin2)
+  d_ok:bool = compare.eq(d,pin3)
+  left:bool = bool.and(a_ok,b_ok)
+  right:bool = bool.and(c_ok,d_ok)
+  bound:bool = bool.and(left,right)
+  admit:bool = bool.and(choice,bound)
+  rewrite:bool = compare.eq(policy,one)
+  branch admit edit(data,result,rewrite) invalid()
+block edit(src:readbuf,dst:mutbuf,apply:bool)
+  d0:usize = const 0
+  s0:usize = const 48
+  n0:usize = const 4505
+  tail0:u64 = call(src,dst,s0,d0,n0) {"function":"f1"}
+  d1:usize = int.cast(tail0) {"mode":"wrap"}
+  # Replace only f3 when the decision word is one.
+  original1:usize = const 4553
+  previous1:usize = const 1295
+  amended1:usize = const 318404
+  updated1:usize = const 1059
+  s1:usize = select(apply,amended1,original1)
+  n1:usize = select(apply,updated1,previous1)
+  tail1:u64 = call(src,dst,s1,d1,n1) {"function":"f1"}
+  d2:usize = int.cast(tail1) {"mode":"wrap"}
+  s2:usize = const 5848
+  n2:usize = const 88981
+  tail2:u64 = call(src,dst,s2,d2,n2) {"function":"f1"}
+  d3:usize = int.cast(tail2) {"mode":"wrap"}
+  # Replace only f22 when the decision word is one.
+  original3:usize = const 94829
+  previous3:usize = const 1579
+  amended3:usize = const 319463
+  updated3:usize = const 2743
+  s3:usize = select(apply,amended3,original3)
+  n3:usize = select(apply,updated3,previous3)
+  tail3:u64 = call(src,dst,s3,d3,n3) {"function":"f1"}
+  d4:usize = int.cast(tail3) {"mode":"wrap"}
+  s4:usize = const 96408
+  n4:usize = const 32052
+  tail4:u64 = call(src,dst,s4,d4,n4) {"function":"f1"}
+  d5:usize = int.cast(tail4) {"mode":"wrap"}
+  # Replace only f28 when the decision word is one.
+  original5:usize = const 128460
+  previous5:usize = const 4048
+  amended5:usize = const 322206
+  updated5:usize = const 5212
+  s5:usize = select(apply,amended5,original5)
+  n5:usize = select(apply,updated5,previous5)
+  tail5:u64 = call(src,dst,s5,d5,n5) {"function":"f1"}
+  d6:usize = int.cast(tail5) {"mode":"wrap"}
+  s6:usize = const 132508
+  n6:usize = const 35452
+  tail6:u64 = call(src,dst,s6,d6,n6) {"function":"f1"}
+  d7:usize = int.cast(tail6) {"mode":"wrap"}
+  # Replace only f37 when the decision word is one.
+  original7:usize = const 167960
+  previous7:usize = const 2253
+  amended7:usize = const 327418
+  updated7:usize = const 4076
+  s7:usize = select(apply,amended7,original7)
+  n7:usize = select(apply,updated7,previous7)
+  tail7:u64 = call(src,dst,s7,d7,n7) {"function":"f1"}
+  d8:usize = int.cast(tail7) {"mode":"wrap"}
+  s8:usize = const 170213
+  n8:usize = const 148191
+  tail8:u64 = call(src,dst,s8,d8,n8) {"function":"f1"}
+  written:u32 = int.cast(tail8) {"mode":"wrap"}
+  ret(written)
+end
+fn f1(input:readbuf,output:mutbuf,from:usize,to:usize,size:usize) -> (u64) effects(read,write,trap) entry(begin)
+block begin(*)
+  jump more(input,output,from,to,size)
+block more(s:readbuf,o:mutbuf,x:usize,y:usize,remain:usize)
+  width:usize = const 8
+  full:bool = compare.ge(remain,width)
+  branch full word(s,o,x,y,remain,width) residual(s,o,x,y,remain)
+block word(ws:readbuf,wo:mutbuf,wx:usize,wy:usize,wn:usize,step:usize)
+  chunk:u64 = buffer.load.u64.le(ws,wx)
+  _ = buffer.store.u64.le(wo,wy,chunk)
+  wi:usize = int.add.wrap(wx,step)
+  wj:usize = int.add.wrap(wy,step)
+  left:usize = int.sub.wrap(wn,step)
+  jump more(ws,wo,wi,wj,left)
+block residual(t:readbuf,q:mutbuf,i:usize,j:usize,n:usize)
+  zero:usize = const 0
+  final:bool = compare.eq(n,zero)
+  branch final done(j) byte(t,q,i,j,n)
+block byte(bs:readbuf,bo:mutbuf,bx:usize,by:usize,bn:usize)
+  value:u8 = buffer.load(bs,bx)
+  _ = buffer.store(bo,by,value)
+  one:usize = const 1
+  bi:usize = int.add.wrap(bx,one)
+  bj:usize = int.add.wrap(by,one)
+  remaining:usize = int.sub.wrap(bn,one)
+  jump residual(bs,bo,bi,bj,remaining)
+block done(end_at:usize)
+  position:u64 = int.cast(end_at) {"mode":"wrap"}
+  ret(position)
+end
