@@ -747,6 +747,125 @@ class RetainedByteControls(unittest.TestCase):
             export.document(b'{"request_sha256":"first","request_sha256":"second"}')
 
 
+class OriginalReadAllocationControls(unittest.TestCase):
+    """Read the complete admitted file while retaining every original guard."""
+
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.root = Path(temporary.name).resolve(strict=True)
+        self.path = self.root / "original"
+        self.raw = b"original owner metadata\n"
+        export.create_file(self.path, self.raw)
+
+    def observed_read(self, *, before=None, after=None, error=None, **options):
+        original_fdopen = export.os.fdopen
+        descriptors = []
+        self.read_requests = []
+        control = self
+
+        def fdopen(descriptor, *args, **kwargs):
+            stream = original_fdopen(descriptor, *args, **kwargs)
+            descriptors.append(descriptor)
+
+            class ObservedStream:
+                def __enter__(self):
+                    stream.__enter__()
+                    return self
+
+                def __exit__(self, *arguments):
+                    return stream.__exit__(*arguments)
+
+                def read(self, requested):
+                    control.read_requests.append(requested)
+                    if before is not None:
+                        before()
+                    if error is not None:
+                        raise error
+                    raw = stream.read(requested)
+                    if after is not None:
+                        after()
+                    return raw
+
+            return ObservedStream()
+
+        try:
+            with patch.object(export.os, "fdopen", side_effect=fdopen):
+                return export.read_original(self.path, **options)
+        finally:
+            for descriptor in descriptors:
+                with self.assertRaises(OSError):
+                    os.fstat(descriptor)
+
+    def test_default_limit_reads_the_complete_admitted_size_and_one_extra_byte(self):
+        self.assertEqual(self.observed_read(), self.raw)
+        self.assertEqual(self.read_requests, [len(self.raw) + 1])
+        self.assertEqual(export.MAX_FILE, 8 << 20)
+
+    def test_large_build_limit_keeps_the_original_hardlink_custody(self):
+        (self.root / "build-alias").hardlink_to(self.path)
+        self.assertEqual(self.observed_read(limit=512 << 20, single_link=False), self.raw)
+        self.assertEqual(self.read_requests, [len(self.raw) + 1])
+        self.assertEqual(self.path.stat().st_nlink, 2)
+
+    def test_empty_file_still_requires_explicit_empty_admission(self):
+        self.path.write_bytes(b"")
+        with self.assertRaisesRegex(RuntimeError, "owned bounded ordinary"):
+            self.observed_read()
+        self.assertEqual(self.read_requests, [])
+        self.assertEqual(self.observed_read(empty=True), b"")
+        self.assertEqual(self.read_requests, [1])
+
+    def test_inclusive_size_limit_and_oversize_rejection_remain_exact(self):
+        self.assertEqual(self.observed_read(limit=len(self.raw)), self.raw)
+        self.assertEqual(self.read_requests, [len(self.raw) + 1])
+        with patch.object(export.os, "open", side_effect=AssertionError("oversize opened")):
+            with self.assertRaisesRegex(RuntimeError, "owned bounded ordinary"):
+                export.read_original(self.path, limit=len(self.raw) - 1)
+
+    def test_growth_after_descriptor_open_is_rejected(self):
+        def grow():
+            with self.path.open("ab") as stream:
+                stream.write(b"additional bytes")
+        with self.assertRaisesRegex(RuntimeError, "changed during read"):
+            self.observed_read(before=grow)
+        self.assertEqual(self.read_requests, [len(self.raw) + 1])
+
+    def test_shrink_after_descriptor_open_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, "changed during read"):
+            self.observed_read(before=lambda: self.path.write_bytes(self.raw[:-1]))
+
+    def test_same_size_changed_bytes_after_read_are_rejected(self):
+        def change():
+            stamp = self.path.stat()
+            self.path.write_bytes(b"X" + self.raw[1:])
+            os.utime(self.path, ns=(stamp.st_atime_ns, stamp.st_mtime_ns + 1))
+        with self.assertRaisesRegex(RuntimeError, "changed during read"):
+            self.observed_read(after=change)
+
+    def test_equal_byte_path_replacement_is_rejected(self):
+        replacement = self.root / "replacement"
+        export.create_file(replacement, self.raw)
+        with self.assertRaisesRegex(RuntimeError, "changed during read"):
+            self.observed_read(before=lambda: replacement.replace(self.path))
+        self.assertEqual(self.path.read_bytes(), self.raw)
+
+    def test_changed_metadata_with_equal_bytes_is_rejected(self):
+        with self.assertRaisesRegex(RuntimeError, "changed during read"):
+            self.observed_read(after=lambda: self.path.chmod(0o400))
+        self.assertEqual(self.path.read_bytes(), self.raw)
+
+    def test_new_build_alias_after_open_is_rejected(self):
+        (self.root / "build-alias").hardlink_to(self.path)
+        with self.assertRaisesRegex(RuntimeError, "changed during read"):
+            self.observed_read(single_link=False,
+                before=lambda: (self.root / "later-alias").hardlink_to(self.path))
+
+    def test_read_exception_still_closes_the_original_descriptor(self):
+        with self.assertRaisesRegex(OSError, "original read refused"):
+            self.observed_read(error=OSError("original read refused"))
+
+
 class FinalSourceRecheckControls(unittest.TestCase):
     def setUp(self):
         temporary = tempfile.TemporaryDirectory()

@@ -148,7 +148,7 @@ def read_original(path, *, limit=MAX_FILE, empty=False, single_link=True):
     try:
         require(stamp(os.fstat(descriptor)) == stamp(before), "original changed before read")
         with os.fdopen(descriptor, "rb", closefd=False) as stream:
-            raw = stream.read(limit + 1)
+            raw = stream.read(before.st_size + 1)
         require(len(raw) == before.st_size and stamp(os.fstat(descriptor)) == stamp(before)
                 and stamp(path.lstat()) == stamp(before), "original changed during read")
     finally:
