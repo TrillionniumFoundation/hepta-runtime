@@ -904,6 +904,46 @@ class FinalSourceRecheckControls(unittest.TestCase):
 
 
 class FullSourceControls(unittest.TestCase):
+    def test_eb944_requires_its_complete_canonical_reviewed_identity(self):
+        current = "eb94426c8a8bcd48c3193551c294495c470b7a66"
+        self.assertEqual(export.selected_hepta_source(current), current)
+        for value in (None, False, 0, [], {}, current[:8], current.upper(),
+                      " " + current, current + "\n", current.encode("ascii"),
+                      current[:-1] + "0"):
+            with self.subTest(value=value):
+                with self.assertRaisesRegex(RuntimeError, "exact reviewed Hepta"):
+                    export.selected_hepta_source(value)
+
+    def test_eb944_cannot_consume_its_parent_or_another_reviewed_checkout(self):
+        current = "eb94426c8a8bcd48c3193551c294495c470b7a66"
+        previous = ("d2501bc2e0ae7948bd628da2cdd15a4f3c147dc6",
+                    "0c6f2f9e990d9eeb09ce63ac1ad6bcbb2e24cdeb")
+        for older in previous:
+            for selected, actual in ((current, older), (older, current)):
+                with self.subTest(selected=selected, actual=actual):
+                    self.assertEqual(export.selected_hepta_source(selected), selected)
+                    with patch.object(export.subprocess, "check_output",
+                                      return_value=actual + "\n") as git:
+                        with self.assertRaisesRegex(RuntimeError, "source commit differs"):
+                            export.full_source_manifest(
+                                Path("/metadata-only-unused-source"), selected)
+                        git.assert_called_once()
+
+    def test_eb944_preserves_original_full_tree_content_and_mode_refusals(self):
+        current = "eb94426c8a8bcd48c3193551c294495c470b7a66"
+        original = b"VALUE = 1\n"
+        blob = sha1(b"blob " + str(len(original)).encode() + b"\0" + original).hexdigest()
+        entries = ("100644 blob " + blob + "\ttracked.py\0").encode()
+        for raw, mode in ((b"VALUE = 2\n", 0o600), (original, 0o700)):
+            with self.subTest(raw=raw, mode=mode), tempfile.TemporaryDirectory() as temporary:
+                root = Path(temporary).resolve(strict=True)
+                export.create_file(root / "tracked.py", raw)
+                (root / "tracked.py").chmod(mode)
+                with patch.object(export.subprocess, "check_output",
+                                  side_effect=[current + "\n", entries]):
+                    with self.assertRaisesRegex(RuntimeError, "actual source differs from Git"):
+                        export.full_source_manifest(root, current)
+
     def test_source_pair_selection_preserves_each_exact_revision(self):
         for commit in ("e271a4c6190bb50e8fc072303a56ba2090f61fbc",
                        "3ddbff7718f24c51c1a7e6d506d8ba01b6b6880f",
