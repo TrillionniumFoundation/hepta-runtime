@@ -12,6 +12,22 @@ fn changed_registry(change: impl FnOnce(&mut Value)) -> (Vec<u8>, Vec<u8>) {
 	(raw, serde_json::to_vec(&pair).unwrap())
 }
 
+fn changed_module_profiles_raw(change: impl FnOnce(&str) -> String) -> (Vec<u8>, Vec<u8>) {
+	let registry: Value = serde_json::from_slice(REGISTRY).unwrap();
+	let table = serde_json::to_string(&registry["module_build_profiles"]).unwrap();
+	let changed = change(&table);
+	assert_ne!(changed, table);
+	let original = serde_json::to_string(&registry).unwrap();
+	let member = format!("\"module_build_profiles\":{table}");
+	assert_eq!(original.matches(&member).count(), 1);
+	let raw = original
+		.replacen(&member, &format!("\"module_build_profiles\":{changed}"), 1)
+		.into_bytes();
+	let mut pair: Value = serde_json::from_slice(SOURCE_PAIR).unwrap();
+	pair["language_registry_sha256"] = json!(sha256(&raw));
+	(raw, serde_json::to_vec(&pair).unwrap())
+}
+
 #[test]
 fn original_registry_projects_every_exact_selector_without_execution_authority() {
 	let available = validate_projection(REGISTRY, SOURCE_PAIR, RELEASE_PAIR).unwrap();
@@ -131,28 +147,22 @@ fn registry_wide_authority_and_duplicate_known_fields_are_refused() {
 		"source_support_implies_installation_or_qualification",
 	] {
 		let (raw, pair) = changed_registry(|registry| {
-			registry["module_build_profiles"][field] = json!(true);
+			registry["module_build_profiles"][field] =
+				json!(field != "ordinary_build_core_profiles");
 		});
 		assert!(
 			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
 			"{field}"
 		);
 	}
-	let original = std::str::from_utf8(REGISTRY).unwrap();
-	let duplicated = original.replacen(
-		"\"requires_operator_manifest\": true",
-		"\"requires_operator_manifest\": true, \"requires_operator_manifest\": true",
-		1,
-	);
-	assert_ne!(duplicated, original);
-	let mut pair: Value = serde_json::from_slice(SOURCE_PAIR).unwrap();
-	pair["language_registry_sha256"] = json!(sha256(duplicated.as_bytes()));
-	assert!(validate_projection(
-		duplicated.as_bytes(),
-		&serde_json::to_vec(&pair).unwrap(),
-		RELEASE_PAIR
-	)
-	.is_err());
+	let (raw, pair) = changed_module_profiles_raw(|table| {
+		table.replacen(
+			"\"requires_operator_manifest\":true",
+			"\"requires_operator_manifest\":true,\"requires_operator_manifest\":true",
+			1,
+		)
+	});
+	assert!(validate_projection(&raw, &pair, RELEASE_PAIR).is_err());
 }
 
 #[test]
@@ -317,17 +327,11 @@ fn duplicated_native_core_source_count_member_is_refused_even_after_rebinding() 
 		1,
 	);
 	assert_ne!(row, changed_row);
-	let original = serde_json::to_string(&registry).unwrap();
-	assert_eq!(original.matches(&row).count(), 1);
-	let raw = original.replacen(&row, &changed_row, 1);
-	let mut pair: Value = serde_json::from_slice(SOURCE_PAIR).unwrap();
-	pair["language_registry_sha256"] = json!(sha256(raw.as_bytes()));
-	assert!(validate_projection(
-		raw.as_bytes(),
-		&serde_json::to_vec(&pair).unwrap(),
-		RELEASE_PAIR
-	)
-	.is_err());
+	let (raw, pair) = changed_module_profiles_raw(|table| {
+		assert_eq!(table.matches(&row).count(), 1);
+		table.replacen(&row, &changed_row, 1)
+	});
+	assert!(validate_projection(&raw, &pair, RELEASE_PAIR).is_err());
 }
 
 #[test]
@@ -539,16 +543,133 @@ fn duplicated_v3_members_are_refused_even_after_the_pair_is_rebound() {
 	] {
 		assert_eq!(row.matches(member).count(), 1);
 		let changed_row = row.replacen(member, &format!("{member},{member}"), 1);
-		let original = serde_json::to_string(&registry).unwrap();
-		assert_eq!(original.matches(&row).count(), 1);
-		let raw = original.replacen(&row, &changed_row, 1);
-		let mut pair: Value = serde_json::from_slice(SOURCE_PAIR).unwrap();
-		pair["language_registry_sha256"] = json!(sha256(raw.as_bytes()));
-		assert!(validate_projection(
-			raw.as_bytes(),
-			&serde_json::to_vec(&pair).unwrap(),
-			RELEASE_PAIR
-		)
-		.is_err());
+		let (raw, pair) = changed_module_profiles_raw(|table| {
+			assert_eq!(table.matches(&row).count(), 1);
+			table.replacen(&row, &changed_row, 1)
+		});
+		assert!(validate_projection(&raw, &pair, RELEASE_PAIR).is_err());
+	}
+}
+
+#[test]
+fn ordinary_build_declarations_preserve_both_closed_branches() {
+	let current = validate_projection(REGISTRY, SOURCE_PAIR, RELEASE_PAIR).unwrap();
+	let (legacy, pair) = changed_registry(|registry| {
+		let table = registry["module_build_profiles"].as_object_mut().unwrap();
+		table.insert("ordinary_build_core_profiles".to_owned(), json!(false));
+		for field in [
+			"ordinary_build_backend",
+			"ordinary_build_profile_option",
+			"ordinary_cli_profile_option",
+			"ordinary_cli_owner",
+			"native_cli_supported",
+		] {
+			assert!(table.remove(field).is_some(), "{field}");
+		}
+	});
+	assert_eq!(
+		validate_projection(&legacy, &pair, RELEASE_PAIR).unwrap(),
+		current
+	);
+}
+
+#[test]
+fn ordinary_build_current_declaration_requires_exact_members_and_types() {
+	for field in [
+		"ordinary_build_core_profiles",
+		"ordinary_build_backend",
+		"ordinary_build_profile_option",
+		"ordinary_cli_profile_option",
+		"ordinary_cli_owner",
+		"native_cli_supported",
+	] {
+		for mutation in [
+			"missing",
+			"null",
+			"wrong-string",
+			"wrong-bool",
+			"integer",
+			"array",
+		] {
+			let (raw, pair) = changed_registry(|registry| {
+				let table = registry["module_build_profiles"].as_object_mut().unwrap();
+				if mutation == "missing" {
+					assert!(table.remove(field).is_some());
+				} else {
+					let value = match mutation {
+						"null" => Value::Null,
+						"wrong-string" => json!("unreviewed"),
+						"wrong-bool" => json!(field != "ordinary_build_core_profiles"),
+						"integer" => json!(0),
+						_ => json!([]),
+					};
+					table.insert(field.to_owned(), value);
+				}
+			});
+			assert!(
+				validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+				"{field}:{mutation}"
+			);
+		}
+	}
+	let (raw, pair) = changed_registry(|registry| {
+		registry["module_build_profiles"]["unreviewed_ordinary_build_authority"] = json!(false);
+	});
+	assert!(validate_projection(&raw, &pair, RELEASE_PAIR).is_err());
+}
+
+#[test]
+fn ordinary_build_legacy_declaration_refuses_partial_current_fields() {
+	let original: Value = serde_json::from_slice(REGISTRY).unwrap();
+	let fields = [
+		"ordinary_build_backend",
+		"ordinary_build_profile_option",
+		"ordinary_cli_profile_option",
+		"ordinary_cli_owner",
+		"native_cli_supported",
+	];
+	for added in fields {
+		let (raw, pair) = changed_registry(|registry| {
+			let table = registry["module_build_profiles"].as_object_mut().unwrap();
+			table.insert("ordinary_build_core_profiles".to_owned(), json!(false));
+			for field in fields {
+				assert!(table.remove(field).is_some());
+			}
+			table.insert(
+				added.to_owned(),
+				original["module_build_profiles"][added].clone(),
+			);
+		});
+		assert!(
+			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+			"{added}"
+		);
+	}
+}
+
+#[test]
+fn duplicated_ordinary_build_members_are_refused_after_rebinding() {
+	let registry: Value = serde_json::from_slice(REGISTRY).unwrap();
+	for field in [
+		"ordinary_build_core_profiles",
+		"ordinary_build_backend",
+		"ordinary_build_profile_option",
+		"ordinary_cli_profile_option",
+		"ordinary_cli_owner",
+		"native_cli_supported",
+	] {
+		let member = format!(
+			"{}:{}",
+			serde_json::to_string(field).unwrap(),
+			serde_json::to_string(&registry["module_build_profiles"][field]).unwrap()
+		);
+		let (raw, pair) = changed_module_profiles_raw(|table| {
+			assert_eq!(table.matches(&member).count(), 1);
+			table.replacen(&member, &format!("{member},{member}"), 1)
+		});
+		assert!(
+			validate_projection(&raw, &pair, RELEASE_PAIR).is_err(),
+			"{field}"
+		);
 	}
 }

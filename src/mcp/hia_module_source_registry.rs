@@ -32,10 +32,38 @@ struct ModuleProfiles {
 	worker_selector: String,
 	legacy_worker_profiles: Vec<String>,
 	ordinary_build_core_profiles: bool,
+	#[serde(default, deserialize_with = "present_option")]
+	ordinary_build_backend: Option<String>,
+	#[serde(default, deserialize_with = "present_option")]
+	ordinary_build_profile_option: Option<String>,
+	#[serde(default, deserialize_with = "present_option")]
+	ordinary_cli_profile_option: Option<String>,
+	#[serde(default, deserialize_with = "present_option")]
+	ordinary_cli_owner: Option<String>,
+	#[serde(default, deserialize_with = "present_option")]
+	native_cli_supported: Option<bool>,
 	registry_grants_admission: bool,
 	registry_grants_execution: bool,
 	source_support_implies_installation_or_qualification: bool,
 	profiles: Vec<ModuleProfile>,
+}
+
+impl ModuleProfiles {
+	fn matches_reviewed_ordinary_build_declaration(&self) -> bool {
+		if self.ordinary_build_core_profiles {
+			self.ordinary_build_backend.as_deref() == Some("current-module")
+				&& self.ordinary_build_profile_option.as_deref() == Some("module_profile")
+				&& self.ordinary_cli_profile_option.as_deref() == Some("--module-profile")
+				&& self.ordinary_cli_owner.as_deref() == Some("hosted-python")
+				&& self.native_cli_supported == Some(false)
+		} else {
+			self.ordinary_build_backend.is_none()
+				&& self.ordinary_build_profile_option.is_none()
+				&& self.ordinary_cli_profile_option.is_none()
+				&& self.ordinary_cli_owner.is_none()
+				&& self.native_cli_supported.is_none()
+		}
+	}
 }
 
 #[derive(Deserialize)]
@@ -297,7 +325,7 @@ pub(super) fn validate_projection(
 			&& table.declaration_source == "hepta.hia_current_module_sources"
 			&& table.worker_selector == "--selfhost-module-profile"
 			&& table.legacy_worker_profiles == ["module-built-classic-object-development-v1"]
-			&& !table.ordinary_build_core_profiles
+			&& table.matches_reviewed_ordinary_build_declaration()
 			&& !table.registry_grants_admission
 			&& !table.registry_grants_execution
 			&& !table.source_support_implies_installation_or_qualification,
