@@ -89,3 +89,37 @@ distinct 1,016-byte object files. It rejected a receipt for the other plan.
 Its evaluation reported unchanged, despite the changed layout. The
 observation window recorded no matching CPython events. Each process
 used its own new temporary state and left the live selection untouched.
+
+## Admission, equivalence and costs
+
+Use the same interpreter and isolated directories as above. Run each script from
+the Runtime checkout with a new private trial directory.
+
+```bash
+"$P" -IB tests/check_hia_native_sdk_gates.py "$ROOT" "$COLD/service/direct" "$COLD/control/native/flat"
+"$P" -IB tests/check_hia_native_sdk_cost.py "$ROOT" "$COLD/service/direct" "$COLD/control/native/flat"
+"$P" -IB tests/check_hia_native_direct_u8.py "$ROOT" "$COLD/service/bootstrap/private/g3/elf"
+```
+
+The [113-call private trial](hia_native_sdk_gates.json) compares an incorrect
+rewrite and a smaller correct implementation under three conditions.
+The incorrect variant passed Core admission and encoding checks. On input 0
+it returned 8 where the original returned 7. The equivalence check refuted
+the claim. The correct variant matched all 256 inputs. Its artifact shrank
+from 17,816 to 13,720 bytes. The size-only context allowed an isolated update
+and rollback. A higher minimum reduction rejected the same candidate.
+Requiring net benefit also rejected it because costs were incomplete.
+
+The [two further trials](hia_native_sdk_cost.json) account for 52 and 50
+calls. A deterministic fixture made zero model calls. Expected usage of
+256 calls is a scenario assumption. Several time intervals overlap.
+Reporting discovery and model costs still resulted in E_HIA_COST_INCOMPLETE.
+No strict cost-based adoption occurred. A 23.0% reduction in file size
+gives no timing or net-benefit guarantee.
+
+The [direct assembler](hia_native_direct_u8.json) built each variant twice.
+The direct objects are a separate format and deliverable from the SDK
+artifacts. The GNU linker was used to load the checked objects in the test.
+The correct rewrite matched on all 256 u8 inputs. The wrong rewrite disagreed
+on all 256, although both smaller files had 808 bytes and both text sections
+had 146 bytes. No service selection changed.
