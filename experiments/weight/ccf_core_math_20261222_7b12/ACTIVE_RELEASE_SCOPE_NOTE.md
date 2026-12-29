@@ -1,0 +1,9 @@
+# 活动进程与磁盘源码的证据范围
+
+CCF主报告所引model.py（eb1603de...）来自磁盘主unit引用的release566298...，不是当前活动进程的整文件源码。实际drop-in、systemd和/proc链已独立核验：当前controller指向release08082d...，model.py为64bfa801f4d98c795f64d76fedea70c377b5b9225a26d73c426893e5338be29d，resident_model.py仍为5d4c0dc65fd5b765f4f01e949220854a352ef5cb2e984e5551d2470ec4f34cdb。
+
+两个model.py的改动限于tokenizer加载分支；RowLoRALinear与TradingDecisionCell AST相同，resident_model整文件相同。因此CCF报告的行/列mask解释得到活动源码绑定的支持。HIP位于PyTorch下层，不是另一套adapter布局；本次没有GPU worker前向资格。
+
+21:49:57 America/New_York观察仍为0 admitted/0 running worker，控制服务运行但准入因HOST_FULL_MEMORY_PSI_PRESSURE暂停。实际loader为FP32参数配置，追踪的Python路径未显式开启autocast；没有据此声称每个GEMM算术全为FP32。
+
+完整活动路径、源码和状态证据：[HeptaTrader固定提交](https://github.com/TrillionniumFoundation/heptatrader/tree/e31163ceb49199346218e75420b298063c46b17d/docs/research/wsp_checkpoint_20261222_7b12/model_mapping)。CCF本身仍是独立小矩阵数学资格，真实激活与checkpoint质量尚未复现。

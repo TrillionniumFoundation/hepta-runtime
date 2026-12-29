@@ -38,8 +38,9 @@ TIERS = frozenset({"SUBSCRIPTION_TIER_FREE", "SUBSCRIPTION_TIER_PRO",
 
 
 class BootstrapError(Exception):
-    def __init__(self, code):
+    def __init__(self, code, *, completed_absence=None):
         self.code = code
+        self.completed_absence = completed_absence
 
 
 class AllocationRefused(BootstrapError):
@@ -450,8 +451,16 @@ class Manager:
                     "record_count": len(records), "allocation_blockers": blockers}
 
     def _assignment(self, record):
-        found = [a for a in self.backend.assignments() if a.endpoint == record.get("endpoint")]
+        assignments = self.backend.assignments()
+        found = [a for a in assignments if a.endpoint == record.get("endpoint")]
         if len(found) != 1:
+            if not found and record.get("phase") == "bound":
+                from completed_absence import completed_absence_diagnostic
+                evidence = completed_absence_diagnostic(record, self.backend.account,
+                    self.journal.root, [a.endpoint for a in assignments])
+                # A completed job's absence cannot acknowledge a release or
+                # establish an exclusive completion fence. Keep custody intact.
+                raise BootstrapError(evidence["error_code"], completed_absence=evidence)
             raise BootstrapError("FIXED_RUNTIME_NOT_FOUND")
         actual = assignment_projection(found[0])
         actual.pop("endpoint")
@@ -821,6 +830,8 @@ def main(argv=None):
             result, rc = {"status": "authorization_required", "error_code": exc.code}, 3
         except BootstrapError as exc:
             result, rc = {"status": "blocked", "error_code": exc.code}, 2
+            if exc.completed_absence is not None:
+                result["completed_absence"] = exc.completed_absence
         except BaseException:
             result, rc = {"status": "blocked", "error_code": "BOOTSTRAP_OPERATION_FAILED"}, 2
         finally:

@@ -1,0 +1,293 @@
+{
+  "check_count": 34,
+  "checks": [
+    {
+      "commit": "ee379b9b6b6df4d8bc97606008e8b8ae14998131",
+      "name": "pinned_commit",
+      "passed": true
+    },
+    {
+      "name": "upstream_unchanged/LICENSE",
+      "passed": true,
+      "sha256": "dc1d06c34bb0feb01961ac16b9671c4fd9e7db38c075b077bc66871a75b6d2bb"
+    },
+    {
+      "name": "upstream_unchanged/ccf_lora/core.py",
+      "passed": true,
+      "sha256": "e8b209e8b00f9f9c05b5f99be0d71349251d7c046bf260ca5767983ebb2c9042"
+    },
+    {
+      "name": "upstream_unchanged/ccf_lora/__init__.py",
+      "passed": true,
+      "sha256": "36f7f328eb97480836f9a2cc0f11fe49a9ac14effc05a013bc6bd82af26ef151"
+    },
+    {
+      "name": "upstream_unchanged/tests/test_math.py",
+      "passed": true,
+      "sha256": "316fc6638c692128e86f25d283f89c410a810c06c3f6c189341d936cd4ea3477"
+    },
+    {
+      "name": "upstream_unchanged/tests/test_repairer.py",
+      "passed": true,
+      "sha256": "a66902539292ab4b5e32807df9204c6e4bffc40364557487d4bbbf2b3b7bd797"
+    },
+    {
+      "name": "upstream_unchanged/pyproject.toml",
+      "passed": true,
+      "sha256": "922a8efd7ccb1bbf4c0b8ef165a13c93d6c790e810b8d200a9a6de3faf665ec1"
+    },
+    {
+      "name": "upstream_unchanged/README.md",
+      "passed": true,
+      "sha256": "76935bd7fce192dd0e82409bf027bea534dcc23c80be5836c12a4b25f67ee8fe"
+    },
+    {
+      "name": "upstream_unchanged/ccf_lora/probes.py",
+      "passed": true,
+      "sha256": "341d4c7595bfc0cd482a8bb7a532f6f5b75e04bb3d75c5883395bed2820c187b"
+    },
+    {
+      "name": "upstream_unchanged/tests/test_forensics.py",
+      "passed": true,
+      "sha256": "f76ff9302b2ab055d30b0296ecbabe5dde2d610388c67ddb3ccc821e8dc438ae"
+    },
+    {
+      "name": "upstream_unchanged/experiments/baseline_forensics.py",
+      "passed": true,
+      "sha256": "d61c528fc7c8924d252988f7d63216bf43c8c001d81dd8f099628abe55762bd7"
+    },
+    {
+      "first_line": 139,
+      "last_line": 202,
+      "method": "source review only; no Torch import",
+      "name": "official_operator_static_direction",
+      "passed": true
+    },
+    {
+      "commutator": 0.017999999999999995,
+      "min_eigenvalue": 1.5914072814797726,
+      "name": "correct_cholesky_direction",
+      "passed": true,
+      "relative_error": 2.0278185411504817e-16,
+      "tolerance": 2e-14
+    },
+    {
+      "max_abs_error": 0.02578981302385558,
+      "name": "wrong_matrix_order_negative_control",
+      "passed": true
+    },
+    {
+      "max_abs_error": 0.048656793723652225,
+      "name": "wrong_triangular_order_negative_control",
+      "passed": true
+    },
+    {
+      "max_abs_residual": 4.440892098500626e-16,
+      "name": "stationarity",
+      "passed": true,
+      "tolerance": 2e-14
+    },
+    {
+      "max_completion_error": 5.169475958410885e-16,
+      "min_objective_increase": 0.0008593038923563334,
+      "name": "quadratic_completion_64",
+      "note": "numerical examples; strict convexity follows conditionally from SPD M",
+      "passed": true
+    },
+    {
+      "cases": [
+        {
+          "byte_identity": true,
+          "dtype": "float16",
+          "shares_memory": false
+        },
+        {
+          "byte_identity": true,
+          "dtype": "float32",
+          "shares_memory": false
+        },
+        {
+          "byte_identity": true,
+          "dtype": "float64",
+          "shares_memory": false
+        }
+      ],
+      "name": "mu_zero_copy_bit_identity",
+      "passed": true
+    },
+    {
+      "name": "zero_general_moment",
+      "passed": true,
+      "relative_error": 2.220446049250313e-16
+    },
+    {
+      "eps": 0.05,
+      "name": "zero_domain_trace_low_level",
+      "note": "upstream collector rejects zero-trace statistics; this is low-level fallback only",
+      "passed": true
+    },
+    {
+      "name": "rank_deficient_moments",
+      "passed": true,
+      "solver": "numpy_cholesky_two_solves"
+    },
+    {
+      "maximum_rank": 2,
+      "name": "full_layer_solution_and_B_untouched",
+      "output_rank": 2,
+      "passed": true,
+      "relative_error": 3.5603276250616045e-16
+    },
+    {
+      "condition_number": 4.385166009438363,
+      "name": "LoRA_internal_basis",
+      "passed": true,
+      "relative_error": 1.7801638125308027e-16
+    },
+    {
+      "name": "orthogonal_input_basis",
+      "passed": true,
+      "relative_error": 8.279746224698885e-16,
+      "tolerance": 3e-14
+    },
+    {
+      "name": "nonorthogonal_isotropic_ridge_negative_control",
+      "new_eps": 0.09503206904278934,
+      "note": "fixed isotropic ridge rule is not equivariant under arbitrary input bases",
+      "original_eps": 0.014285714285714287,
+      "passed": true,
+      "relative_error": 0.512738434695235
+    },
+    {
+      "name": "nonorthogonal_congruence_metric",
+      "note": "congruence of fixed moments and ridge; separately renormalizing traces changes the objective",
+      "passed": true,
+      "relative_error": 4.357761170894151e-16
+    },
+    {
+      "energy": [
+        3.0034516966322578,
+        0.5183424119670677,
+        0.20876028539359495,
+        0.06638144925758073,
+        0.017607988436066535
+      ],
+      "mu": [
+        0.0,
+        0.25,
+        1.0,
+        4.0,
+        16.0
+      ],
+      "name": "surrogate_general_energy_monotone",
+      "note": "not downstream safety, trading return, NDU, or CVaR",
+      "passed": true
+    },
+    {
+      "eigenvalues": [
+        0.9927854752187995,
+        0.02758685885658088
+      ],
+      "name": "Euclidean_amplification_negative_control",
+      "operator_norm": 1.3126449522412496,
+      "passed": true
+    },
+    {
+      "name": "general_covariance_metric_contraction",
+      "passed": true,
+      "slack_eigenvalues": [
+        1.438825196375948e-05,
+        0.9974590919524418
+      ],
+      "tolerance": 1e-14
+    },
+    {
+      "cases": [
+        {
+          "dtype": "float16",
+          "preserved": true,
+          "relative_cast_error": 0.0001884541368644462
+        },
+        {
+          "dtype": "float32",
+          "preserved": true,
+          "relative_cast_error": 3.8852418325868984e-08
+        },
+        {
+          "dtype": "float64",
+          "preserved": true,
+          "relative_cast_error": 0.0
+        }
+      ],
+      "name": "output_dtype",
+      "passed": true
+    },
+    {
+      "name": "same_dimension_distinct_activation_sites",
+      "note": "dimension equality alone does not authorize covariance sharing",
+      "passed": true,
+      "relative_difference": 0.4296980199343542
+    },
+    {
+      "actual_delta_rank": 4,
+      "combined_factor_rank": 4,
+      "name": "parent_delta_combined_factors",
+      "original_rank": 2,
+      "passed": true,
+      "relative_error": 3.743746208354347e-16
+    },
+    {
+      "identity_residual": 8.326672684688674e-16,
+      "name": "base_vs_parent_reference_negative_control",
+      "passed": true,
+      "relative_difference": 0.43911726101095555
+    },
+    {
+      "attribution": "independent wrapper only; no claim upstream rejects every case",
+      "name": "our_wrapper_input_guards",
+      "passed": true,
+      "rejected": [
+        "wrong_A_rank",
+        "wrong_covariance_shape",
+        "negative_mu",
+        "NaN_mu",
+        "zero_ridge"
+      ]
+    }
+  ],
+  "claim_boundary": [
+    "Not official Torch or upstream pytest execution.",
+    "Not paper LLM/Pocket4/adapter quality reproduction.",
+    "No real checkpoint weights or activation covariances used.",
+    "Numerical residuals are not exact proofs of all F64 behavior.",
+    "A fixed quadratic optimum does not imply end-to-end policy improvement."
+  ],
+  "cloud_science_submissions": 0,
+  "cpu_seconds": 0.010613090000000006,
+  "environment": {
+    "blas_threads_requested": "1",
+    "numpy": "2.3.5",
+    "platform": "Linux-7.0.0-44-generic-x86_64-with-glibc2.43",
+    "pytest_available": false,
+    "python": "3.14.4 (main, Aug 20 2026, 10:41:58) [GCC 15.2.0]",
+    "torch_available": false
+  },
+  "gradient_updates": 0,
+  "implementation": "independent NumPy transcription plus official source audit",
+  "max_rss_kib": 40400,
+  "model_forwards": 0,
+  "official_pytest_executed": false,
+  "official_torch_path_executed": false,
+  "operator_calls_including_guard_negatives": 31,
+  "production_parameter_writes": 0,
+  "reason": "Existing inspected ROG/local Python has no Torch/pytest. No package or model installed.",
+  "rng": "NumPy default_rng PCG64",
+  "schema": "hepta.ccf.core-math-validation.v1",
+  "seed": 20261222,
+  "status": "passed",
+  "upstream_commit": "ee379b9b6b6df4d8bc97606008e8b8ae14998131",
+  "upstream_identity_sha256": "3b498e42d9b325db392943435b17f144023d72c54059aaacf8e98330101b0967",
+  "upstream_repository": "https://github.com/SoheylM/ccf-lora",
+  "validation_source_sha256": "6320179078d9dca1578d3e00ce07ff3d0818934d6338df6229244cf2200dfe88",
+  "wall_seconds": 0.026639593997970223
+}
