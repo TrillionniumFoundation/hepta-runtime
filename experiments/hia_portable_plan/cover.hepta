@@ -1,0 +1,101 @@
+hia-asm.v2 hepta.hia.program.v8 fleet
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# At most eight supplied slots and eight distinct profiles per workload.
+# Use 255 for padding. Missing coverage returns zero. Fewer profiles win,
+# with the lower unsigned mask breaking ties deterministically.
+# Native entry accepts eight masks. The offline interpreter calls cover directly.
+fn f0(input:readbuf,out:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(*)
+  length:usize = buffer.len(input)
+  expected:usize = const 8
+  correct:bool = compare.eq(length,expected)
+  branch correct readMasks(input) refuse()
+block readMasks(data:readbuf)
+  pa:usize = const 0
+  a:u8 = buffer.load(data,pa)
+  pb:usize = const 1
+  b:u8 = buffer.load(data,pb)
+  pc:usize = const 2
+  c:u8 = buffer.load(data,pc)
+  pd:usize = const 3
+  d:u8 = buffer.load(data,pd)
+  pe:usize = const 4
+  e:u8 = buffer.load(data,pe)
+  pf:usize = const 5
+  f:u8 = buffer.load(data,pf)
+  pg:usize = const 6
+  g:u8 = buffer.load(data,pg)
+  ph:usize = const 7
+  h:u8 = buffer.load(data,ph)
+  mask:u8 = call cover(a,b,c,d,e,f,g,h)
+  answer:u32 = int.cast(mask) {"mode":"wrap"}
+  ret(answer)
+block refuse()
+  decline:u32 = const 0
+  ret(decline)
+end
+fn cover(a:u8,b:u8,c:u8,d:u8,e:u8,f:u8,g:u8,h:u8) -> (u8) effects() entry(start)
+block start(*)
+  first:u8 = const 1
+  empty:u8 = const 0
+  initial:u8 = const 9
+  jump test(a,b,c,d,e,f,g,h,first,empty,initial)
+block test(xa:u8,xb:u8,xc:u8,xd:u8,xe:u8,xf:u8,xg:u8,xh:u8,candidate:u8,prior:u8,best:u8)
+  zero:u8 = const 0
+  ma:u8 = bit.and(xa,candidate)
+  oka:bool = compare.ne(ma,zero)
+  mb:u8 = bit.and(xb,candidate)
+  okb:bool = compare.ne(mb,zero)
+  mc:u8 = bit.and(xc,candidate)
+  okc:bool = compare.ne(mc,zero)
+  md:u8 = bit.and(xd,candidate)
+  okd:bool = compare.ne(md,zero)
+  me:u8 = bit.and(xe,candidate)
+  oke:bool = compare.ne(me,zero)
+  mf:u8 = bit.and(xf,candidate)
+  okf:bool = compare.ne(mf,zero)
+  mg:u8 = bit.and(xg,candidate)
+  okg:bool = compare.ne(mg,zero)
+  mh:u8 = bit.and(xh,candidate)
+  okh:bool = compare.ne(mh,zero)
+  ab:bool = bool.and(oka,okb)
+  cd:bool = bool.and(okc,okd)
+  ef:bool = bool.and(oke,okf)
+  gh:bool = bool.and(okg,okh)
+  half1:bool = bool.and(ab,cd)
+  half2:bool = bool.and(ef,gh)
+  all:bool = bool.and(half1,half2)
+  branch all cost(xa,xb,xc,xd,xe,xf,xg,xh,candidate,prior,best) step(xa,xb,xc,xd,xe,xf,xg,xh,candidate,prior,best)
+block cost(pa:u8,pb:u8,pc:u8,pd:u8,pe:u8,pf:u8,pg:u8,ph:u8,current:u8,old:u8,bound:u8)
+  count:u8 = call size(current)
+  better:bool = compare.lt(count,bound)
+  nextBest:u8 = select(better,current,old)
+  nextBound:u8 = select(better,count,bound)
+  jump step(pa,pb,pc,pd,pe,pf,pg,ph,current,nextBest,nextBound)
+block step(ya:u8,yb:u8,yc:u8,yd:u8,ye:u8,yf:u8,yg:u8,yh:u8,bits:u8,choice:u8,width:u8)
+  one:u8 = const 1
+  next:u8 = int.add.wrap(bits,one)
+  endValue:u8 = const 0
+  finished:bool = compare.eq(next,endValue)
+  branch finished done(choice) test(ya,yb,yc,yd,ye,yf,yg,yh,next,choice,width)
+block done(mask:u8)
+  ret(mask)
+end
+fn size(value:u8) -> (u8) effects() entry(start)
+block start(*)
+  startCount:u8 = const 0
+  jump loop(value,startCount)
+block loop(remaining:u8,total:u8)
+  zero:u8 = const 0
+  done:bool = compare.eq(remaining,zero)
+  branch done finish(total) clear(remaining,total)
+block clear(input:u8,number:u8)
+  one:u8 = const 1
+  prev:u8 = int.sub.wrap(input,one)
+  reduced:u8 = bit.and(input,prev)
+  incremented:u8 = int.add.wrap(number,one)
+  jump loop(reduced,incremented)
+block finish(result:u8)
+  ret(result)
+end
