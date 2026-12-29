@@ -61,30 +61,8 @@ def failure_terminal(value, job_id, mode):
 
 
 def bind_original(owner, tool, arguments, worker, response):
-    profile = sha256(wire(worker)).hexdigest()
-    body = {"schema": "hia-agent-worker-request-v1", "tool": tool, "arguments": arguments,
-            "profile_sha256": profile, "catalog_sha256": worker["catalog_sha256"]}
-    digest = sha256(wire(body)).hexdigest()
-    key_name = "observation_key" if tool == "hia_describe" else "request_key"
-    original_key = arguments.get(key_name)
-    identity = {"tool": tool, **({"key": original_key} if original_key is not None else
-                               {"readonly_request_sha256": digest})}
-    key = "hia-agent-" + sha256(wire(identity)).hexdigest()
-    argv = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker", "--state-root", worker["state_root"]]
-    for name in gate.PIN_FIELDS:
-        argv.extend(["--expected-" + name.replace("_", "-"), worker[name]])
-    for root in worker["artifact_roots"]:
-        argv.extend(["--artifact-root", root])
-    argv.append("--request-json-stdin")
-    binding = {"args": argv, "cpu_quota_percent": 100, "cwd": worker["working_directory"],
-        "env": {"LC_ALL": "C.UTF-8", "HIA_TRANSPORT_ARGUMENTS_SHA256": sha256(wire(arguments)).hexdigest()},
-        "executable": worker["python_executable"], "host": worker["host"],
-        "memory_max_bytes": worker["memory_max_bytes"], "nice": 0,
-        "stdin": (wire({**body, "request_sha256": digest}) + b"\n").decode(),
-        "timeout_seconds": worker["timeout_seconds"]}
-    require(owner.get("args") == argv and owner.get("idempotency_key") == key
-            and owner.get("request_digest") == sha256(wire(binding)).hexdigest(),
-            "original failure owner does not bind the exact request and resource limits")
+    binding = gate.bind_native_owner(owner, {"tool": tool, "arguments": arguments}, worker)
+    digest = binding["worker_request"]["request_sha256"]
     operation = {"host": worker["host"], "job_id": owner["id"], "request_sha256": digest, "report_artifact": None}
     require(response.get("contract_version") == "hepta.hia.agent-native.v1"
             and response.get("request_id") == "hia_" + digest and response.get("status") == "unknown"
@@ -93,7 +71,7 @@ def bind_original(owner, tool, arguments, worker, response):
             and response["error"].get("phase") == "runtime_observation"
             and response["error"].get("retry_action") == "observe_original",
             "non-successful Worker was not retained as its original UNKNOWN operation")
-    return {"worker_request": {**body, "request_sha256": digest}, "native_request": binding}
+    return binding
 
 
 def run(args):

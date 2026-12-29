@@ -22,6 +22,7 @@ import re
 import shlex
 import subprocess
 import sys
+import time
 import traceback
 
 
@@ -129,6 +130,39 @@ def generic_result(value):
     return rows[0]
 
 
+def disconnected_read(name, reply):
+    if name not in ("process_status", "process_read", "process_list") or reply.get("isError") is not True:
+        return False
+    messages = reply.get("content", [])
+    return (len(messages) == 1 and messages[0].get("type") == "text"
+            and re.fullmatch(r"remote helper on [^\n]+ failed with 255\nstdout:\n\nstderr:\n"
+                             r"(?:Connection closed by [^\n]+ port [0-9]+|"
+                             r"banner exchange: Connection to UNKNOWN port -1: Broken pipe)\n?",
+                             messages[0].get("text", "")) is not None)
+
+
+def original_read(transport, name, fields, event):
+    require(name in ("process_status", "process_read", "process_list"), "only original-owner reads are permitted")
+    params = {"name": name, "arguments": fields}
+    for attempt in range(5):
+        event({"phase": "owner_intent", "tool": name, "arguments": fields})
+        reply = transport.rpc("tools/call", copy.deepcopy(params))
+        if not disconnected_read(name, reply) or attempt == 4:
+            return generic_result(reply)
+        event({"phase": "owner_read_disconnected", "tool": name, "arguments": fields})
+        time.sleep(0.5 * (2 ** attempt))
+
+
+def disconnected_status(protocol, fields):
+    if not protocol:
+        return False
+    request, reply = protocol[-1]["request"], protocol[-1]["response"]
+    return (request.get("method") == "tools/call" and "id" in request
+            and wire(request["id"]) == wire(reply.get("id")) and "error" not in reply
+            and request.get("params") == {"name": "process_status", "arguments": fields}
+            and disconnected_read("process_status", reply.get("result", {})))
+
+
 def terminal(value, job_id):
     require(value.get("job_id") == job_id and value.get("state") == "succeeded"
             and value.get("exit_code") == 0 and value.get("terminal_publication_confirmed") is True
@@ -220,6 +254,137 @@ def request_digest(original, profile, catalog):
     body = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
             "arguments": original["arguments"], "profile_sha256": profile, "catalog_sha256": catalog}
     return sha256(wire(body)).hexdigest()
+
+
+def request_owner(original, worker):
+    digest = request_digest(original, sha256(wire(worker)).hexdigest(), worker["catalog_sha256"])
+    name = original["tool"]
+    key = original["arguments"].get("observation_key" if name == "hia_describe" else "request_key")
+    identity = {"tool": name, **({"key": key} if key is not None else {"readonly_request_sha256": digest})}
+    return digest, "hia-agent-" + sha256(wire(identity)).hexdigest()
+
+
+def native_binding(original, worker):
+    """Bind the complete input to the default or M3 process, including its limits."""
+    body = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
+            "arguments": original["arguments"], "profile_sha256": sha256(wire(worker)).hexdigest(),
+            "catalog_sha256": worker["catalog_sha256"]}
+    request = {**body, "request_sha256": sha256(wire(body)).hexdigest()}
+    argv = ["-B", "-E", "-s", "-m", "hepta.hia_agent_worker", "--state-root", worker["state_root"]]
+    for name in PIN_FIELDS:
+        argv.extend(["--expected-" + name.replace("_", "-"), worker[name]])
+    for root in worker["artifact_roots"]:
+        argv.extend(["--artifact-root", root])
+    if worker.get("native_helpers_manifest"):
+        argv.extend(["--native-helpers-manifest", worker["native_helpers_manifest"],
+                     "--expected-native-helpers-sha256", worker["native_helpers_sha256"]])
+    if worker.get("selfhost_compiler_manifest"):
+        argv.extend(["--selfhost-compiler-manifest", worker["selfhost_compiler_manifest"],
+                     "--selfhost-compiler-sha256", worker["selfhost_compiler_sha256"]])
+    if worker.get("selfhost_module_profile"):
+        argv.extend(["--selfhost-module-profile", worker["selfhost_module_profile"]])
+    argv.append("--request-json-stdin")
+    params = {"args": argv, "cpu_quota_percent": 100, "cwd": worker["working_directory"],
+              "env": {"LC_ALL": "C.UTF-8",
+                      "HIA_TRANSPORT_ARGUMENTS_SHA256": sha256(wire(original["arguments"])).hexdigest()},
+              "executable": worker["python_executable"], "host": worker["host"],
+              "memory_max_bytes": worker["memory_max_bytes"], "nice": 0,
+              "stdin": (wire(request) + b"\n").decode(), "timeout_seconds": worker["timeout_seconds"]}
+    return {"worker_request": request, "native_request": params}
+
+
+def bind_native_owner(owner, original, worker):
+    binding = native_binding(original, worker)
+    params = binding["native_request"]
+    require(owner.get("args") == params["args"]
+            and owner.get("idempotency_key") == request_owner(original, worker)[1]
+            and owner.get("request_digest") == sha256(wire(params)).hexdigest(),
+            "original owner does not bind the exact request and resource limits")
+    return binding
+
+
+def publication_job(row, worker):
+    response = row["response"]
+    error = response.get("error", {})
+    operation = response.get("operation", {})
+    digest, _ = request_owner(row, worker)
+    job = operation.get("job_id")
+    require(response.get("contract_version") == "hepta.hia.agent-native.v1"
+            and response.get("status") == "unknown" and response.get("request_id") == "hia_" + digest
+            and error.get("code") == "HIA_OBSERVATION_UNAVAILABLE"
+            and error.get("phase") == "runtime_observation" and error.get("retry_action") == "observe_original"
+            and re.match(r"^(?:Complete terminal output could not be authenticated\. )?"
+                         r"(?:stage=final_publication cause=publication_changed|stage=page_transport cause=unavailable)"
+                         r" elapsed_us=[0-9]+(?: |$)", error.get("message", ""))
+            and type(job) is str and re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,191}", job)
+            and operation == {"job_id": job, "host": worker["host"], "request_sha256": digest,
+                              "report_artifact": None}, "not a bound publication observation")
+    return job
+
+
+def interrupted_prefix(prior, rows, worker, previous=None):
+    require(prior.get("status") == "INCOMPLETE" and prior.get("schema") == SCHEMA
+            and prior.get("scope", {}).get("mode") == "default" and "scene" not in prior
+            and len(prior.get("sessions", [])) == 1 and prior["sessions"][0].get("normal_exit") is True,
+            "recovery requires a single interrupted default scene and normal controller exit")
+    pending, records = None, []
+    for row in rows:
+        if row["phase"] == "intent":
+            require(pending is None and row["sequence"] == len(records) + 1, "missing original response")
+            pending = row
+        elif row["phase"] == "response":
+            require(pending and all(wire(pending[k]) == wire(row[k]) for k in ("tool", "arguments", "sequence")),
+                    "original intent and response differ")
+            records.append(row)
+            pending = None
+        elif row["phase"] == "error":
+            if (previous and pending and row is rows[-1] and row.get("error") == "generic MCP call was refused"
+                    and prior.get("resumed_from", {}).get("prefix_calls") == len(previous)
+                    and len(records) + 1 == len(previous)):
+                # An interrupted read before domain observation retains the
+                # parent's final UNKNOWN. No domain call may have been sent.
+                protocol = prior["sessions"][0]["protocol"]
+                job = publication_job(previous[-1], worker)
+                require(all(p["request"].get("method") in ("initialize", "tools/list")
+                            or (p["request"].get("method") == "tools/call" and
+                                p["request"].get("params", {}).get("name") in ("process_list", "process_status"))
+                            for p in protocol)
+                        and disconnected_status(protocol, {"host": worker["host"], "job_id": job})
+                        and all(wire(x[k]) == wire(y[k]) for x, y in zip(records, previous)
+                                for k in ("tool", "arguments", "response"))
+                        and all(wire(pending[k]) == wire(row[k]) == wire(previous[-1][k])
+                                for k in ("tool", "arguments", "sequence")),
+                        "interrupted owner read does not match original history")
+                return previous
+            # A previous gate stopped on a page observation before journaling
+            # its typed response. Use the final original JSON-RPC pair only.
+            require(pending and row is rows[-1] and row.get("error_type") == "ValueError"
+                    and row.get("error") == "not a bound publication observation"
+                    and all(wire(pending[k]) == wire(row[k]) for k in ("tool", "arguments", "sequence")),
+                    "unbound transport failure")
+            protocol = prior["sessions"][0].get("protocol", [])
+            require(protocol, "missing original protocol")
+            request, reply = protocol[-1]["request"], protocol[-1]["response"]
+            require(request["method"] == "tools/call" and wire(request["id"]) == wire(reply["id"])
+                    and wire(request["params"]) == wire({"name": row["tool"], "arguments": row["arguments"]})
+                    and "error" not in reply, "original protocol changed")
+            records.append({**pending, "response": reply["result"]["structuredContent"]})
+            pending = None
+    require(records and pending is None and all(r["response"]["status"] in ("completed", "rejected")
+            for r in records[:-1]), "original request history is incomplete")
+    publication_job(records[-1], worker)
+    return records
+
+
+def bind_prefix(records, jobs, worker):
+    expected = {request_owner(row, worker)[1] for row in records}
+    found = {owner["idempotency_key"]: owner for owner in jobs.values()}
+    job = publication_job(records[-1], worker)
+    require(expected == set(found) and len(jobs) == len(expected)
+            and jobs.get(job, {}).get("idempotency_key") == request_owner(records[-1], worker)[1],
+            "interrupted scene lacks its exact original owners")
+    for row in records:
+        bind_native_owner(found[request_owner(row, worker)[1]], row, worker)
 
 
 def require_owner_coverage(originals, worker, owner_requests):
@@ -339,13 +504,27 @@ def run(args):
     require(sys.flags.isolated and sys.dont_write_bytecode, "run the gate with Python -I -B")
     original_output, hepta = args.output.resolve(), args.hepta.resolve()
     prior, recovered_calls, recovered_jobs = None, None, None
-    if args.resume_after_scene:
-        prior_raw = (original_output / "report.json").read_bytes()
-        prior_journal = (original_output / "journal.jsonl").read_bytes()
+    if args.resume_after_scene or args.resume_publication:
+        prior_dir = original_output
+        history = []
+        while (prior_dir / "resume-publication").exists():
+            child = prior_dir / "resume-publication"
+            require(child.resolve(strict=True) == child, "recovery directory cannot be aliased")
+            binding = json.loads((child / "report.json").read_bytes()).get("resumed_from", {})
+            require(binding.get("path") == str(prior_dir)
+                    and binding.get("report_sha256") == sha256((prior_dir / "report.json").read_bytes()).hexdigest()
+                    and binding.get("journal_sha256") == sha256((prior_dir / "journal.jsonl").read_bytes()).hexdigest()
+                    and (child / "runtime-config.json").read_bytes() == (prior_dir / "runtime-config.json").read_bytes(),
+                    "recovery history changed")
+            history.append(prior_dir)
+            prior_dir = child
+        prior_raw = (prior_dir / "report.json").read_bytes()
+        prior_journal = (prior_dir / "journal.jsonl").read_bytes()
         prior = json.loads(prior_raw)
-        recovered_calls, recovered_jobs = complete_scene_records(prior,
-            [json.loads(row) for row in prior_journal.splitlines()], args.mode)
-        output = original_output / "resume-after-scene"
+        if args.resume_after_scene:
+            recovered_calls, recovered_jobs = complete_scene_records(prior,
+                [json.loads(row) for row in prior_journal.splitlines()], args.mode)
+        output = prior_dir / ("resume-after-scene" if args.resume_after_scene else "resume-publication")
     else:
         output = original_output
         require(not output.exists() and not Path(str(output) + ".controller-state").exists(),
@@ -371,10 +550,17 @@ def run(args):
         require(prior["source"] == report["source"] and prior["runtime"] == report["runtime"]
                 and (original_output / "runtime-config.json").read_bytes() == config_raw,
                 "recovery changed its original source, executable or runtime configuration")
-        report["resumed_from"] = {"path": str(original_output), "report_sha256": sha256(prior_raw).hexdigest(),
+        report["resumed_from"] = {"path": str(prior_dir), "report_sha256": sha256(prior_raw).hexdigest(),
             "journal_sha256": sha256(prior_journal).hexdigest(), "gate_sha256": prior["gate_sha256"],
             "original_scene_reexecuted": False}
-        report["scene"], report["installation"] = copy.deepcopy(prior["scene"]), prior["installation"]
+        if args.resume_after_scene:
+            report["scene"], report["installation"] = copy.deepcopy(prior["scene"]), prior["installation"]
+        else:
+            require(args.mode == "default", "publication recovery only supports the default scene")
+            for folder in [*history, prior_dir]:
+                recovered_calls = interrupted_prefix(json.loads((folder / "report.json").read_bytes()),
+                    [json.loads(row) for row in (folder / "journal.jsonl").read_bytes().splitlines()],
+                    worker, recovered_calls)
     transport = None
     journal = (output / "journal.jsonl").open("xb")
     counter = 0
@@ -446,8 +632,7 @@ def run(args):
                              str(original_output / "runtime-config.json")], cwd=original_output, timeout=180)
 
         def generic(name, fields):
-            event({"phase": "owner_intent", "tool": name, "arguments": fields})
-            result = generic_result(transport.rpc("tools/call", {"name": name, "arguments": fields}))
+            result = original_read(transport, name, fields, event)
             event({"phase": "owner_response", "tool": name, "arguments": fields, "response": result})
             return result
 
@@ -458,8 +643,30 @@ def run(args):
                     and len(jobs) < 128, "complete bounded private job inventory required")
             return index_jobs(jobs, host_name)
 
+        def observe_publication(name, fields, response, sequence, known=None):
+            call = {"tool": name, "arguments": fields}
+            original_job = None
+            for _ in range(3):
+                if response["status"] != "unknown":
+                    return response
+                job = publication_job({**call, "response": response}, worker)
+                require(original_job is None or original_job == job, "observation changed Worker")
+                original_job = job
+                inventory = owners()
+                require(known is None or inventory == known, "original inventory changed")
+                require(job in inventory, "original Worker missing")
+                owner, raw = owned_record(config, inventory[job], worker, host)
+                bind_native_owner(owner, call, worker)
+                terminal(generic("process_status", {"host": host_name, "job_id": job}), job)
+                event({"phase": "observe_publication", "response": response, "sequence": sequence})
+                response = transport.call(name, fields)
+                require(owners() == inventory and owned_record(config, inventory[job], worker, host)[1] == raw,
+                        "publication observation changed original owner")
+            return response
+
         def retain_owners(jobs, phase):
             owner_requests = {}
+            calls = {request_owner(row, worker)[0]: row for row in originals}
             for job_id, summary in jobs.items():
                 owner, owner_raw = owned_record(config, summary, worker, host)
                 status = terminal(generic("process_status", {"host": host_name, "job_id": job_id}), job_id)
@@ -479,6 +686,7 @@ def run(args):
                 after = terminal(generic("process_status", {"host": host_name, "job_id": job_id}), job_id)
                 require(status == after, "terminal changed during complete log read")
                 observed = bind_worker_report(chunks["stdout"], owner, originals, worker)
+                bind_native_owner(owner, calls[observed["request_sha256"]], worker)
                 owner_requests[job_id] = observed["request_sha256"]
                 require(owned_record(config, summary, worker, host)[1] == owner_raw, "durable Worker owner changed during observation")
                 capture = {"owner": owner, "owner_sha256": sha256(owner_raw).hexdigest(), "terminal": status,
@@ -502,9 +710,29 @@ def run(args):
         for name in expected:
             require(all(wire(actual[name].get(key)) == wire(expected[name][key])
                         for key in ("description", "inputSchema", "outputSchema")), "live HIA schema differs: " + name)
-        if prior is None:
-            require(not owners(), "private controller namespace already contains jobs")
-            client = ToolClient(lambda name, fields: transport.call(name, fields),
+        if not args.resume_after_scene:
+            prefix = recovered_calls or []
+            known = owners()
+            if prefix:
+                bind_prefix(prefix, {k: owned_record(config, v, worker, host)[0] for k, v in known.items()}, worker)
+                report["resumed_from"]["prefix_calls"] = len(prefix)
+            else:
+                require(not known, "private controller namespace already contains jobs")
+
+            def dispatch(name, fields):
+                index = len(client.records)
+                call = {"tool": name, "arguments": fields}
+                if index < len(prefix):
+                    row = prefix[index]
+                    require(wire(call) == wire({k: row[k] for k in call}), "original request changed")
+                    if index + 1 < len(prefix):
+                        return row["response"]
+                    response = row["response"]
+                else:
+                    response = transport.call(name, fields)
+                return observe_publication(name, fields, response, index + 1, known if index < len(prefix) else None)
+
+            client = ToolClient(dispatch,
                                 catalog_path=hepta / CLIENT_FILES[-1], journal=event)
             session = Session(client, prefix=args.campaign)
             installation = session.manifest["installation"]
@@ -513,6 +741,7 @@ def run(args):
             if args.mode == "default":
                 require(not worker.get("selfhost_module_profile"), "default lifecycle excludes an object-only module selection")
                 report["scene"] = scripted_loop(session, target_slot=args.campaign + "/slot", source_format="hia-asm.v2")
+                require(len(client.records) >= len(prefix), "original prefix was not fully consumed")
                 require(set(row["tool"] for row in client.records) == set(expected), "default lifecycle did not use all twelve tools")
             else:
                 require(worker.get("selfhost_module_profile") ==
@@ -569,8 +798,16 @@ def run(args):
         report["original_calls"] = originals
         close()
         transport = opened()
-        for row in originals:
+        require(owners() == original_jobs, "restart changed the inventory before replay")
+        by_request = {digest: job for job, digest in report["owner_requests"]["original"].items()}
+        for sequence, row in enumerate(originals, 1):
+            job = by_request[request_owner(row, worker)[0]]
+            owner, raw = owned_record(config, original_jobs[job], worker, host)
+            bind_native_owner(owner, row, worker)
+            require(sha256(raw).hexdigest() == report["owners"][job]["owner_sha256"],
+                    "original owner changed before replay")
             response = transport.call(row["tool"], row["arguments"])
+            response = observe_publication(row["tool"], row["arguments"], response, sequence, original_jobs)
             event({"phase": "restart_replay", "tool": row["tool"], "arguments": row["arguments"], "response": response})
             require(wire(response) == wire(row["response"]), "controller restart changed an original HIA response")
         require(owners() == original_jobs, "controller restart or exact replay created or changed a Worker owner")
@@ -605,7 +842,10 @@ def main(argv=None):
         parser.add_argument("--" + name, type=Path, required=True)
     for name in ("runtime-sha256", "hepta-revision", "campaign"):
         parser.add_argument("--" + name, required=True)
-    parser.add_argument("--resume-after-scene", action="store_true", help="Observe completed original scene owners and resume restart checks without rerunning the scene")
+    recovery = parser.add_mutually_exclusive_group()
+    recovery.add_argument("--resume-after-scene", action="store_true", help="Observe completed original scene owners and resume restart checks without rerunning the scene")
+    recovery.add_argument("--resume-publication", action="store_true",
+                          help="Continue a default scene interrupted by a bound terminal publication change")
     parser.add_argument("--mode", choices=("default", "m3-json-core"), required=True)
     args = parser.parse_args(argv)
     report = run(args)

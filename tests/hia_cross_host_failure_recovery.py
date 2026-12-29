@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # Copyright 2026 TrillionniumFoundation
 # SPDX-License-Identifier: Apache-2.0
-"""Observe the one original initialization timeout retained by the failure gate.
+"""Observe an original timeout or cancellation retained by the failure gate.
 
-This bounded recovery accepts only a complete first discovery intent/response,
-an unchanged original configuration and a confirmed timed-out native job. It
-does not initialize a journal, create another request, or change a Worker limit.
+Require either the initial discovery timeout or a confirmed failure with a
+disconnected final status read. Never create a request, change a Worker limit,
+initialize a journal or repeat a cancellation.
 """
 from __future__ import annotations
 import argparse
@@ -48,19 +48,80 @@ def original_call(prior, rows):
     return calls[1]
 
 
+def interrupted_failure(prior, rows, worker):
+    """Admit only a final read failure after successful same-key restart."""
+    mode = prior.get("mode")
+    sessions = prior.get("sessions", [])
+    require(prior.get("schema") == failure.SCHEMA and prior.get("status") == "INCOMPLETE"
+            and mode in ("timed_out", "cancelled") and len(sessions) == 2
+            and all(s.get("exit_code") == 0 and s.get("unconsumed_bytes") == 0 for s in sessions)
+            and prior.get("error") == {"type": "ValueError", "message": "generic MCP call was refused"}
+            and prior.get("lock_acquired", {}).get("phase") == "locked"
+            and prior.get("lock_release", {}).get("observation", {}).get("phase") == "released"
+            and prior["scope"]["worker_timeout_seconds"] == worker["timeout_seconds"] ==
+                (4 if mode == "timed_out" else 120)
+            and all(prior["actual_installation"].get(key) == worker[key] for key in gate.PIN_FIELDS),
+            "requires an unchanged held Worker and normal original sessions")
+    original = prior["original_request"]
+    tool, fields = original["tool"], original["arguments"]
+    first, response = original["first_response"], prior["response"]
+    job_id = response["operation"]["job_id"]
+    identity = {"host": worker["host"], "job_id": job_id}
+    live = prior["live_before_failure"]
+    require(tool == "hia_describe" and set(fields) == {"section", "observation_key"}
+            and fields["section"] == "manifest" and fields["observation_key"].endswith(":held")
+            and first["status"] == "accepted" and response["status"] == "unknown"
+            and response["error"]["code"] == "HIA_WORKER_TERMINATED"
+            and response["error"]["retry_action"] == "observe_original"
+            and first["operation"] == response["operation"] and first["request_id"] == response["request_id"]
+            and live.get("state") == "running" and live.get("job_id") == job_id
+            and gate.disconnected_status(sessions[-1].get("protocol"), identity),
+            "requires the held discovery, terminal UNKNOWN and interrupted original status")
+    calls = [row for row in rows if row["phase"] not in
+             ("remote_intent", "remote_result", "owner_intent", "owner_response")]
+    require(calls == [{"phase": "original_request_intent", "tool": tool, "arguments": fields},
+                      {"phase": "original_response", "response": first},
+                      {"phase": "terminal_domain_response", "response": response},
+                      {"phase": "restart_recovered", "response": response}]
+            and rows[-1] == {"phase": "owner_intent", "tool": "process_status", "arguments": identity},
+            "original request or controller replay differs")
+    cancelled = [row for row in rows if row.get("tool") == "process_cancel"]
+    if mode == "cancelled":
+        cancellation = prior["cancellation"]
+        intent = {"tool": "process_cancel", "arguments": {**identity, "grace_seconds": 1}}
+        require(cancelled == [{**intent, "phase": "owner_intent"},
+                              {**intent, "phase": "owner_response", "response": cancellation}]
+                and cancellation.get("job_id") == job_id and cancellation.get("atomic_identity") is True
+                and cancellation.get("automatic_retry") is False and cancellation.get("result") == "stop_requested",
+                "requires one recorded cancellation of the held Worker")
+    else:
+        require(not cancelled and "cancellation" not in prior, "unexpected cancellation")
+    statuses = [r for r in rows if r["phase"] == "owner_response" and r["tool"] == "process_status"]
+    require(len(statuses) == 4 and statuses[0]["response"] == live
+            and all(s["arguments"] == identity for s in statuses)
+            and all(wire(s["response"]) == wire(statuses[1]["response"]) for s in statuses[2:]),
+            "original running or terminal observations differ")
+    terminal = failure.failure_terminal(statuses[1]["response"], job_id, mode)
+    return {"tool": tool, "arguments": fields, "response": response}, terminal
+
+
 def run(args):
     require(sys.flags.isolated and sys.dont_write_bytecode, "run with Python -I -B")
     original, hepta = args.original.resolve(strict=True), args.hepta.resolve(strict=True)
     raw_report, raw_journal = (original / "report.json").read_bytes(), (original / "journal.jsonl").read_bytes()
     prior = json.loads(raw_report)
-    call = original_call(prior, [json.loads(row) for row in raw_journal.splitlines()])
-    output = original / "recovery-initial-timeout"
+    rows = [json.loads(row) for row in raw_journal.splitlines()]
+    held = "lock_acquired" in prior
+    output = original / ("recovery-terminal-read" if held else "recovery-initial-timeout")
     require(not output.exists(), "original recovery evidence already exists; observe it instead")
     config_raw = (original / "runtime-config.json").read_bytes()
     config = json.loads(config_raw)
     remote_root = Path(config["hia_worker"]["state_root"]).parent
     name, host, worker = gate.validate_config(config, original, remote_root)
-    require(worker["timeout_seconds"] == 4 and prior["source"]["hepta_revision"] == args.hepta_revision
+    call, retained = interrupted_failure(prior, rows, worker) if held else (original_call(prior, rows), None)
+    mode = prior["mode"]
+    require(worker["timeout_seconds"] == prior["scope"]["worker_timeout_seconds"]
+            and prior["source"]["hepta_revision"] == args.hepta_revision
             and prior["runtime"] == {"path": str(args.runtime), "sha256": args.runtime_sha256}
             and sha256(args.runtime.read_bytes()).hexdigest() == args.runtime_sha256
             and gate.client_sources(hepta, args.hepta_revision) == prior["source"]["client_files"],
@@ -68,13 +129,23 @@ def run(args):
     job_id = call["response"]["operation"]["job_id"]
     owner, raw_owner = gate.owned_record(config, {"id": job_id, "host": name}, worker, host)
     binding = failure.bind_original(owner, call["tool"], call["arguments"], worker, call["response"])
+    if held:
+        require((original / "before-restart.owner.json").read_bytes() == raw_owner, "original owner changed")
+        streams = {}
+        for stream in ("stdout", "stderr"):
+            data = (original / ("before-restart." + stream)).read_bytes()
+            require(len(data) == retained["log_bytes"][stream]["stored"], "original log length changed")
+            streams[stream] = {"bytes": len(data), "sha256": sha256(data).hexdigest()}
+        retained = {"terminal": retained, "streams": streams}
     output.mkdir(mode=0o700)
     report = {"schema": "hepta.runtime.cross-host-failure-recovery.v1", "status": "STARTED", "checks": {},
         "source": prior["source"], "runtime": prior["runtime"], "sessions": [],
         "original_report_sha256": sha256(raw_report).hexdigest(), "original_journal_sha256": sha256(raw_journal).hexdigest(),
         "gate_sha256": sha256(Path(__file__).read_bytes()).hexdigest(), "support_sha256": sha256(SOURCE.read_bytes()).hexdigest(),
-        "scope": {"original_initialization_timeout": True, "worker_timeout_seconds": 4,
-            "original_lock_fixture_reached": False, "new_worker_permitted": False, "production_activated": False},
+        "lifecycle_sha256": sha256(Path(gate.__file__).read_bytes()).hexdigest(),
+        "scope": {"original_initialization_timeout": not held, "worker_timeout_seconds": worker["timeout_seconds"],
+            "mode": mode, "original_lock_fixture_reached": held, "new_worker_permitted": False,
+            "production_activated": False},
         "original": {"job_id": job_id, "call": call, "owner": owner, "request_binding": binding}}
     journal = (output / "journal.jsonl").open("xb")
     transport = None
@@ -83,8 +154,7 @@ def run(args):
         journal.write(wire(row) + b"\n"); journal.flush(); os.fsync(journal.fileno())
 
     def generic(tool, fields):
-        event({"phase": "owner_intent", "tool": tool, "arguments": fields})
-        result = gate.generic_result(transport.rpc("tools/call", {"name": tool, "arguments": fields}))
+        result = gate.original_read(transport, tool, fields, event)
         event({"phase": "owner_response", "tool": tool, "response": result})
         return result
 
@@ -95,7 +165,7 @@ def run(args):
         return value["jobs"]
 
     def capture(label):
-        status = failure.failure_terminal(generic("process_status", {"host": name, "job_id": job_id}), job_id, "timed_out")
+        status = failure.failure_terminal(generic("process_status", {"host": name, "job_id": job_id}), job_id, mode)
         _, current_owner = gate.owned_record(config, {"id": job_id, "host": name}, worker, host)
         require(current_owner == raw_owner, "original durable owner changed")
         streams = {"stdout": bytearray(), "stderr": bytearray()}
@@ -136,11 +206,14 @@ def run(args):
         from tools.hia_agent_native_transport import MCPStdio
         baseline, first = None, None
         for index in (1, 2):
-            require((original / "runtime-config.json").read_bytes() == config_raw, "original configuration changed")
+            require((original / "runtime-config.json").read_bytes() == config_raw
+                    and sha256(args.runtime.read_bytes()).hexdigest() == args.runtime_sha256,
+                    "original configuration or executable changed")
             transport = MCPStdio([str(args.runtime), "mcp", "--path", str(original), "--runtime-config",
                                   str(original / "runtime-config.json")], cwd=original, timeout=180)
             observed = inventory()
             before = capture(str(index) + "-before")
+            require(retained is None or wire(before) == wire(retained), "original terminal or logs changed")
             if first is None: baseline, first = observed, before
             require(observed == baseline and before == first, "restart changed original inventory or failure")
             event({"phase": "original_observe_intent", "tool": call["tool"], "arguments": call["arguments"]})
@@ -152,7 +225,8 @@ def run(args):
         require(gate.client_sources(hepta, args.hepta_revision) == prior["source"]["client_files"], "source changed")
         write_new(output / "original-owner.json", raw_owner)
         report["capture"], report["inventory"] = first, baseline
-        report["checks"] = {"confirmed_original_initialization_timeout": True, "unchanged_original_request_and_budget": True,
+        result_key = "confirmed_original_held_" + mode if held else "confirmed_original_initialization_timeout"
+        report["checks"] = {result_key: True, "unchanged_original_request_and_budget": True,
             "UNKNOWN_same_key_and_two_restart_sessions": True, "zero_new_workers": True,
             "original_owner_terminal_and_all_log_bytes_unchanged": True}
         report["status"] = "PASSED"

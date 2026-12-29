@@ -21,6 +21,8 @@ private report preserves the job-to-request mapping per observation phase in
 `owner_requests`. The installed-release gate performs the same check per
 selection. For a separate, narrower observation of the client tools, see
 [the scalar evaluation and rollback report](HIA_AGENT_U8_OBSERVATION.md).
+The [two-machine development observation](HIA_CROSS_HOST_D458514.md) records
+the direct stdio catalog, response checks and failure recoveries for one pair.
 
 ## Required inputs
 
@@ -104,6 +106,27 @@ the original full durable owner records, and continues the restart checks. It
 never executes the scene again. An unfinished or unknown original HIA call is
 ineligible for this bounded recovery path.
 
+For an interrupted default scene, repeat the original gate command with
+`--resume-publication` only when the retained controller exited normally and
+the last typed `HIA_OBSERVATION_UNAVAILABLE` names an original job with
+`observe_original`. The gate handles the documented publication-change and
+page-transport cases. It checks prior report and journal hashes, configuration,
+source, machine identities, request sequence and complete owner inventory.
+It reconstructs the process digest from the original arguments, executable,
+stdin, environment, limits and selected profile. Completed calls come from
+the retained journal. The gate observes the last request under the same key
+only after confirming the successful terminal and unchanged durable owner.
+Only the unissued suffix can create new Workers.
+
+Each continuation writes separate `resume-publication` evidence under the
+last retained report. A missing typed response is admissible only for the
+earlier gate's recorded page-observation rejection with a matching complete
+JSON-RPC request and response. A dropped original status read before dispatch
+requires a protocol containing only discovery and owner reads. Other uncertain
+outcomes remain incomplete. A matching SSH connection-close response permits
+up to five total identical `process_list`, `process_status` or `process_read`
+attempts. This rule never retries cancellation, launch or a HIA mutation.
+
 ## In-flight controller interruption
 
 `tests/hia_cross_host_inflight.py` accepts the same path, revision, digest and
@@ -159,13 +182,24 @@ owner and the same confirmed native terminal.
 The first development timeout attempt reached its deadline during the
 initial `hia_describe`, before its writer fixture began. That original
 `INCOMPLETE` report remains intact. The narrowly scoped
-`tests/hia_cross_host_failure_recovery.py` accepts only that complete initial
+`tests/hia_cross_host_failure_recovery.py` accepts that complete initial
 discovery intent/response and normal original controller exit. It verifies a
 confirmed timeout before observing the original request, writes separate
 `recovery-initial-timeout` evidence, and starts no Worker. Two fresh controller
 sessions must preserve the original four-second limit, UNKNOWN response,
 owner, terminal and complete logs. This is an initialization-timeout recovery
 result; it is not relabelled as a writer-contention result.
+
+The same recovery command also handles a final status disconnect after a
+confirmed timeout or cancellation during the private writer hold. Pass
+`--original` with the original failure directory, along with the same
+`--runtime`, `--runtime-sha256`, `--hepta` and `--hepta-revision`. This path
+requires the recorded running job, one matching cancellation if applicable,
+the complete original terminal and streams, two normal controller exits,
+the same UNKNOWN after restart and the interrupted final status RPC.
+Two additional controller sessions compare the same job and every byte
+against the pre-restart capture. The gate writes `recovery-terminal-read`
+separately. It issues no new cancellation or writer hold.
 
 Run the failure evidence boundary controls with
 `python3 -I -B tests/test_hia_cross_host_failure.py`.

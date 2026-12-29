@@ -71,6 +71,74 @@ class FailureControls(unittest.TestCase):
             changed = {**prior, field: value}
             with self.subTest(field=field), self.assertRaises(ValueError): recovery.original_call(changed, rows)
 
+    def held(self, mode):
+        timeout = 4 if mode == "timed_out" else 120
+        pins = {key: "1" * 64 for key in recovery.gate.PIN_FIELDS}
+        worker = {"host": "worker", "timeout_seconds": timeout, **pins}
+        identity = {"host": "worker", "job_id": "original"}
+        tool, fields = "hia_describe", {"section": "manifest", "observation_key": "example:held"}
+        first = {"operation": identity, "status": "accepted", "request_id": "request"}
+        live = {"state": "running", "job_id": "original"}
+        terminal = self.terminal(mode)
+        unknown = {**first, "status": "unknown", "error": {
+            "code": "HIA_WORKER_TERMINATED", "retry_action": "observe_original"}}
+        status = {"tool": "process_status", "arguments": identity, "phase": "owner_response"}
+        rpc = {"request": {"method": "tools/call", "id": 4, "params": {
+            "name": "process_status", "arguments": identity}}, "response": {"id": 4, "result": {
+                "isError": True, "content": [{"type": "text", "text":
+                "remote helper on worker failed with 255\nstdout:\n\nstderr:\nConnection closed by worker port 22\n"}]}}}
+        session = {"exit_code": 0, "unconsumed_bytes": 0}
+        prior = {"schema": failure.SCHEMA, "status": "INCOMPLETE", "mode": mode,
+                 "sessions": [session, {**session, "protocol": [rpc]}], "scope": {"worker_timeout_seconds": timeout},
+                 "lock_acquired": {"phase": "locked"}, "lock_release": {"observation": {"phase": "released"}},
+                 "error": {"type": "ValueError", "message": "generic MCP call was refused"},
+                 "actual_installation": pins, "live_before_failure": live, "response": unknown,
+                 "original_request": {"tool": tool, "arguments": fields, "first_response": first}}
+        rows = [{"phase": "original_request_intent", "tool": tool, "arguments": fields},
+                {"phase": "original_response", "response": first}, {**status, "response": live}]
+        if mode == "cancelled":
+            cancellation = {"job_id": "original", "atomic_identity": True, "automatic_retry": False,
+                            "result": "stop_requested"}
+            request = {"tool": "process_cancel", "arguments": {**identity, "grace_seconds": 1}}
+            prior["cancellation"] = cancellation
+            rows.extend([{**request, "phase": "owner_intent"},
+                         {**request, "phase": "owner_response", "response": cancellation}])
+        rows.extend([{"phase": "terminal_domain_response", "response": unknown},
+                     {**status, "response": terminal}, {**status, "response": terminal},
+                     {"phase": "restart_recovered", "response": unknown},
+                     {**status, "response": terminal}, {**status, "phase": "owner_intent"}])
+        return prior, rows, worker
+
+    def test_held_recovery_needs_original_observations_and_disconnected_status(self):
+        for mode in ("cancelled", "timed_out"):
+            prior, rows, worker = self.held(mode)
+            call, terminal = recovery.interrupted_failure(prior, rows, worker)
+            self.assertEqual(call["response"], prior["response"])
+            self.assertEqual(terminal, self.terminal(mode))
+            for changed in (rows[:-1], rows[1:], rows[:-3] + rows[-2:], rows[:3] + [rows[3]] + rows[3:],
+                            rows[:-2] + [{**rows[-2], "response": {**terminal, "launch_nonce": "b" * 32}}, rows[-1]]):
+                with self.subTest(mode=mode), self.assertRaises(ValueError):
+                    recovery.interrupted_failure(prior, changed, worker)
+            for changes in ({"timeout_seconds": 8}, {"host": "other"}, {"catalog_sha256": "2" * 64}):
+                with self.subTest(mode=mode, changes=changes), self.assertRaises(ValueError):
+                    recovery.interrupted_failure(prior, rows, {**worker, **changes})
+            prior["sessions"][1]["protocol"][0]["response"]["id"] = 5
+            with self.assertRaises(ValueError):
+                recovery.interrupted_failure(prior, rows, worker)
+
+    def test_timeout_cannot_be_relabelled_as_cancellation_or_repeated(self):
+        prior, rows, worker = self.held("cancelled")
+        for changed in (rows[:3] + rows[5:], rows[:3] + rows[3:5] + rows[3:]):
+            with self.assertRaises(ValueError):
+                recovery.interrupted_failure(prior, changed, worker)
+        prior["cancellation"]["automatic_retry"] = True
+        with self.assertRaises(ValueError):
+            recovery.interrupted_failure(prior, rows, worker)
+        prior, rows, worker = self.held("timed_out")
+        prior["cancellation"] = {}
+        with self.assertRaises(ValueError):
+            recovery.interrupted_failure(prior, rows, worker)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -9,6 +9,7 @@ import importlib.util
 import json
 from pathlib import Path
 import unittest
+from unittest.mock import Mock, call, patch
 
 path = Path(__file__).with_name("hia_cross_host_lifecycle.py")
 spec = importlib.util.spec_from_file_location("cross_host_lifecycle_controls", path)
@@ -127,6 +128,168 @@ class LifecycleControls(unittest.TestCase):
                         [{}], [None], [{"id": False, "host": "worker"}], "a"):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 gate.index_jobs(changed, "worker")
+
+    def interrupted(self):
+        worker = {"host": "worker", **{key: "1" * 64 for key in gate.PIN_FIELDS},
+                  "state_root": "/private/state", "artifact_roots": ["/private/inputs"],
+                  "working_directory": "/source", "python_executable": "/usr/bin/python3",
+                  "memory_max_bytes": 1073741824, "timeout_seconds": 120}
+        prior = {"schema": gate.SCHEMA, "status": "INCOMPLETE", "scope": {"mode": "default"},
+                 "sessions": [{"normal_exit": True}]}
+        first = {"phase": "intent", "sequence": 1, "tool": "hia_describe", "arguments": {"section": "manifest"}}
+        second = {"phase": "intent", "sequence": 2, "tool": "hia_context",
+                  "arguments": {"request_key": "campaign/4/call", "baseline_program": None}}
+        digest, _ = gate.request_owner(second, worker)
+        unknown = {"contract_version": "hepta.hia.agent-native.v1", "status": "unknown",
+                   "request_id": "hia_" + digest, "operation": {"host": "worker", "job_id": "b",
+                   "request_sha256": digest, "report_artifact": None}, "error": {
+                   "code": "HIA_OBSERVATION_UNAVAILABLE", "phase": "runtime_observation",
+                   "retry_action": "observe_original",
+                   "message": "stage=final_publication cause=publication_changed elapsed_us=123"}}
+        rows = [first, {**first, "phase": "response", "response": {"status": "completed"}},
+                second, {**second, "phase": "response", "response": unknown}]
+        jobs = {}
+        for job, call in (("a", first), ("b", second)):
+            native = gate.native_binding(call, worker)["native_request"]
+            jobs[job] = {"idempotency_key": gate.request_owner(call, worker)[1],
+                         "args": native["args"], "request_digest": gate.sha256(gate.wire(native)).hexdigest()}
+        return prior, rows, worker, jobs
+
+    def test_interruption_needs_exact_durable_owners_and_one_final_unknown(self):
+        prior, rows, worker, jobs = self.interrupted()
+        prefix = gate.interrupted_prefix(prior, rows, worker)
+        gate.bind_prefix(prefix, jobs, worker)
+        self.assertEqual(gate.publication_job(prefix[-1], worker), "b")
+        for changed in ({"b": jobs["b"]}, {**jobs, "c": jobs["a"]},
+                        {"a": jobs["b"], "b": jobs["a"]}, {"a": jobs["a"], "replacement": jobs["b"]}):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                gate.bind_prefix(prefix, changed, worker)
+        for changed in (rows[:-1], rows[2:], rows + [{"phase": "error"}],
+                        [rows[0], {**rows[1], "response": {"status": "unknown"}}, *rows[2:]]):
+            with self.assertRaises(ValueError):
+                gate.interrupted_prefix(prior, changed, worker)
+        for changed in ({"scene": {}}, {"sessions": [{"normal_exit": False}]},
+                        {"status": "PASSED"}, {"scope": {"mode": "m3-json-core"}}):
+            with self.assertRaises(ValueError):
+                gate.interrupted_prefix({**prior, **changed}, rows, worker)
+
+    def test_publication_recovery_refuses_drift_and_other_unknowns(self):
+        prior, rows, worker, _ = self.interrupted()
+        for parent, key, value in (("operation", "request_sha256", "2" * 64), ("operation", "host", "other"),
+                                  ("operation", "job_id", "../other"), ("operation", "report_artifact", {}),
+                                  ("error", "code", "HIA_WORKER_TERMINATED"), ("error", "phase", "adoption"),
+                                  ("error", "retry_action", "new_key"), ("error", "message", "binding mismatch")):
+            changed = copy.deepcopy(rows)
+            changed[-1]["response"][parent][key] = value
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                gate.interrupted_prefix(prior, changed, worker)
+        changed = copy.deepcopy(rows)
+        for row in changed[2:]:
+            row["arguments"]["request_key"] = "replacement"
+        with self.assertRaises(ValueError):
+            gate.interrupted_prefix(prior, changed, worker)
+        with self.assertRaises(ValueError):
+            gate.interrupted_prefix(prior, rows, {**worker, "backend_sha256": "3" * 64})
+
+    def test_key_alone_cannot_bind_altered_arguments_budget_or_owner(self):
+        prior, rows, worker, jobs = self.interrupted()
+        prefix = gate.interrupted_prefix(prior, rows, worker)
+        for job in jobs:
+            for field, value in (("request_digest", "0" * 64), ("args", [])):
+                changed = copy.deepcopy(jobs)
+                changed[job][field] = value
+                with self.subTest(job=job, field=field), self.assertRaises(ValueError):
+                    gate.bind_prefix(prefix, changed, worker)
+        changed = copy.deepcopy(rows[-1])
+        changed["arguments"]["baseline_program"] = "different"
+        self.assertEqual(gate.request_owner(changed, worker)[1], jobs["b"]["idempotency_key"])
+        with self.assertRaises(ValueError):
+            gate.bind_native_owner(jobs["b"], changed, worker)
+        for field in ("timeout_seconds", "memory_max_bytes"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gate.bind_native_owner(jobs["b"], rows[-1], {**worker, field: 1})
+        rows[-1]["response"]["error"]["message"] = (
+            "stage=page_binding cause=binding_mismatch [stage=page_transport cause=unavailable elapsed_us=8 ]")
+        with self.assertRaises(ValueError):
+            gate.interrupted_prefix(prior, rows, worker)
+
+    def disconnected(self):
+        return {"isError": True, "content": [{"type": "text", "text":
+            "remote helper on worker failed with 255\nstdout:\n\nstderr:\nConnection closed by worker port 22\n"}]}
+
+    @patch.object(gate.time, "sleep")
+    def test_bounded_disconnect_repeats_only_identical_reads(self, sleep):
+        fields = {"host": "worker", "job_id": "b", "stdout_offset": 16}
+        for tool in ("process_status", "process_read", "process_list"):
+            with self.subTest(tool=tool):
+                client, events = Mock(), []
+                client.rpc.side_effect = [self.disconnected(), {"structuredContent": {"ok": True}}]
+                self.assertEqual(gate.original_read(client, tool, fields, events.append), {"ok": True})
+                self.assertEqual(client.rpc.call_args_list, [call("tools/call", {"name": tool, "arguments": fields})] * 2)
+                self.assertEqual([e["phase"] for e in events], ["owner_intent", "owner_read_disconnected", "owner_intent"])
+        client = Mock()
+        client.rpc.return_value = self.disconnected()
+        with self.assertRaises(ValueError):
+            gate.original_read(client, "process_status", fields, lambda row: None)
+        self.assertEqual(client.rpc.call_count, 5)
+        self.assertEqual(sleep.call_args_list[-4:], [call(n) for n in (0.5, 1, 2, 4)])
+        for tool in ("process_cancel", "process_start", "hia_adopt"):
+            with self.subTest(tool=tool), self.assertRaises(ValueError):
+                gate.original_read(client, tool, fields, lambda row: None)
+        self.assertEqual(client.rpc.call_count, 5)
+        banner = self.disconnected()
+        banner["content"][0]["text"] = banner["content"][0]["text"].replace(
+            "Connection closed by worker port 22", "banner exchange: Connection to UNKNOWN port -1: Broken pipe")
+        self.assertTrue(gate.disconnected_read("process_read", banner))
+        self.assertFalse(gate.disconnected_read("process_start", banner))
+        for text in ("access denied", "Connection closed by worker port 22", "255", "timeout"):
+            client.reset_mock()
+            client.rpc.return_value = {"isError": True, "content": [{"type": "text", "text": text}]}
+            with self.assertRaises(ValueError):
+                gate.original_read(client, "process_status", fields, lambda row: None)
+            client.rpc.assert_called_once()
+
+    def test_page_interruption_requires_the_complete_original_rpc_pair(self):
+        prior, rows, worker, jobs = self.interrupted()
+        interrupted = rows[:-1] + [{**rows[-2], "phase": "error", "error_type": "ValueError",
+                                   "error": "not a bound publication observation"}]
+        response = rows[-1]["response"]
+        response["error"]["message"] = "stage=page_transport cause=unavailable elapsed_us=123"
+        rpc = {"request": {"id": 4, "method": "tools/call", "params": {
+                   "name": rows[-1]["tool"], "arguments": rows[-1]["arguments"]}},
+               "response": {"id": 4, "result": {"structuredContent": response}}}
+        prior["sessions"][0]["protocol"] = [rpc]
+        prefix = gate.interrupted_prefix(prior, interrupted, worker)
+        gate.bind_prefix(prefix, jobs, worker)
+        self.assertEqual(prefix[-1]["response"], response)
+        for changed in ([], [{**rpc, "response": {**rpc["response"], "id": 5}}],
+                        [{**rpc, "request": {**rpc["request"], "params": {"name": "hia_adopt"}}}],
+                        [{**rpc, "response": {**rpc["response"], "error": {}}}]):
+            prior["sessions"][0]["protocol"] = changed
+            with self.assertRaises(ValueError):
+                gate.interrupted_prefix(prior, interrupted, worker)
+
+    def test_interrupted_original_status_read_cannot_hide_domain_dispatch(self):
+        prior, rows, worker, _ = self.interrupted()
+        prefix = gate.interrupted_prefix(prior, rows, worker)
+        prior["resumed_from"] = {"prefix_calls": 2}
+        interrupted = rows[:-1] + [{**rows[-2], "phase": "error", "error_type": "ValueError",
+                                   "error": "generic MCP call was refused"}]
+        rpc = {"request": {"id": 4, "method": "tools/call", "params": {
+                   "name": "process_status", "arguments": {"host": "worker", "job_id": "b"}}},
+               "response": {"id": 4, "result": self.disconnected()}}
+        prior["sessions"][0]["protocol"] = [rpc]
+        self.assertEqual(gate.interrupted_prefix(prior, interrupted, worker, prefix), prefix)
+        for changed in ([], [{**rpc, "response": {**rpc["response"], "id": 5}}],
+                        [{"request": {"method": "tools/call", "params": {"name": "hia_context"}}}, rpc],
+                        [{"request": {"method": "tools/call", "params": {"name": "process_cancel"}}}, rpc]):
+            prior["sessions"][0]["protocol"] = changed
+            with self.assertRaises(ValueError):
+                gate.interrupted_prefix(prior, interrupted, worker, prefix)
+        rpc["request"]["params"]["arguments"]["job_id"] = "other"
+        prior["sessions"][0]["protocol"] = [rpc]
+        with self.assertRaises(ValueError):
+            gate.interrupted_prefix(prior, interrupted, worker, prefix)
 
     def test_owner_coverage_requires_one_distinct_worker_for_each_original_request(self):
         worker = {name: "1" * 64 for name in gate.PIN_FIELDS}
