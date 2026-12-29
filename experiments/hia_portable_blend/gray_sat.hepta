@@ -1,0 +1,13 @@
+hia-asm.v2 hepta.hia.program.v8 gray_unwrap
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# The flag from gray_word is either zero or one.
+exports(gray_sat)
+fn gray_sat(q:u8,flag:u8) -> (u8) effects() entry(start)
+block start(*)
+  white:u8 = const 255
+  room:u8 = int.sub.wrap(white,q)
+  addition:u8 = int.mul.wrap(room,flag)
+  pixel:u8 = int.add.wrap(q,addition)
+  ret(pixel)
+end

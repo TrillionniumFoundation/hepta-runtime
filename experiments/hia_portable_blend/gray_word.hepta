@@ -1,0 +1,24 @@
+hia-asm.v2 hepta.hia.program.v8 gray_pack
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Four bytes of an arbitrary u32 numerator, widened to u64, low byte first.
+# Result bytes 5 and 7 feed gray_sat. Both indices are zero based.
+exports(gray_word)
+fn gray_word(b0:u64,b1:u64,b2:u64,b3:u64) -> (u64) effects() entry(start)
+block start(*)
+  radix:u64 = const 256
+  top:u64 = int.mul.wrap(b2,radix)
+  pair:u64 = int.add.wrap(top,b1)
+  shifted:u64 = int.mul.wrap(pair,radix)
+  low:u64 = int.add.wrap(shifted,b0)
+  half:u64 = const 32640
+  rounded:u64 = int.add.wrap(low,half)
+  multiplier:u64 = const 16843010
+  quotient:u64 = int.mul.wrap(rounded,multiplier)
+  bias:u64 = const 255
+  high:u64 = int.add.wrap(b3,bias)
+  position:u64 = const 281474976710656
+  marker:u64 = int.mul.wrap(high,position)
+  packed:u64 = int.add.wrap(quotient,marker)
+  ret(packed)
+end

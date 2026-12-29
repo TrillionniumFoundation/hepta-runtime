@@ -116,3 +116,7 @@ adopts a proposed rewrite or registers tools with a live service.
 128 mixed examples, 128 opaque examples and 769 quantization boundary
 inputs. See [OBJECTS.md](OBJECTS.md) for separate checks of supplied ARM64
 objects under their own Core specifications.
+
+[STAGES.md](STAGES.md) adds a separate two-function quantization contract,
+an explicit byte projection, four more supplied-object checks and a Linux-only
+native replay. The original single-function input and refusals remain here.
