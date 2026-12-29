@@ -55,14 +55,14 @@ EXPORTER = "tests/hia_arm64_subject_export.py"
 CONSUMER = "tools/qualify_hia_macos_arm64_scalar.py"
 PINS = {
     "runtime": {
-        EXPORTER: '386d8e0cda9709e8c77bdb347475ea0059dc5fdbf8d496e2eeb4ef3e035b7ce7',
+        EXPORTER: '4818cf66f355e7f03541207c4ed5cc10f42dd12841d6e104c185c99f47b1307c',
         "tests/hia_native_helper_mcp_integration.py": "34567ace29e423551195b94a2de4f2bb9fc0b99b9a7df0f8df2fc47cdd53fd43",
         "tests/hia_complete_pipeline_mcp_integration.py": "11538be08866950f274470bebb1b78994474a808d50b8cf8a98dd4d740423c0f",
     },
     "hepta": {
         CONSUMER: "db5c01cd822c98888bdc080baed6fd287026a1b2e2a3aa3e372896f2a422a3de",
         "tools/hia_arm64_scalar_subjects.py": "c0ead5c6533389aa500800f06e547def0f2c6ddfc9a6237525bf1c7eb9d4c05d",
-        "tools/replay_hia_selfhost_cold.py": "732e93ce69fc997e9d9cb11aed89d015045f0a2f06c1962ea1134cc9359da38b",
+        "tools/replay_hia_selfhost_cold.py": "323ee376deda0661723baadf7cf6c9bf40dedcab81efb098ec8f7900df287aa5",
         "tools/hia_selfhost_process_owner.py": "415fc329ce3feae64dc6d3dc10aa1863a992d7b6ac1e83bc0df6a4fbaf72ceea",
         "hepta/clang_capture.py": "9e57d955ec8456ebee4b78148c8542faaf3142f9521b17e171749ca7349733a7",
     },

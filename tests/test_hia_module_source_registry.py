@@ -23,6 +23,16 @@ def encoded(value):
     return (json.dumps(value, sort_keys=True, indent=2) + "\n").encode()
 
 
+# Independent expected values for the reviewed current ordinary build route.
+CURRENT_BUILD_DECLARATION = {
+    "ordinary_build_core_profiles": True,
+    "ordinary_build_backend": "current-module",
+    "ordinary_build_profile_option": "module_profile",
+    "ordinary_cli_profile_option": "--module-profile",
+    "ordinary_cli_owner": "hosted-python",
+    "native_cli_supported": False,
+}
+
 class ModuleRegistryControls(unittest.TestCase):
     def setUp(self):
         self.raw = (ROOT / author.RUNTIME_REGISTRY).read_bytes()
@@ -89,7 +99,7 @@ class ModuleRegistryControls(unittest.TestCase):
                       "registry_grants_execution", "source_support_implies_installation_or_qualification"):
             with self.subTest(field=field), self.assertRaises(ValueError):
                 registry = copy.deepcopy(self.registry)
-                registry["module_build_profiles"][field] = True
+                registry["module_build_profiles"][field] = not registry["module_build_profiles"][field]
                 self.validate(registry, rebind=True)
 
     def test_dispatch_target_manifest_and_producer_domains_refused(self):
@@ -274,9 +284,7 @@ class ModuleRegistryControls(unittest.TestCase):
         changed = original.replace(b'"cold_maximum_files":2048',
                                    b'"cold_maximum_files":2048,"cold_maximum_files":2048', 1)
         self.assertNotEqual(changed, original)
-        raw = json.dumps(self.registry, sort_keys=True, separators=(",", ":")).encode()
-        self.assertEqual(raw.count(original), 1)
-        raw = raw.replace(original, changed, 1)
+        raw = self.replace_reviewed_module_row(original, changed)
         pair = copy.deepcopy(self.pair)
         pair["language_registry_sha256"] = hashlib.sha256(raw).hexdigest()
         with self.assertRaisesRegex(ValueError, "duplicate"):
@@ -378,13 +386,176 @@ class ModuleRegistryControls(unittest.TestCase):
                        b'"generated_contract_included_in_complete_capture_count":true'):
             self.assertEqual(original.count(member), 1)
             changed = original.replace(member, member + b"," + member, 1)
-            raw = json.dumps(self.registry, sort_keys=True, separators=(",", ":")).encode()
-            self.assertEqual(raw.count(original), 1)
-            raw = raw.replace(original, changed, 1)
+            raw = self.replace_reviewed_module_row(original, changed)
             pair = copy.deepcopy(self.pair)
             pair["language_registry_sha256"] = hashlib.sha256(raw).hexdigest()
             with self.subTest(member=member), self.assertRaisesRegex(ValueError, "duplicate"):
                 author.validate_registry(raw, pair, self.release, self.profiles)
+
+
+    def replace_reviewed_module_row(self, original, changed):
+        self.assertNotEqual(original, changed)
+        table = json.dumps(self.registry["module_build_profiles"],
+                           sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(table.count(original), 1)
+        prefix = b'"module_build_profiles":'
+        member = prefix + table
+        updated = prefix + table.replace(original, changed, 1)
+        raw = json.dumps(self.registry, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(raw.count(member), 1)
+        result = raw.replace(member, updated, 1)
+        self.assertEqual(result.count(updated), 1)
+        self.assertEqual(result.replace(updated, member, 1), raw)
+        return result
+
+    def ordinary_registry(self, current):
+        registry = copy.deepcopy(self.registry)
+        table = registry["module_build_profiles"]
+        for name in CURRENT_BUILD_DECLARATION:
+            if name != "ordinary_build_core_profiles":
+                table.pop(name, None)
+        table["ordinary_build_core_profiles"] = False
+        if current:
+            table.update(copy.deepcopy(CURRENT_BUILD_DECLARATION))
+        return registry
+
+    def test_ordinary_build_declarations_are_two_complete_source_only_domains(self):
+        original_rows = self.validate()
+        original_profiles = self.registry["module_build_profiles"]["profiles"]
+        for current in (False, True):
+            with self.subTest(current=current):
+                registry = self.ordinary_registry(current)
+                table = registry["module_build_profiles"]
+                expected_keys = author.TABLE_KEYS | (
+                    frozenset(CURRENT_BUILD_DECLARATION) if current else frozenset())
+                self.assertEqual(set(table), expected_keys)
+                self.assertEqual(table["profiles"], original_profiles)
+                if current:
+                    self.assertTrue(author.exact_json(
+                        {name: table[name] for name in CURRENT_BUILD_DECLARATION},
+                        CURRENT_BUILD_DECLARATION))
+                else:
+                    self.assertIs(table["ordinary_build_core_profiles"], False)
+                rows = self.validate(registry, rebind=True)
+                self.assertEqual(rows, original_rows)
+                for row in rows:
+                    self.assertIs(row["installed_identity_verified"], False)
+                    self.assertIs(row["target_probe_performed"], False)
+                self.assertEqual(
+                    {name: value for name, value in registry.items()
+                     if name != "module_build_profiles"},
+                    {name: value for name, value in self.registry.items()
+                     if name != "module_build_profiles"})
+
+    def test_ordinary_build_extension_requires_all_keys_and_no_unknown_keys(self):
+        for name in CURRENT_BUILD_DECLARATION:
+            registry = self.ordinary_registry(True)
+            del registry["module_build_profiles"][name]
+            with self.subTest(missing=name), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+        for current in (False, True):
+            registry = self.ordinary_registry(current)
+            registry["module_build_profiles"]["unreviewed_build_option"] = "module_profile"
+            with self.subTest(extra=current), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+        for name, value in CURRENT_BUILD_DECLARATION.items():
+            if name == "ordinary_build_core_profiles":
+                continue
+            registry = self.ordinary_registry(False)
+            registry["module_build_profiles"][name] = value
+            with self.subTest(partial=name), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+        registry = self.ordinary_registry(True)
+        registry["module_build_profiles"]["ordinary_build_core_profiles"] = False
+        with self.assertRaises(ValueError):
+            self.validate(registry, rebind=True)
+
+    def test_ordinary_build_six_values_are_exact_and_type_sensitive(self):
+        for name, expected in CURRENT_BUILD_DECLARATION.items():
+            wrong_values = ((False, 0, 1, 1.0, "true", None)
+                            if expected is True else
+                            (True, 1, 0, 0.0, "false", None)
+                            if expected is False else
+                            ("", expected + "-unreviewed", True, False, 0, 1, None, [], {}))
+            for wrong in wrong_values:
+                registry = self.ordinary_registry(True)
+                self.assertFalse(author.exact_json(expected, wrong))
+                registry["module_build_profiles"][name] = wrong
+                with self.subTest(name=name, wrong=wrong), self.assertRaises(ValueError):
+                    self.validate(registry, rebind=True)
+
+    def test_ordinary_build_never_grants_registry_or_worker_authority(self):
+        for current in (False, True):
+            for field in ("registry_grants_admission", "registry_grants_execution",
+                          "source_support_implies_installation_or_qualification"):
+                for wrong in (True, 0):
+                    registry = self.ordinary_registry(current)
+                    registry["module_build_profiles"][field] = wrong
+                    with self.subTest(current=current, field=field, wrong=wrong), self.assertRaises(ValueError):
+                        self.validate(registry, rebind=True)
+            for field in sorted(author.FALSE_ROWS):
+                registry = self.ordinary_registry(current)
+                registry["module_build_profiles"]["profiles"][0][field] = True
+                with self.subTest(current=current, worker_claim=field), self.assertRaises(ValueError):
+                    self.validate(registry, rebind=True)
+
+    def test_ordinary_build_duplicate_members_refused_after_pair_rebinding(self):
+        registry = self.ordinary_registry(True)
+        table = registry["module_build_profiles"]
+        table_raw = json.dumps(table, sort_keys=True, separators=(",", ":")).encode()
+        raw = json.dumps(registry, sort_keys=True, separators=(",", ":")).encode()
+        self.assertEqual(raw.count(table_raw), 1)
+        for name, value in CURRENT_BUILD_DECLARATION.items():
+            member = (json.dumps(name) + ":" + json.dumps(value, separators=(",", ":"))).encode()
+            self.assertEqual(table_raw.count(member), 1)
+            repeated = table_raw.replace(member, member + b"," + member, 1)
+            changed = raw.replace(table_raw, repeated, 1)
+            self.assertNotEqual(raw, changed)
+            pair = copy.deepcopy(self.pair)
+            pair["language_registry_sha256"] = hashlib.sha256(changed).hexdigest()
+            with self.subTest(member=name), self.assertRaisesRegex(ValueError, "duplicate"):
+                author.validate_registry(changed, pair, self.release, self.profiles)
+
+    def test_retained_ordinary_build_flag_refuses_integer_and_incomplete_upgrade(self):
+        for wrong in (0, 0.0, True, 1, 1.0, None, "false", [], {}):
+            registry = self.ordinary_registry(False)
+            self.assertFalse(author.exact_json(False, wrong))
+            registry["module_build_profiles"]["ordinary_build_core_profiles"] = wrong
+            with self.subTest(wrong=wrong), self.assertRaises(ValueError):
+                self.validate(registry, rebind=True)
+
+    def test_actual_git_author_preserves_both_complete_build_declarations(self):
+        saved_raw, saved_pair = self.raw, self.pair
+        try:
+            for current in (False, True):
+                with self.subTest(current=current):
+                    self.raw = encoded(self.ordinary_registry(current))
+                    self.pair = copy.deepcopy(saved_pair)
+                    self.pair["language_registry_sha256"] = hashlib.sha256(self.raw).hexdigest()
+                    core, runtime, commit = self.git_fixture()
+                    result = author.synchronize(
+                        runtime, hepta_root=core, expected_hepta_sha=commit, write=True)
+                    self.assertEqual((runtime / author.RUNTIME_REGISTRY).read_bytes(), self.raw)
+                    self.assertEqual((core / author.SOURCE_REGISTRY).read_bytes(), self.raw)
+                    self.assertIs(result["source_support_only"], True)
+                    self.assertIs(result["native_or_mcp_qualified"], False)
+                    self.assertIs(result["production_activated"], False)
+                    checked = author.synchronize(
+                        runtime, hepta_root=core, expected_hepta_sha=commit)
+                    self.assertEqual(checked["changed"], [])
+        finally:
+            self.raw, self.pair = saved_raw, saved_pair
+
+    def test_actual_git_partial_build_extension_cannot_materialize_support(self):
+        registry = self.ordinary_registry(True)
+        registry["module_build_profiles"]["ordinary_build_core_profiles"] = False
+        self.raw = encoded(registry)
+        self.pair["language_registry_sha256"] = hashlib.sha256(self.raw).hexdigest()
+        core, runtime, commit = self.git_fixture()
+        with self.assertRaisesRegex(ValueError, "module declaration schema or authority differs"):
+            author.synchronize(runtime, hepta_root=core, expected_hepta_sha=commit, write=True)
+        self.assertEqual((core / author.SOURCE_REGISTRY).read_bytes(), self.raw)
+        self.assertFalse((runtime / author.RUNTIME_REGISTRY).exists())
 
 if __name__ == "__main__":
     unittest.main()

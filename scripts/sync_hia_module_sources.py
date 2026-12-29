@@ -39,6 +39,18 @@ TABLE_KEYS = frozenset((
     "registry_grants_execution", "source_support_implies_installation_or_qualification",
     "profiles",
 ))
+# Ordinary build declarations describe an explicit source route, not authority.
+# Accept the complete reviewed extension or the retained legacy table shape.
+REVIEWED_ORDINARY_BUILD_DECLARATION = {
+    "ordinary_build_core_profiles": True,
+    "ordinary_build_backend": "current-module",
+    "ordinary_build_profile_option": "module_profile",
+    "ordinary_cli_profile_option": "--module-profile",
+    "ordinary_cli_owner": "hosted-python",
+    "native_cli_supported": False,
+}
+CURRENT_TABLE_KEYS = TABLE_KEYS | frozenset(REVIEWED_ORDINARY_BUILD_DECLARATION)
+
 ROW_KEYS = FALSE_ROWS | frozenset((
     "profile", "key", "producer_module", "producer_class", "scope_function",
     "worker_dispatch", "core_schemas", "target", "kinds", "codegen_kinds",
@@ -197,13 +209,18 @@ def validate_registry(raw, pair, release, profiles):
     require(type(registry) is dict and registry.get("schema") == "hepta.hia.language-registry.v1",
             "invalid complete Core language registry")
     table = registry.get("module_build_profiles")
-    require(type(table) is dict and set(table) == TABLE_KEYS
+    require(type(table) is dict
+            and ((set(table) == TABLE_KEYS
+                  and table["ordinary_build_core_profiles"] is False)
+                 or (set(table) == CURRENT_TABLE_KEYS
+                     and exact_json({name: table[name] for name in REVIEWED_ORDINARY_BUILD_DECLARATION},
+                                    REVIEWED_ORDINARY_BUILD_DECLARATION)))
             and table["schema"] == "hepta.hia.module-build-profiles.v1"
             and table["declaration_source"] == "hepta.hia_current_module_sources"
             and table["worker_selector"] == "--selfhost-module-profile"
             and table["legacy_worker_profiles"] == ["module-built-classic-object-development-v1"]
             and all(table[name] is False for name in (
-                "ordinary_build_core_profiles", "registry_grants_admission",
+                "registry_grants_admission",
                 "registry_grants_execution", "source_support_implies_installation_or_qualification")),
             "module declaration schema or authority differs")
     rows = table["profiles"]

@@ -254,3 +254,51 @@ qualified NativeRead subject/domain/ledger, real Rust MCP requests and recovery,
 and the matching installed-success terminal proof and cleanup. The earlier
 default Ubuntu 24 sealed rejection remains a separate retained result. No
 full-business qualification is asserted by adding this explicit selection.
+
+## Legacy Worker physical-success selection
+
+The distinct private profile
+`same-boot-legacy-worker-system-manager-installed-gateway-success-development-v1`
+selects physical-success custody for the original Legacy Worker and its v1
+installed-release journal. It requires the same explicit root installation,
+original immutable Worker release, complete ledger configuration, and frozen
+request owner. The installation configuration retains
+`same-boot-system-manager-installed-gateway-development-v1`; its digest is an
+additional terminal-manifest member, not a replacement Worker authority.
+
+Use the existing private `hia_worker_terminal` configuration field with the new
+profile and the full SHA256 of a canonical immutable terminal manifest. That
+manifest uses `hepta.hia.worker-terminal-success-native-manifest.v1` and the
+existing physical-success policy source/image and actual compiler
+input/output/receipt pins. The fixed source/image identities are
+`794c8001fc6c26d8f3c0184d61ecac36ab4ac5bbeefcc986713a727c1bb2e632`
+and `1be709704664768c64d5ae4e5b27e24b8020bc05be95cba7399ec6a6a5c2d872`;
+the compiler identity is
+`b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96`.
+These declared identities still require the complete actual artifact bytes and
+compiler receipt, plus the current `manager_installation` path and digest.
+`cold_qualified` and `whole_stack_closure` remain false.
+
+This selector projects exactly two successful-terminal guards in the complete
+original Legacy launcher. It does not change the original launcher constant or
+upgrade already frozen owners. The new manager scope is
+`system-manager-installed-gateway-legacy-success-v1`. NativeRead owners, other
+manager scopes, old or already projected launcher bytes, failure outcomes, and
+the optional observation pool are refused. Existing Legacy failure profiles
+still accept only outcomes 1–3; NativeRead success remains its separate v2
+journal selection.
+
+For an eligible physical success, the original keeper observes the owned parent
+empty before and after the native terminal decision. It then removes the
+original service and parent, verifies removal, durably publishes the complete
+cleanup proof, and submits the original journal RELEASE. Repeated consumption
+replays that proof and observes the same removed original objects. Missing,
+unknown, changed, or partially published evidence remains held; it does not
+authorize a replacement launch, guessed cleanup, or a new lease.
+
+The selector does not change UID/GID, `PrivateUsers`, capability bounds,
+`NoNewPrivileges`, sealed executable requirements, or host AppArmor policy. A
+configuration discovery result or finite source control is not a stock-kernel
+execution result or complete business Worker qualification. Installation and
+removal continue through the original administrator interface and its active
+job refusal rules.
