@@ -1,0 +1,119 @@
+hia-asm.v2 hepta.hia.program.v9 consumer_costs
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# HIAUSE01. Four header words and 16 balanced blocks of actual SDK calls.
+# Output: total A, total B, remaining wall time, wins, and four comparison
+# bits for raw calls, update, update plus rollback, and full trial charge.
+fn f0(data:readbuf,out:mutbuf,scratch:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(*)
+  n:usize = buffer.len(data)
+  cap:usize = buffer.len(out)
+  exact:usize = const 544
+  wanted:usize = const 64
+  framed:bool = compare.eq(n,exact)
+  space:bool = compare.ge(cap,wanted)
+  ready:bool = bool.and(framed,space)
+  branch ready header(data,out) reject()
+block reject()
+  no_output:u32 = const 0
+  ret(no_output)
+block header(src:readbuf,dest:mutbuf)
+  p0:usize = const 0
+  p8:usize = const 8
+  p16:usize = const 16
+  p24:usize = const 24
+  magic:u64 = buffer.load.u64.le(src,p0)
+  wall:u64 = buffer.load.u64.le(src,p8)
+  update:u64 = buffer.load.u64.le(src,p16)
+  restore:u64 = buffer.load.u64.le(src,p24)
+  expected:u64 = const 3544409130955524424
+  correct:bool = compare.eq(magic,expected)
+  w_ok:bool = call(wall) {"function":"f1"}
+  a_ok:bool = call(update) {"function":"f1"}
+  r_ok:bool = call(restore) {"function":"f1"}
+  format:bool = bool.and(correct,w_ok)
+  costs:bool = bool.and(a_ok,r_ok)
+  valid:bool = bool.and(format,costs)
+  zero:u64 = const 0
+  begin:usize = const 32
+  branch valid row(src,dest,wall,update,restore,begin,zero,zero,zero) reject()
+block row(s:readbuf,o:mutbuf,t:u64,u:u64,r:u64,i:usize,sum_a:u64,sum_b:u64,wins:u64)
+  eight:usize = const 8
+  j:usize = int.add.wrap(i,eight)
+  k:usize = int.add.wrap(j,eight)
+  l:usize = int.add.wrap(k,eight)
+  next:usize = int.add.wrap(l,eight)
+  a1:u64 = buffer.load.u64.le(s,i)
+  b1:u64 = buffer.load.u64.le(s,j)
+  a2:u64 = buffer.load.u64.le(s,k)
+  b2:u64 = buffer.load.u64.le(s,l)
+  c1:bool = call(a1) {"function":"f1"}
+  c2:bool = call(b1) {"function":"f1"}
+  c3:bool = call(a2) {"function":"f1"}
+  c4:bool = call(b2) {"function":"f1"}
+  first:bool = bool.and(c1,c2)
+  second:bool = bool.and(c3,c4)
+  timed:bool = bool.and(first,second)
+  branch timed add(s,o,t,u,r,next,sum_a,sum_b,wins,a1,b1,a2,b2) reject()
+block add(buf:readbuf,dst:mutbuf,elapsed:u64,replace:u64,rollback:u64,at:usize,pa:u64,pb:u64,pw:u64,ax:u64,bx:u64,ay:u64,by:u64)
+  # 64 observations bounded by 10^12 ns each cannot overflow u64.
+  a:u64 = int.add.wrap(ax,ay)
+  b:u64 = int.add.wrap(bx,by)
+  win:bool = compare.gt(a,b)
+  one:u64 = const 1
+  more_wins:u64 = int.add.wrap(pw,one)
+  count:u64 = select(win,more_wins,pw)
+  sa:u64 = int.add.wrap(pa,a)
+  sb:u64 = int.add.wrap(pb,b)
+  last:usize = const 544
+  more:bool = compare.lt(at,last)
+  branch more row(buf,dst,elapsed,replace,rollback,at,sa,sb,count) finish(dst,elapsed,replace,rollback,sa,sb,count)
+block finish(target:mutbuf,clock:u64,change:u64,undo:u64,base:u64,rewrite:u64,won:u64)
+  span:u64 = int.add.wrap(base,rewrite)
+  transition:u64 = int.add.wrap(change,undo)
+  nested:u64 = int.add.wrap(span,transition)
+  disjoint:bool = compare.ge(clock,nested)
+  branch disjoint emit(target,clock,change,transition,base,rewrite,won,span) reject()
+block emit(output:mutbuf,all_ns:u64,switch_ns:u64,both_ns:u64,old_ns:u64,new_ns:u64,positive:u64,used:u64)
+  overhead:u64 = int.sub.wrap(all_ns,used)
+  with_update:u64 = int.add.wrap(new_ns,switch_ns)
+  with_both:u64 = int.add.wrap(new_ns,both_ns)
+  with_all:u64 = int.add.wrap(new_ns,overhead)
+  gross:bool = compare.gt(old_ns,new_ns)
+  active:bool = compare.gt(old_ns,with_update)
+  restored:bool = compare.gt(old_ns,with_both)
+  final:bool = compare.gt(old_ns,with_all)
+  yes:u64 = const 1
+  no:u64 = const 0
+  x0:u64 = select(gross,yes,no)
+  x1:u64 = select(active,yes,no)
+  x2:u64 = select(restored,yes,no)
+  x3:u64 = select(final,yes,no)
+  i0:usize = const 0
+  i1:usize = const 8
+  i2:usize = const 16
+  i3:usize = const 24
+  i4:usize = const 32
+  i5:usize = const 40
+  i6:usize = const 48
+  i7:usize = const 56
+  _ = buffer.store.u64.le(output,i0,old_ns)
+  _ = buffer.store.u64.le(output,i1,new_ns)
+  _ = buffer.store.u64.le(output,i2,overhead)
+  _ = buffer.store.u64.le(output,i3,positive)
+  _ = buffer.store.u64.le(output,i4,x0)
+  _ = buffer.store.u64.le(output,i5,x1)
+  _ = buffer.store.u64.le(output,i6,x2)
+  _ = buffer.store.u64.le(output,i7,x3)
+  written:u32 = const 64
+  ret(written)
+end
+fn f1(value:u64) -> (bool) effects() entry(check)
+block check(*)
+  zero:u64 = const 0
+  max:u64 = const 1000000000000
+  nonzero:bool = compare.gt(value,zero)
+  inside:bool = compare.le(value,max)
+  ok:bool = bool.and(nonzero,inside)
+  ret(ok)
+end
