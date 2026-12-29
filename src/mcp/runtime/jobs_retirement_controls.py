@@ -153,6 +153,279 @@ def run_suite(label, case, result_class, reports):
     return report
 
 
+BASELINE_FAILURE_OBSERVER = r"""import base64, hashlib, json, os, pathlib, stat, subprocess, sys, time, types, unittest
+
+EXPECTED_TEST_SHA = "a6c9355669db6d55ab8678bdb4f96f37d445f1b83709815504a98f906c6167fd"
+PREFIX = b"RETIREMENT_BASELINE_CHILD_DIAGNOSTICS "
+MAX_STREAM = 65536
+MAX_TOTAL = 131072
+MAX_CHILDREN = 64
+MISSING = object()
+
+
+class FailureObserver:
+    def __init__(self, source_path):
+        self.source_path = str(source_path)
+        self.records = []
+        self.failures = []
+        self.errors = []
+        self.children = {}
+        self.restores = []
+        self.remaining = MAX_TOTAL
+        self.hooks = []
+        self.emitted = False
+
+    def error(self, operation, error):
+        try:
+            if len(self.errors) < 32:
+                try:
+                    message = repr(error)[:2048]
+                except Exception:
+                    message = type(error).__name__
+                self.errors.append({"operation": operation, "error": message})
+        except Exception:
+            pass
+
+    def stream(self, value, complete):
+        if value is None:
+            return {"kind": "none", "complete": False, "retained_bytes": 0}
+        kind = "text-return-value" if isinstance(value, str) else "bytes-return-value"
+        if not isinstance(value, (str, bytes)):
+            return {"kind": type(value).__name__, "complete": False,
+                    "unavailable": "unexpected communicate result"}
+        count = len(value)
+        bounded = value[:MAX_STREAM]
+        raw = bounded.encode("utf-8", "surrogatepass") if isinstance(value, str) else bounded
+        entirely_encoded = count <= MAX_STREAM
+        total_bytes = len(raw) if entirely_encoded else (count if isinstance(value, bytes) else None)
+        retained = raw[:min(MAX_STREAM, self.remaining)]
+        self.remaining -= len(retained)
+        full = entirely_encoded and len(retained) == len(raw)
+        return {"kind": kind, "units": count, "total_bytes": total_bytes,
+                "encoding": "utf-8-surrogatepass" if isinstance(value, str) else "bytes",
+                "sha256": hashlib.sha256(raw).hexdigest() if full else None,
+                "data_base64": base64.b64encode(retained).decode("ascii"),
+                "retained_bytes": len(retained), "complete": bool(complete and full),
+                "truncated": not full}
+
+    def paths(self, fixture, error):
+        result = {}
+        root = getattr(fixture, "root", None)
+        if not isinstance(root, pathlib.Path) or not root.is_absolute():
+            return {"unavailable": "fixture root unavailable"}
+        for name in ("root", "ready", "release", "job"):
+            path = getattr(fixture, name, None)
+            if not isinstance(path, pathlib.Path) or not path.is_relative_to(root):
+                result[name] = {"unavailable": "path outside original fixture"}
+                continue
+            text = str(path)
+            if len(text) > 1024:
+                result[name] = {"unavailable": "path exceeds diagnostic bound"}
+                continue
+            row = {"path": text}
+            try:
+                value = path.lstat()
+                row["exists"] = True
+                row["stat"] = {key: getattr(value, key) for key in
+                               ("st_dev", "st_ino", "st_mode", "st_nlink",
+                                "st_uid", "st_gid", "st_size", "st_mtime_ns", "st_ctime_ns")}
+            except OSError as exc:
+                row.update(exists=None, errno=exc.errno)
+            result[name] = row
+        trace = error[2]
+        while trace is not None:
+            frame = trace.tb_frame
+            if frame.f_code.co_filename == self.source_path and frame.f_code.co_name == "wait_file":
+                path = frame.f_locals.get("path")
+                timeout = frame.f_locals.get("timeout")
+                if isinstance(path, pathlib.Path) and path.is_relative_to(root) and len(str(path)) <= 1024:
+                    result["failed_barrier"] = {"path": str(path),
+                         "original_timeout": timeout if type(timeout) in (int, float) else None}
+            trace = trace.tb_next
+        return result
+
+    def retain_child(self, child, test_name, cleanup_code):
+        identity = id(child)
+        if identity in self.children:
+            return
+        if len(self.children) >= MAX_CHILDREN:
+            self.error("child", RuntimeError("diagnostic child bound reached"))
+            return
+        if not isinstance(child, subprocess.Popen):
+            self.error("child", TypeError("not an original Popen child"))
+            return
+        record = {"test": test_name, "pid": child.pid,
+                  "returncode_at_failure_cached": child.returncode,
+                  "liveness_at_failure": "not independently observed",
+                  "sampled_monotonic_ns": time.monotonic_ns(),
+                  "communicate_calls": 0, "cleanup_observed": False}
+        self.children[identity] = child
+        self.records.append(record)
+        original = child.communicate
+        previous = vars(child).get("communicate", MISSING)
+        self.restores.append((child, previous))
+        def retained_communicate(*args, **kwargs):
+            if sys._getframe(1).f_code is not cleanup_code or record["communicate_calls"]:
+                return original(*args, **kwargs)
+            record["communicate_calls"] += 1
+            record["returncode_before_original_communicate"] = child.returncode
+            # This is solely the original caller's invocation, with its original
+            # arguments and deadline. The observer never waits or sends a signal.
+            try:
+                value = original(*args, **kwargs)
+            except BaseException as exc:
+                try:
+                    record.update(cleanup_observed=True, returncode=child.returncode,
+                                  communicate_exception=type(exc).__name__,
+                                  exception=str(exc)[:2048], complete=False)
+                    if isinstance(exc, subprocess.TimeoutExpired):
+                        record["stdout"] = self.stream(exc.output, False)
+                        record["stderr"] = self.stream(exc.stderr, False)
+                except Exception as observe_error:
+                    self.error("communicate exception observation", observe_error)
+                raise
+            try:
+                record.update(cleanup_observed=True, returncode=child.returncode)
+                record["stdout"] = self.stream(value[0], True)
+                record["stderr"] = self.stream(value[1], True)
+                record["complete"] = (type(child.returncode) is int
+                                      and record["stdout"]["complete"]
+                                      and record["stderr"]["complete"])
+            except Exception as exc:
+                self.error("communicate result observation", exc)
+            return value
+        child.communicate = retained_communicate
+
+    def capture(self, test, error, kind):
+        fixture = getattr(test, "f", None)
+        if len(self.failures) >= 32:
+            self.error("failure", RuntimeError("diagnostic failure bound reached"))
+            return
+        name = test.id()[:1024]
+        row = {"test": name, "kind": kind, "exception": str(error[1])[:2048],
+               "paths": self.paths(fixture, error)}
+        self.failures.append(row)
+        if fixture is None:
+            row["children_unavailable"] = True
+            return
+        cleanup = getattr(fixture, "cleanup", None)
+        cleanup_code = getattr(getattr(cleanup, "__func__", None), "__code__", None)
+        if cleanup_code is None or cleanup_code.co_filename != self.source_path:
+            row["cleanup_unavailable"] = True
+            return
+        for child in getattr(fixture, "children", ()):
+            self.retain_child(child, name, cleanup_code)
+
+    def install(self):
+        for name in ("addFailure", "addError"):
+            original = getattr(unittest.TextTestResult, name)
+            self.hooks.append((name, original))
+            def observed(result, test, *args, _original=original, _name=name):
+                value = _original(result, test, *args)
+                error = args[-1]
+                if error is not None:
+                    try:
+                        self.capture(test, error, _name)
+                    except Exception as exc:
+                        self.error("failure observation", exc)
+                return value
+            setattr(unittest.TextTestResult, name, observed)
+
+    def restore(self):
+        for name, original in reversed(self.hooks):
+            setattr(unittest.TextTestResult, name, original)
+        self.hooks.clear()
+        for child, previous in reversed(self.restores):
+            if previous is MISSING:
+                delattr(child, "communicate")
+            else:
+                child.communicate = previous
+        self.restores.clear()
+
+    def emit(self):
+        if not self.failures and not self.errors:
+            return
+        try:
+            value = {"schema": "hepta.retirement-baseline-failure-diagnostics.v1",
+                     "scope": "original failure only; no extra wait, signal or retry",
+                     "source_sha256": EXPECTED_TEST_SHA, "source_path": self.source_path,
+                     "failures": self.failures, "children": self.records, "errors": self.errors,
+                     "all_streams_complete": bool(self.records) and all(
+                         row.get("complete") is True for row in self.records)}
+            raw = json.dumps(value, sort_keys=True, ensure_ascii=True).encode()
+            if len(raw) > 1 << 20:
+                raw = json.dumps({"schema": value["schema"], "complete": False,
+                                  "unavailable": "diagnostic serialization bound exceeded"}).encode()
+            data = PREFIX + raw + b"\n"
+            offset = 0
+            while offset < len(data):
+                count = os.write(2, data[offset:])
+                if count <= 0:
+                    raise OSError("diagnostic write made no progress")
+                offset += count
+            self.emitted = True
+        except Exception as exc:
+            # Diagnostic output failure never replaces the original test result.
+            self.error("diagnostic output", exc)
+
+
+def main():
+    path = pathlib.Path(sys.argv[1])
+    assert path.is_absolute() and path.resolve(strict=True) == path
+    before = path.lstat()
+    assert stat.S_ISREG(before.st_mode) and before.st_nlink == 1 and 0 < before.st_size < 1 << 20
+    fd = os.open(path, os.O_RDONLY | os.O_CLOEXEC | os.O_NOFOLLOW)
+    fields = ("st_dev", "st_ino", "st_mode", "st_nlink", "st_uid", "st_gid",
+              "st_size", "st_mtime_ns", "st_ctime_ns")
+    def identity(value): return tuple(getattr(value, key) for key in fields)
+    try:
+        assert identity(os.fstat(fd)) == identity(before)
+        parts = []
+        remaining = before.st_size + 1
+        while remaining:
+            block = os.read(fd, min(65536, remaining))
+            if not block:
+                break
+            parts.append(block)
+            remaining -= len(block)
+        raw = b"".join(parts)
+        assert len(raw) == before.st_size
+        assert identity(os.fstat(fd)) == identity(path.lstat()) == identity(before)
+    finally:
+        os.close(fd)
+    assert hashlib.sha256(raw).hexdigest() == EXPECTED_TEST_SHA
+    observer = FailureObserver(path)
+    module = types.ModuleType("__main__")
+    module.__file__ = str(path)
+    module.__package__ = None
+    module.__spec__ = None
+    module.__cached__ = None
+    old_main = sys.modules["__main__"]
+    old_argv = sys.argv
+    old_path = sys.path[:]
+    sys.argv = [str(path)]
+    sys.path[0] = str(path.parent)
+    sys.modules["__main__"] = module
+    observer.install()
+    try:
+        # Execute the verified frozen bytes, including their original __main__.
+        exec(compile(raw, str(path), "exec"), module.__dict__)
+    finally:
+        try:
+            observer.restore()
+        except Exception as exc:
+            observer.error("restore", exc)
+        sys.modules["__main__"] = old_main
+        sys.argv = old_argv
+        sys.path[:] = old_path
+        observer.emit()
+
+
+if __name__ == "__main__":
+    main()
+"""
+
+
 def main():
     payload = json.load(sys.stdin)
     assert payload["schema"] == "hepta.retirement-controls-input.v2"
@@ -206,7 +479,8 @@ def main():
         # Its report/log are the new run's original files, never a synthetic
         # replacement assembled from the candidate helper's results.
         original_run = subprocess.run(
-            [sys.executable, str(root / "inputs/test_retirement_v2.py")],
+            [sys.executable, "-c", BASELINE_FAILURE_OBSERVER,
+             str(root / "inputs/test_retirement_v2.py")],
             cwd=root, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
             stderr=subprocess.PIPE, timeout=90)
         original_report = json.loads((root / "inputs/OFFLINE_RETIREMENT_V2.json").read_bytes())

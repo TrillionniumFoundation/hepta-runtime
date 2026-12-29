@@ -825,9 +825,17 @@
         "canonical_core_changed": false,
         "cli": {
           "action": "source-map",
-          "description": "Map original UTF-8 tokens, functions, blocks, value definitions and uses, borrow origins and actual surface expansion beside admitted Core. Selected native or producer owners are unsupported; no fallback.",
+          "contexts": [
+            "hosted",
+            "macos-execution"
+          ],
+          "default_context": "hosted",
+          "description": "Map original UTF-8 tokens, functions, blocks, value definitions and uses, borrow origins and actual surface expansion beside admitted Core. The explicit Mac context produces primitive JSON metadata only. No target is compiled or executed; selected native CLI or other producer owners never fall back.",
           "optional_options": [
-            "--output"
+            "--output",
+            "--context",
+            "--macos-clang",
+            "--macos-sdk"
           ],
           "owner": "hosted",
           "required_options": [
@@ -847,7 +855,14 @@
           "machine_locations": false,
           "macos_execution_context": {
             "actual_current_mac_selection_required": true,
-            "cli_entry": null,
+            "cli_context": "macos-execution",
+            "cli_creates_explicit_scope_from_unselected_entry": true,
+            "cli_entry": "hia source-map --context macos-execution",
+            "cli_required_options": [
+              "--macos-clang",
+              "--macos-sdk"
+            ],
+            "cli_scope": "primitive JSON metadata only; no target compilation or execution",
             "compilation_or_execution_performed": false,
             "compiler_identity_checked_before_and_after": true,
             "composite_or_assembly_supported": false,
@@ -1217,9 +1232,17 @@
     "canonical_core_changed": false,
     "cli": {
       "action": "source-map",
-      "description": "Map original UTF-8 tokens, functions, blocks, value definitions and uses, borrow origins and actual surface expansion beside admitted Core. Selected native or producer owners are unsupported; no fallback.",
+      "contexts": [
+        "hosted",
+        "macos-execution"
+      ],
+      "default_context": "hosted",
+      "description": "Map original UTF-8 tokens, functions, blocks, value definitions and uses, borrow origins and actual surface expansion beside admitted Core. The explicit Mac context produces primitive JSON metadata only. No target is compiled or executed; selected native CLI or other producer owners never fall back.",
       "optional_options": [
-        "--output"
+        "--output",
+        "--context",
+        "--macos-clang",
+        "--macos-sdk"
       ],
       "owner": "hosted",
       "required_options": [
@@ -1239,7 +1262,14 @@
       "machine_locations": false,
       "macos_execution_context": {
         "actual_current_mac_selection_required": true,
-        "cli_entry": null,
+        "cli_context": "macos-execution",
+        "cli_creates_explicit_scope_from_unselected_entry": true,
+        "cli_entry": "hia source-map --context macos-execution",
+        "cli_required_options": [
+          "--macos-clang",
+          "--macos-sdk"
+        ],
+        "cli_scope": "primitive JSON metadata only; no target compilation or execution",
         "compilation_or_execution_performed": false,
         "compiler_identity_checked_before_and_after": true,
         "composite_or_assembly_supported": false,
@@ -20093,7 +20123,7 @@
       ]
     }
   ],
-  "registry_sha256": "33351b1ed603d652ea52f1e287791ed155fbd252d9f678386670f6b627c5f7bb",
+  "registry_sha256": "ea27c4898466388961d3697682b44b0a4aa79472b372e16737dd42d136ec1d49",
   "schema": "hepta.hia.language-registry.v1",
   "versions": {
     "canonical_core_schema": "hepta.hia.program.v6",
