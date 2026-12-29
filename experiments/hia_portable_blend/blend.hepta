@@ -1,0 +1,24 @@
+hia-asm.v2 hepta.hia.program.v8 gray_blend
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Exact numerator over 65280. Arguments are bytes widened to u32.
+exports(gray_num)
+fn gray_num(red:u32,green:u32,blue:u32,background:u32,alpha:u32) -> (u32) effects() entry(start)
+block start(*)
+  wr:u32 = const 77
+  yr:u32 = int.mul.wrap(red,wr)
+  wg:u32 = const 150
+  yg:u32 = int.mul.wrap(green,wg)
+  rg:u32 = int.add.wrap(yr,yg)
+  wb:u32 = const 29
+  yb:u32 = int.mul.wrap(blue,wb)
+  luma:u32 = int.add.wrap(rg,yb)
+  front:u32 = int.mul.wrap(luma,alpha)
+  full:u32 = const 255
+  inverse:u32 = int.sub.wrap(full,alpha)
+  back:u32 = int.mul.wrap(background,inverse)
+  scale:u32 = const 256
+  scaled:u32 = int.mul.wrap(back,scale)
+  numerator:u32 = int.add.wrap(front,scaled)
+  ret(numerator)
+end

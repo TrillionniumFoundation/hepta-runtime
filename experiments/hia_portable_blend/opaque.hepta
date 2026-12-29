@@ -1,0 +1,17 @@
+hia-asm.v2 hepta.hia.program.v8 gray_opaque
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Same interface. Valid replacement only when alpha is exactly 255.
+exports(gray_num)
+fn gray_num(red:u32,green:u32,blue:u32,background:u32,alpha:u32) -> (u32) effects() entry(start)
+block start(*)
+  wr:u32 = const 19635
+  yr:u32 = int.mul.wrap(red,wr)
+  wg:u32 = const 38250
+  yg:u32 = int.mul.wrap(green,wg)
+  rg:u32 = int.add.wrap(yr,yg)
+  wb:u32 = const 7395
+  yb:u32 = int.mul.wrap(blue,wb)
+  numerator:u32 = int.add.wrap(rg,yb)
+  ret(numerator)
+end

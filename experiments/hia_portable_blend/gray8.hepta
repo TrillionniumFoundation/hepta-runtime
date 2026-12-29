@@ -1,0 +1,17 @@
+hia-asm.v2 hepta.hia.program.v8 gray_finish
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Clamp the unsigned numerator before rounding to the nearest byte.
+exports(gray8)
+fn gray8(numerator:u32) -> (u8) effects(trap) entry(start)
+block start(*)
+  ceiling:u32 = const 16646400
+  high:bool = compare.gt(numerator,ceiling)
+  bounded:u32 = select(high,ceiling,numerator)
+  half:u32 = const 32640
+  rounded:u32 = int.add.wrap(bounded,half)
+  scale:u32 = const 65280
+  result:u32 = int.div.checked(rounded,scale)
+  pixel:u8 = int.cast(result) {"mode":"checked"}
+  ret(pixel)
+end
