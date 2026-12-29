@@ -1,0 +1,84 @@
+{
+  "executed_requested_function": false,
+  "identical_after_restart": true,
+  "per_session": {
+    "example": {
+      "after_core_sha256": "6723884d83f225f532c8b53af3c4bba63dacae89538324877c5fbac208c2fb12",
+      "before_core_sha256": "48f38c5adc62ea6b93a04996b20b630749626f05d9d6f6c5ddcf5d5196c8d3de",
+      "check": {
+        "after": 3,
+        "arguments": 2,
+        "before": 5,
+        "checked_observation": "returned_word_with_sufficient_resources",
+        "distinct_terms": 5,
+        "input_bits": 16,
+        "mode": "schedule_prune",
+        "order": "67bfc866eb3ebd514bca2c19972580429684c39b56ce0b70ad583e094999e393",
+        "retained": "f3a3b8afa54b0eae675daca4b5652c871dea119105175f2125adf00a6c062196",
+        "schema": "hepta.hia.scalar-equivalence.v1",
+        "source": "48f38c5adc62ea6b93a04996b20b630749626f05d9d6f6c5ddcf5d5196c8d3de",
+        "target": "6723884d83f225f532c8b53af3c4bba63dacae89538324877c5fbac208c2fb12",
+        "word": "u8"
+      },
+      "counterexample": "unsat",
+      "identity": {
+        "checker_sources": {
+          "scalar_equivalence.py": "43a14f2ff42c962e973694d15f1e9f6e71232f957a5c33e7653fbd37b7efbcbc",
+          "scalar_smt.py": "538d412c530f43e113a31a817da998b86602e2b40b8b098a96322aec4d2c6a83"
+        },
+        "hepta": "acecb1191146c157c55ecd08a1c08fc1b8ba09a6",
+        "service_sha256": "26245c8589e5b3b353ba7e498fff0013e0d2cb9290fc36330bc87f28f84b7677",
+        "solver": {
+          "logic": "QF_BV",
+          "name": "Z3",
+          "timeout_ms": 30000,
+          "version": "4.15.4.0"
+        },
+        "solver_config_sha256": "aa56b66919c5ea4fa492434eb77d8823c2508a5acd352b2960d529300865b5c1"
+      },
+      "proof_sha256": "f100ee5b05c520a0cb13edc5fa593256b01a655b42f59097f5ba64f403626009",
+      "query_bytes": 519,
+      "query_sha256": "84d2ad2f3521cca933bf32ded64530021b972dc84bb7a6a83ac96cf544c58443",
+      "scheduled_core_sha256": "08b0faca06416d5f457f2d24e240bbea18dc95f2bf4d8813c60d3df38fa531f3",
+      "scope": {
+        "covers": [
+          "all_typed_input_tuples",
+          "complete_requested_order",
+          "exact_edit"
+        ],
+        "end": "edited_pure_v8_block",
+        "excludes": [
+          "front_end",
+          "inlining",
+          "code_generation",
+          "loading",
+          "execution",
+          "latency",
+          "resource_usage",
+          "whole_language_safety"
+        ],
+        "observation": "returned_word_with_sufficient_resources",
+        "start": "one_flat_pure_v8_block"
+      },
+      "status": "proved"
+    },
+    "requests": 32,
+    "status": {
+      "guide": 1,
+      "proved": 17,
+      "rejected": 14
+    },
+    "transcript": "280bb2bdb4b9389f6e4b4e4c17488e2c3e1a28dbd7db8ddf8c43a22365fba30d"
+  },
+  "protocols": {
+    "json": {},
+    "mcp": {
+      "protocol": "2025-11-25",
+      "sdk": "1.29.0"
+    }
+  },
+  "requests": 128,
+  "schema": "hepta.runtime.hia-scalar-proof-test.v1",
+  "sessions": 4,
+  "trial_sha256": "fef9b725f0564c204d84f5b48a251fe1b4371ae08f30e7ca38c83de6eea6c1ac"
+}
