@@ -1,0 +1,3074 @@
+hia-asm.v2 hepta.hia.program.v9 net_evidence
+# Copyright 2026 TrillionniumFoundation
+# SPDX-License-Identifier: Apache-2.0
+# Parse the two original HIA request projection reports in measured order.
+# A checked caller hashes the exact bytes through sha256_stream before entry.
+# Each full trial is charged its complete child wall less both measured arms.
+# Scope 0 replays measured prefixes, 1 adds a labeled hypothetical fee,
+# 2 retains because external development and prior costs were not measured.
+# Only measured prefixes, never extrapolations, are eligible for comparison.
+# Bounded end of one report JSON value, including strings with escaped quotes. Zero is never a valid value offset.
+# HIANET01 header words are scope, calls per image, extra fee and complete trial count.
+fn f0(data:readbuf,out:mutbuf,work:mutbuf) -> (u32) effects(read,write,trap) entry(start)
+block start(*)
+  extent1:usize = buffer.len(data)
+  as2:u64 = int.cast(extent1) {"mode":"wrap"}
+  n3:u64 = const 40
+  ge4:bool = compare.ge(as2,n3)
+  extent5:usize = buffer.len(out)
+  as6:u64 = int.cast(extent5) {"mode":"wrap"}
+  n7:u64 = const 224
+  ge8:bool = compare.ge(as6,n7)
+  extent9:usize = buffer.len(work)
+  as10:u64 = int.cast(extent9) {"mode":"wrap"}
+  n11:u64 = const 704
+  ge12:bool = compare.ge(as10,n11)
+  both13:bool = bool.and(ge4,ge8)
+  both14:bool = bool.and(both13,ge12)
+  branch both14 ok1(data,out,work) refuse()
+block ok1(data15:readbuf,out16:mutbuf,work17:mutbuf)
+  n18:usize = const 8
+  word19:u64 = buffer.load.u64.le(data15,n18)
+  n20:usize = const 24
+  word21:u64 = buffer.load.u64.le(data15,n20)
+  n22:usize = const 0
+  word23:u64 = buffer.load.u64.le(data15,n22)
+  n24:u64 = const 3544425563382958408
+  eq25:bool = compare.eq(word23,n24)
+  n26:u64 = const 2
+  le27:bool = compare.le(word19,n26)
+  n28:usize = const 16
+  word29:u64 = buffer.load.u64.le(data15,n28)
+  n30:u64 = const 1048576
+  le31:bool = compare.le(word29,n30)
+  n32:u64 = const 1000000000000
+  lt33:bool = compare.lt(word21,n32)
+  n34:u64 = const 1
+  eq35:bool = compare.eq(word19,n34)
+  n36:u64 = const 0
+  gt37:bool = compare.gt(word21,n36)
+  n38:u64 = const 0
+  eq39:bool = compare.eq(word21,n38)
+  pick40:bool = select(eq35,gt37,eq39)
+  both41:bool = bool.and(eq25,le27)
+  both42:bool = bool.and(both41,le31)
+  both43:bool = bool.and(both42,lt33)
+  both44:bool = bool.and(both43,pick40)
+  branch both44 ok2(data15,out16,work17) refuse()
+block ok2(data45:readbuf,out46:mutbuf,work47:mutbuf)
+  n48:usize = const 32
+  word49:u64 = buffer.load.u64.le(data45,n48)
+  n50:u64 = const 0
+  eq51:bool = compare.eq(word49,n50)
+  branch eq51 cold(data45,out46,work47) history(data45,out46,work47)
+block cold(data52:readbuf,out53:mutbuf,work54:mutbuf)
+  extent55:usize = buffer.len(data52)
+  as56:u64 = int.cast(extent55) {"mode":"wrap"}
+  n57:u64 = const 40
+  eq58:bool = compare.eq(as56,n57)
+  n59:usize = const 8
+  word60:u64 = buffer.load.u64.le(data52,n59)
+  n61:u64 = const 0
+  eq62:bool = compare.eq(word60,n61)
+  both63:bool = bool.and(eq58,eq62)
+  branch both63 ok3(data52,out53,work54) refuse()
+block ok3(data64:readbuf,out65:mutbuf,work66:mutbuf)
+  n67:u64 = const 1
+  n68:usize = const 0
+  _ = buffer.store.u64.le(out65,n68,n67)
+  n69:usize = const 8
+  word70:u64 = buffer.load.u64.le(data64,n69)
+  n71:usize = const 8
+  _ = buffer.store.u64.le(out65,n71,word70)
+  n72:usize = const 16
+  word73:u64 = buffer.load.u64.le(data64,n72)
+  n74:usize = const 16
+  _ = buffer.store.u64.le(out65,n74,word73)
+  n75:usize = const 24
+  word76:u64 = buffer.load.u64.le(data64,n75)
+  n77:usize = const 24
+  _ = buffer.store.u64.le(out65,n77,word76)
+  n78:u32 = const 32
+  ret(n78)
+block history(data79:readbuf,out80:mutbuf,work81:mutbuf)
+  n82:usize = const 32
+  word83:u64 = buffer.load.u64.le(data79,n82)
+  n84:u64 = const 2
+  eq85:bool = compare.eq(word83,n84)
+  extent86:usize = buffer.len(data79)
+  as87:u64 = int.cast(extent86) {"mode":"wrap"}
+  n88:u64 = const 21393
+  eq89:bool = compare.eq(as87,n88)
+  both90:bool = bool.and(eq85,eq89)
+  branch both90 ok4(data79,out80,work81) refuse()
+block ok4(data91:readbuf,out92:mutbuf,work93:mutbuf)
+# Expected raw report 1 SHA-256 50b58f4e91e23b5955a7a2aa3ec6cba79a12276fe92b0bf07fcf62edc41cefac
+  n94:usize = const 40
+  word95:u64 = buffer.load.u64.le(data91,n94)
+  n96:u64 = const 10633
+  eq97:bool = compare.eq(word95,n96)
+  n98:usize = const 56
+  word99:u64 = buffer.load.u64.le(data91,n98)
+  n100:u64 = const 6429982006717691216
+  eq101:bool = compare.eq(word99,n100)
+  n102:usize = const 64
+  word103:u64 = buffer.load.u64.le(data91,n102)
+  n104:u64 = const 12090975597059286869
+  eq105:bool = compare.eq(word103,n104)
+  n106:usize = const 72
+  word107:u64 = buffer.load.u64.le(data91,n106)
+  n108:u64 = const 17296967075438727834
+  eq109:bool = compare.eq(word107,n108)
+  n110:usize = const 80
+  word111:u64 = buffer.load.u64.le(data91,n110)
+  n112:u64 = const 12461210326079295359
+  eq113:bool = compare.eq(word111,n112)
+# Expected raw report 2 SHA-256 1d1fe08c37b61d4b2396fa20a25eeb23d00fd32c327a50b40ec0fbc60e5f4366
+  n114:usize = const 48
+  word115:u64 = buffer.load.u64.le(data91,n114)
+  n116:u64 = const 10640
+  eq117:bool = compare.eq(word115,n116)
+  n118:usize = const 88
+  word119:u64 = buffer.load.u64.le(data91,n118)
+  n120:u64 = const 5412682676872159005
+  eq121:bool = compare.eq(word119,n120)
+  n122:usize = const 96
+  word123:u64 = buffer.load.u64.le(data91,n122)
+  n124:u64 = const 2588266461285488163
+  eq125:bool = compare.eq(word123,n124)
+  n126:usize = const 104
+  word127:u64 = buffer.load.u64.le(data91,n126)
+  n128:u64 = const 12993019280882864080
+  eq129:bool = compare.eq(word127,n128)
+  n130:usize = const 112
+  word131:u64 = buffer.load.u64.le(data91,n130)
+  n132:u64 = const 7368837932380831758
+  eq133:bool = compare.eq(word131,n132)
+  both134:bool = bool.and(eq97,eq101)
+  both135:bool = bool.and(both134,eq105)
+  both136:bool = bool.and(both135,eq109)
+  both137:bool = bool.and(both136,eq113)
+  both138:bool = bool.and(both137,eq117)
+  both139:bool = bool.and(both138,eq121)
+  both140:bool = bool.and(both139,eq125)
+  both141:bool = bool.and(both140,eq129)
+  both142:bool = bool.and(both141,eq133)
+  branch both142 ok5(data91,out92,work93) refuse()
+block ok5(data143:readbuf,out144:mutbuf,work145:mutbuf)
+  n146:u64 = const 120
+  n147:u64 = const 10633
+  n148:u64 = const 512
+  call149:u64 = call(data143,work145,n146,n147,n148) {"function":"f5"}
+  n150:u64 = const 0
+  gt151:bool = compare.gt(call149,n150)
+  branch gt151 ok6(data143,out144,work145) refuse()
+block ok6(data152:readbuf,out153:mutbuf,work154:mutbuf)
+  n155:u64 = const 10753
+  n156:u64 = const 10640
+  n157:u64 = const 608
+  call158:u64 = call(data152,work154,n155,n156,n157) {"function":"f5"}
+  n159:u64 = const 0
+  gt160:bool = compare.gt(call158,n159)
+  branch gt160 ok7(data152,out153,work154) refuse()
+block ok7(data161:readbuf,out162:mutbuf,work163:mutbuf)
+  n164:usize = const 16
+  word165:u64 = buffer.load.u64.le(data161,n164)
+  n166:u64 = const 0
+  eq167:bool = compare.eq(word165,n166)
+  n168:usize = const 16
+  word169:u64 = buffer.load.u64.le(data161,n168)
+  n170:u64 = const 32768
+  rem171:u64 = int.rem.checked(word169,n170)
+  n172:u64 = const 0
+  eq173:bool = compare.eq(rem171,n172)
+  n174:usize = const 592
+  word175:u64 = buffer.load.u64.le(work163,n174)
+  n176:usize = const 536
+  word177:u64 = buffer.load.u64.le(work163,n176)
+  add178:u64 = int.add.wrap(word175,word177)
+  n179:usize = const 24
+  word180:u64 = buffer.load.u64.le(data161,n179)
+  add181:u64 = int.add.wrap(add178,word180)
+  n182:usize = const 584
+  word183:u64 = buffer.load.u64.le(work163,n182)
+  gt184:bool = compare.gt(word183,add181)
+  n185:usize = const 688
+  word186:u64 = buffer.load.u64.le(work163,n185)
+  n187:usize = const 632
+  word188:u64 = buffer.load.u64.le(work163,n187)
+  add189:u64 = int.add.wrap(word186,word188)
+  n190:usize = const 24
+  word191:u64 = buffer.load.u64.le(data161,n190)
+  add192:u64 = int.add.wrap(add189,word191)
+  n193:usize = const 680
+  word194:u64 = buffer.load.u64.le(work163,n193)
+  gt195:bool = compare.gt(word194,add192)
+  both196:bool = bool.and(gt184,gt195)
+  n197:u64 = const 3
+  n198:u64 = const 2
+  pick199:u64 = select(both196,n197,n198)
+  n200:u64 = const 5
+  n201:u64 = const 4
+  pick202:u64 = select(both196,n200,n201)
+  n203:usize = const 8
+  word204:u64 = buffer.load.u64.le(data161,n203)
+  n205:u64 = const 1
+  eq206:bool = compare.eq(word204,n205)
+  pick207:u64 = select(eq206,pick202,pick199)
+  n208:usize = const 8
+  word209:u64 = buffer.load.u64.le(data161,n208)
+  n210:u64 = const 2
+  eq211:bool = compare.eq(word209,n210)
+  n212:u64 = const 6
+  n213:usize = const 16
+  word214:u64 = buffer.load.u64.le(data161,n213)
+  n215:u64 = const 32768
+  rem216:u64 = int.rem.checked(word214,n215)
+  n217:u64 = const 0
+  ne218:bool = compare.ne(rem216,n217)
+  either219:bool = bool.or(eq167,ne218)
+  n220:u64 = const 7
+  pick221:u64 = select(either219,n220,pick207)
+  pick222:u64 = select(eq211,n212,pick221)
+  n223:usize = const 0
+  _ = buffer.store.u64.le(out162,n223,pick222)
+  n224:usize = const 8
+  word225:u64 = buffer.load.u64.le(data161,n224)
+  n226:usize = const 8
+  _ = buffer.store.u64.le(out162,n226,word225)
+  n227:usize = const 16
+  word228:u64 = buffer.load.u64.le(data161,n227)
+  n229:usize = const 16
+  _ = buffer.store.u64.le(out162,n229,word228)
+  n230:usize = const 24
+  word231:u64 = buffer.load.u64.le(data161,n230)
+  n232:usize = const 24
+  _ = buffer.store.u64.le(out162,n232,word231)
+  n233:usize = const 512
+  word234:u64 = buffer.load.u64.le(work163,n233)
+  n235:usize = const 32
+  _ = buffer.store.u64.le(out162,n235,word234)
+  n236:usize = const 520
+  word237:u64 = buffer.load.u64.le(work163,n236)
+  n238:usize = const 40
+  _ = buffer.store.u64.le(out162,n238,word237)
+  n239:usize = const 528
+  word240:u64 = buffer.load.u64.le(work163,n239)
+  n241:usize = const 48
+  _ = buffer.store.u64.le(out162,n241,word240)
+  n242:usize = const 536
+  word243:u64 = buffer.load.u64.le(work163,n242)
+  n244:usize = const 56
+  _ = buffer.store.u64.le(out162,n244,word243)
+  n245:usize = const 544
+  word246:u64 = buffer.load.u64.le(work163,n245)
+  n247:usize = const 64
+  _ = buffer.store.u64.le(out162,n247,word246)
+  n248:usize = const 552
+  word249:u64 = buffer.load.u64.le(work163,n248)
+  n250:usize = const 72
+  _ = buffer.store.u64.le(out162,n250,word249)
+  n251:usize = const 560
+  word252:u64 = buffer.load.u64.le(work163,n251)
+  n253:usize = const 80
+  _ = buffer.store.u64.le(out162,n253,word252)
+  n254:usize = const 568
+  word255:u64 = buffer.load.u64.le(work163,n254)
+  n256:usize = const 88
+  _ = buffer.store.u64.le(out162,n256,word255)
+  n257:usize = const 576
+  word258:u64 = buffer.load.u64.le(work163,n257)
+  n259:usize = const 96
+  _ = buffer.store.u64.le(out162,n259,word258)
+  n260:usize = const 584
+  word261:u64 = buffer.load.u64.le(work163,n260)
+  n262:usize = const 104
+  _ = buffer.store.u64.le(out162,n262,word261)
+  n263:usize = const 592
+  word264:u64 = buffer.load.u64.le(work163,n263)
+  n265:usize = const 112
+  _ = buffer.store.u64.le(out162,n265,word264)
+  n266:usize = const 600
+  word267:u64 = buffer.load.u64.le(work163,n266)
+  n268:usize = const 120
+  _ = buffer.store.u64.le(out162,n268,word267)
+  n269:usize = const 608
+  word270:u64 = buffer.load.u64.le(work163,n269)
+  n271:usize = const 128
+  _ = buffer.store.u64.le(out162,n271,word270)
+  n272:usize = const 616
+  word273:u64 = buffer.load.u64.le(work163,n272)
+  n274:usize = const 136
+  _ = buffer.store.u64.le(out162,n274,word273)
+  n275:usize = const 624
+  word276:u64 = buffer.load.u64.le(work163,n275)
+  n277:usize = const 144
+  _ = buffer.store.u64.le(out162,n277,word276)
+  n278:usize = const 632
+  word279:u64 = buffer.load.u64.le(work163,n278)
+  n280:usize = const 152
+  _ = buffer.store.u64.le(out162,n280,word279)
+  n281:usize = const 640
+  word282:u64 = buffer.load.u64.le(work163,n281)
+  n283:usize = const 160
+  _ = buffer.store.u64.le(out162,n283,word282)
+  n284:usize = const 648
+  word285:u64 = buffer.load.u64.le(work163,n284)
+  n286:usize = const 168
+  _ = buffer.store.u64.le(out162,n286,word285)
+  n287:usize = const 656
+  word288:u64 = buffer.load.u64.le(work163,n287)
+  n289:usize = const 176
+  _ = buffer.store.u64.le(out162,n289,word288)
+  n290:usize = const 664
+  word291:u64 = buffer.load.u64.le(work163,n290)
+  n292:usize = const 184
+  _ = buffer.store.u64.le(out162,n292,word291)
+  n293:usize = const 672
+  word294:u64 = buffer.load.u64.le(work163,n293)
+  n295:usize = const 192
+  _ = buffer.store.u64.le(out162,n295,word294)
+  n296:usize = const 680
+  word297:u64 = buffer.load.u64.le(work163,n296)
+  n298:usize = const 200
+  _ = buffer.store.u64.le(out162,n298,word297)
+  n299:usize = const 688
+  word300:u64 = buffer.load.u64.le(work163,n299)
+  n301:usize = const 208
+  _ = buffer.store.u64.le(out162,n301,word300)
+  n302:usize = const 696
+  word303:u64 = buffer.load.u64.le(work163,n302)
+  n304:usize = const 216
+  _ = buffer.store.u64.le(out162,n304,word303)
+  n305:u32 = const 224
+  ret(n305)
+block refuse()
+  n306:u32 = const 0
+  ret(n306)
+end
+fn f1(data:readbuf,from:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(from,n1)
+  extent3:usize = buffer.len(data)
+  as4:u64 = int.cast(extent3) {"mode":"wrap"}
+  lt5:bool = compare.lt(from,as4)
+  both6:bool = bool.and(gt2,lt5)
+  branch both6 ok1(data,from) refuse()
+block ok1(data7:readbuf,from8:u64)
+  as9:usize = int.cast(from8) {"mode":"wrap"}
+  byte10:u8 = buffer.load(data7,as9)
+  n11:u8 = const 34
+  eq12:bool = compare.eq(byte10,n11)
+  n13:u8 = const 123
+  eq14:bool = compare.eq(byte10,n13)
+  n15:u8 = const 91
+  eq16:bool = compare.eq(byte10,n15)
+  either17:bool = bool.or(eq14,eq16)
+  either18:bool = bool.or(eq12,either17)
+  n19:u64 = const 1
+  add20:u64 = int.add.wrap(from8,n19)
+  n21:u64 = const 1
+  n22:u64 = const 0
+  pick23:u64 = select(either17,n21,n22)
+  n24:u64 = const 1
+  n25:u64 = const 0
+  pick26:u64 = select(eq12,n24,n25)
+  branch either18 walk(data7,add20,pick23,pick26) scalar(data7,from8)
+block walk(data27:readbuf,i28:u64,depth29:u64,string30:u64)
+  extent31:usize = buffer.len(data27)
+  as32:u64 = int.cast(extent31) {"mode":"wrap"}
+  lt33:bool = compare.lt(i28,as32)
+  branch lt33 ok2(data27,i28,depth29,string30) refuse()
+block ok2(data34:readbuf,i35:u64,depth36:u64,string37:u64)
+  as38:usize = int.cast(i35) {"mode":"wrap"}
+  byte39:u8 = buffer.load(data34,as38)
+  n40:u64 = const 1
+  eq41:bool = compare.eq(string37,n40)
+  as42:u64 = int.cast(byte39) {"mode":"wrap"}
+  as43:u64 = int.cast(byte39) {"mode":"wrap"}
+  branch eq41 quoted(data34,i35,depth36,string37,as42) plain(data34,i35,depth36,string37,as43)
+block quoted(data44:readbuf,i45:u64,depth46:u64,string47:u64,byteval48:u64)
+  n49:u64 = const 34
+  eq50:bool = compare.eq(byteval48,n49)
+  n51:u64 = const 1
+  add52:u64 = int.add.wrap(i45,n51)
+  n53:u64 = const 92
+  eq54:bool = compare.eq(byteval48,n53)
+  n55:u64 = const 2
+  n56:u64 = const 1
+  pick57:u64 = select(eq54,n55,n56)
+  add58:u64 = int.add.wrap(i45,pick57)
+  branch eq50 closed(data44,add52,depth46) walk(data44,add58,depth46,string47)
+block plain(data59:readbuf,i60:u64,depth61:u64,string62:u64,byteval63:u64)
+  n64:u64 = const 123
+  eq65:bool = compare.eq(byteval63,n64)
+  n66:u64 = const 91
+  eq67:bool = compare.eq(byteval63,n66)
+  either68:bool = bool.or(eq65,eq67)
+  n69:u64 = const 125
+  eq70:bool = compare.eq(byteval63,n69)
+  n71:u64 = const 93
+  eq72:bool = compare.eq(byteval63,n71)
+  either73:bool = bool.or(eq70,eq72)
+  n74:u64 = const 1
+  add75:u64 = int.add.wrap(i60,n74)
+  n76:u64 = const 1
+  sub77:u64 = int.sub.wrap(depth61,n76)
+  n78:u64 = const 1
+  add79:u64 = int.add.wrap(i60,n78)
+  n80:u64 = const 1
+  add81:u64 = int.add.wrap(depth61,n80)
+  pick82:u64 = select(either68,add81,depth61)
+  n83:u64 = const 34
+  eq84:bool = compare.eq(byteval63,n83)
+  n85:u64 = const 1
+  n86:u64 = const 0
+  pick87:u64 = select(eq84,n85,n86)
+  branch either73 closed(data59,add75,sub77) walk(data59,add79,pick82,pick87)
+block closed(data88:readbuf,j89:u64,depth90:u64)
+  n91:u64 = const 0
+  eq92:bool = compare.eq(depth90,n91)
+  n93:u64 = const 0
+  branch eq92 finish(j89) walk(data88,j89,depth90,n93)
+block scalar(data94:readbuf,i95:u64)
+  extent96:usize = buffer.len(data94)
+  as97:u64 = int.cast(extent96) {"mode":"wrap"}
+  lt98:bool = compare.lt(i95,as97)
+  branch lt98 token(data94,i95) finish(i95)
+block token(data99:readbuf,i100:u64)
+  as101:usize = int.cast(i100) {"mode":"wrap"}
+  byte102:u8 = buffer.load(data99,as101)
+  n103:u8 = const 44
+  eq104:bool = compare.eq(byte102,n103)
+  n105:u8 = const 125
+  eq106:bool = compare.eq(byte102,n105)
+  n107:u8 = const 93
+  eq108:bool = compare.eq(byte102,n107)
+  either109:bool = bool.or(eq104,eq106)
+  either110:bool = bool.or(either109,eq108)
+  n111:u64 = const 1
+  add112:u64 = int.add.wrap(i100,n111)
+  branch either110 finish(i100) scalar(data99,add112)
+block finish(to113:u64)
+  ret(to113)
+block refuse()
+  n114:u64 = const 0
+  ret(n114)
+end
+# Exact member at the given object level. Reject repeated occurrences of the selected key.
+fn f2(data:readbuf,atkey:u64,literal:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(atkey,n1)
+  extent3:usize = buffer.len(data)
+  as4:u64 = int.cast(extent3) {"mode":"wrap"}
+  lt5:bool = compare.lt(atkey,as4)
+  both6:bool = bool.and(gt2,lt5)
+  branch both6 ok1(data,atkey,literal) refuse()
+block ok1(data7:readbuf,atkey8:u64,literal9:u64)
+  as10:usize = int.cast(atkey8) {"mode":"wrap"}
+  byte11:u8 = buffer.load(data7,as10)
+  n12:u8 = const 123
+  eq13:bool = compare.eq(byte11,n12)
+  n14:u64 = const 1
+  add15:u64 = int.add.wrap(atkey8,n14)
+  n16:u64 = const 0
+  branch eq13 each(data7,add15,literal9,n16) refuse()
+block each(data17:readbuf,i18:u64,literal19:u64,chosen20:u64)
+  extent21:usize = buffer.len(data17)
+  as22:u64 = int.cast(extent21) {"mode":"wrap"}
+  lt23:bool = compare.lt(i18,as22)
+  branch lt23 ok2(data17,i18,literal19,chosen20) refuse()
+block ok2(data24:readbuf,i25:u64,literal26:u64,chosen27:u64)
+  as28:usize = int.cast(i25) {"mode":"wrap"}
+  byte29:u8 = buffer.load(data24,as28)
+  n30:u8 = const 34
+  eq31:bool = compare.eq(byte29,n30)
+  branch eq31 field(data24,i25,literal26,chosen27) refuse()
+block field(data32:readbuf,i33:u64,literal34:u64,chosen35:u64)
+  call36:u64 = call(data32,i33) {"function":"f1"}
+  call37:u64 = call(data32,i33,literal34) {"function":"f3"}
+  gt38:bool = compare.gt(call36,i33)
+  extent39:usize = buffer.len(data32)
+  as40:u64 = int.cast(extent39) {"mode":"wrap"}
+  lt41:bool = compare.lt(call36,as40)
+  n42:u64 = const 0
+  eq43:bool = compare.eq(call37,n42)
+  n44:u64 = const 0
+  eq45:bool = compare.eq(chosen35,n44)
+  either46:bool = bool.or(eq43,eq45)
+  both47:bool = bool.and(gt38,lt41)
+  both48:bool = bool.and(both47,either46)
+  branch both48 keyed(data32,i33,literal34,chosen35,call36,call37) refuse()
+block keyed(data49:readbuf,i50:u64,literal51:u64,chosen52:u64,stop53:u64,match54:u64)
+  n55:u64 = const 2
+  add56:u64 = int.add.wrap(stop53,n55)
+  call57:u64 = call(data49,add56) {"function":"f1"}
+  as58:usize = int.cast(stop53) {"mode":"wrap"}
+  byte59:u8 = buffer.load(data49,as58)
+  n60:u8 = const 58
+  eq61:bool = compare.eq(byte59,n60)
+  gt62:bool = compare.gt(call57,add56)
+  extent63:usize = buffer.len(data49)
+  as64:u64 = int.cast(extent63) {"mode":"wrap"}
+  lt65:bool = compare.lt(call57,as64)
+  both66:bool = bool.and(eq61,gt62)
+  both67:bool = bool.and(both66,lt65)
+  eq68:bool = compare.eq(match54,add56)
+  pick69:u64 = select(eq68,add56,chosen52)
+  branch both67 next(data49,call57,literal51,pick69) refuse()
+block next(data70:readbuf,i71:u64,literal72:u64,chosen73:u64)
+  as74:usize = int.cast(i71) {"mode":"wrap"}
+  byte75:u8 = buffer.load(data70,as74)
+  n76:u8 = const 44
+  eq77:bool = compare.eq(byte75,n76)
+  n78:u64 = const 2
+  add79:u64 = int.add.wrap(i71,n78)
+  branch eq77 each(data70,add79,literal72,chosen73) last(data70,i71,literal72,chosen73)
+block last(data80:readbuf,i81:u64,literal82:u64,chosen83:u64)
+  as84:usize = int.cast(i81) {"mode":"wrap"}
+  byte85:u8 = buffer.load(data80,as84)
+  n86:u8 = const 125
+  eq87:bool = compare.eq(byte85,n86)
+  n88:u64 = const 0
+  pick89:u64 = select(eq87,chosen83,n88)
+  ret(pick89)
+block refuse()
+  n90:u64 = const 0
+  ret(n90)
+end
+# Compare a named literal, including fields, punctuation and report identifiers. Every load lies within the tested bytes.
+fn f3(data:readbuf,pos:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(pos,n1)
+  branch gt2 ok1(data,pos,token) refuse()
+block ok1(data3:readbuf,pos4:u64,token5:u64)
+# Literal 1 "\"observations\": "
+  n6:u64 = const 1
+  eq7:bool = compare.eq(token5,n6)
+  branch eq7 check1(data3,pos4) next1(data3,pos4,token5)
+block check1(data8:readbuf,pos9:u64)
+  n10:u64 = const 7022926448983961378
+  n11:u64 = const 2322206437032290676
+  n12:u64 = const 0
+  n13:u64 = const 16
+  call14:u64 = call(data8,pos9,n13,n10,n11,n12,n12) {"function":"f85"}
+  ret(call14)
+block next1(data15:readbuf,pos16:u64,token17:u64)
+# Literal 2 "\"accounting\": "
+  n18:u64 = const 2
+  eq19:bool = compare.eq(token17,n18)
+  branch eq19 check2(data15,pos16) next2(data15,pos16,token17)
+block check2(data20:readbuf,pos21:u64)
+  n22:u64 = const 8389772277107089698
+  n23:u64 = const 35434057395817
+  n24:u64 = const 0
+  n25:u64 = const 14
+  call26:u64 = call(data20,pos21,n25,n22,n23,n24,n24) {"function":"f85"}
+  ret(call26)
+block next2(data27:readbuf,pos28:u64,token29:u64)
+# Literal 3 "\"order\": "
+  n30:u64 = const 3
+  eq31:bool = compare.eq(token29,n30)
+  branch eq31 check3(data27,pos28) next3(data27,pos28,token29)
+block check3(data32:readbuf,pos33:u64)
+  n34:u64 = const 4189036383210467106
+  n35:u64 = const 32
+  n36:u64 = const 0
+  n37:u64 = const 9
+  call38:u64 = call(data32,pos33,n37,n34,n35,n36,n36) {"function":"f85"}
+  ret(call38)
+block next3(data39:readbuf,pos40:u64,token41:u64)
+# Literal 4 "\"arm_ns\": "
+  n42:u64 = const 4
+  eq43:bool = compare.eq(token41,n42)
+  branch eq43 check4(data39,pos40) next4(data39,pos40,token41)
+block check4(data44:readbuf,pos45:u64)
+  n46:u64 = const 2482449175748436258
+  n47:u64 = const 8250
+  n48:u64 = const 0
+  n49:u64 = const 10
+  call50:u64 = call(data44,pos45,n49,n46,n47,n48,n48) {"function":"f85"}
+  ret(call50)
+block next4(data51:readbuf,pos52:u64,token53:u64)
+# Literal 5 "\"block\": "
+  n54:u64 = const 5
+  eq55:bool = compare.eq(token53,n54)
+  branch eq55 check5(data51,pos52) next5(data51,pos52,token53)
+block check5(data56:readbuf,pos57:u64)
+  n58:u64 = const 4189028678223290914
+  n59:u64 = const 32
+  n60:u64 = const 0
+  n61:u64 = const 9
+  call62:u64 = call(data56,pos57,n61,n58,n59,n60,n60) {"function":"f85"}
+  ret(call62)
+block next5(data63:readbuf,pos64:u64,token65:u64)
+# Literal 6 "\"ABBA\""
+  n66:u64 = const 6
+  eq67:bool = compare.eq(token65,n66)
+  branch eq67 check6(data63,pos64) next6(data63,pos64,token65)
+block check6(data68:readbuf,pos69:u64)
+  n70:u64 = const 37663679856930
+  n71:u64 = const 0
+  n72:u64 = const 6
+  call73:u64 = call(data68,pos69,n72,n70,n71,n71,n71) {"function":"f85"}
+  ret(call73)
+block next6(data74:readbuf,pos75:u64,token76:u64)
+# Literal 7 "\"BAAB\""
+  n77:u64 = const 7
+  eq78:bool = compare.eq(token76,n77)
+  branch eq78 check7(data74,pos75) next7(data74,pos75,token76)
+block check7(data79:readbuf,pos80:u64)
+  n81:u64 = const 37667957981730
+  n82:u64 = const 0
+  n83:u64 = const 6
+  call84:u64 = call(data79,pos80,n83,n81,n82,n82,n82) {"function":"f85"}
+  ret(call84)
+block next7(data85:readbuf,pos86:u64,token87:u64)
+# Literal 8 "\"phase_ns\": "
+  n88:u64 = const 8
+  eq89:bool = compare.eq(token87,n88)
+  branch eq89 check8(data85,pos86) next8(data85,pos86,token87)
+block check8(data90:readbuf,pos91:u64)
+  n92:u64 = const 7953187013189464098
+  n93:u64 = const 540680819
+  n94:u64 = const 0
+  n95:u64 = const 12
+  call96:u64 = call(data90,pos91,n95,n92,n93,n94,n94) {"function":"f85"}
+  ret(call96)
+block next8(data97:readbuf,pos98:u64,token99:u64)
+# Literal 9 "\"wall_ns\": "
+  n100:u64 = const 9
+  eq101:bool = compare.eq(token99,n100)
+  branch eq101 check9(data97,pos98) next9(data97,pos98,token99)
+block check9(data102:readbuf,pos103:u64)
+  n104:u64 = const 8317690481079318306
+  n105:u64 = const 2112034
+  n106:u64 = const 0
+  n107:u64 = const 11
+  call108:u64 = call(data102,pos103,n107,n104,n105,n106,n106) {"function":"f85"}
+  ret(call108)
+block next9(data109:readbuf,pos110:u64,token111:u64)
+# Literal 10 "\"decision_edit_assembly_mapping\": "
+  n112:u64 = const 10
+  eq113:bool = compare.eq(token111,n112)
+  branch eq113 check10(data109,pos110) next10(data109,pos110,token111)
+block check10(data114:readbuf,pos115:u64)
+  n116:u64 = const 8028074707240969250
+  n117:u64 = const 7016454740471275374
+  n118:u64 = const 6879649075783103347
+  n119:u64 = const 2479071519027781997
+  n120:u64 = const 32
+  call121:u64 = call(data114,pos115,n120,n116,n117,n118,n119) {"function":"f85"}
+  n122:u64 = const 8250
+  n123:u64 = const 0
+  n124:u64 = const 2
+  call125:u64 = call(data114,call121,n124,n122,n123,n123,n123) {"function":"f85"}
+  ret(call125)
+block next10(data126:readbuf,pos127:u64,token128:u64)
+# Literal 11 "\"holdout_blocks\": "
+  n129:u64 = const 11
+  eq130:bool = compare.eq(token128,n129)
+  branch eq130 check11(data126,pos127) next11(data126,pos127,token128)
+block check11(data131:readbuf,pos132:u64)
+  n133:u64 = const 8391735957781440546
+  n134:u64 = const 2482445894426583647
+  n135:u64 = const 8250
+  n136:u64 = const 0
+  n137:u64 = const 18
+  call138:u64 = call(data131,pos132,n137,n133,n134,n135,n136) {"function":"f85"}
+  ret(call138)
+block next11(data139:readbuf,pos140:u64,token141:u64)
+# Literal 12 "\"holdout_capture_and_checks\": "
+  n142:u64 = const 12
+  eq143:bool = compare.eq(token141,n142)
+  branch eq143 check12(data139,pos140) next12(data139,pos140,token141)
+block check12(data144:readbuf,pos145:u64)
+  n146:u64 = const 8391735957781440546
+  n147:u64 = const 7310034288137823071
+  n148:u64 = const 7307199656766628191
+  n149:u64 = const 35434058181475
+  n150:u64 = const 30
+  call151:u64 = call(data144,pos145,n150,n146,n147,n148,n149) {"function":"f85"}
+  ret(call151)
+block next12(data152:readbuf,pos153:u64,token154:u64)
+  call155:u64 = call(data152,pos153,token154) {"function":"f44"}
+  ret(call155)
+block refuse()
+  n156:u64 = const 0
+  ret(n156)
+end
+# Locate the indexed element of a report JSON array.
+fn f4(data:readbuf,base:u64,index:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(base,n1)
+  extent3:usize = buffer.len(data)
+  as4:u64 = int.cast(extent3) {"mode":"wrap"}
+  lt5:bool = compare.lt(base,as4)
+  both6:bool = bool.and(gt2,lt5)
+  branch both6 ok1(data,base,index) refuse()
+block ok1(data7:readbuf,base8:u64,index9:u64)
+  as10:usize = int.cast(base8) {"mode":"wrap"}
+  byte11:u8 = buffer.load(data7,as10)
+  n12:u8 = const 91
+  eq13:bool = compare.eq(byte11,n12)
+  n14:u64 = const 1
+  add15:u64 = int.add.wrap(base8,n14)
+  branch eq13 item(data7,add15,index9) refuse()
+block item(data16:readbuf,i17:u64,index18:u64)
+  extent19:usize = buffer.len(data16)
+  as20:u64 = int.cast(extent19) {"mode":"wrap"}
+  lt21:bool = compare.lt(i17,as20)
+  branch lt21 ok2(data16,i17,index18) refuse()
+block ok2(data22:readbuf,i23:u64,index24:u64)
+  as25:usize = int.cast(i23) {"mode":"wrap"}
+  byte26:u8 = buffer.load(data22,as25)
+  n27:u8 = const 93
+  ne28:bool = compare.ne(byte26,n27)
+  branch ne28 ok3(data22,i23,index24) refuse()
+block ok3(data29:readbuf,i30:u64,index31:u64)
+  n32:u64 = const 0
+  eq33:bool = compare.eq(index31,n32)
+  branch eq33 found(i30) skip(data29,i30,index31)
+block skip(data34:readbuf,i35:u64,index36:u64)
+  call37:u64 = call(data34,i35) {"function":"f1"}
+  gt38:bool = compare.gt(call37,i35)
+  extent39:usize = buffer.len(data34)
+  as40:u64 = int.cast(extent39) {"mode":"wrap"}
+  lt41:bool = compare.lt(call37,as40)
+  both42:bool = bool.and(gt38,lt41)
+  branch both42 sep(data34,call37,index36) refuse()
+block sep(data43:readbuf,i44:u64,index45:u64)
+  as46:usize = int.cast(i44) {"mode":"wrap"}
+  byte47:u8 = buffer.load(data43,as46)
+  n48:u8 = const 44
+  eq49:bool = compare.eq(byte47,n48)
+  n50:u64 = const 2
+  add51:u64 = int.add.wrap(i44,n50)
+  n52:u64 = const 1
+  sub53:u64 = int.sub.wrap(index45,n52)
+  branch eq49 item(data43,add51,sub53) refuse()
+block found(startpos54:u64)
+  ret(startpos54)
+block refuse()
+  n55:u64 = const 0
+  ret(n55)
+end
+# One report binds its exact extent, original measurement scope, all 128 held-out arm timings and accounting.
+fn f5(data:readbuf,work:mutbuf,report:u64,width:u64,dst:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  add1:u64 = int.add.wrap(report,width)
+  n2:u64 = const 1
+  sub3:u64 = int.sub.wrap(add1,n2)
+  call4:u64 = call(data,report) {"function":"f1"}
+  eq5:bool = compare.eq(call4,sub3)
+  as6:usize = int.cast(sub3) {"mode":"wrap"}
+  byte7:u8 = buffer.load(data,as6)
+  n8:u8 = const 10
+  eq9:bool = compare.eq(byte7,n8)
+  both10:bool = bool.and(eq5,eq9)
+  branch both10 ok1(data,work,report,width,dst) refuse()
+block ok1(data11:readbuf,work12:mutbuf,report13:u64,width14:u64,dst15:u64)
+  call16:u64 = call(data11,report13) {"function":"f9"}
+  n17:u64 = const 0
+  gt18:bool = compare.gt(call16,n17)
+  branch gt18 ok2(data11,work12,report13,width14,dst15) refuse()
+block ok2(data19:readbuf,work20:mutbuf,report21:u64,width22:u64,dst23:u64)
+  n24:u64 = const 0
+  n25:usize = const 0
+  _ = buffer.store.u64.le(work20,n25,n24)
+  n26:u64 = const 0
+  n27:usize = const 8
+  _ = buffer.store.u64.le(work20,n27,n26)
+  n28:u64 = const 0
+  n29:usize = const 16
+  _ = buffer.store.u64.le(work20,n29,n28)
+  n30:u64 = const 0
+  n31:usize = const 24
+  _ = buffer.store.u64.le(work20,n31,n30)
+  n32:u64 = const 0
+  n33:usize = const 32
+  _ = buffer.store.u64.le(work20,n33,n32)
+  n34:u64 = const 0
+  n35:usize = const 40
+  _ = buffer.store.u64.le(work20,n35,n34)
+  n36:u64 = const 1
+  call37:u64 = call(data19,report21,n36) {"function":"f2"}
+  call38:u64 = call(data19,work20,call37) {"function":"f6"}
+  n39:u64 = const 0
+  gt40:bool = compare.gt(call38,n39)
+  branch gt40 ok3(data19,work20,report21,width22,dst23) refuse()
+block ok3(data41:readbuf,work42:mutbuf,report43:u64,width44:u64,dst45:u64)
+  call46:u64 = call(data41,work42,report43,dst45) {"function":"f7"}
+  n47:u64 = const 0
+  gt48:bool = compare.gt(call46,n47)
+  branch gt48 ok4(data41,work42,report43,width44,dst45) refuse()
+block ok4(data49:readbuf,work50:mutbuf,report51:u64,width52:u64,dst53:u64)
+  n54:u64 = const 2
+  call55:u64 = call(data49,report51,n54) {"function":"f2"}
+  call56:u64 = call(data49,work50,call55,dst53) {"function":"f8"}
+  n57:u64 = const 0
+  gt58:bool = compare.gt(call56,n57)
+  branch gt58 ok5(data49,work50,report51,width52,dst53) refuse()
+block ok5(data59:readbuf,work60:mutbuf,report61:u64,width62:u64,dst63:u64)
+  n64:u64 = const 1
+  ret(n64)
+block refuse()
+  n65:u64 = const 0
+  ret(n65)
+end
+# Accumulate every measured arm in alternating ABBA and BAAB blocks. Four ordered samples per block.
+fn f6(data:readbuf,work:mutbuf,observations:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  call2:u64 = call(data,observations,n1) {"function":"f4"}
+  n3:u64 = const 0
+  gt4:bool = compare.gt(call2,n3)
+  n5:u64 = const 1
+  branch gt4 blockNext(data,work,call2,n5) refuse()
+block blockNext(data6:readbuf,work7:mutbuf,item8:u64,index9:u64)
+  n10:u64 = const 2
+  rem11:u64 = int.rem.checked(index9,n10)
+  n12:u64 = const 1
+  eq13:bool = compare.eq(rem11,n12)
+  n14:u64 = const 3
+  call15:u64 = call(data6,item8,n14) {"function":"f2"}
+  n16:u64 = const 4
+  call17:u64 = call(data6,item8,n16) {"function":"f2"}
+  n18:u64 = const 0
+  call19:u64 = call(data6,call17,n18) {"function":"f4"}
+  n20:u64 = const 1
+  call21:u64 = call(data6,call17,n20) {"function":"f4"}
+  n22:u64 = const 2
+  call23:u64 = call(data6,call17,n22) {"function":"f4"}
+  n24:u64 = const 3
+  call25:u64 = call(data6,call17,n24) {"function":"f4"}
+  n26:u64 = const 0
+  call27:u64 = call(data6,call19,n26) {"function":"f76"}
+  n28:u64 = const 0
+  call29:u64 = call(data6,call21,n28) {"function":"f76"}
+  n30:u64 = const 0
+  call31:u64 = call(data6,call23,n30) {"function":"f76"}
+  n32:u64 = const 0
+  call33:u64 = call(data6,call25,n32) {"function":"f76"}
+  n34:u64 = const 5
+  call35:u64 = call(data6,item8,n34) {"function":"f2"}
+  n36:u64 = const 0
+  call37:u64 = call(data6,call35,n36) {"function":"f76"}
+  eq38:bool = compare.eq(call37,index9)
+  n39:u64 = const 6
+  call40:u64 = call(data6,call15,n39) {"function":"f12"}
+  n41:u64 = const 0
+  gt42:bool = compare.gt(call40,n41)
+  n43:u64 = const 7
+  call44:u64 = call(data6,call15,n43) {"function":"f12"}
+  n45:u64 = const 0
+  gt46:bool = compare.gt(call44,n45)
+  pick47:bool = select(eq13,gt42,gt46)
+  call48:u64 = call(data6,call25) {"function":"f1"}
+  n49:u64 = const 1
+  add50:u64 = int.add.wrap(call48,n49)
+  call51:u64 = call(data6,call17) {"function":"f1"}
+  eq52:bool = compare.eq(add50,call51)
+  n53:u64 = const 0
+  gt54:bool = compare.gt(call27,n53)
+  n55:u64 = const 1000000000000
+  lt56:bool = compare.lt(call27,n55)
+  both57:bool = bool.and(gt54,lt56)
+  n58:u64 = const 0
+  gt59:bool = compare.gt(call29,n58)
+  n60:u64 = const 1000000000000
+  lt61:bool = compare.lt(call29,n60)
+  both62:bool = bool.and(gt59,lt61)
+  n63:u64 = const 0
+  gt64:bool = compare.gt(call31,n63)
+  n65:u64 = const 1000000000000
+  lt66:bool = compare.lt(call31,n65)
+  both67:bool = bool.and(gt64,lt66)
+  n68:u64 = const 0
+  gt69:bool = compare.gt(call33,n68)
+  n70:u64 = const 1000000000000
+  lt71:bool = compare.lt(call33,n70)
+  both72:bool = bool.and(gt69,lt71)
+  both73:bool = bool.and(eq38,pick47)
+  both74:bool = bool.and(both73,eq52)
+  both75:bool = bool.and(both74,both57)
+  both76:bool = bool.and(both75,both62)
+  both77:bool = bool.and(both76,both67)
+  both78:bool = bool.and(both77,both72)
+  pick79:u64 = select(eq13,call27,call31)
+  pick80:u64 = select(eq13,call29,call33)
+  pick81:u64 = select(eq13,call33,call29)
+  pick82:u64 = select(eq13,call31,call27)
+  gt83:bool = compare.gt(pick79,pick80)
+  gt84:bool = compare.gt(pick81,pick82)
+  both85:bool = bool.and(both78,gt83)
+  both86:bool = bool.and(both85,gt84)
+  branch both86 ordered(data6,work7,item8,index9,pick79,pick80,pick81,pick82) refuse()
+block ordered(data87:readbuf,work88:mutbuf,item89:u64,index90:u64,a91:u64,b92:u64,d93:u64,e94:u64)
+  n95:usize = const 0
+  word96:u64 = buffer.load.u64.le(work88,n95)
+  add97:u64 = int.add.wrap(a91,d93)
+  add98:u64 = int.add.wrap(word96,add97)
+  n99:usize = const 8
+  word100:u64 = buffer.load.u64.le(work88,n99)
+  add101:u64 = int.add.wrap(b92,e94)
+  add102:u64 = int.add.wrap(word100,add101)
+  n103:usize = const 0
+  _ = buffer.store.u64.le(work88,n103,add98)
+  n104:usize = const 8
+  _ = buffer.store.u64.le(work88,n104,add102)
+  n105:usize = const 16
+  word106:u64 = buffer.load.u64.le(work88,n105)
+  sub107:u64 = int.sub.wrap(a91,b92)
+  add108:u64 = int.add.wrap(word106,sub107)
+  n109:usize = const 16
+  _ = buffer.store.u64.le(work88,n109,add108)
+  n110:usize = const 24
+  word111:u64 = buffer.load.u64.le(work88,n110)
+  sub112:u64 = int.sub.wrap(d93,e94)
+  add113:u64 = int.add.wrap(word111,sub112)
+  n114:usize = const 24
+  _ = buffer.store.u64.le(work88,n114,add113)
+  n115:u64 = const 56
+  n116:u64 = const 8
+  mul117:u64 = int.mul.wrap(index90,n116)
+  add118:u64 = int.add.wrap(n115,mul117)
+  sub119:u64 = int.sub.wrap(add98,add102)
+  as120:usize = int.cast(add118) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work88,as120,sub119)
+  n121:u64 = const 32768
+  mul122:u64 = int.mul.wrap(index90,n121)
+  n123:usize = const 16
+  word124:u64 = buffer.load.u64.le(data87,n123)
+  eq125:bool = compare.eq(mul122,word124)
+  n126:usize = const 32
+  word127:u64 = buffer.load.u64.le(work88,n126)
+  pick128:u64 = select(eq125,add98,word127)
+  n129:usize = const 32
+  _ = buffer.store.u64.le(work88,n129,pick128)
+  n130:usize = const 40
+  word131:u64 = buffer.load.u64.le(work88,n130)
+  pick132:u64 = select(eq125,add102,word131)
+  n133:usize = const 40
+  _ = buffer.store.u64.le(work88,n133,pick132)
+  call134:u64 = call(data87,item89) {"function":"f1"}
+  gt135:bool = compare.gt(call134,item89)
+  extent136:usize = buffer.len(data87)
+  as137:u64 = int.cast(extent136) {"mode":"wrap"}
+  lt138:bool = compare.lt(call134,as137)
+  both139:bool = bool.and(gt135,lt138)
+  branch both139 delimiter(data87,work88,call134,index90) refuse()
+block delimiter(data140:readbuf,work141:mutbuf,stop142:u64,index143:u64)
+  n144:u64 = const 32
+  eq145:bool = compare.eq(index143,n144)
+  branch eq145 complete(data140,stop142) again(data140,work141,stop142,index143)
+block again(data146:readbuf,work147:mutbuf,stop148:u64,index149:u64)
+  as150:usize = int.cast(stop148) {"mode":"wrap"}
+  byte151:u8 = buffer.load(data146,as150)
+  n152:u8 = const 44
+  eq153:bool = compare.eq(byte151,n152)
+  n154:u64 = const 2
+  add155:u64 = int.add.wrap(stop148,n154)
+  n156:u64 = const 1
+  add157:u64 = int.add.wrap(index149,n156)
+  branch eq153 blockNext(data146,work147,add155,add157) refuse()
+block complete(data158:readbuf,stop159:u64)
+  as160:usize = int.cast(stop159) {"mode":"wrap"}
+  byte161:u8 = buffer.load(data158,as160)
+  n162:u8 = const 93
+  eq163:bool = compare.eq(byte161,n162)
+  n164:u64 = const 1
+  n165:u64 = const 0
+  pick166:u64 = select(eq163,n164,n165)
+  ret(pick166)
+block refuse()
+  n167:u64 = const 0
+  ret(n167)
+end
+# Recover the complete fixed charge in two ways and reject overlapping or missing phase intervals.
+fn f7(data:readbuf,work:mutbuf,report:u64,dst:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 8
+  call2:u64 = call(data,report,n1) {"function":"f2"}
+  n3:u64 = const 9
+  call4:u64 = call(data,report,n3) {"function":"f2"}
+  n5:u64 = const 0
+  call6:u64 = call(data,call4,n5) {"function":"f76"}
+  n7:u64 = const 0
+  gt8:bool = compare.gt(call6,n7)
+  n9:u64 = const 1000000000000
+  lt10:bool = compare.lt(call6,n9)
+  both11:bool = bool.and(gt8,lt10)
+# Charge decision_edit_assembly_mapping
+  n12:u64 = const 10
+  call13:u64 = call(data,call2,n12) {"function":"f2"}
+  n14:u64 = const 0
+  call15:u64 = call(data,call13,n14) {"function":"f76"}
+  n16:u64 = const 0
+  gt17:bool = compare.gt(call15,n16)
+  n18:u64 = const 1000000000000
+  lt19:bool = compare.lt(call15,n18)
+  both20:bool = bool.and(gt17,lt19)
+# Charge holdout_blocks
+  n21:u64 = const 11
+  call22:u64 = call(data,call2,n21) {"function":"f2"}
+  n23:u64 = const 0
+  call24:u64 = call(data,call22,n23) {"function":"f76"}
+  n25:u64 = const 0
+  gt26:bool = compare.gt(call24,n25)
+  n27:u64 = const 1000000000000
+  lt28:bool = compare.lt(call24,n27)
+  both29:bool = bool.and(gt26,lt28)
+# Charge holdout_capture_and_checks
+  n30:u64 = const 12
+  call31:u64 = call(data,call2,n30) {"function":"f2"}
+  n32:u64 = const 0
+  call33:u64 = call(data,call31,n32) {"function":"f76"}
+  n34:u64 = const 0
+  gt35:bool = compare.gt(call33,n34)
+  n36:u64 = const 1000000000000
+  lt37:bool = compare.lt(call33,n36)
+  both38:bool = bool.and(gt35,lt37)
+# Charge private_restore
+  n39:u64 = const 13
+  call40:u64 = call(data,call2,n39) {"function":"f2"}
+  n41:u64 = const 0
+  call42:u64 = call(data,call40,n41) {"function":"f76"}
+  n43:u64 = const 0
+  gt44:bool = compare.gt(call42,n43)
+  n45:u64 = const 1000000000000
+  lt46:bool = compare.lt(call42,n45)
+  both47:bool = bool.and(gt44,lt46)
+# Charge setup_assembly_and_proof
+  n48:u64 = const 14
+  call49:u64 = call(data,call2,n48) {"function":"f2"}
+  n50:u64 = const 0
+  call51:u64 = call(data,call49,n50) {"function":"f76"}
+  n52:u64 = const 0
+  gt53:bool = compare.gt(call51,n52)
+  n54:u64 = const 1000000000000
+  lt55:bool = compare.lt(call51,n54)
+  both56:bool = bool.and(gt53,lt55)
+# Charge switch_history
+  n57:u64 = const 15
+  call58:u64 = call(data,call2,n57) {"function":"f2"}
+  n59:u64 = const 0
+  call60:u64 = call(data,call58,n59) {"function":"f76"}
+  n61:u64 = const 0
+  gt62:bool = compare.gt(call60,n61)
+  n63:u64 = const 1000000000000
+  lt64:bool = compare.lt(call60,n63)
+  both65:bool = bool.and(gt62,lt64)
+# Charge training_capture
+  n66:u64 = const 16
+  call67:u64 = call(data,call2,n66) {"function":"f2"}
+  n68:u64 = const 0
+  call69:u64 = call(data,call67,n68) {"function":"f76"}
+  n70:u64 = const 0
+  gt71:bool = compare.gt(call69,n70)
+  n72:u64 = const 1000000000000
+  lt73:bool = compare.lt(call69,n72)
+  both74:bool = bool.and(gt71,lt73)
+# Charge training_pairs
+  n75:u64 = const 17
+  call76:u64 = call(data,call2,n75) {"function":"f2"}
+  n77:u64 = const 0
+  call78:u64 = call(data,call76,n77) {"function":"f76"}
+  n79:u64 = const 0
+  gt80:bool = compare.gt(call78,n79)
+  n81:u64 = const 1000000000000
+  lt82:bool = compare.lt(call78,n81)
+  both83:bool = bool.and(gt80,lt82)
+  add84:u64 = int.add.wrap(call15,call24)
+  add85:u64 = int.add.wrap(add84,call33)
+  add86:u64 = int.add.wrap(add85,call42)
+  add87:u64 = int.add.wrap(add86,call51)
+  add88:u64 = int.add.wrap(add87,call60)
+  add89:u64 = int.add.wrap(add88,call69)
+  add90:u64 = int.add.wrap(add89,call78)
+  n91:usize = const 0
+  word92:u64 = buffer.load.u64.le(work,n91)
+  n93:usize = const 8
+  word94:u64 = buffer.load.u64.le(work,n93)
+  add95:u64 = int.add.wrap(word92,word94)
+  ge96:bool = compare.ge(call6,add90)
+  ge97:bool = compare.ge(call24,add95)
+  n98:u64 = const 18
+  call99:u64 = call(data,report,n98) {"function":"f2"}
+  call100:u64 = call(data,call99) {"function":"f10"}
+  n101:u64 = const 19
+  call102:u64 = call(data,report,n101) {"function":"f2"}
+  call103:u64 = call(data,call102) {"function":"f11"}
+  n104:u64 = const 0
+  gt105:bool = compare.gt(call100,n104)
+  le106:bool = compare.le(call100,call78)
+  n107:u64 = const 0
+  gt108:bool = compare.gt(call103,n107)
+  le109:bool = compare.le(call103,call60)
+  n110:u64 = const 16
+  call111:u64 = call(data,report,n110) {"function":"f2"}
+  n112:u64 = const 9
+  call113:u64 = call(data,call111,n112) {"function":"f2"}
+  n114:u64 = const 0
+  call115:u64 = call(data,call113,n114) {"function":"f76"}
+  n116:u64 = const 0
+  gt117:bool = compare.gt(call115,n116)
+  n118:u64 = const 1000000000000
+  lt119:bool = compare.lt(call115,n118)
+  both120:bool = bool.and(gt117,lt119)
+  le121:bool = compare.le(call115,call69)
+  n122:u64 = const 20
+  call123:u64 = call(data,call111,n122) {"function":"f2"}
+  n124:u64 = const 21
+  call125:u64 = call(data,call123,n124) {"function":"f12"}
+  n126:u64 = const 0
+  gt127:bool = compare.gt(call125,n126)
+  n128:u64 = const 22
+  call129:u64 = call(data,call111,n128) {"function":"f2"}
+  n130:u64 = const 23
+  call131:u64 = call(data,call129,n130) {"function":"f12"}
+  n132:u64 = const 0
+  gt133:bool = compare.gt(call131,n132)
+  n134:u64 = const 24
+  call135:u64 = call(data,call111,n134) {"function":"f2"}
+  n136:u64 = const 25
+  call137:u64 = call(data,call135,n136) {"function":"f12"}
+  n138:u64 = const 0
+  gt139:bool = compare.gt(call137,n138)
+  n140:u64 = const 26
+  call141:u64 = call(data,report,n140) {"function":"f2"}
+  n142:u64 = const 9
+  call143:u64 = call(data,call141,n142) {"function":"f2"}
+  n144:u64 = const 0
+  call145:u64 = call(data,call143,n144) {"function":"f76"}
+  n146:u64 = const 0
+  gt147:bool = compare.gt(call145,n146)
+  n148:u64 = const 1000000000000
+  lt149:bool = compare.lt(call145,n148)
+  both150:bool = bool.and(gt147,lt149)
+  le151:bool = compare.le(call145,call33)
+  n152:u64 = const 20
+  call153:u64 = call(data,call141,n152) {"function":"f2"}
+  n154:u64 = const 21
+  call155:u64 = call(data,call153,n154) {"function":"f12"}
+  n156:u64 = const 0
+  gt157:bool = compare.gt(call155,n156)
+  n158:u64 = const 22
+  call159:u64 = call(data,call141,n158) {"function":"f2"}
+  n160:u64 = const 23
+  call161:u64 = call(data,call159,n160) {"function":"f12"}
+  n162:u64 = const 0
+  gt163:bool = compare.gt(call161,n162)
+  n164:u64 = const 24
+  call165:u64 = call(data,call141,n164) {"function":"f2"}
+  n166:u64 = const 25
+  call167:u64 = call(data,call165,n166) {"function":"f12"}
+  n168:u64 = const 0
+  gt169:bool = compare.gt(call167,n168)
+  sub170:u64 = int.sub.wrap(call6,add90)
+  sub171:u64 = int.sub.wrap(call24,add95)
+  add172:u64 = int.add.wrap(sub170,sub171)
+  sub173:u64 = int.sub.wrap(add90,call24)
+  add174:u64 = int.add.wrap(add172,sub173)
+  sub175:u64 = int.sub.wrap(call6,add95)
+  eq176:bool = compare.eq(add174,sub175)
+  n177:u64 = const 0
+  gt178:bool = compare.gt(add174,n177)
+  n179:usize = const 0
+  word180:u64 = buffer.load.u64.le(work,n179)
+  n181:usize = const 8
+  word182:u64 = buffer.load.u64.le(work,n181)
+  sub183:u64 = int.sub.wrap(word180,word182)
+  gt184:bool = compare.gt(sub183,add174)
+  n185:u64 = const 0
+  add186:u64 = int.add.wrap(dst,n185)
+  as187:usize = int.cast(add186) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as187,call6)
+  n188:u64 = const 24
+  add189:u64 = int.add.wrap(dst,n188)
+  as190:usize = int.cast(add189) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as190,add174)
+  n191:u64 = const 32
+  add192:u64 = int.add.wrap(dst,n191)
+  as193:usize = int.cast(add192) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as193,sub170)
+  n194:u64 = const 40
+  add195:u64 = int.add.wrap(dst,n194)
+  as196:usize = int.cast(add195) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as196,sub171)
+  both197:bool = bool.and(both11,both20)
+  both198:bool = bool.and(both197,both29)
+  both199:bool = bool.and(both198,both38)
+  both200:bool = bool.and(both199,both47)
+  both201:bool = bool.and(both200,both56)
+  both202:bool = bool.and(both201,both65)
+  both203:bool = bool.and(both202,both74)
+  both204:bool = bool.and(both203,both83)
+  both205:bool = bool.and(both204,ge96)
+  both206:bool = bool.and(both205,ge97)
+  both207:bool = bool.and(both206,gt105)
+  both208:bool = bool.and(both207,le106)
+  both209:bool = bool.and(both208,gt108)
+  both210:bool = bool.and(both209,le109)
+  both211:bool = bool.and(both210,both120)
+  both212:bool = bool.and(both211,le121)
+  both213:bool = bool.and(both212,gt127)
+  both214:bool = bool.and(both213,gt133)
+  both215:bool = bool.and(both214,gt139)
+  both216:bool = bool.and(both215,both150)
+  both217:bool = bool.and(both216,le151)
+  both218:bool = bool.and(both217,gt157)
+  both219:bool = bool.and(both218,gt163)
+  both220:bool = bool.and(both219,gt169)
+  both221:bool = bool.and(both220,eq176)
+  both222:bool = bool.and(both221,gt178)
+  both223:bool = bool.and(both222,gt184)
+  n224:u64 = const 1
+  n225:u64 = const 0
+  pick226:u64 = select(both223,n224,n225)
+  ret(pick226)
+end
+# Reconcile the published amounts and first strictly positive prefix. All paired blocks in these two reports improved.
+fn f8(data:readbuf,work:mutbuf,summary:u64,dst:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 24
+  add2:u64 = int.add.wrap(dst,n1)
+  as3:usize = int.cast(add2) {"mode":"wrap"}
+  word4:u64 = buffer.load.u64.le(work,as3)
+  n5:usize = const 0
+  word6:u64 = buffer.load.u64.le(work,n5)
+  n7:usize = const 8
+  word8:u64 = buffer.load.u64.le(work,n7)
+  sub9:u64 = int.sub.wrap(word6,word8)
+  n10:u64 = const 0
+  n11:usize = const 312
+  word12:u64 = buffer.load.u64.le(work,n11)
+  gt13:bool = compare.gt(word12,word4)
+  n14:u64 = const 1048576
+  pick15:u64 = select(gt13,n14,n10)
+  n16:usize = const 304
+  word17:u64 = buffer.load.u64.le(work,n16)
+  gt18:bool = compare.gt(word17,word4)
+  n19:u64 = const 1015808
+  pick20:u64 = select(gt18,n19,pick15)
+  n21:usize = const 296
+  word22:u64 = buffer.load.u64.le(work,n21)
+  gt23:bool = compare.gt(word22,word4)
+  n24:u64 = const 983040
+  pick25:u64 = select(gt23,n24,pick20)
+  n26:usize = const 288
+  word27:u64 = buffer.load.u64.le(work,n26)
+  gt28:bool = compare.gt(word27,word4)
+  n29:u64 = const 950272
+  pick30:u64 = select(gt28,n29,pick25)
+  n31:usize = const 280
+  word32:u64 = buffer.load.u64.le(work,n31)
+  gt33:bool = compare.gt(word32,word4)
+  n34:u64 = const 917504
+  pick35:u64 = select(gt33,n34,pick30)
+  n36:usize = const 272
+  word37:u64 = buffer.load.u64.le(work,n36)
+  gt38:bool = compare.gt(word37,word4)
+  n39:u64 = const 884736
+  pick40:u64 = select(gt38,n39,pick35)
+  n41:usize = const 264
+  word42:u64 = buffer.load.u64.le(work,n41)
+  gt43:bool = compare.gt(word42,word4)
+  n44:u64 = const 851968
+  pick45:u64 = select(gt43,n44,pick40)
+  n46:usize = const 256
+  word47:u64 = buffer.load.u64.le(work,n46)
+  gt48:bool = compare.gt(word47,word4)
+  n49:u64 = const 819200
+  pick50:u64 = select(gt48,n49,pick45)
+  n51:usize = const 248
+  word52:u64 = buffer.load.u64.le(work,n51)
+  gt53:bool = compare.gt(word52,word4)
+  n54:u64 = const 786432
+  pick55:u64 = select(gt53,n54,pick50)
+  n56:usize = const 240
+  word57:u64 = buffer.load.u64.le(work,n56)
+  gt58:bool = compare.gt(word57,word4)
+  n59:u64 = const 753664
+  pick60:u64 = select(gt58,n59,pick55)
+  n61:usize = const 232
+  word62:u64 = buffer.load.u64.le(work,n61)
+  gt63:bool = compare.gt(word62,word4)
+  n64:u64 = const 720896
+  pick65:u64 = select(gt63,n64,pick60)
+  n66:usize = const 224
+  word67:u64 = buffer.load.u64.le(work,n66)
+  gt68:bool = compare.gt(word67,word4)
+  n69:u64 = const 688128
+  pick70:u64 = select(gt68,n69,pick65)
+  n71:usize = const 216
+  word72:u64 = buffer.load.u64.le(work,n71)
+  gt73:bool = compare.gt(word72,word4)
+  n74:u64 = const 655360
+  pick75:u64 = select(gt73,n74,pick70)
+  n76:usize = const 208
+  word77:u64 = buffer.load.u64.le(work,n76)
+  gt78:bool = compare.gt(word77,word4)
+  n79:u64 = const 622592
+  pick80:u64 = select(gt78,n79,pick75)
+  n81:usize = const 200
+  word82:u64 = buffer.load.u64.le(work,n81)
+  gt83:bool = compare.gt(word82,word4)
+  n84:u64 = const 589824
+  pick85:u64 = select(gt83,n84,pick80)
+  n86:usize = const 192
+  word87:u64 = buffer.load.u64.le(work,n86)
+  gt88:bool = compare.gt(word87,word4)
+  n89:u64 = const 557056
+  pick90:u64 = select(gt88,n89,pick85)
+  n91:usize = const 184
+  word92:u64 = buffer.load.u64.le(work,n91)
+  gt93:bool = compare.gt(word92,word4)
+  n94:u64 = const 524288
+  pick95:u64 = select(gt93,n94,pick90)
+  n96:usize = const 176
+  word97:u64 = buffer.load.u64.le(work,n96)
+  gt98:bool = compare.gt(word97,word4)
+  n99:u64 = const 491520
+  pick100:u64 = select(gt98,n99,pick95)
+  n101:usize = const 168
+  word102:u64 = buffer.load.u64.le(work,n101)
+  gt103:bool = compare.gt(word102,word4)
+  n104:u64 = const 458752
+  pick105:u64 = select(gt103,n104,pick100)
+  n106:usize = const 160
+  word107:u64 = buffer.load.u64.le(work,n106)
+  gt108:bool = compare.gt(word107,word4)
+  n109:u64 = const 425984
+  pick110:u64 = select(gt108,n109,pick105)
+  n111:usize = const 152
+  word112:u64 = buffer.load.u64.le(work,n111)
+  gt113:bool = compare.gt(word112,word4)
+  n114:u64 = const 393216
+  pick115:u64 = select(gt113,n114,pick110)
+  n116:usize = const 144
+  word117:u64 = buffer.load.u64.le(work,n116)
+  gt118:bool = compare.gt(word117,word4)
+  n119:u64 = const 360448
+  pick120:u64 = select(gt118,n119,pick115)
+  n121:usize = const 136
+  word122:u64 = buffer.load.u64.le(work,n121)
+  gt123:bool = compare.gt(word122,word4)
+  n124:u64 = const 327680
+  pick125:u64 = select(gt123,n124,pick120)
+  n126:usize = const 128
+  word127:u64 = buffer.load.u64.le(work,n126)
+  gt128:bool = compare.gt(word127,word4)
+  n129:u64 = const 294912
+  pick130:u64 = select(gt128,n129,pick125)
+  n131:usize = const 120
+  word132:u64 = buffer.load.u64.le(work,n131)
+  gt133:bool = compare.gt(word132,word4)
+  n134:u64 = const 262144
+  pick135:u64 = select(gt133,n134,pick130)
+  n136:usize = const 112
+  word137:u64 = buffer.load.u64.le(work,n136)
+  gt138:bool = compare.gt(word137,word4)
+  n139:u64 = const 229376
+  pick140:u64 = select(gt138,n139,pick135)
+  n141:usize = const 104
+  word142:u64 = buffer.load.u64.le(work,n141)
+  gt143:bool = compare.gt(word142,word4)
+  n144:u64 = const 196608
+  pick145:u64 = select(gt143,n144,pick140)
+  n146:usize = const 96
+  word147:u64 = buffer.load.u64.le(work,n146)
+  gt148:bool = compare.gt(word147,word4)
+  n149:u64 = const 163840
+  pick150:u64 = select(gt148,n149,pick145)
+  n151:usize = const 88
+  word152:u64 = buffer.load.u64.le(work,n151)
+  gt153:bool = compare.gt(word152,word4)
+  n154:u64 = const 131072
+  pick155:u64 = select(gt153,n154,pick150)
+  n156:usize = const 80
+  word157:u64 = buffer.load.u64.le(work,n156)
+  gt158:bool = compare.gt(word157,word4)
+  n159:u64 = const 98304
+  pick160:u64 = select(gt158,n159,pick155)
+  n161:usize = const 72
+  word162:u64 = buffer.load.u64.le(work,n161)
+  gt163:bool = compare.gt(word162,word4)
+  n164:u64 = const 65536
+  pick165:u64 = select(gt163,n164,pick160)
+  n166:usize = const 64
+  word167:u64 = buffer.load.u64.le(work,n166)
+  gt168:bool = compare.gt(word167,word4)
+  n169:u64 = const 32768
+  pick170:u64 = select(gt168,n169,pick165)
+  n171:u64 = const 0
+  gt172:bool = compare.gt(pick170,n171)
+  n173:usize = const 16
+  word174:u64 = buffer.load.u64.le(work,n173)
+  n175:usize = const 24
+  word176:u64 = buffer.load.u64.le(work,n175)
+  add177:u64 = int.add.wrap(word174,word176)
+  eq178:bool = compare.eq(add177,sub9)
+  n179:usize = const 0
+  word180:u64 = buffer.load.u64.le(work,n179)
+  n181:usize = const 8
+  word182:u64 = buffer.load.u64.le(work,n181)
+  sub183:u64 = int.sub.wrap(sub9,word4)
+  n184:usize = const 8
+  word185:u64 = buffer.load.u64.le(work,n184)
+  add186:u64 = int.add.wrap(word185,word4)
+  n187:u64 = const 32
+  add188:u64 = int.add.wrap(dst,n187)
+  as189:usize = int.cast(add188) {"mode":"wrap"}
+  word190:u64 = buffer.load.u64.le(work,as189)
+  n191:u64 = const 40
+  add192:u64 = int.add.wrap(dst,n191)
+  as193:usize = int.cast(add192) {"mode":"wrap"}
+  word194:u64 = buffer.load.u64.le(work,as193)
+  n195:usize = const 16
+  word196:u64 = buffer.load.u64.le(work,n195)
+  n197:usize = const 24
+  word198:u64 = buffer.load.u64.le(work,n197)
+# Reconcile baseline_ns
+  n199:u64 = const 27
+  call200:u64 = call(data,summary,n199) {"function":"f2"}
+  n201:u64 = const 0
+  call202:u64 = call(data,call200,n201) {"function":"f76"}
+  eq203:bool = compare.eq(call202,word180)
+# Reconcile rewrite_ns
+  n204:u64 = const 28
+  call205:u64 = call(data,summary,n204) {"function":"f2"}
+  n206:u64 = const 0
+  call207:u64 = call(data,call205,n206) {"function":"f76"}
+  eq208:bool = compare.eq(call207,word182)
+# Reconcile gross_saving_ns
+  n209:u64 = const 29
+  call210:u64 = call(data,summary,n209) {"function":"f2"}
+  n211:u64 = const 0
+  call212:u64 = call(data,call210,n211) {"function":"f76"}
+  eq213:bool = compare.eq(call212,sub9)
+# Reconcile full_fixed_trial_ns
+  n214:u64 = const 30
+  call215:u64 = call(data,summary,n214) {"function":"f2"}
+  n216:u64 = const 0
+  call217:u64 = call(data,call215,n216) {"function":"f76"}
+  eq218:bool = compare.eq(call217,word4)
+# Reconcile net_saving_ns
+  n219:u64 = const 31
+  call220:u64 = call(data,summary,n219) {"function":"f2"}
+  n221:u64 = const 0
+  call222:u64 = call(data,call220,n221) {"function":"f76"}
+  eq223:bool = compare.eq(call222,sub183)
+# Reconcile rewrite_plus_fixed_ns
+  n224:u64 = const 32
+  call225:u64 = call(data,summary,n224) {"function":"f2"}
+  n226:u64 = const 0
+  call227:u64 = call(data,call225,n226) {"function":"f76"}
+  eq228:bool = compare.eq(call227,add186)
+# Reconcile outer_child_startup_ipc_exit_ns
+  n229:u64 = const 33
+  call230:u64 = call(data,summary,n229) {"function":"f2"}
+  n231:u64 = const 0
+  call232:u64 = call(data,call230,n231) {"function":"f76"}
+  eq233:bool = compare.eq(call232,word190)
+# Reconcile holdout_checks_and_preparation_ns
+  n234:u64 = const 34
+  call235:u64 = call(data,summary,n234) {"function":"f2"}
+  n236:u64 = const 0
+  call237:u64 = call(data,call235,n236) {"function":"f76"}
+  eq238:bool = compare.eq(call237,word194)
+# Reconcile ab_saving_ns
+  n239:u64 = const 35
+  call240:u64 = call(data,summary,n239) {"function":"f2"}
+  n241:u64 = const 0
+  call242:u64 = call(data,call240,n241) {"function":"f76"}
+  eq243:bool = compare.eq(call242,word196)
+# Reconcile ba_saving_ns
+  n244:u64 = const 36
+  call245:u64 = call(data,summary,n244) {"function":"f2"}
+  n246:u64 = const 0
+  call247:u64 = call(data,call245,n246) {"function":"f76"}
+  eq248:bool = compare.eq(call247,word198)
+# Reconcile first_observed_positive_calls
+  n249:u64 = const 37
+  call250:u64 = call(data,summary,n249) {"function":"f2"}
+  n251:u64 = const 0
+  call252:u64 = call(data,call250,n251) {"function":"f76"}
+  eq253:bool = compare.eq(call252,pick170)
+# Reconcile first_remaining_positive_through_end_calls
+  n254:u64 = const 38
+  call255:u64 = call(data,summary,n254) {"function":"f2"}
+  n256:u64 = const 0
+  call257:u64 = call(data,call255,n256) {"function":"f76"}
+  eq258:bool = compare.eq(call257,pick170)
+  n259:u64 = const 39
+  call260:u64 = call(data,summary,n259) {"function":"f2"}
+  n261:u64 = const 40
+  call262:u64 = call(data,call260,n261) {"function":"f12"}
+  n263:u64 = const 0
+  gt264:bool = compare.gt(call262,n263)
+  n265:u64 = const 41
+  call266:u64 = call(data,summary,n265) {"function":"f2"}
+  n267:u64 = const 42
+  call268:u64 = call(data,call266,n267) {"function":"f12"}
+  n269:u64 = const 0
+  gt270:bool = compare.gt(call268,n269)
+  n271:u64 = const 43
+  call272:u64 = call(data,summary,n271) {"function":"f2"}
+  n273:u64 = const 44
+  call274:u64 = call(data,call272,n273) {"function":"f12"}
+  n275:u64 = const 0
+  gt276:bool = compare.gt(call274,n275)
+  n277:u64 = const 45
+  call278:u64 = call(data,summary,n277) {"function":"f2"}
+  n279:u64 = const 25
+  call280:u64 = call(data,call278,n279) {"function":"f12"}
+  n281:u64 = const 0
+  gt282:bool = compare.gt(call280,n281)
+  n283:usize = const 0
+  word284:u64 = buffer.load.u64.le(work,n283)
+  n285:u64 = const 8
+  add286:u64 = int.add.wrap(dst,n285)
+  as287:usize = int.cast(add286) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as287,word284)
+  n288:usize = const 8
+  word289:u64 = buffer.load.u64.le(work,n288)
+  n290:u64 = const 16
+  add291:u64 = int.add.wrap(dst,n290)
+  as292:usize = int.cast(add291) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as292,word289)
+  n293:usize = const 16
+  word294:u64 = buffer.load.u64.le(work,n293)
+  n295:u64 = const 48
+  add296:u64 = int.add.wrap(dst,n295)
+  as297:usize = int.cast(add296) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as297,word294)
+  n298:usize = const 24
+  word299:u64 = buffer.load.u64.le(work,n298)
+  n300:u64 = const 56
+  add301:u64 = int.add.wrap(dst,n300)
+  as302:usize = int.cast(add301) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as302,word299)
+  n303:usize = const 32
+  word304:u64 = buffer.load.u64.le(work,n303)
+  n305:u64 = const 72
+  add306:u64 = int.add.wrap(dst,n305)
+  as307:usize = int.cast(add306) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as307,word304)
+  n308:usize = const 40
+  word309:u64 = buffer.load.u64.le(work,n308)
+  n310:u64 = const 80
+  add311:u64 = int.add.wrap(dst,n310)
+  as312:usize = int.cast(add311) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as312,word309)
+  n313:u64 = const 64
+  add314:u64 = int.add.wrap(dst,n313)
+  as315:usize = int.cast(add314) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as315,pick170)
+  n316:u64 = const 32
+  n317:u64 = const 88
+  add318:u64 = int.add.wrap(dst,n317)
+  as319:usize = int.cast(add318) {"mode":"wrap"}
+  _ = buffer.store.u64.le(work,as319,n316)
+  both320:bool = bool.and(gt172,eq178)
+  both321:bool = bool.and(both320,eq203)
+  both322:bool = bool.and(both321,eq208)
+  both323:bool = bool.and(both322,eq213)
+  both324:bool = bool.and(both323,eq218)
+  both325:bool = bool.and(both324,eq223)
+  both326:bool = bool.and(both325,eq228)
+  both327:bool = bool.and(both326,eq233)
+  both328:bool = bool.and(both327,eq238)
+  both329:bool = bool.and(both328,eq243)
+  both330:bool = bool.and(both329,eq248)
+  both331:bool = bool.and(both330,eq253)
+  both332:bool = bool.and(both331,eq258)
+  both333:bool = bool.and(both332,gt264)
+  both334:bool = bool.and(both333,gt270)
+  both335:bool = bool.and(both334,gt276)
+  both336:bool = bool.and(both335,gt282)
+  n337:u64 = const 1
+  n338:u64 = const 0
+  pick339:u64 = select(both336,n337,n338)
+  ret(pick339)
+end
+# Bind only the archived private parser pair, the measured horizon and the observed restore.
+fn f9(data:readbuf,report:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+# Require schema
+  n1:u64 = const 46
+  call2:u64 = call(data,report,n1) {"function":"f2"}
+  n3:u64 = const 47
+  call4:u64 = call(data,call2,n3) {"function":"f12"}
+  n5:u64 = const 0
+  gt6:bool = compare.gt(call4,n5)
+# Require block_count
+  n7:u64 = const 48
+  call8:u64 = call(data,report,n7) {"function":"f2"}
+  n9:u64 = const 44
+  call10:u64 = call(data,call8,n9) {"function":"f12"}
+  n11:u64 = const 0
+  gt12:bool = compare.gt(call10,n11)
+# Require messages_per_arm
+  n13:u64 = const 49
+  call14:u64 = call(data,report,n13) {"function":"f2"}
+  n15:u64 = const 50
+  call16:u64 = call(data,call14,n15) {"function":"f12"}
+  n17:u64 = const 0
+  gt18:bool = compare.gt(call16,n17)
+# Require forecast_calls
+  n19:u64 = const 51
+  call20:u64 = call(data,report,n19) {"function":"f2"}
+  n21:u64 = const 40
+  call22:u64 = call(data,call20,n21) {"function":"f12"}
+  n23:u64 = const 0
+  gt24:bool = compare.gt(call22,n23)
+# Require private_mapping_restored
+  n25:u64 = const 52
+  call26:u64 = call(data,report,n25) {"function":"f2"}
+  n27:u64 = const 25
+  call28:u64 = call(data,call26,n27) {"function":"f12"}
+  n29:u64 = const 0
+  gt30:bool = compare.gt(call28,n29)
+# Require installation_changed
+  n31:u64 = const 53
+  call32:u64 = call(data,report,n31) {"function":"f2"}
+  n33:u64 = const 54
+  call34:u64 = call(data,call32,n33) {"function":"f12"}
+  n35:u64 = const 0
+  gt36:bool = compare.gt(call34,n35)
+# Require server_started
+  n37:u64 = const 55
+  call38:u64 = call(data,report,n37) {"function":"f2"}
+  n39:u64 = const 54
+  call40:u64 = call(data,call38,n39) {"function":"f12"}
+  n41:u64 = const 0
+  gt42:bool = compare.gt(call40,n41)
+# Require worker_started
+  n43:u64 = const 56
+  call44:u64 = call(data,report,n43) {"function":"f2"}
+  n45:u64 = const 54
+  call46:u64 = call(data,call44,n45) {"function":"f12"}
+  n47:u64 = const 0
+  gt48:bool = compare.gt(call46,n47)
+# Require prior_report_sha256
+  n49:u64 = const 57
+  call50:u64 = call(data,report,n49) {"function":"f2"}
+  n51:u64 = const 58
+  call52:u64 = call(data,call50,n51) {"function":"f12"}
+  n53:u64 = const 0
+  gt54:bool = compare.gt(call52,n53)
+# Require editor_sha256
+  n55:u64 = const 59
+  call56:u64 = call(data,report,n55) {"function":"f2"}
+  n57:u64 = const 60
+  call58:u64 = call(data,call56,n57) {"function":"f12"}
+  n59:u64 = const 0
+  gt60:bool = compare.gt(call58,n59)
+# Require source_pair_sha256
+  n61:u64 = const 61
+  call62:u64 = call(data,report,n61) {"function":"f2"}
+  n63:u64 = const 62
+  call64:u64 = call(data,call62,n63) {"function":"f12"}
+  n65:u64 = const 0
+  gt66:bool = compare.gt(call64,n65)
+# Require selected_flat_sha256
+  n67:u64 = const 63
+  call68:u64 = call(data,report,n67) {"function":"f2"}
+  n69:u64 = const 64
+  call70:u64 = call(data,call68,n69) {"function":"f12"}
+  n71:u64 = const 0
+  gt72:bool = compare.gt(call70,n71)
+  n73:u64 = const 65
+  call74:u64 = call(data,report,n73) {"function":"f2"}
+  n75:u64 = const 0
+  call76:u64 = call(data,call74,n75) {"function":"f4"}
+  n77:u64 = const 66
+  call78:u64 = call(data,call76,n77) {"function":"f12"}
+  n79:u64 = const 0
+  gt80:bool = compare.gt(call78,n79)
+  n81:u64 = const 1
+  call82:u64 = call(data,call74,n81) {"function":"f4"}
+  n83:u64 = const 67
+  call84:u64 = call(data,call82,n83) {"function":"f12"}
+  n85:u64 = const 0
+  gt86:bool = compare.gt(call84,n85)
+  n87:u64 = const 68
+  call88:u64 = call(data,report,n87) {"function":"f2"}
+  n89:u64 = const 0
+  call90:u64 = call(data,call88,n89) {"function":"f4"}
+  n91:u64 = const 69
+  call92:u64 = call(data,call90,n91) {"function":"f12"}
+  n93:u64 = const 0
+  gt94:bool = compare.gt(call92,n93)
+  n95:u64 = const 1
+  call96:u64 = call(data,call88,n95) {"function":"f4"}
+  n97:u64 = const 64
+  call98:u64 = call(data,call96,n97) {"function":"f12"}
+  n99:u64 = const 0
+  gt100:bool = compare.gt(call98,n99)
+  n101:u64 = const 70
+  call102:u64 = call(data,report,n101) {"function":"f2"}
+  n103:u64 = const 71
+  call104:u64 = call(data,report,n103) {"function":"f2"}
+  n105:u64 = const 72
+  call106:u64 = call(data,call102,n105) {"function":"f2"}
+  n107:u64 = const 73
+  call108:u64 = call(data,call106,n107) {"function":"f12"}
+  n109:u64 = const 0
+  gt110:bool = compare.gt(call108,n109)
+  n111:u64 = const 72
+  call112:u64 = call(data,call104,n111) {"function":"f2"}
+  n113:u64 = const 74
+  call114:u64 = call(data,call112,n113) {"function":"f12"}
+  n115:u64 = const 0
+  gt116:bool = compare.gt(call114,n115)
+  n117:u64 = const 51
+  call118:u64 = call(data,call104,n117) {"function":"f2"}
+  n119:u64 = const 21
+  call120:u64 = call(data,call118,n119) {"function":"f12"}
+  n121:u64 = const 0
+  gt122:bool = compare.gt(call120,n121)
+  both123:bool = bool.and(gt6,gt12)
+  both124:bool = bool.and(both123,gt18)
+  both125:bool = bool.and(both124,gt24)
+  both126:bool = bool.and(both125,gt30)
+  both127:bool = bool.and(both126,gt36)
+  both128:bool = bool.and(both127,gt42)
+  both129:bool = bool.and(both128,gt48)
+  both130:bool = bool.and(both129,gt54)
+  both131:bool = bool.and(both130,gt60)
+  both132:bool = bool.and(both131,gt66)
+  both133:bool = bool.and(both132,gt72)
+  both134:bool = bool.and(both133,gt80)
+  both135:bool = bool.and(both134,gt86)
+  both136:bool = bool.and(both135,gt94)
+  both137:bool = bool.and(both136,gt100)
+  both138:bool = bool.and(both137,gt110)
+  both139:bool = bool.and(both138,gt116)
+  both140:bool = bool.and(both139,gt122)
+  n141:u64 = const 1
+  n142:u64 = const 0
+  pick143:u64 = select(both140,n141,n142)
+  ret(pick143)
+end
+# Confirm all twelve alternating training pairs fit inside their single measured phase.
+fn f10(data:readbuf,items:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  n2:u64 = const 0
+  jump again(data,items,n1,n2)
+block again(data3:readbuf,items4:u64,index5:u64,sum6:u64)
+  call7:u64 = call(data3,items4,index5) {"function":"f4"}
+  n8:u64 = const 3
+  call9:u64 = call(data3,call7,n8) {"function":"f2"}
+  n10:u64 = const 75
+  call11:u64 = call(data3,call7,n10) {"function":"f2"}
+  n12:u64 = const 0
+  call13:u64 = call(data3,call11,n12) {"function":"f76"}
+  n14:u64 = const 76
+  call15:u64 = call(data3,call7,n14) {"function":"f2"}
+  n16:u64 = const 0
+  call17:u64 = call(data3,call15,n16) {"function":"f76"}
+  n18:u64 = const 77
+  call19:u64 = call(data3,call7,n18) {"function":"f2"}
+  n20:u64 = const 0
+  call21:u64 = call(data3,call19,n20) {"function":"f76"}
+  n22:u64 = const 78
+  call23:u64 = call(data3,call7,n22) {"function":"f2"}
+  n24:u64 = const 0
+  call25:u64 = call(data3,call23,n24) {"function":"f76"}
+  n26:u64 = const 2
+  rem27:u64 = int.rem.checked(index5,n26)
+  n28:u64 = const 0
+  eq29:bool = compare.eq(rem27,n28)
+  n30:u64 = const 6
+  call31:u64 = call(data3,call9,n30) {"function":"f12"}
+  n32:u64 = const 0
+  gt33:bool = compare.gt(call31,n32)
+  n34:u64 = const 7
+  call35:u64 = call(data3,call9,n34) {"function":"f12"}
+  n36:u64 = const 0
+  gt37:bool = compare.gt(call35,n36)
+  pick38:bool = select(eq29,gt33,gt37)
+  n39:u64 = const 0
+  gt40:bool = compare.gt(call13,n39)
+  n41:u64 = const 1000000000000
+  lt42:bool = compare.lt(call13,n41)
+  both43:bool = bool.and(gt40,lt42)
+  n44:u64 = const 0
+  gt45:bool = compare.gt(call17,n44)
+  n46:u64 = const 1000000000000
+  lt47:bool = compare.lt(call17,n46)
+  both48:bool = bool.and(gt45,lt47)
+  n49:u64 = const 0
+  gt50:bool = compare.gt(call21,n49)
+  n51:u64 = const 1000000000000
+  lt52:bool = compare.lt(call21,n51)
+  both53:bool = bool.and(gt50,lt52)
+  n54:u64 = const 0
+  gt55:bool = compare.gt(call25,n54)
+  n56:u64 = const 1000000000000
+  lt57:bool = compare.lt(call25,n56)
+  both58:bool = bool.and(gt55,lt57)
+  both59:bool = bool.and(pick38,both43)
+  both60:bool = bool.and(both59,both48)
+  both61:bool = bool.and(both60,both53)
+  both62:bool = bool.and(both61,both58)
+  add63:u64 = int.add.wrap(sum6,call13)
+  add64:u64 = int.add.wrap(add63,call17)
+  add65:u64 = int.add.wrap(add64,call21)
+  add66:u64 = int.add.wrap(add65,call25)
+  branch both62 next(data3,items4,index5,add66,call7) refuse()
+block next(data67:readbuf,items68:u64,index69:u64,sum70:u64,entry71:u64)
+  n72:u64 = const 11
+  eq73:bool = compare.eq(index69,n72)
+  n74:u64 = const 1
+  add75:u64 = int.add.wrap(index69,n74)
+  branch eq73 finish(data67,items68,entry71,sum70) again(data67,items68,add75,sum70)
+block finish(data76:readbuf,items77:u64,entry78:u64,sum79:u64)
+  call80:u64 = call(data76,entry78) {"function":"f1"}
+  n81:u64 = const 1
+  add82:u64 = int.add.wrap(call80,n81)
+  call83:u64 = call(data76,items77) {"function":"f1"}
+  eq84:bool = compare.eq(add82,call83)
+  n85:u64 = const 0
+  pick86:u64 = select(eq84,sum79,n85)
+  ret(pick86)
+block refuse()
+  n87:u64 = const 0
+  ret(n87)
+end
+# Confirm all nineteen switch and restore pairs fit inside their single measured history.
+fn f11(data:readbuf,items:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  n2:u64 = const 0
+  jump again(data,items,n1,n2)
+block again(data3:readbuf,items4:u64,index5:u64,sum6:u64)
+  call7:u64 = call(data3,items4,index5) {"function":"f4"}
+  n8:u64 = const 0
+  call9:u64 = call(data3,call7,n8) {"function":"f4"}
+  n10:u64 = const 1
+  call11:u64 = call(data3,call7,n10) {"function":"f4"}
+  n12:u64 = const 0
+  call13:u64 = call(data3,call9,n12) {"function":"f76"}
+  n14:u64 = const 0
+  call15:u64 = call(data3,call11,n14) {"function":"f76"}
+  n16:u64 = const 0
+  gt17:bool = compare.gt(call13,n16)
+  n18:u64 = const 1000000000000
+  lt19:bool = compare.lt(call13,n18)
+  both20:bool = bool.and(gt17,lt19)
+  n21:u64 = const 0
+  gt22:bool = compare.gt(call15,n21)
+  n23:u64 = const 1000000000000
+  lt24:bool = compare.lt(call15,n23)
+  both25:bool = bool.and(gt22,lt24)
+  call26:u64 = call(data3,call11) {"function":"f1"}
+  n27:u64 = const 1
+  add28:u64 = int.add.wrap(call26,n27)
+  call29:u64 = call(data3,call7) {"function":"f1"}
+  eq30:bool = compare.eq(add28,call29)
+  both31:bool = bool.and(both20,both25)
+  both32:bool = bool.and(both31,eq30)
+  add33:u64 = int.add.wrap(call13,call15)
+  add34:u64 = int.add.wrap(sum6,add33)
+  branch both32 next(data3,items4,index5,add34,call7) refuse()
+block next(data35:readbuf,items36:u64,index37:u64,sum38:u64,entry39:u64)
+  n40:u64 = const 18
+  eq41:bool = compare.eq(index37,n40)
+  n42:u64 = const 1
+  add43:u64 = int.add.wrap(index37,n42)
+  branch eq41 finish(data35,items36,entry39,sum38) again(data35,items36,add43,sum38)
+block finish(data44:readbuf,items45:u64,entry46:u64,sum47:u64)
+  call48:u64 = call(data44,entry46) {"function":"f1"}
+  n49:u64 = const 1
+  add50:u64 = int.add.wrap(call48,n49)
+  call51:u64 = call(data44,items45) {"function":"f1"}
+  eq52:bool = compare.eq(add50,call51)
+  n53:u64 = const 0
+  pick54:u64 = select(eq52,sum47,n53)
+  ret(pick54)
+block refuse()
+  n55:u64 = const 0
+  ret(n55)
+end
+# A scalar comparison also checks the end of the entire value.
+fn f12(data:readbuf,atvalue:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  call1:u64 = call(data,atvalue,token) {"function":"f3"}
+  gt2:bool = compare.gt(call1,atvalue)
+  call3:u64 = call(data,atvalue) {"function":"f1"}
+  eq4:bool = compare.eq(call3,call1)
+  both5:bool = bool.and(gt2,eq4)
+  n6:u64 = const 1
+  n7:u64 = const 0
+  pick8:u64 = select(both5,n6,n7)
+  ret(pick8)
+end
+# Continue exact literals at 13
+fn f44(data:readbuf,pos:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(pos,n1)
+  branch gt2 ok1(data,pos,token) refuse()
+block ok1(data3:readbuf,pos4:u64,token5:u64)
+# Literal 13 "\"private_restore\": "
+  n6:u64 = const 13
+  eq7:bool = compare.eq(token5,n6)
+  branch eq7 check13(data3,pos4) next13(data3,pos4,token5)
+block check13(data8:readbuf,pos9:u64)
+  n10:u64 = const 7310575256332300322
+  n11:u64 = const 7310027691118654047
+  n12:u64 = const 2112034
+  n13:u64 = const 0
+  n14:u64 = const 19
+  call15:u64 = call(data8,pos9,n14,n10,n11,n12,n13) {"function":"f85"}
+  ret(call15)
+block next13(data16:readbuf,pos17:u64,token18:u64)
+# Literal 14 "\"setup_assembly_and_proof\": "
+  n19:u64 = const 14
+  eq20:bool = compare.eq(token18,n19)
+  branch eq20 check14(data16,pos17) next14(data16,pos17,token18)
+block check14(data21:readbuf,pos22:u64)
+  n23:u64 = const 7016450394232812322
+  n24:u64 = const 6879649075783103347
+  n25:u64 = const 8029762487587204705
+  n26:u64 = const 540680806
+  n27:u64 = const 28
+  call28:u64 = call(data21,pos22,n27,n23,n24,n25,n26) {"function":"f85"}
+  ret(call28)
+block next14(data29:readbuf,pos30:u64,token31:u64)
+# Literal 15 "\"switch_history\": "
+  n32:u64 = const 15
+  eq33:bool = compare.eq(token31,n32)
+  branch eq33 check15(data29,pos30) next15(data29,pos30,token31)
+block check15(data34:readbuf,pos35:u64)
+  n36:u64 = const 6874854182817854242
+  n37:u64 = const 2484142492492196200
+  n38:u64 = const 8250
+  n39:u64 = const 0
+  n40:u64 = const 18
+  call41:u64 = call(data34,pos35,n40,n36,n37,n38,n39) {"function":"f85"}
+  ret(call41)
+block next15(data42:readbuf,pos43:u64,token44:u64)
+# Literal 16 "\"training_capture\": "
+  n45:u64 = const 16
+  eq46:bool = compare.eq(token44,n45)
+  branch eq46 check16(data42,pos43) next16(data42,pos43,token44)
+block check16(data47:readbuf,pos48:u64)
+  n49:u64 = const 7956011615612204066
+  n50:u64 = const 8247626318617993063
+  n51:u64 = const 540680805
+  n52:u64 = const 0
+  n53:u64 = const 20
+  call54:u64 = call(data47,pos48,n53,n49,n50,n51,n52) {"function":"f85"}
+  ret(call54)
+block next16(data55:readbuf,pos56:u64,token57:u64)
+# Literal 17 "\"training_pairs\": "
+  n58:u64 = const 17
+  eq59:bool = compare.eq(token57,n58)
+  branch eq59 check17(data55,pos56) next17(data55,pos56,token57)
+block check17(data60:readbuf,pos61:u64)
+  n62:u64 = const 7956011615612204066
+  n63:u64 = const 2482453616543162215
+  n64:u64 = const 8250
+  n65:u64 = const 0
+  n66:u64 = const 18
+  call67:u64 = call(data60,pos61,n66,n62,n63,n64,n65) {"function":"f85"}
+  ret(call67)
+block next17(data68:readbuf,pos69:u64,token70:u64)
+# Literal 18 "\"fresh_training\": "
+  n71:u64 = const 18
+  eq72:bool = compare.eq(token70,n71)
+  branch eq72 check18(data68,pos69) next18(data68,pos69,token70)
+block check18(data73:readbuf,pos74:u64)
+  n75:u64 = const 8385535876019676706
+  n76:u64 = const 2479071518993768818
+  n77:u64 = const 8250
+  n78:u64 = const 0
+  n79:u64 = const 18
+  call80:u64 = call(data73,pos74,n79,n75,n76,n77,n78) {"function":"f85"}
+  ret(call80)
+block next18(data81:readbuf,pos82:u64,token83:u64)
+# Literal 19 "\"switch_history_ns\": "
+  n84:u64 = const 19
+  eq85:bool = compare.eq(token83,n84)
+  branch eq85 check19(data81,pos82) next19(data81,pos82,token83)
+block check19(data86:readbuf,pos87:u64)
+  n88:u64 = const 6874854182817854242
+  n89:u64 = const 6879655728805800296
+  n90:u64 = const 138414289774
+  n91:u64 = const 0
+  n92:u64 = const 21
+  call93:u64 = call(data86,pos87,n92,n88,n89,n90,n91) {"function":"f85"}
+  ret(call93)
+block next19(data94:readbuf,pos95:u64,token96:u64)
+# Literal 20 "\"messages\": "
+  n97:u64 = const 20
+  eq98:bool = compare.eq(token96,n97)
+  branch eq98 check20(data94,pos95) next20(data94,pos95,token96)
+block check20(data99:readbuf,pos100:u64)
+  n101:u64 = const 7306916068917079330
+  n102:u64 = const 540680819
+  n103:u64 = const 0
+  n104:u64 = const 12
+  call105:u64 = call(data99,pos100,n104,n101,n102,n103,n103) {"function":"f85"}
+  ret(call105)
+block next20(data106:readbuf,pos107:u64,token108:u64)
+# Literal 21 "44"
+  n109:u64 = const 21
+  eq110:bool = compare.eq(token108,n109)
+  branch eq110 check21(data106,pos107) next21(data106,pos107,token108)
+block check21(data111:readbuf,pos112:u64)
+  n113:u64 = const 13364
+  n114:u64 = const 0
+  n115:u64 = const 2
+  call116:u64 = call(data111,pos112,n115,n113,n114,n114,n114) {"function":"f85"}
+  ret(call116)
+block next21(data117:readbuf,pos118:u64,token119:u64)
+# Literal 22 "\"input_bytes\": "
+  n120:u64 = const 22
+  eq121:bool = compare.eq(token119,n120)
+  branch eq121 check22(data117,pos118) next22(data117,pos118,token119)
+block check22(data122:readbuf,pos123:u64)
+  n124:u64 = const 7088512386250729762
+  n125:u64 = const 9071118894068857
+  n126:u64 = const 0
+  n127:u64 = const 15
+  call128:u64 = call(data122,pos123,n127,n124,n125,n126,n126) {"function":"f85"}
+  ret(call128)
+block next22(data129:readbuf,pos130:u64,token131:u64)
+# Literal 23 "86832"
+  n132:u64 = const 23
+  eq133:bool = compare.eq(token131,n132)
+  branch eq133 check23(data129,pos130) next23(data129,pos130,token131)
+block check23(data134:readbuf,pos135:u64)
+  n136:u64 = const 215607686712
+  n137:u64 = const 0
+  n138:u64 = const 5
+  call139:u64 = call(data134,pos135,n138,n136,n137,n137,n137) {"function":"f85"}
+  ret(call139)
+block next23(data140:readbuf,pos141:u64,token142:u64)
+# Literal 24 "\"private_rollback\": "
+  n143:u64 = const 24
+  eq144:bool = compare.eq(token142,n143)
+  branch eq144 check24(data140,pos141) next24(data140,pos141,token142)
+block check24(data145:readbuf,pos146:u64)
+  n147:u64 = const 7310575256332300322
+  n148:u64 = const 7161113100311032415
+  n149:u64 = const 540680811
+  n150:u64 = const 0
+  n151:u64 = const 20
+  call152:u64 = call(data145,pos146,n151,n147,n148,n149,n150) {"function":"f85"}
+  ret(call152)
+block next24(data153:readbuf,pos154:u64,token155:u64)
+  call156:u64 = call(data153,pos154,token155) {"function":"f45"}
+  ret(call156)
+block refuse()
+  n157:u64 = const 0
+  ret(n157)
+end
+# Continue exact literals at 25
+fn f45(data:readbuf,pos:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(pos,n1)
+  branch gt2 ok1(data,pos,token) refuse()
+block ok1(data3:readbuf,pos4:u64,token5:u64)
+# Literal 25 "true"
+  n6:u64 = const 25
+  eq7:bool = compare.eq(token5,n6)
+  branch eq7 check25(data3,pos4) next25(data3,pos4,token5)
+block check25(data8:readbuf,pos9:u64)
+  n10:u64 = const 1702195828
+  n11:u64 = const 0
+  n12:u64 = const 4
+  call13:u64 = call(data8,pos9,n12,n10,n11,n11,n11) {"function":"f85"}
+  ret(call13)
+block next25(data14:readbuf,pos15:u64,token16:u64)
+# Literal 26 "\"holdout_capture\": "
+  n17:u64 = const 26
+  eq18:bool = compare.eq(token16,n17)
+  branch eq18 check26(data14,pos15) next26(data14,pos15,token16)
+block check26(data19:readbuf,pos20:u64)
+  n21:u64 = const 8391735957781440546
+  n22:u64 = const 7310034288137823071
+  n23:u64 = const 2112034
+  n24:u64 = const 0
+  n25:u64 = const 19
+  call26:u64 = call(data19,pos20,n25,n21,n22,n23,n24) {"function":"f85"}
+  ret(call26)
+block next26(data27:readbuf,pos28:u64,token29:u64)
+# Literal 27 "\"baseline_ns\": "
+  n30:u64 = const 27
+  eq31:bool = compare.eq(token29,n30)
+  branch eq31 check27(data27,pos28) next27(data27,pos28,token29)
+block check27(data32:readbuf,pos33:u64)
+  n34:u64 = const 7956009399709950498
+  n35:u64 = const 9071118894653285
+  n36:u64 = const 0
+  n37:u64 = const 15
+  call38:u64 = call(data32,pos33,n37,n34,n35,n36,n36) {"function":"f85"}
+  ret(call38)
+block next27(data39:readbuf,pos40:u64,token41:u64)
+# Literal 28 "\"rewrite_ns\": "
+  n42:u64 = const 28
+  eq43:bool = compare.eq(token41,n42)
+  branch eq43 check28(data39,pos40) next28(data39,pos40,token41)
+block check28(data44:readbuf,pos45:u64)
+  n46:u64 = const 7310584035479482914
+  n47:u64 = const 35434058182239
+  n48:u64 = const 0
+  n49:u64 = const 14
+  call50:u64 = call(data44,pos45,n49,n46,n47,n48,n48) {"function":"f85"}
+  ret(call50)
+block next28(data51:readbuf,pos52:u64,token53:u64)
+# Literal 29 "\"gross_saving_ns\": "
+  n54:u64 = const 29
+  eq55:bool = compare.eq(token53,n54)
+  branch eq55 check29(data51,pos52) next29(data51,pos52,token53)
+block check29(data56:readbuf,pos57:u64)
+  n58:u64 = const 8313490376777426722
+  n59:u64 = const 8317690459638560353
+  n60:u64 = const 2112034
+  n61:u64 = const 0
+  n62:u64 = const 19
+  call63:u64 = call(data56,pos57,n62,n58,n59,n60,n61) {"function":"f85"}
+  ret(call63)
+block next29(data64:readbuf,pos65:u64,token66:u64)
+# Literal 30 "\"full_fixed_trial_ns\": "
+  n67:u64 = const 30
+  eq68:bool = compare.eq(token66,n67)
+  branch eq68 check30(data64,pos65) next30(data64,pos65,token66)
+block check30(data69:readbuf,pos70:u64)
+  n71:u64 = const 7594862740887660066
+  n72:u64 = const 7019267338375816568
+  n73:u64 = const 9071118894653292
+  n74:u64 = const 0
+  n75:u64 = const 23
+  call76:u64 = call(data69,pos70,n75,n71,n72,n73,n74) {"function":"f85"}
+  ret(call76)
+block next30(data77:readbuf,pos78:u64,token79:u64)
+# Literal 31 "\"net_saving_ns\": "
+  n80:u64 = const 31
+  eq81:bool = compare.eq(token79,n80)
+  branch eq81 check31(data77,pos78) next31(data77,pos78,token79)
+block check31(data82:readbuf,pos83:u64)
+  n84:u64 = const 8530226023028321826
+  n85:u64 = const 4189037521292193385
+  n86:u64 = const 32
+  n87:u64 = const 0
+  n88:u64 = const 17
+  call89:u64 = call(data82,pos83,n88,n84,n85,n86,n87) {"function":"f85"}
+  ret(call89)
+block next31(data90:readbuf,pos91:u64,token92:u64)
+# Literal 32 "\"rewrite_plus_fixed_ns\": "
+  n93:u64 = const 32
+  eq94:bool = compare.eq(token92,n93)
+  branch eq94 check32(data90,pos91) next32(data90,pos91,token92)
+block check32(data95:readbuf,pos96:u64)
+  n97:u64 = const 7310584035479482914
+  n98:u64 = const 7594862771102838879
+  n99:u64 = const 4189037521291994488
+  n100:u64 = const 32
+  n101:u64 = const 25
+  call102:u64 = call(data95,pos96,n101,n97,n98,n99,n100) {"function":"f85"}
+  ret(call102)
+block next32(data103:readbuf,pos104:u64,token105:u64)
+# Literal 33 "\"outer_child_startup_ipc_exit_ns\": "
+  n106:u64 = const 33
+  eq107:bool = compare.eq(token105,n106)
+  branch eq107 check33(data103,pos104) next33(data103,pos104,token105)
+block check33(data108:readbuf,pos109:u64)
+  n110:u64 = const 7160567712613494562
+  n111:u64 = const 7022364572521359720
+  n112:u64 = const 7165342865776014450
+  n113:u64 = const 8317690515390227807
+  n114:u64 = const 32
+  call115:u64 = call(data108,pos109,n114,n110,n111,n112,n113) {"function":"f85"}
+  n116:u64 = const 2112034
+  n117:u64 = const 0
+  n118:u64 = const 3
+  call119:u64 = call(data108,call115,n118,n116,n117,n117,n117) {"function":"f85"}
+  ret(call119)
+block next33(data120:readbuf,pos121:u64,token122:u64)
+# Literal 34 "\"holdout_checks_and_preparation_ns\": "
+  n123:u64 = const 34
+  eq124:bool = compare.eq(token122,n123)
+  branch eq124 check34(data120,pos121) next34(data120,pos121,token122)
+block check34(data125:readbuf,pos126:u64)
+  n127:u64 = const 8391735957781440546
+  n128:u64 = const 6877959130572153695
+  n129:u64 = const 8099005331858026081
+  n130:u64 = const 6876556179756118625
+  n131:u64 = const 32
+  call132:u64 = call(data125,pos126,n131,n127,n128,n129,n130) {"function":"f85"}
+  n133:u64 = const 138414289774
+  n134:u64 = const 0
+  n135:u64 = const 5
+  call136:u64 = call(data125,call132,n135,n133,n134,n134,n134) {"function":"f85"}
+  ret(call136)
+block next34(data137:readbuf,pos138:u64,token139:u64)
+# Literal 35 "\"ab_saving_ns\": "
+  n140:u64 = const 35
+  eq141:bool = compare.eq(token139,n140)
+  branch eq141 check35(data137,pos138) next35(data137,pos138,token139)
+block check35(data142:readbuf,pos143:u64)
+  n144:u64 = const 7599368569383706914
+  n145:u64 = const 2322206437031241582
+  n146:u64 = const 0
+  n147:u64 = const 16
+  call148:u64 = call(data142,pos143,n147,n144,n145,n146,n146) {"function":"f85"}
+  ret(call148)
+block next35(data149:readbuf,pos150:u64,token151:u64)
+# Literal 36 "\"ba_saving_ns\": "
+  n152:u64 = const 36
+  eq153:bool = compare.eq(token151,n152)
+  branch eq153 check36(data149,pos150) next36(data149,pos150,token151)
+block check36(data154:readbuf,pos155:u64)
+  n156:u64 = const 7599368569383641634
+  n157:u64 = const 2322206437031241582
+  n158:u64 = const 0
+  n159:u64 = const 16
+  call160:u64 = call(data154,pos155,n159,n156,n157,n158,n158) {"function":"f85"}
+  ret(call160)
+block next36(data161:readbuf,pos162:u64,token163:u64)
+  call164:u64 = call(data161,pos162,token163) {"function":"f46"}
+  ret(call164)
+block refuse()
+  n165:u64 = const 0
+  ret(n165)
+end
+# Continue exact literals at 37
+fn f46(data:readbuf,pos:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(pos,n1)
+  branch gt2 ok1(data,pos,token) refuse()
+block ok1(data3:readbuf,pos4:u64,token5:u64)
+# Literal 37 "\"first_observed_positive_calls\": "
+  n6:u64 = const 37
+  eq7:bool = compare.eq(token5,n6)
+  branch eq7 check37(data3,pos4) next37(data3,pos4,token5)
+block check37(data8:readbuf,pos9:u64)
+  n10:u64 = const 8025261100187084322
+  n11:u64 = const 6873730490674017122
+  n12:u64 = const 7311146993788874608
+  n13:u64 = const 4189037512919966559
+  n14:u64 = const 32
+  call15:u64 = call(data8,pos9,n14,n10,n11,n12,n13) {"function":"f85"}
+  n16:u64 = const 32
+  n17:u64 = const 0
+  n18:u64 = const 1
+  call19:u64 = call(data8,call15,n18,n16,n17,n17,n17) {"function":"f85"}
+  ret(call19)
+block next37(data20:readbuf,pos21:u64,token22:u64)
+# Literal 38 "\"first_remaining_positive_through_end_calls\": "
+  n23:u64 = const 38
+  eq24:bool = compare.eq(token22,n23)
+  branch eq24 check38(data20,pos21) next38(data20,pos21,token22)
+block check38(data25:readbuf,pos26:u64)
+  n27:u64 = const 8241433882300868130
+  n28:u64 = const 7453010356280061285
+  n29:u64 = const 8532478965287186527
+  n30:u64 = const 7454987295351136101
+  n31:u64 = const 32
+  call32:u64 = call(data25,pos26,n31,n27,n28,n29,n30) {"function":"f85"}
+  n33:u64 = const 7017557529326870376
+  n34:u64 = const 35434058181740
+  n35:u64 = const 0
+  n36:u64 = const 14
+  call37:u64 = call(data25,call32,n36,n33,n34,n35,n35) {"function":"f85"}
+  ret(call37)
+block next38(data38:readbuf,pos39:u64,token40:u64)
+# Literal 39 "\"calls_per_image\": "
+  n41:u64 = const 39
+  eq42:bool = compare.eq(token40,n41)
+  branch eq42 check39(data38,pos39) next39(data38,pos39,token40)
+block check39(data43:readbuf,pos44:u64)
+  n45:u64 = const 8097317564547425058
+  n46:u64 = const 7306916042979111525
+  n47:u64 = const 2112034
+  n48:u64 = const 0
+  n49:u64 = const 19
+  call50:u64 = call(data43,pos44,n49,n45,n46,n47,n48) {"function":"f85"}
+  ret(call50)
+block next39(data51:readbuf,pos52:u64,token53:u64)
+# Literal 40 "1048576"
+  n54:u64 = const 40
+  eq55:bool = compare.eq(token53,n54)
+  branch eq55 check40(data51,pos52) next40(data51,pos52,token53)
+block check40(data56:readbuf,pos57:u64)
+  n58:u64 = const 15260350458114097
+  n59:u64 = const 0
+  n60:u64 = const 7
+  call61:u64 = call(data56,pos57,n60,n58,n59,n59,n59) {"function":"f85"}
+  ret(call61)
+block next40(data62:readbuf,pos63:u64,token64:u64)
+# Literal 41 "\"both_arms_total_calls\": "
+  n65:u64 = const 41
+  eq66:bool = compare.eq(token64,n65)
+  branch eq66 check41(data62,pos63) next41(data62,pos63,token64)
+block check41(data67:readbuf,pos68:u64)
+  n69:u64 = const 8241973695299412514
+  n70:u64 = const 7809651250879755117
+  n71:u64 = const 4189037512919966559
+  n72:u64 = const 32
+  n73:u64 = const 25
+  call74:u64 = call(data67,pos68,n73,n69,n70,n71,n72) {"function":"f85"}
+  ret(call74)
+block next41(data75:readbuf,pos76:u64,token77:u64)
+# Literal 42 "2097152"
+  n78:u64 = const 42
+  eq79:bool = compare.eq(token77,n78)
+  branch eq79 check42(data75,pos76) next42(data75,pos76,token77)
+block check42(data80:readbuf,pos81:u64)
+  n82:u64 = const 14132234331697202
+  n83:u64 = const 0
+  n84:u64 = const 7
+  call85:u64 = call(data80,pos81,n84,n82,n83,n83,n83) {"function":"f85"}
+  ret(call85)
+block next42(data86:readbuf,pos87:u64,token88:u64)
+# Literal 43 "\"positive_blocks\": "
+  n89:u64 = const 43
+  eq90:bool = compare.eq(token88,n89)
+  branch eq90 check43(data86,pos87) next43(data86,pos87,token88)
+block check43(data91:readbuf,pos92:u64)
+  n93:u64 = const 8532478965287186466
+  n94:u64 = const 8316850467080658789
+  n95:u64 = const 2112034
+  n96:u64 = const 0
+  n97:u64 = const 19
+  call98:u64 = call(data91,pos92,n97,n93,n94,n95,n96) {"function":"f85"}
+  ret(call98)
+block next43(data99:readbuf,pos100:u64,token101:u64)
+# Literal 44 "32"
+  n102:u64 = const 44
+  eq103:bool = compare.eq(token101,n102)
+  branch eq103 check44(data99,pos100) next44(data99,pos100,token101)
+block check44(data104:readbuf,pos105:u64)
+  n106:u64 = const 12851
+  n107:u64 = const 0
+  n108:u64 = const 2
+  call109:u64 = call(data104,pos105,n108,n106,n107,n107,n107) {"function":"f85"}
+  ret(call109)
+block next44(data110:readbuf,pos111:u64,token112:u64)
+# Literal 45 "\"positive_after_full_trial_charge\": "
+  n113:u64 = const 45
+  eq114:bool = compare.eq(token112,n113)
+  branch eq114 check45(data110,pos111) next45(data110,pos111,token112)
+block check45(data115:readbuf,pos116:u64)
+  n117:u64 = const 8532478965287186466
+  n118:u64 = const 6877671131556437861
+  n119:u64 = const 7598263474517210470
+  n120:u64 = const 7454127434223283297
+  n121:u64 = const 32
+  call122:u64 = call(data115,pos116,n121,n117,n118,n119,n120) {"function":"f85"}
+  n123:u64 = const 540680805
+  n124:u64 = const 0
+  n125:u64 = const 4
+  call126:u64 = call(data115,call122,n125,n123,n124,n124,n124) {"function":"f85"}
+  ret(call126)
+block next45(data127:readbuf,pos128:u64,token129:u64)
+# Literal 46 "\"schema\": "
+  n130:u64 = const 46
+  eq131:bool = compare.eq(token129,n130)
+  branch eq131 check46(data127,pos128) next46(data127,pos128,token129)
+block check46(data132:readbuf,pos133:u64)
+  n134:u64 = const 2477381552340955938
+  n135:u64 = const 8250
+  n136:u64 = const 0
+  n137:u64 = const 10
+  call138:u64 = call(data132,pos133,n137,n134,n135,n136,n136) {"function":"f85"}
+  ret(call138)
+block next46(data139:readbuf,pos140:u64,token141:u64)
+# Literal 47 "\"hepta.audit.request_scan_horizon.v1\""
+  n142:u64 = const 47
+  eq143:bool = compare.eq(token141,n142)
+  branch eq143 check47(data139,pos140) next47(data139,pos140,token141)
+block check47(data144:readbuf,pos145:u64)
+  n146:u64 = const 7002641623337494562
+  n147:u64 = const 8171062642780759157
+  n148:u64 = const 7017579498186171765
+  n149:u64 = const 8032848825585000302
+  n150:u64 = const 32
+  call151:u64 = call(data144,pos145,n150,n146,n147,n148,n149) {"function":"f85"}
+  n152:u64 = const 146858716782
+  n153:u64 = const 0
+  n154:u64 = const 5
+  call155:u64 = call(data144,call151,n154,n152,n153,n153,n153) {"function":"f85"}
+  ret(call155)
+block next47(data156:readbuf,pos157:u64,token158:u64)
+# Literal 48 "\"block_count\": "
+  n159:u64 = const 48
+  eq160:bool = compare.eq(token158,n159)
+  branch eq160 check48(data156,pos157) next48(data156,pos157,token158)
+block check48(data161:readbuf,pos162:u64)
+  n163:u64 = const 7160560007357686306
+  n164:u64 = const 9071118911436143
+  n165:u64 = const 0
+  n166:u64 = const 15
+  call167:u64 = call(data161,pos162,n166,n163,n164,n165,n165) {"function":"f85"}
+  ret(call167)
+block next48(data168:readbuf,pos169:u64,token170:u64)
+  call171:u64 = call(data168,pos169,token170) {"function":"f47"}
+  ret(call171)
+block refuse()
+  n172:u64 = const 0
+  ret(n172)
+end
+# Continue exact literals at 49
+fn f47(data:readbuf,pos:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(pos,n1)
+  branch gt2 ok1(data,pos,token) refuse()
+block ok1(data3:readbuf,pos4:u64,token5:u64)
+# Literal 49 "\"messages_per_arm\": "
+  n6:u64 = const 49
+  eq7:bool = compare.eq(token5,n6)
+  branch eq7 check49(data3,pos4) next49(data3,pos4,token5)
+block check49(data8:readbuf,pos9:u64)
+  n10:u64 = const 7306916068917079330
+  n11:u64 = const 8241973737997492083
+  n12:u64 = const 540680813
+  n13:u64 = const 0
+  n14:u64 = const 20
+  call15:u64 = call(data8,pos9,n14,n10,n11,n12,n13) {"function":"f85"}
+  ret(call15)
+block next49(data16:readbuf,pos17:u64,token18:u64)
+# Literal 50 "16384"
+  n19:u64 = const 50
+  eq20:bool = compare.eq(token18,n19)
+  branch eq20 check50(data16,pos17) next50(data16,pos17,token18)
+block check50(data21:readbuf,pos22:u64)
+  n23:u64 = const 224281179697
+  n24:u64 = const 0
+  n25:u64 = const 5
+  call26:u64 = call(data21,pos22,n25,n23,n24,n24,n24) {"function":"f85"}
+  ret(call26)
+block next50(data27:readbuf,pos28:u64,token29:u64)
+# Literal 51 "\"forecast_calls\": "
+  n30:u64 = const 51
+  eq31:bool = compare.eq(token29,n30)
+  branch eq31 check51(data27,pos28) next51(data27,pos28,token29)
+block check51(data32:readbuf,pos33:u64)
+  n34:u64 = const 8314035674465396258
+  n35:u64 = const 2482447032357445492
+  n36:u64 = const 8250
+  n37:u64 = const 0
+  n38:u64 = const 18
+  call39:u64 = call(data32,pos33,n38,n34,n35,n36,n37) {"function":"f85"}
+  ret(call39)
+block next51(data40:readbuf,pos41:u64,token42:u64)
+# Literal 52 "\"private_mapping_restored\": "
+  n43:u64 = const 52
+  eq44:bool = compare.eq(token42,n43)
+  branch eq44 check52(data40,pos41) next52(data40,pos41,token42)
+block check52(data45:readbuf,pos46:u64)
+  n47:u64 = const 7310575256332300322
+  n48:u64 = const 7453010364987436383
+  n49:u64 = const 7310027691118654047
+  n50:u64 = const 540680804
+  n51:u64 = const 28
+  call52:u64 = call(data45,pos46,n51,n47,n48,n49,n50) {"function":"f85"}
+  ret(call52)
+block next52(data53:readbuf,pos54:u64,token55:u64)
+# Literal 53 "\"installation_changed\": "
+  n56:u64 = const 53
+  eq57:bool = compare.eq(token55,n56)
+  branch eq57 check53(data53,pos54) next53(data53,pos54,token55)
+block check53(data58:readbuf,pos59:u64)
+  n60:u64 = const 7812726606361684258
+  n61:u64 = const 7521960730559083617
+  n62:u64 = const 2322206372456263265
+  n63:u64 = const 0
+  n64:u64 = const 24
+  call65:u64 = call(data58,pos59,n64,n60,n61,n62,n63) {"function":"f85"}
+  ret(call65)
+block next53(data66:readbuf,pos67:u64,token68:u64)
+# Literal 54 "false"
+  n69:u64 = const 54
+  eq70:bool = compare.eq(token68,n69)
+  branch eq70 check54(data66,pos67) next54(data66,pos67,token68)
+block check54(data71:readbuf,pos72:u64)
+  n73:u64 = const 435728179558
+  n74:u64 = const 0
+  n75:u64 = const 5
+  call76:u64 = call(data71,pos72,n75,n73,n74,n74,n74) {"function":"f85"}
+  ret(call76)
+block next54(data77:readbuf,pos78:u64,token79:u64)
+# Literal 55 "\"server_started\": "
+  n80:u64 = const 55
+  eq81:bool = compare.eq(token79,n80)
+  branch eq81 check55(data77,pos78) next55(data77,pos78,token79)
+block check55(data82:readbuf,pos83:u64)
+  n84:u64 = const 6877671140347966242
+  n85:u64 = const 2478217245770216563
+  n86:u64 = const 8250
+  n87:u64 = const 0
+  n88:u64 = const 18
+  call89:u64 = call(data82,pos83,n88,n84,n85,n86,n87) {"function":"f85"}
+  ret(call89)
+block next55(data90:readbuf,pos91:u64,token92:u64)
+# Literal 56 "\"worker_started\": "
+  n93:u64 = const 56
+  eq94:bool = compare.eq(token92,n93)
+  branch eq94 check56(data90,pos91) next56(data90,pos91,token92)
+block check56(data95:readbuf,pos96:u64)
+  n97:u64 = const 6877671093103982370
+  n98:u64 = const 2478217245770216563
+  n99:u64 = const 8250
+  n100:u64 = const 0
+  n101:u64 = const 18
+  call102:u64 = call(data95,pos96,n101,n97,n98,n99,n100) {"function":"f85"}
+  ret(call102)
+block next56(data103:readbuf,pos104:u64,token105:u64)
+# Literal 57 "\"prior_report_sha256\": "
+  n106:u64 = const 57
+  eq107:bool = compare.eq(token105,n106)
+  branch eq107 check57(data103,pos104) next57(data103,pos104,token105)
+block check57(data108:readbuf,pos109:u64)
+  n110:u64 = const 8241431665947340834
+  n111:u64 = const 7526464356006981733
+  n112:u64 = const 9071117867496033
+  n113:u64 = const 0
+  n114:u64 = const 23
+  call115:u64 = call(data108,pos109,n114,n110,n111,n112,n113) {"function":"f85"}
+  ret(call115)
+block next57(data116:readbuf,pos117:u64,token118:u64)
+# Literal 58 "\"9f1291ae2233a4234084c1a226b21962471dddd83d120f3ea85a6f9df63be97c\""
+  n119:u64 = const 58
+  eq120:bool = compare.eq(token118,n119)
+  branch eq120 check58(data116,pos117) next58(data116,pos117,token118)
+block check58(data121:readbuf,pos122:u64)
+  n123:u64 = const 7003441783277762850
+  n124:u64 = const 3617623273215504997
+  n125:u64 = const 7003487971469964339
+  n126:u64 = const 3907208244186460722
+  n127:u64 = const 32
+  call128:u64 = call(data121,pos122,n127,n123,n124,n125,n126) {"function":"f85"}
+  n129:u64 = const 7234017282949067826
+  n130:u64 = const 3703700735693959992
+  n131:u64 = const 4136053098918994277
+  n132:u64 = const 3979323218198947428
+  n133:u64 = const 32
+  call134:u64 = call(data121,call128,n133,n129,n130,n131,n132) {"function":"f85"}
+  n135:u64 = const 8803
+  n136:u64 = const 0
+  n137:u64 = const 2
+  call138:u64 = call(data121,call134,n137,n135,n136,n136,n136) {"function":"f85"}
+  ret(call138)
+block next58(data139:readbuf,pos140:u64,token141:u64)
+# Literal 59 "\"editor_sha256\": "
+  n142:u64 = const 59
+  eq143:bool = compare.eq(token141,n142)
+  branch eq143 check59(data139,pos140) next59(data139,pos140,token141)
+block check59(data144:readbuf,pos145:u64)
+  n146:u64 = const 6877682126723245346
+  n147:u64 = const 4188970205514393715
+  n148:u64 = const 32
+  n149:u64 = const 0
+  n150:u64 = const 17
+  call151:u64 = call(data144,pos145,n150,n146,n147,n148,n149) {"function":"f85"}
+  ret(call151)
+block next59(data152:readbuf,pos153:u64,token154:u64)
+# Literal 60 "\"0dacf9ce9715313c350bfba1cc21f7878dacf8152b4cd93a9539a90dd3646770\""
+  n155:u64 = const 60
+  eq156:bool = compare.eq(token154,n155)
+  branch eq156 check60(data152,pos153) next60(data152,pos153,token154)
+block check60(data157:readbuf,pos158:u64)
+  n159:u64 = const 7149858460449124386
+  n160:u64 = const 3688785873345132901
+  n161:u64 = const 7017283741298275171
+  n162:u64 = const 4050818751327855409
+  n163:u64 = const 32
+  call164:u64 = call(data157,pos158,n163,n159,n160,n161,n162) {"function":"f85"}
+  n165:u64 = const 3546697283576018999
+  n166:u64 = const 3691091746850222645
+  n167:u64 = const 3474915485793204577
+  n168:u64 = const 3978708393680659556
+  n169:u64 = const 32
+  call170:u64 = call(data157,call164,n169,n165,n166,n167,n168) {"function":"f85"}
+  n171:u64 = const 8752
+  n172:u64 = const 0
+  n173:u64 = const 2
+  call174:u64 = call(data157,call170,n173,n171,n172,n172,n172) {"function":"f85"}
+  ret(call174)
+block next60(data175:readbuf,pos176:u64,token177:u64)
+  call178:u64 = call(data175,pos176,token177) {"function":"f48"}
+  ret(call178)
+block refuse()
+  n179:u64 = const 0
+  ret(n179)
+end
+# Continue exact literals at 61
+fn f48(data:readbuf,pos:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(pos,n1)
+  branch gt2 ok1(data,pos,token) refuse()
+block ok1(data3:readbuf,pos4:u64,token5:u64)
+# Literal 61 "\"source_pair_sha256\": "
+  n6:u64 = const 61
+  eq7:bool = compare.eq(token5,n6)
+  branch eq7 check61(data3,pos4) next61(data3,pos4,token5)
+block check61(data8:readbuf,pos9:u64)
+  n10:u64 = const 6874009749498589986
+  n11:u64 = const 7018986873035514224
+  n12:u64 = const 35434054169906
+  n13:u64 = const 0
+  n14:u64 = const 22
+  call15:u64 = call(data8,pos9,n14,n10,n11,n12,n13) {"function":"f85"}
+  ret(call15)
+block next61(data16:readbuf,pos17:u64,token18:u64)
+# Literal 62 "\"fdb497fcfb0436dab0afdc1cfe79e7ba4037b2563a88f2c78fbaf179d7444c17\""
+  n19:u64 = const 62
+  eq20:bool = compare.eq(token18,n19)
+  branch eq20 check62(data16,pos17) next62(data16,pos17,token18)
+block check62(data21:readbuf,pos22:u64)
+  n23:u64 = const 7365418612739565090
+  n24:u64 = const 7221015351778240099
+  n25:u64 = const 3558798521432826465
+  n26:u64 = const 7077236635852957283
+  n27:u64 = const 32
+  call28:u64 = call(data21,pos22,n27,n23,n24,n25,n26) {"function":"f85"}
+  n29:u64 = const 3833234222067233889
+  n30:u64 = const 7147887950240494390
+  n31:u64 = const 3977072514393585719
+  n32:u64 = const 3558745529371812921
+  n33:u64 = const 32
+  call34:u64 = call(data21,call28,n33,n29,n30,n31,n32) {"function":"f85"}
+  n35:u64 = const 8759
+  n36:u64 = const 0
+  n37:u64 = const 2
+  call38:u64 = call(data21,call34,n37,n35,n36,n36,n36) {"function":"f85"}
+  ret(call38)
+block next62(data39:readbuf,pos40:u64,token41:u64)
+# Literal 63 "\"selected_flat_sha256\": "
+  n42:u64 = const 63
+  eq43:bool = compare.eq(token41,n42)
+  branch eq43 check63(data39,pos40) next63(data39,pos40,token41)
+block check63(data44:readbuf,pos45:u64)
+  n46:u64 = const 7310577382390592290
+  n47:u64 = const 8313491398928523108
+  n48:u64 = const 2322206174078984552
+  n49:u64 = const 0
+  n50:u64 = const 24
+  call51:u64 = call(data44,pos45,n50,n46,n47,n48,n49) {"function":"f85"}
+  ret(call51)
+block next63(data52:readbuf,pos53:u64,token54:u64)
+# Literal 64 "\"f3bfe563380a6eb81e570b3f4482580a5e09b3cad1457ba30f6ddc2b0fcac4ac\""
+  n55:u64 = const 64
+  eq56:bool = compare.eq(token54,n55)
+  branch eq56 check64(data52,pos53) next64(data52,pos53,token54)
+block check64(data57:readbuf,pos58:u64)
+  n59:u64 = const 3906139742222378530
+  n60:u64 = const 7090132979413431091
+  n61:u64 = const 3702574857329127736
+  n62:u64 = const 3474585602323919974
+  n63:u64 = const 32
+  call64:u64 = call(data57,pos58,n63,n59,n60,n61,n62) {"function":"f85"}
+  n65:u64 = const 7148165031331706209
+  n66:u64 = const 7017231871045100641
+  n67:u64 = const 3630856106162925619
+  n68:u64 = const 7004332590398582882
+  n69:u64 = const 32
+  call70:u64 = call(data57,call64,n69,n65,n66,n67,n68) {"function":"f85"}
+  n71:u64 = const 8803
+  n72:u64 = const 0
+  n73:u64 = const 2
+  call74:u64 = call(data57,call70,n73,n71,n72,n72,n72) {"function":"f85"}
+  ret(call74)
+block next64(data75:readbuf,pos76:u64,token77:u64)
+# Literal 65 "\"source_sha256\": "
+  n78:u64 = const 65
+  eq79:bool = compare.eq(token77,n78)
+  branch eq79 check65(data75,pos76) next65(data75,pos76,token77)
+block check65(data80:readbuf,pos81:u64)
+  n82:u64 = const 6874009749498589986
+  n83:u64 = const 4188970205514393715
+  n84:u64 = const 32
+  n85:u64 = const 0
+  n86:u64 = const 17
+  call87:u64 = call(data80,pos81,n86,n82,n83,n84,n85) {"function":"f85"}
+  ret(call87)
+block next65(data88:readbuf,pos89:u64,token90:u64)
+# Literal 66 "\"be3da5234d7c5058bb655f4a7be7a18ff96a2f8ecbb1eaab131e6ac8bf7175c9\""
+  n91:u64 = const 66
+  eq92:bool = compare.eq(token90,n91)
+  branch eq92 check66(data88,pos89) next66(data88,pos89,token90)
+block check66(data93:readbuf,pos94:u64)
+  n95:u64 = const 3617904958648967714
+  n96:u64 = const 3832621983139640371
+  n97:u64 = const 3775763840258695736
+  n98:u64 = const 4049124430534817633
+  n99:u64 = const 32
+  call100:u64 = call(data93,pos94,n99,n95,n96,n97,n98) {"function":"f85"}
+  n101:u64 = const 4063991106851399270
+  n102:u64 = const 7017000957198361445
+  n103:u64 = const 7161064690740834658
+  n104:u64 = const 7148680668042912312
+  n105:u64 = const 32
+  call106:u64 = call(data93,call100,n105,n101,n102,n103,n104) {"function":"f85"}
+  n107:u64 = const 8761
+  n108:u64 = const 0
+  n109:u64 = const 2
+  call110:u64 = call(data93,call106,n109,n107,n108,n108,n108) {"function":"f85"}
+  ret(call110)
+block next66(data111:readbuf,pos112:u64,token113:u64)
+# Literal 67 "\"37bf3e82eb331493ed239df48e48e9a11c945d4692dcb3de7c7b9bdd340a5eac\""
+  n114:u64 = const 67
+  eq115:bool = compare.eq(token113,n114)
+  branch eq115 check67(data111,pos112) next67(data111,pos112,token113)
+block check67(data116:readbuf,pos117:u64)
+  n118:u64 = const 4063710753599206178
+  n119:u64 = const 4121973654926026034
+  n120:u64 = const 7378084981591270707
+  n121:u64 = const 7005741987423139892
+  n122:u64 = const 32
+  call123:u64 = call(data116,pos117,n122,n118,n119,n120,n121) {"function":"f85"}
+  n124:u64 = const 3775200886060691761
+  n125:u64 = const 7220222806627334454
+  n126:u64 = const 7233407045509265253
+  n127:u64 = const 7018074285863613284
+  n128:u64 = const 32
+  call129:u64 = call(data116,call123,n128,n124,n125,n126,n127) {"function":"f85"}
+  n130:u64 = const 8803
+  n131:u64 = const 0
+  n132:u64 = const 2
+  call133:u64 = call(data116,call129,n132,n130,n131,n131,n131) {"function":"f85"}
+  ret(call133)
+block next67(data134:readbuf,pos135:u64,token136:u64)
+# Literal 68 "\"flat_sha256\": "
+  n137:u64 = const 68
+  eq138:bool = compare.eq(token136,n137)
+  branch eq138 check68(data134,pos135) next68(data134,pos135,token136)
+block check68(data139:readbuf,pos140:u64)
+  n141:u64 = const 7526464355721569826
+  n142:u64 = const 9071117867496033
+  n143:u64 = const 0
+  n144:u64 = const 15
+  call145:u64 = call(data139,pos140,n144,n141,n142,n143,n143) {"function":"f85"}
+  ret(call145)
+block next68(data146:readbuf,pos147:u64,token148:u64)
+# Literal 69 "\"82d0f66ecb2bf7b485b9fb55e16b47b4a1e8318d9c77765a5624f264fc771c54\""
+  n149:u64 = const 69
+  eq150:bool = compare.eq(token148,n149)
+  branch eq150 check69(data146,pos147) next69(data146,pos147,token148)
+block check69(data151:readbuf,pos152:u64)
+  n153:u64 = const 3906422084815960098
+  n154:u64 = const 7077237911374160741
+  n155:u64 = const 3846749428374648884
+  n156:u64 = const 7077182935856670005
+  n157:u64 = const 32
+  call158:u64 = call(data151,pos152,n157,n153,n154,n155,n156) {"function":"f85"}
+  n159:u64 = const 4049073857291706676
+  n160:u64 = const 3834312843044534628
+  n161:u64 = const 3905296201250387297
+  n162:u64 = const 3846972619926758964
+  n163:u64 = const 32
+  call164:u64 = call(data151,call158,n163,n159,n160,n161,n162) {"function":"f85"}
+  n165:u64 = const 8756
+  n166:u64 = const 0
+  n167:u64 = const 2
+  call168:u64 = call(data151,call164,n167,n165,n166,n166,n166) {"function":"f85"}
+  ret(call168)
+block next69(data169:readbuf,pos170:u64,token171:u64)
+# Literal 70 "\"selected\": "
+  n172:u64 = const 70
+  eq173:bool = compare.eq(token171,n172)
+  branch eq173 check70(data169,pos170) next70(data169,pos170,token171)
+block check70(data174:readbuf,pos175:u64)
+  n176:u64 = const 7310577382390592290
+  n177:u64 = const 540680804
+  n178:u64 = const 0
+  n179:u64 = const 12
+  call180:u64 = call(data174,pos175,n179,n176,n177,n178,n178) {"function":"f85"}
+  ret(call180)
+block next70(data181:readbuf,pos182:u64,token183:u64)
+# Literal 71 "\"single_trace\": "
+  n184:u64 = const 71
+  eq185:bool = compare.eq(token183,n184)
+  branch eq185 check71(data181,pos182) next71(data181,pos182,token183)
+block check71(data186:readbuf,pos187:u64)
+  n188:u64 = const 6874019597740765986
+  n189:u64 = const 2322206376717283956
+  n190:u64 = const 0
+  n191:u64 = const 16
+  call192:u64 = call(data186,pos187,n191,n188,n189,n190,n190) {"function":"f85"}
+  ret(call192)
+block next71(data193:readbuf,pos194:u64,token195:u64)
+# Literal 72 "\"signal\": "
+  n196:u64 = const 72
+  eq197:bool = compare.eq(token195,n196)
+  branch eq197 check72(data193,pos194) next72(data193,pos194,token195)
+block check72(data198:readbuf,pos199:u64)
+  n200:u64 = const 2480464621583561506
+  n201:u64 = const 8250
+  n202:u64 = const 0
+  n203:u64 = const 10
+  call204:u64 = call(data198,pos199,n203,n200,n201,n202,n202) {"function":"f85"}
+  ret(call204)
+block next72(data205:readbuf,pos206:u64,token207:u64)
+  call208:u64 = call(data205,pos206,token207) {"function":"f49"}
+  ret(call208)
+block refuse()
+  n209:u64 = const 0
+  ret(n209)
+end
+# Continue exact literals at 73
+fn f49(data:readbuf,pos:u64,token:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(pos,n1)
+  branch gt2 ok1(data,pos,token) refuse()
+block ok1(data3:readbuf,pos4:u64,token5:u64)
+# Literal 73 "\"consider_rewrite\""
+  n6:u64 = const 73
+  eq7:bool = compare.eq(token5,n6)
+  branch eq7 check73(data3,pos4) next73(data3,pos4,token5)
+block check73(data8:readbuf,pos9:u64)
+  n10:u64 = const 7306080439996736290
+  n11:u64 = const 8388361638082928498
+  n12:u64 = const 8805
+  n13:u64 = const 0
+  n14:u64 = const 18
+  call15:u64 = call(data8,pos9,n14,n10,n11,n12,n13) {"function":"f85"}
+  ret(call15)
+block next73(data16:readbuf,pos17:u64,token18:u64)
+# Literal 74 "\"keep_baseline\""
+  n19:u64 = const 74
+  eq20:bool = compare.eq(token18,n19)
+  branch eq20 check74(data16,pos17) next74(data16,pos17,token18)
+block check74(data21:readbuf,pos22:u64)
+  n23:u64 = const 7017276105738775330
+  n24:u64 = const 9681674097681779
+  n25:u64 = const 0
+  n26:u64 = const 15
+  call27:u64 = call(data21,pos22,n26,n23,n24,n25,n25) {"function":"f85"}
+  ret(call27)
+block next74(data28:readbuf,pos29:u64,token30:u64)
+# Literal 75 "\"ab_a_ns\": "
+  n31:u64 = const 75
+  eq32:bool = compare.eq(token30,n31)
+  branch eq32 check75(data28,pos29) next75(data28,pos29,token30)
+block check75(data33:readbuf,pos34:u64)
+  n35:u64 = const 8317690433616634146
+  n36:u64 = const 2112034
+  n37:u64 = const 0
+  n38:u64 = const 11
+  call39:u64 = call(data33,pos34,n38,n35,n36,n37,n37) {"function":"f85"}
+  ret(call39)
+block next75(data40:readbuf,pos41:u64,token42:u64)
+# Literal 76 "\"ab_b_ns\": "
+  n43:u64 = const 76
+  eq44:bool = compare.eq(token42,n43)
+  branch eq44 check76(data40,pos41) next76(data40,pos41,token42)
+block check76(data45:readbuf,pos46:u64)
+  n47:u64 = const 8317690437911601442
+  n48:u64 = const 2112034
+  n49:u64 = const 0
+  n50:u64 = const 11
+  call51:u64 = call(data45,pos46,n50,n47,n48,n49,n49) {"function":"f85"}
+  ret(call51)
+block next76(data52:readbuf,pos53:u64,token54:u64)
+# Literal 77 "\"ba_a_ns\": "
+  n55:u64 = const 77
+  eq56:bool = compare.eq(token54,n55)
+  branch eq56 check77(data52,pos53) next77(data52,pos53,token54)
+block check77(data57:readbuf,pos58:u64)
+  n59:u64 = const 8317690433616568866
+  n60:u64 = const 2112034
+  n61:u64 = const 0
+  n62:u64 = const 11
+  call63:u64 = call(data57,pos58,n62,n59,n60,n61,n61) {"function":"f85"}
+  ret(call63)
+block next77(data64:readbuf,pos65:u64,token66:u64)
+# Literal 78 "\"ba_b_ns\": "
+  n67:u64 = const 78
+  eq68:bool = compare.eq(token66,n67)
+  branch eq68 check78(data64,pos65) next78(data64,pos65,token66)
+block check78(data69:readbuf,pos70:u64)
+  n71:u64 = const 8317690437911536162
+  n72:u64 = const 2112034
+  n73:u64 = const 0
+  n74:u64 = const 11
+  call75:u64 = call(data69,pos70,n74,n71,n72,n73,n73) {"function":"f85"}
+  ret(call75)
+block next78(data76:readbuf,pos77:u64,token78:u64)
+  n79:u64 = const 0
+  ret(n79)
+block refuse()
+  n80:u64 = const 0
+  ret(n80)
+end
+# Unsigned canonical decimal with at most twelve digits. The error sentinel is outside all valid ranges.
+fn f76(data:readbuf,base:u64,quoted:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  call1:u64 = call(data,base) {"function":"f1"}
+  n2:u64 = const 0
+  gt3:bool = compare.gt(base,n2)
+  add4:u64 = int.add.wrap(base,quoted)
+  add5:u64 = int.add.wrap(add4,quoted)
+  gt6:bool = compare.gt(call1,add5)
+  add7:u64 = int.add.wrap(base,quoted)
+  add8:u64 = int.add.wrap(add7,quoted)
+  n9:u64 = const 12
+  add10:u64 = int.add.wrap(add8,n9)
+  le11:bool = compare.le(call1,add10)
+  both12:bool = bool.and(gt3,gt6)
+  both13:bool = bool.and(both12,le11)
+  branch both13 digits(data,base,quoted,call1) refuse()
+block digits(data14:readbuf,base15:u64,quoted16:u64,stop17:u64)
+  add18:u64 = int.add.wrap(base15,quoted16)
+  sub19:u64 = int.sub.wrap(stop17,quoted16)
+  n20:u64 = const 0
+  eq21:bool = compare.eq(quoted16,n20)
+  as22:usize = int.cast(base15) {"mode":"wrap"}
+  byte23:u8 = buffer.load(data14,as22)
+  n24:u8 = const 34
+  eq25:bool = compare.eq(byte23,n24)
+  n26:u64 = const 1
+  sub27:u64 = int.sub.wrap(stop17,n26)
+  as28:usize = int.cast(sub27) {"mode":"wrap"}
+  byte29:u8 = buffer.load(data14,as28)
+  n30:u8 = const 34
+  eq31:bool = compare.eq(byte29,n30)
+  both32:bool = bool.and(eq25,eq31)
+  either33:bool = bool.or(eq21,both32)
+  as34:usize = int.cast(add18) {"mode":"wrap"}
+  byte35:u8 = buffer.load(data14,as34)
+  n36:u8 = const 48
+  ne37:bool = compare.ne(byte35,n36)
+  n38:u64 = const 1
+  add39:u64 = int.add.wrap(add18,n38)
+  eq40:bool = compare.eq(add39,sub19)
+  either41:bool = bool.or(ne37,eq40)
+  both42:bool = bool.and(either33,either41)
+  n43:u64 = const 0
+  branch both42 more(data14,add18,sub19,n43) refuse()
+block more(data44:readbuf,i45:u64,last46:u64,value47:u64)
+  eq48:bool = compare.eq(i45,last46)
+  branch eq48 finish(value47) digit(data44,i45,last46,value47)
+block digit(data49:readbuf,i50:u64,last51:u64,value52:u64)
+  as53:usize = int.cast(i50) {"mode":"wrap"}
+  byte54:u8 = buffer.load(data49,as53)
+  n55:u8 = const 48
+  ge56:bool = compare.ge(byte54,n55)
+  n57:u8 = const 57
+  le58:bool = compare.le(byte54,n57)
+  both59:bool = bool.and(ge56,le58)
+  n60:u64 = const 1
+  add61:u64 = int.add.wrap(i50,n60)
+  n62:u64 = const 10
+  mul63:u64 = int.mul.wrap(value52,n62)
+  as64:u64 = int.cast(byte54) {"mode":"wrap"}
+  n65:u64 = const 48
+  sub66:u64 = int.sub.wrap(as64,n65)
+  add67:u64 = int.add.wrap(mul63,sub66)
+  branch both59 more(data49,add61,last51,add67) refuse()
+block finish(result68:u64)
+  ret(result68)
+block refuse()
+  n69:u64 = const 1000000000000
+  ret(n69)
+end
+# Match up to four literal words in one checked span. Zero cannot start the next segment.
+fn f85(data:readbuf,base:u64,width:u64,a:u64,b:u64,c:u64,d:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 0
+  gt2:bool = compare.gt(base,n1)
+  add3:u64 = int.add.wrap(base,width)
+  extent4:usize = buffer.len(data)
+  as5:u64 = int.cast(extent4) {"mode":"wrap"}
+  le6:bool = compare.le(add3,as5)
+  both7:bool = bool.and(gt2,le6)
+  branch both7 ok1(data,base,width,a,b,c,d) refuse()
+block ok1(data8:readbuf,base9:u64,width10:u64,a11:u64,b12:u64,c13:u64,d14:u64)
+  n15:u64 = const 0
+  gt16:bool = compare.gt(width10,n15)
+  n17:u64 = const 0
+  sub18:u64 = int.sub.wrap(width10,n17)
+  n19:u64 = const 0
+  pick20:u64 = select(gt16,sub18,n19)
+  n21:u64 = const 0
+  add22:u64 = int.add.wrap(base9,n21)
+  call23:u64 = call(data8,add22,pick20) {"function":"f86"}
+  eq24:bool = compare.eq(call23,a11)
+  n25:u64 = const 8
+  gt26:bool = compare.gt(width10,n25)
+  n27:u64 = const 8
+  sub28:u64 = int.sub.wrap(width10,n27)
+  n29:u64 = const 0
+  pick30:u64 = select(gt26,sub28,n29)
+  n31:u64 = const 8
+  add32:u64 = int.add.wrap(base9,n31)
+  call33:u64 = call(data8,add32,pick30) {"function":"f86"}
+  eq34:bool = compare.eq(call33,b12)
+  n35:u64 = const 16
+  gt36:bool = compare.gt(width10,n35)
+  n37:u64 = const 16
+  sub38:u64 = int.sub.wrap(width10,n37)
+  n39:u64 = const 0
+  pick40:u64 = select(gt36,sub38,n39)
+  n41:u64 = const 16
+  add42:u64 = int.add.wrap(base9,n41)
+  call43:u64 = call(data8,add42,pick40) {"function":"f86"}
+  eq44:bool = compare.eq(call43,c13)
+  n45:u64 = const 24
+  gt46:bool = compare.gt(width10,n45)
+  n47:u64 = const 24
+  sub48:u64 = int.sub.wrap(width10,n47)
+  n49:u64 = const 0
+  pick50:u64 = select(gt46,sub48,n49)
+  n51:u64 = const 24
+  add52:u64 = int.add.wrap(base9,n51)
+  call53:u64 = call(data8,add52,pick50) {"function":"f86"}
+  eq54:bool = compare.eq(call53,d14)
+  both55:bool = bool.and(eq24,eq34)
+  both56:bool = bool.and(both55,eq44)
+  both57:bool = bool.and(both56,eq54)
+  add58:u64 = int.add.wrap(base9,width10)
+  n59:u64 = const 0
+  pick60:u64 = select(both57,add58,n59)
+  ret(pick60)
+block refuse()
+  n61:u64 = const 0
+  ret(n61)
+end
+# Load a full little-endian word or a zero-padded tail without reading past its span.
+fn f86(data:readbuf,base:u64,width:u64) -> (u64) effects(read,write,trap) entry(start)
+block start(*)
+  n1:u64 = const 8
+  ge2:bool = compare.ge(width,n1)
+  n3:u64 = const 0
+  branch ge2 word(data,base) tail(data,base,width,n3)
+block word(data4:readbuf,base5:u64)
+  as6:usize = int.cast(base5) {"mode":"wrap"}
+  word7:u64 = buffer.load.u64.le(data4,as6)
+  ret(word7)
+block tail(data8:readbuf,base9:u64,width10:u64,value11:u64)
+  n12:u64 = const 0
+  eq13:bool = compare.eq(width10,n12)
+  branch eq13 done(value11) next(data8,base9,width10,value11)
+block next(data14:readbuf,base15:u64,width16:u64,value17:u64)
+  n18:u64 = const 1
+  sub19:u64 = int.sub.wrap(width16,n18)
+  add20:u64 = int.add.wrap(base15,sub19)
+  as21:usize = int.cast(add20) {"mode":"wrap"}
+  byte22:u8 = buffer.load(data14,as21)
+  as23:u64 = int.cast(byte22) {"mode":"wrap"}
+  n24:u64 = const 256
+  mul25:u64 = int.mul.wrap(value17,n24)
+  add26:u64 = int.add.wrap(mul25,as23)
+  jump tail(data14,base15,sub19,add26)
+block done(result27:u64)
+  ret(result27)
+end
