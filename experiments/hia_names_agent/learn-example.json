@@ -1,0 +1,26 @@
+{
+  "intentional_behavior_change": true,
+  "products_loaded": false,
+  "requires_review": true,
+  "sources": [
+    {
+      "compiler_calls": 1,
+      "core_sha256": "7b8f7047571c506193cc8796cc280638f0c0fcd0986ae6c19843d79ba11c5dca",
+      "product": {
+        "bytes": 832,
+        "sha256": "de1b52b22fdc637aed4f131c70ad6ad6802d71e4fb40f0304a97db7bf8a7789b"
+      },
+      "source": "hia-asm.v2 hepta.hia.program.v9 learn\nexports(blend)\nfn blend(x:u8,y:u8) -> (u8) effects() entry(start)\nblock start(*)\n    sum:u8 = int.add.wrap(x,y)  # x and y are input positions\n    ret(sum)\nend\n"
+    },
+    {
+      "compiler_calls": 1,
+      "core_sha256": "7b8f7047571c506193cc8796cc280638f0c0fcd0986ae6c19843d79ba11c5dca",
+      "product": {
+        "bytes": 832,
+        "sha256": "de1b52b22fdc637aed4f131c70ad6ad6802d71e4fb40f0304a97db7bf8a7789b"
+      },
+      "source": "hia-asm.v1 hepta.hia.program.v9 learn\nexports(blend)\nfn blend(x:u8,y:u8) -> (u8) effects() entry(start)\nblock start(x:u8,y:u8)\n  sum:u8 = int.add.wrap(x,y)\n  ret(sum)\nend\n"
+    }
+  ],
+  "submitted_programs_executed": false
+}
