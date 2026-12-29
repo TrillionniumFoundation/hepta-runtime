@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import copy
 from hashlib import sha256
+import importlib.util
 import ipaddress
 import json
 import os
@@ -265,7 +266,7 @@ def request_owner(original, worker):
 
 
 def native_binding(original, worker):
-    """Bind the complete input to the default or M3 process, including its limits."""
+    """Bind the complete input to the selected Worker, including its limits."""
     body = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
             "arguments": original["arguments"], "profile_sha256": sha256(wire(worker)).hexdigest(),
             "catalog_sha256": worker["catalog_sha256"]}
@@ -283,6 +284,10 @@ def native_binding(original, worker):
                      "--selfhost-compiler-sha256", worker["selfhost_compiler_sha256"]])
     if worker.get("selfhost_module_profile"):
         argv.extend(["--selfhost-module-profile", worker["selfhost_module_profile"]])
+    if worker.get("selfhost_delivery_profile"):
+        argv.extend(["--selfhost-delivery-profile", worker["selfhost_delivery_profile"]])
+    if worker.get("selfhost_execution_profile"):
+        argv.extend(["--selfhost-execution-profile", worker["selfhost_execution_profile"]])
     argv.append("--request-json-stdin")
     params = {"args": argv, "cpu_quota_percent": 100, "cwd": worker["working_directory"],
               "env": {"LC_ALL": "C.UTF-8",
@@ -420,6 +425,46 @@ def bind_worker_report(raw, owner, originals, worker):
     return observed
 
 
+def leaf_client(worker):
+    """Load the local scene from the same captured bytes as its report digest."""
+    path = Path(__file__).with_name("leaf_session.py")
+    require(path.resolve(strict=True) == path.absolute() and path.is_file(), "ordinary leaf scene source required")
+    raw = path.read_bytes()
+    spec = importlib.util.spec_from_file_location("cross_host_leaf_session", path)
+    module = importlib.util.module_from_spec(spec)
+    exec(compile(raw, str(path), "exec"), module.__dict__)
+    manifest = worker.get("selfhost_compiler_manifest")
+    pin = worker.get("selfhost_compiler_sha256")
+    require(type(manifest) is str and Path(manifest).is_absolute() and ".." not in Path(manifest).parts
+            and type(pin) is str and re.fullmatch(r"[0-9a-f]{64}", pin)
+            and worker.get("selfhost_delivery_profile") == module.DELIVERY
+            and worker.get("selfhost_execution_profile") == module.EXECUTION
+            and not any(worker.get(key) is not None for key in ("selfhost_module_profile",
+                "selfhost_module_native_helpers_sha256", "scalar_call_execution_profile",
+                "hosted_scalar_object_profile", "worker_release_manifest", "worker_release_sha256")),
+            "scalar leaf requires its own pinned delivery and execution installation")
+    return module, sha256(raw).hexdigest()
+
+
+def require_leaf_receipts(scene, installation, worker):
+    records = scene["retained_builds"]
+    require(len(records) == 2, "both explicit scalar leaf build receipts required")
+    for record, field in zip(records, ("baseline_build", "candidate_build")):
+        build = scene[field]
+        producer = record.get("producer")
+        require(type(producer) is dict and producer == record["native_build"].get("producer")
+                and producer.get("producer_manifest_sha256") == worker["selfhost_compiler_sha256"]
+                and producer.get("delivery_profile") == worker["selfhost_delivery_profile"]
+                and producer.get("execution_profile") == worker["selfhost_execution_profile"]
+                and sha256(wire({"producer": producer, "worker_source_sha256": worker["worker_sha256"]})).hexdigest()
+                    == worker["backend_sha256"]
+                and record.get("installation") == installation
+                and record.get("native_artifact") == build["native_artifact"]
+                and build.get("linker_used") is True
+                and all(build.get(key) is False for key in ("llvm_codegen_used", "external_assembler_used")),
+                "scalar leaf receipt does not bind the selected producer and emitted artifact")
+
+
 def validate_config(config, output, remote_root):
     require(type(config) is dict and type(config.get("hia_worker")) is dict, "dedicated HIA Worker required")
     worker = config["hia_worker"]
@@ -534,6 +579,12 @@ def run(args):
     config_raw = args.config.read_bytes()
     config = json.loads(config_raw)
     host_name, host, worker = validate_config(config, original_output, args.remote_root)
+    if args.mode == "scalar-leaf":
+        leaf, leaf_sha = leaf_client(worker)
+        if prior is not None:
+            require(prior.get("source", {}).get("leaf_session_sha256") == leaf_sha
+                    and prior.get("gate_sha256") == sha256(Path(__file__).read_bytes()).hexdigest(),
+                    "scalar leaf recovery changed its gate or original client")
     before = client_sources(hepta, args.hepta_revision)
     require(sha256((hepta / CLIENT_FILES[-1]).read_bytes()).hexdigest() == worker["catalog_sha256"],
             "local client catalog differs from configured Worker")
@@ -546,6 +597,8 @@ def run(args):
                           "binary_build_provenance_attested": False},
               "scope": {"dedicated_rust_mcp": True, "whole_worker_native": False,
                         "production_activated": False, "mode": args.mode}, "owners": {}}
+    if args.mode == "scalar-leaf":
+        report["source"]["leaf_session_sha256"] = leaf_sha
     if prior is not None:
         require(prior["source"] == report["source"] and prior["runtime"] == report["runtime"]
                 and (original_output / "runtime-config.json").read_bytes() == config_raw,
@@ -743,6 +796,8 @@ def run(args):
                 report["scene"] = scripted_loop(session, target_slot=args.campaign + "/slot", source_format="hia-asm.v2")
                 require(len(client.records) >= len(prefix), "original prefix was not fully consumed")
                 require(set(row["tool"] for row in client.records) == set(expected), "default lifecycle did not use all twelve tools")
+            elif args.mode == "scalar-leaf":
+                report["scene"] = leaf.run(session, target_slot=args.campaign + "/slot")
             else:
                 require(worker.get("selfhost_module_profile") ==
                         "module-built-classic-v9-generational-native-json-core-object-development-v1",
@@ -789,6 +844,10 @@ def run(args):
                 require(set(row["tool"] for row in originals) == set(expected),
                         "original default scene did not complete all twelve tools")
             require(owners() == recovered_jobs, "recovery changed the original Worker inventory")
+        if args.mode == "scalar-leaf":
+            require(set(row["tool"] for row in originals) == set(expected),
+                    "scalar leaf lifecycle did not use all twelve tools")
+            require_leaf_receipts(report["scene"], report["installation"], worker)
         report["original_calls"] = originals
         original_jobs = owners()
         require(original_jobs, "dedicated HIA route produced no owned Workers")
@@ -846,7 +905,7 @@ def main(argv=None):
     recovery.add_argument("--resume-after-scene", action="store_true", help="Observe completed original scene owners and resume restart checks without rerunning the scene")
     recovery.add_argument("--resume-publication", action="store_true",
                           help="Continue a default scene interrupted by a bound terminal publication change")
-    parser.add_argument("--mode", choices=("default", "m3-json-core"), required=True)
+    parser.add_argument("--mode", choices=("default", "m3-json-core", "scalar-leaf"), required=True)
     args = parser.parse_args(argv)
     report = run(args)
     print(json.dumps({"schema": SCHEMA, "status": report["status"], "checks": report["checks"],

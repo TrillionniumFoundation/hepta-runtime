@@ -18,6 +18,66 @@ exec(compile(path.read_bytes(), str(path), "exec"), gate.__dict__)
 
 
 class LifecycleControls(unittest.TestCase):
+    def leaf_worker(self):
+        _, _, worker, _ = self.interrupted()
+        worker.update(selfhost_compiler_manifest="/private/producer/producer-manifest.json",
+                      selfhost_compiler_sha256="9" * 64, selfhost_delivery_profile="selfhost-scalar-leaf-v1",
+                      selfhost_execution_profile="selfhost-scalar-leaf-execution-v1")
+        return worker
+
+    def test_leaf_requires_explicit_execution_delivery_and_compiler(self):
+        worker = self.leaf_worker()
+        leaf, pin = gate.leaf_client(worker)
+        self.assertEqual(leaf.EXECUTION, worker["selfhost_execution_profile"])
+        self.assertEqual(pin, gate.sha256(path.with_name("leaf_session.py").read_bytes()).hexdigest())
+        for key, value in (("selfhost_compiler_manifest", "relative"), ("selfhost_compiler_sha256", None),
+                           ("selfhost_execution_profile", None), ("selfhost_delivery_profile", "other"),
+                           ("selfhost_module_profile", "other"), ("worker_release_manifest", "/manifest")):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                gate.leaf_client({**worker, key: value})
+
+    def test_leaf_owner_digest_binds_both_profile_arguments_in_rust_order(self):
+        worker = self.leaf_worker()
+        original = {"tool": "hia_describe", "arguments": {"observation_key": "key"}}
+        native = gate.native_binding(original, worker)["native_request"]
+        self.assertEqual(native["args"][-9:], [
+            "--selfhost-compiler-manifest", worker["selfhost_compiler_manifest"],
+            "--selfhost-compiler-sha256", worker["selfhost_compiler_sha256"],
+            "--selfhost-delivery-profile", worker["selfhost_delivery_profile"],
+            "--selfhost-execution-profile", worker["selfhost_execution_profile"], "--request-json-stdin"])
+        owner = {"idempotency_key": gate.request_owner(original, worker)[1], "args": native["args"],
+                 "request_digest": gate.sha256(gate.wire(native)).hexdigest()}
+        gate.bind_native_owner(owner, original, worker)
+        for key in ("selfhost_compiler_sha256", "selfhost_delivery_profile", "selfhost_execution_profile"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                gate.bind_native_owner(owner, original, {**worker, key: "other"})
+
+    def test_leaf_receipts_bind_both_original_artifacts_and_backend(self):
+        worker = self.leaf_worker()
+        producer = {"producer_manifest_sha256": worker["selfhost_compiler_sha256"],
+                    "delivery_profile": worker["selfhost_delivery_profile"],
+                    "execution_profile": worker["selfhost_execution_profile"]}
+        worker["backend_sha256"] = gate.sha256(gate.wire(
+            {"producer": producer, "worker_source_sha256": worker["worker_sha256"]})).hexdigest()
+        installation = {key: worker[key] for key in gate.PIN_FIELDS}
+        scene = {"retained_builds": []}
+        for field in ("baseline_build", "candidate_build"):
+            scene[field] = {"native_artifact": field, "linker_used": True, "llvm_codegen_used": False,
+                            "external_assembler_used": False}
+            scene["retained_builds"].append({"producer": producer, "native_build": {"producer": producer},
+                                              "installation": installation, "native_artifact": field})
+        gate.require_leaf_receipts(scene, installation, worker)
+        for key in ("backend_sha256", "worker_sha256", "selfhost_compiler_sha256"):
+            with self.subTest(key=key), self.assertRaises(ValueError):
+                gate.require_leaf_receipts(scene, installation, {**worker, key: "2" * 64})
+        for field in ("baseline_build", "candidate_build"):
+            with self.subTest(field=field), self.assertRaises(ValueError):
+                gate.require_leaf_receipts({**scene, field: {**scene[field], "external_assembler_used": True}},
+                                          installation, worker)
+        with self.assertRaises(ValueError):
+            gate.require_leaf_receipts({**scene, "retained_builds": scene["retained_builds"][::-1]},
+                                      installation, worker)
+
     def test_distinct_host_requires_machine_identity_and_nonloopback_route(self):
         first, second = {"machine_identity_sha256": "1" * 64}, {"machine_identity_sha256": "2" * 64}
         gate.distinct_hosts(first, second, "hostname worker.example\n")

@@ -83,6 +83,105 @@ native Core and private JSON composition identities, emits a v9 word-memory ELF
 object, and consumes the original and fresh rederivation compiler receipts. Its
 reported scope remains object-only: it does not execute or adopt that object.
 
+## Explicit scalar leaf delivery and execution
+
+Use `--mode scalar-leaf` with the same controller arguments and a separate
+private configuration. The scene in `tests/leaf_session.py` selects the
+Linux x86-64 pure u8 SysV profile. It exercises all twelve HIA tools,
+including native execution, adoption in a private slot, stale generation
+refusal and rollback. It uses two fixed register assignments and compares
+the artifact size. The objective permits equality. An unchanged size
+does not establish a speedup or a net optimization benefit.
+
+Use a clean Worker checkout of the paired Hepta revision. It needs a
+matching cold report, its actual final B3 compiler, GNU ld, jsonschema
+and the Hepta verification dependency `z3-solver==4.15.4.0`. In the
+following commands, set `PYTHON` to the absolute Worker Python executable,
+`COLD` to that checkout's cold report and `PRODUCER` to a new absolute
+directory outside both the checkout and the fresh Worker state.
+
+```sh
+set -eu
+B3=$("$PYTHON" -IB - "$COLD" <<'PY'
+from hashlib import sha256
+import json
+from pathlib import Path
+import sys
+outer = json.loads(Path(sys.argv[1]).read_bytes())
+assert outer["status"] == "COLD_SELFHOST_REPLAY_PASS"
+nested = Path(outer["nested_report"]).read_bytes()
+assert sha256(nested).hexdigest() == outer["nested_report_sha256"]
+print(json.loads(nested)["generations"][-1]["produced_image"])
+PY
+)
+"$PYTHON" -IB tools/build_hia_scalar_leaf_native.py \
+  --compiler "$B3" --cold-report "$COLD" --output "$PRODUCER"
+MANIFEST="$PRODUCER/producer-manifest.json"
+PIN=$(sha256sum "$MANIFEST" | cut -d ' ' -f 1)
+"$PYTHON" -B -E -s -m hepta.hia_agent_worker --installation-manifest \
+  --selfhost-compiler-manifest "$MANIFEST" --selfhost-compiler-sha256 "$PIN" \
+  --selfhost-delivery-profile selfhost-scalar-leaf-v1 \
+  --selfhost-execution-profile selfhost-scalar-leaf-execution-v1
+```
+
+Use all three output digests from the final command as the Worker
+installation pins. Omitting the execution profile yields a different
+backend identity. Keep the following fields under `hia_worker`.
+
+| Field | Value |
+| --- | --- |
+| `python_executable` | The same absolute `PYTHON` |
+| `selfhost_compiler_manifest` | The same absolute `MANIFEST` |
+| `selfhost_compiler_sha256` | The complete `PIN` |
+| `selfhost_delivery_profile` | `selfhost-scalar-leaf-v1` |
+| `selfhost_execution_profile` | `selfhost-scalar-leaf-execution-v1` |
+| `timeout_seconds` | 120 for the paired observation |
+| `memory_max_bytes` | 1073741824 for the paired observation |
+
+Admit the producer directory in the host read roots. Omit M3, hosted,
+scalar-call and installed-release selections. Each original owner must
+bind both profile arguments and the operator-supplied compiler manifest
+digest. Both build receipts must bind the same discovered backend and
+producer. The report pins the scene script separately from the gate and
+the executable. Keep those bytes fixed during recovery.
+
+The 120,000 ms context budget includes actual comparison and slot changes.
+Inspection reads after rollback retain the machine plans, producer
+receipts, full-register observations, ABI probes, solver status and
+incomplete external cost ledger. The gate does not qualify an installed
+Worker release, an arbitrary input program or another target architecture.
+
+### Paired measurement
+
+The observed macOS arm64 controller used the Rust release built from
+`48532f57f92e9ea1b30174df2f2efdd168a1ee92` with Rust 1.95.0, the frozen
+lockfile and all features. The Linux x86-64 Worker and controller-side
+Hepta source were both at `d458514b6da89bdd1bdbee4576d32af46f5fbaae`.
+The test driver and scene were supplied separately from the Runtime binary.
+
+| Captured subject | SHA-256 |
+| --- | --- |
+| Runtime image | `d0560df60e4a7e96305173de128b65dbf8a5ac6b8eb71209c2ef21011c0b7491` |
+| Gate | `847c0c75a22ba77a145201aa410cce37a023b22e29379aef271558f1fc3960a4` |
+| Leaf session | `02ab723864ea87f386c43661011a7c5a0f21aabffc4a62a174fc77570a72fba6` |
+| Cold B3 | `b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96` |
+| Producer manifest | `41daba33bcfc5bf6ad076b8038e28f833a693c04229f64936ead28a48e84d7be` |
+| Execution backend | `881c3ba2754046daeede70e3a7f8b6ad7d0cb9007cff240e08da5b787374e6ec` |
+| Private report | `ff6976701b198b5ccb0bc90c52b817baaafff9947508687c6ab339c225fde0ee` |
+| Private journal | `0cebf3a00f71e12af58439c1271fe2a4d51a249b969efe57ae685a485a009dd1` |
+
+The first SSH prerequisite closed with status 255 before any controller
+session or Worker existed. The original report was retained and the remote
+directory was confirmed absent. A fresh controller evidence directory then
+recorded 49 distinct requests, 49 Workers and 49 exact restart replays.
+All twelve tools ran. There were 48 completed responses and one expected
+`E_HIA_GENERATION_STALE` rejection. Both controllers exited normally.
+Worker logs contained 1,287,012 bytes on stdout and zero bytes on stderr.
+Each program completed 256 cases and 1,024 ABI probes, with full RAX
+observations, matching loaded bytes and five recorded execution queries.
+Both shared images measured 13,168 bytes. The outcome was `unchanged`.
+The private slot returned to generation 0, epoch 2.
+
 ## Evidence and failure handling
 
 `report.json` reports `PASSED` only after both controller sessions exit normally
