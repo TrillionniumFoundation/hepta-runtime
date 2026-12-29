@@ -1050,3 +1050,207 @@ fn installed_legacy_success_envelope_retains_original_ledger_and_deadlines() {
 		owner.prepared.params.timeout_seconds.unwrap() + 60
 	);
 }
+
+fn installed_legacy_terminal_fixture() -> Capture {
+	let mut capture = installed_legacy_success_fixture();
+	let profile = Profile::SameBootLegacyWorkerSystemManagerInstalledGatewayTerminalV1;
+	capture.selection.profile = profile;
+	replace_manifest(&mut capture, |value| {
+		value["schema"] = json!(legacy_terminal::MANIFEST_SCHEMA);
+		value["profile"] = serde_json::to_value(profile).unwrap();
+		value["policy_source"]["sha256"] = json!(legacy_terminal::POLICY_SOURCE_SHA256);
+		value["policy_image"]["sha256"] = json!(legacy_terminal::POLICY_IMAGE_SHA256);
+		value["compiler_input"]["sha256"] = json!(legacy_terminal::POLICY_SOURCE_SHA256);
+	});
+	capture
+}
+
+#[test]
+fn installed_legacy_terminal_uses_one_selection_for_all_actual_outcomes() {
+	let selected = installed_legacy_terminal_fixture();
+	selected
+		.configuration_for(ReleaseVersion::LegacyV1)
+		.unwrap();
+	let profile = selected.selection.profile;
+	assert!(profile.requires_installed_gateway());
+	assert!(!profile.is_native_read_success());
+	assert_eq!(
+		serde_json::to_value(profile).unwrap(),
+		legacy_terminal::PROFILE
+	);
+	assert_eq!(
+		profile.manager_scope().unwrap().as_str(),
+		legacy_terminal::MANAGER_SCOPE
+	);
+	for failure in [false, true] {
+		assert_eq!(
+			terminal_route(ReleaseVersion::LegacyV1, Some(profile), failure).unwrap(),
+			TerminalRoute::LegacyWorkerTerminalCustody
+		);
+		assert!(terminal_route(ReleaseVersion::NativeReadV2, Some(profile), failure).is_err());
+	}
+	for outcome in 1..=4 {
+		assert!(profile.accepts_outcome(Some(outcome)));
+	}
+	for outcome in [None, Some(0), Some(5), Some(u64::MAX)] {
+		assert!(!profile.accepts_outcome(outcome));
+	}
+	let failure_only = Profile::SameBootSystemManagerInstalledGatewayV1;
+	let success_only = Profile::SameBootLegacyWorkerSystemManagerInstalledGatewaySuccessV1;
+	assert!(!failure_only.accepts_outcome(Some(4)));
+	assert!(terminal_route(ReleaseVersion::LegacyV1, Some(success_only), true).is_err());
+	assert_eq!(
+		terminal_route(ReleaseVersion::LegacyV1, Some(failure_only), false).unwrap(),
+		TerminalRoute::Normal
+	);
+}
+
+#[test]
+fn installed_legacy_terminal_preserves_the_frozen_owner_and_rejects_other_scopes() {
+	let selected = installed_legacy_terminal_fixture();
+	let mut owner = super::super::hia_release_ledger::tests::owner();
+	owner.terminal = Some(selected.clone());
+	owner.manager_scope = selected.selection.profile.manager_scope();
+	owner.validate().unwrap();
+	let raw = serde_json::to_vec(&owner).unwrap();
+	let restored: super::super::hia_release_owner::FrozenOwner =
+		serde_json::from_slice(&raw).unwrap();
+	restored.validate().unwrap();
+	assert_eq!(serde_json::to_vec(&restored).unwrap(), raw);
+	for scope in [
+		None,
+		Some(ManagerScope::SystemManagerInstalledGatewayV1),
+		Some(ManagerScope::SystemManagerInstalledGatewayLegacySuccessV1),
+		Some(ManagerScope::SystemManagerInstalledGatewaySuccessV1),
+		Some(ManagerScope::SystemManagerOwnedParentSuccessSudoNV1),
+	] {
+		let mut crossed = owner.clone();
+		crossed.manager_scope = scope;
+		assert!(crossed.validate().is_err());
+	}
+	let (_, mut native) = super::super::hia_native_read_release::tests::fixture();
+	native.execution_protocol = None;
+	native.terminal = Some(selected);
+	native.manager_scope = owner.manager_scope;
+	assert!(native.validate().is_err());
+	owner.terminal = Some(installed_legacy_success_fixture());
+	assert!(owner.validate().is_err());
+}
+
+#[test]
+fn installed_legacy_terminal_requires_its_actual_policy_and_original_installation() {
+	let selected = installed_legacy_terminal_fixture();
+	for (path, value) in [
+		("/schema", json!(MANIFEST_SCHEMA)),
+		("/schema", json!(success::MANIFEST_SCHEMA)),
+		("/policy_source/sha256", json!(POLICY_SOURCE_SHA256)),
+		(
+			"/policy_source/sha256",
+			json!(success::POLICY_SOURCE_SHA256),
+		),
+		("/policy_image/sha256", json!(POLICY_IMAGE_SHA256)),
+		("/policy_image/sha256", json!(success::POLICY_IMAGE_SHA256)),
+		("/compiler_input/sha256", json!(POLICY_SOURCE_SHA256)),
+		("/compiler_sha256", json!(COMPILER_IMAGE_SHA256)),
+		("/manager_installation", json!(null)),
+		(
+			"/manager_installation/path",
+			json!("/srv/terminal/manifest.json"),
+		),
+		("/manager_installation/sha256", json!("0".repeat(64))),
+		("/cold_qualified", json!(true)),
+		("/whole_stack_closure", json!(true)),
+	] {
+		let mut changed = selected.clone();
+		replace_manifest(&mut changed, |manifest| {
+			*manifest.pointer_mut(path).unwrap() = value
+		});
+		assert!(changed.configuration().is_err(), "{path}");
+	}
+	for profile in [
+		Profile::SameBootSystemManagerInstalledGatewayV1,
+		Profile::SameBootLegacyWorkerSystemManagerInstalledGatewaySuccessV1,
+		Profile::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1,
+	] {
+		let mut crossed = selected.clone();
+		crossed.selection.profile = profile;
+		assert!(crossed.configuration().is_err());
+	}
+}
+
+#[test]
+fn installed_legacy_terminal_keeps_the_original_ledger_and_separates_wire_domains() {
+	let selected = installed_legacy_terminal_fixture();
+	let bundle = source_bundle_for_version(&selected, ReleaseVersion::LegacyV1).unwrap();
+	assert_eq!(bundle, legacy_terminal::source_bundle().unwrap());
+	assert_eq!(bundle.as_object().unwrap().len(), 7);
+	for name in ["capture", "terminal", "directory"] {
+		assert_eq!(bundle[name], source_bundle()[name]);
+	}
+	assert_ne!(bundle["protocol"], source_bundle()["protocol"]);
+	assert_ne!(
+		bundle["protocol"],
+		legacy_success::source_bundle().unwrap()["protocol"]
+	);
+	assert!(source_bundle_for_version(&selected, ReleaseVersion::NativeReadV2).is_err());
+	assert_eq!(source_bundle_for(&fixture()).unwrap(), source_bundle());
+	assert_eq!(
+		source_bundle_for(&installed_legacy_success_fixture()).unwrap(),
+		legacy_success::source_bundle().unwrap()
+	);
+}
+
+#[test]
+fn installed_legacy_terminal_launch_requires_the_original_start_and_observation_scope() {
+	let scope = ManagerScope::SystemManagerInstalledGatewayLegacyTerminalV1;
+	let original = super::super::jobs::original_start_for_native_read_tests();
+	assert!(manager_launch_code_for(original, scope).unwrap().len() < 64 * 1024);
+	for bad in [
+		original.to_owned() + "\n",
+		legacy_terminal::start_code(original).unwrap(),
+		legacy_success::start_code(original).unwrap(),
+		super::super::hia_native_read_sources::start_code(original).unwrap(),
+	] {
+		assert!(manager_launch_code_for(&bad, scope).is_err());
+	}
+	for kind in ["status", "read", "cancel"] {
+		assert!(
+			manager_observation_code_for("pass", kind, scope)
+				.unwrap()
+				.len() < 64 * 1024
+		);
+	}
+	assert!(manager_observation_code_for("pass", "restart", scope).is_err());
+	assert!(validate_manager_observation_transport(Some(scope), true).is_err());
+	validate_manager_observation_transport(Some(scope), false).unwrap();
+}
+
+#[test]
+fn installed_legacy_terminal_envelope_binds_the_actual_owner_and_original_deadlines() {
+	let mut owner = super::super::hia_release_ledger::tests::owner();
+	owner.terminal = Some(installed_legacy_terminal_fixture());
+	owner.manager_scope = Some(ManagerScope::SystemManagerInstalledGatewayLegacyTerminalV1);
+	owner.validate().unwrap();
+	let digest = sha256(
+		&crate::mcp::hia_provider::canonical(&serde_json::to_value(&owner).unwrap()).unwrap(),
+	);
+	let bindings = super::super::hia_release_terminal::bindings(
+		&owner,
+		digest,
+		"/srv/state/jobs/original-job".into(),
+		"hepta-runtime-job-original-job".into(),
+	)
+	.unwrap();
+	let value = envelope(&owner, &bindings).unwrap();
+	assert_eq!(value["schema"], legacy_terminal::REQUEST_SCHEMA);
+	assert_eq!(value["bindings"], serde_json::to_value(bindings).unwrap());
+	assert_eq!(
+		value["ledger"],
+		serde_json::to_value(&owner.ledger).unwrap()
+	);
+	assert_eq!(value["timeout_seconds"], owner.helper_timeout_seconds());
+	assert_eq!(
+		value["custody_seconds"],
+		owner.prepared.params.timeout_seconds.unwrap() + 60
+	);
+}

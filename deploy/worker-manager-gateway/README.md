@@ -302,3 +302,60 @@ configuration discovery result or finite source control is not a stock-kernel
 execution result or complete business Worker qualification. Installation and
 removal continue through the original administrator interface and its active
 job refusal rules.
+
+## Legacy Worker observed-terminal selection
+
+The private profile
+`same-boot-legacy-worker-system-manager-installed-gateway-terminal-development-v1`
+selects one terminal path before the original Legacy Worker starts. The
+independently compiled `worker_terminal_outcome_policy_v1` classifies the actual
+original child result. A failed child, cancellation, timeout, or normal success
+therefore keeps the same frozen owner, installation, policy and manager scope:
+`system-manager-installed-gateway-legacy-terminal-v1`.
+
+| Observed original result | HIA outcome | Terminal action |
+| --- | --- | --- |
+| Valid nonzero child exit | 1 | Retain and verify the original objects, then clean and RELEASE |
+| Valid cancellation with matching observed child status | 2 | Retain and verify the original objects, then clean and RELEASE |
+| Valid timeout with the required timeout status | 3 | Retain and verify the original objects, then clean and RELEASE |
+| Normal exit with no timeout or cancellation and both statuses zero | 4 | Retain and verify the original objects, then clean and RELEASE |
+| Missing, inconsistent, changed or unsupported evidence | Refused | Keep the original lease held |
+
+Configure this selection through the existing private `hia_worker_terminal`
+field. Its immutable manifest uses
+`hepta.hia.worker-terminal-outcome-native-manifest.v1`, the actual policy source,
+image, compiler input, full compiler output and compiler receipt, and the
+original `manager_installation` pin. The compiled source/image identities are
+recorded in `hia_worker_installed_terminal_policy.source.sha256` and
+`hia_worker_installed_terminal_policy.image.sha256`; the compiler image is
+`b795b6c7113388d6beb58e0e545164ad1cd03cc30ab07a7786b740efe4b9df96`.
+The administrator installation retains
+`same-boot-system-manager-installed-gateway-development-v1` and its existing
+grant. Manifest admission keeps `cold_qualified` and `whole_stack_closure` false
+for this explicit development selection.
+
+The new source projection retains the original Legacy v1 journal, capture,
+directory operations, output durability and owner bindings. It removes the
+two outcome-prediction guards from the complete original launcher so that the
+same supervisor can retain any eligible result. Every projected source member
+has complete input/output hashes, bounded exact substitutions and a complete
+inverse. Wire messages, policy manifests, keeper records and sockets have their
+own outcome domain. The original failure and success selections keep their
+existing domains and acceptance rules. NativeRead v2 owners require their own
+versioned selection.
+
+The first keeper retains the original parent and service descriptors. Terminal
+consumption verifies complete outputs and child reap, obtains the native policy
+decision, observes the original objects empty, removes and verifies them,
+publishes the cleanup proof durably, and invokes the original journal RELEASE.
+Repeated consumption requires the same original keeper, removed objects and
+complete proof. Status, read, cancellation and recovery use that frozen scope;
+an expired or lost owner remains held. The installed gateway's original
+UID/GID, capability, cgroup, sealed executable and host policy checks apply to
+each entry.
+
+Acceptance records distinguish source controls, native policy execution, Rust
+integration and the physical stock-kernel Worker lifecycle. Complete lifecycle
+qualification must identify one Runtime commit, one Core commit, the actual
+Rust binary and installation, and successful physical checks for all four
+outcomes plus same-owner recovery and RELEASE.

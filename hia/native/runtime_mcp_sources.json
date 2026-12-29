@@ -687,6 +687,7 @@
       "native/ssh_outer_capture_reply.hepta",
       "native/ssh_passenger_child.hepta",
       "native/worker_terminal_failure_policy_v1.hepta",
+      "native/worker_terminal_outcome_policy_v1.hepta",
       "native/worker_terminal_success_policy_v1.hepta"
     ],
     "old_stack_removal_qualified": false,
@@ -698,8 +699,8 @@
     "retained_public_source_count": 1554,
     "schema": "hepta.runtime.public-hia-service-source-relation.v1",
     "source_relation": {
-      "bytes": 1035351,
-      "sha256": "10a548e93774c562f316713efc8a093db12ddd3197bcf11f6166486f13c2b29f"
+      "bytes": 1036923,
+      "sha256": "6ca6de3867ac3d0b1d6c4c4d64d9f987df84ee3c36fe2eacd5ac84e92b0403bc"
     },
     "whole_original_builder_inverse_exact": true,
     "whole_original_entrypoint_inverses_exact": [
@@ -2084,8 +2085,8 @@
       "sha256": "2b2976f8432aa2decaecf689c88102b8c7662da1510695cb4daf244447c1734f"
     },
     ".github/scripts/hia_runtime_public_source_relation.json": {
-      "bytes": 1035351,
-      "sha256": "10a548e93774c562f316713efc8a093db12ddd3197bcf11f6166486f13c2b29f"
+      "bytes": 1036923,
+      "sha256": "6ca6de3867ac3d0b1d6c4c4d64d9f987df84ee3c36fe2eacd5ac84e92b0403bc"
     },
     ".github/scripts/test_hia_native_prepare.py": {
       "bytes": 102181,
@@ -2824,20 +2825,20 @@
       "sha256": "2fa4c4947d1a79658654f70ab512f09e00087f771c27df7d21dbf45f353fb82d"
     },
     "authoring/current_registry_source_v2/INPUTS.json": {
-      "bytes": 65840,
-      "sha256": "92eb702830f7b9ebbeea84e5fa93152c3548981966905da7ed9662090fe07913"
+      "bytes": 67358,
+      "sha256": "79e8a2d3ed72a73415615a930f33dca773cb926bac246db1e967ca1ad47e022b"
     },
     "authoring/current_registry_source_v2/README.md": {
       "bytes": 22113,
       "sha256": "9f0e46a9d00a9ee073b32b05cba10c47596b1a24b4827d8b9b36aba1b9fdddea"
     },
     "authoring/current_registry_source_v2/SOURCE_RELATION.json": {
-      "bytes": 1042963,
-      "sha256": "946c0d889dab1a0f9ba4c218b0dead204ca7f258670d3a98351da31390be3a3a"
+      "bytes": 1044830,
+      "sha256": "a826254039357b41e9b9a924d144109f45c803232406bacf7e4f7f4ec173e889"
     },
     "authoring/current_registry_source_v2/integrate_source.py": {
       "bytes": 48797,
-      "sha256": "c0ec60bde9f7609fd8ddd15c92025df034932ab487cccc7a6e2d91a8d546e06e"
+      "sha256": "9a08481ae7caf5c6af781607e0e5eec2d5c00086dfe247f5c474a4b1a6d4375f"
     },
     "authoring/current_registry_source_v2/retained/.github/scripts/hia_native_prepare.py": {
       "bytes": 112851,
@@ -9979,6 +9980,26 @@
       "bytes": 7762,
       "sha256": "66a81b0ed172e9045085e548f82656f61d4c36ec95d54f566a82042509dd6f88"
     },
+    "authoring/worker_terminal_outcome_v1/author.py": {
+      "bytes": 8070,
+      "sha256": "9fd8bad0e2e22d12e1a46b955f4d839e16c79ba15f27de98a21e6f2ff9b4a49b"
+    },
+    "authoring/worker_terminal_outcome_v1/native_controls.py": {
+      "bytes": 23695,
+      "sha256": "2ed306ce3c2dcbf0488714f1189bea6e735dbb30cd3999ae6bff793738d560d8"
+    },
+    "authoring/worker_terminal_outcome_v1/qualify.py": {
+      "bytes": 21766,
+      "sha256": "006e715abd81660c554d71e4a9a4de588d48d38d5c0b9672f39a3705dead6c33"
+    },
+    "authoring/worker_terminal_outcome_v1/support.py": {
+      "bytes": 27698,
+      "sha256": "122bcc0c6749e09bc977851e07b34b785a62c63bd29c4287a044277ea4772ac5"
+    },
+    "authoring/worker_terminal_outcome_v1/transport_projection.py": {
+      "bytes": 12501,
+      "sha256": "a3678c5e6c02da196385138aa8dd2db37e121c1b681b1453fa2865e0812e91ce"
+    },
     "authoring/worker_terminal_success_v1/CONTRACT.json": {
       "bytes": 5284,
       "sha256": "5f9cbe691aebe100f9798977ed0a1b0205989e9d57afa5b5272a7db86b07ff75"
@@ -12074,6 +12095,10 @@
     "native/worker_terminal_failure_policy_v1.hepta": {
       "bytes": 47275,
       "sha256": "a39f539add17763fe3be21beab2402c70929ba93e47eeeaf9ccd07fe99960f08"
+    },
+    "native/worker_terminal_outcome_policy_v1.hepta": {
+      "bytes": 47308,
+      "sha256": "412c77c1042e38b24fed38027cfcbd3c97a000287d27ea37cd1341063c9df7c7"
     },
     "native/worker_terminal_success_policy_v1.hepta": {
       "bytes": 45983,
@@ -14757,7 +14782,7 @@
     },
     "scripts/hia_native_public_source.py": {
       "bytes": 21520,
-      "sha256": "adf6f102a12cd249602ef1417b2dd95c07b8f8136e7fe9c662e2bd9bb2d68f8b"
+      "sha256": "aceb8fd09288f94932de06241f65694b6fd7835a7352fb8b55adaad1d361f1ea"
     },
     "scripts/hia_native_read_transport_qualification.py": {
       "bytes": 13393,

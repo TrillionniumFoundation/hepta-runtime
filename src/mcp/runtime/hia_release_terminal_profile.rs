@@ -11,6 +11,7 @@ use super::hia_native_read_success_contract as success;
 use super::hia_release_binding::{OriginalReleaseOwner, ReleaseVersion};
 use super::hia_release_ledger::PinnedFile;
 use super::hia_worker_installed_success as legacy_success;
+use super::hia_worker_installed_terminal as legacy_terminal;
 use crate::mcp::hia_contract::sha256;
 use crate::mcp::hia_worker_release::canonical_lf;
 use anyhow::{bail, Context, Result};
@@ -48,6 +49,10 @@ pub enum Profile {
 	)]
 	SameBootLegacyWorkerSystemManagerInstalledGatewaySuccessV1,
 	#[serde(
+		rename = "same-boot-legacy-worker-system-manager-installed-gateway-terminal-development-v1"
+	)]
+	SameBootLegacyWorkerSystemManagerInstalledGatewayTerminalV1,
+	#[serde(
 		rename = "same-boot-native-read-system-manager-owned-parent-success-sudo-n-development-v1"
 	)]
 	SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1,
@@ -68,6 +73,8 @@ pub(crate) enum ManagerScope {
 	SystemManagerInstalledGatewayV1,
 	#[serde(rename = "system-manager-installed-gateway-legacy-success-v1")]
 	SystemManagerInstalledGatewayLegacySuccessV1,
+	#[serde(rename = "system-manager-installed-gateway-legacy-terminal-v1")]
+	SystemManagerInstalledGatewayLegacyTerminalV1,
 	#[serde(rename = "system-manager-owned-parent-success-sudo-n-v1")]
 	SystemManagerOwnedParentSuccessSudoNV1,
 	#[serde(rename = "system-manager-installed-gateway-success-v1")]
@@ -83,6 +90,7 @@ impl ManagerScope {
 			Self::SystemManagerOwnedParentSuccessSudoNV1 => success::MANAGER_SCOPE,
 			Self::SystemManagerInstalledGatewaySuccessV1 => installed_success::MANAGER_SCOPE,
 			Self::SystemManagerInstalledGatewayLegacySuccessV1 => legacy_success::MANAGER_SCOPE,
+			Self::SystemManagerInstalledGatewayLegacyTerminalV1 => legacy_terminal::MANAGER_SCOPE,
 		}
 	}
 }
@@ -106,6 +114,10 @@ impl Profile {
 		)
 	}
 
+	fn is_legacy_terminal(self) -> bool {
+		self == Self::SameBootLegacyWorkerSystemManagerInstalledGatewayTerminalV1
+	}
+
 	fn is_legacy_success(self) -> bool {
 		self == Self::SameBootLegacyWorkerSystemManagerInstalledGatewaySuccessV1
 	}
@@ -120,12 +132,16 @@ impl Profile {
 			Self::SameBootSystemManagerInstalledGatewayV1
 				| Self::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1
 				| Self::SameBootLegacyWorkerSystemManagerInstalledGatewaySuccessV1
+				| Self::SameBootLegacyWorkerSystemManagerInstalledGatewayTerminalV1
 		)
 	}
 
 	pub(crate) fn validate_version(self, version: ReleaseVersion) -> Result<()> {
 		if self.is_native_read_success() && version != ReleaseVersion::NativeReadV2 {
 			bail!("native Read success custody cannot be selected by a legacy owner");
+		}
+		if self.is_legacy_terminal() && version != ReleaseVersion::LegacyV1 {
+			bail!("Legacy Worker terminal custody requires the original Legacy owner");
 		}
 		if self.is_legacy_success() && version != ReleaseVersion::LegacyV1 {
 			bail!("Legacy Worker success custody cannot be selected by a native Read owner");
@@ -139,7 +155,9 @@ impl Profile {
 	}
 
 	fn manifest_schema(self) -> &'static str {
-		if self.is_success() {
+		if self.is_legacy_terminal() {
+			legacy_terminal::MANIFEST_SCHEMA
+		} else if self.is_success() {
 			success::MANIFEST_SCHEMA
 		} else {
 			MANIFEST_SCHEMA
@@ -147,7 +165,9 @@ impl Profile {
 	}
 
 	fn request_schema(self) -> &'static str {
-		if self.is_success() {
+		if self.is_legacy_terminal() {
+			legacy_terminal::REQUEST_SCHEMA
+		} else if self.is_success() {
 			success::REQUEST_SCHEMA
 		} else {
 			REQUEST_SCHEMA
@@ -155,7 +175,9 @@ impl Profile {
 	}
 
 	fn policy_source_sha256(self) -> &'static str {
-		if self.is_success() {
+		if self.is_legacy_terminal() {
+			legacy_terminal::POLICY_SOURCE_SHA256
+		} else if self.is_success() {
 			success::POLICY_SOURCE_SHA256
 		} else {
 			POLICY_SOURCE_SHA256
@@ -163,7 +185,9 @@ impl Profile {
 	}
 
 	fn policy_image_sha256(self) -> &'static str {
-		if self.is_success() {
+		if self.is_legacy_terminal() {
+			legacy_terminal::POLICY_IMAGE_SHA256
+		} else if self.is_success() {
 			success::POLICY_IMAGE_SHA256
 		} else {
 			POLICY_IMAGE_SHA256
@@ -171,7 +195,9 @@ impl Profile {
 	}
 
 	fn proof_schema(self) -> &'static str {
-		if self.is_success() {
+		if self.is_legacy_terminal() {
+			legacy_terminal::PROOF_SCHEMA
+		} else if self.is_success() {
 			success::PROOF_SCHEMA
 		} else {
 			"hepta.hia.worker-terminal-custody-proof.v1"
@@ -179,7 +205,9 @@ impl Profile {
 	}
 
 	fn result_schema(self) -> &'static str {
-		if self.is_success() {
+		if self.is_legacy_terminal() {
+			legacy_terminal::RESULT_SCHEMA
+		} else if self.is_success() {
 			success::RESULT_SCHEMA
 		} else {
 			"hepta.hia.worker-terminal-custody-result.v1"
@@ -187,6 +215,9 @@ impl Profile {
 	}
 
 	fn accepts_outcome(self, outcome: Option<u64>) -> bool {
+		if self.is_legacy_terminal() {
+			return matches!(outcome, Some(1..=4));
+		}
 		matches!(
 			(self.is_success(), outcome),
 			(true, Some(4)) | (false, Some(1..=3))
@@ -201,6 +232,7 @@ impl Profile {
 			| Self::SameBootSystemManagerOwnedParentSudoNV1
 			| Self::SameBootSystemManagerInstalledGatewayV1
 			| Self::SameBootLegacyWorkerSystemManagerInstalledGatewaySuccessV1
+			| Self::SameBootLegacyWorkerSystemManagerInstalledGatewayTerminalV1
 			| Self::SameBootNativeReadSystemManagerOwnedParentSuccessSudoNV1
 			| Self::SameBootNativeReadSystemManagerInstalledGatewaySuccessV1 => {
 				CURRENT_COMPILER_IMAGE_SHA256
@@ -218,6 +250,9 @@ impl Profile {
 			}
 			Self::SameBootSystemManagerInstalledGatewayV1 => {
 				Some(ManagerScope::SystemManagerInstalledGatewayV1)
+			}
+			Self::SameBootLegacyWorkerSystemManagerInstalledGatewayTerminalV1 => {
+				Some(ManagerScope::SystemManagerInstalledGatewayLegacyTerminalV1)
 			}
 			Self::SameBootLegacyWorkerSystemManagerInstalledGatewaySuccessV1 => {
 				Some(ManagerScope::SystemManagerInstalledGatewayLegacySuccessV1)
@@ -240,6 +275,7 @@ pub(crate) enum TerminalRoute {
 	FailureCustody,
 	NativeReadSuccessCustody,
 	LegacyWorkerSuccessCustody,
+	LegacyWorkerTerminalCustody,
 }
 
 pub(crate) fn terminal_route(
@@ -249,6 +285,9 @@ pub(crate) fn terminal_route(
 ) -> Result<TerminalRoute> {
 	if let Some(profile) = profile {
 		profile.validate_version(version)?;
+		if profile.is_legacy_terminal() {
+			return Ok(TerminalRoute::LegacyWorkerTerminalCustody);
+		}
 		if profile.is_legacy_success() {
 			if physical_failure {
 				bail!("Legacy Worker success custody cannot consume a failed physical outcome");
@@ -563,6 +602,9 @@ pub(crate) fn source_bundle() -> serde_json::Value {
 }
 
 pub(crate) fn source_bundle_for(terminal: &Capture) -> Result<serde_json::Value> {
+	if terminal.selection.profile.is_legacy_terminal() {
+		return legacy_terminal::source_bundle();
+	}
 	if terminal.selection.profile.is_legacy_success() {
 		return legacy_success::source_bundle();
 	}
@@ -631,6 +673,9 @@ fn success_manager_source(scope: ManagerScope) -> Result<Option<String>> {
 		ManagerScope::SystemManagerOwnedParentSuccessSudoNV1 => Ok(Some(
 			include_str!("hia_native_read_success_manager.py").to_owned(),
 		)),
+		ManagerScope::SystemManagerInstalledGatewayLegacyTerminalV1 => {
+			legacy_terminal::manager_source().map(Some)
+		}
 		ManagerScope::SystemManagerInstalledGatewayLegacySuccessV1 => {
 			legacy_success::manager_source().map(Some)
 		}
@@ -646,11 +691,18 @@ pub(crate) fn manager_launch_code_for(source: &str, scope: ManagerScope) -> Resu
 		return manager_launch_code(source);
 	};
 	let legacy = scope == ManagerScope::SystemManagerInstalledGatewayLegacySuccessV1;
-	let projected = legacy
-		.then(|| legacy_success::start_code(source))
-		.transpose()?;
+	let terminal = scope == ManagerScope::SystemManagerInstalledGatewayLegacyTerminalV1;
+	let projected = if terminal {
+		Some(legacy_terminal::start_code(source)?)
+	} else {
+		legacy
+			.then(|| legacy_success::start_code(source))
+			.transpose()?
+	};
 	let source = projected.as_deref().unwrap_or(source);
-	let expected = if legacy {
+	let expected = if terminal {
+		legacy_terminal::START_SHA256
+	} else if legacy {
 		legacy_success::START_SHA256
 	} else {
 		success::START_SHA256

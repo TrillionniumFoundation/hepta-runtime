@@ -34,6 +34,7 @@ pub(crate) mod hia_release_selection;
 pub(crate) mod hia_release_terminal;
 pub(crate) mod hia_release_terminal_profile;
 pub(crate) mod hia_worker_installed_success;
+pub(crate) mod hia_worker_installed_terminal;
 pub mod inspect;
 pub mod jobs;
 pub mod multi_read;
