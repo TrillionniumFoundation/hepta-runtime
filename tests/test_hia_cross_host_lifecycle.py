@@ -110,22 +110,59 @@ class LifecycleControls(unittest.TestCase):
                 gate.complete_scene_records(prior, changed, "default")
         with self.assertRaises(ValueError):
             gate.complete_scene_records({**prior, "sessions": [{"normal_exit": False}]}, rows, "default")
+        for status in ("accepted", "unknown"):
+            changed = copy.deepcopy(rows)
+            changed[1]["response"]["status"] = status
+            with self.assertRaises(ValueError):
+                gate.complete_scene_records(prior, changed, "default")
+        rows[-1]["response"]["jobs"].append({"id": "original", "host": "worker"})
+        with self.assertRaises(ValueError):
+            gate.complete_scene_records(prior, rows, "default")
+
+    def test_owner_inventory_preserves_every_job_before_indexing(self):
+        row = {"id": "a", "host": "worker"}
+        self.assertEqual(gate.index_jobs([row], "worker"), {"a": row})
+        self.assertEqual(gate.index_jobs([], "worker"), {})
+        for changed in ([row, row], [row, {**row, "extra": True}], [{"id": "a", "host": "other"}],
+                        [{}], [None], [{"id": False, "host": "worker"}], "a"):
+            with self.subTest(changed=changed), self.assertRaises(ValueError):
+                gate.index_jobs(changed, "worker")
+
+    def test_owner_coverage_requires_one_distinct_worker_for_each_original_request(self):
+        worker = {name: "1" * 64 for name in gate.PIN_FIELDS}
+        profile = gate.sha256(gate.wire(worker)).hexdigest()
+        discover = {"tool": "hia_describe", "arguments": {"section": "manifest"}}
+        mutation = {"tool": "hia_artifact", "arguments": {"request_key": "original"}}
+        calls = [discover, mutation, copy.deepcopy(discover)]
+        first, second = [gate.request_digest(call, profile, worker["catalog_sha256"])
+                         for call in (discover, mutation)]
+        # The third call is an exact replay, so a third Worker would be wrong.
+        gate.require_owner_coverage(calls, worker, {"a": first, "b": second})
+        for owners in ({}, {"a": first}, {"a": first, "b": first}, {"a": first, "b": "0" * 64},
+                       {"a": first, "b": second, "c": first}):
+            with self.subTest(owners=owners), self.assertRaises(ValueError):
+                gate.require_owner_coverage(calls, worker, owners)
+        with self.assertRaises(ValueError):
+            gate.require_owner_coverage(calls, {**worker, "worker_sha256": "2" * 64},
+                                        {"a": first, "b": second})
 
     def test_worker_report_must_bind_original_request_response_and_owner_key(self):
         worker = {name: "1" * 64 for name in gate.PIN_FIELDS}
         profile = gate.sha256(gate.wire(worker)).hexdigest()
         original = {"tool": "hia_artifact", "arguments": {"request_key": "original"},
-                    "response": {"status": "completed"}}
+                    "response": {"status": "completed", "result": {"adopted": False}}}
         body = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
             "arguments": original["arguments"], "profile_sha256": profile,
             "catalog_sha256": worker["catalog_sha256"]}
-        report = {"schema": "hia-agent-worker-report-v1", "complete": True, **worker,
+        report = {"schema": "hia-agent-worker-report-v1", "complete": True, "tool": original["tool"], **worker,
             "profile_sha256": profile, "request_sha256": gate.sha256(gate.wire(body)).hexdigest(),
             "response": original["response"]}
         owner = {"idempotency_key": "hia-agent-" + gate.sha256(gate.wire({
             "tool": "hia_artifact", "key": "original"})).hexdigest()}
         self.assertEqual(gate.bind_worker_report(gate.wire(report), owner, [original], worker), report)
         for changed in ({**report, "complete": False}, {**report, "worker_sha256": "2" * 64},
+                        {**report, "tool": "hia_read"},
+                        {**report, "response": {"status": "completed", "result": {"adopted": 0}}},
                         {**report, "response": {"status": "rejected"}}, {**report, "request_sha256": "3" * 64}):
             with self.subTest(changed=changed), self.assertRaises(ValueError):
                 gate.bind_worker_report(gate.wire(changed), owner, [original], worker)

@@ -309,7 +309,7 @@ def run(args):
         listing = generic("process_list", {"host": host_name})
         require(listing.get("inventory_complete") is True and len(listing.get("jobs", [])) <= 16,
                 "complete bounded private original job inventory required")
-        return {row["id"]: row for row in listing["jobs"]}
+        return gate.index_jobs(listing["jobs"], host_name)
 
     def snapshot(jobs, release, phase):
         config = configs[release]
@@ -319,6 +319,7 @@ def run(args):
         folder.mkdir(mode=0o700)
         report["phases"][phase] = {}
         results = {}
+        owner_requests = {}
         for job_id, summary in jobs.items():
             job, job_raw = gate.owned_record(config, summary, worker, host)
             owner_path = Path(config["state_dir"]) / "hia-worker-release-owners" / (job["idempotency_key"] + ".json")
@@ -340,7 +341,8 @@ def run(args):
                 raise ValueError("original output exceeds fixed observation bound")
             require(not streams["stderr"] and generic("process_status", {"host": host_name, "job_id": job_id}) == status,
                     "original successful terminal or complete logs changed")
-            gate.bind_worker_report(bytes(streams["stdout"]), job, calls_by_release[release], worker)
+            observed = gate.bind_worker_report(bytes(streams["stdout"]), job, calls_by_release[release], worker)
+            owner_requests[job_id] = observed["request_sha256"]
             business = {"owner_sha256": sha256(job_raw).hexdigest(), "frozen_owner_sha256": sha256(frozen_raw).hexdigest(),
                 "terminal": status, "stdout_sha256": sha256(streams["stdout"]).hexdigest(),
                 "stderr_sha256": sha256(streams["stderr"]).hexdigest()}
@@ -382,6 +384,8 @@ def run(args):
                 results[job_id] = False
             require(owner_path.read_bytes() == frozen_raw and gate.owned_record(config, summary, worker, host)[1] == job_raw,
                     "read-only lease inspection changed original controller records")
+        gate.require_owner_coverage(calls_by_release[release], worker, owner_requests)
+        report.setdefault("owner_requests", {})[phase] = owner_requests
         return results
 
     try:

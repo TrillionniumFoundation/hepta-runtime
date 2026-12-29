@@ -1,11 +1,14 @@
 # Explicit Hepta / Runtime source-pair qualification
 
-The active common, audited and explicit product workflows, their manual
-source-pair wrapper, and the scalar-call driver select Hepta
-`17a779bd834e64f50acdef296e2813e9d23daea1`. This exact source contains the default 451,950-byte catalog
+The common, audited and explicit product workflows resolve the Hepta
+revision from [the source pair](../config/hia-source-pair.json).
+This candidate pairs with Hepta `d458514b6da89bdd1bdbee4576d32af46f5fbaae`.
+The default 451,950-byte catalog retains its digest
 `e2f7a2377812edd8fe500e27da70aa702ca5be16fe9510f7feb405b6e5ec84a9`,
 which is copied byte for byte into this Runtime source. It is an explicit
-pairing, not a moving `main` reference or an installed-service identity.
+pairing. The default Worker and backend digests have changed. Recheck this
+pair before deployment. The [previous client observation](HIA_AGENT_U8_OBSERVATION.md)
+applies only to its recorded identities.
 
 The pair also supports the explicit [M3 generational module compiler](HIA_M3_GENERATIONAL_MCP.md). Its generation installation, Worker selection and original request identity are distinct from the M0 module and native Core composition profiles.
 

@@ -12,6 +12,16 @@ every stdout/stderr byte before and after a normal controller exit and restart.
 Replaying the exact original HIA calls must return the same responses and retain
 exactly the same Worker owners, terminals and complete logs.
 
+The gate checks the inventory in both directions before controller replay.
+Every reported job must belong to the scene, and each distinct request digest
+must have exactly one job. Repeated observations of identical arguments share
+that job. A duplicate job ID, a missing request, two owners for one request, or
+a response that changes a JSON boolean to a number fails qualification. The
+private report preserves the job-to-request mapping per observation phase in
+`owner_requests`. The installed-release gate performs the same check per
+selection. For a separate, narrower observation of the client tools, see
+[the scalar evaluation and rollback report](HIA_AGENT_U8_OBSERVATION.md).
+
 ## Required inputs
 
 The controller needs the selected Runtime executable, Python 3.10 or newer with

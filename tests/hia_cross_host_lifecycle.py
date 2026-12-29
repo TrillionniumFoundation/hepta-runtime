@@ -157,6 +157,18 @@ def page_bytes(value, offset, expected_size):
     return raw
 
 
+def index_jobs(jobs, host_name=None):
+    """Preserve the inventory cardinality before comparing original owners."""
+    require(type(jobs) is list and len(jobs) < 128, "bounded Worker job inventory required")
+    indexed = {}
+    for job in jobs:
+        require(type(job) is dict and type(job.get("id")) is str and job["id"]
+                and job["id"] not in indexed, "missing or duplicate Worker job identity")
+        require(host_name is None or job.get("host") == host_name, "job inventory changed host")
+        indexed[job["id"]] = job
+    return indexed
+
+
 def complete_scene_records(prior, rows, mode):
     require(prior.get("schema") == SCHEMA and prior.get("status") == "INCOMPLETE"
             and prior.get("scope", {}).get("mode") == mode and type(prior.get("scene")) is dict
@@ -169,8 +181,10 @@ def complete_scene_records(prior, rows, mode):
             require(pending is None, "original HIA call has no complete response")
             pending = row
         elif phase == "response":
-            require(pending is not None and all(row.get(key) == pending.get(key)
+            require(pending is not None and all(wire(row.get(key)) == wire(pending.get(key))
                     for key in ("sequence", "tool", "arguments")), "original HIA response differs from intent")
+            require(row.get("response", {}).get("status") in ("completed", "rejected"),
+                    "recovery cannot replay an unfinished original Worker")
             records.append({key: row[key] for key in ("tool", "arguments", "response", "elapsed_ns")})
             pending = None
         elif phase == "error":
@@ -180,7 +194,7 @@ def complete_scene_records(prior, rows, mode):
     require(pending is None and records and type(inventory) is dict
             and inventory.get("inventory_complete") is True and inventory.get("jobs"),
             "recovery requires the original complete scene and Worker inventory")
-    return records, {job["id"]: job for job in inventory["jobs"]}
+    return records, index_jobs(inventory["jobs"])
 
 
 def owned_record(config, summary, worker, host):
@@ -202,6 +216,21 @@ def owned_record(config, summary, worker, host):
     return owner, raw
 
 
+def request_digest(original, profile, catalog):
+    body = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
+            "arguments": original["arguments"], "profile_sha256": profile, "catalog_sha256": catalog}
+    return sha256(wire(body)).hexdigest()
+
+
+def require_owner_coverage(originals, worker, owner_requests):
+    """Repeated observations of one request share a single durable Worker."""
+    profile = sha256(wire(worker)).hexdigest()
+    expected = {request_digest(call, profile, worker["catalog_sha256"]) for call in originals}
+    require(expected and len(owner_requests) == len(expected)
+            and set(owner_requests.values()) == expected,
+            "each distinct original HIA request must have exactly one Worker")
+
+
 def bind_worker_report(raw, owner, originals, worker):
     observed = json.loads(raw)
     profile = sha256(wire(worker)).hexdigest()
@@ -210,18 +239,18 @@ def bind_worker_report(raw, owner, originals, worker):
             and all(observed.get(key) == worker[key] for key in PIN_FIELDS), "original Worker report identity differs")
     matches = []
     for original in originals:
-        request = {"schema": "hia-agent-worker-request-v1", "tool": original["tool"],
-            "arguments": original["arguments"], "profile_sha256": profile, "catalog_sha256": worker["catalog_sha256"]}
-        request_digest = sha256(wire(request)).hexdigest()
-        if request_digest == observed.get("request_sha256"):
-            require(observed.get("response") == original["response"], "original Worker response differs from MCP delivery")
+        digest = request_digest(original, profile, worker["catalog_sha256"])
+        if digest == observed.get("request_sha256"):
+            require(observed.get("tool") == original["tool"]
+                    and wire(observed.get("response")) == wire(original["response"]),
+                    "original Worker response differs from MCP delivery")
             key_name = "observation_key" if original["tool"] == "hia_describe" else "request_key"
             key = original["arguments"].get(key_name)
             identity = {"tool": original["tool"], **({"key": key} if key is not None else
-                        {"readonly_request_sha256": request_digest})}
+                        {"readonly_request_sha256": digest})}
             require(owner.get("idempotency_key") == "hia-agent-" + sha256(wire(identity)).hexdigest(),
                     "original HIA request changed its durable owner key")
-            matches.append(request_digest)
+            matches.append(digest)
     require(matches, "Worker report does not belong to an original scene call")
     return observed
 
@@ -427,10 +456,10 @@ def run(args):
             jobs = listing.get("jobs")
             require(listing.get("inventory_complete") is True and type(jobs) is list
                     and len(jobs) < 128, "complete bounded private job inventory required")
-            require(all(job.get("host") == host_name for job in jobs), "job inventory changed host")
-            return {job["id"]: job for job in jobs}
+            return index_jobs(jobs, host_name)
 
         def retain_owners(jobs, phase):
+            owner_requests = {}
             for job_id, summary in jobs.items():
                 owner, owner_raw = owned_record(config, summary, worker, host)
                 status = terminal(generic("process_status", {"host": host_name, "job_id": job_id}), job_id)
@@ -449,7 +478,8 @@ def run(args):
                 require(not chunks["stderr"], "original Worker wrote stderr")
                 after = terminal(generic("process_status", {"host": host_name, "job_id": job_id}), job_id)
                 require(status == after, "terminal changed during complete log read")
-                bind_worker_report(chunks["stdout"], owner, originals, worker)
+                observed = bind_worker_report(chunks["stdout"], owner, originals, worker)
+                owner_requests[job_id] = observed["request_sha256"]
                 require(owned_record(config, summary, worker, host)[1] == owner_raw, "durable Worker owner changed during observation")
                 capture = {"owner": owner, "owner_sha256": sha256(owner_raw).hexdigest(), "terminal": status,
                            "stdout_sha256": sha256(chunks["stdout"]).hexdigest(),
@@ -460,6 +490,8 @@ def run(args):
                     report["owners"][job_id] = capture
                 else:
                     require(capture == report["owners"][job_id], "restart changed original owner, terminal or complete logs")
+            require_owner_coverage(originals, worker, owner_requests)
+            report.setdefault("owner_requests", {})[phase] = owner_requests
 
         transport = opened()
         tools = transport.list_tools()
@@ -532,6 +564,7 @@ def run(args):
         original_jobs = owners()
         require(original_jobs, "dedicated HIA route produced no owned Workers")
         retain_owners(original_jobs, "original")
+        report["checks"]["one_Worker_per_distinct_original_request_before_replay"] = True
         report["checks"]["actual_dedicated_HIA_scene_and_complete_original_Workers"] = True
         report["original_calls"] = originals
         close()
