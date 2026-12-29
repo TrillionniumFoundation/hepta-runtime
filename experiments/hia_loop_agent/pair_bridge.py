@@ -57,10 +57,64 @@ def request(a,text,mode,strategy):
                 width=width,plan=plan,mode=mode,strategy=strategy,**CONTEXT)
 
 
-def tools(a,gate,assembler):
-    compiler = a.loop.fixed(assembler.resolve(strict=True),a.loop.COMPILER,2<<20)
+SELFHOST = "1c92bc0efa3059bbecb4a8ccbb64eab6ae655d2ae38bf1aa5b65f453d5a50367"
+
+
+def load_compiler(a,path):
+    with path.resolve(strict=True).open("rb") as f:
+        image = f.read((5<<20)+1)
+    a.check(0<len(image)<=5<<20 and a.pin(image) in (SELFHOST,a.loop.COMPILER),"assembler_identity")
+    return image
+
+
+def build_native(a,gate,compiler,wd):
+    """Reproduce the same fixed six ELF files across three HIA input forms."""
+    a.check(a.pin(compiler)==SELFHOST,"selfhost_assembler")
+    dual = gate.dual
+    arm,fused,advisor = dual.armfile,dual.fused,a.policy
+    docs = [
+        ("standalone_x86_loop",dual.SOURCE,dual.CORE,dual.NORMALIZED,dual.PROGRAM),
+        ("standalone_arm_loop",arm.SOURCE,arm.CORE,arm.NORMALIZED,arm.PROGRAM),
+        ("fused_loop",fused.SOURCE,fused.CORE,fused.NORMALIZED,fused.PROGRAM),
+        ("frozen_arm_loop",*dual.arm.SOURCES[1][1:5]),
+        ("inspect_loop_pair",gate.SOURCE,gate.CORE,gate.NORMAL,gate.PROGRAM),
+        ("recommend_loop",advisor.SOURCE,advisor.CORE,advisor.NORMALIZED,advisor.SELECTOR),
+    ]
+    out = []
+    for name,source,identity,normal,pin in docs:
+        raw = a.loop.fixed(gate.HERE/(name+".hepta"),source,131072)
+        doc = a.loop.assemble_program(raw)
+        text = a.loop.render_assembly(doc).encode()
+        a.check(doc.sha256==identity and a.pin(text)==normal and
+                a.loop.assemble_program(text).canonical_bytes==doc.canonical_bytes,"core_identity")
+        if name=="fused_loop":
+            a.check(raw==fused.reconstruct(),"fused_source")
+        forms = [a.loop.invoke(compiler,body,wd) for body in (raw,text,doc.canonical_bytes)]
+        a.check(forms[0]==forms[1]==forms[2] and a.pin(forms[0])==pin,"tool_image")
+        out.append(forms[0])
+    return tuple(out[:4]),out[4],out[5]
+
+
+def tools(a,gate,compiler):
     with TemporaryDirectory() as work:
-        return gate.dual.build_tools(compiler,Path(work)),gate.rebuild(compiler,Path(work))
+        wd = Path(work)
+        if a.pin(compiler)==SELFHOST:
+            return build_native(a,gate,compiler,wd)
+        return (gate.dual.build_tools(compiler,wd),gate.rebuild(compiler,wd),
+                a.policy.build_selector(compiler,wd))
+
+
+def advice(a,selector):
+    class ReadOnly(a.Loop):
+        def __init__(self):
+            self.selector = selector
+            a.policy.record_bytes()
+
+        def dispatch(self,name,args):
+            a.check(name in (a.PREFIX+"guide",a.PREFIX+"inspect"),"advice_only")
+            return super().dispatch(name,args)
+
+    return ReadOnly()
 
 
 def bounds(a):
@@ -69,14 +123,14 @@ def bounds(a):
             a.bound._check_reads(bits,arity)
 
 
-def receipt(a,gate,inspector,req,products,wd):
+def receipt(a,gate,inspector,req,products,wd,compiler):
     expected = request(a,req["source"],req["mode"],req["strategy"])
     a.check(a.encoded(req)==a.encoded(expected),"request_identity")
     raw,core,width,plan = a.analyze(req["source"])
     x86,a64,frame,arm_object = products
     report = gate.bind(inspector,core,width,plan,req["mode"],frame,arm_object,x86,a64,wd)
     a.check(report["binding"]["strategy"]==req["strategy"],"policy_disagreement")
-    return dict(**report,context=CONTEXT,source_sha256=a.pin(raw),compiler=a.loop.COMPILER,
+    return dict(**report,context=CONTEXT,source_sha256=a.pin(raw),compiler=compiler,
                 companion_hashes=[a.pin(frame),a.pin(arm_object)],
                 emitters=[gate.dual.PROGRAM,gate.dual.armfile.PROGRAM])
 
@@ -85,8 +139,10 @@ class Bridge:
     def __init__(self,opts):
         a,gate = trusted(opts.hepta)
         self.api,self.native = a,gate
-        self.reference = a.Loop(opts.assembler)
-        self.producers,self.inspector = tools(a,gate,opts.assembler)
+        compiler = load_compiler(a,opts.assembler)
+        self.assembler = a.pin(compiler)
+        self.producers,self.inspector,selector = tools(a,gate,compiler)
+        self.reference = advice(a,selector)
         bounds(a)
         build = {k:v for k,v in a.BUILD.items() if k not in a.CONTEXT}
         build.update({k:{"const":v} for k,v in CONTEXT.items()})
@@ -126,7 +182,7 @@ class Bridge:
         with TemporaryDirectory() as scratch:
             wd = Path(scratch)
             products = tuple(a.loop.invoke(t,packet,wd) for t in self.producers)
-            report = receipt(a,gate,self.inspector,req,products,wd)
+            report = receipt(a,gate,self.inspector,req,products,wd,self.assembler)
         digests = dict(zip(DIGESTS,map(a.pin,(*products,a.encoded(report))),strict=True))
         if op=="check":
             a.check(all(digests[k]==args[k] for k in DIGESTS),"client_digest_mismatch")

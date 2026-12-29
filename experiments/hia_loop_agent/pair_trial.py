@@ -15,10 +15,10 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 from base64 import b64decode, b64encode
 from pair_bridge import (HEAD, PROFILE, PREFIX, CONTEXT, DIGESTS, PRODUCTS,
-                         options, trusted, request, receipt, bounds)
+                         options, trusted, request, receipt, bounds, tools, load_compiler)
 
 
-def review(a,gate,inspector,wd,req,built):
+def review(a,gate,inspector,wd,req,built,compiler):
     products = []
     for name in PRODUCTS:
         data = built[name+"_base64"]
@@ -26,7 +26,7 @@ def review(a,gate,inspector,wd,req,built):
         body = b64decode(data,validate=True)
         a.check(b64encode(body).decode("ascii")==data and a.pin(body)==built[name+"_sha256"],"identity")
         products.append(body)
-    report = receipt(a,gate,inspector,req,products,wd)
+    report = receipt(a,gate,inspector,req,products,wd,compiler)
     a.check(built["status"]=="verified" and a.encoded(report)==a.encoded(built["receipt"]),"receipt")
     return dict(zip(DIGESTS,map(a.pin,(*products,a.encoded(report))),strict=True))
 
@@ -37,8 +37,8 @@ async def session(opts):
     from typed_proof_trial import source
     calls,rows,choices,logs = Counter(),[],Counter(),[]
     with TemporaryDirectory() as work:
-        compiler = a.loop.fixed(opts.assembler.resolve(strict=True),a.loop.COMPILER,2<<20)
-        inspector = native.rebuild(compiler,Path(work))
+        compiler = load_compiler(a,opts.assembler)
+        _,inspector,_ = tools(a,native,compiler)
         server = StdioServerParameters(command=sys.executable,cwd=work,env={"PATH":"/usr/bin:/bin"},
             args=["-IB",str(HERE/"pair_bridge.py"),"--hepta",str(opts.hepta.resolve(strict=True)),
                   "--assembler",str(opts.assembler.resolve(strict=True))])
@@ -83,7 +83,7 @@ async def session(opts):
                         other = "split" if strategy=="serial" else "serial"
                         await call("build",dict(req,strategy=other),"policy_disagreement")
                         built = await call("build",req)
-                        hashes = review(a,native,inspector,Path(work),req,built)
+                        hashes = review(a,native,inspector,Path(work),req,built,a.pin(compiler))
                         x86 = built["receipt"]["binding"]["x86"]["object_binding"]
                         a.check(all(x86[k]==suggestion[k] for k in a.DIGESTS[:2]),"companion_forecast")
                         confirm = await call("check",dict(req,**hashes))
@@ -98,6 +98,8 @@ async def session(opts):
             a.check(len(rows)==248 and choices=={"serial":4,"split":244},"coverage")
             return dict(protocol=info.protocolVersion,catalog=catalog,requests=len(logs),calls=calls,
                         choices=choices,pairs=len(rows),inspector=native.PROGRAM,
+                        assembler=a.pin(compiler),
+                        products_sha256=a.pin(a.encoded([row[:-1] for row in rows])),
                         transcript_sha256=a.pin(a.encoded(logs)),index_sha256=a.pin(a.encoded(rows)))
 
 
