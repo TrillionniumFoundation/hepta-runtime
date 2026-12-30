@@ -1,0 +1,73 @@
+name: Read original Runtime cloud generation failure
+on:
+  push:
+    branches: ['integration/hia-runtime-cloud-r3-evidence-a79e-r1']
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read-original:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read the existing artifact without rerunning generators
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          python3 -I -B - <<'PY'
+          import base64,hashlib,io,json,os,pathlib,subprocess,time,zipfile
+          start=time.monotonic()
+          repo="TrillionniumFoundation/hepta-runtime"
+          artifact=18283373631
+          expected="9c3c767049d771bb2c38335ead4c89419a1c4c019361c7012718556e2c8f8818"
+          root=pathlib.Path(os.environ["RUNNER_TEMP"])/"runtime-cloud-r3-evidence"
+          root.mkdir(mode=0o700)
+          target=root/"ORIGINAL_ARTIFACT.zip"
+          with target.open("xb") as out:
+              p=subprocess.run(["gh","api",f"/repos/{repo}/actions/artifacts/{artifact}/zip"],
+                  stdin=subprocess.DEVNULL,stdout=out,stderr=subprocess.PIPE,timeout=120)
+          os.environ.pop("GH_TOKEN",None)
+          if p.returncode:
+              raise RuntimeError("artifact transport failed, exit "+str(p.returncode))
+          raw=target.read_bytes()
+          assert len(raw)==5037254 and hashlib.sha256(raw).hexdigest()==expected
+          records=[]
+          with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+              infos=archive.infolist()
+              assert 1<=len(infos)<=512 and len({i.filename for i in infos})==len(infos)
+              assert sum(i.file_size for i in infos)<=128<<20 and archive.testzip() is None
+              for entry in infos:
+                  name=entry.filename
+                  assert not name.startswith("/") and all(x not in ("",".","..") for x in name.rstrip("/").split("/"))
+                  if entry.is_dir():
+                      continue
+                  assert entry.file_size<=64<<20
+                  data=archive.read(entry)
+                  record={"path":name,"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"crc32":entry.CRC}
+                  records.append(record)
+                  if pathlib.PurePosixPath(name).name in ("stderr","COMMAND.json","REPORT.json","ERROR.txt","001.stderr","002.stderr","GENERATION.json","PUBLICATION.json","CONTROLS.json"):
+                      assert len(data)<=4<<20
+                      print("HIA_ORIGINAL_MEMBER_BEGIN "+json.dumps(record,sort_keys=True))
+                      encoded=base64.b64encode(data).decode()
+                      for offset in range(0,len(encoded),4096):
+                          print("HIA_ORIGINAL_MEMBER_CHUNK "+str(offset)+" "+encoded[offset:offset+4096])
+                      print("HIA_ORIGINAL_MEMBER_END")
+          report={"schema":"hepta.runtime.original-cloud-failure-readback.v1",
+              "source_run":52856341270,"source_job":163626455083,"artifact":artifact,
+              "archive_bytes":len(raw),"archive_sha256":expected,"files":records,
+              "generator_executions":0,"native_executions":0,"final_tuple":None,
+              "elapsed_seconds":time.monotonic()-start}
+          assert report["elapsed_seconds"]<240
+          (root/"READBACK.json").write_bytes((json.dumps(report,sort_keys=True,indent=2)+"\n").encode())
+          print("HIA_ORIGINAL_READBACK "+json.dumps(report,sort_keys=True))
+          PY
+      - name: Preserve original archive and readback
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: runtime-cloud-r3-original-readback-${{ github.sha }}
+          path: ${{ runner.temp }}/runtime-cloud-r3-evidence
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 14
