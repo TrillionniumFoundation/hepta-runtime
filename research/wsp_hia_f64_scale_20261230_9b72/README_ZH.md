@@ -1,4 +1,4 @@
-# HIA 原生 binary64 权重缩放
+# HIA 原生 binary64 权重编辑
 
 2026-12-30 的实际实现与验证。这个组件补齐直接 HIA 机器码后端的一项数值原语：用整数指令实现有限 binary64 权重乘以 `[0,1]` 缩放量，按 nearest、ties-to-even 返回完整 IEEE-754 存储字。
 
@@ -49,3 +49,12 @@ python3 -B qualify.py --compiler /absolute/path/to/Hepta --output /absolute/new/
 - [bulk入口](bulk/README_ZH.md)：一次最多65536词；67次固定公共调用、628203输出词逐字一致；38次拒绝全owned字节未变。
 
 完整模型质量见科学仓库[Stage D](https://github.com/TrillionniumFoundation/hepta-private-ci/tree/0b83b0fecd4ae4ccbb74af26e4e17f374f82fc48/research/wsp_weight_edit_20261230_9b72/speech_stage_d)：12组候选均未超过zero。原生正确执行与模型质量分别判定。
+
+
+## 新增：任意有限参数替换与真实批量桥
+
+- [稀疏替换实际资格](native_patch/QUALIFICATION_RESULTS_ZH.md)：78次实际调用、14次成功、64次预期拒绝；成功的131174词逐字一致，所有拒绝保持全部owner字节不变。每块最多65536词和1024条sorted-unique替换，先完成全部验证再写入独立目标。保留首次SSA构建拒绝和实际v2源/Core/object/ELF。
+- [完整源码/ABI评审](literature/HIA_SPARSE_REPLACE_REVIEW_ZH.md)：expected-oldword、有限性、别名与版本约束；正常拒绝无写入，不把异步终止解释为完整事务回滚。
+- [真实checkpoint批量桥](bulk_bridge/README_ZH.md)：4CURRENT、60次buffer FFI、3194880词、12份完整文件，全部与C/scalar两条路径逐字相同。没有额外标量FFI、forward、梯度或原件写入；bulk内部仍逐词执行原RNE算法。wall2.445785s是单次执行测量，不是受控加速比。
+
+公开范围与压缩文件说明见[本次发布说明](PUBLICATION_SCOPE.v4_ZH.md)。生产模型generation提交、真实质量改进与全输入lowering证明仍按各自独立结果判定。

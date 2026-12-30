@@ -1,0 +1,121 @@
+hia-asm.v1 hepta.hia.program.v9 weight_f64_replace
+fn weight_f64_replace_buffer(source:readbuf,patch:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(source:readbuf,patch:readbuf,destination:mutbuf)
+  length:usize = buffer.len(source)
+  target_length:usize = buffer.len(destination)
+  patch_length:usize = buffer.len(patch)
+  source_limit:usize = const() {"value":524288}
+  patch_limit:usize = const() {"value":24576}
+  word_width:usize = const() {"value":8}
+  record_width:usize = const() {"value":24}
+  zero:usize = const() {"value":0}
+  same:bool = compare.eq(length,target_length)
+  source_bounded:bool = compare.le(length,source_limit)
+  patch_bounded:bool = compare.le(patch_length,patch_limit)
+  source_tail:usize = int.rem.checked(length,word_width)
+  patch_tail:usize = int.rem.checked(patch_length,record_width)
+  words_complete:bool = compare.eq(source_tail,zero)
+  records_complete:bool = compare.eq(patch_tail,zero)
+  a:bool = bool.and(same,source_bounded)
+  b:bool = bool.and(patch_bounded,words_complete)
+  c:bool = bool.and(a,b)
+  valid:bool = bool.and(c,records_complete)
+  branch valid validate_source(source,patch,destination,length,patch_length,zero) reject_layout()
+block validate_source(vs:readbuf,vp:readbuf,vd:mutbuf,vl:usize,vpl:usize,vi:usize)
+  remaining:bool = compare.lt(vi,vl)
+  branch remaining inspect_source(vs,vp,vd,vl,vpl,vi) begin_patch(vs,vp,vd,vl,vpl)
+block inspect_source(ss:readbuf,sp:readbuf,sd:mutbuf,sl:usize,spl:usize,si:usize)
+  word:u64 = buffer.load.u64.le(ss,si)
+  exponent_mask:u64 = const() {"value":9218868437227405312}
+  exponent:u64 = bit.and(word,exponent_mask)
+  finite:bool = compare.ne(exponent,exponent_mask)
+  width:usize = const() {"value":8}
+  next:usize = int.add.checked(si,width)
+  branch finite validate_source(ss,sp,sd,sl,spl,next) reject_source()
+block begin_patch(bs:readbuf,bp:readbuf,bd:mutbuf,bl:usize,bpl:usize)
+  width:usize = const() {"value":8}
+  words:usize = int.div.checked(bl,width)
+  count:u64 = int.cast(words) {"mode":"checked"}
+  first:usize = const() {"value":0}
+  previous:u64 = const() {"value":0}
+  jump validate_patch(bs,bp,bd,bl,bpl,count,first,previous)
+block validate_patch(ps:readbuf,pp:readbuf,pd:mutbuf,pl:usize,ppl:usize,pc:u64,pi:usize,previous:u64)
+  remaining:bool = compare.lt(pi,ppl)
+  branch remaining inspect_index(ps,pp,pd,pl,ppl,pc,pi,previous) begin_copy(ps,pp,pd,pl,ppl)
+block inspect_index(is:readbuf,ip:readbuf,id:mutbuf,il:usize,ipl:usize,ic:u64,ii:usize,previous:u64)
+  index:u64 = buffer.load.u64.le(ip,ii)
+  zero:usize = const() {"value":0}
+  first:bool = compare.eq(ii,zero)
+  increasing:bool = compare.gt(index,previous)
+  ordered:bool = bool.or(first,increasing)
+  in_range:bool = compare.lt(index,ic)
+  valid:bool = bool.and(ordered,in_range)
+  branch valid inspect_expected(is,ip,id,il,ipl,ic,ii,index) reject_index()
+block inspect_expected(es:readbuf,ep:readbuf,ed:mutbuf,el:usize,epl:usize,ec:u64,ei:usize,index:u64)
+  width:usize = const() {"value":8}
+  old_position:usize = int.add.checked(ei,width)
+  expected:u64 = buffer.load.u64.le(ep,old_position)
+  word_index:usize = int.cast(index) {"mode":"checked"}
+  source_offset:usize = int.mul.checked(word_index,width)
+  actual:u64 = buffer.load.u64.le(es,source_offset)
+  matches:bool = compare.eq(actual,expected)
+  branch matches inspect_new(es,ep,ed,el,epl,ec,ei,index) reject_expected()
+block inspect_new(ns:readbuf,np:readbuf,nd:mutbuf,nl:usize,npl:usize,nc:u64,ni:usize,index:u64)
+  new_delta:usize = const() {"value":16}
+  record_width:usize = const() {"value":24}
+  new_position:usize = int.add.checked(ni,new_delta)
+  next:usize = int.add.checked(ni,record_width)
+  new_word:u64 = buffer.load.u64.le(np,new_position)
+  exponent_mask:u64 = const() {"value":9218868437227405312}
+  exponent:u64 = bit.and(new_word,exponent_mask)
+  finite:bool = compare.ne(exponent,exponent_mask)
+  branch finite validate_patch(ns,np,nd,nl,npl,nc,next,index) reject_new()
+block begin_copy(cs:readbuf,cp:readbuf,cd:mutbuf,cl:usize,cpl:usize)
+  initial:usize = const() {"value":0}
+  jump copy_check(cs,cp,cd,cl,cpl,initial)
+block copy_check(ks:readbuf,kp:readbuf,kd:mutbuf,kl:usize,kpl:usize,ki:usize)
+  remaining:bool = compare.lt(ki,kl)
+  branch remaining copy_word(ks,kp,kd,kl,kpl,ki) begin_apply(kp,kd,kpl)
+block copy_word(ws:readbuf,wp:readbuf,wd:mutbuf,wl:usize,wpl:usize,wi:usize)
+  word:u64 = buffer.load.u64.le(ws,wi)
+  _ = buffer.store.u64.le(wd,wi,word)
+  width:usize = const() {"value":8}
+  next:usize = int.add.checked(wi,width)
+  jump copy_check(ws,wp,wd,wl,wpl,next)
+block begin_apply(ap:readbuf,ad:mutbuf,apl:usize)
+  initial:usize = const() {"value":0}
+  jump apply_check(ap,ad,apl,initial)
+block apply_check(hp:readbuf,hd:mutbuf,hpl:usize,hi:usize)
+  remaining:bool = compare.lt(hi,hpl)
+  branch remaining apply_word(hp,hd,hpl,hi) finish()
+block apply_word(rp:readbuf,rd:mutbuf,rpl:usize,ri:usize)
+  width:usize = const() {"value":8}
+  new_delta:usize = const() {"value":16}
+  record_width:usize = const() {"value":24}
+  index:u64 = buffer.load.u64.le(rp,ri)
+  word_index:usize = int.cast(index) {"mode":"checked"}
+  destination_offset:usize = int.mul.checked(word_index,width)
+  new_position:usize = int.add.checked(ri,new_delta)
+  new_word:u64 = buffer.load.u64.le(rp,new_position)
+  _ = buffer.store.u64.le(rd,destination_offset,new_word)
+  next:usize = int.add.checked(ri,record_width)
+  jump apply_check(rp,rd,rpl,next)
+block reject_layout()
+  status:u32 = const() {"value":2}
+  ret(status)
+block reject_source()
+  status:u32 = const() {"value":3}
+  ret(status)
+block reject_index()
+  status:u32 = const() {"value":4}
+  ret(status)
+block reject_expected()
+  status:u32 = const() {"value":5}
+  ret(status)
+block reject_new()
+  status:u32 = const() {"value":6}
+  ret(status)
+block finish()
+  status:u32 = const() {"value":1}
+  ret(status)
+end

@@ -1,0 +1,121 @@
+hia-asm.v1 hepta.hia.program.v9 weight_f64_replace
+fn weight_f64_replace_buffer(source:readbuf,patch:readbuf,destination:mutbuf) -> (u32) effects(read,write,trap) entry(entry)
+block entry(source:readbuf,patch:readbuf,destination:mutbuf)
+  length:usize = buffer.len(source)
+  target_length:usize = buffer.len(destination)
+  patch_length:usize = buffer.len(patch)
+  source_limit:usize = const() {"value":524288}
+  patch_limit:usize = const() {"value":24576}
+  word_width:usize = const() {"value":8}
+  record_width:usize = const() {"value":24}
+  zero:usize = const() {"value":0}
+  same:bool = compare.eq(length,target_length)
+  source_bounded:bool = compare.le(length,source_limit)
+  patch_bounded:bool = compare.le(patch_length,patch_limit)
+  source_tail:usize = int.rem.checked(length,word_width)
+  patch_tail:usize = int.rem.checked(patch_length,record_width)
+  words_complete:bool = compare.eq(source_tail,zero)
+  records_complete:bool = compare.eq(patch_tail,zero)
+  a:bool = bool.and(same,source_bounded)
+  b:bool = bool.and(patch_bounded,words_complete)
+  c:bool = bool.and(a,b)
+  valid:bool = bool.and(c,records_complete)
+  branch valid validate_source(source,patch,destination,length,patch_length,zero) reject_layout()
+block validate_source(validate_source_vs:readbuf,validate_source_vp:readbuf,validate_source_vd:mutbuf,validate_source_vl:usize,validate_source_vpl:usize,validate_source_vi:usize)
+  validate_source_remaining:bool = compare.lt(validate_source_vi,validate_source_vl)
+  branch validate_source_remaining inspect_source(validate_source_vs,validate_source_vp,validate_source_vd,validate_source_vl,validate_source_vpl,validate_source_vi) begin_patch(validate_source_vs,validate_source_vp,validate_source_vd,validate_source_vl,validate_source_vpl)
+block inspect_source(inspect_source_ss:readbuf,inspect_source_sp:readbuf,inspect_source_sd:mutbuf,inspect_source_sl:usize,inspect_source_spl:usize,inspect_source_si:usize)
+  inspect_source_word:u64 = buffer.load.u64.le(inspect_source_ss,inspect_source_si)
+  inspect_source_exponent_mask:u64 = const() {"value":9218868437227405312}
+  inspect_source_exponent:u64 = bit.and(inspect_source_word,inspect_source_exponent_mask)
+  inspect_source_finite:bool = compare.ne(inspect_source_exponent,inspect_source_exponent_mask)
+  inspect_source_width:usize = const() {"value":8}
+  inspect_source_next:usize = int.add.checked(inspect_source_si,inspect_source_width)
+  branch inspect_source_finite validate_source(inspect_source_ss,inspect_source_sp,inspect_source_sd,inspect_source_sl,inspect_source_spl,inspect_source_next) reject_source()
+block begin_patch(begin_patch_bs:readbuf,begin_patch_bp:readbuf,begin_patch_bd:mutbuf,begin_patch_bl:usize,begin_patch_bpl:usize)
+  begin_patch_width:usize = const() {"value":8}
+  begin_patch_words:usize = int.div.checked(begin_patch_bl,begin_patch_width)
+  begin_patch_count:u64 = int.cast(begin_patch_words) {"mode":"checked"}
+  begin_patch_first:usize = const() {"value":0}
+  begin_patch_previous:u64 = const() {"value":0}
+  jump validate_patch(begin_patch_bs,begin_patch_bp,begin_patch_bd,begin_patch_bl,begin_patch_bpl,begin_patch_count,begin_patch_first,begin_patch_previous)
+block validate_patch(validate_patch_ps:readbuf,validate_patch_pp:readbuf,validate_patch_pd:mutbuf,validate_patch_pl:usize,validate_patch_ppl:usize,validate_patch_pc:u64,validate_patch_pi:usize,validate_patch_previous:u64)
+  validate_patch_remaining:bool = compare.lt(validate_patch_pi,validate_patch_ppl)
+  branch validate_patch_remaining inspect_index(validate_patch_ps,validate_patch_pp,validate_patch_pd,validate_patch_pl,validate_patch_ppl,validate_patch_pc,validate_patch_pi,validate_patch_previous) begin_copy(validate_patch_ps,validate_patch_pp,validate_patch_pd,validate_patch_pl,validate_patch_ppl)
+block inspect_index(inspect_index_is:readbuf,inspect_index_ip:readbuf,inspect_index_id:mutbuf,inspect_index_il:usize,inspect_index_ipl:usize,inspect_index_ic:u64,inspect_index_ii:usize,inspect_index_previous:u64)
+  inspect_index_index:u64 = buffer.load.u64.le(inspect_index_ip,inspect_index_ii)
+  inspect_index_zero:usize = const() {"value":0}
+  inspect_index_first:bool = compare.eq(inspect_index_ii,inspect_index_zero)
+  inspect_index_increasing:bool = compare.gt(inspect_index_index,inspect_index_previous)
+  inspect_index_ordered:bool = bool.or(inspect_index_first,inspect_index_increasing)
+  inspect_index_in_range:bool = compare.lt(inspect_index_index,inspect_index_ic)
+  inspect_index_valid:bool = bool.and(inspect_index_ordered,inspect_index_in_range)
+  branch inspect_index_valid inspect_expected(inspect_index_is,inspect_index_ip,inspect_index_id,inspect_index_il,inspect_index_ipl,inspect_index_ic,inspect_index_ii,inspect_index_index) reject_index()
+block inspect_expected(inspect_expected_es:readbuf,inspect_expected_ep:readbuf,inspect_expected_ed:mutbuf,inspect_expected_el:usize,inspect_expected_epl:usize,inspect_expected_ec:u64,inspect_expected_ei:usize,inspect_expected_index:u64)
+  inspect_expected_width:usize = const() {"value":8}
+  inspect_expected_old_position:usize = int.add.checked(inspect_expected_ei,inspect_expected_width)
+  inspect_expected_expected:u64 = buffer.load.u64.le(inspect_expected_ep,inspect_expected_old_position)
+  inspect_expected_word_index:usize = int.cast(inspect_expected_index) {"mode":"checked"}
+  inspect_expected_source_offset:usize = int.mul.checked(inspect_expected_word_index,inspect_expected_width)
+  inspect_expected_actual:u64 = buffer.load.u64.le(inspect_expected_es,inspect_expected_source_offset)
+  inspect_expected_matches:bool = compare.eq(inspect_expected_actual,inspect_expected_expected)
+  branch inspect_expected_matches inspect_new(inspect_expected_es,inspect_expected_ep,inspect_expected_ed,inspect_expected_el,inspect_expected_epl,inspect_expected_ec,inspect_expected_ei,inspect_expected_index) reject_expected()
+block inspect_new(inspect_new_ns:readbuf,inspect_new_np:readbuf,inspect_new_nd:mutbuf,inspect_new_nl:usize,inspect_new_npl:usize,inspect_new_nc:u64,inspect_new_ni:usize,inspect_new_index:u64)
+  inspect_new_new_delta:usize = const() {"value":16}
+  inspect_new_record_width:usize = const() {"value":24}
+  inspect_new_new_position:usize = int.add.checked(inspect_new_ni,inspect_new_new_delta)
+  inspect_new_next:usize = int.add.checked(inspect_new_ni,inspect_new_record_width)
+  inspect_new_new_word:u64 = buffer.load.u64.le(inspect_new_np,inspect_new_new_position)
+  inspect_new_exponent_mask:u64 = const() {"value":9218868437227405312}
+  inspect_new_exponent:u64 = bit.and(inspect_new_new_word,inspect_new_exponent_mask)
+  inspect_new_finite:bool = compare.ne(inspect_new_exponent,inspect_new_exponent_mask)
+  branch inspect_new_finite validate_patch(inspect_new_ns,inspect_new_np,inspect_new_nd,inspect_new_nl,inspect_new_npl,inspect_new_nc,inspect_new_next,inspect_new_index) reject_new()
+block begin_copy(begin_copy_cs:readbuf,begin_copy_cp:readbuf,begin_copy_cd:mutbuf,begin_copy_cl:usize,begin_copy_cpl:usize)
+  begin_copy_initial:usize = const() {"value":0}
+  jump copy_check(begin_copy_cs,begin_copy_cp,begin_copy_cd,begin_copy_cl,begin_copy_cpl,begin_copy_initial)
+block copy_check(copy_check_ks:readbuf,copy_check_kp:readbuf,copy_check_kd:mutbuf,copy_check_kl:usize,copy_check_kpl:usize,copy_check_ki:usize)
+  copy_check_remaining:bool = compare.lt(copy_check_ki,copy_check_kl)
+  branch copy_check_remaining copy_word(copy_check_ks,copy_check_kp,copy_check_kd,copy_check_kl,copy_check_kpl,copy_check_ki) begin_apply(copy_check_kp,copy_check_kd,copy_check_kpl)
+block copy_word(copy_word_ws:readbuf,copy_word_wp:readbuf,copy_word_wd:mutbuf,copy_word_wl:usize,copy_word_wpl:usize,copy_word_wi:usize)
+  copy_word_word:u64 = buffer.load.u64.le(copy_word_ws,copy_word_wi)
+  _ = buffer.store.u64.le(copy_word_wd,copy_word_wi,copy_word_word)
+  copy_word_width:usize = const() {"value":8}
+  copy_word_next:usize = int.add.checked(copy_word_wi,copy_word_width)
+  jump copy_check(copy_word_ws,copy_word_wp,copy_word_wd,copy_word_wl,copy_word_wpl,copy_word_next)
+block begin_apply(begin_apply_ap:readbuf,begin_apply_ad:mutbuf,begin_apply_apl:usize)
+  begin_apply_initial:usize = const() {"value":0}
+  jump apply_check(begin_apply_ap,begin_apply_ad,begin_apply_apl,begin_apply_initial)
+block apply_check(apply_check_hp:readbuf,apply_check_hd:mutbuf,apply_check_hpl:usize,apply_check_hi:usize)
+  apply_check_remaining:bool = compare.lt(apply_check_hi,apply_check_hpl)
+  branch apply_check_remaining apply_word(apply_check_hp,apply_check_hd,apply_check_hpl,apply_check_hi) finish()
+block apply_word(apply_word_rp:readbuf,apply_word_rd:mutbuf,apply_word_rpl:usize,apply_word_ri:usize)
+  apply_word_width:usize = const() {"value":8}
+  apply_word_new_delta:usize = const() {"value":16}
+  apply_word_record_width:usize = const() {"value":24}
+  apply_word_index:u64 = buffer.load.u64.le(apply_word_rp,apply_word_ri)
+  apply_word_word_index:usize = int.cast(apply_word_index) {"mode":"checked"}
+  apply_word_destination_offset:usize = int.mul.checked(apply_word_word_index,apply_word_width)
+  apply_word_new_position:usize = int.add.checked(apply_word_ri,apply_word_new_delta)
+  apply_word_new_word:u64 = buffer.load.u64.le(apply_word_rp,apply_word_new_position)
+  _ = buffer.store.u64.le(apply_word_rd,apply_word_destination_offset,apply_word_new_word)
+  apply_word_next:usize = int.add.checked(apply_word_ri,apply_word_record_width)
+  jump apply_check(apply_word_rp,apply_word_rd,apply_word_rpl,apply_word_next)
+block reject_layout()
+  reject_layout_status:u32 = const() {"value":2}
+  ret(reject_layout_status)
+block reject_source()
+  reject_source_status:u32 = const() {"value":3}
+  ret(reject_source_status)
+block reject_index()
+  reject_index_status:u32 = const() {"value":4}
+  ret(reject_index_status)
+block reject_expected()
+  reject_expected_status:u32 = const() {"value":5}
+  ret(reject_expected_status)
+block reject_new()
+  reject_new_status:u32 = const() {"value":6}
+  ret(reject_new_status)
+block finish()
+  finish_status:u32 = const() {"value":1}
+  ret(finish_status)
+end

@@ -1,0 +1,1832 @@
+{
+  "functions": [
+    {
+      "blocks": [
+        {
+          "id": "entry",
+          "ops": [
+            {
+              "args": [
+                "source"
+              ],
+              "attrs": {},
+              "op": "buffer.len",
+              "out": [
+                {
+                  "name": "length",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "destination"
+              ],
+              "attrs": {},
+              "op": "buffer.len",
+              "out": [
+                {
+                  "name": "target_length",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "patch"
+              ],
+              "attrs": {},
+              "op": "buffer.len",
+              "out": [
+                {
+                  "name": "patch_length",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 524288
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "source_limit",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 24576
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "patch_limit",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "word_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 24
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "record_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "zero",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "length",
+                "target_length"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "same",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "length",
+                "source_limit"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "source_bounded",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "patch_length",
+                "patch_limit"
+              ],
+              "attrs": {},
+              "op": "compare.le",
+              "out": [
+                {
+                  "name": "patch_bounded",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "length",
+                "word_width"
+              ],
+              "attrs": {},
+              "op": "int.rem.checked",
+              "out": [
+                {
+                  "name": "source_tail",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "patch_length",
+                "record_width"
+              ],
+              "attrs": {},
+              "op": "int.rem.checked",
+              "out": [
+                {
+                  "name": "patch_tail",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "source_tail",
+                "zero"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "words_complete",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "patch_tail",
+                "zero"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "records_complete",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "same",
+                "source_bounded"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "a",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "patch_bounded",
+                "words_complete"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "b",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "a",
+                "b"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "c",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "c",
+                "records_complete"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "valid",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "source",
+              "type": "readbuf"
+            },
+            {
+              "name": "patch",
+              "type": "readbuf"
+            },
+            {
+              "name": "destination",
+              "type": "mutbuf"
+            }
+          ],
+          "term": {
+            "cond": "valid",
+            "else": {
+              "args": [],
+              "target": "reject_layout"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "source",
+                "patch",
+                "destination",
+                "length",
+                "patch_length",
+                "zero"
+              ],
+              "target": "validate_source"
+            }
+          }
+        },
+        {
+          "id": "validate_source",
+          "ops": [
+            {
+              "args": [
+                "validate_source_vi",
+                "validate_source_vl"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "validate_source_remaining",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "validate_source_vs",
+              "type": "readbuf"
+            },
+            {
+              "name": "validate_source_vp",
+              "type": "readbuf"
+            },
+            {
+              "name": "validate_source_vd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "validate_source_vl",
+              "type": "usize"
+            },
+            {
+              "name": "validate_source_vpl",
+              "type": "usize"
+            },
+            {
+              "name": "validate_source_vi",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "cond": "validate_source_remaining",
+            "else": {
+              "args": [
+                "validate_source_vs",
+                "validate_source_vp",
+                "validate_source_vd",
+                "validate_source_vl",
+                "validate_source_vpl"
+              ],
+              "target": "begin_patch"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "validate_source_vs",
+                "validate_source_vp",
+                "validate_source_vd",
+                "validate_source_vl",
+                "validate_source_vpl",
+                "validate_source_vi"
+              ],
+              "target": "inspect_source"
+            }
+          }
+        },
+        {
+          "id": "inspect_source",
+          "ops": [
+            {
+              "args": [
+                "inspect_source_ss",
+                "inspect_source_si"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "inspect_source_word",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 9218868437227405312
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "inspect_source_exponent_mask",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_source_word",
+                "inspect_source_exponent_mask"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "inspect_source_exponent",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_source_exponent",
+                "inspect_source_exponent_mask"
+              ],
+              "attrs": {},
+              "op": "compare.ne",
+              "out": [
+                {
+                  "name": "inspect_source_finite",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "inspect_source_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_source_si",
+                "inspect_source_width"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "inspect_source_next",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "inspect_source_ss",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_source_sp",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_source_sd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "inspect_source_sl",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_source_spl",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_source_si",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "cond": "inspect_source_finite",
+            "else": {
+              "args": [],
+              "target": "reject_source"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "inspect_source_ss",
+                "inspect_source_sp",
+                "inspect_source_sd",
+                "inspect_source_sl",
+                "inspect_source_spl",
+                "inspect_source_next"
+              ],
+              "target": "validate_source"
+            }
+          }
+        },
+        {
+          "id": "begin_patch",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "begin_patch_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "begin_patch_bl",
+                "begin_patch_width"
+              ],
+              "attrs": {},
+              "op": "int.div.checked",
+              "out": [
+                {
+                  "name": "begin_patch_words",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "begin_patch_words"
+              ],
+              "attrs": {
+                "mode": "checked"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "begin_patch_count",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "begin_patch_first",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "begin_patch_previous",
+                  "type": "u64"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "begin_patch_bs",
+              "type": "readbuf"
+            },
+            {
+              "name": "begin_patch_bp",
+              "type": "readbuf"
+            },
+            {
+              "name": "begin_patch_bd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "begin_patch_bl",
+              "type": "usize"
+            },
+            {
+              "name": "begin_patch_bpl",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "args": [
+              "begin_patch_bs",
+              "begin_patch_bp",
+              "begin_patch_bd",
+              "begin_patch_bl",
+              "begin_patch_bpl",
+              "begin_patch_count",
+              "begin_patch_first",
+              "begin_patch_previous"
+            ],
+            "op": "jump",
+            "target": "validate_patch"
+          }
+        },
+        {
+          "id": "validate_patch",
+          "ops": [
+            {
+              "args": [
+                "validate_patch_pi",
+                "validate_patch_ppl"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "validate_patch_remaining",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "validate_patch_ps",
+              "type": "readbuf"
+            },
+            {
+              "name": "validate_patch_pp",
+              "type": "readbuf"
+            },
+            {
+              "name": "validate_patch_pd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "validate_patch_pl",
+              "type": "usize"
+            },
+            {
+              "name": "validate_patch_ppl",
+              "type": "usize"
+            },
+            {
+              "name": "validate_patch_pc",
+              "type": "u64"
+            },
+            {
+              "name": "validate_patch_pi",
+              "type": "usize"
+            },
+            {
+              "name": "validate_patch_previous",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "validate_patch_remaining",
+            "else": {
+              "args": [
+                "validate_patch_ps",
+                "validate_patch_pp",
+                "validate_patch_pd",
+                "validate_patch_pl",
+                "validate_patch_ppl"
+              ],
+              "target": "begin_copy"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "validate_patch_ps",
+                "validate_patch_pp",
+                "validate_patch_pd",
+                "validate_patch_pl",
+                "validate_patch_ppl",
+                "validate_patch_pc",
+                "validate_patch_pi",
+                "validate_patch_previous"
+              ],
+              "target": "inspect_index"
+            }
+          }
+        },
+        {
+          "id": "inspect_index",
+          "ops": [
+            {
+              "args": [
+                "inspect_index_ip",
+                "inspect_index_ii"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "inspect_index_index",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "inspect_index_zero",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_index_ii",
+                "inspect_index_zero"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "inspect_index_first",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_index_index",
+                "inspect_index_previous"
+              ],
+              "attrs": {},
+              "op": "compare.gt",
+              "out": [
+                {
+                  "name": "inspect_index_increasing",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_index_first",
+                "inspect_index_increasing"
+              ],
+              "attrs": {},
+              "op": "bool.or",
+              "out": [
+                {
+                  "name": "inspect_index_ordered",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_index_index",
+                "inspect_index_ic"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "inspect_index_in_range",
+                  "type": "bool"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_index_ordered",
+                "inspect_index_in_range"
+              ],
+              "attrs": {},
+              "op": "bool.and",
+              "out": [
+                {
+                  "name": "inspect_index_valid",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "inspect_index_is",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_index_ip",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_index_id",
+              "type": "mutbuf"
+            },
+            {
+              "name": "inspect_index_il",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_index_ipl",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_index_ic",
+              "type": "u64"
+            },
+            {
+              "name": "inspect_index_ii",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_index_previous",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "inspect_index_valid",
+            "else": {
+              "args": [],
+              "target": "reject_index"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "inspect_index_is",
+                "inspect_index_ip",
+                "inspect_index_id",
+                "inspect_index_il",
+                "inspect_index_ipl",
+                "inspect_index_ic",
+                "inspect_index_ii",
+                "inspect_index_index"
+              ],
+              "target": "inspect_expected"
+            }
+          }
+        },
+        {
+          "id": "inspect_expected",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "inspect_expected_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_expected_ei",
+                "inspect_expected_width"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "inspect_expected_old_position",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_expected_ep",
+                "inspect_expected_old_position"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "inspect_expected_expected",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_expected_index"
+              ],
+              "attrs": {
+                "mode": "checked"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "inspect_expected_word_index",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_expected_word_index",
+                "inspect_expected_width"
+              ],
+              "attrs": {},
+              "op": "int.mul.checked",
+              "out": [
+                {
+                  "name": "inspect_expected_source_offset",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_expected_es",
+                "inspect_expected_source_offset"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "inspect_expected_actual",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_expected_actual",
+                "inspect_expected_expected"
+              ],
+              "attrs": {},
+              "op": "compare.eq",
+              "out": [
+                {
+                  "name": "inspect_expected_matches",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "inspect_expected_es",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_expected_ep",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_expected_ed",
+              "type": "mutbuf"
+            },
+            {
+              "name": "inspect_expected_el",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_expected_epl",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_expected_ec",
+              "type": "u64"
+            },
+            {
+              "name": "inspect_expected_ei",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_expected_index",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "inspect_expected_matches",
+            "else": {
+              "args": [],
+              "target": "reject_expected"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "inspect_expected_es",
+                "inspect_expected_ep",
+                "inspect_expected_ed",
+                "inspect_expected_el",
+                "inspect_expected_epl",
+                "inspect_expected_ec",
+                "inspect_expected_ei",
+                "inspect_expected_index"
+              ],
+              "target": "inspect_new"
+            }
+          }
+        },
+        {
+          "id": "inspect_new",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 16
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "inspect_new_new_delta",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 24
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "inspect_new_record_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_new_ni",
+                "inspect_new_new_delta"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "inspect_new_new_position",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_new_ni",
+                "inspect_new_record_width"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "inspect_new_next",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_new_np",
+                "inspect_new_new_position"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "inspect_new_new_word",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 9218868437227405312
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "inspect_new_exponent_mask",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_new_new_word",
+                "inspect_new_exponent_mask"
+              ],
+              "attrs": {},
+              "op": "bit.and",
+              "out": [
+                {
+                  "name": "inspect_new_exponent",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "inspect_new_exponent",
+                "inspect_new_exponent_mask"
+              ],
+              "attrs": {},
+              "op": "compare.ne",
+              "out": [
+                {
+                  "name": "inspect_new_finite",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "inspect_new_ns",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_new_np",
+              "type": "readbuf"
+            },
+            {
+              "name": "inspect_new_nd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "inspect_new_nl",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_new_npl",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_new_nc",
+              "type": "u64"
+            },
+            {
+              "name": "inspect_new_ni",
+              "type": "usize"
+            },
+            {
+              "name": "inspect_new_index",
+              "type": "u64"
+            }
+          ],
+          "term": {
+            "cond": "inspect_new_finite",
+            "else": {
+              "args": [],
+              "target": "reject_new"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "inspect_new_ns",
+                "inspect_new_np",
+                "inspect_new_nd",
+                "inspect_new_nl",
+                "inspect_new_npl",
+                "inspect_new_nc",
+                "inspect_new_next",
+                "inspect_new_index"
+              ],
+              "target": "validate_patch"
+            }
+          }
+        },
+        {
+          "id": "begin_copy",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "begin_copy_initial",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "begin_copy_cs",
+              "type": "readbuf"
+            },
+            {
+              "name": "begin_copy_cp",
+              "type": "readbuf"
+            },
+            {
+              "name": "begin_copy_cd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "begin_copy_cl",
+              "type": "usize"
+            },
+            {
+              "name": "begin_copy_cpl",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "args": [
+              "begin_copy_cs",
+              "begin_copy_cp",
+              "begin_copy_cd",
+              "begin_copy_cl",
+              "begin_copy_cpl",
+              "begin_copy_initial"
+            ],
+            "op": "jump",
+            "target": "copy_check"
+          }
+        },
+        {
+          "id": "copy_check",
+          "ops": [
+            {
+              "args": [
+                "copy_check_ki",
+                "copy_check_kl"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "copy_check_remaining",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "copy_check_ks",
+              "type": "readbuf"
+            },
+            {
+              "name": "copy_check_kp",
+              "type": "readbuf"
+            },
+            {
+              "name": "copy_check_kd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "copy_check_kl",
+              "type": "usize"
+            },
+            {
+              "name": "copy_check_kpl",
+              "type": "usize"
+            },
+            {
+              "name": "copy_check_ki",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "cond": "copy_check_remaining",
+            "else": {
+              "args": [
+                "copy_check_kp",
+                "copy_check_kd",
+                "copy_check_kpl"
+              ],
+              "target": "begin_apply"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "copy_check_ks",
+                "copy_check_kp",
+                "copy_check_kd",
+                "copy_check_kl",
+                "copy_check_kpl",
+                "copy_check_ki"
+              ],
+              "target": "copy_word"
+            }
+          }
+        },
+        {
+          "id": "copy_word",
+          "ops": [
+            {
+              "args": [
+                "copy_word_ws",
+                "copy_word_wi"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "copy_word_word",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "copy_word_wd",
+                "copy_word_wi",
+                "copy_word_word"
+              ],
+              "attrs": {},
+              "op": "buffer.store.u64.le",
+              "out": []
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "copy_word_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "copy_word_wi",
+                "copy_word_width"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "copy_word_next",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "copy_word_ws",
+              "type": "readbuf"
+            },
+            {
+              "name": "copy_word_wp",
+              "type": "readbuf"
+            },
+            {
+              "name": "copy_word_wd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "copy_word_wl",
+              "type": "usize"
+            },
+            {
+              "name": "copy_word_wpl",
+              "type": "usize"
+            },
+            {
+              "name": "copy_word_wi",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "args": [
+              "copy_word_ws",
+              "copy_word_wp",
+              "copy_word_wd",
+              "copy_word_wl",
+              "copy_word_wpl",
+              "copy_word_next"
+            ],
+            "op": "jump",
+            "target": "copy_check"
+          }
+        },
+        {
+          "id": "begin_apply",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 0
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "begin_apply_initial",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "begin_apply_ap",
+              "type": "readbuf"
+            },
+            {
+              "name": "begin_apply_ad",
+              "type": "mutbuf"
+            },
+            {
+              "name": "begin_apply_apl",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "args": [
+              "begin_apply_ap",
+              "begin_apply_ad",
+              "begin_apply_apl",
+              "begin_apply_initial"
+            ],
+            "op": "jump",
+            "target": "apply_check"
+          }
+        },
+        {
+          "id": "apply_check",
+          "ops": [
+            {
+              "args": [
+                "apply_check_hi",
+                "apply_check_hpl"
+              ],
+              "attrs": {},
+              "op": "compare.lt",
+              "out": [
+                {
+                  "name": "apply_check_remaining",
+                  "type": "bool"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "apply_check_hp",
+              "type": "readbuf"
+            },
+            {
+              "name": "apply_check_hd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "apply_check_hpl",
+              "type": "usize"
+            },
+            {
+              "name": "apply_check_hi",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "cond": "apply_check_remaining",
+            "else": {
+              "args": [],
+              "target": "finish"
+            },
+            "op": "branch",
+            "then": {
+              "args": [
+                "apply_check_hp",
+                "apply_check_hd",
+                "apply_check_hpl",
+                "apply_check_hi"
+              ],
+              "target": "apply_word"
+            }
+          }
+        },
+        {
+          "id": "apply_word",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 8
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "apply_word_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 16
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "apply_word_new_delta",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [],
+              "attrs": {
+                "value": 24
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "apply_word_record_width",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "apply_word_rp",
+                "apply_word_ri"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "apply_word_index",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "apply_word_index"
+              ],
+              "attrs": {
+                "mode": "checked"
+              },
+              "op": "int.cast",
+              "out": [
+                {
+                  "name": "apply_word_word_index",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "apply_word_word_index",
+                "apply_word_width"
+              ],
+              "attrs": {},
+              "op": "int.mul.checked",
+              "out": [
+                {
+                  "name": "apply_word_destination_offset",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "apply_word_ri",
+                "apply_word_new_delta"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "apply_word_new_position",
+                  "type": "usize"
+                }
+              ]
+            },
+            {
+              "args": [
+                "apply_word_rp",
+                "apply_word_new_position"
+              ],
+              "attrs": {},
+              "op": "buffer.load.u64.le",
+              "out": [
+                {
+                  "name": "apply_word_new_word",
+                  "type": "u64"
+                }
+              ]
+            },
+            {
+              "args": [
+                "apply_word_rd",
+                "apply_word_destination_offset",
+                "apply_word_new_word"
+              ],
+              "attrs": {},
+              "op": "buffer.store.u64.le",
+              "out": []
+            },
+            {
+              "args": [
+                "apply_word_ri",
+                "apply_word_record_width"
+              ],
+              "attrs": {},
+              "op": "int.add.checked",
+              "out": [
+                {
+                  "name": "apply_word_next",
+                  "type": "usize"
+                }
+              ]
+            }
+          ],
+          "params": [
+            {
+              "name": "apply_word_rp",
+              "type": "readbuf"
+            },
+            {
+              "name": "apply_word_rd",
+              "type": "mutbuf"
+            },
+            {
+              "name": "apply_word_rpl",
+              "type": "usize"
+            },
+            {
+              "name": "apply_word_ri",
+              "type": "usize"
+            }
+          ],
+          "term": {
+            "args": [
+              "apply_word_rp",
+              "apply_word_rd",
+              "apply_word_rpl",
+              "apply_word_next"
+            ],
+            "op": "jump",
+            "target": "apply_check"
+          }
+        },
+        {
+          "id": "reject_layout",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 2
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "reject_layout_status",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "reject_layout_status"
+            ]
+          }
+        },
+        {
+          "id": "reject_source",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 3
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "reject_source_status",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "reject_source_status"
+            ]
+          }
+        },
+        {
+          "id": "reject_index",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 4
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "reject_index_status",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "reject_index_status"
+            ]
+          }
+        },
+        {
+          "id": "reject_expected",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 5
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "reject_expected_status",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "reject_expected_status"
+            ]
+          }
+        },
+        {
+          "id": "reject_new",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 6
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "reject_new_status",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "reject_new_status"
+            ]
+          }
+        },
+        {
+          "id": "finish",
+          "ops": [
+            {
+              "args": [],
+              "attrs": {
+                "value": 1
+              },
+              "op": "const",
+              "out": [
+                {
+                  "name": "finish_status",
+                  "type": "u32"
+                }
+              ]
+            }
+          ],
+          "params": [],
+          "term": {
+            "op": "ret",
+            "values": [
+              "finish_status"
+            ]
+          }
+        }
+      ],
+      "effects": [
+        "read",
+        "write",
+        "trap"
+      ],
+      "entry": "entry",
+      "name": "weight_f64_replace_buffer",
+      "params": [
+        {
+          "name": "source",
+          "type": "readbuf"
+        },
+        {
+          "name": "patch",
+          "type": "readbuf"
+        },
+        {
+          "name": "destination",
+          "type": "mutbuf"
+        }
+      ],
+      "returns": [
+        "u32"
+      ]
+    }
+  ],
+  "module": "weight_f64_replace",
+  "schema": "hepta.hia.program.v9"
+}
