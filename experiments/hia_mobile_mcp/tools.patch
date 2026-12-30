@@ -1,0 +1,104 @@
+--- tools.json
++++ tools.json
+@@ -1,14 +1,14 @@
+ [
+   {
+-    "name": "hia_portable_describe",
+-    "description": "Discover five explicit HIA scalar object targets, restrictions and a complete hia_portable_assemble example. Reads the local assembler only. Does not discover devices.",
++    "name": "hia_mobile_describe",
++    "description": "Discover the paired readbuf template, ABI, explicit target names, ordinary Linux x86-64 fallback, and a complete hia_mobile_assemble example. Offline, no device discovery.",
+     "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+     "inputSchema": {"type": "object", "properties": {}, "additionalProperties": false},
+     "outputSchema": {
+       "type": "object",
+       "properties": {
+         "status": {"const": "ready"},
+-        "cli": {"type": "object"},
++        "host": {"const": "x86_64-unknown-linux-gnu"},
+         "profiles": {
+           "type": "array", "minItems": 5, "maxItems": 5,
+           "items": {
+@@ -27,23 +27,26 @@
+         "toolchain_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+         "max_source_bytes": {"const": 4096},
+         "max_object_bytes": {"const": 4096},
+-        "max_operations": {"const": 64},
++        "max_bytes_per_buffer": {"const": 65535},
++        "abi": {"type": "string"},
++        "fallback": {"type": "object", "required": ["mode", "targets", "automatic", "policy"]},
+         "subset": {"type": "string"},
+-        "example": {"type": "object", "required": ["source", "targets"]},
++        "example": {"type": "object", "required": ["mode", "source", "targets"]},
+         "declaration_policy": {"type": "string"}
+       },
+-      "required": ["status", "cli", "profiles", "toolchain_sha256", "max_source_bytes", "max_object_bytes", "max_operations", "subset", "example", "declaration_policy"],
++      "required": ["status", "host", "profiles", "toolchain_sha256", "max_source_bytes", "max_object_bytes", "max_bytes_per_buffer", "abi", "fallback", "subset", "example", "declaration_policy"],
+       "additionalProperties": false
+     }
+   },
+   {
+-    "name": "hia_portable_assemble",
+-    "description": "Assemble one exact HIA scalar source for one to five distinct targets. Call hia_portable_describe first. Returns complete relocatable objects in request order or no objects on failure. Matching an optional declared device profile grants no deployment or execution permission.",
++    "name": "hia_mobile_assemble",
++    "description": "Call hia_mobile_describe first. Assemble the exact v9 paired readbuf source. Select simd with one to five distinct targets or ordinary-x86-64 for an explicit Linux x86-64 fallback only. All objects or none, no execution or deployment.",
+     "annotations": {"readOnlyHint": true, "destructiveHint": false, "idempotentHint": true, "openWorldHint": false},
+     "inputSchema": {
+       "type": "object",
+       "properties": {
+-        "source": {"type": "string", "minLength": 1, "maxLength": 4096, "description": "Canonical ASCII HIA v1/v2 text with final newline, at most 4096 bytes, no NUL."},
++        "mode": {"enum": ["simd", "ordinary-x86-64"]},
++        "source": {"type": "string", "minLength": 1, "maxLength": 4096, "description": "Exact HIA v2 paired template from hia_mobile_describe with final LF. No header or path."},
+         "targets": {
+           "type": "array", "minItems": 1, "maxItems": 5, "uniqueItems": true,
+           "items": {
+@@ -68,7 +71,7 @@
+           }
+         }
+       },
+-      "required": ["source", "targets"],
++      "required": ["mode", "source", "targets"],
+       "additionalProperties": false
+     },
+     "outputSchema": {
+@@ -77,7 +80,10 @@
+         {
+           "properties": {
+             "status": {"const": "assembled"},
+-            "export": {"type": "string", "pattern": "^[A-Za-z_][A-Za-z0-9_]{0,127}$"},
++            "export": {"const": "both"},
++            "mode": {"enum": ["simd", "ordinary-x86-64"]},
++            "needle": {"type": "integer", "minimum": 0, "maximum": 255},
++            "max_bytes_per_buffer": {"const": 65535},
+             "source_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+             "toolchain_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+             "device_verified": {"const": false},
+@@ -95,6 +101,7 @@
+                   "object_format": {"enum": ["ELF64", "Mach-O"]},
+                   "device": {"type": ["object", "null"]},
+                   "declaration": {"enum": ["unspecified", "matched_claim_only"]},
++                  "frame_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                   "emitter_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+                   "size": {"type": "integer", "minimum": 1, "maximum": 4096},
+                   "sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"},
+@@ -102,18 +109,18 @@
+                   "text_bytes": {"type": "integer", "minimum": 1, "maximum": 4096},
+                   "text_sha256": {"type": "string", "pattern": "^[a-f0-9]{64}$"}
+                 },
+-                "required": ["target", "object_format", "device", "declaration", "emitter_sha256", "size", "sha256", "bytes_hex", "text_bytes", "text_sha256"],
++                "required": ["target", "object_format", "device", "declaration", "emitter_sha256", "frame_sha256", "size", "sha256", "bytes_hex", "text_bytes", "text_sha256"],
+                 "additionalProperties": false
+               }
+             }
+           },
+-          "required": ["status", "export", "source_sha256", "toolchain_sha256", "objects", "device_verified", "deployability", "execution_authorized", "linked", "executed", "proof_included"],
++          "required": ["status", "export", "mode", "needle", "max_bytes_per_buffer", "source_sha256", "toolchain_sha256", "objects", "device_verified", "deployability", "execution_authorized", "linked", "executed", "proof_included"],
+           "additionalProperties": false
+         },
+         {
+           "properties": {
+             "status": {"const": "rejected"},
+-            "reason": {"enum": ["outside_portable_subset", "declared_profile_mismatch", "assembler_refusal"]},
++            "reason": {"enum": ["outside_paired_subset", "unsupported_fallback_target", "declared_profile_mismatch", "assembler_refusal"]},
+             "target": {"type": ["string", "null"]}
+           },
+           "required": ["status", "reason", "target"],

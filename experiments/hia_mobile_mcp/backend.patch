@@ -1,0 +1,174 @@
+--- backend.rs
++++ backend.rs
+@@ -20,7 +20,7 @@
+ 
+ const FILES: &str = include_str!("files.sha256");
+ const SOURCE: usize = 4096;
+-const IMAGE: usize = 1048576;
++const IMAGE: usize = 4194304;
+ const OBJECT: usize = 4096;
+ const HOST: &str = "x86_64-unknown-linux-gnu";
+ 
+@@ -34,7 +34,7 @@
+ 	text
+ }
+ 
+-fn sha(bytes: &[u8]) -> String {
++pub(crate) fn sha(bytes: &[u8]) -> String {
+ 	hex(&Sha256::digest(bytes))
+ }
+ 
+@@ -46,8 +46,7 @@
+ 		.context("missing command pin")
+ }
+ 
+-// Build-time staging puts four read-only files in bin. The wrapper needs
+-// a private empty TMPDIR for its short-lived, unlinked-on-exit intermediates.
++// The two pinned static executables receive only framed bytes on stdin.
+ pub async fn check(home: &Path) -> Result<()> {
+ 	let owner = fs::symlink_metadata(home).await?.uid();
+ 	for (name, mode) in [("", 0o500), ("bin", 0o500), ("scratch", 0o700)] {
+@@ -68,13 +67,14 @@
+ 		ensure!(sha(&fs::read(entry.path()).await?) == expected);
+ 		count += 1;
+ 	}
+-	ensure!(count == 4);
++	ensure!(count == 2);
+ 	Ok(())
+ }
+ 
+ #[derive(Deserialize)]
+ #[serde(deny_unknown_fields)]
+ pub struct Assembly {
++	mode: String,
+ 	source: String,
+ 	targets: Vec<Selection>,
+ }
+@@ -144,6 +144,7 @@
+ 			}
+ 		}
+ 		let input: Self = serde_json::from_value(args)?;
++		ensure!(matches!(input.mode.as_str(), crate::subset::SIMD | crate::subset::FALLBACK));
+ 		ensure!((1..=SOURCE).contains(&input.source.len()) && !input.source.contains('\0'));
+ 		ensure!((1..=PROFILES.len()).contains(&input.targets.len()));
+ 		let mut distinct = BTreeSet::new();
+@@ -160,16 +161,15 @@
+ 	}
+ }
+ 
+-async fn invoke(home: &Path, target: &str, source: &[u8]) -> Result<(ExitStatus, Vec<u8>)> {
+-	// Only a profile constant or --describe can reach argv.
++async fn invoke(home: &Path, command: &'static str, source: &[u8]) -> Result<(ExitStatus, Vec<u8>)> {
++	// Only static executable paths reach argv. No shell or request filenames.
+ 	let mut cmd = Command::new("/usr/bin/prlimit");
+ 	cmd.current_dir(home)
+ 		.env_clear()
+-		.env("TMPDIR", home.join("scratch"))
+ 		.env("LC_ALL", "C")
+ 		.args([
+-			"--as=134217728", "--fsize=1048576", "--cpu=6", "--core=0", "--nofile=64",
+-			"--", "./bin/hia-assemble", target,
++			"--as=134217728", "--fsize=0", "--cpu=6", "--core=0", "--nofile=64",
++			"--", command,
+ 		])
+ 		.stdin(Stdio::piped())
+ 		.stdout(Stdio::piped())
+@@ -198,62 +198,67 @@
+ 	}))
+ }
+ 
+-async fn describe(home: &Path) -> Result<CallToolResult> {
+-	let (status, bytes) = invoke(home, "--describe", b"").await?;
+-	ensure!(status.success());
+-	let cli: Value = serde_json::from_slice(&bytes)?;
+-	ensure!(cli["host"] == HOST && cli["auto_target"] == false);
+-	ensure!(cli["machine_proof_included"] == false && cli["installs_target_code"] == false);
+-	ensure!(cli["targets"].as_object().is_some_and(|o| o.len() == PROFILES.len()));
++fn describe() -> Result<CallToolResult> {
+ 	let mut profiles = Vec::new();
+ 	let mut targets = Vec::new();
+ 	for p in &PROFILES {
+-		ensure!(cli["targets"][p.target] == p.format);
+ 		profiles.push(json!({"target": p.target, "architecture": p.arch, "platform": p.platform,
+ 			"object_format": p.format, "minimum_os_major": p.min_os}));
+ 		targets.push(json!({"target": p.target}));
+ 	}
+ 	Ok(CallToolResult::structured(json!({
+-		"status": "ready", "cli": cli, "profiles": profiles,
++		"status": "ready", "host": HOST, "profiles": profiles,
+ 		"toolchain_sha256": sha(FILES.as_bytes()), "max_source_bytes": SOURCE,
+-		"max_object_bytes": OBJECT, "max_operations": crate::subset::MAX_OPS,
+-		"subset": "v1/v2, Core v8, one exported pure block, 0-6 arguments and one result of the same u8/u32/u64 type, const and wrapping add/sub/mul. Use the exact example spelling.",
+-		"example": {"source": include_str!("mix.hepta"), "targets": targets},
+-		"declaration_policy": "Optional device fields are unverified caller claims. Supply os_major only for Apple profiles. No discovery, linking, installation or execution.",
++		"max_object_bytes": OBJECT, "max_bytes_per_buffer": crate::subset::CAP,
++		"subset": "Only the exact Core v9 readbuf example with final LF. Set newline:u8 to k (0..255) and lf:u64 to k times 72340172838076673, in canonical decimal.",
++		"abi": "uint64_t both(const uint8_t *, uint64_t). High 32 status. On success the high 16 of the low word count non-continuations, the low 16 count k. Supply a stable readable interval.",
++		"example": {"source": crate::subset::SOURCE, "mode": crate::subset::SIMD, "targets": targets},
++		"fallback": {"mode": crate::subset::FALLBACK, "targets": [{"target": HOST}],
++			"automatic": false, "policy": "Preserve source and request only Linux x86-64 explicitly. No substitution on refusal."},
++		"declaration_policy": "Device fields are unverified caller claims. Supply os_major only for Apple. No discovery, linking, installation or execution.",
+ 	})))
+ }
+ 
+ async fn assemble(home: &Path, input: Assembly) -> Result<CallToolResult> {
++	let ordinary = input.mode == crate::subset::FALLBACK;
+ 	for s in &input.targets {
+ 		if !s.accepts(s.profile()?) {
+ 			return Ok(reject("declared_profile_mismatch", Some(&s.target)));
+ 		}
+-	}
+-	let Ok(symbol) = crate::subset::export(&input.source) else {
+-		return Ok(reject("outside_portable_subset", None));
++		if ordinary && s.target != HOST {
++			return Ok(reject("unsupported_fallback_target", Some(&s.target)));
++		}
++	}
++	let Ok(needle) = crate::subset::needle(&input.source) else {
++		return Ok(reject("outside_paired_subset", None));
++	};
++	let (command, emitter) = if ordinary {
++		("./bin/hia-all", "hia-all")
++	} else {
++		("./bin/native", "native")
+ 	};
+ 	let mut objects = Vec::new();
+ 	let source = input.source.as_bytes();
+ 	for s in &input.targets {
+ 		let p = s.profile()?;
+-		let (status, raw) = invoke(home, p.target, source).await?;
++		let frame = [crate::subset::header(p.target, ordinary)?, source].concat();
++		let (status, raw) = invoke(home, command, &frame).await?;
+ 		if !status.success() {
+ 			ensure!(raw.is_empty() && matches!(status.code(), Some(2 | 3)));
+ 			return Ok(reject("assembler_refusal", Some(p.target)));
+ 		}
+-		let text = crate::object::text(&raw, symbol, p.target)?;
+-		let emitter = if p.target == HOST { "elf" } else { "command" };
++		let text = crate::object::text(&raw, p.target, ordinary, needle)?;
+ 		objects.push(json!({
+ 			"target": p.target, "object_format": p.format,
+ 			"declaration": if s.device.is_some() { "matched_claim_only" } else { "unspecified" },
+-			"device": s.device, "emitter_sha256": pinned(emitter)?,
++			"device": s.device, "emitter_sha256": pinned(emitter)?, "frame_sha256": sha(&frame),
+ 			"size": raw.len(), "sha256": sha(&raw), "bytes_hex": hex(&raw),
+ 			"text_bytes": text.len(), "text_sha256": sha(text),
+ 		}));
+ 	}
+-	// Never release a prefix of a failed multi-target build.
+ 	Ok(CallToolResult::structured(json!({
+-		"status": "assembled", "export": symbol, "source_sha256": sha(source),
++		"status": "assembled", "export": "both", "source_sha256": sha(source),
++		"mode": input.mode, "needle": needle, "max_bytes_per_buffer": crate::subset::CAP,
+ 		"toolchain_sha256": sha(FILES.as_bytes()), "objects": objects,
+ 		"device_verified": false, "deployability": "unknown", "execution_authorized": false,
+ 		"linked": false, "executed": false, "proof_included": false
+@@ -264,7 +269,7 @@
+ 	check(home).await?;
+ 	timeout(Duration::from_secs(45), async {
+ 		match request {
+-			None => describe(home).await,
++			None => describe(),
+ 			Some(input) => assemble(home, input).await,
+ 		}
+ 	}).await?

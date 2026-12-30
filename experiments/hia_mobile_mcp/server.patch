@@ -1,0 +1,26 @@
+--- server.rs
++++ server.rs
+@@ -25,8 +25,8 @@
+ const NEW: u8 = 0;
+ const WAITING: u8 = 1;
+ const READY: u8 = 2;
+-const DESCRIBE: &str = "hia_portable_describe";
+-const ASSEMBLE: &str = "hia_portable_assemble";
++const DESCRIBE: &str = "hia_mobile_describe";
++const ASSEMBLE: &str = "hia_mobile_assemble";
+ 
+ struct Session {
+ 	home: PathBuf,
+@@ -48,10 +48,10 @@
+ impl ServerHandler for Session {
+ 	fn get_info(&self) -> ServerConfig {
+ 		ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
+-			.with_server_info(Implementation::new("hia-portable-offline", "1"))
++			.with_server_info(Implementation::new("hia-mobile-offline", "1"))
+ 			.with_protocol_version(ProtocolVersion::V_2025_11_25)
+ 			.with_instructions(
+-				"Call hia_portable_describe for profiles. Assemble one source for explicit targets. \
++				"Call hia_mobile_describe for the exact readbuf template. Assemble one source for explicit targets. \
+ 				 No execution or deployment."
+ 					.to_owned(),
+ 			)
