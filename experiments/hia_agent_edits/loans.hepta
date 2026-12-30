@@ -1,0 +1,17 @@
+hia-asm.v2 hepta.hia.program.v8 loans
+exports(work)
+fn work() -> (u8) effects(alloc,read,write,trap) entry(start)
+block start(*)
+  size:usize = const 1
+  a:buffer = buffer.new(size)
+  b:buffer = buffer.new(size)
+  reader:readbuf = borrow.read(a)
+  writer:mutbuf = borrow.mut(b)
+  zero:usize = const 0
+  result:u8 = buffer.load(reader,zero)
+  _ = loan.end(reader)
+  _ = loan.end(writer)
+  _ = owner.drop(a)
+  _ = owner.drop(b)
+  ret(result)
+end

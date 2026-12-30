@@ -1,0 +1,19 @@
+hia-asm.v2 hepta.hia.program.v8 calls
+exports(work)
+fn one(x:u8) -> (u8) effects() entry(start)
+block start(*)
+  delta:u8 = const 1
+  output:u8 = int.add.wrap(x,delta)
+  ret(output)
+end
+fn two(x:u8) -> (u8) effects() entry(start)
+block start(*)
+  delta:u8 = const 2
+  output:u8 = int.add.wrap(x,delta)
+  ret(output)
+end
+fn work(x:u8) -> (u8) effects() entry(start)
+block start(*)
+  result:u8 = call one(x) # 字节
+  ret(result)
+end
