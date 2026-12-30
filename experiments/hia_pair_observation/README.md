@@ -88,3 +88,21 @@ To replay, point HEPTA_ROOT to that exact clean checkout. Pass
 `observe.py` or [worker_scene.py](WORKER_SCENE.md). Omitting the
 revision continues to use the original 780d89b fixture. Both are
 isolated from the ordinary production source selection.
+
+## ARM64 caller test revision
+
+The [third profile](arm64_caller.json) selects Hepta
+[b02a624](https://github.com/TrillionniumFoundation/Hepta/commit/b02a624f1e3d387968b826433644f0ba6c47061b).
+Compared with the emitter revision the Worker identity changed. The
+catalog and backend hashes stayed the same. The name identifies the
+test change in Hepta. These observations still use Linux x86-64.
+
+The [registration and local execution](arm64_caller_observed.json)
+and [separate Worker scene](arm64_caller_worker.json) used a fresh clean
+checkout. Both missing-proof requests were refused. The complete proofs
+allowed the file-size tie, followed by adoption and rollback in the private
+store. This exercise leaves the default deployment unchanged.
+
+To replay both, select the matching checkout and append
+`--revision b02a624f1e3d387968b826433644f0ba6c47061b` to each command
+for `observe.py` and `worker_scene.py` above.

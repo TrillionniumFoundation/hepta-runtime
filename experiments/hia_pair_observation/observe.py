@@ -19,6 +19,7 @@ from hia_mcp_catalog import verify_native
 CANDIDATE = "780d89b6dd175fb9fbec183119b9fe23742c4c0b"
 REVISIONS = {
     CANDIDATE: "candidate.json",
+    "b02a624f1e3d387968b826433644f0ba6c47061b": "arm64_caller.json",
     "ed420bcb02e64655a74f8b9b7da2a14124d73dc7": "emitter.json",
 }
 BINARY = ROOT / "target/debug/hepta-runtime"
