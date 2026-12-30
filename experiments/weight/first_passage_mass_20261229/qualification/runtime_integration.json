@@ -1,0 +1,72 @@
+{
+  "schema": "hepta.first-passage-runtime-integration-observation.v1",
+  "base_commit": "28bcc3cf2a51cd0614c21a414a2e81b784299f82",
+  "integration_tests_passed": false,
+  "complete_runtime_gate_passed": false,
+  "observations": [
+    {
+      "job": "1a2c4954830-49c7-1bd95",
+      "rustc": "1.95.0",
+      "nextest": "0.9.154",
+      "features": [
+        "all-features",
+        "no-default-features"
+      ],
+      "outcome": "compile_failed_before_tests",
+      "exit_codes": [
+        101,
+        101
+      ],
+      "cause": "sparse checkout omitted two existing include files",
+      "missing_inputs": [
+        {
+          "path": "scripts/rea-source-map-content-reference.mjs",
+          "fixed_base_blob": "a040fe69f946395274ed3b0eacc1cf8fc9367234",
+          "sha256": "2d38f9b0224b71e80962954b01c41fd024c689bf9213cb2d80c7df3100fe6d69"
+        },
+        {
+          "path": "hia/authoring/worker_terminal_failure_v1/protocol.py",
+          "fixed_base_blob": "6c927814aeb912a94f5c134ea1de8f93868d89a6",
+          "sha256": "20f18fe40a498df63e2581f737c7bbc37055d67c60bbbcc78bd8c4f2569db251"
+        }
+      ],
+      "original_logs_sha256": [
+        "075cf0599568a302146c4427b8a8ef6c15c73fc0e118399e3879092eee64b029",
+        "547b683e31e95ff9a9eb75ac1add2d25544f82380c1fb92e660ca962e7e30a3d"
+      ]
+    },
+    {
+      "job": "1a2c4a37829-49c7-1bea3",
+      "rustc": "1.95.0",
+      "nextest": "0.9.137",
+      "execution_input_id": "02d0d14b989ab794e9afc54e80d529dc8eff43aa99868a40a0ae0119ddca1f51",
+      "missing_inputs_recovered_from_fixed_base": true,
+      "tool_installation_passed": true,
+      "installation_wall_seconds": 236.90592217445374,
+      "feature_attempted": "all-features",
+      "test_executions_observed": 0,
+      "no_default_features_attempted": false,
+      "process_state": "cancelled",
+      "exit_code": -15,
+      "timed_out": false,
+      "terminal_publication_confirmed": true,
+      "diagnosis": "systemd journal reports kernel OOM kill, 4 GiB memory peak; no cancel-request.json",
+      "memory_max_bytes": 4294967296,
+      "compile_log_sha256": "e156d850655bb8c88a47a4c7dac4eaa4b82abc3345d538178956591e9bc19763"
+    }
+  ],
+  "next_validation": {
+    "workflow": ".github/workflows/ci.yml",
+    "branch_pattern": "codex/**",
+    "job": "runtime-head-ci",
+    "rustc": "1.95.0",
+    "nextest": "0.9.137",
+    "build_jobs": 1,
+    "features": [
+      "all-features",
+      "no-default-features"
+    ],
+    "scope": "full all-target nextest suite includes guard, guard journal and first-passage tests",
+    "actual_ci_run_observed": false
+  }
+}

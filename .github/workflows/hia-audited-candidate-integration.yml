@@ -21,6 +21,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'scripts/hia_audited_route_receipt.py'
+      - 'tests/test_hia_audited_route_receipt.py'
+      - 'config/hia-audited-route-coverage.json'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
@@ -48,6 +51,9 @@ on:
       - 'tests/hia_mcp_catalog_tests.py'
       - 'tests/hia_native_helper_mcp_integration.py'
       - 'tests/test_hia_native_helper_mcp_integration.py'
+      - 'scripts/hia_audited_route_receipt.py'
+      - 'tests/test_hia_audited_route_receipt.py'
+      - 'config/hia-audited-route-coverage.json'
       - 'tests/hia_complete_pipeline_mcp_integration.py'
       - 'tests/hia_complete_pipeline_prepared_context.py'
       - 'tests/test_hia_complete_pipeline_mcp_integration.py'
@@ -79,18 +85,79 @@ env:
   PYTHONDONTWRITEBYTECODE: '1'
 
 jobs:
+  runtime-build:
+    name: Build the shared exact Runtime candidate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    outputs:
+      manifest_sha256: ${{ steps.receipt.outputs.manifest_sha256 }}
+      hepta_source_sha: ${{ steps.pair.outputs.hepta_source_sha }}
+    steps:
+      - name: Checkout exact Runtime candidate
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Select the same exact Hepta source
+        id: pair
+        env:
+          HIA_REQUESTED_HEPTA_SOURCE: ${{ inputs.hepta_source_sha }}
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_current_module_core_ci.py source \
+            --pair config/hia-source-pair.json --github-env \
+            --hepta-source-sha "$HIA_REQUESTED_HEPTA_SOURCE" \
+            --output "$RUNNER_TEMP/hia-runtime-build/source-pair-selection.json"
+      - name: Original assertion coverage and receipt refusal controls
+        run: python3 -I -B tests/test_hia_audited_route_receipt.py -v
+      - name: Install the original pinned Runtime toolchain
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.95.0 --profile minimal
+      - name: Build the exact candidate once
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/hia-runtime-build"
+          cargo +1.95.0 build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-runtime-build/build.log"
+          rustc +1.95.0 --version --verbose > "$RUNNER_TEMP/hia-runtime-build/rustc.txt"
+          cargo +1.95.0 --version > "$RUNNER_TEMP/hia-runtime-build/cargo.txt"
+          install -m 0755 target/debug/hepta-runtime "$RUNNER_TEMP/hia-runtime-build/hepta-runtime"
+      - name: Bind the shared binary to this exact source and run
+        id: receipt
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_audited_route_receipt.py build \
+            --source "$GITHUB_WORKSPACE" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta "$HEPTA_SOURCE_SHA" --run-id "${{ github.run_id }}" \
+            --run-attempt "${{ github.run_attempt }}" \
+            --binary "$RUNNER_TEMP/hia-runtime-build/hepta-runtime" \
+            --manifest "$RUNNER_TEMP/hia-runtime-build/manifest.json" >> "$GITHUB_OUTPUT"
+      - name: Preserve the one shared build
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-audited-runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-runtime-build/
+          if-no-files-found: error
+          retention-days: 14
+
   common-native:
     name: Audited candidate original ${{ matrix.route }} route
+    needs: runtime-build
     runs-on: ubuntu-24.04
-    # The original native route passed in the retained 1bd1 run; its subsequent
-    # complete-pipeline route reached the unchanged 60-minute job deadline.
-    # Separate runners isolate their real SSH known_hosts and user-systemd
-    # state. Each repeats the original same-source prerequisites and keeps
-    # every compiler, cold replay, worker, proof and fixture-context limit.
+    # Retain the original failed monolith as failure. The native-slot scene has
+    # fresh controller/worker/owner state and no selfhost/ARM/Typed dependency.
+    # Both native partitions repeat the original common baseline and assembly
+    # loop; the main partition keeps every chained producer/worker assertion.
+    # All three runners use one exact Runtime binary and repeat unchanged cold,
+    # proof, source controls and original prerequisite budgets. The final gate
+    # requires every stage plus the complete 123-key native assertion union.
     strategy:
       fail-fast: false
       matrix:
-        route: [native, complete-pipeline]
+        route: [native-main, native-slot, complete-pipeline]
     timeout-minutes: 60
     steps:
       - name: Checkout exact Runtime candidate
@@ -197,12 +264,28 @@ jobs:
           rustc --version > "$RUNNER_TEMP/hia-common-stage/rustc.txt"
           cargo --version > "$RUNNER_TEMP/hia-common-stage/cargo.txt"
 
-      - name: Build the exact Runtime candidate
+      - name: Download the one source-bound Runtime build
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: hia-audited-runtime-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-runtime-build
+
+      - name: Verify the shared exact Runtime candidate
         id: build
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BUILD_MANIFEST_SHA256: ${{ needs.runtime-build.outputs.manifest_sha256 }}
         run: |
           set -euo pipefail
-          cargo build --locked --all-features --bin hepta-runtime 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/runtime-build.log"
-          sha256sum target/debug/hepta-runtime > "$RUNNER_TEMP/hia-common-stage/runtime-binary.sha256"
+          python -I -B scripts/hia_audited_route_receipt.py verify \
+            --source "$GITHUB_WORKSPACE" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta "$HEPTA_SOURCE_SHA" --run-id "${{ github.run_id }}" \
+            --run-attempt "${{ github.run_attempt }}" --expected-manifest "$BUILD_MANIFEST_SHA256" \
+            --binary "$RUNNER_TEMP/hia-runtime-build/hepta-runtime" \
+            --manifest "$RUNNER_TEMP/hia-runtime-build/manifest.json"
+          # GitHub artifact transport normalizes modes; verify bytes before restoring the declared executable mode.
+          chmod 0755 "$RUNNER_TEMP/hia-runtime-build/hepta-runtime"
+          sha256sum "$RUNNER_TEMP/hia-runtime-build/hepta-runtime" > "$RUNNER_TEMP/hia-common-stage/runtime-binary.sha256"
 
       - name: Original source-only cold replay with unchanged 180-second budget
         id: cold
@@ -331,9 +414,10 @@ jobs:
 
       - name: Real stdio MCP, SSH worker, native image and consumer lifecycle
         id: integration
-        if: ${{ matrix.route == 'native' && !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
+        if: ${{ matrix.route != 'complete-pipeline' && !cancelled() && steps.build.outcome == 'success' && steps.dependencies.outcome == 'success' && steps.source_controls.outcome == 'success' }}
         env:
           RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          QUALIFICATION_ROUTE: ${{ matrix.route }}
           TYPED_SELECTION_OUTCOME: ${{ steps.typed_selection.outcome }}
           TYPED_GRAPH_SHA256: ${{ steps.typed_selection.outputs.graph_sha256 }}
           TYPED_OBJECT_SHA256: ${{ steps.typed_selection.outputs.object_sha256 }}
@@ -354,26 +438,30 @@ jobs:
               --typed-scalar-workspace-linker-manifest-sha256 "$TYPED_LINKER_SHA256"
             )
           fi
+          native_route_args=(--assembly-v2)
+          if [[ "$QUALIFICATION_ROUTE" == native-main ]]; then
+            native_route_args+=(
+              --selfhost-object-producer --selfhost-scalar-shared-producer
+              --selfhost-scalar-shared-execution --selfhost-scalar-leaf-execution
+              "${typed_workspace_args[@]}"
+              --hosted-arm64-objects --hosted-arm64-object-proofs
+              --hosted-arm64-native-owners --hosted-arm64-native-core-owners
+              --hosted-arm64-native-json-core-owners
+            )
+          elif [[ "$QUALIFICATION_ROUTE" == native-slot ]]; then
+            native_route_args+=(--native-slot-status)
+          else
+            exit 2
+          fi
           python -I -B tests/hia_native_helper_mcp_integration.py \
-            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime "$RUNNER_TEMP/hia-runtime-build/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
             --expected-hepta-source "$HEPTA_SOURCE_SHA" \
             --cold-report "$RUNNER_TEMP/hia-common-cold.json" \
             --output "$RUNNER_TEMP/hia-common-native" \
-            --assembly-v2 \
-            --native-slot-status \
-            --selfhost-object-producer \
-            --selfhost-scalar-shared-producer \
-            --selfhost-scalar-shared-execution \
-            --selfhost-scalar-leaf-execution \
-            "${typed_workspace_args[@]}" \
-            --hosted-arm64-objects \
-            --hosted-arm64-object-proofs \
-            --hosted-arm64-native-owners \
-            --hosted-arm64-native-core-owners \
-            --hosted-arm64-native-json-core-owners \
+            "${native_route_args[@]}" \
             --allow-disposable-sshd 2>&1 | tee "$RUNNER_TEMP/hia-common-stage/integration.log"
 
       - name: Complete source pipeline through actual MCP and original SSH owners
@@ -385,7 +473,7 @@ jobs:
           set -euo pipefail
           umask 077
           python -I -B tests/hia_complete_pipeline_mcp_integration.py \
-            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime "$RUNNER_TEMP/hia-runtime-build/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
@@ -414,7 +502,7 @@ jobs:
           set -euo pipefail
           umask 077
           python -I -B tests/hia_complete_pipeline_mcp_integration.py \
-            --runtime "$GITHUB_WORKSPACE/target/debug/hepta-runtime" \
+            --runtime "$RUNNER_TEMP/hia-runtime-build/hepta-runtime" \
             --runtime-source "$GITHUB_WORKSPACE" \
             --hepta "$GITHUB_WORKSPACE/hia-source" \
             --expected-runtime-source "$RUNTIME_SOURCE_SHA" \
@@ -477,17 +565,17 @@ jobs:
               except Exception as error:
                   consumer_observation["read_error"] = {"type": type(error).__name__, "message": str(error)}
           route = os.environ["QUALIFICATION_ROUTE"]
-          assert route in {"native", "complete-pipeline"}, "unknown original route"
-          selected = ("integration",) if route == "native" else (
+          assert route in {"native-main", "native-slot", "complete-pipeline"}, "unknown declared route"
+          selected = ("integration",) if route != "complete-pipeline" else (
               "complete_pipeline_mcp", "complete_pipeline_object_consumer")
-          omitted = ("complete_pipeline_mcp", "complete_pipeline_object_consumer") if route == "native" else ("integration",)
+          omitted = ("complete_pipeline_mcp", "complete_pipeline_object_consumer") if route != "complete-pipeline" else ("integration",)
           all_outcomes = {**outcomes, **typed_outcomes, **pipeline_outcomes}
           required = {name: value for name, value in all_outcomes.items() if name not in omitted}
           route_passed = (all(value == "success" for value in required.values())
                           and all(all_outcomes[name] == "skipped" for name in omitted))
-          report = {"schema": "hepta.runtime.common-candidate-route-stages.v2",
+          report = {"schema": "hepta.runtime.common-candidate-route-stages.v3",
                     "status": "PASS" if route_passed else "HOLD",
-                    "qualification_scope": "one_original_route_on_an_independent_runner",
+                    "qualification_scope": "one_declared_partition_on_an_independent_runner",
                     "route": route, "required_original_outcomes": required,
                     "selected_original_stages": selected, "other_runner_stages": omitted,
                     "full_original_workflow_qualified": False,
@@ -510,6 +598,31 @@ jobs:
                     "cold_failure_does_not_suppress_independent_provider_tests": True}
           (path / "stage-outcomes.json").write_text(json.dumps(report, indent=2, sort_keys=True) + "\n")
           PY
+
+      - name: Bind every original stage and assertion to the shared build
+        if: always()
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          BUILD_MANIFEST_SHA256: ${{ needs.runtime-build.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python -I -B scripts/hia_audited_route_receipt.py route \
+            --source "$GITHUB_WORKSPACE" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta "$HEPTA_SOURCE_SHA" --run-id "${{ github.run_id }}" \
+            --run-attempt "${{ github.run_attempt }}" --expected-manifest "$BUILD_MANIFEST_SHA256" \
+            --binary "$RUNNER_TEMP/hia-runtime-build/hepta-runtime" \
+            --manifest "$RUNNER_TEMP/hia-runtime-build/manifest.json" \
+            --route "${{ matrix.route }}" --evidence "$RUNNER_TEMP" \
+            --output "$RUNNER_TEMP/hia-common-stage/route-receipt.json"
+
+      - name: Retain the bounded route coverage receipt
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-audited-receipt-${{ matrix.route }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-common-stage/route-receipt.json
+          if-no-files-found: error
+          retention-days: 14
 
       - name: Retain raw qualification reports, source exports and MCP records
         if: always()
@@ -536,7 +649,7 @@ jobs:
 
   both-original-routes:
     name: Require both original audited routes
-    needs: common-native
+    needs: [runtime-build, common-native]
     if: always()
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -544,6 +657,40 @@ jobs:
       - name: Require every original route and its evidence upload to succeed
         env:
           ORIGINAL_ROUTE_RESULT: ${{ needs.common-native.result }}
+          SHARED_BUILD_RESULT: ${{ needs.runtime-build.result }}
         run: |
           set -euo pipefail
+          test "$SHARED_BUILD_RESULT" = success
           test "$ORIGINAL_ROUTE_RESULT" = success
+      - name: Checkout exact Runtime candidate for receipt validation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - name: Download this run's three bounded receipts
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: hia-audited-receipt-*-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-audited-route-receipts
+          merge-multiple: false
+      - name: Require complete original coverage with one source and binary identity
+        env:
+          RUNTIME_SOURCE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+          HEPTA_SOURCE_SHA: ${{ needs.runtime-build.outputs.hepta_source_sha }}
+          BUILD_MANIFEST_SHA256: ${{ needs.runtime-build.outputs.manifest_sha256 }}
+        run: |
+          set -euo pipefail
+          python3 -I -B scripts/hia_audited_route_receipt.py aggregate \
+            --source "$GITHUB_WORKSPACE" --expected-runtime "$RUNTIME_SOURCE_SHA" \
+            --expected-hepta "$HEPTA_SOURCE_SHA" --run-id "${{ github.run_id }}" \
+            --run-attempt "${{ github.run_attempt }}" --expected-manifest "$BUILD_MANIFEST_SHA256" \
+            --receipts "$RUNNER_TEMP/hia-audited-route-receipts" \
+            --output "$RUNNER_TEMP/hia-audited-aggregate.json"
+      - name: Retain the complete partitioned qualification decision
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hia-audited-aggregate-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/hia-audited-aggregate.json
+          if-no-files-found: error
+          retention-days: 14
